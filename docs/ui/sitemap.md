@@ -11,7 +11,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 - **Auth default**: pages require authentication by default (root `_Imports.razor` `@attribute [Authorize]`). Public pages must declare `[AllowAnonymous]`. Some pages add a policy gate (e.g. `AuthorizationPolicies.StudioStaff`).
 - 6 layouts exist: `MainLayout`, `AccountLayout`, `LandingLayout`, `StudentMeLayout`, `PractitionerGateLayout`, `AdminDisciplineGateLayout` (`Components/Layout/*.razor`).
 
-77 page files. `auth` column: `anon` = `[AllowAnonymous]`, `auth` = authenticated (default), `staff` = `StudioStaff` policy.
+79 page files. `auth` column: `anon` = `[AllowAnonymous]`, `auth` = authenticated (default), `staff` = `StudioStaff` policy.
 
 ## Public / unauthenticated
 
@@ -41,8 +41,8 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/account/verify-email` | `Account/VerifyEmailPage.razor` | anon |
 | `/account/complete-facebook-signup-form` | `Account/CompleteFacebookSignupPage.razor` | anon |
 | `/account/sign-out` | `Account/SignOutPage.razor` | auth |
-| `/account/settings/security` | `Account/SecuritySettingsPage.razor` | auth (default layout) |
-| `/account/settings/appearance` | `Account/AppearanceSettingsPage.razor` | auth (default layout) |
+| `/account/settings/security` | `Account/SecuritySettingsPage.razor` | auth (default layout) — ⚠️ outside every facet's settings ring, tracked for fold-in in #2312 |
+| `/account/settings/appearance` | `Account/AppearanceSettingsPage.razor` | auth (default layout) — ⚠️ outside every facet's settings ring, tracked for fold-in in #2312 |
 | `/account/tenant-unavailable` | `Account/TenantUnavailablePage.razor` | anon (middleware redirect) |
 | `/activate` | `Account/ActivateFacetPage.razor` | auth |
 
@@ -64,9 +64,8 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 
 | Route | Page | Auth |
 |---|---|---|
-| `/dashboard` | `DashboardPage.razor` | auth + `StudioStaff` view scope |
 | `/calendar` | `CalendarPage.razor` | auth |
-| `/discover` | `DiscoverPage.razor` | auth |
+| `/discover` | `DiscoverPage.razor` | auth — ⚠️ orphaned by #1986 (Discover became a ring feed-group tab inside `/me/feed`); tracked for retirement in #2311 |
 
 ## Student / client — `/me/*` · `StudentMeLayout`
 
@@ -77,7 +76,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/me/membership` | `Student/MyMembershipPage.razor` | auth |
 | `/me/history` | `Student/MyHistoryPage.razor` | auth |
 | `/me/settings` | `Student/SettingsPage.razor` | auth |
-| `/me/settings/disciplines` | `Student/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) |
+| `/me/settings/disciplines` | `Student/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) — ⚠️ duplicate of a settings ring tab, tracked for unification in #2312 |
 | `/me/event/{SlotId:guid}` | `Student/EventDetailPage.razor` | auth |
 | `/me/reflection/{OccurrenceId:guid}` | `Student/TrustReflectionPage.razor` | auth |
 
@@ -92,15 +91,23 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | auth |
 | `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | auth |
 | `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | auth |
+| `/practitioner/collaborations/new` | `Practitioner/InviteCollaborationPage.razor` | auth |
+| `/practitioner/instructors/new` | `Practitioner/CreateStudioInstructorPage.razor` | auth |
 | `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | auth |
-| `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) |
-| `/practitioner/settings/practice` | `Practitioner/PracticeSettingsPage.razor` (practice qualities, rehomed from the retired edit-form) | auth |
+| `/practitioner/settings` | `Practitioner/SettingsPage.razor` | auth |
+| `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) — ⚠️ duplicate of a settings ring tab, tracked for unification in #2312 |
+| `/practitioner/settings/practice` | `Practitioner/PracticeSettingsPage.razor` (practice qualities, rehomed from the retired edit-form) | auth — ⚠️ standalone route outside the settings ring, tracked in #2312 |
 | `/practitioner/content` | `Practitioner/ContentHub/PractitionerContentHubPage.razor` | auth |
 | `/practitioner/content/new` | `Practitioner/ContentHub/CreatePlatformContentPage.razor` | auth |
 | `/practitioner/content/{Id:guid}` | `Practitioner/ContentHub/EditPlatformContentPage.razor` | auth |
 | `/practitioner/calendar` | `Practitioner/HostCalendarPage.razor` | auth |
 | `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | auth |
 | `/practitioner/venues` | `Practitioner/VenuesPage.razor` | auth |
+| `/practitioner/venues/new` | `Practitioner/CreateHallPage.razor` | auth |
+
+> ⚠️ Per `page-canon.md` §6a, role-specific surfaces must appear as projections inside Стрічка/Календар,
+> not as extra standalone routes/nav items. Most of this section's routes are standalone top-level pages
+> rather than ring projections — audited and tracked for fold-in (or documented canon exception) in #2311.
 
 ## Admin / studio — `/admin/*` · `AdminDisciplineGateLayout` (unless noted)
 
@@ -109,6 +116,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/admin/practitioners` | `Admin/PractitionerBrowsePage.razor` | gate / auth |
 | `/admin/schedule` | `Admin/Schedule/ScheduleListPage.razor` | gate / auth |
 | `/admin/schedule/new` | `Admin/Schedule/CreateSlotPage.razor` | gate / auth |
+| `/admin/schedule/{SlotId:guid}/edit` | `Admin/Schedule/CreateSlotPage.razor` | gate / auth |
 | `/admin/bookings` | `Admin/Bookings/BookingListPage.razor` | gate / auth — ⚠️ client filter is a raw GUID input (should be `FlowClientPicker`) |
 | `/admin/bookings/new` | `Admin/Bookings/CreateBookingPage.razor` | gate / auth |
 | `/admin/bookings/waitlist` | `Admin/Bookings/WaitlistPage.razor` | gate / auth |
@@ -118,6 +126,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/admin/crm/{ClientId:guid}` | `Admin/Crm/ClientDetailPage.razor` | gate / auth |
 | `/admin/memberships` | `Admin/Memberships/MembershipListPage.razor` | gate / auth |
 | `/admin/memberships/new` | `Admin/Memberships/CreateMembershipPage.razor` | gate / auth |
+| `/admin/memberships/{MembershipId:guid}/edit` | `Admin/Memberships/CreateMembershipPage.razor` | gate / auth |
 | `/admin/payments` | `Admin/Payments/PaymentListPage.razor` | gate / auth — ⚠️ status filter is an unstyled native `<select>` |
 | `/admin/payments/checkout` | `Admin/Payments/CheckoutPage.razor` | gate / auth |
 | `/admin/notifications` | `Admin/Notifications/NotificationsPage.razor` | gate / auth |
@@ -125,15 +134,16 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/admin/gamification` | `Admin/Gamification/GamificationPage.razor` | gate / auth — ⚠️ verify vs deprecated Щаблі/numeric-leaderboard decisions |
 | `/admin/shop/products` | `Admin/Shop/ProductListPage.razor` | gate / auth — ⚠️ DataGrid overflows horizontally at 390px (no scroll wrapper) |
 | `/admin/shop/products/new` | `Admin/Shop/CreateProductPage.razor` | gate / auth |
+| `/admin/shop/products/{ProductId:guid}/edit` | `Admin/Shop/CreateProductPage.razor` | gate / auth |
 | `/admin/shop/orders` | `Admin/Shop/OrderListPage.razor` | gate / auth — ⚠️ same DataGrid overflow |
 | `/admin/shop/orders/new` | `Admin/Shop/PlaceOrderPage.razor` | gate / auth |
 | `/admin/content` | `Admin/Content/ContentHubPage.razor` | gate / auth |
 | `/admin/content/new` | `Admin/Content/CreateContentPage.razor` | gate / auth |
 | `/admin/content/{Id:guid}` | `Admin/Content/EditContentPage.razor` | gate / auth |
 | `/admin/settings` | `Admin/Settings/SettingsPage.razor` | `MainLayout` / **staff** |
-| `/admin/settings/studio` | `Admin/Settings/StudioSettingsPage.razor` | `MainLayout` / **staff** |
-| `/admin/settings/disciplines` | `Admin/Settings/DisciplinesSettingsPage.razor` | `MainLayout` / **staff** |
-| `/admin/settings/telegram` | `Admin/Settings/Telegram/TelegramSettingsPage.razor` | gate / auth |
+| `/admin/settings/studio` | `Admin/Settings/StudioSettingsPage.razor` | `MainLayout` / **staff** — ⚠️ standalone route outside the settings ring, tracked in #2312 |
+| `/admin/settings/disciplines` | `Admin/Settings/DisciplinesSettingsPage.razor` | `MainLayout` / **staff** — ⚠️ standalone route outside the settings ring, tracked in #2312 |
+| `/admin/settings/telegram` | `Admin/Settings/Telegram/TelegramSettingsPage.razor` | gate / auth — ⚠️ standalone route outside the settings ring, tracked in #2312 |
 
 ## Notes on completeness
 

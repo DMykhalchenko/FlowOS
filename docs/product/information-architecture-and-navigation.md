@@ -13,8 +13,10 @@ role-as-activated-facet-ux-entry.md.
 1. **One role-filtered navigation.** `RoleNavigationShell.NavItems(ActiveFacet)`; remove the duplicate
    `.flow-nav-island`. Per facet: Учень = Події(home) · Профіль · Сповіщення; Учитель = + Розклад;
    Хост = + Студія. Shared frame: Події · [role] · Профіль · Сповіщення.
-   NOTE: TRC-SHELL-001 finalizes the dock to FOUR (Стрічка · Пошук · Заняття · Профіль) with system
-   items (Сповіщення, settings, facet) moved to the TOP BAR.
+   SUPERSEDED: `page-canon.md` §6a (guarded by `NavDockThreeKeysGuardTests`) ratifies the dock to
+   **exactly THREE** keys — Стрічка · Календар · Профіль, identical for all facets — with Пошук
+   per-surface (never a dock key) and system items (Сповіщення, settings, facet) in the TOP BAR.
+   `page-canon.md` is authoritative on the dock; this decision's original FOUR-key note is historical.
 2. **Settings out of the nav bar → GEAR top-right** in the header; facet-switcher also in the header.
    Settings: Профіль · Практики/дисципліни · Ролі · Сповіщення · Тиша · Приватність · Акаунт ·
    Студія(host).
