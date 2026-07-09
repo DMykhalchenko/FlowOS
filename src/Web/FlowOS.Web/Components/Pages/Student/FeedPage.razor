@@ -174,12 +174,12 @@
             }
             else
             {
-                <div class="fd @(_scrollFree ? "fd-free" : "")">
+                <div class="fd">
                     @foreach (var it in Visible)
                     {
                         var item = it;
                         <div class="fd-item">
-                            <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" />
+                            <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" />
                         </div>
                     }
                 </div>
@@ -238,9 +238,9 @@
     // The «в календар» terminus only appears once the feed is long enough that the jump earns its
     // place — a short, fully-visible list needs no forward cap (#2244, Smith 2026-07-08).
     private const int CalendarTerminusThreshold = 15;
-    // Feed is always a flat free-scroll list now (the one-at-a-time barrel + its toggle were removed —
-    // Smith 2026-07-07: every feed looks like the student feed).
-    private const bool _scrollFree = true;
+    // The feed is the scroll-driven perspective drum (component-canon §6a, restored Smith 2026-07-09):
+    // rows foreshorten and fade by distance from the «зараз» focus at the scrollport centre. The barrel
+    // is a pure CSS scroll-timeline effect (`.fd` in FeedPage.razor.css) — no per-row state here.
     private readonly HashSet<Guid> _welcomed = [];
 
     // The assist set for the active feed, keys resolved to display text. FeedPage holds no

@@ -1,62 +1,42 @@
 @* FlowCard — event feed-item card, TRC-FEED-VOCAB-001.
    Avatar: FlowAvatar (48px, discipline-element ring).
-   Accent: discipline gradient −20% background (rgba fixed-stop, no left bar).
-   Body: studio context + title + time/location meta + capacity dots.
-   Action: open-detail chevron. *@
+   Left column (Smith 2026-07-09): studio (context) · teacher (essence) · practice name (detail).
+   Right column: time · occupancy (capacity) · booking state as a text label.
+   Action: the WHOLE row opens the detail (Smith 2026-07-09) — hover/focus/press respond on the whole
+   item, not just the chevron (a decorative affordance). Non-interactive (an article) with no handler. *@
 @inject IStringLocalizer<PublicResource> Localizer
 
-<div class="fc-card @_elementClass fc-depth-@(Math.Min(Depth, 4)) @(Depth == 0 ? "fc-focus" : "") @(Item.BookingId.HasValue ? "fc-card--booked" : "")" role="article">
+<div class="@_cardClass @(_clickable ? "fc-card--clickable" : "")"
+     role="@(_clickable ? "button" : "article")"
+     tabindex="@(_clickable ? "0" : null)"
+     aria-label="@(_clickable ? $"{Localizer["Feed.OpenDetail"].Value} {Item.Title}" : null)"
+     @onclick="HandleOpen"
+     @onkeydown="HandleKey">
     <div class="fc-avatar">
         <FlowAvatar FirstLetter="@_initial" Disciplines="@_disciplines" ImageSrc="@_photoUrl" Size="48" />
-        @if (Item.BookingId.HasValue)
-        {
-            <span class="fc-booked-badge" aria-label="@Localizer["Feed.Booked"]">
-                <FlowIcon Name="check" Size="12" />
-            </span>
-        }
     </div>
     <div class="fc-body">
-        @* Focus = the person (#1987/#2097): the essence line (fc-title) is the teacher's NAME; the
-           activity (class) drops to the context eyebrow as «studio · class». A row with no named
-           instructor keeps the class title as the essence, with the studio alone as context. *@
-        <div class="fc-studio">
-            @Item.StudioName
-            @if (_hasTeacher && !string.IsNullOrEmpty(Item.Title))
-            {
-                <span class="fc-ctx-sep" aria-hidden="true"> · </span>@Item.Title
-            }
-        </div>
+        @* Person-focus (#2097, layout Smith 2026-07-09): left column stacks studio (context) →
+           teacher (essence) → practice name (detail). With no named instructor the practice name
+           takes the essence line and there is no separate practice row. *@
+        <div class="fc-studio">@Item.StudioName</div>
         <div class="fc-title">@_essence</div>
-        <div class="fc-meta">
-            @if (!string.IsNullOrEmpty(Item.Location))
-            {
-                <span class="fc-loc">
-                    <FlowIcon Name="location-pin" Size="12" />
-                    @Item.Location
-                </span>
-            }
-            <div class="fc-cap" aria-label="@_capAriaLabel">
-                @if (Item.CapacityTotal > 0 && Item.CapacityBooked.HasValue)
+        @if (_hasPractice || !string.IsNullOrEmpty(Item.Location))
+        {
+            <div class="fc-practice">
+                @if (_hasPractice)
                 {
-                    @if (Item.CapacityBooked.Value >= Item.CapacityTotal)
-                    {
-                        <span class="fc-cap-full">@Localizer["Feed.Full"]</span>
-                    }
-                    else
-                    {
-                        @for (var d = 0; d < 6; d++)
-                        {
-                            var dot = d;
-                            <span class="fc-dot @(dot < _filledDots ? "fc-dot--on" : "")"></span>
-                        }
-                    }
+                    <span class="fc-practice-name">@Item.Title</span>
                 }
-                else if (Item.CapacityTotal > 0)
+                @if (!string.IsNullOrEmpty(Item.Location))
                 {
-                    <span class="fc-cap-count">@Item.CapacityTotal @Localizer["Feed.Spots"]</span>
+                    <span class="fc-loc">
+                        <FlowIcon Name="location-pin" Size="12" />
+                        @Item.Location
+                    </span>
                 }
             </div>
-        </div>
+        }
     </div>
     <div class="fc-right">
         <span class="fc-rtime">@_startTime</span>
@@ -64,13 +44,35 @@
         {
             <span class="fc-rwhen">@_relativeDay</span>
         }
+        <div class="fc-cap" aria-label="@_capAriaLabel">
+            @if (Item.CapacityTotal > 0 && Item.CapacityBooked.HasValue)
+            {
+                @if (Item.CapacityBooked.Value >= Item.CapacityTotal)
+                {
+                    <span class="fc-cap-full">@Localizer["Feed.Full"]</span>
+                }
+                else
+                {
+                    @for (var d = 0; d < 6; d++)
+                    {
+                        var dot = d;
+                        <span class="fc-dot @(dot < _filledDots ? "fc-dot--on" : "")"></span>
+                    }
+                }
+            }
+            else if (Item.CapacityTotal > 0)
+            {
+                <span class="fc-cap-count">@Item.CapacityTotal @Localizer["Feed.Spots"]</span>
+            }
+        </div>
+        @if (Item.BookingId.HasValue)
+        {
+            <span class="fc-booked-label">@Localizer["Feed.Booked"]</span>
+        }
     </div>
-    <button type="button"
-            class="fc-open"
-            @onclick="HandleOpen"
-            aria-label="@Localizer["Feed.OpenDetail"] @Item.Title">
+    <span class="fc-open" aria-hidden="true">
         <FlowIcon Name="chevron-right" Size="20" />
-    </button>
+    </span>
 </div>
 
 @code {
@@ -78,9 +80,14 @@
     [Parameter] public EventCallback OnOpen { get; set; }
     /// Distance from the «зараз» focus (§6 perspective): 0 = focus (full size + lit line), higher = recede.
     [Parameter] public int Depth { get; set; }
+    /// True when the card sits inside the Стрічка belt (FeedPage): the belt's scroll-timeline owns depth
+    /// and the single «зараз» focus, so the card emits no fc-depth/fc-focus of its own (else every row,
+    /// all Depth=0, reads as focus). #1943.
+    [Parameter] public bool BeltManaged { get; set; }
 
     private string _initial = "?";
     private bool _hasTeacher;
+    private bool _hasPractice;
     private string _essence = string.Empty;
     private string? _photoUrl;
     private IReadOnlyDictionary<string, double> _disciplines = new Dictionary<string, double>();
@@ -91,12 +98,24 @@
     private string _capAriaLabel = string.Empty;
     private int _filledDots;
 
+    private bool _clickable => OnOpen.HasDelegate;
+
+    private string _cardClass =>
+        BeltManaged
+            ? $"fc-card {_elementClass}" + (Item.BookingId.HasValue ? " fc-card--booked" : "")
+            : $"fc-card {_elementClass} fc-depth-{Math.Min(Depth, 4)}"
+              + (Depth == 0 ? " fc-focus" : "")
+              + (Item.BookingId.HasValue ? " fc-card--booked" : "");
+
     protected override void OnParametersSet()
     {
         // Focus = the person (#2097): the essence line is the teacher's name; with no named instructor
         // the class title takes the essence and the studio alone is the context.
         _hasTeacher = !string.IsNullOrEmpty(Item.InstructorName);
         _essence = _hasTeacher ? Item.InstructorName! : Item.Title;
+        // The practice name is its own detail line only when the teacher owns the essence line;
+        // with no named instructor the practice name IS the essence, so no separate row.
+        _hasPractice = _hasTeacher && !string.IsNullOrEmpty(Item.Title);
 
         var name = _hasTeacher ? Item.InstructorName! : Item.StudioName;
         _initial = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
@@ -155,4 +174,10 @@
     }
 
     private async Task HandleOpen() => await OnOpen.InvokeAsync();
+
+    private async Task HandleKey(KeyboardEventArgs e)
+    {
+        if (_clickable && (e.Key == "Enter" || e.Key == " " || e.Key == "Spacebar"))
+            await OnOpen.InvokeAsync();
+    }
 }

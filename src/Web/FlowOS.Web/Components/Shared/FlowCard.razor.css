@@ -67,19 +67,11 @@
 .fc-av--metal { --el: var(--sumi-3); border-color: var(--el); box-shadow: 0 0 16px -2px color-mix(in srgb, var(--el) 45%, transparent); }
 .fc-av--neutral { --el: var(--sumi-4); box-shadow: 0 0 13px -3px color-mix(in srgb, var(--el) 45%, transparent); }
 
-.fc-booked-badge {
-    position: absolute;
-    bottom: 10px;
-    right: 10px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--take);
-    color: var(--ink-on-take, #fff);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid var(--paper-1);
+/* Booking state is a text label on the RIGHT column (Smith 2026-07-09), not a badge on the avatar. */
+.fc-booked-label {
+    font: 600 var(--text-xs)/1 var(--sans);
+    color: var(--take);
+    white-space: nowrap;
 }
 
 /* ── Body ────────────────────────────────────────────────────────────────── */
@@ -102,10 +94,8 @@
     white-space: nowrap;
 }
 
-/* Person-focus (#2097): the teacher's name is the essence line (fc-title); the class drops to the
-   context eyebrow after the studio. */
-.fc-ctx-sep { color: var(--sumi-4); }
-
+/* Person-focus (#2097): the teacher's name is the essence line (fc-title), between the studio (above)
+   and the practice name (below). */
 .fc-title {
     font: 600 var(--text-base)/1.3 var(--sans);
     color: var(--sumi);
@@ -114,17 +104,27 @@
     white-space: nowrap;
 }
 
-.fc-meta {
+/* Practice name (+ location) — the detail line under the teacher (Smith 2026-07-09). */
+.fc-practice {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-width: 0;
+    font: var(--text-xs)/1.3 var(--sans);
+    color: var(--sumi-3);
+}
+
+.fc-practice-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .fc-loc {
     display: flex;
     align-items: center;
     gap: var(--space-1);
+    flex-shrink: 0;
     font: var(--text-xs)/1 var(--sans);
     color: var(--sumi-3);
 }
@@ -167,9 +167,12 @@
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 2px;
+    gap: 3px;
     padding: 0 var(--space-2) 0 var(--space-1);
 }
+
+/* Occupancy sits on the right under the time; give it a hair of separation from the time row. */
+.fc-right .fc-cap { margin-top: 1px; }
 
 .fc-rtime {
     font: 700 13px/1 var(--num);
@@ -185,6 +188,24 @@
 
 /* ── Open button ─────────────────────────────────────────────────────────── */
 
+/* Whole-row action (Smith 2026-07-09): the card root IS the button, so hover / focus / press respond
+   on the whole item — not just the chevron. The button reset lives on --clickable so the base .fc-card
+   rule stays box-free (no background). Hover = a soft take wash across the row (no panel/box). */
+.fc-card--clickable {
+    appearance: none;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    width: 100%;
+    cursor: pointer;
+}
+
+.fc-card--clickable:hover { background: var(--take-lo); }
+.fc-card--clickable:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+
+/* Chevron — a decorative affordance now (the whole row is the target); it lights with the row on hover. */
 .fc-open {
     flex-shrink: 0;
     display: flex;
@@ -192,14 +213,10 @@
     justify-content: center;
     width: 44px;
     align-self: stretch;
-    background: transparent;
-    border: none;
     color: var(--sumi-3);
-    cursor: pointer;
 }
 
-.fc-open:hover         { background: var(--take-lo); color: var(--take); }
-.fc-open:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.fc-card--clickable:hover .fc-open { color: var(--take); }
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
 
@@ -218,10 +235,11 @@
 .fc-depth-4 { --k: .70; opacity: .35; }
 .fc-depth-1, .fc-depth-2, .fc-depth-3, .fc-depth-4 { min-height: calc((var(--accent) + 2 * var(--space-3)) * var(--k)); }
 
-.fc-title  { font-size: calc(var(--text-base) * var(--k)); }
-.fc-studio { font-size: calc(var(--text-xs) * var(--k)); }
-.fc-loc    { font-size: calc(var(--text-xs) * var(--k)); }
-.fc-rtime  { font-size: calc(var(--text-base) * var(--k)); }
+.fc-title    { font-size: calc(var(--text-base) * var(--k)); }
+.fc-studio   { font-size: calc(var(--text-xs) * var(--k)); }
+.fc-practice { font-size: calc(var(--text-xs) * var(--k)); }
+.fc-loc      { font-size: calc(var(--text-xs) * var(--k)); }
+.fc-rtime    { font-size: calc(var(--text-base) * var(--k)); }
 .fc-avatar { transform: scale(var(--k)); transform-origin: center; }
 
 /* Focus — full contrast; its avatar nebula reads at full size; the bottom line lights to the take focus-line. */

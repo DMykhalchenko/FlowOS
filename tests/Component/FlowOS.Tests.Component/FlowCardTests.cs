@@ -62,7 +62,9 @@ public sealed class FlowCardTests : FlowOSTestContext
             .Add(c => c.OnOpen, EventCallback.Empty));
 
         Assert.Single(cut.FindAll(".fc-card--booked"));
-        Assert.Single(cut.FindAll(".fc-booked-badge"));
+        // Booking state is a text label on the right column (Smith 2026-07-09), not an avatar badge.
+        Assert.Single(cut.FindAll(".fc-booked-label"));
+        Assert.Empty(cut.FindAll(".fc-booked-badge"));
     }
 
     [Fact]
@@ -99,17 +101,16 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Contains("nbo-", cut.Markup);
     }
 
-    // #2097 — focus = the person: the essence line (fc-title) is the teacher's NAME; the class + studio
-    // drop to the context eyebrow «studio · class».
+    // #2097 focus = the person; layout Smith 2026-07-09: left column stacks studio (eyebrow) → teacher
+    // (essence, fc-title) → practice name (detail, fc-practice).
     [Fact]
-    public void FlowCard_WithInstructor_EssenceIsTheTeacher_ClassInContext()
+    public void FlowCard_WithInstructor_StacksStudioTeacherPractice()
     {
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem()));
 
-        Assert.Equal("Олена", cut.Find(".fc-title").TextContent.Trim());   // person = essence
-        var eyebrow = cut.Find(".fc-studio").TextContent;
-        Assert.Contains("My Studio", eyebrow);   // studio in context
-        Assert.Contains("Yoga Flow", eyebrow);   // class drops to context
+        Assert.Equal("My Studio", cut.Find(".fc-studio").TextContent.Trim());   // studio = eyebrow (top)
+        Assert.Equal("Олена", cut.Find(".fc-title").TextContent.Trim());        // teacher = essence
+        Assert.Contains("Yoga Flow", cut.Find(".fc-practice").TextContent);     // practice = detail (below)
     }
 
     // No named instructor → the class title takes the essence line, studio alone as context.
@@ -131,6 +132,29 @@ public sealed class FlowCardTests : FlowOSTestContext
         // FlowCard builds the /media/{ref} URL from the raw avatar ref and forwards it as the avatar photo.
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem(photoRef: "avatars/teacher-7.jpg")));
         Assert.Contains("/media/avatars/teacher-7.jpg", cut.Markup);
+    }
+
+    // #1943 — "one item, one action", and the WHOLE row is that action (Smith 2026-07-09): the card
+    // root is the single button (hover/focus on the whole item), the chevron is decorative, not a button.
+    [Fact]
+    public void FlowCard_WholeRowIsTheSingleAction()
+    {
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, MakeItem())
+            .Add(c => c.OnOpen, () => { }));
+
+        var actions = cut.FindAll("[role=button]");
+        Assert.Single(actions);
+        Assert.Contains("fc-card--clickable", actions[0].GetAttribute("class"));
+        Assert.Empty(cut.FindAll("button"));   // the chevron is decorative, not its own button
+    }
+
+    // With no OnOpen handler the row is non-interactive — an article, not a button.
+    [Fact]
+    public void FlowCard_WithoutHandler_IsNotAButton()
+    {
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem()));
+        Assert.Empty(cut.FindAll("[role=button]"));
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
