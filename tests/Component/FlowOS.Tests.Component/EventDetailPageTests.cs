@@ -220,12 +220,45 @@ public sealed class EventDetailPageTests : FlowOSTestContext
                 _ => FlowOS.Web.Attendance.SealOccurrenceResult.Sealed(),
             });
         }
+
+        // #2278 — class-conduct roster sheet.
+        public FlowOS.Web.Attendance.RosterDto NextRoster { get; set; } =
+            new(FlowOS.Web.Attendance.RosterStateKind.NotOpen, null, []);
+        public int GetRosterCalls { get; private set; }
+        public FlowOS.Web.Attendance.RosterActionResult NextActionResult { get; set; } = FlowOS.Web.Attendance.RosterActionResult.Success();
+        public int RecordStudentPresentCalls { get; private set; }
+        public int RecordTeacherPresentCalls { get; private set; }
+        public int RecordPartNotFulfilledCalls { get; private set; }
+
+        public Task<FlowOS.Web.Attendance.RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken ct)
+        {
+            GetRosterCalls++;
+            return Task.FromResult(NextRoster);
+        }
+
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordStudentPresentAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken ct)
+        {
+            RecordStudentPresentCalls++;
+            return Task.FromResult(NextActionResult);
+        }
+
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordTeacherPresentAsync(Guid tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken ct)
+        {
+            RecordTeacherPresentCalls++;
+            return Task.FromResult(NextActionResult);
+        }
+
+        public Task<FlowOS.Web.Attendance.RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, CancellationToken ct)
+        {
+            RecordPartNotFulfilledCalls++;
+            return Task.FromResult(NextActionResult);
+        }
     }
 
-    // #2276 — the host-initiated ActOccurrence Open trigger, a minimal dock-key stopgap (full check-in
-    // UX is #2278).
+    // #2278 — the class-conduct roster sheet, replacing #2276/#2277's two dock-key stopgap with one
+    // entry point.
     [Fact]
-    public void Host_OwnTenantClass_SeesStartClassKey()
+    public void Host_OwnTenantClass_SeesConductClassKey()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -236,11 +269,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.SlotId, id));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Почати заняття"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Провести заняття"));
     }
 
     [Fact]
-    public void NonHost_DoesNotSeeStartClassKey()
+    public void NonHost_DoesNotSeeConductClassKey()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
@@ -249,11 +282,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Почати заняття");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Провести заняття");
     }
 
     [Fact]
-    public void HostOfOtherTenant_DoesNotSeeStartClassKey()
+    public void HostOfOtherTenant_DoesNotSeeConductClassKey()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
@@ -264,105 +297,154 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Почати заняття");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Провести заняття");
+    }
+
+    private IRenderedComponent<EventDetailPage> OpenConductSheet(Guid id, Guid tenantId)
+    {
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Провести заняття"));
+        var key = dock.Current!.Keys!.First(k => k.Label == "Провести заняття");
+        cut.InvokeAsync(() => key.OnClick());
+        return cut;
     }
 
     [Fact]
-    public async Task StartClass_Opened_ShowsNotice()
+    public void ConductSheet_NotYetOpened_ShowsStartPrompt()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.NotOpen, null, []);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        cut.WaitForAssertion(() => Assert.Contains("ще не розпочато", cut.Markup));
+        Assert.Contains("Розпочати заняття", cut.Markup);
+    }
+
+    [Fact]
+    public async Task ConductSheet_Start_OpensOccurrence_AndReloadsRoster()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
         _attendanceClient.NextResult = FlowOS.Web.Attendance.OpenOccurrenceResultKind.Opened;
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.NotOpen, null, []);
 
-        var cut = Render<EventDetailPage>(ps => ps
-            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .Add(p => p.SlotId, id));
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Contains("Розпочати заняття", cut.Markup));
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Почати заняття"));
-        var key = dock.Current!.Keys!.First(k => k.Label == "Почати заняття");
-        await cut.InvokeAsync(() => key.OnClick());
+        var startButton = cut.FindAll("button").First(b => b.TextContent.Contains("Розпочати заняття"));
+        await cut.InvokeAsync(() => startButton.Click());
 
         Assert.Equal(1, _attendanceClient.OpenCalls);
-        Assert.Contains("розпочато", cut.Markup);
+        Assert.True(_attendanceClient.GetRosterCalls >= 2); // once on sheet-open, once after start
     }
 
-    // #2277 — the host-initiated Seal trigger, alongside #2276's Open trigger.
     [Fact]
-    public void Host_OwnTenantClass_SeesSealClassKey()
+    public void ConductSheet_Open_ShowsRosterRows_WithPresentAbsentActionsOnPendingOnly()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        var occurrenceId = Guid.NewGuid();
+        var studentActorId = Guid.NewGuid();
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, occurrenceId,
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host, null, "Ви (організатор)", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present),
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, studentActorId, "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
+        ]);
 
-        var cut = Render<EventDetailPage>(ps => ps
-            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .Add(p => p.SlotId, id));
+        var cut = OpenConductSheet(id, tenantId);
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Завершити заняття"));
+        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+        Assert.Contains("Ви (організатор)", cut.Markup);
+        // Present part (Host) gets no action buttons; Pending part (student) gets both.
+        Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Присутній"));
+        Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Не з'явився"));
     }
 
     [Fact]
-    public async Task SealClass_Sealed_ShowsNotice()
+    public async Task ConductSheet_MarkPresent_CallsRecordStudentPresent()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        _attendanceClient.NextSealResult = FlowOS.Web.Attendance.SealOccurrenceResultKind.Sealed;
+        var studentActorId = Guid.NewGuid();
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, studentActorId, "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
+        ]);
 
-        var cut = Render<EventDetailPage>(ps => ps
-            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .Add(p => p.SlotId, id));
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Завершити заняття"));
-        var key = dock.Current!.Keys!.First(k => k.Label == "Завершити заняття");
-        await cut.InvokeAsync(() => key.OnClick());
+        var presentButton = cut.FindAll("button").First(b => b.TextContent.Contains("Присутній"));
+        await cut.InvokeAsync(() => presentButton.Click());
+
+        Assert.Equal(1, _attendanceClient.RecordStudentPresentCalls);
+    }
+
+    [Fact]
+    public async Task ConductSheet_MarkAbsent_CallsRecordPartNotFulfilled()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        var studentActorId = Guid.NewGuid();
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, studentActorId, "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
+        ]);
+
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
+
+        var absentButton = cut.FindAll("button").First(b => b.TextContent.Contains("Не з'явився") && b.ClassName != null && b.ClassName.Contains("ev-roster-btn"));
+        await cut.InvokeAsync(() => absentButton.Click());
+
+        Assert.Equal(1, _attendanceClient.RecordPartNotFulfilledCalls);
+    }
+
+    [Fact]
+    public async Task ConductSheet_Seal_HasPendingParts_ShowsFriendlyNotice_NotError()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), []);
+        _attendanceClient.NextSealResult = FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts;
+
+        var cut = OpenConductSheet(id, tenantId);
+        cut.WaitForAssertion(() => Assert.Contains("Завершити заняття", cut.Markup));
+
+        var sealButton = cut.FindAll("button").First(b => b.TextContent.Contains("Завершити заняття"));
+        await cut.InvokeAsync(() => sealButton.Click());
 
         Assert.Equal(1, _attendanceClient.SealCalls);
-        Assert.Contains("завершено", cut.Markup);
+        Assert.Contains("Не всі учасники підтверджені", cut.Markup);
     }
 
     [Fact]
-    public async Task SealClass_NotOpen_ShowsFriendlyNotice_NotError()
+    public void ConductSheet_Sealed_ShowsReadOnlySealedStatus_NoSealButton()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        _attendanceClient.NextSealResult = FlowOS.Web.Attendance.SealOccurrenceResultKind.NotOpen;
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Sealed, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host, null, "Ви (організатор)", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present),
+        ]);
 
-        var cut = Render<EventDetailPage>(ps => ps
-            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .Add(p => p.SlotId, id));
+        var cut = OpenConductSheet(id, tenantId);
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Завершити заняття"));
-        var key = dock.Current!.Keys!.First(k => k.Label == "Завершити заняття");
-        await cut.InvokeAsync(() => key.OnClick());
-
-        Assert.Contains("ще не розпочато", cut.Markup);
-    }
-
-    [Fact]
-    public async Task StartClass_AlreadyOpen_ShowsFriendlyNotice_NotError()
-    {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        _attendanceClient.NextResult = FlowOS.Web.Attendance.OpenOccurrenceResultKind.AlreadyOpen;
-
-        var cut = Render<EventDetailPage>(ps => ps
-            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
-            .Add(p => p.SlotId, id));
-
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Почати заняття"));
-        var key = dock.Current!.Keys!.First(k => k.Label == "Почати заняття");
-        await cut.InvokeAsync(() => key.OnClick());
-
-        Assert.Contains("вже розпочато", cut.Markup);
+        cut.WaitForAssertion(() => Assert.Contains("Заняття завершено", cut.Markup));
+        Assert.DoesNotContain("Завершити заняття", cut.Markup);
     }
 
     // #2004 review — every event-dock state keeps a «Закрити» so the morphed dock is never a dead end.

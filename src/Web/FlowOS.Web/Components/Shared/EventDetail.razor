@@ -168,6 +168,58 @@
                         @onclick="ConfirmCancel">Підтвердити скасування</button>
             </div>
         }
+
+        @* #2278 — ClassConductSheet: the host's day-of-class roster confirm, replacing #2276/#2277's two
+           blind dock keys with one sheet that shows who's expected and lets the host resolve each part
+           before sealing. See EventDetail spec.md "Class conduct" for the full state table. *@
+        @if (_conductOpen)
+        {
+            <div class="ev-scrim" @onclick="CloseConduct"></div>
+            <div class="ev-sheet ev-conduct" role="dialog" aria-label="Проведення заняття">
+                <div class="ev-grip" aria-hidden="true"></div>
+                @if (_conductLoading)
+                {
+                    <div class="ev-skel ev-skel--row" aria-busy="true"></div>
+                    <div class="ev-skel ev-skel--row"></div>
+                }
+                else if (_roster is null || _roster.State == FlowOS.Web.Attendance.RosterStateKind.NotOpen)
+                {
+                    <p class="ev-sheet-hint">Заняття ще не розпочато.</p>
+                    <button type="button" class="ev-cancel-btn ev-conduct-start" disabled="@_conductBusy" @onclick="StartConductAsync">Розпочати заняття</button>
+                }
+                else
+                {
+                    <ul class="ev-roster">
+                        @foreach (var row in _roster.Rows)
+                        {
+                            <li class="ev-roster-row">
+                                <span class="ev-roster-name">@row.DisplayName</span>
+                                <span class="ev-roster-badge ev-roster-badge--@RosterBadgeClass(row.Fulfilment)">@RosterBadgeLabel(row.Fulfilment)</span>
+                                @if (row.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending && row.Role != FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host)
+                                {
+                                    <span class="ev-roster-actions">
+                                        <button type="button" class="ev-roster-btn ev-roster-btn--present" disabled="@_conductBusy" @onclick="@(() => MarkPresentAsync(row))">Присутній</button>
+                                        <button type="button" class="ev-roster-btn ev-roster-btn--absent" disabled="@_conductBusy" @onclick="@(() => MarkAbsentAsync(row))">Не з'явився</button>
+                                    </span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                    @if (_roster.UnlinkedCount > 0)
+                    {
+                        <p class="ev-sheet-hint">+@_roster.UnlinkedCount незареєстрованих у бронях — без облікового запису відмітка недоступна.</p>
+                    }
+                    @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
+                    {
+                        <p class="ev-notice" role="status">Заняття завершено.</p>
+                    }
+                    else
+                    {
+                        <button type="button" class="ev-cancel-btn ev-conduct-seal" disabled="@_conductBusy" @onclick="SealFromConductAsync">Завершити заняття</button>
+                    }
+                }
+            </div>
+        }
     }
 </div>
 
@@ -207,6 +259,12 @@
     private bool _cancelOpen;
     private string _cancelReason = string.Empty;
     private bool _notify = true;
+
+    // #2278 — class-conduct roster sheet state.
+    private bool _conductOpen;
+    private bool _conductLoading;
+    private bool _conductBusy;
+    private FlowOS.Web.Attendance.RosterDto? _roster;
 
     // FOCUS = the person: the teacher's name leads, the class is the sub-line (#1987). No named
     // teacher → the class title becomes the focus and the sub-line is dropped.
@@ -317,14 +375,11 @@
         // is close-only (no booking key that would act on stale/unknown slot state).
         if (_state == ViewState.Loaded && _model is not null)
         {
-            // #2276/#2277 — the host-initiated ActOccurrence Open/Seal triggers (a minimal stopgap; the
-            // real check-in UX is #2278). Host-only, and not on an already-cancelled class. Both keys
-            // show together (EventDetail doesn't track occurrence state) — sealing before opening or
-            // double-tapping either just surfaces a friendly notice, never an error.
+            // #2278 — the class-conduct roster sheet, replacing #2276/#2277's two blind dock keys with
+            // one entry point. Host-only, and not on an already-cancelled class.
             if (_canEdit && _model.Status != "Cancelled")
             {
-                keys.Add(new DockKey("Почати заняття", "attendance", StartOccurrenceAsync, Enabled: !_busy));
-                keys.Add(new DockKey("Завершити заняття", "check", SealOccurrenceAsync, Enabled: !_busy));
+                keys.Add(new DockKey("Провести заняття", "attendance", OpenConductFromDock, Enabled: !_busy));
             }
 
             if (_myBookingId is not null)
@@ -373,43 +428,90 @@
         await OnBookingChanged.InvokeAsync();
     }
 
-    // #2276 — host-initiated ActOccurrence Open. Idempotent-safe: an already-open occurrence surfaces
-    // a friendly notice, not an error (a host could tap this more than once, or two hosts could race).
-    private async Task StartOccurrenceAsync()
+    // #2278 — opens the class-conduct roster sheet (dock-key entrypoint, mirrors OpenSheetFromDock).
+    private Task OpenConductFromDock()
     {
-        if (_model is null || _actor is null || _busy) return;
-        _busy = true;
-        RefreshDock(); StateHasChanged();
-        var result = await AttendanceClient.OpenOccurrenceForSlotAsync(_model.TenantId, SlotId, _actor.Value.Value, CancellationToken.None);
-        _busy = false;
-        _notice = result.Kind switch
-        {
-            FlowOS.Web.Attendance.OpenOccurrenceResultKind.Opened => "Заняття розпочато.",
-            FlowOS.Web.Attendance.OpenOccurrenceResultKind.AlreadyOpen => "Заняття вже розпочато.",
-            _ => "Не вдалося розпочати заняття.",
-        };
-        RefreshDock(); StateHasChanged();
+        if (_busy) return Task.CompletedTask;
+        _conductOpen = true;
+        StateHasChanged();
+        return LoadRosterAsync();
     }
 
-    // #2277 — host-initiated Seal (DEC-059 entry point 1). Friendly notices for every non-success case
-    // (no occurrence to seal, already sealed, or the pending-parts guard) — never an unhandled error.
-    private async Task SealOccurrenceAsync()
+    private void CloseConduct() => _conductOpen = false;
+
+    private async Task LoadRosterAsync()
     {
-        if (_model is null || _busy) return;
-        _busy = true;
-        RefreshDock(); StateHasChanged();
-        var result = await AttendanceClient.SealOccurrenceForSlotAsync(_model.TenantId, SlotId, CancellationToken.None);
-        _busy = false;
-        _notice = result.Kind switch
-        {
-            FlowOS.Web.Attendance.SealOccurrenceResultKind.Sealed => "Заняття завершено.",
-            FlowOS.Web.Attendance.SealOccurrenceResultKind.AlreadySealed => "Заняття вже завершено.",
-            FlowOS.Web.Attendance.SealOccurrenceResultKind.NotOpen => "Заняття ще не розпочато.",
-            FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts => "Не всі учасники підтверджені.",
-            _ => "Не вдалося завершити заняття.",
-        };
-        RefreshDock(); StateHasChanged();
+        if (_model is null) return;
+        _conductLoading = true;
+        StateHasChanged();
+        _roster = await AttendanceClient.GetRosterForSlotAsync(_model.TenantId, SlotId, CancellationToken.None);
+        _conductLoading = false;
+        StateHasChanged();
     }
+
+    // #2276's Open trigger, now the roster sheet's own "start" action — pre-populates the roster
+    // (teacher + confirmed, platform-linked students) as Pending parts, per #2278.
+    private async Task StartConductAsync()
+    {
+        if (_model is null || _actor is null || _conductBusy) return;
+        _conductBusy = true;
+        StateHasChanged();
+        await AttendanceClient.OpenOccurrenceForSlotAsync(_model.TenantId, SlotId, _actor.Value.Value, CancellationToken.None);
+        _conductBusy = false;
+        await LoadRosterAsync();
+    }
+
+    private async Task MarkPresentAsync(FlowOS.Web.Attendance.RosterRowDto row)
+    {
+        if (_model is null || _actor is null || _conductBusy || row.ActorId is not { } actorId || _roster?.OccurrenceId is not { } occurrenceId) return;
+        _conductBusy = true;
+        StateHasChanged();
+        _ = row.Role == FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Teacher
+            ? await AttendanceClient.RecordTeacherPresentAsync(_model.TenantId, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None)
+            : await AttendanceClient.RecordStudentPresentAsync(_model.TenantId, occurrenceId, actorId, _actor.Value.Value, CancellationToken.None);
+        _conductBusy = false;
+        await LoadRosterAsync();
+    }
+
+    private async Task MarkAbsentAsync(FlowOS.Web.Attendance.RosterRowDto row)
+    {
+        if (_model is null || _conductBusy || _roster?.OccurrenceId is not { } occurrenceId) return;
+        _conductBusy = true;
+        StateHasChanged();
+        var result = await AttendanceClient.RecordPartNotFulfilledAsync(_model.TenantId, occurrenceId, row.Role, row.ActorId, _model.StartUtc, CancellationToken.None);
+        _conductBusy = false;
+        if (!result.IsSuccess && result.ErrorCode == "attendance.window_not_expired")
+            _notice = "Зарано позначати відсутність — зачекайте 15 хв від початку заняття.";
+        await LoadRosterAsync();
+    }
+
+    // #2277's Seal trigger, now the roster sheet's own "finish" action. Friendly notices for every
+    // non-success case (already sealed, or the pending-parts guard) — never an unhandled error.
+    private async Task SealFromConductAsync()
+    {
+        if (_model is null || _conductBusy) return;
+        _conductBusy = true;
+        StateHasChanged();
+        var result = await AttendanceClient.SealOccurrenceForSlotAsync(_model.TenantId, SlotId, CancellationToken.None);
+        _conductBusy = false;
+        if (result.Kind == FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts)
+            _notice = "Не всі учасники підтверджені.";
+        await LoadRosterAsync();
+    }
+
+    private static string RosterBadgeClass(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment fulfilment) => fulfilment switch
+    {
+        FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present => "present",
+        FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.NotFulfilled => "absent",
+        _ => "pending",
+    };
+
+    private static string RosterBadgeLabel(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment fulfilment) => fulfilment switch
+    {
+        FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present => "Присутній",
+        FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.NotFulfilled => "Не з'явився",
+        _ => "Очікується",
+    };
 
     private async Task OnWaitlist()
     {

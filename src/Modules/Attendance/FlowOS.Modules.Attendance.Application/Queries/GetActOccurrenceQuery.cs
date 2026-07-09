@@ -1,0 +1,37 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Attendance.Application.Queries;
+
+// #2278 — occurrence + parts for the host roster surface (blueprint §8: "admin/Host roster view,
+// tenant-scoped"). Contract existed since #2277's design pass; this is its first handler.
+public sealed record GetActOccurrenceQuery(TenantId TenantId, ActOccurrenceId OccurrenceId);
+
+public sealed record ParticipantPartDto(ActRole Role, Guid? Subject, PartFulfilment Fulfilment, CommitKind CommitKind);
+
+public sealed record ActOccurrenceDto(
+    Guid OccurrenceId,
+    OccurrenceStatus Status,
+    DateTimeOffset OpenedAt,
+    DateTimeOffset? SealedAt,
+    IReadOnlyList<ParticipantPartDto> Parts);
+
+public sealed class GetActOccurrenceQueryHandler
+{
+    private readonly IActOccurrenceRepository _repository;
+
+    public GetActOccurrenceQueryHandler(IActOccurrenceRepository repository) => _repository = repository;
+
+    public async Task<ActOccurrenceDto?> HandleAsync(GetActOccurrenceQuery query, CancellationToken cancellationToken)
+    {
+        var occurrence = await _repository.FindAsync(query.OccurrenceId, query.TenantId, cancellationToken).ConfigureAwait(false);
+        if (occurrence is null)
+            return null;
+
+        var parts = occurrence.Parts
+            .Select(p => new ParticipantPartDto(p.Role, p.Subject?.Opaque, p.Fulfilment, p.CommitKind))
+            .ToList();
+
+        return new ActOccurrenceDto(occurrence.Id.Value, occurrence.Status, occurrence.OpenedAt, occurrence.SealedAt, parts);
+    }
+}

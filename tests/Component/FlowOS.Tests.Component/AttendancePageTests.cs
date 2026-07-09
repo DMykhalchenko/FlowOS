@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -136,11 +137,26 @@ public sealed class AttendancePageTests : FlowOSTestContext
         public Task<SealOccurrenceResult> SealOccurrenceForSlotAsync(
             Guid tenantId, Guid slotId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public Task<RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<RosterActionResult> RecordStudentPresentAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<RosterActionResult> RecordTeacherPresentAsync(Guid tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private sealed class FakeBookingAdminClient : IBookingAdminClient
     {
         public Dictionary<Guid, IReadOnlyList<BookingDto>> BookingsByClient { get; } = [];
+
+        public Task<IReadOnlyList<BookingDto>> GetSlotBookingsAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<BookingDto>>([]);
 
         public Task<PagedResult<BookingDto>> GetClientBookingsAsync(
             TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)

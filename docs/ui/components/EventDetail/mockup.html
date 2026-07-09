@@ -66,6 +66,24 @@
   .dk .g{font-size:16px}
   .note{font-size:12px;color:var(--sumi-3);margin-top:10px;text-align:center}
   h2.sec{font-size:13px;color:var(--sumi-3);font-weight:600;letter-spacing:.04em;margin:0 0 10px;width:100%;text-align:center}
+
+  /* class-conduct roster sheet (#2278) */
+  .sheet{background:var(--paper-1);border:1px solid var(--line-1);border-radius:18px 18px 0 0;padding:14px 18px 18px}
+  .grip{width:36px;height:4px;border-radius:2px;background:var(--line-1);margin:0 auto 12px}
+  .roster{list-style:none;margin:0 0 12px;padding:0}
+  .rrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid var(--line)}
+  .rrow:last-child{border-bottom:none}
+  .rname{font-size:14px;color:var(--sumi);flex:1 1 auto}
+  .badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;flex:none}
+  .badge.present{color:var(--take);background:var(--take-lo)}
+  .badge.absent{color:var(--ouchre);background:rgba(184,115,51,.13)}
+  .badge.pending{color:var(--sumi-3);background:var(--paper-2)}
+  .ractions{display:flex;gap:6px;flex-basis:100%}
+  .sbtn{appearance:none;border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600;padding:6px 10px;border-radius:9px}
+  .sbtn.present{color:var(--take);background:var(--take-lo)}
+  .sbtn.absent{color:var(--ouchre);background:rgba(184,115,51,.13)}
+  .sealbtn{width:100%;appearance:none;border:0;cursor:pointer;background:var(--take-lo);color:var(--take);
+    font:inherit;font-size:15px;font-weight:700;padding:13px 28px;border-radius:13px}
 </style>
 </head>
 <body>
@@ -101,7 +119,7 @@
       <button class="dk"><span class="g">✕</span>Закрити</button>
       <button class="dk primary"><span class="g">✓</span>Записатися</button>
     </div>
-    <p class="note">Booking actions morph the nav-dock (§6b) — never an inline button row. The description paragraph (#2247) sits below the info rows and is omitted entirely when the slot has none. A host viewing their own class also gets «Почати заняття» / «Завершити заняття» dock keys (#2276/#2277) — functional stopgaps, not shown here since the real check-in UX (#2278) hasn't been designed yet; see the spec's Discrepancies section.</p>
+    <p class="note">Booking actions morph the nav-dock (§6b) — never an inline button row. The description paragraph (#2247) sits below the info rows and is omitted entirely when the slot has none. A host viewing their own class also gets a «Провести заняття» dock key (#2278) opening the class-conduct roster sheet, shown in the third frame below — reuses the same bottom-sheet chrome as the booking sheet above, with a roster list instead of pay-timing options; see the spec's States section.</p>
   </div>
 
   <div class="frame">
@@ -125,6 +143,28 @@
       <button class="dk primary"><span class="g">✓</span>Записатися</button>
     </div>
     <p class="note">A slot with <b>no price set</b> omits the price row entirely (not shown = null).</p>
+  </div>
+  <div class="frame">
+    <p class="cap">Class-conduct roster sheet (#2278) — Open state, mixed fulfilment</p>
+    <div class="sheet">
+      <div class="grip"></div>
+      <ul class="roster">
+        <li class="rrow"><span class="rname">Ви (організатор)</span><span class="badge present">Присутній</span></li>
+        <li class="rrow">
+          <span class="rname">Олена Марчук (викладач)</span><span class="badge pending">Очікується</span>
+          <div class="ractions"><button class="sbtn present">Присутній</button><button class="sbtn absent">Не з'явився</button></div>
+        </li>
+        <li class="rrow"><span class="rname">Марта Дорошенко</span><span class="badge present">Присутній</span></li>
+        <li class="rrow"><span class="rname">Ігор Савчук</span><span class="badge absent">Не з'явився</span></li>
+        <li class="rrow">
+          <span class="rname">Тетяна Бойко</span><span class="badge pending">Очікується</span>
+          <div class="ractions"><button class="sbtn present">Присутній</button><button class="sbtn absent">Не з'явився</button></div>
+        </li>
+      </ul>
+      <p class="note" style="margin:0 0 12px">+1 незареєстрованих у бронях — без облікового запису відмітка недоступна.</p>
+      <button class="sealbtn">Завершити заняття</button>
+    </div>
+    <p class="note">Present/absent actions appear only on <code>Pending</code> rows. Seal is always tappable — attempting it with a still-Pending row surfaces «Не всі учасники підтверджені» (DEC-059) rather than disabling the button client-side.</p>
   </div>
 </body>
 </html>

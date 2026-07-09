@@ -65,4 +65,15 @@ public sealed class ParticipantPart
 
     // DEC-059 timeout path — converts THIS part in place (never adds a duplicate part for the role).
     internal void MarkNotFulfilled() => Fulfilment = PartFulfilment.NotFulfilled;
+
+    // #2278 — roster confirm: converts a Pending placeholder to Present in place (never adds a
+    // duplicate part for the same role/subject). Subject is re-set because a substitute may check in
+    // against a role expected for someone else (e.g. a sub teacher).
+    internal void MarkPresent(TrustSubjectRef subject, CommitKind commitKind, TrustSubjectRef recordedBy)
+    {
+        Subject = subject;
+        Fulfilment = PartFulfilment.Present;
+        CommitKind = commitKind;
+        RecordedBy = recordedBy;
+    }
 }

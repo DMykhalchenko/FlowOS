@@ -60,22 +60,45 @@ public sealed class ActOccurrence : ITenantOwned
         return occurrence;
     }
 
-    // Teacher is a single-occupant role; repeated call for a different subject is rejected.
+    // Teacher is a single-occupant role; repeated call for a different subject is rejected. A Pending
+    // teacher placeholder (roster pre-population, #2278) is converted in place rather than duplicated —
+    // EnsureSingleOccupantRoleNotTaken only counts Present parts, so a stale Pending part would
+    // otherwise survive check-in and still block Seal()'s pending-part guard.
     public void RecordTeacherPresent(TrustSubjectRef teacher, TrustSubjectRef recordedBy)
     {
         EnsureOpen();
         EnsureSubjectNotInDifferentRole(teacher, ActRole.Teacher);
-        EnsureSingleOccupantRoleNotTaken(ActRole.Teacher);
 
-        _parts.Add(ParticipantPart.Create(ParticipantPartId.New(), ActRole.Teacher, teacher, CommitKind.Booked, recordedBy));
+        var pending = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.Pending);
+        if (pending is not null)
+        {
+            pending.MarkPresent(teacher, CommitKind.Booked, recordedBy);
+        }
+        else
+        {
+            EnsureSingleOccupantRoleNotTaken(ActRole.Teacher);
+            _parts.Add(ParticipantPart.Create(ParticipantPartId.New(), ActRole.Teacher, teacher, CommitKind.Booked, recordedBy));
+        }
+
         _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Teacher, teacher, CommitKind.Booked, DateTimeOffset.UtcNow));
     }
 
-    // N students per group class; CommitKind = Booked or WalkIn. Idempotent per subject.
+    // N students per group class; CommitKind = Booked or WalkIn. Idempotent per subject. A Pending
+    // student placeholder for this exact subject (#2278) is converted in place, same reasoning as
+    // RecordTeacherPresent above.
     public void RecordStudentPresent(TrustSubjectRef student, TrustSubjectRef recordedBy, CommitKind commitKind)
     {
         EnsureOpen();
         EnsureSubjectNotInDifferentRole(student, ActRole.Student);
+
+        var pending = _parts.FirstOrDefault(p =>
+            p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Pending && p.Subject == student);
+        if (pending is not null)
+        {
+            pending.MarkPresent(student, commitKind, recordedBy);
+            _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, student, commitKind, DateTimeOffset.UtcNow));
+            return;
+        }
 
         if (_parts.Any(p => p.Role == ActRole.Student && p.Subject == student))
             return;
@@ -84,11 +107,21 @@ public sealed class ActOccurrence : ITenantOwned
         _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, student, commitKind, DateTimeOffset.UtcNow));
     }
 
-    // Contract non-fulfilment fact — a missing part is not a mystery failure (blueprint §2).
+    // Contract non-fulfilment fact — a missing part is not a mystery failure (blueprint §2). A matching
+    // Pending placeholder (#2278) is converted in place rather than duplicated, same reasoning as
+    // RecordTeacherPresent above; RecordPartNotFulfilledCommand's own no-show window gate (attendance
+    // window policy) already ensures this is only called once class start has passed.
     public void RecordPartNotFulfilled(ActRole role, TrustSubjectRef? subject = null)
     {
         EnsureOpen();
-        _parts.Add(ParticipantPart.CreateNotFulfilled(ParticipantPartId.New(), role, subject));
+
+        var pending = _parts.FirstOrDefault(p => p.Role == role && p.Fulfilment == PartFulfilment.Pending
+            && (subject is null ? p.Subject is null : p.Subject == subject));
+        if (pending is not null)
+            pending.MarkNotFulfilled();
+        else
+            _parts.Add(ParticipantPart.CreateNotFulfilled(ParticipantPartId.New(), role, subject));
+
         _domainEvents.Add(new PartNotFulfilled(Id, role, subject, DateTimeOffset.UtcNow));
     }
 

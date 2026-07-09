@@ -419,6 +419,79 @@ public sealed class OpenActOccurrenceHandlerTests
         var stored = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
         Assert.Null(stored!.Discipline);
     }
+
+    // #2278 — roster pre-population: ExpectedTeacher/ExpectedStudents become Pending parts at Open time.
+    [Fact]
+    public async Task Open_WithExpectedTeacherAndStudents_PopulatesPendingParts()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var handler = new OpenActOccurrenceHandler(repo);
+        var slotId = SlotId.New();
+        var teacher = ASubject();
+        var students = new[] { ASubject(), ASubject() };
+
+        await handler.HandleAsync(
+            new OpenActOccurrenceCommand(Tenant, slotId, ASubject(), ExpectedTeacher: teacher, ExpectedStudents: students),
+            CancellationToken.None);
+
+        var stored = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Single(stored!.Parts, p => p.Role == ActRole.Teacher && p.Subject == teacher && p.Fulfilment == PartFulfilment.Pending);
+        Assert.Equal(2, stored.Parts.Count(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Pending));
+        foreach (var student in students)
+            Assert.Single(stored.Parts, p => p.Role == ActRole.Student && p.Subject == student);
+    }
+
+    [Fact]
+    public async Task Open_WithoutExpectedRoster_OnlyLaysHostPart()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var handler = new OpenActOccurrenceHandler(repo);
+        var slotId = SlotId.New();
+
+        await handler.HandleAsync(new OpenActOccurrenceCommand(Tenant, slotId, ASubject()), CancellationToken.None);
+
+        var stored = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
+        Assert.Single(stored!.Parts);
+    }
+}
+
+// #2278 — the occurrence + parts read model for the class-conduct roster sheet.
+public sealed class GetActOccurrenceQueryHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+
+    private static TrustSubjectRef ASubject()
+        => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    [Fact]
+    public async Task HandleAsync_ReturnsOccurrenceAndParts()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var host = ASubject();
+        var slotId = SlotId.New();
+        await new OpenActOccurrenceHandler(repo).HandleAsync(new OpenActOccurrenceCommand(Tenant, slotId, host), CancellationToken.None);
+        var occurrence = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
+
+        var handler = new GetActOccurrenceQueryHandler(repo);
+        var result = await handler.HandleAsync(new GetActOccurrenceQuery(Tenant, occurrence!.Id), CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(occurrence.Id.Value, result!.OccurrenceId);
+        Assert.Equal(OccurrenceStatus.Open, result.Status);
+        Assert.Single(result.Parts, p => p.Role == ActRole.Host && p.Subject == host.Opaque && p.Fulfilment == PartFulfilment.Present);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenNotFound_ReturnsNull()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var handler = new GetActOccurrenceQueryHandler(repo);
+
+        var result = await handler.HandleAsync(new GetActOccurrenceQuery(Tenant, ActOccurrenceId.New()), CancellationToken.None);
+
+        Assert.Null(result);
+    }
 }
 
 // #2093 — feeds the aura's proportional-by-event-count blend (ProfileHeroClient.Blend).

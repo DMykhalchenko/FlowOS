@@ -555,6 +555,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
                 Guid.NewGuid(), clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
         }
 
+        public Task<IReadOnlyList<BookingDto>> GetSlotBookingsAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task<PagedResult<BookingDto>> GetClientBookingsAsync(
             TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)
             => throw new NotSupportedException();

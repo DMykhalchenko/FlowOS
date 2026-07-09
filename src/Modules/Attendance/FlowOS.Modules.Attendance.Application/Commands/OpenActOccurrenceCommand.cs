@@ -5,7 +5,18 @@ using FlowOS.Modules.Attendance.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Attendance.Application.Commands;
 
-public sealed record OpenActOccurrenceCommand(TenantId TenantId, SlotId SlotId, TrustSubjectRef HostSubject, string? Discipline = null);
+// #2278 — ExpectedTeacher/ExpectedStudents pre-populate the roster (Pending parts) from the
+// pre-signed contract at Open time: a named hired teacher distinct from the host, and every
+// confirmed booking whose client is platform-linked. Unlinked clients (walk-in-equivalent) are
+// simply not represented as a Pending part yet — DEC-057's surrogate subject is a separate,
+// undelivered decision; the roster surface still lists them, just without a check-in action.
+public sealed record OpenActOccurrenceCommand(
+    TenantId TenantId,
+    SlotId SlotId,
+    TrustSubjectRef HostSubject,
+    string? Discipline = null,
+    TrustSubjectRef? ExpectedTeacher = null,
+    IReadOnlyList<TrustSubjectRef>? ExpectedStudents = null);
 
 public sealed record OpenActOccurrenceResult(Guid OccurrenceId);
 
@@ -22,6 +33,12 @@ public sealed class OpenActOccurrenceHandler
             throw new InvalidOperationException("act.occurrence_already_open");
 
         var occurrence = ActOccurrence.Open(command.TenantId, command.SlotId, command.HostSubject, command.Discipline);
+
+        if (command.ExpectedTeacher is { } teacher)
+            occurrence.ExpectPart(ActRole.Teacher, teacher);
+        foreach (var student in command.ExpectedStudents ?? [])
+            occurrence.ExpectPart(ActRole.Student, student);
+
         await _repository.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

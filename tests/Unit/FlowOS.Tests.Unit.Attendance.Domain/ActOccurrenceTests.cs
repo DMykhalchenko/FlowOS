@@ -109,6 +109,67 @@ public sealed class ActOccurrenceTests
         Assert.Single(occ.DomainEvents.OfType<PartNotFulfilled>());
     }
 
+    // #2278 — roster confirm: a Pending student part (pre-populated via ExpectPart) must be CONVERTED to
+    // Present, never left behind as a duplicate/orphan that would still block Seal()'s pending-part guard.
+    [Fact]
+    public void RecordStudentPresent_WithMatchingPendingPart_ConvertsItInPlace()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject());
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+
+        occ.RecordStudentPresent(student, ASubject(), CommitKind.Booked);
+
+        Assert.Single(occ.Parts, p => p.Role == ActRole.Student && p.Subject == student);
+        Assert.Equal(PartFulfilment.Present, occ.Parts.Single(p => p.Role == ActRole.Student).Fulfilment);
+        Assert.Single(occ.DomainEvents.OfType<ParticipantMarkedPresent>(), e => e.Role == ActRole.Student);
+    }
+
+    [Fact]
+    public void RecordTeacherPresent_WithPendingTeacherPart_ConvertsItInPlace()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject());
+        var expectedTeacher = ASubject();
+        occ.ExpectPart(ActRole.Teacher, expectedTeacher);
+
+        // A substitute teacher checks in against the same Pending slot — the placeholder converts to
+        // whoever actually showed up, it isn't tied to the originally expected subject.
+        var actualTeacher = ASubject();
+        occ.RecordTeacherPresent(actualTeacher, ASubject());
+
+        var teacherPart = Assert.Single(occ.Parts, p => p.Role == ActRole.Teacher);
+        Assert.Equal(PartFulfilment.Present, teacherPart.Fulfilment);
+        Assert.Equal(actualTeacher, teacherPart.Subject);
+    }
+
+    [Fact]
+    public void RecordPartNotFulfilled_WithMatchingPendingPart_ConvertsItInPlace()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject());
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+
+        occ.RecordPartNotFulfilled(ActRole.Student, student);
+
+        Assert.Single(occ.Parts, p => p.Role == ActRole.Student && p.Subject == student);
+        Assert.Equal(PartFulfilment.NotFulfilled, occ.Parts.Single(p => p.Role == ActRole.Student).Fulfilment);
+    }
+
+    // The Pending→Present conversion must not resurrect Seal()'s pending-part guard — this is the whole
+    // point of converting in place instead of adding a duplicate part.
+    [Fact]
+    public void RecordStudentPresent_ThenSeal_WithNoOtherPendingParts_Succeeds()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject());
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+        occ.RecordStudentPresent(student, ASubject(), CommitKind.Booked);
+
+        occ.Seal(new NeverAssembledStub());
+
+        Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
+    }
+
     [Fact]
     public void Seal_WhenAssembled_EmitsSealedEventAndEdgeEligibilities()
     {
