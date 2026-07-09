@@ -314,6 +314,26 @@ Event rules:
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by PaymentId — refund is allowed only once
 
+### StoredPaymentMethodSaved
+- Status: **Target — not yet raised in code.** Design ratified in DEC-067; implementation tracked under #2296.
+- Classification: Domain Event
+- Description: Student's payment credential tokenized and saved for reuse (opaque provider token + masked display only — never raw card data).
+- Producer Context: Payments
+- Consumer Contexts: Notifications (future — new-card-added alert, see DEC-067)
+- Required Data: TenantId, StoredPaymentMethodId, ClientId, Provider, MaskedCardDisplay, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe at command level by TenantId + Provider + ProviderToken
+
+### StoredPaymentMethodRevoked
+- Status: **Target — not yet raised in code.** Design ratified in DEC-067; implementation tracked under #2296.
+- Classification: Domain Event
+- Description: Student revoked a saved payment method.
+- Producer Context: Payments
+- Consumer Contexts: Notifications (future)
+- Required Data: TenantId, StoredPaymentMethodId, ClientId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: fires once per Active→Revoked transition only; repeat revoke raises nothing
+
 ## Notifications
 
 ### NotificationRequested

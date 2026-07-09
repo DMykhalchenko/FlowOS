@@ -46,6 +46,9 @@
                                 Click="SubmitDisciplinesAsync" />
                 </div>
                 break;
+            case "payments" when _hasStoredPaymentMethods:
+                <SettingsStubBody Title="@Localizer["Settings.Section.PaymentMethods"]" />
+                break;
             case "notifications":
                 <SettingsStubBody Title="@Localizer["Settings.Section.Notifications"]" />
                 break;
@@ -63,6 +66,11 @@
     private string _active = "security";
     private bool _saving;
     private bool _practitioner;
+    // #2272 / DEC-067 — gates «Оплата»; always false until #2296 builds StoredPaymentMethod persistence
+    // (security/compliance sign-off pending). No actor→(TenantId, PaymentClientId) resolution exists on
+    // this platform-scoped page yet, and no Payments-module read has a caller to justify existing yet
+    // (an initial stub query was removed as dead code by review) — #2296 adds the real read once it has one.
+    private readonly bool _hasStoredPaymentMethods = false;
     private string? _error;
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
@@ -109,8 +117,8 @@
     private void RefreshCategories()
     {
         // Ratified student ring (#2132): Безпека · [Роль і студії — multi-facet only] · Дисципліни ·
-        // Сповіщення · Приватність. (Оплата is conditional on stored payment methods — deferred until
-        // that read exists; Практика + Контент-хаб are removed — they are practitioner/content surfaces.)
+        // [Оплата — only if payment methods are stored, #2272/DEC-067] · Сповіщення · Приватність.
+        // (Практика + Контент-хаб are removed — they are practitioner/content surfaces.)
         var ids = new List<(string Id, string Label)>
         {
             ("security", Localizer["Disciplines.SectionSecurity"]),
@@ -118,6 +126,8 @@
         if (_practitioner)
             ids.Add(("role", Localizer["Disciplines.SectionRole"]));
         ids.Add(("disciplines", Localizer["Disciplines.SectionDisciplines"]));
+        if (_hasStoredPaymentMethods)
+            ids.Add(("payments", Localizer["Settings.Section.PaymentMethods"]));
         ids.Add(("notifications", Localizer["Settings.Section.Notifications"]));
         ids.Add(("privacy", Localizer["Settings.Section.Privacy"]));
 

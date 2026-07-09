@@ -220,6 +220,34 @@ This is a source of truth for:
 - Severity: Critical
 - Error Code: `payment.domain_separation_violation`
 
+### INV-PAY-005
+- Context: Payments
+- Aggregate: StoredPaymentMethod (target — DEC-067, not yet implemented, #2296)
+- Rule: Raw PAN, CVV, and full card expiry must never be accepted as domain input or persisted — only a provider-opaque token and a masked display (brand/last4/expiry) may be stored.
+- Severity: Critical
+- Error Code: `payment_method.raw_card_data_forbidden`
+
+### INV-PAY-006
+- Context: Payments
+- Aggregate: StoredPaymentMethod (target — DEC-067, not yet implemented, #2296)
+- Rule: ProviderToken must never be exposed through queries, DTOs, audit logs, exception messages, or domain events (mirrors INV-INT-003).
+- Severity: Critical
+- Error Code: `payment_method.token_exposure_forbidden`
+
+### INV-PAY-007
+- Context: Payments
+- Aggregate: StoredPaymentMethod (target — DEC-067, not yet implemented, #2296)
+- Rule: A stored method belongs to exactly one (TenantId, PaymentClientId) pair; cross-tenant or cross-client read/mutate is forbidden.
+- Severity: Critical
+- Error Code: `tenant.isolation_violation`
+
+### INV-PAY-008
+- Context: Payments
+- Aggregate: StoredPaymentMethod (target — DEC-067, not yet implemented, #2296)
+- Rule: Revoking an already-Revoked stored method is a safe idempotent no-op, not an error (mirrors DisconnectExternalProvider).
+- Severity: Medium
+- Error Code: n/a (no-op, not an error)
+
 ---
 
 ## Notifications
