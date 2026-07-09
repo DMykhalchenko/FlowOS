@@ -27,6 +27,10 @@ public sealed class ActOccurrence : ITenantOwned
     // slot had no discipline set.
     public string? Discipline { get; private set; }
     public OccurrenceStatus Status { get; private set; } = OccurrenceStatus.Open;
+    // DEC-059 — OccurrenceTimeoutService's 24h grace window is measured from here (an approximation of
+    // "slot end-time + 24h" that keeps the timeout self-contained within Attendance; Attendance never
+    // references Scheduling's slot-end timestamp directly).
+    public DateTimeOffset OpenedAt { get; private set; }
     public DateTimeOffset? SealedAt { get; private set; }
 
     public IReadOnlyList<ParticipantPart> Parts => _parts.AsReadOnly();
@@ -41,6 +45,7 @@ public sealed class ActOccurrence : ITenantOwned
         TenantId = tenantId;
         SlotId = slotId;
         Discipline = discipline;
+        OpenedAt = DateTimeOffset.UtcNow;
     }
 
     // Materialise an occurrence from the pre-signed contract; Host part is laid immediately.
@@ -87,12 +92,40 @@ public sealed class ActOccurrence : ITenantOwned
         _domainEvents.Add(new PartNotFulfilled(Id, role, subject, DateTimeOffset.UtcNow));
     }
 
+    // DEC-059 — pre-populates an expected role before the participant checks in (roster
+    // pre-population — Open()/RecordTeacherPresent/RecordStudentPresent don't call this yet; that
+    // wiring is #2278's job). Gives Seal()'s pending-part guard and the timeout path something real.
+    public void ExpectPart(ActRole role, TrustSubjectRef? subject = null)
+    {
+        EnsureOpen();
+        _parts.Add(ParticipantPart.CreatePending(ParticipantPartId.New(), role, subject));
+    }
+
+    // DEC-059 timeout path — converts every still-Pending part to NotFulfilled (a recorded fact, never
+    // a trust evaluation — invariant 3) so an occurrence never blocks sealing indefinitely on a host who
+    // never confirmed. Emits the same PartNotFulfilled fact a host-initiated non-fulfilment would.
+    public void ResolvePendingPartsAsNotFulfilled()
+    {
+        EnsureOpen();
+        foreach (var pending in _parts.Where(p => p.Fulfilment == PartFulfilment.Pending).ToList())
+        {
+            pending.MarkNotFulfilled();
+            _domainEvents.Add(new PartNotFulfilled(Id, pending.Role, pending.Subject, DateTimeOffset.UtcNow));
+        }
+    }
+
     // Seals the occurrence. Runs IPresenceProof, then emits OccurrenceSealed +
     // per-edge eligibilities + republishes AttendanceMarked (DEC-040 backward compat).
     public void Seal(IPresenceProof proof)
     {
         if (Status == OccurrenceStatus.Sealed)
             throw new InvalidOperationException("act.occurrence_already_sealed");
+
+        // DEC-059 — every part must be resolved (Present or NotFulfilled) before sealing; a still-
+        // Pending part means the roster hasn't been reconciled yet. TimeoutSealActOccurrenceCommand
+        // calls ResolvePendingPartsAsNotFulfilled first specifically to satisfy this.
+        if (_parts.Any(p => p.Fulfilment == PartFulfilment.Pending))
+            throw new InvalidOperationException("act.cannot_seal_with_pending_parts");
 
         var result = proof.TryAssemble(this);
         var assembled = result is PresenceProofResult.Assembled;

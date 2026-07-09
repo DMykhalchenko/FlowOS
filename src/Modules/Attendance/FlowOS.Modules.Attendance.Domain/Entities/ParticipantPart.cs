@@ -45,4 +45,24 @@ public sealed class ParticipantPart
             CommitKind = CommitKind.Booked,
             RecordedBy = default,
         };
+
+    // DEC-059 — a role expected but not yet checked in (roster pre-population, #2278). Nothing in the
+    // current Open()/check-in flow creates one yet; this exists so Seal()'s pending-part guard has
+    // something real to guard against and to make ResolvePendingAsNotFulfilled meaningful.
+    internal static ParticipantPart CreatePending(
+        ParticipantPartId id,
+        ActRole role,
+        TrustSubjectRef? subject)
+        => new()
+        {
+            Id = id,
+            Role = role,
+            Subject = subject,
+            Fulfilment = PartFulfilment.Pending,
+            CommitKind = CommitKind.Booked,
+            RecordedBy = default,
+        };
+
+    // DEC-059 timeout path — converts THIS part in place (never adds a duplicate part for the role).
+    internal void MarkNotFulfilled() => Fulfilment = PartFulfilment.NotFulfilled;
 }

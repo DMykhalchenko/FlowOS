@@ -34,6 +34,8 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<RecordStudentPresentHandler>();
         services.AddScoped<RecordPartNotFulfilledHandler>();
         services.AddScoped<SealActOccurrenceHandler>();
+        services.AddScoped<TimeoutSealActOccurrenceHandler>();
+        services.AddScoped<FindOccurrenceBySlotQueryHandler>();
         services.AddScoped<IssueTrustSignalHandler>();
         services.AddScoped<GetOccurrencesAwaitingReflectionQueryHandler>();
         services.AddScoped<GetConductedClassCountQueryHandler>();
@@ -42,6 +44,9 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<GetConductedOccurrencesBySubjectQueryHandler>();
         services.AddScoped<GetConductedDisciplineDistributionQueryHandler>();
         services.AddScoped<GetAttendedDisciplineDistributionQueryHandler>();
+
+        // DEC-059 — the background half of the Seal trigger (24h grace fallback).
+        services.AddHostedService<OccurrenceTimeoutService>();
 
         return services;
     }

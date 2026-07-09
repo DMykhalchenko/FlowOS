@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) · §6 (feed-item row law) · TRC-CALENDAR-001 |
 | **Vocabulary** | FeedItem (expanded) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done — shipped (#2004, extracted from `EventDetailPage`); price row added #2245; description block added #2247; host «Почати заняття» dock key added #2276 (minimal stopgap — see Discrepancies) |
+| **Status** | spec-done — shipped (#2004, extracted from `EventDetailPage`); price row added #2245; description block added #2247; host «Почати заняття» / «Завершити заняття» dock keys added #2276/#2277 (minimal stopgap — see Discrepancies) |
 
 The **expanded view of one class (slot)** — the terminal drill-in of both Стрічка (`pages/me/feed`) and the Calendar (§5, #2245). Renders inside a `FlowMasterDetail` `Detail` slot (narrow → bottom-sheet, wide → side pane) **and** as the deep-link page `/me/event/{id}`. FOCUS = the teacher's name; the class is the sub-line (#1987). Booking actions live on the **contextual nav-dock**, not an inline button row (§6b).
 
@@ -35,7 +35,7 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState` 
 
 `Loading` (hero + 2 row skeletons, `aria-busy`) · `Error` («Не вдалося завантажити подію» + «Спробувати знову» retry) · `NotFound` («Подію не знайдено») · `Loaded`. The dock always carries «Закрити» (never a dead end); the state action appears only when `Loaded` (Записатися / Долучитись when full / Скасувати when booked), disabled while a request is in flight.
 
-**Host «Почати заняття»** *(#2276)* — an additional dock key, host-of-this-tenant only (same `_canEdit` condition as the «Редагувати» hero link), hidden on a cancelled class. Opens the class's `ActOccurrence` (Attendance module) via `IAttendanceAdminClient.OpenOccurrenceForSlotAsync`; idempotent — tapping it again (or a race between two hosts) surfaces «Заняття вже розпочато», not an error. This is a **minimal stopgap**, not the final design — see Discrepancies.
+**Host «Почати заняття» / «Завершити заняття»** *(#2276/#2277)* — two additional dock keys, host-of-this-tenant only (same `_canEdit` condition as the «Редагувати» hero link), hidden on a cancelled class, shown **together** regardless of occurrence state (EventDetail doesn't track it). «Почати заняття» opens the class's `ActOccurrence` (Attendance module) via `IAttendanceAdminClient.OpenOccurrenceForSlotAsync`; idempotent — tapping it again (or a race between two hosts) surfaces «Заняття вже розпочато», not an error. «Завершити заняття» seals it via `SealOccurrenceForSlotAsync` — «Заняття завершено» on success, and a friendly (never thrown) notice for every other case: «Заняття вже завершено», «Заняття ще не розпочато» (sealing before opening), «Не всі учасники підтверджені» (DEC-059's pending-parts guard). This is a **minimal stopgap**, not the final design — see Discrepancies.
 
 ## Accessibility
 
@@ -49,4 +49,4 @@ Hero is an `<h1>`; capacity meter is `role="progressbar"` with `aria-valuenow/ma
 ## Discrepancies / backlog
 
 - §6b once said detail actions are inline assist rows; reconciled to the shipped nav-dock model (#2004, ratified across calendar by #2245).
-- **«Почати заняття» (#2276) is a stopgap, not a designed surface.** It gives `OpenActOccurrenceCommand` its first production caller (previously none existed anywhere — #2093/#2276 finding), but the real host-facing check-in/class-conduct UX (a day-of-class review, roster confirm, the seal-confirm action) is un-designed and tracked separately as #2278; that work should replace this single dock key, not add beside it. The seal side (confirming a class actually happened) and its `OccurrenceTimeoutService` 24h fallback (DEC-059) are also unbuilt — tracked as #2277.
+- **«Почати заняття» / «Завершити заняття» (#2276/#2277) are a stopgap, not a designed surface.** They give `OpenActOccurrenceCommand`/`SealActOccurrenceCommand` their first production callers (previously none existed anywhere — #2093/#2276 finding), and the `OccurrenceTimeoutService` 24h fallback (DEC-059) is now built — but the real host-facing check-in/class-conduct UX (a day-of-class review, roster confirm with per-participant present/not-fulfilled, not just a blind seal) is un-designed and tracked separately as #2278; that work should replace these two dock keys, not add beside them. Roster pre-population (`ActOccurrence.ExpectPart`, populating one `Pending` part per booked student at Open time) also has no production caller yet — also #2278's job.

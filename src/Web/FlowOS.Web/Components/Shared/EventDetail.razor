@@ -317,10 +317,15 @@
         // is close-only (no booking key that would act on stale/unknown slot state).
         if (_state == ViewState.Loaded && _model is not null)
         {
-            // #2276 — the host-initiated ActOccurrence Open trigger (a minimal stopgap; the real
-            // check-in UX is #2278). Host-only, and not on an already-cancelled class.
+            // #2276/#2277 — the host-initiated ActOccurrence Open/Seal triggers (a minimal stopgap; the
+            // real check-in UX is #2278). Host-only, and not on an already-cancelled class. Both keys
+            // show together (EventDetail doesn't track occurrence state) — sealing before opening or
+            // double-tapping either just surfaces a friendly notice, never an error.
             if (_canEdit && _model.Status != "Cancelled")
+            {
                 keys.Add(new DockKey("Почати заняття", "attendance", StartOccurrenceAsync, Enabled: !_busy));
+                keys.Add(new DockKey("Завершити заняття", "check", SealOccurrenceAsync, Enabled: !_busy));
+            }
 
             if (_myBookingId is not null)
                 keys.Add(new DockKey("Скасувати", "close", OpenCancelFromDock, DockKeyKind.Danger, Enabled: !_busy));
@@ -382,6 +387,26 @@
             FlowOS.Web.Attendance.OpenOccurrenceResultKind.Opened => "Заняття розпочато.",
             FlowOS.Web.Attendance.OpenOccurrenceResultKind.AlreadyOpen => "Заняття вже розпочато.",
             _ => "Не вдалося розпочати заняття.",
+        };
+        RefreshDock(); StateHasChanged();
+    }
+
+    // #2277 — host-initiated Seal (DEC-059 entry point 1). Friendly notices for every non-success case
+    // (no occurrence to seal, already sealed, or the pending-parts guard) — never an unhandled error.
+    private async Task SealOccurrenceAsync()
+    {
+        if (_model is null || _busy) return;
+        _busy = true;
+        RefreshDock(); StateHasChanged();
+        var result = await AttendanceClient.SealOccurrenceForSlotAsync(_model.TenantId, SlotId, CancellationToken.None);
+        _busy = false;
+        _notice = result.Kind switch
+        {
+            FlowOS.Web.Attendance.SealOccurrenceResultKind.Sealed => "Заняття завершено.",
+            FlowOS.Web.Attendance.SealOccurrenceResultKind.AlreadySealed => "Заняття вже завершено.",
+            FlowOS.Web.Attendance.SealOccurrenceResultKind.NotOpen => "Заняття ще не розпочато.",
+            FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts => "Не всі учасники підтверджені.",
+            _ => "Не вдалося завершити заняття.",
         };
         RefreshDock(); StateHasChanged();
     }

@@ -143,6 +143,12 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
             .Take(limit)
             .Select(o => new SealedOccurrenceRef(o.SlotId.Value, o.TenantId.Value, o.SealedAt!.Value))
             .ToList());
+    // DEC-059
+    public Task<IReadOnlyList<OpenOccurrenceRef>> FindOpenPastGraceAsync(DateTimeOffset cutoff, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<OpenOccurrenceRef>>(_store
+            .Where(o => o.Status == OccurrenceStatus.Open && o.OpenedAt <= cutoff)
+            .Select(o => new OpenOccurrenceRef(o.Id.Value, o.TenantId.Value))
+            .ToList());
     public Task AddAsync(ActOccurrence occurrence, CancellationToken ct) { _store.Add(occurrence); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -509,5 +515,93 @@ public sealed class DisciplinePracticeDistributionQueryHandlerTests
         var distribution = await handler.HandleAsync(new GetAttendedDisciplineDistributionQuery(student), CancellationToken.None);
 
         Assert.Equal(1, distribution["Hatha"]);
+    }
+}
+
+// DEC-059 — the system-issued Seal trigger (OccurrenceTimeoutService's fallback).
+public sealed class TimeoutSealActOccurrenceHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+
+    private static TrustSubjectRef ASubject()
+        => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    private sealed class AlwaysAssembledStub : IPresenceProof
+    {
+        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
+    }
+    private static readonly IPresenceProof Assembled = new AlwaysAssembledStub();
+
+    [Fact]
+    public async Task Timeout_ResolvesPendingParts_ThenSeals()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject());
+        occ.ExpectPart(ActRole.Student, ASubject());
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        var handler = new TimeoutSealActOccurrenceHandler(repo, Assembled);
+        await handler.HandleAsync(new TimeoutSealActOccurrenceCommand(Tenant, occ.Id), CancellationToken.None);
+
+        Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
+        Assert.DoesNotContain(occ.Parts, p => p.Fulfilment == PartFulfilment.Pending);
+    }
+
+    [Fact]
+    public async Task Timeout_OccurrenceNotFound_Throws()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var handler = new TimeoutSealActOccurrenceHandler(repo, Assembled);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new TimeoutSealActOccurrenceCommand(Tenant, ActOccurrenceId.New()), CancellationToken.None));
+
+        Assert.Equal("act.occurrence_not_found", ex.Message);
+    }
+}
+
+// DEC-059 — feeds OccurrenceTimeoutService's sweep.
+public sealed class FindOpenPastGraceAsyncTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+
+    private static TrustSubjectRef ASubject()
+        => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    [Fact]
+    public async Task ReturnsOnlyOpenOccurrencesAtOrBeforeCutoff()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var overdue = ActOccurrence.Open(Tenant, SlotId.New(), ASubject());
+        var recent = ActOccurrence.Open(Tenant, SlotId.New(), ASubject());
+        await repo.AddAsync(overdue, CancellationToken.None);
+        await repo.AddAsync(recent, CancellationToken.None);
+
+        // overdue opened "now" too (Open() always stamps utcnow) — cutoff in the future catches both;
+        // cutoff in the past catches neither. Use a future cutoff to prove the >= boundary is inclusive,
+        // then a past cutoff to prove exclusion.
+        var results = await repo.FindOpenPastGraceAsync(DateTimeOffset.UtcNow.AddMinutes(1), CancellationToken.None);
+        Assert.Equal(2, results.Count);
+
+        var none = await repo.FindOpenPastGraceAsync(DateTimeOffset.UtcNow.AddMinutes(-1), CancellationToken.None);
+        Assert.Empty(none);
+    }
+
+    [Fact]
+    public async Task ExcludesAlreadySealedOccurrences()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject());
+        occ.Seal(new NeverAssembledStub());
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        var results = await repo.FindOpenPastGraceAsync(DateTimeOffset.UtcNow.AddMinutes(1), CancellationToken.None);
+
+        Assert.Empty(results);
+    }
+
+    private sealed class NeverAssembledStub : IPresenceProof
+    {
+        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.NotFulfilled([ActRole.Student]);
     }
 }

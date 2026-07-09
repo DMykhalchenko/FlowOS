@@ -314,7 +314,8 @@ Commands (Attendance context):
 | `RecordTeacherPresentCommand(ActOccurrenceId, TrustSubjectRef teacher, TrustSubjectRef recordedBy)` | Teacher part added on arrival. |
 | `RecordStudentPresentCommand(ActOccurrenceId, TrustSubjectRef student, TrustSubjectRef recordedBy, CommitKind)` | Booked student or walk-in present part. |
 | `RecordPartNotFulfilledCommand(ActOccurrenceId, ActRole role, TrustSubjectRef subject)` | Record a contract non-fulfilment fact. |
-| `SealActOccurrenceCommand(ActOccurrenceId)` | Run `IPresenceProof`, freeze parts, emit `OccurrenceSealed` + per-edge eligibilities, republish `AttendanceMarked`. |
+| `SealActOccurrenceCommand(ActOccurrenceId)` | **Host-initiated (DEC-059, entry point 1).** Run `IPresenceProof`, freeze parts, emit `OccurrenceSealed` + per-edge eligibilities, republish `AttendanceMarked`. Throws `act.cannot_seal_with_pending_parts` if any part is still `Pending`. |
+| `TimeoutSealActOccurrenceCommand(ActOccurrenceId)` | **System-issued (DEC-059, entry point 2)** — `OccurrenceTimeoutService` only, after slot end-time + 24h grace. Decomposed transactionally: every `Pending` part → `NotFulfilled` (a recorded fact, never a trust evaluation — invariant 3), then seals. Which command ran *is* the "sealed by system" audit signal — no separate flag on the command. |
 | `IssueTrustSignalCommand(ActOccurrenceId, TrustSubjectRef signaller, TrustSubjectRef subject, ActRole edgeKind, TrustSentiment sentiment)` | Optional per-participant directional signal → drives M6 append via `TrustSignalIssued`. Rejects non-nature-matched / student↔student. Accepted only inside the **24h reflection window** from `SealedAt` (`ActOccurrence.ReflectionWindow`); the issued edge is **persisted** and deduped — **one signal per (signaller, subject, edge)**. |
 
 Queries:
@@ -362,6 +363,8 @@ Typed errors (`InvalidOperationException`, dot-namespaced, prefix `act.`):
 | `act.presence_key_not_assembled` | issuing a signal before the act occurred |
 | `act.occurrence_already_sealed` | mutation after seal |
 | `act.occurrence_already_open` | duplicate occurrence per slot |
+| `act.cannot_seal_with_pending_parts` | seal attempted while a part is still `Pending` (DEC-059) — the caller must resolve every part first, or use `TimeoutSealActOccurrenceCommand`, which resolves them to `NotFulfilled` before sealing |
+| `act.occurrence_not_found` | seal/timeout-seal on an occurrence id that doesn't exist for the tenant |
 | `act.signaller_not_participant` | optional signal from a non-participant signaller |
 | `act.subject_not_participant` | signal aimed at a subject who was not a present participant |
 | `act.reflection_window_closed` | signal issued after the 24h reflection window from `SealedAt` |
@@ -476,6 +479,6 @@ All §12 questions are resolved. Decisions recorded in `docs/domain/decision-log
 | DEC-056 | M7 is the sole first production caller of `AppendActEntry` / `TrustSignalIssued`; DEC-041 role attribute must land before any M7 occurrence is sealed. |
 | DEC-057 | Walk-in with `LinkedActorId = null` → tenant-local surrogate `TrustSubjectRef` (`IsPlatformRooted = false`); sealing never blocked; eligibility and signal suppressed for surrogates. |
 | DEC-058 | Dormant teacher↔host eligibility when teacher unregistered; forward-only on-ramp via `InstructorActorLinked`; no retroactive activation of sealed occurrences. |
-| DEC-059 | Host-initiated seal + `OccurrenceTimeoutService` (24h grace) via `TimeoutSealActOccurrenceCommand`; new invariant `act.cannot_seal_with_pending_parts`; eligibility only for `Present` parts. |
+| DEC-059 | Host-initiated seal + `OccurrenceTimeoutService` (24h grace) via `TimeoutSealActOccurrenceCommand`; new invariant `act.cannot_seal_with_pending_parts`; eligibility only for `Present` parts. **Implemented #2277** — the timeout window is measured from a new `ActOccurrence.OpenedAt` (self-contained within Attendance) rather than Scheduling's slot end-time, and `Pending` parts are populated by a new `ExpectPart` method that no production caller uses yet (roster pre-population — #2278). |
 
 Governed by ADR-0012 (`docs/adr/0012-act-and-presence-proof.md`).
