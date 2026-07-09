@@ -30,7 +30,7 @@ Load these only when the issue type requires it:
 | Feature / Task requiring domain context | `docs/process/context-routing.md` (domain section only) |
 | Bug | `docs/process/bug-reporting.md` |
 | Traceability validation | `docs/process/project-management/issue-traceability-rules.md` |
-| Parent-child validation | native GitHub sub-issue relations (`gh api graphql addSubIssue` / `mcp__github__sub_issue_write`) — canonical since the one-time bootstrap seed |
+| Community bug intake | `flowos community` (flowos-ops#219) — check before drafting a fresh Bug from a user report |
 
 Do not load architecture documentation unless the issue type explicitly requires it.
 
@@ -47,10 +47,11 @@ Do not load architecture documentation unless the issue type explicitly requires
 
 Use `flowos` commands for all GitHub mutations. Do not construct raw GraphQL for product-management operations.
 
-- Validate after creation: `flowos sync` (re-syncs local state from GitHub)
-- Ensure parent relation: set via `gh api` or GitHub UI (sub-issues)
+- Set the parent relation inline at creation: `flowos issue create --parent <N> ...` sets the native GitHub sub-issue relation in one step — no separate `gh api graphql addSubIssue` call needed.
+- Validate readiness after creation: `flowos issue validate <N>` (dedicated DoR check — not `flowos sync`, which only re-syncs local state and does not check readiness).
+- Governance/backlog health: `flowos audit <N>` (one issue) or `flowos drift [--milestone <name>]` (backlog-wide) — useful when a planning pass surfaces issues beyond the one being drafted.
 
-Mutations are managed through `flowos` or `gh api` as appropriate.
+Mutations are managed through `flowos`. Fall back to `gh api` only when no `flowos` equivalent exists yet — and if that's a gap in the tool itself, file it on the flowos-ops board (AGENTS.md → *Fix the process at its source*) rather than treating the raw `gh` call as the answer.
 
 ## Output format
 

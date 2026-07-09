@@ -48,6 +48,16 @@ A change requires documentation or context index regeneration when any of the fo
 5. A process rule (issue format, PR template, label taxonomy, milestone roadmap) changes.
 6. A `flowos` CLI command is added, changed, or removed.
 
+**`.claude/agents/**` and `.claude/skills/**` are documentation-impact surfaces too** — not just
+`docs/**` and `AGENTS.md`/`CLAUDE.md`. Trigger 6 has a cross-repo blind spot: the `flowos` CLI's
+source lives in the separate `flowos-ops` repo, so a command rename/removal there (e.g. `flowos
+deploy` → `flowos daemon`, #2298) never lands as a same-PR trigger in *this* repo — the merging PR
+isn't here to prompt the check. Until a cross-repo consumer check exists (proposed as a `flowos
+hygiene scan` task type, flowos-ops#372), treat this as a standing manual spot-check: whenever
+you're already in `.claude/agents/**`
+or `.claude/skills/**` for another reason, re-verify any concrete command reference in that file
+against live `flowos --help` output before leaving it.
+
 ### Acceptable no-documentation-impact evidence
 
 The following justify no documentation update:

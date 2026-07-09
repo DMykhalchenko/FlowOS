@@ -163,7 +163,7 @@ Procedural reference lives in on-demand skills — load the one that matches the
 
 - **`flowos-build`** — build/test commands (`./dev.ps1 fast|ci|coverage|integration`), coverage report path, and the build-stamp cache.
 - **`flowos-tooling`** — the full `flowos` command reference, daemon artifacts, local-state files, the issue/PR field tables, and the config-files source-of-truth.
-- **`flowos-deploy`** — the deployment runbook (`flowos deploy *`, GHCR pull-based single-image model, ADR-0008). Deployment is tool-driven, never GitHub Actions.
+- **`flowos-deploy`** — the deployment runbook (`podman build`/`push`/`compose` commands, auto-deploy-on-merge via the daemon's `MainBranchDeployService`, GHCR pull-based single-image model, ADR-0008). Deployment is command-driven, never GitHub Actions. There is no `flowos deploy` CLI verb — the daemon's own lifecycle is inspected via `flowos daemon health|watch|reload|sessions` (see `flowos-tooling`), not started/stopped through the CLI.
 
 Verbose build/test output is auto-trimmed by a `PreToolUse` hook; for full test sweeps or large log/doc processing, delegate to a subagent so only a summary returns to the main context (detail in the `flowos-build` skill).
 

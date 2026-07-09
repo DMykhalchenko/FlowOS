@@ -73,7 +73,7 @@ Then load the reference material above. Key rules:
 
 Render and actually look (screenshot at 1440px and 390px, both themes), then verify each line. Quote the checklist in the PR with ✓/✗:
 
-> **How to take screenshots**: load the `/verify` skill — it has the Playwright template, dev server startup command, and login credentials. The Chrome DevTools MCP cannot reach the app; Playwright is the only working method.
+> **How to take screenshots**: load the `/verify` skill — it has the raw-CDP `cdpshot.js` script, dev server startup command, and login credentials. Neither the Chrome DevTools MCP (no network access) nor Playwright (bundled `playwright-core` can't launch this host's Chromium) work here — `cdpshot.js` is the only working method.
 
 **Layout & hierarchy**
 - [ ] One clear primary action; secondaries don't compete

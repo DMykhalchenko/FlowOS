@@ -7,7 +7,7 @@ description: How to start the FlowOS dev server and take UI screenshots via raw 
 
 ## Starting the dev server
 
-**Canonical run:** `flowos deploy web` builds the OCI image, recreates the `flowos_web_1` container (port **8080**), and wires it to `flowos_db_1` — production-like, one command. Use it when you want the real container. For **fast UI iteration** (hot rebuild, no image build, port **5000**), run `dotnet run` directly as below.
+**For screenshots and UI verification, use `dotnet run` directly (below)** — fast iteration, hot rebuild, no image build, port **5000**. For a production-like container run instead (rare — only when you specifically need the packaged image), see the `flowos-deploy` skill's `podman build`/`podman-compose` commands; there is no longer a single `flowos deploy web` CLI command (the CLI has no `deploy` verb — see `flowos-tooling`).
 
 **Postgres must be up first** — the app applies migrations on startup and crashes (HTTP 000 / 500) without it:
 
@@ -28,13 +28,13 @@ curl -s --retry 40 --retry-delay 2 --retry-connrefused -o /dev/null -w "%{http_c
 
 The dev server reads `appsettings.Development.json` which overrides `DataProtection.KeyPath` to `.flowos/dp-keys` (relative, writable).
 
-## Why not Chrome DevTools MCP
+## Why not Chrome DevTools MCP, and why not Playwright either
 
-The `chrome-devtools-mcp` tools connect to a sandboxed Chromium instance that has **no network access** — every navigation returns `chrome-error://chromewebdata/`, including `localhost` and LAN IPs. Use **Playwright** instead; it spawns its own Chromium with full host-network access.
+The `chrome-devtools-mcp` tools connect to a sandboxed Chromium instance that has **no network access** — every navigation returns `chrome-error://chromewebdata/`, including `localhost` and LAN IPs. Playwright is **also** broken on this host — see the "Screenshots" section below: the bundled `playwright-core` can't launch the system Chromium, so it's not a working fallback either. The only working method on this host is raw Chrome DevTools Protocol via [`cdpshot.js`](cdpshot.js) — use that, not Playwright, not the MCP tools, not ad-hoc Python.
 
 ## Prerequisites — drive the system chromium
 
-The `playwright` **pip module is not installed**, and the Playwright-MCP / system Node package (`/usr/share/nodejs/playwright`) expect a bundled-browser revision that drifts from the cached chromium (and the MCP server expects Chrome at `/opt/google/chrome/chrome`). Avoid all of that: drive the **system chromium directly** via `executablePath: '/usr/bin/chromium'`. The reusable [`screenshot.js`](screenshot.js) below already does this — prefer it over ad-hoc Python/MCP.
+Drive the **system chromium directly** via `executablePath: '/usr/bin/chromium'` (or, for `cdpshot.js`, a `--remote-debugging-port` + raw `ws` connection — see below). The reusable [`cdpshot.js`](cdpshot.js) script already does this — prefer it over ad-hoc Python/MCP/Playwright.
 
 ## Login credentials
 

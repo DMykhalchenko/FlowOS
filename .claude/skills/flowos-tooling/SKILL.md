@@ -9,7 +9,7 @@ description: FlowOS primary CLI reference for `flowos` (flowos-ops daemon) — t
 
 The `flowos` CLI routes through the local `flowos-ops` gRPC daemon. Verify the daemon is healthy before use: `flowos status`.
 
-Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Setup*. Start the daemon with `flowos deploy start -d` or the podman run script documented there.
+Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Setup* for the bootstrap procedure. There is no `flowos deploy` CLI verb (removed) — that doc's daemon-startup section predates the removal and needs a flowos-ops-side refresh (file a gap on the flowos-ops board per AGENTS.md → *Fix the process at its source* if you hit this). Once the daemon is running, inspect it with `flowos daemon health|watch|reload|sessions` below — these read status only, they do not start/stop the daemon process.
 
 ### Team lifecycle (iteration cadence)
 
@@ -67,9 +67,10 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | Run a pipeline | `flowos pipeline run --type <ci\|cd>` |
 | Pipeline run status | `flowos pipeline status <run-id>` |
 | List pipeline runs | `flowos pipeline list` |
-| Daemon deploy (start/stop/restart) | `flowos deploy start\|stop\|restart [--service <name>]` |
-| Stack status + daemon health | `flowos deploy status` |
-| Container logs | `flowos deploy logs [--service <name>]` |
+| Daemon health (detailed status) | `flowos daemon health` |
+| Live-refresh daemon status until Ctrl+C | `flowos daemon watch` |
+| Invalidate daemon in-memory caches (doc index) | `flowos daemon reload` |
+| List active CLI sessions connected to the daemon | `flowos daemon sessions` |
 | Register / list build nodes | `flowos node register` · `flowos node list` |
 | Run as a build node (claim dispatched jobs) | `flowos node serve` · `flowos node service` (systemd user service) |
 | Dispatch / list build-node jobs | `flowos job dispatch` · `flowos job list` |
