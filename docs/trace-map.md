@@ -266,7 +266,6 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `ui/blueprints/gamification-framework.md` | TRC-UI-GAMIFICATION-001 | Gamification framework (UI) |
 | `ui/icon-system-spec.md` | TRC-ICON-SYSTEM-001 | Icon system |
 | `ui/_drafts/industry-templates-presets.md` | TRC-TEMPLATES-001 | Industry templates and presets |
-| `ui/contracts/information-architecture.md` | TRC-UI-BLUEPRINT-001 | Information architecture (UI translation); references TRC-UX-IA-001 (DISC-018 collision cleared) |
 | `ui/_drafts/knowledge-progression-experience.md` | TRC-KNOWLEDGE-PROGRESSION-001 | Knowledge progression UX |
 | `ui/_drafts/landing-modernization-fix-brief.md` | TRC-LANDING-FIX-001 | Landing page modernization brief |
 | `ui/contracts/loading-and-progress-spec.md` | TRC-UI-LOADING-001 | Loading and progress indicators |

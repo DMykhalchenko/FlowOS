@@ -7,27 +7,26 @@
 | **Layout** | MainLayout (app-shell settings, not the auth funnel — page-canon §8 layout-selection matrix) |
 | **Auth** | auth |
 | **Archetype** | Admin (settings surface) |
-| **Mockup** | *(none yet)* |
+| **Mockup** | *(none — pure redirect, nothing to mock)* |
 | **Эталон** | TRC-UI-AUTH-001 |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | deep-link fallback (#1890) |
 
 ## Purpose
 
-The **Account → Безпека** settings destination named in page-canon §5a (email · password) — reached via the gear, not the nav-dock. This page is a thin shell: an eyebrow-labelled header (`flow-eyebrow`/`flow-admin-page-header`, native washi convention) wrapping the real content in the `SecuritySettingsBody` shared component.
+Not a content-rendering page. `/account/settings/security` is a **deep-link fallback**: it exists only so external/legacy links (bookmarks, and — critically — the server-side Google/Facebook link-unlink redirects in `AccountEndpoints.cs`) keep working. On load it immediately client-side-navigates to `/me/settings?active=security`, which renders `SecuritySettingsBody` inside the canon settings ring (page-canon §5a). It forwards its own query string onto the target URL — `AccountEndpoints`' OAuth link/unlink handlers redirect here with `?success=...`/`?error=...`/`?info=...`, which `SecuritySettingsBody` reads via `[SupplyParameterFromQuery]` to render a status banner; dropping the query string on the hop would silently swallow that banner (#2312 fixed a regression where it did).
 
 ## Component inventory
 
-Header: eyebrow + `<h1>` (`flow-admin-page` shell convention, matches the epic #838 native-washi pattern). Body content lives in `Shared/Settings/SecuritySettingsBody` — out of scope for this route-level spec; that component should carry its own inventory when it's specced.
+None — the page renders nothing, it only redirects.
 
 ## Behaviour
 
-This page contributes no behaviour of its own beyond the header shell — all interaction (email/password change, etc.) is delegated to `SecuritySettingsBody`.
+`OnInitialized` reads the current URL's query string and navigates (`replace: true`, so the fallback route doesn't linger in browser history) to `/me/settings?active=security` with that query string appended.
 
 ## Required states (page-canon §8)
 
-Not meaningfully assessable at the route-shell level — defer to `SecuritySettingsBody`'s own future spec for validation/mutation-state handling. The route itself has no loading/empty/error states.
+N/A — the route never renders; there is nothing to have a loading/empty/error state.
 
 ## Discrepancies / backlog
 
-- No back-link to `/me/settings` — unlike its sibling `/account/settings/appearance`, which has a `flow-back-link` in the header (see [`../appearance/spec.md`](../appearance/spec.md)). Page-canon §8 explicitly states the settings-layout back-link goes to `/me/settings`; this page is missing it. Likely a straightforward parity fix once ratified.
 - `SecuritySettingsBody` itself is out of this facet's scope (it's a shared component, not a page) — flag for the components-track spec (#1881 lineage) if it isn't already covered there.

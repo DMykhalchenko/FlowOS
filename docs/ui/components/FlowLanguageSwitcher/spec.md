@@ -23,7 +23,7 @@ No parameters — self-contained (reads `CultureInfo.CurrentUICulture`, posts th
 
 ## Composition
 
-- **Composed by:** `AppearanceSettingsBody`, auth/landing chrome, top-bar.
+- **Composed by:** auth/landing chrome, top-bar (Вигляд moved out of settings entirely per decision #2132 — `AppearanceSettingsBody` was the settings-surface composer and has since been deleted).
 
 ## Discrepancies / backlog
 

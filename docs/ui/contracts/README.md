@@ -4,4 +4,6 @@
 
 > On conflict with `../component-canon.md` / `../page-canon.md` / `../design-tokens.md`, canon wins. Contracts say *how the app behaves*; canon says *how it looks*. Pages and blueprints inherit these — reference, don't restate.
 
-Contents (7): authentication-authorization · information-architecture · accessibility-responsive · mobile-navigation · frontend-architecture-and-client-experience · data-access-patterns · loading-and-progress-spec
+Contents (6): authentication-authorization · accessibility-responsive · mobile-navigation · frontend-architecture-and-client-experience · data-access-patterns · loading-and-progress-spec
+
+> Information architecture was dropped from here (dead, described a shell model that no longer exists) — ratified IA/navigation now lives in `../page-canon.md` §6a and `docs/product/information-architecture-and-navigation.md`.

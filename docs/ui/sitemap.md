@@ -11,7 +11,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 - **Auth default**: pages require authentication by default (root `_Imports.razor` `@attribute [Authorize]`). Public pages must declare `[AllowAnonymous]`. Some pages add a policy gate (e.g. `AuthorizationPolicies.StudioStaff`).
 - 6 layouts exist: `MainLayout`, `AccountLayout`, `LandingLayout`, `StudentMeLayout`, `PractitionerGateLayout`, `AdminDisciplineGateLayout` (`Components/Layout/*.razor`).
 
-77 page files. `auth` column: `anon` = `[AllowAnonymous]`, `auth` = authenticated (default), `staff` = `StudioStaff` policy.
+79 page files. `auth` column: `anon` = `[AllowAnonymous]`, `auth` = authenticated (default), `staff` = `StudioStaff` policy.
 
 ## Public / unauthenticated
 
@@ -41,8 +41,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/account/verify-email` | `Account/VerifyEmailPage.razor` | anon |
 | `/account/complete-facebook-signup-form` | `Account/CompleteFacebookSignupPage.razor` | anon |
 | `/account/sign-out` | `Account/SignOutPage.razor` | auth |
-| `/account/settings/security` | `Account/SecuritySettingsPage.razor` | auth (default layout) |
-| `/account/settings/appearance` | `Account/AppearanceSettingsPage.razor` | auth (default layout) |
+| `/account/settings/security` | `Account/SecuritySettingsPage.razor` | auth (default layout) — deep-link fallback (#1890), redirects to `/me/settings?active=security` forwarding its query string (OAuth link/unlink status banner) |
 | `/account/tenant-unavailable` | `Account/TenantUnavailablePage.razor` | anon (middleware redirect) |
 | `/activate` | `Account/ActivateFacetPage.razor` | auth |
 
@@ -64,9 +63,8 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 
 | Route | Page | Auth |
 |---|---|---|
-| `/dashboard` | `DashboardPage.razor` | auth + `StudioStaff` view scope |
 | `/calendar` | `CalendarPage.razor` | auth |
-| `/discover` | `DiscoverPage.razor` | auth |
+| `/discover` | `DiscoverPage.razor` | auth — a pure redirect shim to `/me/feed?group=discover` (#1986/#2008); the canonical, guard-tested (`FeedAssistRoutingGuardTests`) indirection every assist card/CTA links through. Not an orphan — verified in #2311 |
 
 ## Student / client — `/me/*` · `StudentMeLayout`
 
@@ -77,7 +75,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/me/membership` | `Student/MyMembershipPage.razor` | auth |
 | `/me/history` | `Student/MyHistoryPage.razor` | auth |
 | `/me/settings` | `Student/SettingsPage.razor` | auth |
-| `/me/settings/disciplines` | `Student/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) |
+| `/me/settings/disciplines` | `Student/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) — not a duplicate (verified in #2312): the canonical first-run hard-gate full-page surface (`DisciplineGate`, its own 3-item locked drum), distinct from the ring's inline `disciplines` tab used for post-onboarding edits |
 | `/me/event/{SlotId:guid}` | `Student/EventDetailPage.razor` | auth |
 | `/me/reflection/{OccurrenceId:guid}` | `Student/TrustReflectionPage.razor` | auth |
 
@@ -85,22 +83,35 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 
 | Route | Page | Auth |
 |---|---|---|
-| `/practitioner/profile` | `Practitioner/PractitionerProfilePage.razor` (shared `Shared/Profile.razor`, own-mode) | auth |
+| `/practitioner/profile` | `Practitioner/PractitionerProfilePage.razor` (shared `Shared/Profile.razor`, own-mode) | auth — dock destination itself (§5a), not an addition |
 | `/me/profile` | `Student/StudentProfilePage.razor` (shared `Shared/Profile.razor`, student variant) | auth |
-| `/practitioner/schedule` | `Practitioner/SchedulePage.razor` | auth |
-| `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | auth |
-| `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | auth |
-| `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | auth |
-| `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | auth |
-| `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | auth |
-| `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) |
-| `/practitioner/settings/practice` | `Practitioner/PracticeSettingsPage.razor` (practice qualities, rehomed from the retired edit-form) | auth |
-| `/practitioner/content` | `Practitioner/ContentHub/PractitionerContentHubPage.razor` | auth |
+| `/practitioner/schedule` | `Practitioner/SchedulePage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring; the ring's own Розклад feed group's create-CTA points to `/admin/schedule/new`, not here. Tracked in #2311 |
+| `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring. Tracked in #2311 |
+| `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | auth — reached via the ring's own empty-state assist card (`RoleBasedFeedAssistProvider`, canon's "empty feed offers a relevant action"), not a nav item |
+| `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring. Tracked in #2311 |
+| `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring. Tracked in #2311 |
+| `/practitioner/collaborations/new` | `Practitioner/InviteCollaborationPage.razor` | auth — reachable only from the orphaned `/practitioner/collaborations` above |
+| `/practitioner/instructors/new` | `Practitioner/CreateStudioInstructorPage.razor` | auth — drill-in from `/practitioner/venues` (`VenuesPage.razor`), itself a canon-sanctioned drill-in |
+| `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring. Tracked in #2311 |
+| `/practitioner/settings` | `Practitioner/SettingsPage.razor` | auth |
+| `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) — a deep-link fallback (#1890) redirecting into `/practitioner/settings?active=disciplines`; verified in #2312, not a violation |
+| `/practitioner/settings/practice` | `Practitioner/PracticeSettingsPage.razor` (practice qualities, rehomed from the retired edit-form) | auth — a deep-link fallback (#1890) redirecting into `/practitioner/settings?active=practice`; verified in #2312, not a violation |
+| `/practitioner/content` | `Practitioner/ContentHub/PractitionerContentHubPage.razor` | auth — canon-documented (page-canon.md §5a: "Контент-хаб" reached via gear → settings), not a nav-dock addition |
 | `/practitioner/content/new` | `Practitioner/ContentHub/CreatePlatformContentPage.razor` | auth |
 | `/practitioner/content/{Id:guid}` | `Practitioner/ContentHub/EditPlatformContentPage.razor` | auth |
-| `/practitioner/calendar` | `Practitioner/HostCalendarPage.razor` | auth |
-| `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | auth |
-| `/practitioner/venues` | `Practitioner/VenuesPage.razor` | auth |
+| `/practitioner/calendar` | `Practitioner/HostCalendarPage.razor` | auth — dock destination itself (what Календар resolves to for teacher/host), not an addition |
+| `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | auth — ⚠️ **named canon violation**: page-canon.md explicitly lists Payments among domain modules that "are projection providers into the feed — not standalone table screens." Tracked in #2311 |
+| `/practitioner/venues` | `Practitioner/VenuesPage.razor` | auth — canon-documented (page-canon.md: hall management "feeds the venue picker on session-create"), a sanctioned drill-in |
+| `/practitioner/venues/new` | `Practitioner/CreateHallPage.razor` | auth |
+
+> Per `page-canon.md` §6a, role-specific surfaces must appear as projections inside Стрічка/Календар, not
+> as extra standalone routes/nav items. Audited per-route in #2311: `profile`, `calendar`, `content*`,
+> `venues*`, `instructors/new`, and `find-space` are canon-sanctioned (dock destinations, documented
+> drill-ins, or ring assist cards) — **not** violations. `schedule`, `spaces`, `trust`, `collaborations*`,
+> and `media-library` are genuinely orphaned (unreachable from any nav/shell/ring — typed-URL only).
+> `payments` is a named, explicit canon violation (must be a feed projection, not a table screen). The
+> orphaned pages and payments need a canon-first design decision before implementation — flagged, not
+> silently fixed with an invented placement.
 
 ## Admin / studio — `/admin/*` · `AdminDisciplineGateLayout` (unless noted)
 
@@ -109,6 +120,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/admin/practitioners` | `Admin/PractitionerBrowsePage.razor` | gate / auth |
 | `/admin/schedule` | `Admin/Schedule/ScheduleListPage.razor` | gate / auth |
 | `/admin/schedule/new` | `Admin/Schedule/CreateSlotPage.razor` | gate / auth |
+| `/admin/schedule/{SlotId:guid}/edit` | `Admin/Schedule/CreateSlotPage.razor` | gate / auth |
 | `/admin/bookings` | `Admin/Bookings/BookingListPage.razor` | gate / auth — ⚠️ client filter is a raw GUID input (should be `FlowClientPicker`) |
 | `/admin/bookings/new` | `Admin/Bookings/CreateBookingPage.razor` | gate / auth |
 | `/admin/bookings/waitlist` | `Admin/Bookings/WaitlistPage.razor` | gate / auth |
@@ -118,6 +130,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/admin/crm/{ClientId:guid}` | `Admin/Crm/ClientDetailPage.razor` | gate / auth |
 | `/admin/memberships` | `Admin/Memberships/MembershipListPage.razor` | gate / auth |
 | `/admin/memberships/new` | `Admin/Memberships/CreateMembershipPage.razor` | gate / auth |
+| `/admin/memberships/{MembershipId:guid}/edit` | `Admin/Memberships/CreateMembershipPage.razor` | gate / auth |
 | `/admin/payments` | `Admin/Payments/PaymentListPage.razor` | gate / auth — ⚠️ status filter is an unstyled native `<select>` |
 | `/admin/payments/checkout` | `Admin/Payments/CheckoutPage.razor` | gate / auth |
 | `/admin/notifications` | `Admin/Notifications/NotificationsPage.razor` | gate / auth |
@@ -125,15 +138,16 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/admin/gamification` | `Admin/Gamification/GamificationPage.razor` | gate / auth — ⚠️ verify vs deprecated Щаблі/numeric-leaderboard decisions |
 | `/admin/shop/products` | `Admin/Shop/ProductListPage.razor` | gate / auth — ⚠️ DataGrid overflows horizontally at 390px (no scroll wrapper) |
 | `/admin/shop/products/new` | `Admin/Shop/CreateProductPage.razor` | gate / auth |
+| `/admin/shop/products/{ProductId:guid}/edit` | `Admin/Shop/CreateProductPage.razor` | gate / auth |
 | `/admin/shop/orders` | `Admin/Shop/OrderListPage.razor` | gate / auth — ⚠️ same DataGrid overflow |
 | `/admin/shop/orders/new` | `Admin/Shop/PlaceOrderPage.razor` | gate / auth |
 | `/admin/content` | `Admin/Content/ContentHubPage.razor` | gate / auth |
 | `/admin/content/new` | `Admin/Content/CreateContentPage.razor` | gate / auth |
 | `/admin/content/{Id:guid}` | `Admin/Content/EditContentPage.razor` | gate / auth |
 | `/admin/settings` | `Admin/Settings/SettingsPage.razor` | `MainLayout` / **staff** |
-| `/admin/settings/studio` | `Admin/Settings/StudioSettingsPage.razor` | `MainLayout` / **staff** |
-| `/admin/settings/disciplines` | `Admin/Settings/DisciplinesSettingsPage.razor` | `MainLayout` / **staff** |
-| `/admin/settings/telegram` | `Admin/Settings/Telegram/TelegramSettingsPage.razor` | gate / auth |
+| `/admin/settings/studio` | `Admin/Settings/StudioSettingsPage.razor` | `MainLayout` / **staff** — a deep-link fallback (#1890) redirecting into `/admin/settings?active=studio`; verified in #2312, not a violation |
+| `/admin/settings/disciplines` | `Admin/Settings/DisciplinesSettingsPage.razor` | `MainLayout` / **staff** — a deep-link fallback (#1890) redirecting into `/admin/settings?active=disciplines`; verified in #2312, not a violation |
+| `/admin/settings/telegram` | `Admin/Settings/Telegram/TelegramSettingsPage.razor` | gate / auth — a deep-link fallback (#1890) redirecting into `/admin/settings?active=telegram`; verified in #2312, not a violation |
 
 ## Notes on completeness
 
