@@ -228,6 +228,12 @@ Use this template when defining or refining any query:
 - GetPlatformBillingPayments
 - GetPendingPaymentsForHostQuery — returns all Pending payments for a tenant (paginated); used by host payments list UI
 
+### Queries / Commands — StoredPaymentMethod (target, not yet implemented — #2296, DEC-067)
+- HasStoredPaymentMethodsQuery(TenantId, PaymentClientId) → bool — will gate the student «Оплата» settings category once real. **Not implemented in #2272** — a Payments-module read with no caller was found to be dead code by review and removed; #2272 gates the settings category on its own local `false` constant instead (`Student/SettingsPage.razor`). Implement this query only alongside a real caller (#2296), not standalone.
+- GetStoredPaymentMethodsByClientQuery(TenantId, PaymentClientId) → StoredPaymentMethodDto[] — excludes ProviderToken by design (INV-PAY-006).
+- SaveStoredPaymentMethodCommand — persists a provider-tokenized card reference after webhook signature validation; dedupes by TenantId + Provider + ProviderToken
+- RevokeStoredPaymentMethodCommand — student revokes a saved method; idempotent on repeat
+
 ### Typical errors
 - `payment.already_processed`
 - `payment.invalid_signature`
@@ -235,6 +241,8 @@ Use this template when defining or refining any query:
 - `payment.not_found`
 - `payment.order_already_recorded`
 - `payment.refund_requires_completed`
+- `payment_method.not_found` (target — #2296)
+- `payment_method.token_required` (target — #2296)
 
 ---
 

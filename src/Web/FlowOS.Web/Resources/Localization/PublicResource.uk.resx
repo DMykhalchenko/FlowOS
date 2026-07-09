@@ -832,6 +832,9 @@
   <data name="Settings.Section.Payments" xml:space="preserve">
     <value>Платіжна система</value>
   </data>
+  <data name="Settings.Section.PaymentMethods" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
   <data name="Settings.Section.Subscription" xml:space="preserve">
     <value>Підписка</value>
   </data>

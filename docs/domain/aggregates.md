@@ -253,6 +253,24 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - PaymentFailed
   - PaymentRefunded
 
+### Aggregate: StoredPaymentMethod
+- Status: **Design ratified (DEC-067), persistence not yet implemented** — tracked under #2296, gated on
+  security/compliance sign-off. #2272 ships only a `HasStoredPaymentMethodsQuery` stub returning `false`.
+- Purpose: reusable, opaque authorization credential reference (card-on-file) a student saves for reuse.
+  Sibling to `Payment`, not a variant of it — never holds funds or raw card data (payment-patterns.md
+  PRINCIPLE-001).
+- Invariants:
+  - raw PAN/CVV/full expiry never accepted or persisted — only a provider-opaque token + masked display
+  - `ProviderToken` never exposed via queries, DTOs, logs, or domain events
+  - scoped to exactly one `(TenantId, PaymentClientId)` pair
+  - `Revoke` is idempotent — repeat revoke on an already-`Revoked` method is a safe no-op
+- Behaviors:
+  - save (from provider tokenization webhook/callback, post signature-validation)
+  - revoke
+- Events:
+  - StoredPaymentMethodSaved
+  - StoredPaymentMethodRevoked
+
 ### Aggregate: Invoice
 - Purpose: billing document state for payable obligations.
 - Invariants:

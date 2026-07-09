@@ -1812,6 +1812,63 @@ Use this log to prevent implicit decisions and silent drift.
 
 ---
 
+## DEC-067
+- Title: Stored payment method (card-on-file) — StoredPaymentMethod as a sibling aggregate to Payment, opaque-token only
+- Status: Decided
+- Priority: P2
+- Owner: Platform Domain Lead + Payments track owner
+- Decision Deadline: —
+- Context: #2272 needed a `has-stored-payment-methods` read to gate the student «Оплата» settings category
+  (`docs/ui/pages/me/settings/spec.md:20` already hedges "*(only if payment methods are stored)*"). No
+  stored-payment-method concept exists in the Payments module today — `Payment` is a purely transactional
+  per-checkout record. No prior product/domain decision (`mvp-scope.md`, `out-of-scope.md`) addresses saved
+  cards or recurring billing. Both existing settlement providers already support opaque tokenization: LiqPay
+  via `action: subscribe`/token-based charge, Monobank via `saveCardData`/`POST /api/merchant/wallet/payment` —
+  neither requires FlowOS to touch raw PAN/CVV, consistent with PRINCIPLE-001 (`docs/patterns/payment-patterns.md`
+  — the system is a recorder of settlement, not a custodian).
+- Options:
+  - A: New `StoredPaymentMethod` aggregate (Payments module) holding only an opaque provider token + masked
+    display data (brand/last4/expiry); `Payment` unchanged.
+  - B: Extend `Payment` itself with an optional reusable-token field — rejected, conflates a single transaction's
+    lifecycle with a durable, reusable credential; breaks `Payment`'s existing state-machine invariants (INV-PAY-001).
+  - C: Defer the whole «Оплата» category indefinitely, never model stored methods — rejected per product direction
+    on #2272 (build the real design now, scope the build-out separately).
+- Decision (variant A — selected): `StoredPaymentMethod` is a new aggregate, sibling to `Payment`, in the
+  Payments module — `Id, TenantId, ClientId (PaymentClientId), Provider (LiqPay|Monobank), ProviderToken (opaque),
+  Display (MaskedCardDisplay: brand/last4/expiryMonth/expiryYear), Status (Active|Revoked)`. `ProviderToken` must
+  never be exposed through queries, DTOs, logs, or domain events (mirrors INV-INT-003). No raw PAN/CVV/full
+  expiry is ever accepted as domain input. Tenant+client scoped (`TenantId + PaymentClientId` together, not
+  `TenantId` alone). Revoke is idempotent (no-op on an already-`Revoked` method, mirroring
+  `DisconnectExternalProvider`'s documented idempotency rule). No cap on stored methods per
+  `(TenantId, ClientId, Provider)`. No "default method" concept and no pending/two-phase tokenization state in
+  this design — `Payment` itself gains no reference to `StoredPaymentMethod` in this pass (a "pay with a saved
+  method" flow is an explicit follow-up, not covered here).
+- **Build-out gating (this decision covers domain shape only, not a green light to build persistence):**
+  implementation is blocked on (1) security/compliance sign-off referencing `docs/security/security-baseline.md`
+  — this design's "no new PCI scope" conclusion is an architectural reading of the provider APIs, not a
+  compliance sign-off — and (2) an actual "save a card" UI entry point, which does not exist yet. #2272 ships
+  only the settings-page gate itself (`Student/SettingsPage.razor`'s `_hasStoredPaymentMethods` field, hardcoded
+  `false` — so the category correctly stays hidden, an honest reflection of current reality). An initial
+  `HasStoredPaymentMethodsQuery` stub was added at the Payments-module level under #2272 but had no caller
+  (the UI gates on its own local constant, not a module read) — code review flagged it as dead code and it was
+  removed; the query belongs in #2296, built alongside its actual caller once the UI needs to consult the
+  Payments module rather than a hardcoded value. The aggregate, persistence, commands, queries, and provider
+  webhook wiring are tracked together as **#2296**, gated on the sign-off above.
+- Rationale: A is the only option that keeps `Payment`'s state machine (INV-PAY-001) and PCI posture unchanged
+  while giving the settings UI a real, honest gate now. Splitting design (this DEC) from build-out (#2296) avoids
+  building speculative persistence/webhook code — and speculative module-level reads with no caller — before the
+  compliance and UI-entry-point prerequisites exist.
+- Impacted Docs: `docs/domain/aggregates.md` (Payments — StoredPaymentMethod), `docs/domain/events.md` (Payments —
+  StoredPaymentMethodSaved/Revoked), `docs/domain/commands-and-queries.md` (Payments), `docs/domain/invariants.md`
+  (INV-PAY-005–008), `docs/domain/ubiquitous-language.md` (Stored Payment Method, Provider Token),
+  `docs/patterns/payment-patterns.md` (PRINCIPLE-001 cross-reference).
+- Risks if Delayed: without this record, a future implementer could reach for option B (bolting a token onto
+  `Payment`) or store raw card data outright — either breaks an existing invariant or creates real PCI scope.
+- Next Action: obtain security-baseline sign-off and begin #2296 once a "save a card" UI entry point is scoped —
+  implement `HasStoredPaymentMethodsQuery` there, alongside the caller that replaces the #2272 UI-local constant.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
