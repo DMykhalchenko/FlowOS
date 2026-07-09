@@ -29,9 +29,12 @@
        the content top regardless of how deeply FlowMasterDetail nests it — no cancel offset needed. */
     position: sticky;
     top: 0;
-    /* hairline at the top separates the group-bar (and feed) from the header — both are --paper-1 and
-       otherwise read as one block; the mask fades the line at the ends. Keep the downward shadow. */
-    box-shadow: inset 0 1.5px 0 0 var(--line-1), 0 6px 14px rgba(0, 0, 0, .07);
+    /* Thin band, SYMMETRIC padding so the tabs sit balanced (Smith 2026-07-07) — this ring-flush is
+       independent of the drum-vs-flat feed body, and the settings ring mirrors it (#2271/#2263). A
+       hairline (mask-faded at the ends by the ring's own side-fade) separates it from the feed below. */
+    padding-top: 5px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--line-1);
 }
 
 /* The toolbar is an opaque --paper-1 plate; lift it above the drum (which is pulled up behind it via
@@ -39,10 +42,10 @@
 .me-shell ::deep .ftb {
     /* Sticky UNDER the ring (which pins at top:0) so the top controls stay put while the drum scrolls
        beneath them — previously position:relative let the toolbar scroll away with the content while
-       only the ring stayed (#1984). top = the ring's rendered height (.fr: 23px block padding + a ~37px
-       active cell ≈ 60px); a hair under so the two opaque --paper-1 plates overlap rather than gap. */
+       only the ring stayed (#1984). top = the ring's rendered height (.fr: 10px symmetric padding + a
+       ~37px active cell ≈ 39px, per the ring-flush); a hair under so the two --paper-1 plates meet flush. */
     position: sticky;
-    top: 60px;
+    top: 39px;
     z-index: 1;
     /* Opaque plate so rows scrolling up vanish cleanly UNDER the search (the feed's top boundary);
        no drop-shadow — the drum no longer tucks under it, and shadow-for-depth is off-canon (§0.2). */
@@ -126,19 +129,21 @@
 }
 
 /* Conveyor belt (Smith 2026-07-09) — the volume is carried by the belt's CURL over its two rollers
-   (translateZ + rotateX) plus the SIZE change of the content (scale). Items ride out from under the
-   ring at the top (rows tilt back + shrink + fade), swing through the full-size undistorted «зараз»
-   focus at the scrollport centre (a short readable band 46–54% stays rotateX(0)), and ride off behind
-   the nav-dock at the bottom. The centre band stays flat so focus text never foreshortens. */
+   (rotateX, foreshortened by the container perspective) plus the SIZE change of the content (scale).
+   Items ride out from under the ring at the top (rows tilt back + shrink + fade), swing through the
+   full-size undistorted «зараз» focus at the scrollport centre (a short readable band 44–56% stays
+   rotateX(0)), and ride off behind the nav-dock at the bottom. NO translateZ: perspective-Z pull would
+   drag receding rows toward the centre faster than they shrink, so they overlap (#1943 follow-up) —
+   rotateX + scale foreshorten each row IN PLACE, so rows only shrink into gaps, never collide. */
 @keyframes fd-depth {
-    0%   { transform: translateZ(-112px) rotateX(56deg)  scale(.58); opacity: .12; }
-    20%  { transform: translateZ(-60px)  rotateX(36deg)  scale(.74); opacity: .36; }
-    38%  { transform: translateZ(-6px)   rotateX(0)      scale(.94); opacity: .88; }
-    44%  { transform: translateZ(0)      rotateX(0)      scale(1);   opacity: 1; }
-    56%  { transform: translateZ(0)      rotateX(0)      scale(1);   opacity: 1; }
-    62%  { transform: translateZ(-6px)   rotateX(0)      scale(.94); opacity: .88; }
-    80%  { transform: translateZ(-60px)  rotateX(-36deg) scale(.74); opacity: .36; }
-    100% { transform: translateZ(-112px) rotateX(-56deg) scale(.58); opacity: .12; }
+    0%   { transform: rotateX(48deg)  scale(.68); opacity: .16; }
+    20%  { transform: rotateX(30deg)  scale(.80); opacity: .40; }
+    38%  { transform: rotateX(0)      scale(.95); opacity: .90; }
+    44%  { transform: rotateX(0)      scale(1);   opacity: 1; }
+    56%  { transform: rotateX(0)      scale(1);   opacity: 1; }
+    62%  { transform: rotateX(0)      scale(.95); opacity: .90; }
+    80%  { transform: rotateX(-30deg) scale(.80); opacity: .40; }
+    100% { transform: rotateX(-48deg) scale(.68); opacity: .16; }
 }
 
 /* Perspective LINE — the separator below each item carries the barrel perspective through its WIDTH:
