@@ -60,13 +60,25 @@ E2E tests live in `tests/UI/FlowOS.UI.E2E.Tests/` and carry `[Trait("Category", 
 
 When reviewing E2E tests, flag as violations: missing `TraceHelper.RunAsync` wrapper, duplicated sign-in helpers instead of `AuthHelper`, visual tests that cover fewer than 5 profiles, `E2ESeedFixture` not used when tests assert on list data.
 
+**Coverage source of truth for UI tests:** for a *page* under `src/Web/**`, cross-check test coverage
+against `docs/ui/pages/<route>/spec.md`'s "Required states (page-canon §8)" table (initial loading,
+background refresh, empty data, partial failure, validation failure, unauthorized/forbidden/tenant-missing,
+mutation pending/success/failure) — a Required state with no corresponding test is a coverage gap.
+This table is a **page-spec convention, not a component one** — none of the `docs/ui/components/*/spec.md`
+files have it (the one file that mentions it, `StudioSettingsBody/spec.md`, does so only to flag its
+*own* absence as a gap — not as an example of the table existing). For a *component*, check its own
+`## States` section instead (format varies per component; no fixed table) — don't expect or demand
+the page-canon §8 table format there. If the
+surface has an onboarding hard gate, that's a separate mechanism (page-canon §5), not part of either
+states section — check its test coverage too, just don't expect to find it listed under "Required states."
+
 ## Scope
 
 - Test strategy review: coverage by layer, missing test types, over-mocking.
 - Coverage governance: gap identification, threshold compliance, priority ordering.
 - Architecture testing: boundary enforcement, module isolation tests.
 - Tenant isolation testing: tenant data separation, cross-tenant access prevention.
-- Quality gate review: `dev.ps1 fast` / `dev.ps1 ci` compliance, pre-commit/pre-push hook alignment.
+- Quality gate review: actual test evidence — `dev.ps1 test`/`ci`/`coverage` output or the daemon's `flowos/ci` PR check, not `dev.ps1 fast` alone (build-only, per the `flowos-build` skill — it never runs tests) — plus pre-commit/pre-push hook alignment.
 - E2E/UI testing: profile coverage, infrastructure pattern compliance, baseline hygiene.
 
 ## Output format
@@ -76,7 +88,7 @@ Return exactly these sections:
 1. `## Test Coverage Assessment` — coverage by layer (domain unit, integration, architecture, E2E). Gaps with severity.
 2. `## Rule Violations` — each violation: rule, location, description.
 3. `## Missing Tests` — specific tests required before the PR or feature is merge-ready.
-4. `## Quality Gate Status` — `./dev.ps1 fast` evidence, pre-commit hook status.
+4. `## Quality Gate Status` — actual test evidence (`./dev.ps1 test`/`ci`/`coverage`, or the `flowos/ci` PR check — `fast` alone proves build only, not tests), pre-commit hook status.
 5. `## E2E Assessment` — profile coverage, infrastructure pattern compliance (AuthHelper, TraceHelper, E2ESeedFixture), baseline hygiene. Omit section if no E2E files changed.
 6. `## Recommendations` — non-blocking improvements for test quality or coverage.
 

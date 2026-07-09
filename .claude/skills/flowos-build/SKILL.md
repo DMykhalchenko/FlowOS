@@ -6,9 +6,14 @@ description: FlowOS build, test, and coverage commands (./dev.ps1 fast|ci|covera
 # FlowOS Build & Test Reference
 
 ```sh
-# Fast check — build + unit tests. Pre-commit runs this ONLY when FLOWOS_HOOK_BUILD=1
-# (opt-in); by default the build is non-blocking and runs on push via the daemon pipeline.
+# Fast check — BUILD ONLY, no tests (Invoke-Restore + Invoke-Build). Pre-commit runs this ONLY
+# when FLOWOS_HOOK_BUILD=1 (opt-in); by default the build is non-blocking and runs on push via
+# the daemon pipeline. Do not rely on `fast` to catch a test regression — it can't, it never runs
+# tests. Use `./dev.ps1 test` for tests without coverage, or `ci`/`coverage` below.
 ./dev.ps1 fast
+
+# Unit tests only, no coverage
+./dev.ps1 test
 
 # Full CI — build + unit tests + coverage XML + format check. Pre-push runs this ONLY when
 # FLOWOS_HOOK_CI=1 (opt-in); by default local CI is skipped and the daemon pipeline reports flowos/ci.

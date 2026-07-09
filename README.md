@@ -15,8 +15,16 @@ public commitments and [Mission](docs/product/mission.md) for the philosophical 
 
 ## Repository Status
 
-Design phase: practitioner-first pivot complete, domain blueprints in progress.
-Implementation begins with Epic #452 (Practitioner context).
+Implementation is underway — 16 bounded-context modules are live under `src/Modules/`
+(Attendance, Booking, ContentHub, CRM, Gamification, Integrations, LearningPaths,
+Memberships, Notifications, Payments, Platform, Practitioner, Relationships, Scheduling,
+Shop, Telegram), with 70+ UI page specs under `docs/ui/pages/`. Staging is deployed.
+Current milestone and active work are tracked live on the GitHub Project — see
+[Current Iteration](docs/reports/current-iteration.md) and
+[Project Health](docs/reports/project-health.md) rather than any snapshot here, which
+would go stale immediately (milestones are added continuously — see AGENTS.md →
+*Current Roadmap*). Roadmap *phases* (design intent, not live state):
+[Development Roadmap](docs/planning/development-roadmap.md).
 
 ## Start Here
 
@@ -41,29 +49,36 @@ Implementation begins with Epic #452 (Practitioner context).
 
 ## Working Rules
 
-- Read and follow [AGENTS.md](AGENTS.md) before making changes.
+- Read and follow [AGENTS.md](AGENTS.md) before making changes — the canonical operating rules
+  (architecture order, module boundaries, testing, GitHub workflow). Claude Code sessions also
+  read [CLAUDE.md](CLAUDE.md), which layers on subagents/skills/session-memory guidance.
+- Issue, PR, and CI/CD lifecycle are driven by the `flowos` CLI (the `flowos-ops` daemon tool),
+  not raw `gh`/GitHub Actions — see AGENTS.md → *Tooling, Build & Deploy* and the `flowos-tooling`
+  skill for the full command reference.
 - Keep module boundaries explicit and tenant-aware by default.
 - Prefer event-driven module interaction over direct coupling.
 
-## Local Quality Gates (M0 Baseline)
+## Local Quality Gates
 
-Use the stage-based local CI entrypoint:
+Stage-based local entrypoint (`./dev.ps1 <stage>`; PowerShell — install `pwsh` if needed):
 
-- `./dev.ps1 fast` - restore + build for fast local validation before deep work.
-- `./dev.ps1 build` - explicit build stage.
-- `./dev.ps1 test` - build + test stage.
-- `./dev.ps1 ci` - local pre-push style check (restore + build + test).
-- `./dev.ps1 setup` - configures `core.hooksPath` to `.githooks`.
+- `fast` — restore + build only (**no tests**).
+- `build` — explicit build stage.
+- `test` — build + unit tests, no coverage.
+- `coverage` — unit tests + Coverlet XML/HTML report.
+- `ci` — build + unit tests + coverage + format check (the full local gate).
+- `integration` — `ci` plus container tests (`RequiresContainer`); needs Podman/Docker.
+- `e2e` — build + `RequiresE2E` browser tests.
+- `setup` — configures `core.hooksPath` to `.githooks`.
 
-Notes:
-- M0 integration tests may be optional in local fast loops.
-- Hook scripts in `.githooks` run:
-  - pre-commit -> `./dev.ps1 fast`
-  - pre-push -> `./dev.ps1 ci`
-
-GitHub CI baseline:
-- `.github/workflows/ci-baseline.yml` runs restore/build/test/format checks.
-- `.github/workflows/pr-process-guard.yml` validates required PR process metadata.
+**Gates are non-blocking by default.** Pre-commit runs only fast, non-build checks (secret scan,
+staged-file formatting, plus warn-only canon/diagram-drift checks); pre-push skips local CI
+entirely. The real build+test gate runs on push via the `flowos-ops` daemon pipeline, which
+reports a `flowos/ci` status check on the PR — there is no GitHub Actions build/CI workflow in
+this repo (`.github/workflows/` holds only `bug-severity-label.yml`, `lighthouse-ci.yml`, and
+`ui-ci.yml`; deployment and CI are both daemon/CLI-driven, see `docs/adr/0008-cloud-hosting-and-cloudflare-edge.md`).
+Opt in to synchronous local gates with `FLOWOS_HOOK_BUILD=1` (pre-commit runs `fast`) or
+`FLOWOS_HOOK_CI=1` (pre-push runs `ci`). Full detail: the `flowos-build` skill.
 
 ## License
 
