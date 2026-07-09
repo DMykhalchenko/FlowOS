@@ -17,7 +17,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-flowos}
     volumes:
       - flowos_staging_pgdata:/var/lib/postgresql/data
-    restart: unless-stopped
+    restart: always
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-flowos}"]
       interval: 10s
@@ -67,7 +67,7 @@ services:
       # (#1197) so uploads survive redeploys (Media:Filesystem:RootPath).
       - flowos_staging_dpkeys:/var/flowos/dp-keys
       - flowos_staging_media:/var/flowos/media
-    restart: unless-stopped
+    restart: always
     depends_on:
       db:
         condition: service_healthy
@@ -90,7 +90,7 @@ services:
       Dashboard__Frontend__BrowserToken: ${ASPIRE_DASHBOARD_BROWSER_TOKEN}
       Dashboard__Otlp__AuthMode: ApiKey
       Dashboard__Otlp__PrimaryApiKey: ${ASPIRE_DASHBOARD_OTLP_API_KEY}
-    restart: unless-stopped
+    restart: always
     ports:
       - "127.0.0.1:18888:18888"   # localhost only — Cloudflare Tunnel fronts this (flowos-dashboard hostname)
 
@@ -101,7 +101,7 @@ services:
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
-    restart: unless-stopped
+    restart: always
     depends_on:
       - web
       - aspire-dashboard
