@@ -32,6 +32,8 @@ Status legend: ✅ authoritative · ⚠️ partially superseded (awaiting surger
 
 > Canon locks display rules so they stop drifting. When this index and a mockup disagree, canon wins; when canon is silent, the эталон (`docs/product/` TRC-*) wins.
 
+> `contracts/information-architecture.md` was removed (dead — described a `/app/*`/`/book/*`/`/platform/*` shell model that no longer exists). Ratified IA/navigation lives in `page-canon.md` §6a (shell, dock, settings ring) and `docs/product/information-architecture-and-navigation.md` (TRC-IA-NAV-001).
+
 ## Contracts — [`contracts/`](contracts/)
 
 Cross-cutting, locked, but not the visual canon. See [`contracts/README.md`](contracts/README.md):
@@ -39,7 +41,6 @@ Cross-cutting, locked, but not the visual canon. See [`contracts/README.md`](con
 | Doc | Scope |
 |---|---|
 | [`authentication-authorization.md`](contracts/authentication-authorization.md) | Session UX, permission-visibility boundary, tenant context. |
-| [`information-architecture.md`](contracts/information-architecture.md) | App shells, route guards, deep-link restoration. |
 | [`accessibility-responsive.md`](contracts/accessibility-responsive.md) | WCAG 2.1 AA, 44px targets, breakpoints. |
 | [`mobile-navigation.md`](contracts/mobile-navigation.md) | MainLayout mobile drawer (rail dropped 2026-06-10). |
 | [`frontend-architecture-and-client-experience.md`](contracts/frontend-architecture-and-client-experience.md) | Interaction/validation/motion/client-state patterns. |
