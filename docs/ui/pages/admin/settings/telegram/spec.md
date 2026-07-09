@@ -4,40 +4,32 @@
 |---|---|
 | **Route** | `/admin/settings/telegram` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Settings/Telegram/TelegramSettingsPage.razor` |
-| **Layout** | `AdminDisciplineGateLayout` (folder default — no chrome of its own, nests `MainLayout`; redirect-gates on disciplines being set) |
-| **Auth** | staff (`[Authorize(Policy = StudioStaff)]`, inherited) |
-| **Archetype** | Admin |
-| **Mockup** | `./mockup.html` |
+| **Layout** | `AdminDisciplineGateLayout` (folder default, **not overridden** — this page declares no `@layout` of its own). Nests `MainLayout`. If the studio-staff discipline gate is active for the tenant, `AdminDisciplineGateLayout` intercepts and redirects to `/admin/settings/disciplines` **before** this page's own `OnInitialized` ever runs — see Behaviour. |
+| **Auth** | staff (`[Authorize(Policy = StudioStaff)]`, inherited from `Admin/_Imports.razor`) |
+| **Archetype** | deep-link fallback (no UI archetype — the page renders nothing, when it renders at all) |
+| **Mockup** | *(none — pure redirect, nothing to mock; `mockup.html` in this folder documents the pre-#1890 full-render surface and is historical only)* |
 | **Эталон** | TRC-SHELL-001 |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | deep-link fallback (#1890) |
 
 ## Purpose
 
-Connect/disconnect a studio's own Telegram bot for notifications (the tenant-facing counterpart to the platform-level Telegram integration). Reached from the `/admin/settings` hub's "Telegram" card.
+Not a content-rendering page. `/admin/settings/telegram` is a **deep-link fallback**: connecting/disconnecting a studio's own Telegram bot for notifications (now `TelegramSettingsBody`) lives only inside `/admin/settings` (the ring/`SettingsShell` surface, `telegram` category). This route exists so external/legacy links keep resolving; on load it immediately client-side-navigates to `/admin/settings?active=telegram`.
 
 ## Component inventory
 
-`flow-admin-page` header shell. Status block: a `<dl>` definition list (state · bot username · webhook URL). `FlowForm`/`FlowField`/`FlowInput` (password type) for the bot-token connect form. `FlowButton` for Connect / Disconnect (destructive style for disconnect).
+None — the page renders nothing, it only redirects (subject to the layout gate below).
 
 ## Behaviour
 
-- On load: resolves tenant; forbidden panel if none.
-- Fetches bot status (`TelegramClient.GetStatusAsync`). If connected, shows state/bot username/webhook and a Disconnect button. If not connected (or status fetch hasn't resolved), shows the connect form instead.
-- Connect: posts the bot token; on success clears the token field and shows a success message with the bot username; on failure maps a small set of known error codes to specific copy (invalid token, webhook registration failed, banned) with a generic fallback for anything else.
-- Disconnect: destructive-styled button, reloads status on success.
+- Like `/admin/settings/studio` (and unlike `/admin/settings/disciplines`), this page does **not** override its layout — it inherits `AdminDisciplineGateLayout` from `Admin/_Imports.razor`. That layout resolves the tenant's discipline gate itself: if active, it redirects to `/admin/settings/disciplines` and this page's own `@code` block never runs. Only when the gate is **not** active does `AdminDisciplineGateLayout` render `@Body`, at which point `OnInitialized` fires and calls `Nav.NavigateTo("/admin/settings?active=telegram")`.
+- No query-string forwarding on the page's own redirect — there is no inbound param this route needs to carry through.
 
 ## Required states (page-canon §8)
 
-| State | Present? | How |
-|---|---|---|
-| forbidden (403) | ✅ | Same `_forbidden` panel pattern as `../studio`. |
-| initial loading | partial | Status fetch has no visible loading indicator of its own — the page renders the connect-form branch (`_status is null`) while the fetch is in flight, which is visually identical to the genuine "not connected" state. A user briefly sees "connect a bot" even if one is already connected, until the fetch resolves. |
-| mutation pending | ✅ | `_isLoading` disables Connect/Disconnect and swaps their label to an in-progress verb ("Connecting…"/"Disconnecting…"). |
-| mutation success | ✅ | Inline success message naming the connected bot, or a disconnect-confirmation message. |
-| mutation failure | ✅ | Four distinct mapped error messages (invalid token / webhook failed / banned / generic) — better per-cause coverage than most of this facet's other forms. |
-| validation failure | partial | Connect button is disabled client-side while the token field is empty (`CanConnect`), but there's no inline per-field validation message — the button simply stays disabled. |
+N/A — the route never renders content of its own; either the layout redirects to the discipline gate, or the page immediately redirects onward to `/admin/settings?active=telegram`.
 
 ## Discrepancies / backlog
 
-- **Loading state is indistinguishable from "not connected."** Unlike `../studio` (explicit `_settings is null` → "Loading…" text) or `../disciplines` (`_loading` flag → "Loading…"), this page has no loading flag for the status fetch at all — `_status is null` is used both while the fetch is in flight and as the genuine empty/disconnected state. Worth a real loading flag so a connected studio doesn't flash a "connect your bot" form on every page load.
-- Bot token field is a plain password input with a placeholder example (`1234567890:ABC...`) — no inline format hint beyond the placeholder; acceptable given the token is opaque, but the placeholder disappears once the user starts typing (no persistent format hint), a minor UX nit.
+- Uses `NavigateTo` without `replace: true` on its own redirect — the fallback route lingers in browser history, so back-navigation from `/admin/settings?active=telegram` returns here (and, if the gate is inactive, bounces forward again) instead of leaving the deep-link hop out of the history stack. Minor UX nit, not a correctness bug.
+- `mockup.html` in this folder still shows the pre-#1890 full-page `TelegramSettingsBody` render (status `<dl>`, connect form, Connect/Disconnect buttons) — kept for historical reference, not a current design target.
+- **Loading state is indistinguishable from "not connected" — still true live, tracked at the component level only.** `TelegramSettingsBody`'s status block renders a proper "Loading…" text while `_status is null`, but the separate connect-form section is gated only on `_status is null || !_status.IsConnected` — so while the status fetch is in flight, a studio with an already-connected bot renders the "Connect your bot" form section simultaneously with the loading text, on every load of this category. This was flagged in the pre-#1890 page spec; it hasn't been fixed, it has simply moved with the component into `/admin/settings`'s `telegram` category. No component-level spec for `TelegramSettingsBody` exists yet to carry this forward — flagging it here so it isn't silently lost from canon.

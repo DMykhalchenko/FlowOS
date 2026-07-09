@@ -4,42 +4,31 @@
 |---|---|
 | **Route** | `/admin/settings/disciplines` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Settings/DisciplinesSettingsPage.razor` |
-| **Layout** | `MainLayout` — **explicit override** (`@layout MainLayout` in the file), bypassing the folder-default `AdminDisciplineGateLayout`. This is deliberate, not a drift: `AdminDisciplineGateLayout` redirects here when its gate is active, so this route must escape that layout or it would redirect to itself in a loop. |
-| **Auth** | staff (`[Authorize(Policy = StudioStaff)]`, explicit on this page too) |
-| **Archetype** | Admin (gate surface) |
-| **Mockup** | `./mockup.html` |
+| **Layout** | `MainLayout` — **explicit override** (`@layout MainLayout`), bypassing the folder-default `AdminDisciplineGateLayout`. Still required for the same reason as before #1890: `AdminDisciplineGateLayout` redirects here (`/admin/settings/disciplines`) when its gate is active — if this page inherited that layout, the layout's own gate check would redirect back to itself in a loop. |
+| **Auth** | staff (page's own explicit `[Authorize(Policy = StudioStaff)]`, redundant with the folder default on `Admin/_Imports.razor`) |
+| **Archetype** | deep-link fallback (no UI archetype — the page renders nothing) |
+| **Mockup** | *(none — pure redirect, nothing to mock; `mockup.html` in this folder documents the pre-#1890 full-render surface and is historical only)* |
 | **Эталон** | TRC-SHELL-001 |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | deep-link fallback (#1890) |
 
 ## Purpose
 
-The **host-facet hard-gate destination**: page-canon §5 describes onboarding as "not a separate wizard flow" — just filling the mandatory fields on the settings surface. This page *is* that surface for the host/studio-staff facet, reusing the shared `DisciplineGate` component (the same one that powers the practitioner/student onboarding gate). Until the studio has at least one welcomed... **no** — this page sets the *taxonomy entries the discipline-gate itself unlocks on*, i.e. the studio-staff activation gate, distinct from `/admin/settings/studio`'s "disciplines welcomed" checkbox list (see that page's Discrepancies — two different disciplines concepts share the word "disciplines" here).
+Not a content-rendering page. `/admin/settings/disciplines` is a **deep-link fallback**: the studio-staff role-activation gate (previously rendered here via the shared `DisciplineGate` component) now lives only inside `/admin/settings` (the ring/`SettingsShell` surface, `disciplines` category, rendered via `AdminDisciplinesSettingsBody`). This route exists so external/legacy links and `AdminDisciplineGateLayout`'s own gate-redirect target keep resolving; on load it immediately client-side-navigates to `/admin/settings?active=disciplines`.
 
 ## Component inventory
 
-`DisciplineGate` (shared component — chip-based `DisciplinePicker` family per component-canon §2: flat wrap, colour-only signal, no per-chip fill). Props: `Entries`, `Selected`, `OnToggle`, `OnSave`, `SaveLabel`, `CloseTarget="/admin/settings"`, `HardGate` (bound to `ShellGateState.HardGateActive`), `Error`.
+None — the page renders nothing, it only redirects.
 
 ## Behaviour
 
-- On init: resolves tenant + actor from the auth claims; if no tenant, redirects to `/`.
-- Loads existing welcomed-selection and the full taxonomy list (grouped/sorted by element then name).
-- Toggling a chip is a pure local set-add/remove (no network call per toggle).
-- Save persists the selection, marks the gate cleared (`ShellGateState`/`AdminDisciplineGateState`), and **navigates to `/admin/crm`** — not back to `/admin/settings` despite `CloseTarget` being set to that route. `CloseTarget` is presumably only the in-gate "close/back" affordance shown when `HardGate` is false, not the post-save destination.
-- Save is a no-op (guarded) if nothing is selected, already saving, or tenant is unresolved.
+`OnInitialized` unconditionally calls `Nav.NavigateTo("/admin/settings?active=disciplines")`. No query-string forwarding — there is no inbound param this route needs to carry through.
 
 ## Required states (page-canon §8)
 
-| State | Present? | How |
-|---|---|---|
-| initial loading | ✅ | Plain `"Loading…"` text (`_loading`) before the taxonomy/selection fetch resolves — same non-skeleton gap as elsewhere in this facet. |
-| validation failure | ✅ | `_error` surfaces `InvalidOperationException.Message` from the save call inline via the `DisciplineGate`'s `Error` prop. |
-| mutation pending | ✅ | `_saving` guards against double-submit (checked in `SubmitAsync`'s guard, though the flag itself isn't visibly threaded into `DisciplineGate`'s own busy rendering from this file — that's internal to the shared component). |
-| mutation success | ✅ | Implicit — navigates away to `/admin/crm` on success rather than showing an inline confirmation on this page. |
-| tenant missing | ✅ | Redirects to `/` if no tenant resolves from the claims (harder than the sibling pages' "forbidden panel" pattern — this one leaves the route entirely). |
-| hard-gate lock | ✅ (page-canon §5) | `HardGate` prop drives whether the shell nav-dock stays locked while this gate is unresolved — enforced by the shared component/`ShellGateState`, not by this page directly. |
+N/A — the route never renders; there is nothing to have a loading/empty/error state.
 
 ## Discrepancies / backlog
 
-- **Two "disciplines" concepts share the word.** This page = the taxonomy the *discipline-gate* activates on (studio-staff role-activation gate, chip UI, canon-correct). `/admin/settings/studio`'s "Disciplines welcomed" = which disciplines the *physical space* accepts (raw checkbox grid, not canon — see that page's spec). Naming collision is confusing; not something to silently rename here.
-- Save navigates to `/admin/crm`, a route unrelated to `CloseTarget="/admin/settings"` — worth confirming this is intentional (e.g. "gate cleared → go straight to the CRM workspace") rather than a copy-paste destination from a different gate call site.
-- Not linked from the `/admin/settings` hub (see that page's spec) — reachable only by the gate redirect or a direct URL.
+- Uses `NavigateTo` without `replace: true` — the fallback route lingers in browser history, so back-navigation from `/admin/settings?active=disciplines` returns here and bounces forward again instead of leaving the deep-link hop out of the history stack. Minor UX nit, not a correctness bug.
+- **Two "disciplines" concepts still share the word live.** `/admin/settings`'s `disciplines` category (`AdminDisciplinesSettingsBody`, this route's redirect target) = the taxonomy the studio-staff activation gate unlocks on. `/admin/settings`'s `studio` category (`StudioSettingsBody`) has its own separate "Disciplines welcomed" section — the disciplines the *physical space* accepts. Naming collision carried forward from the pre-#1890 pages, not introduced by this redirect; see `../studio/spec.md` Discrepancies.
+- `mockup.html` in this folder still shows the pre-#1890 `DisciplineGate`-rendered surface — kept for historical reference, not a current design target.

@@ -4,44 +4,32 @@
 |---|---|
 | **Route** | `/admin/settings/studio` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Settings/StudioSettingsPage.razor` |
-| **Layout** | `AdminDisciplineGateLayout` (folder default — no chrome of its own, nests `MainLayout`; redirects to `/admin/settings/disciplines` only if the discipline gate is active for the tenant) |
-| **Auth** | staff (`[Authorize(Policy = StudioStaff)]`, inherited) |
-| **Archetype** | Admin |
-| **Mockup** | `./mockup.html` |
+| **Layout** | `AdminDisciplineGateLayout` (folder default, **not overridden** — this page declares no `@layout` of its own). Nests `MainLayout`. If the studio-staff discipline gate is active for the tenant, `AdminDisciplineGateLayout` intercepts and redirects to `/admin/settings/disciplines` **before** this page's own `OnInitialized` ever runs — see Behaviour. |
+| **Auth** | staff (`[Authorize(Policy = StudioStaff)]`, inherited from `Admin/_Imports.razor`) |
+| **Archetype** | deep-link fallback (no UI archetype — the page renders nothing, when it renders at all) |
+| **Mockup** | *(none — pure redirect, nothing to mock; `mockup.html` in this folder documents the pre-#1890 full-render surface and is historical only)* |
 | **Эталон** | TRC-SHELL-001 |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | deep-link fallback (#1890) |
 
 ## Purpose
 
-Studio business-profile settings: address/phone/timezone, Google Business Profile link, which disciplines the *space* welcomes (practitioner-space matching — distinct from a person's own disciplines), and social sign-in provider toggles (Google/Facebook), shown only when a provider is actually configured server-side.
+Not a content-rendering page. `/admin/settings/studio` is a **deep-link fallback**: studio business-profile settings (address/phone/timezone, Google Business Profile link, disciplines welcomed, social sign-in toggles — now `StudioSettingsBody`) live only inside `/admin/settings` (the ring/`SettingsShell` surface, `studio` category). This route exists so external/legacy links keep resolving; on load it immediately client-side-navigates to `/admin/settings?active=studio`.
 
 ## Component inventory
 
-`flow-admin-page` header shell. `FlowForm`/`FlowField`/`FlowInput`/`FlowSelect` for the business-info and GBP forms. `FlowButton` for save actions and provider toggles. A completeness checklist (`flow-warning-list`) computed client-side from required fields. The disciplines-welcomed block is **raw HTML** (`<fieldset>`/`<input type="checkbox">`), not a canon component — see Discrepancies.
+None — the page renders nothing, it only redirects (subject to the layout gate below).
 
 ## Behaviour
 
-- On load: resolves tenant from the auth claim; if none, shows the forbidden panel. Otherwise fetches `StudioSettingsDto` + the welcomed-disciplines list.
-- Business info (street, city, phone, timezone) and GBP URL save independently from disciplines (two separate `FlowButton` actions, two separate result messages).
-- Save re-fetches (`LoadAsync`) on success so the completeness checklist reflects the new state.
-- Disciplines-welcomed: checkboxes grouped by taxonomy element (`--wood/--fire/--earth/--metal/--water`), saved via its own button/message pair, independent of the business-info save.
-- Social providers: a row per configured provider (Google/Facebook — only rendered if the auth scheme is actually registered server-side, so a disabled provider never shows a dead toggle) with an enable/disable `FlowButton` (destructive style when enabled).
+- Unlike `/admin/settings/disciplines`, this page does **not** override its layout — it inherits `AdminDisciplineGateLayout` from `Admin/_Imports.razor`. That layout resolves the tenant's discipline gate itself: if active, it redirects to `/admin/settings/disciplines` and this page's own `@code` block never runs. Only when the gate is **not** active does `AdminDisciplineGateLayout` render `@Body`, at which point `OnInitialized` fires and calls `Nav.NavigateTo("/admin/settings?active=studio")`.
+- No query-string forwarding on the page's own redirect — there is no inbound param this route needs to carry through.
 
 ## Required states (page-canon §8)
 
-| State | Present? | How |
-|---|---|---|
-| initial loading | ✅ | Plain `"Loading…"` text (`_settings is null`) — not a skeleton. |
-| forbidden (403) | ✅ | `_forbidden` panel when tenant can't be resolved from the auth claim. |
-| validation failure | ✅ | Two named business-logic errors surfaced inline: `tenant.invalid_gbp_url`, `tenant.invalid_timezone`. No per-field inline errors — a single top-of-section message covers the whole business-info form. |
-| mutation pending | ✅ | `_isLoading` / `_isDisciplinesSaving` / `_isProviderSaving` each disable their own trigger button independently. |
-| mutation success | ✅ | Inline `flow-inline-message-success`, separate message per sub-form (business info vs disciplines vs provider toggle). |
-| mutation failure | ✅ | Inline `flow-inline-message-error`; generic catch-all message for anything not one of the two named business errors. |
-| background refresh | ✅ | `LoadAsync()` re-runs after every successful save, updating the completeness checklist without a full-page reload. |
-| empty data | partial | The completeness checklist itself *is* the empty-state signal (lists which fields are still missing) — not a separate blank-state render. |
+N/A — the route never renders content of its own; either the layout redirects to the discipline gate, or the page immediately redirects onward to `/admin/settings?active=studio`.
 
 ## Discrepancies / backlog
 
-- **Two parallel "disciplines" UIs.** This page's "Disciplines Welcomed" section is a raw checkbox grid (`<input type="checkbox">` + `<label>`), while the canon discipline-selection component is `DisciplinePicker` (flat chip wrap, colour-only signal, no per-chip fill — component-canon §2). `/admin/settings/disciplines` (this facet's sibling route) uses the shared `DisciplineGate`/chip pattern for the *practitioner's own* disciplines. This page selects disciplines the *studio space* welcomes — a different concept, but rendered with a pre-canon control. Worth reconciling onto `DisciplinePicker` once that component has its own spec (component-track, not this facet).
-- Loading state is plain text, no skeleton — same gap already flagged across the #1872 facet.
-- Three independent save actions (business info, disciplines, providers) each with their own message — no single "unsaved changes" affordance ties them together; acceptable given they're logically separate settings, flagging only for awareness.
+- Uses `NavigateTo` without `replace: true` on its own redirect — the fallback route lingers in browser history, so back-navigation from `/admin/settings?active=studio` returns here (and, if the gate is inactive, bounces forward again) instead of leaving the deep-link hop out of the history stack. Minor UX nit, not a correctness bug.
+- **Two parallel "disciplines" concepts, but no longer two parallel controls.** `/admin/settings`'s `studio` category's "Disciplines welcomed" section (the disciplines the *studio space* accepts) now uses the same `DisciplineChips` component as `/admin/settings`'s `disciplines` category (the studio-staff activation gate, the *practitioner's own* disciplines) — the previously-flagged raw `<input type="checkbox">` grid has been replaced. The naming collision between the two concepts remains (two different "disciplines" lists sharing the word), but the pre-canon control gap is resolved; see `../disciplines/spec.md` Discrepancies for the naming-collision note.
+- `mockup.html` in this folder still shows the pre-#1890 full-page `StudioSettingsBody` render (including the retired raw-checkbox disciplines grid) — kept for historical reference, not a current design target.
