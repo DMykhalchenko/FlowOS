@@ -1,8 +1,10 @@
 using System.Security.Claims;
+using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Web;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Components.Shared;
@@ -18,6 +20,16 @@ namespace FlowOS.Tests.Component;
 // TRC-FEED-PROJECTION-001 / #1896 / #2004 — a feed card's open action drills into the item's detail.
 public sealed class FeedPageTests : FlowOSTestContext
 {
+    // #2283 — every rendered feed lands its scroll on «зараз» through this module, so it must be set
+    // up for the whole class, not just the centring tests.
+    private readonly BunitJSModuleInterop _feedFocus;
+
+    public FeedPageTests()
+    {
+        _feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
+        _feedFocus.SetupVoid("centreNow", _ => true);
+    }
+
     // #2004 — opening a feed item drills in via FlowMasterDetail (EventDetail in the detail slot), NOT
     // a full-page nav to /me/event/{id}. The detail focuses the person (teacher name), class as sub.
     [Fact]
@@ -131,6 +143,82 @@ public sealed class FeedPageTests : FlowOSTestContext
         // fails if FeedPage binds ActiveId as a literal string (missing @) — the twin of #2001: the two
         // renders would otherwise show the same active label.
         Assert.NotEqual(def.Find(".fr-active-label").TextContent, disc.Find(".fr-active-label").TextContent);
+    }
+
+    // TRC-FEED-PROJECTION-001 / #2283 — the drum's «зараз» focus is positional (whichever row centres),
+    // so the row nearest now must be marked for feed-focus.js to land the initial scroll on it. Exactly
+    // one row carries the marker, and it is the one closest to now on EITHER side — the boundary between
+    // the future half above and the past week below (component-canon §6a).
+    [Fact]
+    public void Feed_MarksTheRowNearestNow_AsTheDrumFocus()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".fd-item").Count));
+        var marked = cut.FindAll(".fd-item[data-fd-now]");
+        Assert.Single(marked);
+        Assert.Contains(TimeAxisFeedStore.NowTitle, marked[0].TextContent);
+
+        // Descending («зараз» axis): the marked row sits below the future half and above the past week.
+        var rows = cut.FindAll(".fd-item");
+        Assert.Equal(1, rows.ToList().FindIndex(r => r.HasAttribute("data-fd-now")));
+    }
+
+    // #2283 — on load the drum centres «зараз» through a scoped JS module (the scroll container is
+    // main.flow-content, not the document, so this cannot be done in CSS). No inline style, no smooth
+    // scroll: the centred focus is the drum's REST state, so prefers-reduced-motion is satisfied
+    // unconditionally — the module is never handed a behaviour flag.
+    [Fact]
+    public void Feed_CentresNowRowOnLoad_ViaScopedModule_WithNoSmoothScroll()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TimeAxisFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Single(_feedFocus.Invocations["centreNow"]));
+        // The drum element is the only argument — no scroll-behaviour flag exists to pass.
+        Assert.Single(_feedFocus.Invocations["centreNow"].Single().Arguments);
+    }
+
+    // #2283 — switching the ring cell replaces the feed's content, so the drum re-centres on the new
+    // feed's «зараз». A search keystroke or an in-place booking refresh must NOT re-centre (it would
+    // yank the master out from under an open detail sheet) — covered by the single invocation above.
+    [Fact]
+    public void Feed_ReCentresOnGroupSwitch()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TwoGroupFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Single(_feedFocus.Invocations["centreNow"]));
+
+        cut.Find("button.fr-next").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Discover Item", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Equal(2, _feedFocus.Invocations["centreNow"].Count));
     }
 
     // TRC-FEED-PROJECTION-001 / #1947 — Актуальне must load a week ± window (page-canon.md §6), not
@@ -352,6 +440,46 @@ public sealed class FeedPageTests : FlowOSTestContext
             new TestEventItem(Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
                 "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null),
         ];
+    }
+
+    // Актуальне with a real «зараз» axis — two future commitments, two in the past week — so a test can
+    // tell which row is nearest now (#2283). +1h is unambiguously closest on either side.
+    private sealed class TimeAxisFeedStore : IActiveFeedStore
+    {
+        public const string NowTitle = "Nearest Now";
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Items());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetTenantLoader(TenantId tenantId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public IReadOnlyList<FeedGroup> GetGroups(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
+        [
+            new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
+                (_, _) => Task.FromResult(Items())),
+        ];
+
+        private static IReadOnlyList<IEventFeedItem> Items()
+        {
+            var now = DateTimeOffset.UtcNow;
+            return
+            [
+                Item("Far Future", now.AddDays(3)),
+                Item(NowTitle, now.AddHours(1)),
+                Item("Recent Past", now.AddHours(-4)),
+                Item("Week Ago", now.AddDays(-6)),
+            ];
+        }
+
+        private static TestEventItem Item(string title, DateTimeOffset start) =>
+            new(Guid.NewGuid(), title, start, start.AddHours(1),
+                "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null);
     }
 
     private sealed class WindowCapturingFeedStore : IActiveFeedStore

@@ -8,12 +8,14 @@
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.JSInterop
 @inject IActiveFeedStore FeedStore
 @inject IFeedAssistProvider AssistProvider
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ActiveFacetState Facets
-@implements IDisposable
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
 
@@ -174,11 +176,14 @@
             }
             else
             {
-                <div class="fd">
+                @* The row nearest «зараз» is marked so feed-focus.js can land the initial scroll on it —
+                   the drum's focus is positional (whichever row centres), so without it the barrel opens
+                   top-anchored and reads flat (#2283). Marker only; no style hangs off it. *@
+                <div class="fd" @ref="_drum">
                     @foreach (var it in Visible)
                     {
                         var item = it;
-                        <div class="fd-item">
+                        <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
                             <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" />
                         </div>
                     }
@@ -231,6 +236,14 @@
     private List<IEventFeedItem> _items = [];
     private Guid? _selectedSlot;
     private string _query = string.Empty;
+
+    // The drum's «зараз» focus (#2283): the item nearest now, marked in markup so feed-focus.js can
+    // centre it in the scrollport. Null for the relationship feed (NewStudents), which is a card list
+    // and not the drum, and for an empty feed.
+    private ElementReference _drum;
+    private IJSObjectReference? _module;
+    private Guid? _nowItemId;
+    private bool _centrePending;
 
     // A consumer feed shows the search only past this many items — below it the whole feed is visible at a
     // glance and a search is just noise (Smith 2026-07-07). Roughly a screenful + a bit.
@@ -316,6 +329,7 @@
         _query = string.Empty;
         _selectedSlot = null;
         await LoadActiveAsync();
+        _centrePending = true;
     }
 
     // A role switch re-resolves the ring to the active facet's feeds (roles never mix) and resets the
@@ -335,7 +349,20 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    public void Dispose() => Facets.Changed -= OnFacetChanged;
+    public async ValueTask DisposeAsync()
+    {
+        Facets.Changed -= OnFacetChanged;
+        if (_module is null)
+            return;
+        try
+        {
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is already gone (browser closed / navigated away) — nothing to dispose.
+        }
+    }
 
     private async Task ActivateAsync(string id)
     {
@@ -348,6 +375,7 @@
         _selectedSlot = null;
         _welcomed.Clear();
         await LoadActiveAsync();
+        _centrePending = true;
     }
 
     private async Task LoadActiveAsync()
@@ -378,6 +406,7 @@
             _items = _active.Role == FeedRole.NewStudents || _active.Id == FeedGroupPolicy.ActualId
                 ? [.. items.OrderByDescending(i => i.FeedTime)]
                 : [.. items.OrderBy(i => i.FeedTime)];
+            _nowItemId = _active.Role == FeedRole.NewStudents ? null : NearestNow(_items, now);
             _feedState = FeedState.Loaded;
         }
         catch
@@ -385,6 +414,35 @@
             _feedState = FeedState.Error;
         }
         StateHasChanged();
+    }
+
+    // «зараз» = the item whose FeedTime is closest to now, on either side. On Актуальне (descending)
+    // that is the boundary between the future half above and the past week below — the row the drum
+    // lights when it centres. A forward-only lens has only future items, so it resolves to the first.
+    private static Guid? NearestNow(IReadOnlyList<IEventFeedItem> items, DateTimeOffset now)
+        => items.Count == 0 ? null : items.MinBy(i => Math.Abs((i.FeedTime - now).Ticks))!.Id;
+
+    // Centre «зараз» once the loaded rows are in the DOM — after a first load or a ring-cell switch,
+    // never after a search keystroke or an in-place booking refresh (which would yank the drum out
+    // from under the open detail sheet). Not gated on firstRender: the feed loads asynchronously, so
+    // the render that first carries the rows is not the first one.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_centrePending || _nowItemId is null || _feedState != FeedState.Loaded)
+            return;
+
+        _centrePending = false;
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", $"./js/feed-focus.js?v={FlowOS.Web.AssetVersion.Current}");
+            await _module.InvokeVoidAsync("centreNow", _drum);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Navigated away while the feed was still loading — this render landed on a circuit that is
+            // already tearing down. There is no drum left to centre.
+        }
     }
 
 
