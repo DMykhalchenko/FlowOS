@@ -16,11 +16,21 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 {
     private static readonly DateTimeOffset Start = new(2025, 6, 1, 8, 0, 0, TimeSpan.Zero);
 
+    private readonly FakeAttendanceAdminClient _attendanceClient = new();
+
     private void UseClient(EventDetailViewModel? model, Guid? myBooking = null)
     {
         Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking));
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
     }
+
+    private static ClaimsPrincipal HostUser(Guid actorId, Guid tenantId) => new(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, actorId.ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim("tenant_id", tenantId.ToString()),
+        ], "test"));
 
     [Fact]
     public void Free_RendersPersonFocusHeroCapacity_AndBookKeyOnDock()
@@ -171,6 +181,115 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(_myBooking);
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
             => Task.FromResult(CancelOutcome.Cancelled);
+    }
+
+    // #2276
+    private sealed class FakeAttendanceAdminClient : FlowOS.Web.Attendance.IAttendanceAdminClient
+    {
+        public FlowOS.Web.Attendance.OpenOccurrenceResultKind NextResult { get; set; } = FlowOS.Web.Attendance.OpenOccurrenceResultKind.Opened;
+        public int OpenCalls { get; private set; }
+
+        public Task<FlowOS.Web.Attendance.AttendanceAdminResult> GetByBookingAsync(Guid tenantId, Guid bookingId, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Web.Attendance.AttendanceAdminResult> MarkAsync(Guid tenantId, Guid bookingId, FlowOS.Modules.Attendance.Application.Commands.AttendanceMark mark, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Attendance.OpenOccurrenceResult> OpenOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid hostActorId, CancellationToken ct)
+        {
+            OpenCalls++;
+            return Task.FromResult(NextResult switch
+            {
+                FlowOS.Web.Attendance.OpenOccurrenceResultKind.AlreadyOpen => FlowOS.Web.Attendance.OpenOccurrenceResult.AlreadyOpen(),
+                FlowOS.Web.Attendance.OpenOccurrenceResultKind.SlotNotFound => FlowOS.Web.Attendance.OpenOccurrenceResult.SlotNotFound(),
+                _ => FlowOS.Web.Attendance.OpenOccurrenceResult.Opened(Guid.NewGuid()),
+            });
+        }
+    }
+
+    // #2276 — the host-initiated ActOccurrence Open trigger, a minimal dock-key stopgap (full check-in
+    // UX is #2278).
+    [Fact]
+    public void Host_OwnTenantClass_SeesStartClassKey()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Почати заняття"));
+    }
+
+    [Fact]
+    public void NonHost_DoesNotSeeStartClassKey()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Почати заняття");
+    }
+
+    [Fact]
+    public void HostOfOtherTenant_DoesNotSeeStartClassKey()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), Guid.NewGuid()))))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Почати заняття");
+    }
+
+    [Fact]
+    public async Task StartClass_Opened_ShowsNotice()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextResult = FlowOS.Web.Attendance.OpenOccurrenceResultKind.Opened;
+
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Почати заняття"));
+        var key = dock.Current!.Keys!.First(k => k.Label == "Почати заняття");
+        await cut.InvokeAsync(() => key.OnClick());
+
+        Assert.Equal(1, _attendanceClient.OpenCalls);
+        Assert.Contains("розпочато", cut.Markup);
+    }
+
+    [Fact]
+    public async Task StartClass_AlreadyOpen_ShowsFriendlyNotice_NotError()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextResult = FlowOS.Web.Attendance.OpenOccurrenceResultKind.AlreadyOpen;
+
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Почати заняття"));
+        var key = dock.Current!.Keys!.First(k => k.Label == "Почати заняття");
+        await cut.InvokeAsync(() => key.OnClick());
+
+        Assert.Contains("вже розпочато", cut.Markup);
     }
 
     // #2004 review — every event-dock state keeps a «Закрити» so the morphed dock is never a dead end.

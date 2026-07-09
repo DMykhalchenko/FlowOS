@@ -29,6 +29,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
         Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient>(_ => new FakeEventDetailClient());
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => new NullAttendanceAdminClient());
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -428,6 +429,18 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Task SetFollowingStudioAsync(PlatformActorId student, TenantId studio, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task SetFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    // #2276 — EventDetail's new host-only "Почати заняття" dock key needs this injected; the feed
+    // never exercises it (no host-role user in these tests), so every call is unreachable here.
+    private sealed class NullAttendanceAdminClient : FlowOS.Web.Attendance.IAttendanceAdminClient
+    {
+        public Task<FlowOS.Web.Attendance.AttendanceAdminResult> GetByBookingAsync(Guid tenantId, Guid bookingId, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Web.Attendance.AttendanceAdminResult> MarkAsync(Guid tenantId, Guid bookingId, FlowOS.Modules.Attendance.Application.Commands.AttendanceMark mark, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Web.Attendance.OpenOccurrenceResult> OpenOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid hostActorId, CancellationToken ct)
+            => throw new NotSupportedException();
     }
 
     private sealed class NullStudentClient : IStudentClient
