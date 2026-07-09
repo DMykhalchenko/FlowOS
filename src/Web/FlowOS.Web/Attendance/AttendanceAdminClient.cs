@@ -18,6 +18,10 @@ public interface IAttendanceAdminClient
     // trigger). Resolves the slot's Discipline (#2093) via Scheduling and denormalizes it onto the
     // new occurrence. Idempotent-safe: an already-open occurrence returns AlreadyOpen, not an error.
     Task<OpenOccurrenceResult> OpenOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid hostActorId, CancellationToken cancellationToken);
+
+    // #2277 — the host-initiated Seal trigger (DEC-059 variant C, entry point 1). Resolves the slot's
+    // occurrence and seals it; friendly results for every non-success case instead of a raw exception.
+    Task<SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken);
 }
 
 public sealed class AttendanceAdminClient : IAttendanceAdminClient
@@ -26,17 +30,23 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     private readonly MarkAttendanceHandler _markAttendance;
     private readonly OpenActOccurrenceHandler _openOccurrence;
     private readonly GetEventDetailHandler _eventDetail;
+    private readonly FindOccurrenceBySlotQueryHandler _findBySlot;
+    private readonly SealActOccurrenceHandler _sealOccurrence;
 
     public AttendanceAdminClient(
         GetAttendanceByBookingQueryHandler getByBooking,
         MarkAttendanceHandler markAttendance,
         OpenActOccurrenceHandler openOccurrence,
-        GetEventDetailHandler eventDetail)
+        GetEventDetailHandler eventDetail,
+        FindOccurrenceBySlotQueryHandler findBySlot,
+        SealActOccurrenceHandler sealOccurrence)
     {
         _getByBooking = getByBooking;
         _markAttendance = markAttendance;
         _openOccurrence = openOccurrence;
         _eventDetail = eventDetail;
+        _findBySlot = findBySlot;
+        _sealOccurrence = sealOccurrence;
     }
 
     public async Task<AttendanceAdminResult> GetByBookingAsync(
@@ -97,6 +107,32 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             return OpenOccurrenceResult.AlreadyOpen();
         }
     }
+
+    public async Task<SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        var occurrenceId = await _findBySlot
+            .HandleAsync(new FindOccurrenceBySlotQuery(new TenantId(tenantId), new SlotId(slotId)), cancellationToken)
+            .ConfigureAwait(false);
+        if (occurrenceId is null)
+            return SealOccurrenceResult.NotOpen();
+
+        try
+        {
+            await _sealOccurrence.HandleAsync(
+                new SealActOccurrenceCommand(new TenantId(tenantId), new ActOccurrenceId(occurrenceId.Value)),
+                cancellationToken).ConfigureAwait(false);
+
+            return SealOccurrenceResult.Sealed();
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "act.occurrence_already_sealed")
+        {
+            return SealOccurrenceResult.AlreadySealed();
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "act.cannot_seal_with_pending_parts")
+        {
+            return SealOccurrenceResult.HasPendingParts();
+        }
+    }
 }
 
 public sealed record OpenOccurrenceResult(OpenOccurrenceResultKind Kind, Guid? OccurrenceId = null)
@@ -111,6 +147,22 @@ public enum OpenOccurrenceResultKind
     Opened,
     AlreadyOpen,
     SlotNotFound
+}
+
+public sealed record SealOccurrenceResult(SealOccurrenceResultKind Kind)
+{
+    public static SealOccurrenceResult Sealed() => new(SealOccurrenceResultKind.Sealed);
+    public static SealOccurrenceResult AlreadySealed() => new(SealOccurrenceResultKind.AlreadySealed);
+    public static SealOccurrenceResult NotOpen() => new(SealOccurrenceResultKind.NotOpen);
+    public static SealOccurrenceResult HasPendingParts() => new(SealOccurrenceResultKind.HasPendingParts);
+}
+
+public enum SealOccurrenceResultKind
+{
+    Sealed,
+    AlreadySealed,
+    NotOpen,
+    HasPendingParts
 }
 
 public sealed record AttendanceAdminResult(

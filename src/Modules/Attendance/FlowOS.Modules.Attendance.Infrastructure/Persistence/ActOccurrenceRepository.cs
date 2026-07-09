@@ -129,6 +129,19 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
         return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantId.Value, r.SealedAt!.Value)).ToList();
     }
 
+    // DEC-059 — feeds OccurrenceTimeoutService. System-wide (no TenantId filter — the sweep runs once
+    // for the whole platform, not per tenant).
+    public async Task<IReadOnlyList<OpenOccurrenceRef>> FindOpenPastGraceAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)
+    {
+        var rows = await _db.ActOccurrences
+            .Where(o => o.Status == OccurrenceStatus.Open && o.OpenedAt <= cutoff)
+            .Select(o => new { o.Id, o.TenantId })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.Select(r => new OpenOccurrenceRef(r.Id.Value, r.TenantId.Value)).ToList();
+    }
+
     public async Task AddAsync(ActOccurrence occurrence, CancellationToken cancellationToken)
         => await _db.ActOccurrences.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
 

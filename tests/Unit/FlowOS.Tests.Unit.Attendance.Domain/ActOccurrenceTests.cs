@@ -42,6 +42,17 @@ public sealed class ActOccurrenceTests
         Assert.Null(occ.Discipline);
     }
 
+    // DEC-059 — OccurrenceTimeoutService's 24h grace window is measured from OpenedAt.
+    [Fact]
+    public void Open_SetsOpenedAt_ToNow()
+    {
+        var before = DateTimeOffset.UtcNow;
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject());
+        var after = DateTimeOffset.UtcNow;
+
+        Assert.InRange(occ.OpenedAt, before, after);
+    }
+
     [Fact]
     public void RecordTeacherPresent_AddsPartAndEmitsEvent()
     {
@@ -157,6 +168,86 @@ public sealed class ActOccurrenceTests
         occ.Seal(AlwaysAssembled);
 
         var ex = Assert.Throws<InvalidOperationException>(() => occ.Seal(AlwaysAssembled));
+        Assert.Equal("act.occurrence_already_sealed", ex.Message);
+    }
+
+    // ── DEC-059 — pending-part guard + timeout resolution ─────────────────
+
+    [Fact]
+    public void ExpectPart_AddsAPendingPart()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject());
+        var student = ASubject();
+
+        occ.ExpectPart(ActRole.Student, student);
+
+        Assert.Single(occ.Parts, p => p.Role == ActRole.Student && p.Subject == student && p.Fulfilment == PartFulfilment.Pending);
+    }
+
+    [Fact]
+    public void Seal_WithPendingPart_Throws()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject());
+        occ.ExpectPart(ActRole.Student, ASubject());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.Seal(AlwaysAssembled));
+        Assert.Equal("act.cannot_seal_with_pending_parts", ex.Message);
+    }
+
+    [Fact]
+    public void ResolvePendingPartsAsNotFulfilled_ConvertsPendingToNotFulfilled_AndEmitsFact()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject());
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+
+        occ.ResolvePendingPartsAsNotFulfilled();
+
+        Assert.Single(occ.Parts, p => p.Role == ActRole.Student && p.Subject == student && p.Fulfilment == PartFulfilment.NotFulfilled);
+        Assert.DoesNotContain(occ.Parts, p => p.Fulfilment == PartFulfilment.Pending);
+        Assert.Single(occ.DomainEvents.OfType<PartNotFulfilled>());
+    }
+
+    [Fact]
+    public void ResolvePendingPartsAsNotFulfilled_ThenSeal_Succeeds()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject());
+        occ.ExpectPart(ActRole.Student, ASubject());
+
+        occ.ResolvePendingPartsAsNotFulfilled();
+        occ.Seal(NeverAssembled);
+
+        Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
+    }
+
+    // Invariant 3 (DEC-059) — a timeout-resolved NotFulfilled part must never raise trust-edge
+    // eligibility; only Present parts do.
+    [Fact]
+    public void ResolvePendingPartsAsNotFulfilled_ThenSeal_RaisesNoEligibilityForResolvedParts()
+    {
+        var host = ASubject();
+        var teacher = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host);
+        occ.RecordTeacherPresent(teacher, host);
+        occ.ExpectPart(ActRole.Student, ASubject());   // never checked in
+
+        occ.ResolvePendingPartsAsNotFulfilled();
+        occ.Seal(AlwaysAssembled);
+
+        // Only the teacher→host edge — the never-checked-in student raises nothing.
+        var edges = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
+        Assert.Single(edges);
+        Assert.Equal(teacher, edges[0].From);
+        Assert.Equal(host, edges[0].To);
+    }
+
+    [Fact]
+    public void ExpectPart_OnSealedOccurrence_Throws()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject());
+        occ.Seal(NeverAssembled);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.ExpectPart(ActRole.Student));
         Assert.Equal("act.occurrence_already_sealed", ex.Message);
     }
 

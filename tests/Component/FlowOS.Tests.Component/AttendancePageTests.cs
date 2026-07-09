@@ -132,6 +132,10 @@ public sealed class AttendancePageTests : FlowOSTestContext
         public Task<OpenOccurrenceResult> OpenOccurrenceForSlotAsync(
             Guid tenantId, Guid slotId, Guid hostActorId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public Task<SealOccurrenceResult> SealOccurrenceForSlotAsync(
+            Guid tenantId, Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private sealed class FakeBookingAdminClient : IBookingAdminClient

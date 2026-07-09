@@ -204,6 +204,22 @@ public sealed class EventDetailPageTests : FlowOSTestContext
                 _ => FlowOS.Web.Attendance.OpenOccurrenceResult.Opened(Guid.NewGuid()),
             });
         }
+
+        // #2277
+        public FlowOS.Web.Attendance.SealOccurrenceResultKind NextSealResult { get; set; } = FlowOS.Web.Attendance.SealOccurrenceResultKind.Sealed;
+        public int SealCalls { get; private set; }
+
+        public Task<FlowOS.Web.Attendance.SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid tenantId, Guid slotId, CancellationToken ct)
+        {
+            SealCalls++;
+            return Task.FromResult(NextSealResult switch
+            {
+                FlowOS.Web.Attendance.SealOccurrenceResultKind.AlreadySealed => FlowOS.Web.Attendance.SealOccurrenceResult.AlreadySealed(),
+                FlowOS.Web.Attendance.SealOccurrenceResultKind.NotOpen => FlowOS.Web.Attendance.SealOccurrenceResult.NotOpen(),
+                FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts => FlowOS.Web.Attendance.SealOccurrenceResult.HasPendingParts(),
+                _ => FlowOS.Web.Attendance.SealOccurrenceResult.Sealed(),
+            });
+        }
     }
 
     // #2276 — the host-initiated ActOccurrence Open trigger, a minimal dock-key stopgap (full check-in
@@ -270,6 +286,63 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Assert.Equal(1, _attendanceClient.OpenCalls);
         Assert.Contains("розпочато", cut.Markup);
+    }
+
+    // #2277 — the host-initiated Seal trigger, alongside #2276's Open trigger.
+    [Fact]
+    public void Host_OwnTenantClass_SeesSealClassKey()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Завершити заняття"));
+    }
+
+    [Fact]
+    public async Task SealClass_Sealed_ShowsNotice()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextSealResult = FlowOS.Web.Attendance.SealOccurrenceResultKind.Sealed;
+
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Завершити заняття"));
+        var key = dock.Current!.Keys!.First(k => k.Label == "Завершити заняття");
+        await cut.InvokeAsync(() => key.OnClick());
+
+        Assert.Equal(1, _attendanceClient.SealCalls);
+        Assert.Contains("завершено", cut.Markup);
+    }
+
+    [Fact]
+    public async Task SealClass_NotOpen_ShowsFriendlyNotice_NotError()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextSealResult = FlowOS.Web.Attendance.SealOccurrenceResultKind.NotOpen;
+
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Завершити заняття"));
+        var key = dock.Current!.Keys!.First(k => k.Label == "Завершити заняття");
+        await cut.InvokeAsync(() => key.OnClick());
+
+        Assert.Contains("ще не розпочато", cut.Markup);
     }
 
     [Fact]

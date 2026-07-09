@@ -53,6 +53,7 @@ public sealed class AttendanceDbContext : DbContext
              .HasColumnName("slot_id");
             b.Property(o => o.Discipline).HasColumnName("discipline").HasMaxLength(120);
             b.Property(o => o.Status).HasColumnName("status");
+            b.Property(o => o.OpenedAt).HasColumnName("opened_at");
             b.Property(o => o.SealedAt).HasColumnName("sealed_at");
             b.Ignore(o => o.DomainEvents);
 

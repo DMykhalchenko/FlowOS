@@ -19,6 +19,11 @@ public interface IActOccurrenceRepository
     Task<IReadOnlyDictionary<string, int>> GetConductedDisciplineDistributionAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
     Task<IReadOnlyDictionary<string, int>> GetAttendedDisciplineDistributionAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
 
+    // DEC-059 — occurrences still Open at/before the cutoff (OpenedAt &lt;= cutoff), for
+    // OccurrenceTimeoutService to seal via TimeoutSealActOccurrenceCommand. System-wide (all tenants) —
+    // the timeout sweep is not tenant-scoped.
+    Task<IReadOnlyList<OpenOccurrenceRef>> FindOpenPastGraceAsync(DateTimeOffset cutoff, CancellationToken cancellationToken);
+
     // Cross-tenant lists (newest first, capped by limit) partitioned strictly by subject (#1753) —
     // the ref carries only slot/tenant/sealed-at; Scheduling supplies the display detail per slot.
     Task<IReadOnlyList<SealedOccurrenceRef>> ListAttendedBySubjectAsync(TrustSubjectRef subject, int limit, CancellationToken cancellationToken);

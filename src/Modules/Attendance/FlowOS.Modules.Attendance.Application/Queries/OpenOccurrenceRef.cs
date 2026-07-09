@@ -1,0 +1,5 @@
+namespace FlowOS.Modules.Attendance.Application.Queries;
+
+// DEC-059 — a still-Open occurrence past the timeout grace window, for OccurrenceTimeoutService to feed
+// into TimeoutSealActOccurrenceCommand. Just enough to identify + re-fetch the aggregate.
+public sealed record OpenOccurrenceRef(Guid OccurrenceId, Guid TenantId);
