@@ -54,11 +54,15 @@ source lives in the separate `flowos-ops` repo, so a command change there never 
 trigger in *this* repo — the merging PR isn't here to prompt the check. This is not hypothetical:
 during the #2298 fix itself, `flowos deploy web` was documented as removed (accurate at the time),
 then re-added upstream mid-session (`flowos-ops` commit 305bc11) before the fix even merged — the
-CLI can move faster than a single PR's review cycle. Until a cross-repo consumer check exists
-(proposed as a `flowos hygiene scan` task type, flowos-ops#372), treat this as a standing manual
-spot-check: whenever you're already in `.claude/agents/**` or `.claude/skills/**` for another
-reason, re-verify any concrete command reference in that file against live `flowos --help` output
-before leaving it — and don't fully trust a reference even within the same session if enough time
+CLI can move faster than a single PR's review cycle. A cross-repo consumer check now exists:
+**`flowos hygiene commands [--repo <path>]`** (flowos-ops#372, merged via flowos-ops PR #373) scans
+a consumer repo's `.claude/agents/**` + `.claude/skills/**` and flags any `flowos` command reference
+not in the live surface — exit 2 on findings. Run it (update the CLI first with `flowos update` if
+your local binary predates the merge — this doc was itself edited before a local install had picked
+the command up). Until it's wired into a hook/CI gate, also keep the standing manual spot-check:
+whenever you're already in `.claude/agents/**` or `.claude/skills/**` for another reason, re-verify
+any concrete command reference in that file against live `flowos --help` output before leaving it
+— and don't fully trust a reference even within the same session if enough time
 has passed for the daemon to have auto-updated.
 
 ### Acceptable no-documentation-impact evidence
