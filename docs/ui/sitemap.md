@@ -85,14 +85,14 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 |---|---|---|
 | `/practitioner/profile` | `Practitioner/PractitionerProfilePage.razor` (shared `Shared/Profile.razor`, own-mode) | auth — dock destination itself (§5a), not an addition |
 | `/me/profile` | `Student/StudentProfilePage.razor` (shared `Shared/Profile.razor`, student variant) | auth |
-| `/practitioner/schedule` | `Practitioner/SchedulePage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring; the ring's own Розклад feed group's create-CTA points to `/admin/schedule/new`, not here. Tracked in #2311 |
-| `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring. Tracked in #2311 |
+| `/practitioner/schedule` | `Practitioner/SchedulePage.razor` | auth — resolved (#2315): duplicates the dock's Календар (only current-tenant scoped today); target is to merge cross-studio aggregation into `HostCalendarPage` and retire this route. Tracked in #2321 |
+| `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | auth — resolved (#2315): target is a new «Простори» feed group (claim open slots as a next-move action), retiring this route. Tracked in #2322 |
 | `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | auth — reached via the ring's own empty-state assist card (`RoleBasedFeedAssistProvider`, canon's "empty feed offers a relevant action"), not a nav item |
-| `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring. Tracked in #2311 |
-| `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring. Tracked in #2311 |
-| `/practitioner/collaborations/new` | `Practitioner/InviteCollaborationPage.razor` | auth — reachable only from the orphaned `/practitioner/collaborations` above |
+| `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | auth — resolved (#2315): target is a new «Довіра» category in the practitioner Settings ring (mirrors «Практика»), retiring this route. Tracked in #2323 |
+| `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | auth — resolved (#2315): pending invites alert via the Notifications module; this route stays but becomes a documented link from Settings' «Роль і студії» tab. Tracked in #2325 |
+| `/practitioner/collaborations/new` | `Practitioner/InviteCollaborationPage.razor` | auth — reachable from `/practitioner/collaborations` above, itself resolved per #2325 |
 | `/practitioner/instructors/new` | `Practitioner/CreateStudioInstructorPage.razor` | auth — drill-in from `/practitioner/venues` (`VenuesPage.razor`), itself a canon-sanctioned drill-in |
-| `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring. Tracked in #2311 |
+| `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | auth — resolved (#2315): target is absorption into Profile's own already-ratified «Галерея» edit-form category (inline, not a drill-in route), retiring this route once that drum ships. Tracked in #2324 |
 | `/practitioner/settings` | `Practitioner/SettingsPage.razor` | auth |
 | `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) — a deep-link fallback (#1890) redirecting into `/practitioner/settings?active=disciplines`; verified in #2312, not a violation |
 | `/practitioner/settings/practice` | `Practitioner/PracticeSettingsPage.razor` (practice qualities, rehomed from the retired edit-form) | auth — a deep-link fallback (#1890) redirecting into `/practitioner/settings?active=practice`; verified in #2312, not a violation |
@@ -100,7 +100,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/practitioner/content/new` | `Practitioner/ContentHub/CreatePlatformContentPage.razor` | auth |
 | `/practitioner/content/{Id:guid}` | `Practitioner/ContentHub/EditPlatformContentPage.razor` | auth |
 | `/practitioner/calendar` | `Practitioner/HostCalendarPage.razor` | auth — dock destination itself (what Календар resolves to for teacher/host), not an addition |
-| `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | auth — ⚠️ **named canon violation**: page-canon.md explicitly lists Payments among domain modules that "are projection providers into the feed — not standalone table screens." Tracked in #2311 |
+| `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | auth — resolved (#2315): target is a new «Оплати» feed group reusing the existing `PaymentFeedItem`/`FlowCard` (already proven in admin's payment list), retiring this route. Tracked in #2326 |
 | `/practitioner/venues` | `Practitioner/VenuesPage.razor` | auth — canon-documented (page-canon.md: hall management "feeds the venue picker on session-create"), a sanctioned drill-in |
 | `/practitioner/venues/new` | `Practitioner/CreateHallPage.razor` | auth |
 
@@ -108,10 +108,13 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 > as extra standalone routes/nav items. Audited per-route in #2311: `profile`, `calendar`, `content*`,
 > `venues*`, `instructors/new`, and `find-space` are canon-sanctioned (dock destinations, documented
 > drill-ins, or ring assist cards) — **not** violations. `schedule`, `spaces`, `trust`, `collaborations*`,
-> and `media-library` are genuinely orphaned (unreachable from any nav/shell/ring — typed-URL only).
-> `payments` is a named, explicit canon violation (must be a feed projection, not a table screen). The
-> orphaned pages and payments need a canon-first design decision before implementation — flagged, not
-> silently fixed with an invented placement.
+> `media-library`, and `payments` were genuinely orphaned/violating; **#2315 ratified a canon-first
+> resolution for each** (see `page-canon.md` §6 "Practitioner orphan-route resolutions" for the full
+> table) — implementation is follow-up work (#2321–#2326), not yet built, so all six routes remain live
+> for now. `schedule`, `spaces`, `trust`, and `payments` **retire** once their respective follow-up ships
+> (#2321/#2322/#2323/#2326); `media-library` is absorbed into Profile's own edit-form drum and retires
+> once that ships (#2324); `collaborations*` does **not** retire — it stays a dedicated route, just
+> gains a documented link from Settings (#2325).
 
 ## Admin / studio — `/admin/*` · `AdminDisciplineGateLayout` (unless noted)
 

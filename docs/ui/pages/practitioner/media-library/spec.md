@@ -15,6 +15,10 @@
 
 Management surface for the practitioner's **profile gallery** — the same `GalleryRefs` that `/practitioner/profile` renders as the hero's gallery drum (page-canon §5a). Upload up to 12 photos, remove any of them; this is the CRUD backing screen for that gallery, not the gallery itself.
 
+## Entry point (target — #2315 canon decision, not yet built)
+
+This route is **genuinely orphaned** (zero inbound links from any nav/shell/ring — #2311 audit). Unlike Практика/Довіра (deliberately hidden from the public hero, and folding into Settings — see `../trust/spec.md`), the gallery **is** shown on the hero, so this stays a **Profile** concern, not Settings or the feed. **Ratified resolution defers to the already-ratified `Profile` component spec** (`docs/ui/components/Profile/spec.md`, "ratified (smith) — incl. owner edit-form (§4a)"), which documents own-mode editing as a category **drum** (Фото · Основне · Дисципліни · **Галерея**) inside Profile itself, with the contextual dock — not a navigated-to route (that drum is spec'd but not yet built; today `Profile.razor`'s only own-mode edit affordances are avatar upload + inline location). This page's upload/remove/12-cap logic becomes the **Галерея** category's implementation; the standalone route retires once that drum ships (in the interim it may serve as a deep-link fallback, mirroring the `#1890` settings pattern). Tracked as **#2324**, which also folds in this spec's canon fixes below (render as the canon horizontal drum instead of a flat grid, fix the stuck-loading-forever gap on an unresolvable actor id, `role="alert"` on the error banner). See page-canon §6 "Practitioner orphan-route resolutions" for the full per-route table.
+
 ## Component inventory
 
 Nothing canon-composed. A bare CSS `.ml-grid` thumbnail grid, an `<InputFile>` hidden behind a styled `<label>` "add" tile, a per-thumb hover-overlay remove button, and one shared inline message banner for both success and error feedback.

@@ -15,6 +15,10 @@
 
 Lists the studios the practitioner has an **active** collaboration with, one tile per studio, each carrying quick status indicators (active collaboration, Poruka/reputation vouch granted) and shortcuts into that studio's schedule.
 
+## Entry point (target — #2315 canon decision, not yet built)
+
+This route is **genuinely orphaned** (zero inbound links from any nav/shell/ring — #2311 audit), and its "Take slot" action is a permanently-disabled stub. Ratified resolution: fold into a new **«Простори»** feed group in the practitioner's Стрічка ring — each unclaimed open slot across active collaborations becomes a feed item (`FlowCard`/`IEventFeedItem`) with **«Зайняти»** (claim, wired to the already-working `ScheduleClient.ClaimSlotAsync`) as its next-move action, matching page-canon §6's feed-projection model exactly instead of a card grid with a dead button. This route retires once the group ships. Tracked as **#2322**, which also folds in this spec's canon fixes below (feed-barrel/line-row instead of cards, error/retry handling, real studio names). See page-canon §6 "Practitioner orphan-route resolutions" for the full per-route table.
+
 ## Component inventory
 
 `FlowIcon` (room icon, empty-state icon). Studio tiles are hand-rolled `.sp-tile` cards with a status-dot indicator row and two action anchors — **not** the canon feed-barrel/line-row pattern (component-canon §0 law 3).

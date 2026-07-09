@@ -15,6 +15,10 @@
 
 The practitioner's own list of studio collaborations across their full lifecycle (Invited → Active/Paused → Ended), with the state-transition actions available at each stage — accept/decline/withdraw an invite, pause/resume/end an active one, grant Poruka. The one route the empty states of `/practitioner/schedule` and `/practitioner/spaces` both point to.
 
+## Entry point (target — #2315 canon decision, not yet built)
+
+This route is **genuinely orphaned** (zero inbound links from any nav/shell/ring — #2311 audit), and mixes a time-relevant actionable concern (a pending invite) with ongoing relationship management (pause/resume/end, grant Poruka). Ratified resolution (product steer: reuse the existing Notifications module rather than a bespoke feed item): creating a collaboration invite raises a `NotificationRequest` to alert the invited practitioner, reusing existing delivery infrastructure. The in-app accept/decline/manage surface **stays this route** — it becomes a documented, linked destination (a row/link from the practitioner Settings ring's «Роль і студії» category — confirmed live-wired, `RolesSettingsBody`, per `../settings/spec.md`), not folded into the Стрічка ring itself. Once #2143 (the Сповіщення settings tab / in-app notification surface) ships, revisit surfacing the pending invite there directly as a next-move item — a forward dependency on #2143, not built now. Tracked as **#2325**, which also folds in this spec's canon fixes below (status colour+text not a filled pill, grouped `FlowPlate` actions not a button stack, real/anonymised studio identity not a raw GUID fragment, `role="alert"` on the error banner). See page-canon §6 "Practitioner orphan-route resolutions" for the full per-route table.
+
 ## Component inventory
 
 Entirely hand-rolled: `.cl-card` per collaboration, `.cl-status-pill` status badge, `.cl-btn` primary/secondary/ghost/danger variants, an inline `.cl-end-form` reason-code text input for the destructive "end" flow. No canon components composed.

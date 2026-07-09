@@ -13,7 +13,11 @@
 
 ## Purpose
 
-The practitioner's own view of their **Довіра (trust)** standing: an opt-in "open ledger" onboarding step, then a running numeric balance, a per-role/edge-kind breakdown, and a chronological history of the acts that moved it.
+The practitioner's own view of their **Довіра (trust)** standing: an opt-in "open ledger" onboarding step, then a direction-only summary (Зміцнила/Послабила/Neutral — never a number), a per-role/edge-kind breakdown, and a chronological history of the acts that moved it.
+
+## Entry point (target — #2315 canon decision, not yet built)
+
+This route is **genuinely orphaned** (zero inbound links from any nav/shell/ring — #2311 audit). Ratified resolution: fold into the practitioner **Settings ring** (`/practitioner/settings`) as a new **«Довіра»** category, mirroring the existing «Практика» precedent (`PracticeSettingsBody` — see `../settings/practice/spec.md`) — both are private, non-time-relevant depth views the hero deliberately never surfaces publicly (page-canon §5a). Extract this page's rendering into a `TrustLedgerSettingsBody` shared component; this standalone route retires once that ships. Tracked as **#2323**. See page-canon §6 "Practitioner orphan-route resolutions" for the full per-route table.
 
 ## Component inventory
 
@@ -27,7 +31,7 @@ The practitioner's own view of their **Довіра (trust)** standing: an opt-i
 | no ledger yet (onboard) | Icon + title + body + a real `<button>` "Open ledger" CTA; an inline error message renders above the button if opening fails. |
 | mutation pending (opening) | Button label swaps to "Opening…" and disables itself while `_saving`. |
 | mutation failure (opening) | `InvalidOperationException.Message` shown verbatim as an inline error above the CTA — same raw-exception-to-user pattern as `/practitioner/find-space`. |
-| active, with history | Summary card (balance + act count) + per-role breakdown + chronological entry list. |
+| active, with history | Summary card (overall direction word + act count) + per-role breakdown + chronological entry list. |
 | active, no entries yet | A muted "earned hint" message replaces the entry list. |
 | forbidden (403) | Not handled here — relies on `PractitionerGateLayout` + the `Practitioner` policy. |
 | unauthenticated actor | Silent `NavigationManager.NavigateTo("/")` if the actor id can't be resolved. |
@@ -36,12 +40,12 @@ The practitioner's own view of their **Довіра (trust)** standing: an opt-i
 
 - On param-set, fetches the actor's own ledger; `null` means the actor hasn't opened one yet (`NoLedger` state, blocking onboard card). A non-null ledger triggers two further fetches (entry history, per-role breakdown) in sequence.
 - "Open ledger" calls `OpenLedgerAsync`, which — on success — flips the page straight into the `Active` view with the freshly-opened (zero-balance) ledger.
-- The breakdown groups trust by counterpart role (and, where present, `EdgeKind` — e.g. student→teacher vs student→space) with a per-row numeric trust value and act count.
-- History entries show act type (regex-humanised from the PascalCase enum name), date, and a **numeric signed delta** (always rendered with a `+` prefix regardless of sign — `EffectiveDelta > 0 ? "pos" : "zero"` only distinguishes CSS class, the `+` glyph is unconditional).
+- The breakdown groups trust by counterpart role (and, where present, `EdgeKind` — e.g. student→teacher vs student→space) with a per-row **direction word** (`DirectionOf(row.Trust)` → Strengthened/Weakened/Neutral, never the raw `Trust` value itself) and act count.
+- History entries show act type (regex-humanised from the PascalCase enum name), date, and a **direction word** (`DirectionOf(entry.EffectiveDelta)`) — the raw `EffectiveDelta` value is never rendered, only its direction.
 
 ## Discrepancies / backlog
 
-- **This page shows Довіра as a raw number** — a running `Balance`, per-role numeric `Trust` values, and per-entry numeric deltas. Page-canon §5a is explicit: *"Довіра (trust) is never shown publicly or numerically; there are no reviews."* §8a's trust-reflection model is direction-only (**Зміцнила / Послабила**, weight is system config, never a score). This page is the sharpest canon violation found across the Practitioner facet — it surfaces the exact numeric model the эталон forbids. This tracks with the known TrustLedger domain drift already flagged for hardening (M6, TRC-TRUST-LEDGER-001) — the UI is faithfully rendering an already-drifted domain shape, not inventing a new violation. **This page cannot be washi-finished by a UI pass alone; it needs the M6 TrustLedger hardening to land first**, then a redesign toward the direction-only/never-numeric model.
-- **`+` delta prefix is unconditional** even for zero/negative-equivalent entries — a minor copy bug riding on top of the larger numeric-display problem.
+- **Corrected — this page does NOT show Довіра as a raw number.** A prior pass of this spec claimed the summary/breakdown/history rendered raw `Balance`/`Trust`/`EffectiveDelta` values; re-verified directly against the live code (`DirectionOf`/`Modifier` helpers), the page renders **direction only** (`TrustDirection.Strengthened/Weakened/Neutral`, localized as words via `TrustLedger.Direction.*`) everywhere a trust value would appear — the only raw number shown is `_ledger.EntryCount` ("acts recorded"), which is a count, not a trust score. Page-canon §5a's "never numeric" rule is already satisfied live; no M6-hardening blocker exists at the UI layer for this specific claim.
+- **History entries render no numeric delta at all** — each entry shows only its direction (via the same `DirectionOf`/`Modifier` helpers), so the previously-flagged "unconditional `+` prefix" bug does not exist in the current code either; that was part of the same stale claim above.
 - **Raw exception message shown to the user** on a failed ledger-open, same pattern as `/practitioner/find-space`.
 - **No page-level failure state** — an unhandled exception from any of the three sequential fetches (`GetOwnLedgerAsync`/`GetOwnEntriesAsync`/`GetTrustByRoleAsync`) bubbles to the shell `ErrorBoundary`.
