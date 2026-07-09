@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Hosting;
 namespace FlowOS.Web;
 
 // Cache-busting token for hand-linked static assets (css/app.css, css/radzen-theme.css,
-// js/theme.js, js/app.js, and the scoped bundle FlowOS.Web.styles.css). Unlike the framework
+// js/theme.js, js/app.js, js/feed-focus.js, and the scoped bundle FlowOS.Web.styles.css) —
+// VersionedAssets below is the authoritative list. Unlike the framework
 // fingerprinted import, these are linked by a plain path, so browsers (and the Cloudflare edge)
 // heuristically cache them and a CSS/JS change ships stale to returning users until a hard reload
 // (#1137). Appending ?v=Current busts that cache.
@@ -29,6 +30,7 @@ internal static class AssetVersion
         "FlowOS.Web.styles.css",
         "js/theme.js",
         "js/app.js",
+        "js/feed-focus.js",
     ];
 
     // Version-only fallback until Initialize folds in the asset bytes at startup.
