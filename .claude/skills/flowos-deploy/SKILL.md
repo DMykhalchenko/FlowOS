@@ -30,7 +30,16 @@ Never add a GitHub Actions workflow for build/deploy. Operational detail: `docs/
 > (deploy-lag), and `--force-recreate web` errors on the VPS's podman-compose (cloudflared
 > `depends_on web`, and that podman-compose has no `rm`). Named volumes persist across `down`.
 >
+> **The image is private** — before the manual `pull` the VPS must be authenticated to GHCR:
+> `podman login ghcr.io -u <user> --password-stdin < <token-file>` (a token with `read:packages`).
+> A stale/expired VPS login is the classic `staging-pull … 403 Forbidden` (flowos-ops#366). The
+> automated pipeline now re-logins the VPS on every deploy (a `staging-login` step before the pull),
+> so the 403 is self-healing there — the manual fallback still needs the login done once.
+>
 > **Auto-deploy on merge to `main` is handled by the flowos-ops daemon** (`MainBranchDeployService`:
-> build → push GHCR → ssh VPS → the command above); these manual commands are the fallback. Deploy
-> secrets live in the flowos-ops **SOPS** store (`secrets/*.sops.env`), decrypted on the deploy host —
-> not in committed files. See flowos-ops `docs/runbooks/deploy-and-secrets.md`.
+> build with a `GIT_SHA` build-arg that stamps the real commit into the image version → push GHCR →
+> ssh VPS → login + pull + `up -d`). The daemon redeploys ITSELF the same way, with the recreate
+> detached via `setsid` so it survives stopping its own container (flowos-ops#362). These manual
+> commands are the fallback. Deploy secrets live in the flowos-ops **SOPS** store
+> (`secrets/*.sops.env`, decrypted on the deploy host — not in committed files; this machine is the
+> age authority). See flowos-ops `docs/runbooks/deploy-and-secrets.md`.
