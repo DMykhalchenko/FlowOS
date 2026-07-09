@@ -65,7 +65,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | Route | Page | Auth |
 |---|---|---|
 | `/calendar` | `CalendarPage.razor` | auth |
-| `/discover` | `DiscoverPage.razor` | auth — ⚠️ orphaned by #1986 (Discover became a ring feed-group tab inside `/me/feed`); tracked for retirement in #2311 |
+| `/discover` | `DiscoverPage.razor` | auth — a pure redirect shim to `/me/feed?group=discover` (#1986/#2008); the canonical, guard-tested (`FeedAssistRoutingGuardTests`) indirection every assist card/CTA links through. Not an orphan — verified in #2311 |
 
 ## Student / client — `/me/*` · `StudentMeLayout`
 
@@ -84,30 +84,35 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 
 | Route | Page | Auth |
 |---|---|---|
-| `/practitioner/profile` | `Practitioner/PractitionerProfilePage.razor` (shared `Shared/Profile.razor`, own-mode) | auth |
+| `/practitioner/profile` | `Practitioner/PractitionerProfilePage.razor` (shared `Shared/Profile.razor`, own-mode) | auth — dock destination itself (§5a), not an addition |
 | `/me/profile` | `Student/StudentProfilePage.razor` (shared `Shared/Profile.razor`, student variant) | auth |
-| `/practitioner/schedule` | `Practitioner/SchedulePage.razor` | auth |
-| `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | auth |
-| `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | auth |
-| `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | auth |
-| `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | auth |
-| `/practitioner/collaborations/new` | `Practitioner/InviteCollaborationPage.razor` | auth |
-| `/practitioner/instructors/new` | `Practitioner/CreateStudioInstructorPage.razor` | auth |
-| `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | auth |
+| `/practitioner/schedule` | `Practitioner/SchedulePage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring; the ring's own Розклад feed group's create-CTA points to `/admin/schedule/new`, not here. Tracked in #2311 |
+| `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring. Tracked in #2311 |
+| `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | auth — reached via the ring's own empty-state assist card (`RoleBasedFeedAssistProvider`, canon's "empty feed offers a relevant action"), not a nav item |
+| `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring. Tracked in #2311 |
+| `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring. Tracked in #2311 |
+| `/practitioner/collaborations/new` | `Practitioner/InviteCollaborationPage.razor` | auth — reachable only from the orphaned `/practitioner/collaborations` above |
+| `/practitioner/instructors/new` | `Practitioner/CreateStudioInstructorPage.razor` | auth — drill-in from `/practitioner/venues` (`VenuesPage.razor`), itself a canon-sanctioned drill-in |
+| `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring. Tracked in #2311 |
 | `/practitioner/settings` | `Practitioner/SettingsPage.razor` | auth |
 | `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) — ⚠️ duplicate of a settings ring tab, tracked for unification in #2312 |
 | `/practitioner/settings/practice` | `Practitioner/PracticeSettingsPage.razor` (practice qualities, rehomed from the retired edit-form) | auth — ⚠️ standalone route outside the settings ring, tracked in #2312 |
-| `/practitioner/content` | `Practitioner/ContentHub/PractitionerContentHubPage.razor` | auth |
+| `/practitioner/content` | `Practitioner/ContentHub/PractitionerContentHubPage.razor` | auth — canon-documented (page-canon.md §5a: "Контент-хаб" reached via gear → settings), not a nav-dock addition |
 | `/practitioner/content/new` | `Practitioner/ContentHub/CreatePlatformContentPage.razor` | auth |
 | `/practitioner/content/{Id:guid}` | `Practitioner/ContentHub/EditPlatformContentPage.razor` | auth |
-| `/practitioner/calendar` | `Practitioner/HostCalendarPage.razor` | auth |
-| `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | auth |
-| `/practitioner/venues` | `Practitioner/VenuesPage.razor` | auth |
+| `/practitioner/calendar` | `Practitioner/HostCalendarPage.razor` | auth — dock destination itself (what Календар resolves to for teacher/host), not an addition |
+| `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | auth — ⚠️ **named canon violation**: page-canon.md explicitly lists Payments among domain modules that "are projection providers into the feed — not standalone table screens." Tracked in #2311 |
+| `/practitioner/venues` | `Practitioner/VenuesPage.razor` | auth — canon-documented (page-canon.md: hall management "feeds the venue picker on session-create"), a sanctioned drill-in |
 | `/practitioner/venues/new` | `Practitioner/CreateHallPage.razor` | auth |
 
-> ⚠️ Per `page-canon.md` §6a, role-specific surfaces must appear as projections inside Стрічка/Календар,
-> not as extra standalone routes/nav items. Most of this section's routes are standalone top-level pages
-> rather than ring projections — audited and tracked for fold-in (or documented canon exception) in #2311.
+> Per `page-canon.md` §6a, role-specific surfaces must appear as projections inside Стрічка/Календар, not
+> as extra standalone routes/nav items. Audited per-route in #2311: `profile`, `calendar`, `content*`,
+> `venues*`, `instructors/new`, and `find-space` are canon-sanctioned (dock destinations, documented
+> drill-ins, or ring assist cards) — **not** violations. `schedule`, `spaces`, `trust`, `collaborations*`,
+> and `media-library` are genuinely orphaned (unreachable from any nav/shell/ring — typed-URL only).
+> `payments` is a named, explicit canon violation (must be a feed projection, not a table screen). The
+> orphaned pages and payments need a canon-first design decision before implementation — flagged, not
+> silently fixed with an invented placement.
 
 ## Admin / studio — `/admin/*` · `AdminDisciplineGateLayout` (unless noted)
 
