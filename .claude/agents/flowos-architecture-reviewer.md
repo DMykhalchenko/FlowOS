@@ -45,6 +45,8 @@ Do not load the entire `docs/architecture/` corpus. Load only the sections relev
 - Cross-module communication goes through domain events or explicit contracts only.
 - Domain errors use `InvalidOperationException` with dot-namespaced message keys.
 
+**Read the cross-module dependency graph.** `.tmp/flowos/diagrams/module-dependency-graph.mmd` is derived from the actual `.csproj` `ProjectReference` edges — it makes the boundary the architecture tests enforce visible at a glance. When a PR adds a `ProjectReference`, regenerate it (`flowos diagram generate module-dependency-graph`, or `flowos context rebuild`) and check whether the change introduces a new inter-module edge; a new edge into another module's internals is a boundary violation to flag. `flowos diagram check` reports any derived diagram whose sources have drifted.
+
 ## Scope
 
 - ADR review: correctness, completeness, alignment with existing decisions.

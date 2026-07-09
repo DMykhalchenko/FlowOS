@@ -33,6 +33,8 @@ Skip silently if `reply` is unavailable.
 | Tenant rules | `docs/architecture/tenant-strategy.md` |
 | Vertical slice | `docs/architecture/solution-structure.md`, `docs/process/definition-of-done.md` |
 
+**Existing module → read its class diagram first.** For a change to an already-implemented bounded context, read the derived class diagram `.tmp/flowos/diagrams/modules/<Module>.mmd` (aggregates, value objects, inheritance, the events each type raises) before proposing the model — it is faster and less error-prone than reconstructing the current shape from source. Generate it with `flowos diagram generate <Module>` if absent (`flowos diagram list` shows what exists). When your design changes a module's domain types, note in `## Missing Context` that the diagram must be regenerated (`flowos diagram generate <Module>`) so the next reader isn't misled by a stale one.
+
 Load incrementally. Only add documents when the current design task requires them.
 
 ## Design invariants
