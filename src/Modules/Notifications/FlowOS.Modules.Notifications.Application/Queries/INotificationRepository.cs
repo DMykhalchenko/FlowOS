@@ -17,6 +17,12 @@ public interface INotificationRepository
     // key (e.g. a different template for the same booking) isn't wrongly treated as a duplicate.
     Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken);
     Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken cancellationToken);
+    // Personal "my notifications" surface (#1964) — a recipient can be addressed by more than one
+    // RecipientRef scheme (e.g. "actor:<guid>" and a linked "client:<guid>"), so callers pass every
+    // ref that identifies them, newest first.
+    Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken);
+    Task<int> GetUnreadCountByRecipientRefsAsync(TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken);
+    Task MarkReadByRecipientRefsAsync(TenantId tenantId, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken);
     // Persists a newly-created NotificationRequest, returning false (instead of throwing) if it
     // violates the DB's filtered unique index on pending (Requested) correlations — the real guard
     // against two concurrent RequestNotificationCommand calls both passing ExistsForCorrelationAsync

@@ -1,0 +1,125 @@
+.mn-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 32px 20px max(32px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.mn-header {
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3, 16px);
+}
+
+.mn-title {
+    margin: 0;
+    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--sumi, #2a2620);
+}
+
+.mn-mark-all {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    background: none;
+    color: var(--take, #5e7a3f);
+    border: 1.5px solid var(--take, #5e7a3f);
+    border-radius: 100px;
+    font: 600 13px/1 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    cursor: pointer;
+}
+
+.mn-mark-all:hover:not(:disabled) { background: var(--take-lo, rgba(94,122,63,.08)); }
+.mn-mark-all:disabled { opacity: .4; cursor: not-allowed; }
+
+.mn-day-heading {
+    margin: 8px 0 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sumi-3, #897e6c);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.mn-empty, .mn-empty-hint {
+    margin: 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 14px;
+    color: var(--sumi-3, #897e6c);
+}
+
+.mn-empty-state {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 32px 0;
+    align-items: center;
+    text-align: center;
+}
+
+.mn-empty-hint { font-size: 13px; color: var(--sumi-4, #b3a68d); }
+
+.mn-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.mn-card {
+    padding: 14px 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+}
+
+.mn-card + .mn-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--line, rgba(42,38,32,.10));
+}
+
+.mn-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mn-template {
+    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sumi, #2a2620);
+}
+
+.mn-unread-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--take, #5e7a3f);
+    flex-shrink: 0;
+}
+
+.mn-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 12px;
+    color: var(--sumi-3, #897e6c);
+}
+
+@media (max-width: 480px) {
+    .mn-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+}

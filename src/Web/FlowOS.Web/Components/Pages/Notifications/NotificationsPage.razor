@@ -1,0 +1,187 @@
+@page "/me/notifications"
+@attribute [Authorize]
+@using System.Globalization
+@using System.Security.Claims
+@using FlowOS.Modules.Notifications.Application.Queries
+@using FlowOS.Web.Components
+@using FlowOS.Web.Notifications
+@inject IPersonalNotificationsClient NotificationsClient
+@inject IStringLocalizer<SharedResource> Localizer
+
+<PageTitle>@Localizer["MyNotifications.PageTitle"] - FlowOS</PageTitle>
+
+<div class="mn-shell">
+    <header class="mn-header">
+        <h1 class="mn-title">@Localizer["MyNotifications.Title"]</h1>
+        @if (State == PageState.Ready && _notifications.Count > 0)
+        {
+            <button class="mn-mark-all" @onclick="MarkAllReadAsync" disabled="@_isMarkingRead">
+                @Localizer["MyNotifications.MarkAllRead"]
+            </button>
+        }
+    </header>
+
+    @if (State == PageState.Loading)
+    {
+        <p class="mn-empty" aria-busy="true">@Localizer["MyNotifications.Loading"]</p>
+    }
+    else if (State == PageState.Error)
+    {
+        <div class="mn-empty-state" role="alert">
+            <p class="mn-empty">@Localizer["MyNotifications.ErrorTitle"]</p>
+            <p class="mn-empty-hint">@Localizer["MyNotifications.ErrorBody"]</p>
+        </div>
+    }
+    else if (_notifications.Count == 0)
+    {
+        <div class="mn-empty-state">
+            <p class="mn-empty">@Localizer["MyNotifications.EmptyTitle"]</p>
+            <p class="mn-empty-hint">@Localizer["MyNotifications.EmptyBody"]</p>
+        </div>
+    }
+    else
+    {
+        @foreach (var group in _grouped)
+        {
+            <h2 class="mn-day-heading">@group.Label</h2>
+            <div class="mn-list">
+                @foreach (var n in group.Items)
+                {
+                    <div class="mn-card">
+                        <div class="mn-card-header">
+                            <span class="mn-template">@FormatTemplateKey(n.TemplateKey)</span>
+                            @if (!n.IsRead)
+                            {
+                                <span class="mn-unread-dot" aria-label="@Localizer["MyNotifications.Unread"]"></span>
+                            }
+                        </div>
+                        <div class="mn-card-meta">
+                            <span class="mn-channel">@n.Channel</span>
+                            <span class="mn-time">@n.RequestedAtUtc.ToLocalTime().ToString("t", CultureInfo.CurrentCulture)</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<NotificationDto> _notifications = [];
+    private IReadOnlyList<DayGroup> _grouped = [];
+    private Guid? _tenantId;
+    private Guid? _actorId;
+    private bool _isMarkingRead;
+    private PageState State { get; set; } = PageState.Loading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await GetUserAsync();
+        if (!TryGetTenantId(user, out var tenantId) || !TryGetActorId(user, out var actorId))
+        {
+            State = PageState.Error;
+            return;
+        }
+
+        _tenantId = tenantId;
+        _actorId = actorId;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var result = await NotificationsClient.GetMyNotificationsAsync(_tenantId!.Value, _actorId!.Value, CancellationToken.None);
+            if (result.Kind != NotificationsAdminResultKind.Success)
+            {
+                State = PageState.Error;
+                return;
+            }
+
+            _notifications = result.Value ?? [];
+            _grouped = GroupByDay(_notifications);
+            State = PageState.Ready;
+        }
+        catch (Exception)
+        {
+            State = PageState.Error;
+        }
+    }
+
+    private async Task MarkAllReadAsync()
+    {
+        if (_tenantId is null || _actorId is null) return;
+
+        _isMarkingRead = true;
+        try
+        {
+            await NotificationsClient.MarkMyNotificationsReadAsync(_tenantId.Value, _actorId.Value, CancellationToken.None);
+            await LoadAsync();
+        }
+        finally
+        {
+            _isMarkingRead = false;
+        }
+    }
+
+    private IReadOnlyList<DayGroup> GroupByDay(IReadOnlyList<NotificationDto> notifications)
+    {
+        var today = DateTimeOffset.UtcNow.ToLocalTime().Date;
+
+        return notifications
+            .GroupBy(n => n.RequestedAtUtc.ToLocalTime().Date)
+            .Select(g => new DayGroup(DayLabel(g.Key, today), g.OrderByDescending(n => n.RequestedAtUtc).ToList()))
+            .ToList();
+    }
+
+    private string DayLabel(DateTime day, DateTime today) => (today - day).Days switch
+    {
+        0 => Localizer["MyNotifications.Today"],
+        1 => Localizer["MyNotifications.Yesterday"],
+        _ => day.ToString("d MMMM", CultureInfo.CurrentCulture)
+    };
+
+    private static string FormatTemplateKey(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return key;
+
+        var segments = key.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var readable = segments.Select(s => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(s.Replace('_', ' ')));
+        return string.Join(" · ", readable);
+    }
+
+    private async Task<ClaimsPrincipal> GetUserAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return new ClaimsPrincipal(new ClaimsIdentity());
+        var state = await AuthenticationStateTask;
+        return state.User;
+    }
+
+    private static bool TryGetTenantId(ClaimsPrincipal user, out Guid tenantId)
+    {
+        var value = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        return Guid.TryParse(value, out tenantId);
+    }
+
+    private static bool TryGetActorId(ClaimsPrincipal user, out Guid actorId)
+    {
+        var value = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return Guid.TryParse(value, out actorId);
+    }
+
+    private sealed record DayGroup(string Label, IReadOnlyList<NotificationDto> Items);
+
+    private enum PageState
+    {
+        Loading,
+        Ready,
+        Error
+    }
+}

@@ -2,7 +2,7 @@
 @implements IAsyncDisposable
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
-@inject INotificationsAdminClient NotificationsClient
+@inject IPersonalNotificationsClient NotificationsClient
 @inject FlowOS.Web.Components.ShellGateState ShellGate
 @inject FlowOS.Web.Components.ActiveFacetState ActiveFacet
 @using FlowOS.Web.Components
@@ -47,7 +47,7 @@
                         <FlowThemeSwitch />
                         <span class="flow-hact-sep" aria-hidden="true"></span>
                         <span class="flow-header-badge-wrap">
-                            <a href="/admin/notifications"
+                            <a href="/me/notifications"
                                class="flow-hact"
                                aria-label="@Localizer["Nav.Notifications"]">
                                 <span class="s-crest"><FlowIcon Name="bell" Size="24" /></span>
@@ -88,6 +88,7 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private Guid? _tenantId;
+    private Guid? _actorId;
     private int _unreadCount;
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _cts;
@@ -107,9 +108,10 @@
         // /practitioner/schedule) before any explicit facet switch — reconcile against the
         // route actually being viewed, not just the sticky default (#1928 follow-up).
         ReconcileActiveFacetFromRoute(Nav.Uri);
-        if (TryGetTenantId(user, out var tenantId))
+        if (TryGetTenantId(user, out var tenantId) && TryGetActorId(user, out var actorId))
         {
             _tenantId = tenantId;
+            _actorId = actorId;
             await RefreshUnreadCountAsync();
             _ = StartPollingAsync();
         }
@@ -132,10 +134,10 @@
 
     private async Task RefreshUnreadCountAsync()
     {
-        if (_tenantId is null) return;
+        if (_tenantId is null || _actorId is null) return;
         try
         {
-            var result = await NotificationsClient.GetUnreadCountAsync(_tenantId.Value, CancellationToken.None);
+            var result = await NotificationsClient.GetMyUnreadCountAsync(_tenantId.Value, _actorId.Value, CancellationToken.None);
             if (result.Kind == NotificationsAdminResultKind.Success)
                 _unreadCount = result.Value;
         }
@@ -144,8 +146,8 @@
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
-        if (_tenantId.HasValue
-            && e.Location.Contains("/admin/notifications", StringComparison.OrdinalIgnoreCase))
+        if (_tenantId.HasValue && _actorId.HasValue
+            && e.Location.Contains("/me/notifications", StringComparison.OrdinalIgnoreCase))
         {
             _ = MarkReadAsync();
         }
@@ -196,10 +198,10 @@
 
     private async Task MarkReadAsync()
     {
-        if (_tenantId is null) return;
+        if (_tenantId is null || _actorId is null) return;
         try
         {
-            await NotificationsClient.MarkAllReadAsync(_tenantId.Value, CancellationToken.None);
+            await NotificationsClient.MarkMyNotificationsReadAsync(_tenantId.Value, _actorId.Value, CancellationToken.None);
             _unreadCount = 0;
             await InvokeAsync(StateHasChanged);
         }
@@ -219,6 +221,12 @@
         var value = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
             ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
         return Guid.TryParse(value, out tenantId);
+    }
+
+    private static bool TryGetActorId(ClaimsPrincipal user, out Guid actorId)
+    {
+        var value = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return Guid.TryParse(value, out actorId);
     }
 
     private void OnGateChanged() => _ = InvokeAsync(StateHasChanged);

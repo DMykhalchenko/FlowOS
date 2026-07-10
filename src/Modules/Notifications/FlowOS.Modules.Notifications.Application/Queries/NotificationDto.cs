@@ -9,7 +9,8 @@ public sealed record NotificationDto(
     string RecipientRef,
     string CorrelationKey,
     string Status,
-    DateTimeOffset RequestedAtUtc)
+    DateTimeOffset RequestedAtUtc,
+    bool IsRead = false)
 {
     public static NotificationDto From(NotificationRequest n) => new(
         n.Id.Value,
@@ -18,5 +19,6 @@ public sealed record NotificationDto(
         n.RecipientRef,
         n.CorrelationKey,
         n.Status.ToString(),
-        n.RequestedAtUtc);
+        n.RequestedAtUtc,
+        n.IsRead);
 }

@@ -38,6 +38,24 @@ internal sealed class FakeNotificationRepository : INotificationRepository
             n.MarkRead(readAtUtc);
         return Task.CompletedTask;
     }
+    public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(
+        TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<NotificationRequest>>(_store
+            .Where(n => n.TenantId == tenantId && recipientRefs.Contains(n.RecipientRef))
+            .OrderByDescending(n => n.RequestedAtUtc)
+            .ToList());
+    public Task<int> GetUnreadCountByRecipientRefsAsync(
+        TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken ct)
+        => Task.FromResult(_store.Count(n =>
+            n.TenantId == tenantId && !n.IsRead && recipientRefs.Contains(n.RecipientRef)));
+    public Task MarkReadByRecipientRefsAsync(
+        TenantId tenantId, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken ct)
+    {
+        foreach (var n in _store.Where(n =>
+            n.TenantId == tenantId && !n.IsRead && recipientRefs.Contains(n.RecipientRef)))
+            n.MarkRead(readAtUtc);
+        return Task.CompletedTask;
+    }
     public Task<bool> TryAddAsync(NotificationRequest n, CancellationToken ct)
     {
         // Mirrors the DB's filtered unique index (pending correlation) in-memory, for the race test.
@@ -186,6 +204,74 @@ public sealed class NotificationsHandlerTests
 
         Assert.Equal(2, result.Count);
         Assert.All(result, n => Assert.Equal("Requested", n.Status));
+    }
+
+    [Fact]
+    public async Task GetNotificationsByRecipient_ReturnsOnlyMatchingRecipientRefsInTenant_NewestFirst()
+    {
+        var repo = new FakeNotificationRepository();
+        var handler = Handler(repo);
+        var myRef = $"client:{Guid.NewGuid()}";
+        var otherRef = $"client:{Guid.NewGuid()}";
+
+        var first = await handler.HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.Telegram, "attendance.present", myRef, "booking:1"),
+            CancellationToken.None);
+        await Task.Delay(5);
+        var second = await handler.HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.Telegram, "attendance.present", myRef, "booking:2"),
+            CancellationToken.None);
+        await handler.HandleAsync(Cmd(otherRef), CancellationToken.None);
+        await handler.HandleAsync(
+            new RequestNotificationCommand(TenantId.New(), NotificationChannel.Email, "x", myRef, "c"),
+            CancellationToken.None);
+
+        var result = await new GetNotificationsByRecipientQueryHandler(repo).HandleAsync(
+            new GetNotificationsByRecipientQuery(Tenant, [myRef]), CancellationToken.None);
+
+        Assert.Equal(2, result.Count);
+        Assert.All(result, n => Assert.Equal(myRef, n.RecipientRef));
+        Assert.Equal(second.Id, result[0].Id);
+        Assert.Equal(first.Id, result[1].Id);
+    }
+
+    [Fact]
+    public async Task GetUnreadNotificationCountByRecipient_CountsOnlyUnreadForThoseRefs()
+    {
+        var repo = new FakeNotificationRepository();
+        var handler = Handler(repo);
+        var actorRef = $"client:{Guid.NewGuid()}";
+        var clientRef = $"client:{Guid.NewGuid()}";
+        var otherRef = $"client:{Guid.NewGuid()}";
+
+        await handler.HandleAsync(Cmd(actorRef), CancellationToken.None);
+        await handler.HandleAsync(Cmd(clientRef), CancellationToken.None);
+        await handler.HandleAsync(Cmd(otherRef), CancellationToken.None);
+
+        var count = await new GetUnreadNotificationCountByRecipientQueryHandler(repo).HandleAsync(
+            new GetUnreadNotificationCountByRecipientQuery(Tenant, [actorRef, clientRef]), CancellationToken.None);
+
+        Assert.Equal(2, count);
+    }
+
+    [Fact]
+    public async Task MarkNotificationsReadByRecipient_MarksOnlyMatchingRefs_LeavesOthersUnread()
+    {
+        var repo = new FakeNotificationRepository();
+        var handler = Handler(repo);
+        var myRef = $"client:{Guid.NewGuid()}";
+        var otherRef = $"client:{Guid.NewGuid()}";
+
+        var mine = await handler.HandleAsync(Cmd(myRef), CancellationToken.None);
+        var theirs = await handler.HandleAsync(Cmd(otherRef), CancellationToken.None);
+
+        await new MarkNotificationsReadByRecipientHandler(repo).HandleAsync(
+            new MarkNotificationsReadByRecipientCommand(Tenant, [myRef], DateTimeOffset.UtcNow), CancellationToken.None);
+
+        var mineFound = await repo.FindAsync(new NotificationId(mine.Id), Tenant, CancellationToken.None);
+        var theirsFound = await repo.FindAsync(new NotificationId(theirs.Id), Tenant, CancellationToken.None);
+        Assert.True(mineFound!.IsRead);
+        Assert.False(theirsFound!.IsRead);
     }
 
     [Fact]
