@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
@@ -23,13 +24,16 @@ public sealed class ProcessMonobankCallbackHandler
     private readonly IPaymentRepository _repository;
     private readonly IMonobankSignatureService _signature;
     private readonly SaveStoredPaymentMethodHandler _saveStoredPaymentMethod;
+    private readonly ILogger<ProcessMonobankCallbackHandler> _logger;
 
     public ProcessMonobankCallbackHandler(
-        IPaymentRepository repository, IMonobankSignatureService signature, SaveStoredPaymentMethodHandler saveStoredPaymentMethod)
+        IPaymentRepository repository, IMonobankSignatureService signature,
+        SaveStoredPaymentMethodHandler saveStoredPaymentMethod, ILogger<ProcessMonobankCallbackHandler> logger)
     {
         _repository = repository;
         _signature = signature;
         _saveStoredPaymentMethod = saveStoredPaymentMethod;
+        _logger = logger;
     }
 
     public async Task HandleAsync(ProcessMonobankCallbackCommand command, CancellationToken cancellationToken)
@@ -46,7 +50,8 @@ public sealed class ProcessMonobankCallbackHandler
         // A saveCardData invoice's tokenization webhook can arrive with no payment status of its own —
         // only run the payment state transition when one is actually present, so a wallet-only ping
         // never wrongly marks a still-pending payment as failed.
-        if (!string.IsNullOrEmpty(command.Status))
+        var hasPaymentStatus = !string.IsNullOrEmpty(command.Status);
+        if (hasPaymentStatus)
         {
             if (command.Status is "success" or "processing")
                 payment.MarkCompletedByMonobank(command.RawBody, now);
@@ -54,33 +59,36 @@ public sealed class ProcessMonobankCallbackHandler
                 payment.MarkFailedByMonobank(command.FailureCode ?? "monobank.provider_failed", command.RawBody, now);
         }
 
-        if (command.WalletStatus == "created" && !string.IsNullOrWhiteSpace(command.WalletCardToken))
+        var isWalletCreation = command.WalletStatus == "created" && !string.IsNullOrWhiteSpace(command.WalletCardToken);
+        if (isWalletCreation)
         {
             var display = ParseMaskedPan(command.WalletMaskedPan);
             await _saveStoredPaymentMethod.HandleAsync(
                 new SaveStoredPaymentMethodCommand(
                     payment.TenantId, payment.ClientId, PaymentProvider.Monobank,
-                    new ProviderToken(command.WalletCardToken), display),
+                    new ProviderToken(command.WalletCardToken!), display),
                 cancellationToken).ConfigureAwait(false);
         }
+
+        // An empty Status is legitimate only for a wallet-creation ping. A callback that carries neither
+        // a payment status nor a wallet-created event is genuinely unexpected — a malformed payload or a
+        // garbled status field — and would otherwise leave the payment silently Pending forever with no
+        // trace. Surface it rather than swallow it (#2371).
+        if (!hasPaymentStatus && !isWalletCreation)
+            _logger.LogWarning(
+                "Monobank callback for invoice {InvoiceId} carried neither a payment status nor a wallet-created event (WalletStatus={WalletStatus}); payment left unchanged.",
+                command.InvoiceId, command.WalletStatus);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    // maskedPan format "444403******1902" — brand from the BIN's first digit (4 = Visa, 5 = Mastercard,
-    // the two schemes monobank issues on), last4 from the trailing digits. Expiry is never available
-    // from this webhook (see MaskedCardDisplay) — never guessed.
+    // maskedPan format "444403******1902" — brand from the BIN (shared CardBrand.FromBin), last4 from the
+    // trailing digits. Expiry is never available from this webhook (see MaskedCardDisplay) — never guessed.
     private static MaskedCardDisplay ParseMaskedPan(string? maskedPan)
     {
         if (string.IsNullOrWhiteSpace(maskedPan) || maskedPan.Length < 4)
-            return new MaskedCardDisplay("Unknown", "0000", null, null);
+            return new MaskedCardDisplay(CardBrand.Unknown, "0000", null, null);
 
-        var brand = maskedPan[0] switch
-        {
-            '4' => "Visa",
-            '5' => "Mastercard",
-            _ => "Unknown",
-        };
-        return new MaskedCardDisplay(brand, maskedPan[^4..], null, null);
+        return new MaskedCardDisplay(CardBrand.FromBin(maskedPan[0]), maskedPan[^4..], null, null);
     }
 }

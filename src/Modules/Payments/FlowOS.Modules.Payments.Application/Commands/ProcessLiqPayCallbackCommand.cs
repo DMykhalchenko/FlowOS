@@ -69,16 +69,11 @@ public sealed class ProcessLiqPayCallbackHandler
     }
 
     // sender_card_mask2 format "473118*50" — brand comes from LiqPay's own sender_card_type field
-    // (visa/mastercard), last4 from the mask's trailing digits. Expiry is never available from this
-    // callback (see MaskedCardDisplay) — never guessed.
+    // (shared CardBrand.FromProviderName), last4 from the mask's trailing digits. Expiry is never
+    // available from this callback (see MaskedCardDisplay) — never guessed.
     private static MaskedCardDisplay ParseCardMask(string? cardMask, string? cardBrand)
     {
-        var brand = cardBrand?.Trim() switch
-        {
-            "visa" => "Visa",
-            "mc" or "mastercard" => "Mastercard",
-            _ => "Unknown",
-        };
+        var brand = CardBrand.FromProviderName(cardBrand);
 
         if (string.IsNullOrWhiteSpace(cardMask) || cardMask.Length < 2)
             return new MaskedCardDisplay(brand, "0000", null, null);
