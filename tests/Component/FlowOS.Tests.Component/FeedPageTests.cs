@@ -315,9 +315,6 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) => Empty;
 
-        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetTenantLoader(TenantId tenantId)
-            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
-
         public IReadOnlyList<FeedGroup> GetGroups(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
         [
@@ -333,9 +330,6 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
-
-        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetTenantLoader(TenantId tenantId)
-            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
 
         public IReadOnlyList<FeedGroup> GetGroups(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
@@ -369,9 +363,6 @@ public sealed class FeedPageTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetTenantLoader(TenantId tenantId)
-            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
-
         public IReadOnlyList<FeedGroup> GetGroups(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
         [
@@ -392,9 +383,6 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
-
-        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetTenantLoader(TenantId tenantId)
-            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
 
         public IReadOnlyList<FeedGroup> GetGroups(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
@@ -422,9 +410,6 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
-
-        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetTenantLoader(TenantId tenantId)
-            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
 
         public IReadOnlyList<FeedGroup> GetGroups(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
@@ -454,9 +439,6 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
-
-        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetTenantLoader(TenantId tenantId)
-            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
 
         public IReadOnlyList<FeedGroup> GetGroups(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
@@ -493,9 +475,6 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
-
-        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetTenantLoader(TenantId tenantId)
-            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
 
         public IReadOnlyList<FeedGroup> GetGroups(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
@@ -654,9 +633,6 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) => Empty;
-
-        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetTenantLoader(TenantId tenantId)
-            => Empty;
 
         public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
         {

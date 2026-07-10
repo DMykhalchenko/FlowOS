@@ -1298,6 +1298,9 @@
   <data name="Calendar.FindClass" xml:space="preserve">
     <value>Знайти заняття</value>
   </data>
+  <data name="Calendar.Venues" xml:space="preserve">
+    <value>Зали</value>
+  </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Студія недоступна</value>
   </data>

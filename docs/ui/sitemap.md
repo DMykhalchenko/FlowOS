@@ -13,16 +13,31 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 
 79 page files. `auth` column: `anon` = `[AllowAnonymous]`, `auth` = authenticated (default), `staff` = `StudioStaff` policy.
 
+**`Kind` column** (added #2321, after finding pages built before the feed-projection model existed and never adapted/retired when it landed — page-canon §6 "route → flow collapse"): a route's classification, so drift between "what this route is" and "what canon says it should be" is visible at a glance instead of buried in prose. Controlled vocabulary:
+
+| Kind | Meaning |
+|---|---|
+| `page` | A standalone rendering page — the default; unmarked rows below are `page` unless another value is verified and noted. |
+| `dock` | One of the shell's 3 fixed nav-dock destinations (Стрічка · Календар · Профіль) or their per-facet resolution. |
+| `redirect` | A deep-link-fallback that renders nothing and immediately navigates elsewhere (#1890/#2312/#2321 pattern) — verify the actual redirect target in code, not just that a route "looks like" a fallback. |
+| `drill-in` | Reachable only from inside another surface (a picker, a list-row action, a nested create-menu) — not itself a nav target. |
+| `assist` | Reached via a feed's empty-state/end-of-feed assist card (`RoleBasedFeedAssistProvider`), not a nav item. |
+| `feed-target` | Still a standalone page today, but page-canon has ratified dissolution into a Стрічка feed group — tracked by issue number until it ships. |
+| `settings-target` | Still a standalone page today, but ratified to fold into a Settings-ring category — tracked by issue number. |
+| `profile-target` | Still a standalone page today, but ratified to fold into Profile's own edit-form drum — tracked by issue number. |
+| `linked-target` | Stays a dedicated page (not dissolving anywhere) but is ratified to gain a documented in-app link from elsewhere, since it currently has none — tracked by issue number. |
+| `admin-op` | A sanctioned `/admin/*` operational-management screen (page-canon §6's explicit carve-out — dedicated route, not projected into the feed). |
+
 ## Public / unauthenticated
 
-| Route | Page | Layout | Auth |
-|---|---|---|---|
-| `/` | `Home.razor` | LandingLayout | anon |
-| `/p/{Slug}` | `Public/PractitionerPublicProfilePage.razor` | LandingLayout | anon |
-| `/p/{ActorSlug}/pages/{PageSlug}` | `Public/PlatformContentPublicPage.razor` | LandingLayout | anon |
-| `/pages/{TenantSlug}/{Slug}` | `Public/PublicContentPage.razor` | LandingLayout | anon |
-| `/s/{Slug}/classes` | `Public/StudioClassesPage.razor` | LandingLayout | anon |
-| `/s/{Slug}/book/{SlotId:guid}` | `Public/BookingPage.razor` | LandingLayout | **auth** |
+| Route | Page | Kind | Layout | Auth |
+|---|---|---|---|---|
+| `/` | `Home.razor` | `page` | LandingLayout | anon |
+| `/p/{Slug}` | `Public/PractitionerPublicProfilePage.razor` | `page` | LandingLayout | anon |
+| `/p/{ActorSlug}/pages/{PageSlug}` | `Public/PlatformContentPublicPage.razor` | `drill-in` | LandingLayout | anon |
+| `/pages/{TenantSlug}/{Slug}` | `Public/PublicContentPage.razor` | `drill-in` | LandingLayout | anon |
+| `/s/{Slug}/classes` | `Public/StudioClassesPage.razor` | `page` | LandingLayout | anon |
+| `/s/{Slug}/book/{SlotId:guid}` | `Public/BookingPage.razor` | `drill-in` | LandingLayout | **auth** |
 
 > The public funnel is served on `LandingLayout` (page-canon §130/§137); a guard
 > (`PublicFunnelLandingLayoutGuardTests`) keeps `/p` · `/s` · `/pages` off the authenticated
@@ -32,125 +47,135 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 
 ## Account / auth — `AccountLayout`
 
-| Route | Page | Auth |
-|---|---|---|
-| `/account/sign-in` | `Account/SignInPage.razor` | anon |
-| `/account/register` | `Account/RegisterPage.razor` | anon (redirects to sign-in `?mode=register`) |
-| `/account/forgot-password` | `Account/ForgotPasswordPage.razor` | anon |
-| `/account/reset-password` | `Account/ResetPasswordPage.razor` | anon |
-| `/account/verify-email` | `Account/VerifyEmailPage.razor` | anon |
-| `/account/complete-facebook-signup-form` | `Account/CompleteFacebookSignupPage.razor` | anon |
-| `/account/sign-out` | `Account/SignOutPage.razor` | auth |
-| `/account/settings/security` | `Account/SecuritySettingsPage.razor` | auth (default layout) — deep-link fallback (#1890), redirects to `/me/settings?active=security` forwarding its query string (OAuth link/unlink status banner) |
-| `/account/tenant-unavailable` | `Account/TenantUnavailablePage.razor` | anon (middleware redirect) |
-| `/activate` | `Account/ActivateFacetPage.razor` | auth |
+| Route | Page | Kind | Auth |
+|---|---|---|---|
+| `/account/sign-in` | `Account/SignInPage.razor` | `page` | anon |
+| `/account/register` | `Account/RegisterPage.razor` | `redirect` | anon (redirects to sign-in `?mode=register`) |
+| `/account/forgot-password` | `Account/ForgotPasswordPage.razor` | `page` | anon |
+| `/account/reset-password` | `Account/ResetPasswordPage.razor` | `page` | anon |
+| `/account/verify-email` | `Account/VerifyEmailPage.razor` | `page` | anon |
+| `/account/complete-facebook-signup-form` | `Account/CompleteFacebookSignupPage.razor` | `page` | anon |
+| `/account/sign-out` | `Account/SignOutPage.razor` | `page` | auth |
+| `/account/settings/security` | `Account/SecuritySettingsPage.razor` | `redirect` | auth (default layout) — deep-link fallback (#1890), redirects to `/me/settings?active=security` forwarding its query string (OAuth link/unlink status banner) |
+| `/account/tenant-unavailable` | `Account/TenantUnavailablePage.razor` | `page` | anon (middleware redirect) |
+| `/activate` | `Account/ActivateFacetPage.razor` | `page` | auth |
 
 ## Errors — `AccountLayout`
 
-| Route | Page | Auth |
-|---|---|---|
-| `/error/404` | `Errors/NotFoundPage.razor` | anon |
-| `/error/403` | `Errors/ForbiddenPage.razor` | anon |
-| `/error/500` | `Errors/ServerErrorPage.razor` | anon |
+| Route | Page | Kind | Auth |
+|---|---|---|---|
+| `/error/404` | `Errors/NotFoundPage.razor` | `page` | anon |
+| `/error/403` | `Errors/ForbiddenPage.razor` | `page` | anon |
+| `/error/500` | `Errors/ServerErrorPage.razor` | `page` | anon |
 
 ## Onboarding — `AccountLayout`
 
-| Route | Page | Auth |
-|---|---|---|
-| `/onboarding/host` | `Onboarding/HostOnboardingPage.razor` | auth |
+| Route | Page | Kind | Auth |
+|---|---|---|---|
+| `/onboarding/host` | `Onboarding/HostOnboardingPage.razor` | `page` | auth |
 
 ## Top-level authenticated — `MainLayout`
 
-| Route | Page | Auth |
-|---|---|---|
-| `/calendar` | `CalendarPage.razor` | auth |
-| `/discover` | `DiscoverPage.razor` | auth — a pure redirect shim to `/me/feed?group=discover` (#1986/#2008); the canonical, guard-tested (`FeedAssistRoutingGuardTests`) indirection every assist card/CTA links through. Not an orphan — verified in #2311 |
+| Route | Page | Kind | Auth |
+|---|---|---|---|
+| `/calendar` | `CalendarPage.razor` | `dock` | auth — the real Календар destination for every facet (`FlowDock.razor`'s Календар key is hardcoded here, no per-facet branching — confirmed #2321) |
+| `/discover` | `DiscoverPage.razor` | `redirect` | auth — a pure redirect shim to `/me/feed?group=discover` (#1986/#2008); the canonical, guard-tested (`FeedAssistRoutingGuardTests`) indirection every assist card/CTA links through. Not an orphan — verified in #2311 |
 
 ## Student / client — `/me/*` · `StudentMeLayout`
 
-| Route | Page | Auth |
-|---|---|---|
-| `/me/feed` | `Student/FeedPage.razor` | auth |
-| `/me/bookings` | `Student/MyBookingsPage.razor` | auth |
-| `/me/membership` | `Student/MyMembershipPage.razor` | auth |
-| `/me/history` | `Student/MyHistoryPage.razor` | auth |
-| `/me/settings` | `Student/SettingsPage.razor` | auth |
-| `/me/settings/disciplines` | `Student/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) — not a duplicate (verified in #2312): the canonical first-run hard-gate full-page surface (`DisciplineGate`, its own 3-item locked drum), distinct from the ring's inline `disciplines` tab used for post-onboarding edits |
-| `/me/event/{SlotId:guid}` | `Student/EventDetailPage.razor` | auth |
-| `/me/reflection/{OccurrenceId:guid}` | `Student/TrustReflectionPage.razor` | auth |
+| Route | Page | Kind | Auth |
+|---|---|---|---|
+| `/me/feed` | `Student/FeedPage.razor` | `dock` | auth |
+| `/me/bookings` | `Student/MyBookingsPage.razor` | `page` | auth |
+| `/me/membership` | `Student/MyMembershipPage.razor` | `page` | auth |
+| `/me/history` | `Student/MyHistoryPage.razor` | `page` | auth |
+| `/me/settings` | `Student/SettingsPage.razor` | `dock` (gear) | auth |
+| `/me/settings/disciplines` | `Student/DisciplinesSettingsPage.razor` | `page` | auth (overrides to `MainLayout`) — not a duplicate (verified in #2312): the canonical first-run hard-gate full-page surface (`DisciplineGate`, its own 3-item locked drum), distinct from the ring's inline `disciplines` tab used for post-onboarding edits |
+| `/me/event/{SlotId:guid}` | `Student/EventDetailPage.razor` | `drill-in` | auth |
+| `/me/reflection/{OccurrenceId:guid}` | `Student/TrustReflectionPage.razor` | `drill-in` | auth |
 
 ## Practitioner — `/practitioner/*` · `PractitionerGateLayout`
 
-| Route | Page | Auth |
-|---|---|---|
-| `/practitioner/profile` | `Practitioner/PractitionerProfilePage.razor` (shared `Shared/Profile.razor`, own-mode) | auth — dock destination itself (§5a), not an addition |
-| `/me/profile` | `Student/StudentProfilePage.razor` (shared `Shared/Profile.razor`, student variant) | auth |
-| `/practitioner/schedule` | `Practitioner/SchedulePage.razor` | auth — resolved (#2315): duplicates the dock's Календар (only current-tenant scoped today); target is to merge cross-studio aggregation into `HostCalendarPage` and retire this route. Tracked in #2321 |
-| `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | auth — resolved (#2315): target is a new «Простори» feed group (claim open slots as a next-move action), retiring this route. Tracked in #2322 |
-| `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | auth — reached via the ring's own empty-state assist card (`RoleBasedFeedAssistProvider`, canon's "empty feed offers a relevant action"), not a nav item |
-| `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | auth — resolved (#2315): target is a new «Довіра» category in the practitioner Settings ring (mirrors «Практика»), retiring this route. Tracked in #2323 |
-| `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | auth — resolved (#2315): pending invites alert via the Notifications module; this route stays but becomes a documented link from Settings' «Роль і студії» tab. Tracked in #2325 |
-| `/practitioner/collaborations/new` | `Practitioner/InviteCollaborationPage.razor` | auth — reachable from `/practitioner/collaborations` above, itself resolved per #2325 |
-| `/practitioner/instructors/new` | `Practitioner/CreateStudioInstructorPage.razor` | auth — drill-in from `/practitioner/venues` (`VenuesPage.razor`), itself a canon-sanctioned drill-in |
-| `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | auth — resolved (#2315): target is absorption into Profile's own already-ratified «Галерея» edit-form category (inline, not a drill-in route), retiring this route once that drum ships. Tracked in #2324 |
-| `/practitioner/settings` | `Practitioner/SettingsPage.razor` | auth |
-| `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) — a deep-link fallback (#1890) redirecting into `/practitioner/settings?active=disciplines`; verified in #2312, not a violation |
-| `/practitioner/settings/practice` | `Practitioner/PracticeSettingsPage.razor` (practice qualities, rehomed from the retired edit-form) | auth — a deep-link fallback (#1890) redirecting into `/practitioner/settings?active=practice`; verified in #2312, not a violation |
-| `/practitioner/content` | `Practitioner/ContentHub/PractitionerContentHubPage.razor` | auth — canon-documented (page-canon.md §5a: "Контент-хаб" reached via gear → settings), not a nav-dock addition |
-| `/practitioner/content/new` | `Practitioner/ContentHub/CreatePlatformContentPage.razor` | auth |
-| `/practitioner/content/{Id:guid}` | `Practitioner/ContentHub/EditPlatformContentPage.razor` | auth |
-| `/practitioner/calendar` | `Practitioner/HostCalendarPage.razor` | auth — dock destination itself (what Календар resolves to for teacher/host), not an addition |
-| `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | auth — resolved (#2315): target is a new «Оплати» feed group reusing the existing `PaymentFeedItem`/`FlowCard` (already proven in admin's payment list), retiring this route. Tracked in #2326 |
-| `/practitioner/venues` | `Practitioner/VenuesPage.razor` | auth — canon-documented (page-canon.md: hall management "feeds the venue picker on session-create"), a sanctioned drill-in |
-| `/practitioner/venues/new` | `Practitioner/CreateHallPage.razor` | auth |
+| Route | Page | Kind | Auth |
+|---|---|---|---|
+| `/practitioner/profile` | `Practitioner/PractitionerProfilePage.razor` (shared `Shared/Profile.razor`, own-mode) | `dock` | auth — dock destination itself (§5a), not an addition |
+| `/me/profile` | `Student/StudentProfilePage.razor` (shared `Shared/Profile.razor`, student variant) | `dock` | auth |
+| `/practitioner/schedule` | `Practitioner/SchedulePage.razor` | `page` | auth — **reopened, not resolved (#2321 → #2329)**: shows every booking-open session at every collaborating studio regardless of instructor — a third distinct dataset not covered by `/calendar` or `#2322`'s planned «Простори». An earlier pass planned to retire this as a `/calendar` redirect; caught and reverted before shipping (would have silently dropped data). Not literally zero inbound links — `SpacesPage.razor`'s "View schedule" button links here |
+| `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | `feed-target` (#2322) | auth — target is a new «Простори» feed group (claim open slots as a next-move action), retiring this route |
+| `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | `assist` | auth — reached via the ring's own empty-state assist card (`RoleBasedFeedAssistProvider`, canon's "empty feed offers a relevant action"), not a nav item |
+| `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | `settings-target` (#2323) | auth — target is a new «Довіра» category in the practitioner Settings ring (mirrors «Практика»), retiring this route |
+| `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | `linked-target` (#2325) | auth — pending invites alert via the Notifications module; this route stays but becomes a documented link from Settings' «Роль і студії» tab |
+| `/practitioner/collaborations/new` | `Practitioner/InviteCollaborationPage.razor` | `drill-in` | auth — reachable from `/practitioner/collaborations` above, itself resolved per #2325 |
+| `/practitioner/instructors/new` | `Practitioner/CreateStudioInstructorPage.razor` | `drill-in` | auth — drill-in from `/practitioner/venues` (`VenuesPage.razor`), itself a canon-sanctioned drill-in |
+| `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | `profile-target` (#2324) | auth — target is absorption into Profile's own already-ratified «Галерея» edit-form category (inline, not a drill-in route), retiring this route once that drum ships |
+| `/practitioner/settings` | `Practitioner/SettingsPage.razor` | `dock` (gear) | auth |
+| `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | `redirect` | auth (overrides to `MainLayout`) — a deep-link fallback (#1890) redirecting into `/practitioner/settings?active=disciplines`; verified in #2312, not a violation |
+| `/practitioner/settings/practice` | `Practitioner/PracticeSettingsPage.razor` (practice qualities, rehomed from the retired edit-form) | `redirect` | auth — a deep-link fallback (#1890) redirecting into `/practitioner/settings?active=practice`; verified in #2312, not a violation |
+| `/practitioner/content` | `Practitioner/ContentHub/PractitionerContentHubPage.razor` | `page` | auth — canon-documented (page-canon.md §5a: "Контент-хаб" reached via gear → settings), not a nav-dock addition |
+| `/practitioner/content/new` | `Practitioner/ContentHub/CreatePlatformContentPage.razor` | `drill-in` | auth |
+| `/practitioner/content/{Id:guid}` | `Practitioner/ContentHub/EditPlatformContentPage.razor` | `drill-in` | auth |
+| `/practitioner/calendar` | `Practitioner/HostCalendarPage.razor` | `redirect` | auth — **corrected, was mislabeled here**: NOT the dock destination (`FlowDock.razor`'s Календар key is hardcoded to `/calendar` for every facet, no branching). Was a genuinely orphaned duplicate, missed by the #2311 audit; **resolved live (#2321)** as a deep-link fallback redirecting to `/calendar`, which already includes this page's data as a subset |
+| `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | `feed-target` (#2326) | auth — target is a new «Оплати» feed group reusing the existing `PaymentFeedItem`/`FlowCard` (already proven in admin's payment list), retiring this route |
+| `/practitioner/venues` | `Practitioner/VenuesPage.razor` | `drill-in` | auth — canon-documented (page-canon.md: hall management "feeds the venue picker on session-create"), a sanctioned drill-in |
+| `/practitioner/venues/new` | `Practitioner/CreateHallPage.razor` | `drill-in` | auth |
 
 > Per `page-canon.md` §6a, role-specific surfaces must appear as projections inside Стрічка/Календар, not
-> as extra standalone routes/nav items. Audited per-route in #2311: `profile`, `calendar`, `content*`,
-> `venues*`, `instructors/new`, and `find-space` are canon-sanctioned (dock destinations, documented
-> drill-ins, or ring assist cards) — **not** violations. `schedule`, `spaces`, `trust`, `collaborations*`,
-> `media-library`, and `payments` were genuinely orphaned/violating; **#2315 ratified a canon-first
-> resolution for each** (see `page-canon.md` §6 "Practitioner orphan-route resolutions" for the full
-> table) — implementation is follow-up work (#2321–#2326), not yet built, so all six routes remain live
-> for now. `schedule`, `spaces`, `trust`, and `payments` **retire** once their respective follow-up ships
-> (#2321/#2322/#2323/#2326); `media-library` is absorbed into Profile's own edit-form drum and retires
-> once that ships (#2324); `collaborations*` does **not** retire — it stays a dedicated route, just
-> gains a documented link from Settings (#2325).
+> as extra standalone routes/nav items. Audited per-route in #2311: `profile`, `content*`, `venues*`,
+> `instructors/new`, and `find-space` are canon-sanctioned (dock destinations, documented drill-ins, or
+> ring assist cards) — **not** violations. **`calendar` was wrongly recorded as canon-sanctioned here** —
+> `FlowDock.razor`'s Календар key is hardcoded to `/calendar` for every facet with no per-facet branching,
+> so `/practitioner/calendar` was never actually reachable from it; #2321 discovered and corrected this.
+> `schedule`, `spaces`, `trust`, `collaborations*`, `media-library`, `payments`, and (newly discovered in
+> #2321) `calendar` were genuinely orphaned/violating; **#2315/#2321 ratified a canon-first resolution for
+> each** (see `page-canon.md` §6 "Practitioner orphan-route resolutions" for the full table), though
+> `schedule`'s resolution was **reopened, not resolved (tracked as #2329)** — an initial plan to retire it as a `/calendar`
+> redirect was caught by code review and reverted before shipping: its query has no instructor filter at
+> all and shows a third, genuinely distinct dataset (every booking-open session at every collaborating
+> studio, any instructor) that neither `/calendar` nor `#2322`'s planned «Простори» covers. `calendar` **is
+> resolved live** (#2321 — retires as a deep-link fallback to `/calendar`, verified as a strict subset of
+> its aggregate; a real pre-existing bug in that aggregate's Host/Teacher-facet handling was also fixed in
+> the same pass). The rest remain follow-up work (#2322–#2326), not yet built: `spaces`, `trust`, and
+> `payments` **retire** once their respective follow-up ships (#2322/#2323/#2326); `media-library` is
+> absorbed into Profile's own edit-form drum and retires once that ships (#2324); `collaborations*` does
+> **not** retire — it stays a dedicated route, just gains a documented link from Settings (#2325).
 
 ## Admin / studio — `/admin/*` · `AdminDisciplineGateLayout` (unless noted)
 
-| Route | Page | Layout / Auth |
-|---|---|---|
-| `/admin/practitioners` | `Admin/PractitionerBrowsePage.razor` | gate / auth |
-| `/admin/schedule` | `Admin/Schedule/ScheduleListPage.razor` | gate / auth |
-| `/admin/schedule/new` | `Admin/Schedule/CreateSlotPage.razor` | gate / auth |
-| `/admin/schedule/{SlotId:guid}/edit` | `Admin/Schedule/CreateSlotPage.razor` | gate / auth |
-| `/admin/bookings` | `Admin/Bookings/BookingListPage.razor` | gate / auth — ⚠️ client filter is a raw GUID input (should be `FlowClientPicker`) |
-| `/admin/bookings/new` | `Admin/Bookings/CreateBookingPage.razor` | gate / auth |
-| `/admin/bookings/waitlist` | `Admin/Bookings/WaitlistPage.razor` | gate / auth |
-| `/admin/attendance` | `Admin/Attendance/AttendancePage.razor` | gate / auth |
-| `/admin/crm` | `Admin/Crm/ClientListPage.razor` | gate / auth |
-| `/admin/crm/new` | `Admin/Crm/CreateClientPage.razor` | gate / auth |
-| `/admin/crm/{ClientId:guid}` | `Admin/Crm/ClientDetailPage.razor` | gate / auth |
-| `/admin/memberships` | `Admin/Memberships/MembershipListPage.razor` | gate / auth |
-| `/admin/memberships/new` | `Admin/Memberships/CreateMembershipPage.razor` | gate / auth |
-| `/admin/memberships/{MembershipId:guid}/edit` | `Admin/Memberships/CreateMembershipPage.razor` | gate / auth |
-| `/admin/payments` | `Admin/Payments/PaymentListPage.razor` | gate / auth — ⚠️ status filter is an unstyled native `<select>` |
-| `/admin/payments/checkout` | `Admin/Payments/CheckoutPage.razor` | gate / auth |
-| `/admin/notifications` | `Admin/Notifications/NotificationsPage.razor` | gate / auth |
-| `/admin/notifications/preferences` | `Admin/Notifications/NotificationPreferencesPage.razor` | gate / auth |
-| `/admin/gamification` | `Admin/Gamification/GamificationPage.razor` | gate / auth — ⚠️ verify vs deprecated Щаблі/numeric-leaderboard decisions |
-| `/admin/shop/products` | `Admin/Shop/ProductListPage.razor` | gate / auth — ⚠️ DataGrid overflows horizontally at 390px (no scroll wrapper) |
-| `/admin/shop/products/new` | `Admin/Shop/CreateProductPage.razor` | gate / auth |
-| `/admin/shop/products/{ProductId:guid}/edit` | `Admin/Shop/CreateProductPage.razor` | gate / auth |
-| `/admin/shop/orders` | `Admin/Shop/OrderListPage.razor` | gate / auth — ⚠️ same DataGrid overflow |
-| `/admin/shop/orders/new` | `Admin/Shop/PlaceOrderPage.razor` | gate / auth |
-| `/admin/content` | `Admin/Content/ContentHubPage.razor` | gate / auth |
-| `/admin/content/new` | `Admin/Content/CreateContentPage.razor` | gate / auth |
-| `/admin/content/{Id:guid}` | `Admin/Content/EditContentPage.razor` | gate / auth |
-| `/admin/settings` | `Admin/Settings/SettingsPage.razor` | `MainLayout` / **staff** |
-| `/admin/settings/studio` | `Admin/Settings/StudioSettingsPage.razor` | `MainLayout` / **staff** — a deep-link fallback (#1890) redirecting into `/admin/settings?active=studio`; verified in #2312, not a violation |
-| `/admin/settings/disciplines` | `Admin/Settings/DisciplinesSettingsPage.razor` | `MainLayout` / **staff** — a deep-link fallback (#1890) redirecting into `/admin/settings?active=disciplines`; verified in #2312, not a violation |
-| `/admin/settings/telegram` | `Admin/Settings/Telegram/TelegramSettingsPage.razor` | gate / auth — a deep-link fallback (#1890) redirecting into `/admin/settings?active=telegram`; verified in #2312, not a violation |
+Every `list`/detail route below is `admin-op` per page-canon §6's explicit `/admin/*` carve-out (dedicated management screens, not projected into the feed) unless noted otherwise.
+
+| Route | Page | Kind | Layout / Auth |
+|---|---|---|---|
+| `/admin/practitioners` | `Admin/PractitionerBrowsePage.razor` | `admin-op` | gate / auth |
+| `/admin/schedule` | `Admin/Schedule/ScheduleListPage.razor` | `admin-op` | gate / auth |
+| `/admin/schedule/new` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
+| `/admin/schedule/{SlotId:guid}/edit` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
+| `/admin/bookings` | `Admin/Bookings/BookingListPage.razor` | `admin-op` | gate / auth — ⚠️ client filter is a raw GUID input (should be `FlowClientPicker`) |
+| `/admin/bookings/new` | `Admin/Bookings/CreateBookingPage.razor` | `drill-in` | gate / auth |
+| `/admin/bookings/waitlist` | `Admin/Bookings/WaitlistPage.razor` | `admin-op` | gate / auth |
+| `/admin/attendance` | `Admin/Attendance/AttendancePage.razor` | `admin-op` | gate / auth |
+| `/admin/crm` | `Admin/Crm/ClientListPage.razor` | `admin-op` | gate / auth |
+| `/admin/crm/new` | `Admin/Crm/CreateClientPage.razor` | `drill-in` | gate / auth |
+| `/admin/crm/{ClientId:guid}` | `Admin/Crm/ClientDetailPage.razor` | `drill-in` | gate / auth |
+| `/admin/memberships` | `Admin/Memberships/MembershipListPage.razor` | `admin-op` | gate / auth |
+| `/admin/memberships/new` | `Admin/Memberships/CreateMembershipPage.razor` | `drill-in` | gate / auth |
+| `/admin/memberships/{MembershipId:guid}/edit` | `Admin/Memberships/CreateMembershipPage.razor` | `drill-in` | gate / auth |
+| `/admin/payments` | `Admin/Payments/PaymentListPage.razor` | `admin-op` | gate / auth — ⚠️ status filter is an unstyled native `<select>` |
+| `/admin/payments/checkout` | `Admin/Payments/CheckoutPage.razor` | `drill-in` | gate / auth |
+| `/admin/notifications` | `Admin/Notifications/NotificationsPage.razor` | `admin-op` | gate / auth |
+| `/admin/notifications/preferences` | `Admin/Notifications/NotificationPreferencesPage.razor` | `admin-op` | gate / auth |
+| `/admin/gamification` | `Admin/Gamification/GamificationPage.razor` | `admin-op` | gate / auth — ⚠️ verify vs deprecated Щаблі/numeric-leaderboard decisions |
+| `/admin/shop/products` | `Admin/Shop/ProductListPage.razor` | `admin-op` | gate / auth — ⚠️ DataGrid overflows horizontally at 390px (no scroll wrapper) |
+| `/admin/shop/products/new` | `Admin/Shop/CreateProductPage.razor` | `drill-in` | gate / auth |
+| `/admin/shop/products/{ProductId:guid}/edit` | `Admin/Shop/CreateProductPage.razor` | `drill-in` | gate / auth |
+| `/admin/shop/orders` | `Admin/Shop/OrderListPage.razor` | `admin-op` | gate / auth — ⚠️ same DataGrid overflow |
+| `/admin/shop/orders/new` | `Admin/Shop/PlaceOrderPage.razor` | `drill-in` | gate / auth |
+| `/admin/content` | `Admin/Content/ContentHubPage.razor` | `admin-op` | gate / auth |
+| `/admin/content/new` | `Admin/Content/CreateContentPage.razor` | `drill-in` | gate / auth |
+| `/admin/content/{Id:guid}` | `Admin/Content/EditContentPage.razor` | `drill-in` | gate / auth |
+| `/admin/settings` | `Admin/Settings/SettingsPage.razor` | `dock` (gear) | `MainLayout` / **staff** |
+| `/admin/settings/studio` | `Admin/Settings/StudioSettingsPage.razor` | `redirect` | `MainLayout` / **staff** — a deep-link fallback (#1890) redirecting into `/admin/settings?active=studio`; verified in #2312, not a violation |
+| `/admin/settings/disciplines` | `Admin/Settings/DisciplinesSettingsPage.razor` | `redirect` | `MainLayout` / **staff** — a deep-link fallback (#1890) redirecting into `/admin/settings?active=disciplines`; verified in #2312, not a violation |
+| `/admin/settings/telegram` | `Admin/Settings/Telegram/TelegramSettingsPage.razor` | `redirect` | gate / auth — a deep-link fallback (#1890) redirecting into `/admin/settings?active=telegram`; verified in #2312, not a violation |
 
 ## Notes on completeness
 

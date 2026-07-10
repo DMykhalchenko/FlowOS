@@ -2572,30 +2572,6 @@
   <data name="Venues.PhotoUploadError" xml:space="preserve">
     <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
   </data>
-  <data name="HostCalendar.Title" xml:space="preserve">
-    <value>Розклад</value>
-  </data>
-  <data name="HostCalendar.Venues" xml:space="preserve">
-    <value>Зали</value>
-  </data>
-  <data name="HostCalendar.LoadError" xml:space="preserve">
-    <value>Не вдалося завантажити.</value>
-  </data>
-  <data name="HostCalendar.Retry" xml:space="preserve">
-    <value>Спробувати знову</value>
-  </data>
-  <data name="HostCalendar.EmptyTitle" xml:space="preserve">
-    <value>Нічого не заплановано</value>
-  </data>
-  <data name="HostCalendar.Empty" xml:space="preserve">
-    <value>Немає занять на цей день.</value>
-  </data>
-  <data name="HostCalendar.NoVenue" xml:space="preserve">
-    <value>Без залу</value>
-  </data>
-  <data name="HostCalendar.PeopleUnit" xml:space="preserve">
-    <value>ос.</value>
-  </data>
   <data name="Venues.AddInstructor" xml:space="preserve">
     <value>Додати інструктора</value>
   </data>
