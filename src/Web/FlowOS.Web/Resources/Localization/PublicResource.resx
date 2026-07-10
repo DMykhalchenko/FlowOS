@@ -760,6 +760,15 @@
   <data name="ProfileSocial.LocationSave" xml:space="preserve">
     <value>Save</value>
   </data>
+  <data name="ProfileSocial.EditGallery" xml:space="preserve">
+    <value>Edit gallery</value>
+  </data>
+  <data name="ProfileGalleryEdit.PageTitle" xml:space="preserve">
+    <value>Edit gallery</value>
+  </data>
+  <data name="ProfileGalleryEdit.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
   <data name="PractitionerPublic.ActionsAria" xml:space="preserve">
     <value>Quick actions</value>
   </data>
@@ -828,6 +837,9 @@
   </data>
   <data name="Settings.Section.Privacy" xml:space="preserve">
     <value>Privacy</value>
+  </data>
+  <data name="Settings.Section.Trust" xml:space="preserve">
+    <value>Trust</value>
   </data>
   <data name="Settings.Section.Payments" xml:space="preserve">
     <value>Payments</value>
@@ -946,8 +958,14 @@
   <data name="Feed.GroupStudio" xml:space="preserve">
     <value>Studio</value>
   </data>
+  <data name="Feed.GroupSpaces" xml:space="preserve">
+    <value>Spaces</value>
+  </data>
   <data name="Feed.GroupNewStudents" xml:space="preserve">
     <value>New Students</value>
+  </data>
+  <data name="Feed.GroupPayments" xml:space="preserve">
+    <value>Payments</value>
   </data>
   <data name="Feed.JoinedOn" xml:space="preserve">
     <value>Joined</value>
@@ -1023,6 +1041,15 @@
   </data>
   <data name="Feed.SectionLater" xml:space="preserve">
     <value>Later</value>
+  </data>
+  <data name="Spaces.Claim" xml:space="preserve">
+    <value>Claim</value>
+  </data>
+  <data name="Spaces.Claiming" xml:space="preserve">
+    <value>Claiming…</value>
+  </data>
+  <data name="Spaces.ClaimAria" xml:space="preserve">
+    <value>Claim {0}</value>
   </data>
   <data name="NewStudents.Greet" xml:space="preserve">
     <value>Welcome</value>
@@ -1297,6 +1324,9 @@
   </data>
   <data name="Calendar.FindClass" xml:space="preserve">
     <value>Find a class</value>
+  </data>
+  <data name="Calendar.Venues" xml:space="preserve">
+    <value>Venues</value>
   </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Studio Unavailable</value>

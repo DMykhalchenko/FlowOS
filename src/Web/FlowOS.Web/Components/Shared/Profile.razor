@@ -80,10 +80,22 @@
         <div class="pf-about-wrap">@AboutContent</div>
     }
 
-    @if (ShowGallery && GalleryRefs.Count > 0)
+    @* Own-mode must reach the gallery editor even with zero photos yet (#2324) — otherwise there is no
+       way to ever add the first one from Profile itself. A peer keeps the original empty-hides gate:
+       an empty gallery is not worth showing to a visitor. *@
+    @if (ShowGallery && (GalleryRefs.Count > 0 || (OwnEditable && GalleryEditHref is not null)))
     {
         <div class="pf-gallery-wrap">
-            <Gallery Items="GalleryImageSrcs" Label="@GalleryLabel" Alt="@GalleryAlt" />
+            @if (OwnEditable && GalleryEditHref is not null)
+            {
+                <div class="pf-gallery-head">
+                    <a class="pf-gallery-edit" href="@GalleryEditHref" aria-label="@GalleryEditLabel">@GalleryEditLabel</a>
+                </div>
+            }
+            @if (GalleryRefs.Count > 0)
+            {
+                <Gallery Items="GalleryImageSrcs" Label="@GalleryLabel" Alt="@GalleryAlt" />
+            }
         </div>
     }
 
@@ -112,6 +124,9 @@
     [Parameter] public IReadOnlyList<string> GalleryRefs { get; set; } = [];
     [Parameter] public string? GalleryLabel { get; set; }
     [Parameter] public string? GalleryAlt { get; set; }
+    /// <summary>Own-mode only (#2324): link to the Profile §4a edit-form drum's Галерея category. Null = no edit affordance (e.g. peer view).</summary>
+    [Parameter] public string? GalleryEditHref { get; set; }
+    [Parameter] public string GalleryEditLabel { get; set; } = "Редагувати галерею";
 
     /// <summary>Role content below the hero, before the gallery — «про себе» text, host halls (#2131 — replaces the retired action row).</summary>
     [Parameter] public RenderFragment? AboutContent { get; set; }

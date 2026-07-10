@@ -13,7 +13,7 @@
 
 ## Purpose
 
-The **Профіль** dock destination for a practitioner (Teacher or Host facet) — own-mode edit surface (page-canon §5a). Shares the `<Profile>` projection component with the anonymous public page and the student variant, gated here to `OwnEditable="true"`. Lets the actor set an avatar and a location.
+The **Профіль** dock destination for a practitioner (Teacher or Host facet) — own-mode edit surface (page-canon §5a). Shares the `<Profile>` projection component with the anonymous public page and the student variant, gated here to `OwnEditable="true"`. Lets the actor set an avatar and a location inline on the hero, and (#2324) reach the gallery via an edit-entry link into `/practitioner/profile/edit` — see `./edit/spec.md` and `docs/ui/components/Profile/spec.md`'s §4a section.
 
 **Ratified design (smith, 2026-07-07, #2131) — supersedes the role-scoped quick-actions direction below.** No button row: below the hero, Teacher gets «про себе» → gallery → «Де викладала» (events taught, **studio-focus** — studio-icon avatar, `discipline · city` eyebrow); Host gets about → halls (chips: name · capacity) → gallery → «Заняття у студії» (**teacher-focus** — colored teacher avatars, `зал · discipline` eyebrow). Event rows reuse the feed row law (component-canon §6) with the focus shifted per role. **Implementation-pending**: `PractitionerProfilePage.razor` still renders the old role-scoped `Actions` slot documented below — the event lists depend on the shared feed-row component landing from #2130's implementation (#2137) first, so this pass updates canon (mockup + spec + page-canon §5a) without touching the live page yet.
 

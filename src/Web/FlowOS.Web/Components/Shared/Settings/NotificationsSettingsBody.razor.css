@@ -1,0 +1,14 @@
+.ns-muted,
+.ns-empty {
+    margin: 0;
+    padding: 40px 20px;
+    text-align: center;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+    color: var(--sumi-3, #897e6c);
+}
+
+.ns-list {
+    display: flex;
+    flex-direction: column;
+}

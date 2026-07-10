@@ -71,11 +71,11 @@ Before proposing a non-trivial domain or module-boundary change, read the derive
 - `.tmp/flowos/diagrams/modules/<Module>.mmd` — the module's domain class diagram: aggregates, value objects, inheritance, and the events each type raises.
 - `.tmp/flowos/diagrams/module-dependency-graph.mmd` — the cross-module dependency graph, derived from real `.csproj` `ProjectReference` edges. It shows the boundary the architecture tests enforce, so a proposed reference that would add an edge here is visible before it is written.
 
-**Record what you read.** Every Feature/Task/Bug carries a required `Diagrams reviewed:` field, and the PR template repeats it under *Traceability* — name the module class diagram (and, for a boundary change, the cross-module dependency graph), or write `N/A — no module boundary touched`. A rule that lives only in prose is a rule that degrades silently; a reviewer must be able to see whether the step happened.
-
 `flowos issue get <N>` **injects** the module class diagram for the issue's `domain:*` label directly into its output, generating it on demand — so a fresh clone needs no setup step. When no diagram applies it says which case it is (`no domain: label`, or `domain:ui maps to no module under src/Modules`); silence would read as "no diagram is relevant", which is a different claim. `--no-diagrams` opts out.
 
 Generate them by hand with `flowos diagram generate <Module>` / `--all`; `flowos diagram list` shows what exists. They are **derived, host-local artifacts** under `.tmp/` — never committed, so a fresh clone has none and you generate the ones you need.
+
+**Record what you read.** Every Feature/Task/Bug carries a required `Diagrams reviewed:` field, and the PR template repeats it under *Traceability* — name the module class diagram (and, for a boundary change, the cross-module dependency graph), or write `N/A — no module boundary touched`. A rule that lives only in prose is a rule that degrades silently; a reviewer must be able to see whether the step happened.
 
 **Freshness contract.** A diagram that no longer describes the code is worse than none, because it is trusted. When a change touches a module's domain types, regenerate that module's class diagram before you rely on it again or cite it in review. The cross-module graph needs no such care — `flowos context rebuild` regenerates it on every commit. `flowos diagram check [<Module>…]` reports any *generated* diagram whose sources have moved on (exit 2 on findings, `--fix` to regenerate); a diagram you never generated is not drift. The pre-commit hook runs the check for the modules whose domain files are staged — non-blocking, `FLOWOS_HOOK_DIAGRAM=1` to enforce.
 

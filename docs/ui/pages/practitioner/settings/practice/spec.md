@@ -4,35 +4,31 @@
 |---|---|
 | **Route** | `/practitioner/settings/practice` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/PracticeSettingsPage.razor` |
-| **Layout** | `MainLayout` (overrides the folder's `PractitionerGateLayout` — read-only depth view, not gate-relevant) |
-| **Auth** | auth (`[Authorize]` + `AuthorizationPolicies.Practitioner` from `_Imports.razor`) |
-| **Archetype** | Tenant-Mobile/Desktop — read-only settings sub-view |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | page-canon §5a ("Довіра never shown publicly or numerically") — this is the private practitioner-only depth view, not public |
-| **Status** | scaffolded — spec pending → this pass |
+| **Layout** | `MainLayout` — explicit override of the folder's `PractitionerGateLayout` (`Practitioner/_Imports.razor`): a read-only depth view, not gate-relevant, so it opts out of the hard-gate check rather than risk being blocked by it. |
+| **Auth** | auth (page's own `[Authorize]` + `AuthorizationPolicies.Practitioner` inherited from `Pages/Practitioner/_Imports.razor` — both apply) |
+| **Archetype** | deep-link fallback (no UI archetype — the page renders nothing) |
+| **Mockup** | *(none — pure redirect, nothing to mock; `mockup.html` in this folder documents the pre-#1890 full-render surface and is historical only)* |
+| **Эталон** | page-canon §5a ("Довіра never shown publicly or numerically") — historical context for the retired inline view, not applicable to this redirect |
+| **Status** | deep-link fallback (#1890) |
 
 ## Purpose
 
-A read-only, per-discipline "practice quality" depth view — two derived channels (Saturation, a filled/partial 5-step meter; Glow, a 5-dot meter) rehomed into settings when the legacy profile edit-form was retired. Code comment: "the hero itself never shows Довіра; this depth view lives behind settings."
+Not a content-rendering page. `/practitioner/settings/practice` is a **deep-link fallback**: the read-only per-discipline "practice quality" depth view (`PracticeSettingsBody` — two derived meters, Saturation and Glow) now lives only inside `/practitioner/settings` (the ring/`SettingsShell` surface, `practice` category), reached from the ring's own `practice` tab. This route exists so external/legacy links keep resolving; on load it immediately client-side-navigates to `/practitioner/settings?active=practice`.
 
 ## Component inventory
 
-Plain `<div role="list">` rows, one per discipline, each with a name label and two 5-segment meters (`pq-step`/`pq-dot` spans). No `Flow*` primitives — hand-rolled markup.
+None — the page renders nothing, it only redirects.
 
 ## Behaviour
 
-Resolves the actor's own practitioner profile and calls `GetPracticeQualitiesAsync`. Each discipline row's element colour (wood/fire/earth/metal/water) is derived from the actor's own profile disciplines (`_disciplineElements`), matching the "never labelled, colour is the only signal" discipline convention (component-canon §2). Entirely read-only — no mutation actions on this page.
+`OnInitialized` unconditionally calls `Nav.NavigateTo("/practitioner/settings?active=practice")`. No query-string forwarding — there is no inbound param this route needs to carry through.
 
 ## Required states (page-canon §8)
 
-| State | Handling |
-|---|---|
-| initial loading | Plain `<p aria-busy="true">` text, no skeleton |
-| no profile resolved | Loading flag simply clears with `_qualities` staying null — falls through to the empty-state branch below (no distinct forbidden/error UI) |
-| empty data | `Profile.PracticeQualitiesNone` localized message when `_qualities` is null or has zero disciplines |
-| populated | Per-discipline meter rows |
+N/A — the route never renders; there is nothing to have a loading/empty/error state.
 
 ## Discrepancies / backlog
 
-- Meters (`pq-step`, `pq-dot`) are custom spans, not a canon component — no `FlowMeter`/progress primitive exists yet in the component inventory; worth flagging to Zenbook's consolidation pass as a possible gap, not assumed to exist.
-- "No profile resolved" and "zero disciplines" collapse into the same empty-state copy — a user who simply has no practitioner profile yet sees the same message as one who has a profile with no disciplines recorded, which may be confusing (the former shouldn't normally reach this gated route, but the code doesn't distinguish the two cases in its UI).
+- Uses `NavigateTo` without `replace: true` — the fallback route lingers in browser history, so back-navigation from `/practitioner/settings?active=practice` returns here and bounces forward again instead of leaving the deep-link hop out of the history stack. Minor UX nit, not a correctness bug.
+- `mockup.html` in this folder still shows the pre-#1890 hand-rolled meter-row surface — kept for historical reference, not a current design target. The meters (`pq-step`/`pq-dot`) still aren't a canon component in the live `practice` ring category either, per `PracticeSettingsBody`'s own behaviour — worth flagging to a future component-track pass, not this route-level spec.
+- **"No profile resolved" and "zero disciplines" still collapse into the same empty-state copy — still true live, tracked at the component level only.** `PracticeSettingsBody` falls through to the identical `Profile.PracticeQualitiesNone` branch whether `_qualities` is null because profile/auth-state resolution failed, or because the profile genuinely has zero disciplines recorded — a practitioner who hits a transient resolution failure sees the same "no practice qualities yet" message as one who legitimately has none, with no way to distinguish the two. This was flagged in the pre-#1890 page spec; it hasn't been fixed, it has simply moved with the component into `/practitioner/settings`'s `practice` category. No component-level spec for `PracticeSettingsBody` exists yet to carry this forward — flagging it here so it isn't silently lost from canon.

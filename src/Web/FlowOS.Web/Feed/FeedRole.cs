@@ -10,4 +10,6 @@ public enum FeedRole
     Discover,
     MyTeachers,
     MyStudios,
+    Spaces,
+    Payments,
 }

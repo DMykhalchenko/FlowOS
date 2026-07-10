@@ -37,6 +37,27 @@ public sealed class RolesSettingsBodyTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".active-role-switch"));
     }
 
+    // #2325 — /practitioner/collaborations was a genuinely orphaned route; this link is its documented
+    // entry point from the Settings ring's «Роль і студії» category. Gated on holding the Teacher facet
+    // (not a new parameter) since this component is shared verbatim across /me/settings,
+    // /practitioner/settings, and /admin/settings — only a practitioner has collaborations to manage.
+    [Fact]
+    public void TeacherFacetHeld_ShowsCollaborationsLink()
+    {
+        var cut = RenderFor(teacher: true, host: false);
+
+        var link = cut.Find(".roles-collaborations-link a");
+        Assert.Equal("/practitioner/collaborations", link.GetAttribute("href"));
+    }
+
+    [Fact]
+    public void TeacherFacetNotHeld_HidesCollaborationsLink()
+    {
+        var cut = RenderFor(teacher: false, host: true);
+
+        Assert.Empty(cut.FindAll(".roles-collaborations-link"));
+    }
+
     [Fact]
     public void ClickingAnotherFacet_SetsTheActiveFacet()
     {

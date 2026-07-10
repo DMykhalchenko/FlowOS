@@ -2192,22 +2192,10 @@
     <value>Поруку надано.</value>
   </data>
   <data name="PractitionerSchedule.PageTitle" xml:space="preserve">
-    <value>Мій розклад</value>
+    <value>Розклад студій</value>
   </data>
   <data name="PractitionerSchedule.Title" xml:space="preserve">
-    <value>Мій розклад</value>
-  </data>
-  <data name="PractitionerSchedule.CalendarViewAria" xml:space="preserve">
-    <value>Вигляд календаря</value>
-  </data>
-  <data name="PractitionerSchedule.ViewDay" xml:space="preserve">
-    <value>День</value>
-  </data>
-  <data name="PractitionerSchedule.ViewWeek" xml:space="preserve">
-    <value>Тиждень</value>
-  </data>
-  <data name="PractitionerSchedule.ViewMonth" xml:space="preserve">
-    <value>Місяць</value>
+    <value>Розклад студій</value>
   </data>
   <data name="PractitionerSchedule.NoCollabsTitle" xml:space="preserve">
     <value>Поки немає співпраць зі студіями</value>
@@ -2218,35 +2206,14 @@
   <data name="PractitionerSchedule.ViewCollaborations" xml:space="preserve">
     <value>Переглянути співпраці</value>
   </data>
-  <data name="PractitionerSchedule.DayViewAria" xml:space="preserve">
-    <value>Вигляд дня</value>
+  <data name="PractitionerSchedule.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити розклад студій.</value>
   </data>
-  <data name="PractitionerSchedule.NoSessionsDay" xml:space="preserve">
-    <value>Цього дня занять немає.</value>
+  <data name="PractitionerSchedule.Retry" xml:space="preserve">
+    <value>Спробувати знову</value>
   </data>
-  <data name="PractitionerSchedule.Seats" xml:space="preserve">
-    <value>місць: {0}</value>
-  </data>
-  <data name="PractitionerSchedule.WeekViewAria" xml:space="preserve">
-    <value>Вигляд тижня</value>
-  </data>
-  <data name="PractitionerSchedule.MonthViewAria" xml:space="preserve">
-    <value>Вигляд місяця</value>
-  </data>
-  <data name="PractitionerSchedule.NoSessionsAria" xml:space="preserve">
-    <value>немає занять</value>
-  </data>
-  <data name="PractitionerSchedule.OneSessionAria" xml:space="preserve">
-    <value>1 заняття</value>
-  </data>
-  <data name="PractitionerSchedule.ManySessionsAria" xml:space="preserve">
-    <value>занять: {0}</value>
-  </data>
-  <data name="PractitionerSchedule.StudioLabel" xml:space="preserve">
-    <value>Студія {0}</value>
-  </data>
-  <data name="PractitionerSchedule.StudioLabelUnknown" xml:space="preserve">
-    <value>Студія</value>
+  <data name="PractitionerSchedule.Empty" xml:space="preserve">
+    <value>У цьому діапазоні немає занять із відкритим бронюванням.</value>
   </data>
   <data name="Spaces.PageTitle" xml:space="preserve">
     <value>Мої простори</value>
@@ -2571,30 +2538,6 @@
   </data>
   <data name="Venues.PhotoUploadError" xml:space="preserve">
     <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
-  </data>
-  <data name="HostCalendar.Title" xml:space="preserve">
-    <value>Розклад</value>
-  </data>
-  <data name="HostCalendar.Venues" xml:space="preserve">
-    <value>Зали</value>
-  </data>
-  <data name="HostCalendar.LoadError" xml:space="preserve">
-    <value>Не вдалося завантажити.</value>
-  </data>
-  <data name="HostCalendar.Retry" xml:space="preserve">
-    <value>Спробувати знову</value>
-  </data>
-  <data name="HostCalendar.EmptyTitle" xml:space="preserve">
-    <value>Нічого не заплановано</value>
-  </data>
-  <data name="HostCalendar.Empty" xml:space="preserve">
-    <value>Немає занять на цей день.</value>
-  </data>
-  <data name="HostCalendar.NoVenue" xml:space="preserve">
-    <value>Без залу</value>
-  </data>
-  <data name="HostCalendar.PeopleUnit" xml:space="preserve">
-    <value>ос.</value>
   </data>
   <data name="Venues.AddInstructor" xml:space="preserve">
     <value>Додати інструктора</value>

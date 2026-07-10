@@ -54,6 +54,9 @@
             case "practice":
                 <PracticeSettingsBody />
                 break;
+            case "trust":
+                <TrustLedgerSettingsBody />
+                break;
             case "payments":
                 <SettingsStubBody Title="@Localizer["Settings.Section.Payments"]" />
                 break;
@@ -61,7 +64,7 @@
                 <SettingsStubBody Title="@Localizer["Settings.Section.Subscription"]" />
                 break;
             case "notifications":
-                <SettingsStubBody Title="@Localizer["Settings.Section.Notifications"]" />
+                <NotificationsSettingsBody />
                 break;
             case "privacy":
                 <SettingsStubBody Title="@Localizer["Settings.Section.Privacy"]" />
@@ -116,15 +119,16 @@
 
     private void RefreshCategories()
     {
-        // Ratified practitioner ring (#2132): Безпека · Роль і студії · Дисципліни · Практика ·
-        // [Платіжна система · Підписка — independent practitioners only, #2184] · Сповіщення ·
-        // Приватність. (Контент-хаб removed.)
+        // Ratified practitioner ring (#2132, +trust #2323): Безпека · Роль і студії · Дисципліни ·
+        // Практика · Довіра · [Платіжна система · Підписка — independent practitioners only, #2184] ·
+        // Сповіщення · Приватність. (Контент-хаб removed.)
         var ids = new List<(string Id, string Label)>
         {
             ("security", Localizer["Disciplines.SectionSecurity"]),
             ("role", Localizer["Disciplines.SectionRole"]),
             ("disciplines", Localizer["Disciplines.SectionDisciplines"]),
             ("practice", Localizer["Disciplines.SectionPractice"]),
+            ("trust", Localizer["Settings.Section.Trust"]),
         };
         if (_isIndependent)
         {

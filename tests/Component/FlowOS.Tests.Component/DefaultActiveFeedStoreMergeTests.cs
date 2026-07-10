@@ -24,6 +24,22 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.Equal(FeedRole.Student, DefaultActiveFeedStore.ResolveActualFacet([FlowOSRoles.Student, FlowOSRoles.Host], hasTenant: false));
     }
 
+    // #2321 — AggregateAsync (the /calendar dock destination's source) must strip tracked content only
+    // when the "actual" group's resolved facet is genuinely Student; for Teacher/Host the same group id
+    // is bound to a pure own-commitments source with nothing tracked to strip. A prior version checked
+    // the group's static descriptor Role (always FeedRole.Student for this id) instead of the resolved
+    // facet, silently discarding the teacher's/host's own commitments from /calendar every time.
+    [Fact]
+    public void ShouldStripTrackedContent_OnlyForTheActualGroupWhenFacetIsStudent()
+    {
+        Assert.True(DefaultActiveFeedStore.ShouldStripTrackedContent(FeedGroupPolicy.ActualId, FeedRole.Student));
+        Assert.False(DefaultActiveFeedStore.ShouldStripTrackedContent(FeedGroupPolicy.ActualId, FeedRole.Teacher));
+        Assert.False(DefaultActiveFeedStore.ShouldStripTrackedContent(FeedGroupPolicy.ActualId, FeedRole.Host));
+        // A different group id (e.g. "Розклад"/"Студія") is never stripped, regardless of facet — those
+        // are already pure own-content sources by construction, not the tracked-merge Actual source.
+        Assert.False(DefaultActiveFeedStore.ShouldStripTrackedContent(FeedGroupPolicy.ScheduleId, FeedRole.Student));
+    }
+
     [Fact]
     public void BookedTrackedSlot_KeepsInstructorAndCapacity_AndGainsBookingBadge()
     {

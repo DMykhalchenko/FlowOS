@@ -63,3 +63,115 @@
     .gallery-cell { animation: none; }
     .gallery { perspective: none; scroll-snap-type: none; }
 }
+
+/* Editable mode (#2324 — own-mode gallery management, same drum geometry as read-only). */
+
+.gallery-thumb {
+    position: relative;
+}
+
+.gallery-thumb--uploading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--line-1, rgba(42,38,32,.1));
+}
+
+.gallery-spinner {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--line-1, rgba(42,38,32,.1));
+    border-top-color: var(--take, #5e7a3f);
+    animation: gallery-spin .8s linear infinite;
+}
+
+@keyframes gallery-spin {
+    to { transform: rotate(360deg); }
+}
+
+.gallery-thumb-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, .45);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 8px;
+    opacity: 0;
+    transition: opacity .15s;
+}
+
+.gallery-cell:hover .gallery-thumb-overlay,
+.gallery-cell:focus-within .gallery-thumb-overlay {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .gallery-thumb-overlay {
+        opacity: 1;
+        background: rgba(0, 0, 0, .28);
+    }
+}
+
+.gallery-remove-btn {
+    background: rgba(168, 71, 47, .9);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: .75rem;
+    font-weight: 500;
+    cursor: pointer;
+    min-height: 44px;
+    width: 100%;
+}
+
+.gallery-remove-btn:hover:not(:disabled) { background: rgba(168, 71, 47, 1); }
+.gallery-remove-btn:disabled { opacity: .6; cursor: not-allowed; }
+
+.gallery-add-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 0 12px;
+    padding: 0 20px;
+    height: 48px;
+    background: var(--take, #5e7a3f);
+    color: var(--ink-on-take, #fff);
+    border-radius: 10px;
+    font-size: .9375rem;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+    min-width: 44px;
+}
+
+.gallery-add-label:hover { filter: brightness(1.05); }
+
+.gallery-add-label:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: 2px;
+}
+
+.gallery-add-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+/* InputFile renders its <input> in its OWN isolation scope — the hide rule must pierce with ::deep or
+   the raw file input stays visible (same gotcha as Profile's avatar upload / the retired MediaLibraryPage). */
+::deep .gallery-add-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}
+
+.gallery-max-notice {
+    margin: 12px 0 0 12px;
+    font-size: .875rem;
+    color: var(--sumi-3, #897e6c);
+}

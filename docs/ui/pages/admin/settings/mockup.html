@@ -7,8 +7,9 @@
      Роль і студії · Студія · Дисципліни · Telegram · Платіжна система · Підписка · Сповіщення ·
      Приватність. Вигляд + Вийти live in the header (page-canon §1), not here. Wide (≥880px):
      master-detail (FlowMasterDetail, component-canon §6b). «Платіжна система» (#2141), «Підписка»
-     (#2142), «Сповіщення» (#2143), «Приватність» (#2144) are new sections stubbed here — tracked
-     follow-ups for full field design + implementation. -->
+     (#2142), «Приватність» (#2144) are new sections still stubbed here. «Сповіщення» (#2143) shipped
+     live — NotificationsSettingsBody, empty state for Host since no notification type addresses the
+     studio-staff facet end to end yet (#1964/#1965/#1967 pending). -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -39,6 +40,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .row-sub { font-size:12px; color:var(--sumi-3); margin-top:2px; }
 .row-action { font-size:13px; color:var(--take); background:none; border:none; cursor:pointer; padding:4px 2px; flex:0 0 auto; }
 .stub { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
+.empty-note { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
 </style>
 </head>
 <body>
@@ -48,6 +50,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 </div>
 <div class="state-tabs">
   <button data-state="studio" aria-pressed="true" onclick="showState('studio')">Ready — Студія</button>
+  <button data-state="notifications" aria-pressed="false" onclick="showState('notifications')">Ready (empty) — Сповіщення (#2143)</button>
   <button data-state="stub" aria-pressed="false" onclick="showState('stub')">New section (stub) — Платіжна система</button>
 </div>
 
@@ -66,6 +69,23 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     </div>
     <div class="row"><div class="row-body"><div class="row-title">Назва студії</div><div class="row-sub">Студія «Рух»</div></div><button class="row-action">Змінити</button></div>
     <div class="row"><div class="row-body"><div class="row-title">Адреса</div><div class="row-sub">вул. Сагайдачного 12, Київ</div></div><button class="row-action">Змінити</button></div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="notifications">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab">Студія</div>
+      <div class="rtab">Дисципліни</div>
+      <div class="rtab">Telegram</div>
+      <div class="rtab">Платіжна система</div>
+      <div class="rtab">Підписка</div>
+      <div class="rtab" aria-selected="true">Сповіщення</div>
+      <div class="rtab">Приватність</div>
+    </div>
+    <div class="empty-note">Поки немає налаштувань сповіщень.</div>
   </div>
 </div>
 

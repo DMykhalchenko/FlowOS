@@ -119,6 +119,13 @@ Purpose: define shared terminology for FlowOS and avoid semantic drift between m
 - Must not be confused with: single Schedule Slot.
 - Example: "Weekly schedule published for next month."
 
+## Studio Schedule
+- Meaning: every booking-open Schedule Slot across all of a practitioner's active studio collaborations, regardless of instructor — a coordination/visibility view, not "my own classes."
+- Context: Scheduling, Practitioner (`/practitioner/schedule`).
+- Related terms: Schedule Slot, StudioCollaboration; strict superset of the practitioner's own taught commitments (`/calendar`) and unclaimed-only slots (Стрічка «Простори», #2322).
+- Must not be confused with: the practitioner's own commitments (instructor-filtered) or an unclaimed slot (instructor-absent) — Studio Schedule has no instructor filter at all.
+- Example: "Studio Schedule shows every open class at the two studios I collaborate with, taught by anyone."
+
 ## Schedule Slot
 - Meaning: specific time-bound slot assigned to a class/instructor.
 - Context: Scheduling, Booking.

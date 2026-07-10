@@ -57,9 +57,22 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         (FeedRole.Host, FeedGroupPolicy.StudioId) => new FeedAssistSet(
             [HostInviteTeacher, CreateClass]),
 
+        // Nothing unclaimed right now — the most useful next move is more active collaborations, which
+        // directly grows the odds of a claimable slot appearing (reuses the same card as the Розклад
+        // empty state; #2322).
+        (FeedRole.Spaces, FeedGroupPolicy.SpacesId) => new FeedAssistSet(
+            [PractitionerJoinStudio]),
+
         // Secondary feed: a single primary card — the most relevant next action for that feed.
         (FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId) => new FeedAssistSet(
             [NewStudentsCrm]),
+
+        // Nothing pending right now — unlike Spaces/Schedule, there is no "go find more" action to
+        // suggest here: the group's own «Record a payment» trigger (#2326, inline in FeedPage's
+        // FeedRole.Payments branch, not toolbar-driven) already covers the only next action available.
+        // No assist card fits; falls through to the plain generic empty message (the same legitimate
+        // no-assist path Discover/MyTeachers/MyStudios already use below).
+        (FeedRole.Payments, FeedGroupPolicy.PaymentsId) => null,
 
         _ => null,
     };

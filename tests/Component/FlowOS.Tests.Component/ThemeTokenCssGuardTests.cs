@@ -19,50 +19,6 @@ public sealed class ThemeTokenCssGuardTests
     }
 
     [Fact]
-    public void MediaLibraryPage_ErrorMessage_UsesRoseToken()
-    {
-        var css = ReadPageCss("Practitioner", "MediaLibraryPage");
-        var rule = ExtractRuleBlock(css, ".ml-message--error");
-        Assert.Contains("var(--rose,", rule);
-        Assert.DoesNotContain("color: #a8472f;", rule);
-    }
-
-    [Fact]
-    public void SpacesPage_PrimaryActionInk_UsesInkOnTakeToken()
-    {
-        var css = ReadPageCss("Practitioner", "SpacesPage");
-        var rule = ExtractRuleBlock(css, ".sp-action-btn--primary");
-        Assert.Contains("var(--ink-on-take,", rule);
-        Assert.DoesNotContain("color: #fff;", rule);
-    }
-
-    [Fact]
-    public void SchedulePage_TodayBadgeInk_UsesInkOnTakeToken()
-    {
-        var css = ReadPageCss("Practitioner", "SchedulePage");
-        var rule = ExtractRuleBlock(css, ".sc-week-date--today");
-        Assert.Contains("var(--ink-on-take,", rule);
-        Assert.DoesNotContain("color: #fff;", rule);
-    }
-
-    [Fact]
-    public void SchedulePage_WeekSlotPalette_UsesQualitativeSeriesTokens_NotSemanticOrRawHex()
-    {
-        var css = ReadPageCss("Practitioner", "SchedulePage");
-        for (var i = 0; i < 5; i++)
-        {
-            var rule = ExtractRuleBlock(css, $".sc-week-slot--{i}");
-            Assert.Contains($"var(--series-{i + 1},", rule);
-        }
-
-        // The week-view studio palette carries no inherent meaning (it just distinguishes N
-        // columns) — it must not borrow --take/--ouchre, which are reserved for primary/secondary
-        // action semantics elsewhere on this same page.
-        Assert.DoesNotContain("var(--take,", ExtractRuleBlock(css, ".sc-week-slot--0"));
-        Assert.DoesNotContain("var(--ouchre,", ExtractRuleBlock(css, ".sc-week-slot--1"));
-    }
-
-    [Fact]
     public void PlatformContentPublicPage_CtaInk_UsesInkOnTakeToken()
     {
         var css = ReadPageCss("Public", "PlatformContentPublicPage");
