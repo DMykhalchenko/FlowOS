@@ -36,6 +36,23 @@ Never add a GitHub Actions workflow for build/deploy. Operational detail: `docs/
 > automated pipeline now re-logins the VPS on every deploy (a `staging-login` step before the pull),
 > so the 403 is self-healing there — the manual fallback still needs the login done once.
 >
+> **The automated deploy pins the commit sha, never `:latest`** (flowos-ops#332). `container-build`
+> tags both `<image>:<sha>` and the moving tag; both are pushed, but `staging-pull` and
+> `staging-deploy` use the **sha** ref, and `staging-deploy` **writes `FLOWOS_IMAGE_TAG` into the
+> VPS `.env`** before running the compose command. Writing it is not belt-and-braces: verified
+> against podman-compose, **a variable present in `.env` takes precedence over the same variable
+> exported in the shell** — the opposite of docker compose, so an `export` alone is silently ignored.
+> `compose.staging.yaml` resolves `image:` from that variable. `:latest` is still pushed (the compose
+> default and `pipeline run --type cd` use it) but nothing deploys it.
+>
+> **`staging-prune` runs on the VPS before the pull** (flowos-ops#409): deploying by sha means the
+> runtime host accumulates one image per commit, where `:latest` used to overwrite in place.
+> `podman image prune -af` spares images a container references, so the running app survives and the
+> superseded shas go. Pruning *after* the pull would spare the image just fetched.
+>
+> **`pipeline run --type cd` builds and pushes; it does not deploy.** A manual `cd` will not move
+> staging — use `flowos pipeline run --type deploy-staging`.
+>
 > **Auto-deploy on merge to `main` is handled by the flowos-ops daemon** (`MainBranchDeployService`:
 > build with a `GIT_SHA` build-arg that stamps the real commit into the image version → push GHCR →
 > ssh VPS → login + pull + `up -d`). The daemon redeploys ITSELF the same way, with the recreate

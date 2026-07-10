@@ -38,6 +38,13 @@ CASES = [
     ("(git commit --no-verify)", True),                # review: subshell bypass
     ("echo hi && gh pr create --title x", True),       # review: chained command
     ("grep -rn FLOWOS_GUARD_OFF=1 . && git commit --no-verify", True),  # review: override-in-data
+    # CI status reads have a flowos-first equivalent (flowos pr checks / pipeline status)
+    ("gh api repos/DMykhalchenko/FlowOS/commits/abc123/status", True),
+    ("gh api repos/Ligare-Method/flowos-ops/commits/abc/status --jq .state", True),  # not exempt for ops
+    ("gh pr view 441 --json statusCheckRollup", True),
+    ("gh pr view 441 --repo Ligare-Method/flowos-ops --json statusCheckRollup", True),
+    ("gh pr checks 441", True),
+    ("FLOWOS_GUARD_OFF=1 gh pr view 441 --json statusCheckRollup", False),
     ("FLOWOS_GUARD_OFF=1 git commit --no-verify", True),  # --no-verify is absolute
     ('gh pr create --title "update flowos-ops docs"', True),  # review: title mention ≠ exemption
 
@@ -48,6 +55,10 @@ CASES = [
     ("gh issue create --repo Ligare-Method/flowos-ops -t x", False),
     ("FLOWOS_GUARD_OFF=1 gh pr create --title x", False),      # override
     ("flowos issue finish 2238", False),
+    # a PR body/view that isn't a status read must still pass
+    ("gh pr view 441 --json body,title", False),
+    ("gh api repos/DMykhalchenko/FlowOS/issues/2340", False),
+    ("flowos pr checks 441", False),
     ("gh pr view 320", False),
     ("gh issue list --repo DMykhalchenko/FlowOS", False),
     ("gh api graphql -f query='{ viewer { login } }'", False),  # review: read-only graphql allowed
