@@ -8,7 +8,11 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
 {
     private static class Routes
     {
-        public const string StudentDisciplines = "/me/settings/disciplines";
+        // NOT /me/settings/disciplines — that route renders the onboarding DisciplineGate (full-screen
+        // chip picker + Close/Guide/Save-and-continue dock), reserved for the first-run hard gate
+        // (#1746/#1747). An already-onboarded student tweaking their filter here belongs on the same
+        // settings-ring surface the header gear opens, landed on its Disciplines tab (#2374).
+        public const string StudentDisciplines = "/me/settings?active=disciplines";
         public const string Discover = "/discover";
         public const string FindSpace = "/practitioner/find-space";
         public const string CreateClass = "/admin/schedule/new";

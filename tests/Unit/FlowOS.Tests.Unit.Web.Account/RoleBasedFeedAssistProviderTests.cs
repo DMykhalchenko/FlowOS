@@ -18,7 +18,9 @@ public sealed class RoleBasedFeedAssistProviderTests
         // #1886 catalog: role-expansion (become host/teacher) dropped — only «Знайти заняття» remains.
         Assert.Single(set!.Cards);
         Assert.NotNull(set.InlineLink);
-        Assert.Equal("/me/settings/disciplines", set.InlineLink!.NavigateTo);
+        // #2374 — the settings-ring Disciplines tab (header gear's surface), NOT the standalone
+        // onboarding-gate route (/me/settings/disciplines), which is a different UI reserved for #1746.
+        Assert.Equal("/me/settings?active=disciplines", set.InlineLink!.NavigateTo);
         Assert.All(set.Cards, c => Assert.False(string.IsNullOrWhiteSpace(c.NavigateTo)));
     }
 
