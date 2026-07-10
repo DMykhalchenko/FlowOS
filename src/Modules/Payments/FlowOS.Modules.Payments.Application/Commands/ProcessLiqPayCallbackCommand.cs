@@ -1,5 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Security;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
@@ -15,16 +17,20 @@ public sealed class ProcessLiqPayCallbackHandler
 {
     private readonly IPaymentRepository _repository;
     private readonly ILiqPaySignatureService _signatureService;
+    private readonly IPaymentProviderCredentialResolver _credentialResolver;
 
-    public ProcessLiqPayCallbackHandler(IPaymentRepository repository, ILiqPaySignatureService signatureService)
+    public ProcessLiqPayCallbackHandler(
+        IPaymentRepository repository, ILiqPaySignatureService signatureService, IPaymentProviderCredentialResolver credentialResolver)
     {
         _repository = repository;
         _signatureService = signatureService;
+        _credentialResolver = credentialResolver;
     }
 
     public async Task<PaymentDto> HandleAsync(ProcessLiqPayCallbackCommand command, CancellationToken cancellationToken)
     {
-        if (!_signatureService.VerifySignature(command.Data, command.Signature))
+        var credential = await _credentialResolver.ResolveAsync(command.TenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        if (!_signatureService.VerifySignature(command.Data, command.Signature, credential.PlaintextCredential))
             throw new InvalidOperationException("payment.invalid_signature");
 
         var payment = await _repository.FindByOrderIdAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false)

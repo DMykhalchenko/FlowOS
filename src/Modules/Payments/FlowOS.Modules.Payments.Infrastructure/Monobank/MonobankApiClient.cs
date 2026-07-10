@@ -14,7 +14,7 @@ public sealed class MonobankApiClient : IMonobankApiClient
 
     public async Task<(string InvoiceId, string PageUrl)> CreateInvoiceAsync(
         long amountKopecks, string description, string orderId,
-        string webHookUrl, string redirectUrl, CancellationToken cancellationToken)
+        string webHookUrl, string redirectUrl, string merchantToken, CancellationToken cancellationToken)
     {
         var payload = new
         {
@@ -31,11 +31,13 @@ public sealed class MonobankApiClient : IMonobankApiClient
             paymentType = "debit",
         };
 
-        var response = await _http.PostAsJsonAsync(
-            "https://api.monobank.ua/api/merchant/invoice/create",
-            payload,
-            new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase },
-            cancellationToken).ConfigureAwait(false);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.monobank.ua/api/merchant/invoice/create")
+        {
+            Content = JsonContent.Create(payload, options: new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })
+        };
+        request.Headers.Add("X-Token", merchantToken);
+
+        var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
         if (!response.IsSuccessStatusCode)
         {

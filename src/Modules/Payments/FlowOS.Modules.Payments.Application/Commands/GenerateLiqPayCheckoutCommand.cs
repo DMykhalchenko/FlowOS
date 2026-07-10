@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 
@@ -21,11 +22,14 @@ public sealed class GenerateLiqPayCheckoutHandler
 {
     private readonly IPaymentRepository _repository;
     private readonly ILiqPaySignatureService _signature;
+    private readonly IPaymentProviderCredentialResolver _credentialResolver;
 
-    public GenerateLiqPayCheckoutHandler(IPaymentRepository repository, ILiqPaySignatureService signature)
+    public GenerateLiqPayCheckoutHandler(
+        IPaymentRepository repository, ILiqPaySignatureService signature, IPaymentProviderCredentialResolver credentialResolver)
     {
         _repository = repository;
         _signature = signature;
+        _credentialResolver = credentialResolver;
     }
 
     public async Task<LiqPayCheckoutResult> HandleAsync(GenerateLiqPayCheckoutCommand command, CancellationToken cancellationToken)
@@ -54,8 +58,9 @@ public sealed class GenerateLiqPayCheckoutHandler
             result_url = command.ReturnUrl
         };
 
+        var credential = await _credentialResolver.ResolveAsync(command.TenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         var data = _signature.EncodeData(payload);
-        var sig = _signature.ComputeSignature(data);
+        var sig = _signature.ComputeSignature(data, credential.PlaintextCredential);
 
         return new LiqPayCheckoutResult(data, sig, payment.Id.Value);
     }

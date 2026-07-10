@@ -25,8 +25,7 @@ public static class PaymentsInfrastructureExtensions
 
         services.AddDbContext<PaymentsDbContext>(options => options.UseNpgsql(connectionString));
 
-        var privateKey = configuration["LiqPay:PrivateKey"] ?? string.Empty;
-        services.AddSingleton<ILiqPaySignatureService>(_ => new LiqPaySignatureService(privateKey));
+        services.AddSingleton<ILiqPaySignatureService, LiqPaySignatureService>();
 
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<GenerateLiqPayCheckoutHandler>();
@@ -42,12 +41,7 @@ public static class PaymentsInfrastructureExtensions
             sp.GetRequiredService<MonobankPublicKeyCache>());
         services.AddSingleton<IMonobankSignatureService, MonobankSignatureService>();
 
-        var monoToken = configuration["Monobank:Token"] ?? string.Empty;
-        services.AddHttpClient<IMonobankApiClient, MonobankApiClient>(client =>
-        {
-            if (!string.IsNullOrWhiteSpace(monoToken))
-                client.DefaultRequestHeaders.Add("X-Token", monoToken);
-        });
+        services.AddHttpClient<IMonobankApiClient, MonobankApiClient>();
 
         services.AddScoped<CreateMonobankInvoiceHandler>();
         services.AddScoped<ProcessMonobankCallbackHandler>();
@@ -59,6 +53,7 @@ public static class PaymentsInfrastructureExtensions
             .PersistKeysToFileSystem(new DirectoryInfo(dpKeyPath))
             .SetApplicationName("FlowOS");
         services.AddScoped<ICredentialEncryptionService, DataProtectionCredentialEncryptionService>();
+        services.AddScoped<IPaymentProviderCredentialResolver, PaymentProviderCredentialResolver>();
 
         services.AddScoped<IPaymentProviderConnectionRepository, PaymentProviderConnectionRepository>();
         services.AddScoped<ConnectPaymentProviderHandler>();
