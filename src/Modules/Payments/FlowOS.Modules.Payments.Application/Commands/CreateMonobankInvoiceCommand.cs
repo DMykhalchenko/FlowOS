@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 
@@ -21,11 +22,14 @@ public sealed class CreateMonobankInvoiceHandler
 {
     private readonly IPaymentRepository _repository;
     private readonly IMonobankApiClient _api;
+    private readonly IPaymentProviderCredentialResolver _credentialResolver;
 
-    public CreateMonobankInvoiceHandler(IPaymentRepository repository, IMonobankApiClient api)
+    public CreateMonobankInvoiceHandler(
+        IPaymentRepository repository, IMonobankApiClient api, IPaymentProviderCredentialResolver credentialResolver)
     {
         _repository = repository;
         _api = api;
+        _credentialResolver = credentialResolver;
     }
 
     public async Task<MonobankInvoiceResult> HandleAsync(CreateMonobankInvoiceCommand command, CancellationToken cancellationToken)
@@ -38,9 +42,10 @@ public sealed class CreateMonobankInvoiceHandler
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
+        var credential = await _credentialResolver.ResolveAsync(command.TenantId, PaymentProvider.Monobank, cancellationToken).ConfigureAwait(false);
         var (invoiceId, pageUrl) = await _api.CreateInvoiceAsync(
             command.AmountKopecks, command.Description, command.OrderId,
-            command.WebHookUrl, command.RedirectUrl, cancellationToken).ConfigureAwait(false);
+            command.WebHookUrl, command.RedirectUrl, credential.PlaintextCredential, cancellationToken).ConfigureAwait(false);
 
         payment.AttachMonobankInvoice(new MonobankInvoiceId(invoiceId), pageUrl, DateTimeOffset.UtcNow);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

@@ -250,14 +250,14 @@ This is a source of truth for:
 
 ### INV-PAY-009
 - Context: Payments
-- Aggregate: PaymentProviderConnection (domain implemented — #2344; persistence-layer unique index pending #2345)
+- Aggregate: PaymentProviderConnection (persisted — unique index on (TenantId, Provider) — #2345)
 - Rule: At most one `Connected` `PaymentProviderConnection` may exist per `(TenantId, Provider)` pair.
 - Severity: Critical
 - Error Code: `payment.provider_already_connected`
 
 ### INV-PAY-010
 - Context: Payments
-- Aggregate: PaymentProviderConnection (domain implemented — #2344)
+- Aggregate: PaymentProviderConnection (domain implemented — #2344; re-affirmed at the credential-resolution call-site boundary — `IPaymentProviderCredentialResolver`, #2346)
 - Rule: The raw provider credential (monobank X-Token / LiqPay private key) must never be persisted, logged, or exposed via query, DTO, or domain event in plaintext — only an opaque, encrypted `ProviderCredential.CipherText` reference may be stored, and its `ToString()` is redacted (mirrors INV-PAY-006 / INV-INT-003).
 - Severity: Critical
 - Error Code: `payment.credential_exposure_forbidden`
@@ -271,14 +271,14 @@ This is a source of truth for:
 
 ### INV-PAY-012
 - Context: Payments
-- Aggregate: PaymentProviderConnection (target — persistence #2345, enforcement #2346)
-- Rule: Disconnecting or rotating a provider's credential must be blocked while any `Pending` `Payment` exists for that `(TenantId, Provider)` — clearing/replacing the credential mid-flight risks stranding an in-flight checkout unresolvable (most acute for LiqPay, whose callback signature depends on the same private key used at checkout time).
+- Aggregate: PaymentProviderConnection (enforced — `DisconnectPaymentProviderHandler` / `RotatePaymentProviderCredentialHandler`, #2346)
+- Rule: Disconnecting or rotating a provider's credential must be blocked while any `Pending` `Payment` exists for that tenant — clearing/replacing the credential mid-flight risks stranding an in-flight checkout unresolvable (most acute for LiqPay, whose callback signature depends on the same private key used at checkout time). Scoped conservatively to *any* Pending payment for the tenant rather than strictly per-provider, since `Payment` carries no explicit `Provider` field (only an optional `MonobankInvoiceId`) — the wider block only ever over-blocks, never under-blocks.
 - Severity: Critical
 - Error Code: `payment.provider_disconnect_blocked_pending_payments`
 
 ### INV-PAY-013
 - Context: Payments
-- Aggregate: PaymentProviderConnection (domain implemented — #2344; repository scoping pending #2345)
+- Aggregate: PaymentProviderConnection (repository-scoped by (TenantId, Provider) — never TenantId alone — #2345)
 - Rule: A `PaymentProviderConnection` belongs to exactly one `(TenantId, Provider)` pair; cross-tenant read/mutate is forbidden.
 - Severity: Critical
 - Error Code: `tenant.isolation_violation`
