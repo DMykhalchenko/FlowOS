@@ -1,0 +1,117 @@
+@* Notification-preferences category body (#2143) — self-service opt-out, reusing the
+   NotificationPreference domain/application layer built for the admin matrix
+   (/admin/notifications/preferences). No static notification-type catalogue exists in the domain
+   (TemplateKey doubles as the type — RequestNotificationHandler's own comment). "collaboration.invited"
+   (#2325) is the only type wired end to end today, and it only ever addresses the Teacher facet
+   (studios invite practitioners, not students/hosts) — other roles see an honest empty state until
+   #1964/#1965/#1967 add more triggers; this component's shape doesn't change when they do. *@
+
+@using FlowOS.Modules.Notifications.Domain.ValueObjects
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Notifications
+@inject INotificationsAdminClient NotificationsClient
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (_loading)
+{
+    <p class="ns-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+}
+else if (_types.Count == 0)
+{
+    <p class="ns-empty">@Shared["Notifications.Empty"]</p>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="status">@_message</p>
+    }
+    <div class="ns-list">
+        @foreach (var type in _types)
+        {
+            var isSaving = _saving.Contains(type.Key);
+            <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value" Detail="@Shared["Notifications.Channel.Email"].Value">
+                <Trailing>
+                    <FlowCheckbox Value="@GetEnabled(type.Key)"
+                                  Disabled="@isSaving"
+                                  ValueChanged="@(v => OnToggleAsync(type.Key, v))" />
+                </Trailing>
+            </AssistRow>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private readonly List<NotificationTypeOption> _types = [];
+    private readonly Dictionary<string, bool> _enabled = [];
+    private readonly HashSet<string> _saving = [];
+    private bool _loading = true;
+    private string? _message;
+    private Guid _tenantId;
+    private string _recipientId = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null) { _loading = false; return; }
+
+        var state = await AuthenticationStateTask;
+        var tenantValue = state.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? state.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        var actorValue = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+
+        if (tenantValue is null || !Guid.TryParse(tenantValue, out _tenantId)
+            || actorValue is null || !Guid.TryParse(actorValue, out var actorId))
+        {
+            _loading = false;
+            return;
+        }
+
+        _recipientId = $"actor:{actorId}";
+
+        if (state.User.IsInRole(FlowOSRoles.Teacher))
+            _types.Add(new NotificationTypeOption("collaboration.invited", "Notifications.Type.CollaborationInvited"));
+
+        if (_types.Count > 0)
+        {
+            var result = await NotificationsClient.GetPreferencesAsync(_tenantId, _recipientId, CancellationToken.None);
+            if (result.Kind == NotificationsAdminResultKind.Success)
+            {
+                foreach (var pref in result.Value!)
+                    if (Enum.TryParse<NotificationChannel>(pref.Channel, out var channel) && channel == NotificationChannel.Email)
+                        _enabled[pref.NotificationType] = pref.IsEnabled;
+            }
+        }
+
+        _loading = false;
+    }
+
+    // No explicit preference row = enabled (opt-out model), mirroring RequestNotificationHandler's own default.
+    private bool GetEnabled(string type) => !_enabled.TryGetValue(type, out var value) || value;
+
+    private async Task OnToggleAsync(string type, bool isEnabled)
+    {
+        if (_saving.Contains(type)) return;
+        _saving.Add(type);
+        _message = null;
+
+        try
+        {
+            var result = await NotificationsClient.SetPreferenceAsync(
+                _tenantId, _recipientId, type, NotificationChannel.Email, isEnabled, CancellationToken.None);
+
+            if (result.Kind == NotificationsAdminResultKind.Success)
+                _enabled[type] = isEnabled;
+            else
+                _message = result.Message ?? Shared["Notifications.SaveFailed"];
+        }
+        finally
+        {
+            _saving.Remove(type);
+        }
+    }
+
+    private sealed record NotificationTypeOption(string Key, string LabelKey);
+}
