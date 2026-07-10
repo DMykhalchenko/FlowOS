@@ -424,3 +424,93 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     /* Still flush under the header (no top padding); only the bottom clearance grows. */
     .me-shell { padding: 0 0 max(var(--space-4), env(safe-area-inset-bottom)); }
 }
+
+/* «Простори» unclaimed-slots feed — card list with Зайняти action (#2322) */
+.fd-sp {
+    display: flex;
+    flex-direction: column;
+}
+
+.fd-sp-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 4px;
+    position: relative;
+}
+
+.fd-sp-card::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 88%;
+    height: 1px;
+    background: var(--line);
+}
+
+.fd-sp-card:last-child::after { display: none; }
+
+.fd-sp-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.fd-sp-ctx {
+    font: 600 10px/1 var(--sans);
+    letter-spacing: .04em;
+    color: var(--sumi-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fd-sp-title {
+    font: var(--text-base)/1.15 var(--serif);
+    color: var(--sumi);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fd-sp-det {
+    font-size: 11.5px;
+    color: var(--sumi-3);
+}
+
+.fd-sp-meta {
+    flex-shrink: 0;
+    text-align: right;
+}
+
+/* «Зайняти ›» action — a 44px touch target despite the compact visual, per layout-ergonomics */
+.fd-sp-claim {
+    appearance: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font: 600 11px/1 var(--sans);
+    color: var(--take);
+    text-shadow: 0 0 6px var(--take-glow);
+    padding: 14px 8px;
+    margin: -14px -8px;
+    min-height: 44px;
+}
+
+.fd-sp-claim:hover,
+.fd-sp-claim:focus-visible {
+    text-shadow: 0 0 10px var(--take-glow);
+    outline: none;
+}
+
+.fd-sp-claim:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
+
+.fd-sp-claim:disabled {
+    color: var(--sumi-3);
+    text-shadow: none;
+    cursor: default;
+}

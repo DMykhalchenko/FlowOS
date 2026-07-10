@@ -100,8 +100,8 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 |---|---|---|---|
 | `/practitioner/profile` | `Practitioner/PractitionerProfilePage.razor` (shared `Shared/Profile.razor`, own-mode) | `dock` | auth — dock destination itself (§5a), not an addition |
 | `/me/profile` | `Student/StudentProfilePage.razor` (shared `Shared/Profile.razor`, student variant) | `dock` | auth |
-| `/practitioner/schedule` | `Practitioner/SchedulePage.razor` | `page` | auth — **reopened, not resolved (#2321 → #2329)**: shows every booking-open session at every collaborating studio regardless of instructor — a third distinct dataset not covered by `/calendar` or `#2322`'s planned «Простори». An earlier pass planned to retire this as a `/calendar` redirect; caught and reverted before shipping (would have silently dropped data). Not literally zero inbound links — `SpacesPage.razor`'s "View schedule" button links here |
-| `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | `feed-target` (#2322) | auth — target is a new «Простори» feed group (claim open slots as a next-move action), retiring this route |
+| `/practitioner/schedule` | `Practitioner/SchedulePage.razor` | `page` | auth — **ratified, kept distinct (#2321 → #2329)**: shows every booking-open session at every collaborating studio regardless of instructor — a third distinct dataset not covered by `/calendar` or `#2322`'s «Простори». An earlier pass planned to retire this as a `/calendar` redirect; caught and reverted before shipping (would have silently dropped data). Stays its own dedicated route, canon-fixed (`FlowCalendar`/`Segment`, real studio names, retry handling) |
+| `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | `redirect` | auth — **resolved live (#2322)**: retired as a deep-link fallback to `/me/feed?group=spaces`, the new «Простори» feed group (each unclaimed open slot across active collaborations, «Зайняти» as its next-move action) |
 | `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | `assist` | auth — reached via the ring's own empty-state assist card (`RoleBasedFeedAssistProvider`, canon's "empty feed offers a relevant action"), not a nav item |
 | `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | `settings-target` (#2323) | auth — target is a new «Довіра» category in the practitioner Settings ring (mirrors «Практика»), retiring this route |
 | `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | `linked-target` (#2325) | auth — pending invites alert via the Notifications module; this route stays but becomes a documented link from Settings' «Роль і студії» tab |
@@ -128,14 +128,16 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 > `schedule`, `spaces`, `trust`, `collaborations*`, `media-library`, `payments`, and (newly discovered in
 > #2321) `calendar` were genuinely orphaned/violating; **#2315/#2321 ratified a canon-first resolution for
 > each** (see `page-canon.md` §6 "Practitioner orphan-route resolutions" for the full table), though
-> `schedule`'s resolution was **reopened, not resolved (tracked as #2329)** — an initial plan to retire it as a `/calendar`
-> redirect was caught by code review and reverted before shipping: its query has no instructor filter at
-> all and shows a third, genuinely distinct dataset (every booking-open session at every collaborating
-> studio, any instructor) that neither `/calendar` nor `#2322`'s planned «Простори» covers. `calendar` **is
-> resolved live** (#2321 — retires as a deep-link fallback to `/calendar`, verified as a strict subset of
-> its aggregate; a real pre-existing bug in that aggregate's Host/Teacher-facet handling was also fixed in
-> the same pass). The rest remain follow-up work (#2322–#2326), not yet built: `spaces`, `trust`, and
-> `payments` **retire** once their respective follow-up ships (#2322/#2323/#2326); `media-library` is
+> `schedule`'s resolution was **ratified as kept distinct, not retired (#2329)** — an initial plan to retire
+> it as a `/calendar` redirect was caught by code review and reverted before shipping: its query has no
+> instructor filter at all and shows a third, genuinely distinct dataset (every booking-open session at
+> every collaborating studio, any instructor) that neither `/calendar` nor `#2322`'s «Простори» covers, so
+> it stays its own dedicated route (canon-fixed, not a duplicate). `calendar` **is resolved live** (#2321 —
+> retires as a deep-link fallback to `/calendar`, verified as a strict subset of its aggregate; a real
+> pre-existing bug in that aggregate's Host/Teacher-facet handling was also fixed in the same pass).
+> `spaces` **is resolved live** (#2322 — retires as a deep-link fallback to `/me/feed?group=spaces`, the new
+> «Простори» feed group). The rest remain follow-up work (#2323–#2326), not yet built: `trust` and
+> `payments` **retire** once their respective follow-up ships (#2323/#2326); `media-library` is
 > absorbed into Profile's own edit-form drum and retires once that ships (#2324); `collaborations*` does
 > **not** retire — it stays a dedicated route, just gains a documented link from Settings (#2325).
 

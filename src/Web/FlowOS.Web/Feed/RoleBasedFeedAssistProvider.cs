@@ -57,6 +57,12 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         (FeedRole.Host, FeedGroupPolicy.StudioId) => new FeedAssistSet(
             [HostInviteTeacher, CreateClass]),
 
+        // Nothing unclaimed right now — the most useful next move is more active collaborations, which
+        // directly grows the odds of a claimable slot appearing (reuses the same card as the Розклад
+        // empty state; #2322).
+        (FeedRole.Spaces, FeedGroupPolicy.SpacesId) => new FeedAssistSet(
+            [PractitionerJoinStudio]),
+
         // Secondary feed: a single primary card — the most relevant next action for that feed.
         (FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId) => new FeedAssistSet(
             [NewStudentsCrm]),

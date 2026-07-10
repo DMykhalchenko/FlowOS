@@ -946,6 +946,9 @@
   <data name="Feed.GroupStudio" xml:space="preserve">
     <value>Студія</value>
   </data>
+  <data name="Feed.GroupSpaces" xml:space="preserve">
+    <value>Простори</value>
+  </data>
   <data name="Feed.GroupNewStudents" xml:space="preserve">
     <value>Нові учні</value>
   </data>
@@ -1023,6 +1026,15 @@
   </data>
   <data name="Feed.SectionLater" xml:space="preserve">
     <value>Далі</value>
+  </data>
+  <data name="Spaces.Claim" xml:space="preserve">
+    <value>Зайняти</value>
+  </data>
+  <data name="Spaces.Claiming" xml:space="preserve">
+    <value>Займаю…</value>
+  </data>
+  <data name="Spaces.ClaimAria" xml:space="preserve">
+    <value>Зайняти {0}</value>
   </data>
   <data name="NewStudents.Greet" xml:space="preserve">
     <value>Привітати</value>

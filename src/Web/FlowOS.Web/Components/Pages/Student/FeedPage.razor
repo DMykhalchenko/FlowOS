@@ -1,5 +1,6 @@
 @page "/me/feed"
 @attribute [Authorize]
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Platform.Domain.Identity
@@ -7,12 +8,15 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.JSInterop
 @inject IActiveFeedStore FeedStore
 @inject IFeedAssistProvider AssistProvider
+@inject IPractitionerScheduleClient ScheduleClient
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 @inject ActiveFacetState Facets
 @inject IJSRuntime JS
 @implements IAsyncDisposable
@@ -166,6 +170,39 @@
                     </details>
                 }
             }
+            else if (_active?.Role == FeedRole.Spaces)
+            {
+                @* «Простори» (#2322): unclaimed slots, no instructor assigned. Same pattern as NewStudents
+                   above — a kind-specific card list outside the generic FlowCard/OpenItem drill-in, since
+                   the next-move here is an immediate claim action, not navigation into a detail view. A
+                   claimed item is removed from the list in place (it's no longer unclaimed), not moved to
+                   a "done" bucket the way NewStudents keeps its welcomed history. *@
+                <div class="fd-sp" role="list" aria-label="@Localizer["Feed.GroupSpaces"]">
+                    @foreach (var sp in _items.OfType<FeedEventItemDto>())
+                    {
+                        var item = sp;
+                        <div class="fd-sp-card" role="listitem">
+                            <div class="fd-sp-body">
+                                <div class="fd-sp-ctx">@item.StudioName</div>
+                                <div class="fd-sp-title">@item.Title</div>
+                                <div class="fd-sp-det">@item.StartUtc.ToLocalTime().ToString("ddd, d MMM · HH:mm") – @item.EndUtc.ToLocalTime().ToString("HH:mm")</div>
+                                @if (_claimMessage.TryGetValue(item.SlotId, out var msg) && !string.IsNullOrWhiteSpace(msg))
+                                {
+                                    <p class="@ClaimMessageClass(item.SlotId)" role="status">@msg</p>
+                                }
+                            </div>
+                            <div class="fd-sp-meta">
+                                <button type="button" class="fd-sp-claim"
+                                        disabled="@(_claimingSlotId is not null)"
+                                        @onclick="@(() => ClaimAsync(item))"
+                                        aria-label="@Localizer["Spaces.ClaimAria", item.Title]">
+                                    @(_claimingSlotId == item.SlotId ? Localizer["Spaces.Claiming"] : Localizer["Spaces.Claim"])
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
             else if (Visible.Count == 0)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
@@ -255,6 +292,11 @@
     // rows foreshorten and fade by distance from the «зараз» focus at the scrollport centre. The barrel
     // is a pure CSS scroll-timeline effect (`.fd` in FeedPage.razor.css) — no per-row state here.
     private readonly HashSet<Guid> _welcomed = [];
+
+    // «Простори» (#2322) claim state — mirrors SpacesPage's prior per-slot claim/message pattern.
+    private Guid? _claimingSlotId;
+    private readonly Dictionary<Guid, string?> _claimMessage = [];
+    private readonly Dictionary<Guid, bool> _claimMessageSuccess = [];
 
     // The assist set for the active feed, keys resolved to display text. FeedPage holds no
     // role→assist mapping of its own — that is the provider's job (FeedAssistRoutingGuardTests).
@@ -505,6 +547,43 @@
     {
         _welcomed.Add(studentId);
     }
+
+    // «Зайняти» (#2322) — claims an unclaimed slot and removes it from the feed in place on success,
+    // matching SpacesPage's prior claim flow (same client call, same error-localization pattern).
+    private async Task ClaimAsync(FeedEventItemDto item)
+    {
+        if (_actorId is null || _claimingSlotId is not null || item.StudioTenantId is null)
+            return;
+
+        _claimingSlotId = item.SlotId;
+        _claimMessage[item.SlotId] = null;
+        StateHasChanged();
+
+        try
+        {
+            await ScheduleClient.ClaimSlotAsync(item.StudioTenantId.Value, item.SlotId, _actorId.Value, CancellationToken.None);
+            _items.RemoveAll(i => i.Id == item.SlotId);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _claimMessageSuccess[item.SlotId] = false;
+            _claimMessage[item.SlotId] = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _claimMessageSuccess[item.SlotId] = false;
+            _claimMessage[item.SlotId] = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _claimingSlotId = null;
+        }
+    }
+
+    private string ClaimMessageClass(Guid slotId) =>
+        _claimMessageSuccess.TryGetValue(slotId, out var success) && success
+            ? "flow-inline-message flow-inline-message-success"
+            : "flow-inline-message flow-inline-message-error";
 
     private static string FormatJoinDate(DateTimeOffset dt)
     {

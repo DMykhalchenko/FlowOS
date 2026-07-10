@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Web.Feed;
@@ -17,7 +18,13 @@ public sealed record FeedEventItemDto(
     string? StudioPhotoUrl = null,
     string? Location = null,
     Guid? BookingId = null,
-    string? DisciplineElement = null) : IEventFeedItem
+    string? DisciplineElement = null,
+    // Which studio to call ClaimSlotAsync against — only «Простори» (#2322) items set this; every other
+    // source leaves it null. Ad-hoc, concrete-type field rather than an IEventFeedItem member: formalising
+    // a next-move contract on the interface is pending, ADR-level work (page-canon.md §7), not this task's
+    // scope — FeedPage.razor reads it via an `is FeedEventItemDto` cast, the same pattern NewStudentFeedItem
+    // already uses for its own kind-specific data.
+    TenantId? StudioTenantId = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;

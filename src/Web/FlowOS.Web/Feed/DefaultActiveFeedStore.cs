@@ -15,6 +15,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly TeacherFeedSource _teacher;
     private readonly HostFeedSource _host;
     private readonly NewStudentsFeedSource _newStudents;
+    private readonly SpacesFeedSource _spaces;
     private readonly DiscoveryFeedSource _discovery;
     private readonly FollowedTeachersFeedSource _followedTeachers;
     private readonly FollowedStudiosFeedSource _followedStudios;
@@ -29,6 +30,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         TeacherFeedSource teacher,
         HostFeedSource host,
         NewStudentsFeedSource newStudents,
+        SpacesFeedSource spaces,
         DiscoveryFeedSource discovery,
         FollowedTeachersFeedSource followedTeachers,
         FollowedStudiosFeedSource followedStudios,
@@ -42,6 +44,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _teacher = teacher;
         _host = host;
         _newStudents = newStudents;
+        _spaces = spaces;
         _discovery = discovery;
         _followedTeachers = followedTeachers;
         _followedStudios = followedStudios;
@@ -95,8 +98,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         foreach (var group in GetGroups(actorId, tenantId, roles))
         {
             // The calendar shows the actor's OWN events. Excluded: NewStudents (a relationship feed, not
-            // time-axis) and Discover (public open slots the actor hasn't joined — not their own events).
-            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.MyTeachers or FeedRole.MyStudios)
+            // time-axis), Discover (public open slots the actor hasn't joined — not their own events),
+            // and Spaces (unclaimed slots with no instructor at all — not yet the actor's own event either).
+            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.MyTeachers or FeedRole.MyStudios or FeedRole.Spaces)
                 continue;
             // The Student group's ring loader (ActualAsync) folds in tracked (followed) OPEN slots the
             // student hasn't joined — those belong to the feed's «Актуальне», never the personal calendar.
@@ -137,6 +141,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     break;
                 case FeedRole.Teacher:
                     groups.Add(Bind(d, (from, to) => _teacher.GetAsync(actorId, from, to)));
+                    break;
+                case FeedRole.Spaces:
+                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("spaces", () => _spaces.GetAsync(actorId, from, to))));
                     break;
                 case FeedRole.Host when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => _host.GetAsync(tenantId.Value, from, to)));
