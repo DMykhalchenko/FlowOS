@@ -85,6 +85,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.MonobankNotConfigured] = "Monobank-платежі не налаштовано для цієї студії.",
         [DomainErrorCodes.Payment.MonobankInvalidSignature] = "Підпис Monobank недійсний.",
         [DomainErrorCodes.Payment.MonobankInvoiceCreateFailed] = "Не вдалося створити рахунок у Monobank.",
+        [DomainErrorCodes.Payment.StoredMethodTokenRequired] = "Токен збереженої картки є обов'язковим.",
+        [DomainErrorCodes.Payment.StoredMethodNotFound] = "Збережений спосіб оплати не знайдено.",
 
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Ім'я практика є обов'язковим.",
         [DomainErrorCodes.Practitioner.ProfileNotFound] = "Профіль практика не знайдено.",
@@ -190,6 +192,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.MonobankNotConfigured] = "Monobank payments are not configured for this studio.",
         [DomainErrorCodes.Payment.MonobankInvalidSignature] = "Monobank signature is invalid.",
         [DomainErrorCodes.Payment.MonobankInvoiceCreateFailed] = "Failed to create a Monobank invoice.",
+        [DomainErrorCodes.Payment.StoredMethodTokenRequired] = "A stored card token is required.",
+        [DomainErrorCodes.Payment.StoredMethodNotFound] = "Stored payment method not found.",
 
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Practitioner display name is required.",
         [DomainErrorCodes.Practitioner.ProfileNotFound] = "Practitioner profile not found.",
@@ -242,6 +246,7 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Payment.NotFound => 404,
         DomainErrorCodes.Payment.InvalidSignature => 400,
         DomainErrorCodes.Payment.LiqPayNotConfigured => 503,
+        DomainErrorCodes.Payment.StoredMethodNotFound => 404,
         DomainErrorCodes.Booking.WaitlistEntryNotFound => 404,
         DomainErrorCodes.Practitioner.ProfileNotFound => 404,
         DomainErrorCodes.Practitioner.ProfileAlreadyDeleted => 404,

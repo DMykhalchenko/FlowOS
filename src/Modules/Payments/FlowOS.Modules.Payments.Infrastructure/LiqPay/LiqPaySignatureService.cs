@@ -30,7 +30,8 @@ public sealed class LiqPaySignatureService : ILiqPaySignatureService
     {
         var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions
         {
-            PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+            PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
         });
         return Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
     }

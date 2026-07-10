@@ -63,6 +63,12 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GetPaymentProviderConnectionsQueryHandler>();
         services.AddScoped<GetPaymentProviderConnectionQueryHandler>();
 
+        services.AddScoped<IStoredPaymentMethodRepository, StoredPaymentMethodRepository>();
+        services.AddScoped<SaveStoredPaymentMethodHandler>();
+        services.AddScoped<RevokeStoredPaymentMethodHandler>();
+        services.AddScoped<GetStoredPaymentMethodsByClientQueryHandler>();
+        services.AddScoped<GetHasActiveStoredPaymentMethodQueryHandler>();
+
         return services;
     }
 }

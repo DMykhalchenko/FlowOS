@@ -45,7 +45,7 @@ internal static class PaymentEndpoints
                 new GenerateLiqPayCheckoutCommand(
                     tenantId, new PaymentClientId(request.ClientId), request.OrderId,
                     request.AmountKopecks, request.Description,
-                    request.CallbackUrl, request.ReturnUrl), ct);
+                    request.CallbackUrl, request.ReturnUrl, request.SaveCard), ct);
             return Results.Ok(result);
         });
 
@@ -67,8 +67,14 @@ internal static class PaymentEndpoints
             var status = root.GetProperty("status").GetString() ?? string.Empty;
             var failureCode = root.TryGetProperty("err_code", out var err) ? err.GetString() : null;
 
+            // Present only on an action:pay + recurringbytoken:1 checkout's callback (#2296/DEC-067) —
+            // LiqPay's reusable-token fields for a saved card.
+            var cardToken = root.TryGetProperty("token", out var tok) ? tok.GetString() : null;
+            var cardMask = root.TryGetProperty("sender_card_mask2", out var mask) ? mask.GetString() : null;
+            var cardBrand = root.TryGetProperty("sender_card_type", out var type) ? type.GetString() : null;
+
             var result = await handler.HandleAsync(
-                new ProcessLiqPayCallbackCommand(tenant, data, signature, orderId, status, failureCode), ct);
+                new ProcessLiqPayCallbackCommand(tenant, data, signature, orderId, status, failureCode, cardToken, cardMask, cardBrand), ct);
             return Results.Ok(result);
         });
 
@@ -86,7 +92,7 @@ internal static class PaymentEndpoints
                 new CreateMonobankInvoiceCommand(
                     tenantId, new PaymentClientId(request.ClientId), request.OrderId,
                     request.AmountKopecks, request.Description,
-                    request.WebHookUrl, request.RedirectUrl), ct);
+                    request.WebHookUrl, request.RedirectUrl, request.SaveCard, request.WalletId), ct);
             return Results.Ok(result);
         });
 
@@ -106,7 +112,20 @@ internal static class PaymentEndpoints
             var status = root.TryGetProperty("status", out var st) ? st.GetString() ?? string.Empty : string.Empty;
             var failureCode = root.TryGetProperty("errCode", out var err) ? err.GetString() : null;
 
-            await handler.HandleAsync(new ProcessMonobankCallbackCommand(invoiceId, status, failureCode, body, xSign), ct);
+            // Present only on invoices created with saveCardData (#2296/DEC-067) — a separate
+            // tokenization-status notification monobank sends alongside (or instead of) a payment-status one.
+            string? walletCardToken = null, walletId = null, walletStatus = null, walletMaskedPan = null;
+            if (root.TryGetProperty("walletData", out var wallet) && wallet.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                walletCardToken = wallet.TryGetProperty("cardToken", out var cardTokenProp) ? cardTokenProp.GetString() : null;
+                walletId = wallet.TryGetProperty("walletId", out var wid) ? wid.GetString() : null;
+                walletStatus = wallet.TryGetProperty("status", out var ws) ? ws.GetString() : null;
+                walletMaskedPan = wallet.TryGetProperty("maskedPan", out var mp) ? mp.GetString() : null;
+            }
+
+            await handler.HandleAsync(new ProcessMonobankCallbackCommand(
+                invoiceId, status, failureCode, body, xSign,
+                walletCardToken, walletId, walletStatus, walletMaskedPan), ct);
             return Results.Ok();
         });
 
@@ -116,8 +135,8 @@ internal static class PaymentEndpoints
 
 internal sealed record CheckoutRequest(
     Guid ClientId, string OrderId, long AmountKopecks,
-    string Description, string CallbackUrl, string ReturnUrl);
+    string Description, string CallbackUrl, string ReturnUrl, bool SaveCard = false);
 
 internal sealed record MonoCheckoutRequest(
     Guid ClientId, string OrderId, long AmountKopecks,
-    string Description, string WebHookUrl, string RedirectUrl);
+    string Description, string WebHookUrl, string RedirectUrl, bool SaveCard = false, string? WalletId = null);

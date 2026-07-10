@@ -14,7 +14,8 @@ public sealed record GenerateLiqPayCheckoutCommand(
     long AmountKopecks,
     string Description,
     string CallbackUrl,
-    string ReturnUrl);
+    string ReturnUrl,
+    bool SaveCard = false);
 
 public sealed record LiqPayCheckoutResult(string Data, string Signature, Guid PaymentId);
 
@@ -49,7 +50,15 @@ public sealed class GenerateLiqPayCheckoutHandler
         {
             version = 3,
             public_key = "{{liqpay_public_key}}",
+            // A card-on-file save requests a reusable token via action:pay + recurringbytoken:1 — this
+            // is still a one-off charge, just one that also returns a token for future off-session use.
+            // action:subscribe is a DIFFERENT product (a scheduled recurring-billing subscription,
+            // subscribe_periodicity etc.) and must never be used here: it would silently enroll the
+            // student in recurring auto-charges they never agreed to (DEC-067 correction — the decision
+            // log's original prose named action:subscribe, which was a factual error in the API mechanism,
+            // not a deliberate design choice).
             action = "pay",
+            recurringbytoken = command.SaveCard ? 1 : (int?)null,
             amount = amountHryvnias.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
             currency = "UAH",
             description = command.Description,
