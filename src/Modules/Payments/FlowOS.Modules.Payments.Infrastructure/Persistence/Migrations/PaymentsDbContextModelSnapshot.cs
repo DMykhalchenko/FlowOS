@@ -209,8 +209,7 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("ProviderToken")
                         .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)")
+                        .HasColumnType("text")
                         .HasColumnName("provider_token");
 
                     b.Property<DateTimeOffset?>("RevokedAt")
@@ -228,6 +227,12 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Display", "FlowOS.Modules.Payments.Domain.Aggregates.StoredPaymentMethod.Display#MaskedCardDisplay", b1 =>
                         {
@@ -259,7 +264,7 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "ClientId")
                         .HasDatabaseName("ix_stored_payment_methods_tenant_client");
 
-                    b.HasIndex("TenantId", "ClientId", "Provider", "ProviderToken")
+                    b.HasIndex("TenantId", "ClientId", "Provider", "TokenHash")
                         .IsUnique()
                         .HasDatabaseName("uq_stored_payment_methods_active_token")
                         .HasFilter("status = 0");

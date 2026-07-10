@@ -7,8 +7,10 @@ namespace FlowOS.Modules.Payments.Application.Queries;
 public interface IStoredPaymentMethodRepository
 {
     Task<StoredPaymentMethod?> FindAsync(StoredPaymentMethodId id, TenantId tenantId, CancellationToken cancellationToken);
-    Task<StoredPaymentMethod?> FindActiveByTokenAsync(
-        TenantId tenantId, PaymentClientId clientId, PaymentProvider provider, ProviderToken token, CancellationToken cancellationToken);
+    // Looked up by TokenHash, not ProviderToken — the token is encrypted at rest (non-deterministic
+    // per encryption) so equality on the ciphertext would never match a resave of the same raw token.
+    Task<StoredPaymentMethod?> FindActiveByTokenHashAsync(
+        TenantId tenantId, PaymentClientId clientId, PaymentProvider provider, string tokenHash, CancellationToken cancellationToken);
     Task<IReadOnlyList<StoredPaymentMethod>> GetByClientAsync(TenantId tenantId, PaymentClientId clientId, CancellationToken cancellationToken);
     // A cheap existence check for UI gating (e.g. the student «Оплата» settings category) — avoids
     // materializing every stored method just to answer a boolean.

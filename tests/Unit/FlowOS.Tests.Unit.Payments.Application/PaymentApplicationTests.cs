@@ -50,11 +50,11 @@ file sealed class FakeStoredPaymentMethodRepository : IStoredPaymentMethodReposi
     public Task<FlowOS.Modules.Payments.Domain.Aggregates.StoredPaymentMethod?> FindAsync(
         StoredPaymentMethodId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(Store.FirstOrDefault(m => m.Id == id && m.TenantId == tenantId));
-    public Task<FlowOS.Modules.Payments.Domain.Aggregates.StoredPaymentMethod?> FindActiveByTokenAsync(
-        TenantId tenantId, PaymentClientId clientId, PaymentProvider provider, ProviderToken token, CancellationToken ct)
+    public Task<FlowOS.Modules.Payments.Domain.Aggregates.StoredPaymentMethod?> FindActiveByTokenHashAsync(
+        TenantId tenantId, PaymentClientId clientId, PaymentProvider provider, string tokenHash, CancellationToken ct)
         => Task.FromResult(Store.FirstOrDefault(m =>
             m.TenantId == tenantId && m.ClientId == clientId && m.Provider == provider
-            && m.ProviderToken.Equals(token) && m.Status == FlowOS.Modules.Payments.Domain.Aggregates.StoredPaymentMethodStatus.Active));
+            && m.TokenHash == tokenHash && m.Status == FlowOS.Modules.Payments.Domain.Aggregates.StoredPaymentMethodStatus.Active));
     public Task<IReadOnlyList<FlowOS.Modules.Payments.Domain.Aggregates.StoredPaymentMethod>> GetByClientAsync(
         TenantId tenantId, PaymentClientId clientId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<FlowOS.Modules.Payments.Domain.Aggregates.StoredPaymentMethod>>(
@@ -86,6 +86,17 @@ file sealed class FakeSignatureService : ILiqPaySignatureService
         {
             DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
         })));
+}
+
+file sealed class FakeCredentialEncryptionService : ICredentialEncryptionService
+{
+    public string Encrypt(string plaintext, TenantId tenantId) => "enc:" + plaintext;
+    public string Decrypt(string ciphertext, TenantId tenantId) => ciphertext["enc:".Length..];
+}
+
+file sealed class FakeProviderTokenHasher : IProviderTokenHasher
+{
+    public string Hash(string token) => "hash:" + token;
 }
 
 public sealed class PaymentApplicationTests
@@ -137,7 +148,7 @@ public sealed class PaymentApplicationTests
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-ok", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
-        var dto = await new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository())).HandleAsync(
+        var dto = await new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher())).HandleAsync(
             new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-ok", "success", null),
             CancellationToken.None);
 
@@ -151,7 +162,7 @@ public sealed class PaymentApplicationTests
         var sig = new FakeSignatureService { NextVerifyResult = false };
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository())).HandleAsync(
+            new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher())).HandleAsync(
                 new ProcessLiqPayCallbackCommand(Tenant, "data", "bad_sig", "order-x", "success", null),
                 CancellationToken.None));
     }
@@ -165,7 +176,7 @@ public sealed class PaymentApplicationTests
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-fail", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
-        var dto = await new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository())).HandleAsync(
+        var dto = await new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher())).HandleAsync(
             new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-fail", "error", "3ds_verify"),
             CancellationToken.None);
 
@@ -181,7 +192,7 @@ public sealed class PaymentApplicationTests
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-idem", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
-        var handler = new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository()));
+        var handler = new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()));
         var first = await handler.HandleAsync(
             new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-idem", "success", null), CancellationToken.None);
         var second = await handler.HandleAsync(
@@ -235,7 +246,7 @@ public sealed class PaymentApplicationTests
 
         var storedMethods = new FakeStoredPaymentMethodRepository();
         var handler = new ProcessLiqPayCallbackHandler(
-            repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(storedMethods));
+            repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()));
         await handler.HandleAsync(
             new ProcessLiqPayCallbackCommand(
                 Tenant, "data", "sig", "order-savecard-cb", "success", null,
@@ -294,7 +305,7 @@ public sealed class PaymentApplicationTests
             CancellationToken.None);
 
         var sig = new FakeMonobankSignatureService();
-        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository());
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
         await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_fake", "success", null, "{}", "sig"),
             CancellationToken.None);
@@ -308,7 +319,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var sig = new FakeMonobankSignatureService { NextVerifyResult = false };
-        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository());
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod).HandleAsync(
@@ -326,7 +337,7 @@ public sealed class PaymentApplicationTests
             CancellationToken.None);
 
         var sig = new FakeMonobankSignatureService();
-        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository());
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
         await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_fail", "failure", "decline", "{}", "sig"),
             CancellationToken.None);
@@ -340,7 +351,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var sig = new FakeMonobankSignatureService();
-        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository());
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
 
         // Must not throw — unknown invoiceId is silently ignored.
         await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod).HandleAsync(
@@ -359,7 +370,7 @@ public sealed class PaymentApplicationTests
 
         var sig = new FakeMonobankSignatureService();
         var storedMethods = new FakeStoredPaymentMethodRepository();
-        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(storedMethods);
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
         await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod).HandleAsync(
             new ProcessMonobankCallbackCommand(
                 "inv_wallet", Status: "", FailureCode: null, RawBody: "{}", XSignBase64: "sig",

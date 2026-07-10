@@ -102,7 +102,7 @@ public sealed class StudentPaymentMethodsClientTests
     }
 
     private static StoredPaymentMethod Method(PaymentClientId clientId, string token) =>
-        StoredPaymentMethod.Save(Tenant, clientId, PaymentProvider.Monobank, new ProviderToken(token), Display, DateTimeOffset.UtcNow);
+        StoredPaymentMethod.Save(Tenant, clientId, PaymentProvider.Monobank, new ProviderToken(token), "hash:" + token, Display, DateTimeOffset.UtcNow);
 
     private static FakeClientRepository Link(Guid actorId, out PaymentClientId clientId)
     {
@@ -126,11 +126,11 @@ public sealed class StudentPaymentMethodsClientTests
         public Task<StoredPaymentMethod?> FindAsync(StoredPaymentMethodId id, TenantId tenantId, CancellationToken ct)
             => Task.FromResult(_store.FirstOrDefault(m => m.Id == id && m.TenantId == tenantId));
 
-        public Task<StoredPaymentMethod?> FindActiveByTokenAsync(
-            TenantId tenantId, PaymentClientId clientId, PaymentProvider provider, ProviderToken token, CancellationToken ct)
+        public Task<StoredPaymentMethod?> FindActiveByTokenHashAsync(
+            TenantId tenantId, PaymentClientId clientId, PaymentProvider provider, string tokenHash, CancellationToken ct)
             => Task.FromResult(_store.FirstOrDefault(m =>
                 m.TenantId == tenantId && m.ClientId == clientId && m.Provider == provider
-                && m.ProviderToken == token && m.Status == StoredPaymentMethodStatus.Active));
+                && m.TokenHash == tokenHash && m.Status == StoredPaymentMethodStatus.Active));
 
         public Task<IReadOnlyList<StoredPaymentMethod>> GetByClientAsync(TenantId tenantId, PaymentClientId clientId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<StoredPaymentMethod>>(

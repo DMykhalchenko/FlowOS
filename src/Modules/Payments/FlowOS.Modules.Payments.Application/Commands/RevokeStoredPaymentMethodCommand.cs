@@ -5,10 +5,8 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
-// #2364/DEC-067 — client-scoped so ownership is a domain-application invariant, not a bypassable
-// caller-side pre-check: the caller (Student «Оплата» panel via StudentPaymentMethodsClient) passes its
-// own resolved ClientId, and a method whose ClientId differs is StoredMethodNotFound — indistinguishable
-// from a missing row, so revoking another client's card in the same tenant is a single-query no-op.
+// Deliberately has no caller yet in src/Web — the "revoke a saved card" UI + endpoint is #2364,
+// a scoped follow-up (this handler's shape is ratified by DEC-067; only its entry point is pending).
 public sealed record RevokeStoredPaymentMethodCommand(StoredPaymentMethodId Id, TenantId TenantId, PaymentClientId ClientId);
 
 public sealed class RevokeStoredPaymentMethodHandler
@@ -20,6 +18,9 @@ public sealed class RevokeStoredPaymentMethodHandler
     public async Task HandleAsync(RevokeStoredPaymentMethodCommand command, CancellationToken cancellationToken)
     {
         var method = await _repository.FindAsync(command.Id, command.TenantId, cancellationToken).ConfigureAwait(false);
+
+        // Same tenant but a different client's method: reported identically to "not found" (INV-PAY-005)
+        // so a caller can never distinguish "doesn't exist" from "exists but isn't yours".
         if (method is null || method.ClientId != command.ClientId)
             throw new InvalidOperationException(DomainErrorCodes.Payment.StoredMethodNotFound);
 

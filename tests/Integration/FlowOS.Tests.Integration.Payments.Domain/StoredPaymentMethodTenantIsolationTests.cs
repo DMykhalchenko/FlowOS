@@ -42,8 +42,8 @@ public sealed class StoredPaymentMethodTenantIsolationTests : IAsyncLifetime
         await using (var ctx = new PaymentsDbContext(Options()))
         {
             var repo = new StoredPaymentMethodRepository(ctx);
-            var m1 = StoredPaymentMethod.Save(tenant1, client, PaymentProvider.Monobank, new ProviderToken("t1"), new MaskedCardDisplay("Visa", "1902", null, null), now);
-            var m2 = StoredPaymentMethod.Save(tenant2, client, PaymentProvider.Monobank, new ProviderToken("t2"), new MaskedCardDisplay("Visa", "1234", null, null), now);
+            var m1 = StoredPaymentMethod.Save(tenant1, client, PaymentProvider.Monobank, new ProviderToken("enc:t1"), "hash-t1", new MaskedCardDisplay("Visa", "1902", null, null), now);
+            var m2 = StoredPaymentMethod.Save(tenant2, client, PaymentProvider.Monobank, new ProviderToken("enc:t2"), "hash-t2", new MaskedCardDisplay("Visa", "1234", null, null), now);
             await repo.TryAddAsync(m1, CancellationToken.None);
             await repo.TryAddAsync(m2, CancellationToken.None);
         }
@@ -59,20 +59,20 @@ public sealed class StoredPaymentMethodTenantIsolationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task FindActiveByToken_RoundTripsThroughRealDatabase_AndRevokeExcludesFromActiveLookup()
+    public async Task FindActiveByTokenHash_RoundTripsThroughRealDatabase_AndRevokeExcludesFromActiveLookup()
     {
         await using (var ctx = new PaymentsDbContext(Options()))
             await ctx.Database.MigrateAsync();
 
         var tenant = TenantId.New();
         var client = new PaymentClientId(Guid.NewGuid());
-        var token = new ProviderToken("real-db-token");
+        const string tokenHash = "hash-real-db-token";
         StoredPaymentMethodId savedId;
 
         await using (var ctx = new PaymentsDbContext(Options()))
         {
             var repo = new StoredPaymentMethodRepository(ctx);
-            var method = StoredPaymentMethod.Save(tenant, client, PaymentProvider.LiqPay, token, new MaskedCardDisplay("Mastercard", "4444", null, null), DateTimeOffset.UtcNow);
+            var method = StoredPaymentMethod.Save(tenant, client, PaymentProvider.LiqPay, new ProviderToken("enc:real-db-token"), tokenHash, new MaskedCardDisplay("Mastercard", "4444", null, null), DateTimeOffset.UtcNow);
             savedId = method.Id;
             await repo.TryAddAsync(method, CancellationToken.None);
         }
@@ -80,9 +80,12 @@ public sealed class StoredPaymentMethodTenantIsolationTests : IAsyncLifetime
         await using (var ctx = new PaymentsDbContext(Options()))
         {
             var repo = new StoredPaymentMethodRepository(ctx);
-            var found = await repo.FindActiveByTokenAsync(tenant, client, PaymentProvider.LiqPay, token, CancellationToken.None);
+            var found = await repo.FindActiveByTokenHashAsync(tenant, client, PaymentProvider.LiqPay, tokenHash, CancellationToken.None);
             Assert.NotNull(found);
             Assert.Equal("Mastercard", found!.Display.Brand);
+            // The stored value is whatever ciphertext the Application layer handed the aggregate —
+            // never the raw provider token — this repository/EF layer treats it opaquely either way.
+            Assert.Equal("enc:real-db-token", found.ProviderToken.Value);
 
             found.Revoke(DateTimeOffset.UtcNow);
             await repo.SaveChangesAsync(CancellationToken.None);
@@ -91,7 +94,7 @@ public sealed class StoredPaymentMethodTenantIsolationTests : IAsyncLifetime
         await using (var ctx = new PaymentsDbContext(Options()))
         {
             var repo = new StoredPaymentMethodRepository(ctx);
-            var afterRevoke = await repo.FindActiveByTokenAsync(tenant, client, PaymentProvider.LiqPay, token, CancellationToken.None);
+            var afterRevoke = await repo.FindActiveByTokenHashAsync(tenant, client, PaymentProvider.LiqPay, tokenHash, CancellationToken.None);
             Assert.Null(afterRevoke); // the unique-active-token index scope excludes revoked rows
 
             var byId = await repo.FindAsync(savedId, tenant, CancellationToken.None);
@@ -109,7 +112,7 @@ public sealed class StoredPaymentMethodTenantIsolationTests : IAsyncLifetime
 
         var method = StoredPaymentMethod.Save(
             ownerTenant, new PaymentClientId(Guid.NewGuid()), PaymentProvider.Monobank,
-            new ProviderToken("t"), new MaskedCardDisplay("Visa", "1902", null, null), DateTimeOffset.UtcNow);
+            new ProviderToken("enc:t"), "hash-t", new MaskedCardDisplay("Visa", "1902", null, null), DateTimeOffset.UtcNow);
 
         Assert.Throws<TenantScopeViolationException>(() => TenantScopeGuard.EnsureTenantAccess(accessor, method));
     }
@@ -123,7 +126,7 @@ public sealed class StoredPaymentMethodTenantIsolationTests : IAsyncLifetime
 
         var method = StoredPaymentMethod.Save(
             tenantId, new PaymentClientId(Guid.NewGuid()), PaymentProvider.LiqPay,
-            new ProviderToken("t"), new MaskedCardDisplay("Visa", "1902", null, null), DateTimeOffset.UtcNow);
+            new ProviderToken("enc:t"), "hash-t", new MaskedCardDisplay("Visa", "1902", null, null), DateTimeOffset.UtcNow);
 
         TenantScopeGuard.EnsureTenantAccess(accessor, method);
     }
