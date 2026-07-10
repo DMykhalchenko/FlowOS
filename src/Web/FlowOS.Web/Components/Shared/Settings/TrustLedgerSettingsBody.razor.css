@@ -1,23 +1,4 @@
-    .tl-shell {
-        max-width: 560px;
-        margin: 0 auto;
-        padding: 32px 20px max(32px, env(safe-area-inset-bottom));
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-    }
-
-    .tl-header {
-        margin-bottom: 8px;
-    }
-
-    .tl-title {
-        margin: 0;
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-        font-size: 22px;
-        font-weight: 600;
-        color: var(--sumi, #2a2620);
-    }
+/* Trust ledger settings body (#2323 — rehomed from the retired standalone /practitioner/trust page). */
 
     .tl-empty {
         margin: 0;
@@ -295,7 +276,6 @@
     }
 
     @media (max-width: 480px) {
-        .tl-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
         .tl-summary-value { font-size: 24px; }
         .tl-summary-value--sm { font-size: 18px; }
     }

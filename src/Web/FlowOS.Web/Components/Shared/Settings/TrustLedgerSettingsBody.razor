@@ -1,0 +1,188 @@
+@* Trust ledger category body (#2323) — a derived, private, read-only view. The hero itself
+   (page-canon §5a) never shows Довіра; this depth view lives behind settings, mirroring
+   PracticeSettingsBody's precedent. Shared by the practitioner settings ring — no standalone
+   route of its own (extracted from the retired /practitioner/trust page). *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Practitioner.Domain.TrustLedger
+@using FlowOS.Web.Practitioner
+@inject ITrustLedgerClient TrustLedgerClient
+@inject IStringLocalizer<AdminResource> Localizer
+
+@if (State == TrustLedgerBodyState.Loading)
+{
+    <p class="tl-empty" aria-busy="true">@Localizer["TrustLedger.Loading"]</p>
+}
+else if (State == TrustLedgerBodyState.NoLedger)
+{
+    <div class="tl-card tl-card--onboard">
+        <div class="tl-onboard-icon" aria-hidden="true"><FlowIcon Name="trust" Size="40" /></div>
+        <h2 class="tl-card-title">@Localizer["TrustLedger.OnboardTitle"]</h2>
+        <p class="tl-muted">@Localizer["TrustLedger.OnboardBody"]</p>
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="tl-message tl-message--error" role="alert">@_message</p>
+        }
+        <button class="tl-btn tl-btn--primary" disabled="@_saving" @onclick="OpenLedgerAsync">
+            @(_saving ? Localizer["TrustLedger.Opening"] : Localizer["TrustLedger.OpenLedger"])
+        </button>
+    </div>
+}
+else if (State == TrustLedgerBodyState.Active)
+{
+    var overall = DirectionOf(_ledger!.Balance);
+    <div class="tl-summary-card">
+        <div class="tl-summary-col">
+            <span class="tl-direction tl-direction--lg tl-direction--@Modifier(overall)">
+                <span class="tl-direction-mark" aria-hidden="true"></span>
+                <span class="tl-direction-word">@Localizer[$"TrustLedger.Direction.{overall}"]</span>
+            </span>
+            <div class="tl-summary-label">@Localizer["TrustLedger.DirectionLabel"]</div>
+        </div>
+        <div class="tl-summary-divider"></div>
+        <div class="tl-summary-col">
+            <div class="tl-summary-value tl-summary-value--sm">@_ledger.EntryCount</div>
+            <div class="tl-summary-label">@Localizer["TrustLedger.ActsRecorded"]</div>
+        </div>
+    </div>
+
+    @if (_breakdown.Count > 0)
+    {
+        <div class="tl-section-label">@Localizer["TrustLedger.ByRole"]</div>
+        <div class="tl-breakdown">
+            @foreach (var row in _breakdown)
+            {
+                var roleDir = DirectionOf(row.Trust);
+                <div class="tl-breakdown-row">
+                    <div class="tl-breakdown-role">
+                        <span class="tl-breakdown-role-name">@Localizer[$"TrustLedger.Role.{row.Role}"]</span>
+                        @if (row.EdgeKind is not null)
+                        {
+                            <span class="tl-breakdown-edge">@Localizer[$"TrustLedger.EdgeKind.{row.EdgeKind}"]</span>
+                        }
+                    </div>
+                    <div class="tl-breakdown-stats">
+                        <span class="tl-direction tl-direction--@Modifier(roleDir)">
+                            <span class="tl-direction-mark" aria-hidden="true"></span>
+                            <span class="tl-direction-word">@Localizer[$"TrustLedger.Direction.{roleDir}"]</span>
+                        </span>
+                        <span class="tl-breakdown-acts">@row.ActCount @Localizer["TrustLedger.Acts"]</span>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    @if (_entries.Count > 0)
+    {
+        <div class="tl-section-label">@Localizer["TrustLedger.ActHistory"]</div>
+        <div class="tl-entries">
+            @foreach (var entry in _entries)
+            {
+                var entryDir = DirectionOf(entry.EffectiveDelta);
+                <div class="tl-entry-row">
+                    <div class="tl-entry-act">@FormatActType(entry.ActType)</div>
+                    <div class="tl-entry-meta">@entry.OccurredAt.ToString("d MMM yyyy")</div>
+                    <span class="tl-direction tl-direction--@Modifier(entryDir)">
+                        <span class="tl-direction-mark" aria-hidden="true"></span>
+                        <span class="tl-direction-word">@Localizer[$"TrustLedger.Direction.{entryDir}"]</span>
+                    </span>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="tl-info">
+            <p class="tl-muted">@Localizer["TrustLedger.EarnedHint"]</p>
+        </div>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private TrustLedgerSummaryDto? _ledger;
+    private IReadOnlyList<TrustLedgerEntryDto> _entries = [];
+    private IReadOnlyList<RoleTrustBreakdown> _breakdown = [];
+    private string? _message;
+    private bool _saving;
+    private TrustLedgerBodyState State { get; set; } = TrustLedgerBodyState.Loading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _message = null;
+        State = TrustLedgerBodyState.Loading;
+
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+        {
+            State = TrustLedgerBodyState.NoLedger;
+            return;
+        }
+
+        var ledger = await TrustLedgerClient.GetOwnLedgerAsync(actorId.Value, CancellationToken.None);
+        ApplyLedger(ledger);
+
+        if (ledger is not null)
+        {
+            _entries = await TrustLedgerClient.GetOwnEntriesAsync(actorId.Value, CancellationToken.None);
+            _breakdown = await TrustLedgerClient.GetTrustByRoleAsync(actorId.Value, CancellationToken.None);
+        }
+    }
+
+    private async Task OpenLedgerAsync()
+    {
+        if (_saving) return;
+        _saving = true;
+        _message = null;
+
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null) return;
+            var ledger = await TrustLedgerClient.OpenLedgerAsync(actorId.Value, CancellationToken.None);
+            ApplyLedger(ledger);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = ex.Message;
+        }
+        finally { _saving = false; }
+    }
+
+    private void ApplyLedger(TrustLedgerSummaryDto? ledger)
+    {
+        _ledger = ledger;
+        State = ledger is null ? TrustLedgerBodyState.NoLedger : TrustLedgerBodyState.Active;
+    }
+
+    private static string FormatActType(string actType) =>
+        System.Text.RegularExpressions.Regex.Replace(actType, "([A-Z])", " $1").Trim();
+
+    // Довіра is shown as direction only, never a number, score, or star rating (page-canon §5a/§8a).
+    // In the M6 neutral phase every recordable act is positive (EffectiveDelta floored at 0), so this
+    // yields Strengthened/Neutral today; the Weakened branch lights up once M6 negative weights land.
+    private static TrustDirection DirectionOf(decimal value) =>
+        value > 0 ? TrustDirection.Strengthened
+        : value < 0 ? TrustDirection.Weakened
+        : TrustDirection.Neutral;
+
+    // The CSS modifier and the resx key both derive from the enum name (lower- vs PascalCase),
+    // so a new TrustDirection member needs no edit here — only its resx entry and CSS rule.
+    private static string Modifier(TrustDirection direction) => direction.ToString().ToLowerInvariant();
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private enum TrustLedgerBodyState { Loading, NoLedger, Active }
+
+    private enum TrustDirection { Strengthened, Weakened, Neutral }
+}

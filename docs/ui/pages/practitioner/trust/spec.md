@@ -3,21 +3,21 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioner/trust` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/TrustLedgerPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/TrustLedgerPage.razor` (redirect stub) → content now in `src/Web/FlowOS.Web/Components/Shared/Settings/TrustLedgerSettingsBody.razor` |
 | **Layout** | PractitionerGateLayout |
 | **Auth** | auth (gate) + `AuthorizationPolicies.Practitioner` (RequireRole Teacher, per #1847) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |
-| **Mockup** | `./mockup.html` |
+| **Mockup** | *(the prior mockup described the retired standalone-page UI; not superseded with a new one — the target surface is the practitioner Settings ring, per AGENTS.md "never invent a parallel mockup/artifact")* |
 | **Эталон** | page-canon §8a "Post-act trust decision", TRC-TRUST-LEDGER-001 |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | retired (#2323) — this route is now a deep-link fallback redirecting to `/practitioner/settings?active=trust`, not a rendering surface |
 
 ## Purpose
 
-The practitioner's own view of their **Довіра (trust)** standing: an opt-in "open ledger" onboarding step, then a direction-only summary (Зміцнила/Послабила/Neutral — never a number), a per-role/edge-kind breakdown, and a chronological history of the acts that moved it.
+The practitioner's own view of their **Довіра (trust)** standing: an opt-in "open ledger" onboarding step, then a direction-only summary (Зміцнила/Послабила/Neutral — never a number), a per-role/edge-kind breakdown, and a chronological history of the acts that moved it. This content now lives in the practitioner Settings ring's «Довіра» category, rendered by the extracted `TrustLedgerSettingsBody` component (see `../settings/practice/spec.md` for the sibling «Практика» category this mirrors); the sections below document its rendering/behaviour inline (retained here since the markup/behaviour carried over unchanged, minus the page-level chrome noted in Entry point).
 
-## Entry point (target — #2315 canon decision, not yet built)
+## Entry point — resolved (#2323, ratified by #2315)
 
-This route is **genuinely orphaned** (zero inbound links from any nav/shell/ring — #2311 audit). Ratified resolution: fold into the practitioner **Settings ring** (`/practitioner/settings`) as a new **«Довіра»** category, mirroring the existing «Практика» precedent (`PracticeSettingsBody` — see `../settings/practice/spec.md`) — both are private, non-time-relevant depth views the hero deliberately never surfaces publicly (page-canon §5a). Extract this page's rendering into a `TrustLedgerSettingsBody` shared component; this standalone route retires once that ships. Tracked as **#2323**. See page-canon §6 "Practitioner orphan-route resolutions" for the full per-route table.
+This route was **genuinely orphaned** (zero inbound links from any nav/shell/ring — #2311 audit). Ratified resolution shipped: folded into the practitioner **Settings ring** (`/practitioner/settings`) as a new **«Довіра»** category (`TrustLedgerSettingsBody`, `src/Web/FlowOS.Web/Components/Shared/Settings/`), mirroring the existing «Практика» precedent (`PracticeSettingsBody` — see `../settings/practice/spec.md`) — both are private, non-time-relevant depth views the hero deliberately never surfaces publicly (page-canon §5a). `TrustLedgerPage.razor` is now a 10-line deep-link fallback (`Nav.NavigateTo("/practitioner/settings?active=trust")`), the same pattern `PracticeSettingsPage.razor` established for #1890. See page-canon §6 "Practitioner orphan-route resolutions" for the full per-route table.
 
 ## Component inventory
 
@@ -33,12 +33,12 @@ This route is **genuinely orphaned** (zero inbound links from any nav/shell/ring
 | mutation failure (opening) | `InvalidOperationException.Message` shown verbatim as an inline error above the CTA — same raw-exception-to-user pattern as `/practitioner/find-space`. |
 | active, with history | Summary card (overall direction word + act count) + per-role breakdown + chronological entry list. |
 | active, no entries yet | A muted "earned hint" message replaces the entry list. |
-| forbidden (403) | Not handled here — relies on `PractitionerGateLayout` + the `Practitioner` policy. |
-| unauthenticated actor | Silent `NavigationManager.NavigateTo("/")` if the actor id can't be resolved. |
+| forbidden (403) | Not handled by the body itself — relies on `SettingsPage`'s own auth/gate handling (`PractitionerClient.GetOwnProfileAsync` returning null redirects to `/activate`), same as every other settings category. |
+| unauthenticated actor | **Changed by the #2323 extraction** — the body has no `NavigationManager` dependency of its own (unlike the retired page, which force-navigated to `/`); an unresolvable actor id degrades to the `NoLedger` state instead, matching `PracticeSettingsBody`'s no-navigation precedent. `SettingsPage` itself already handles the unauthenticated case before any category body renders. |
 
 ## Behaviour
 
-- On param-set, fetches the actor's own ledger; `null` means the actor hasn't opened one yet (`NoLedger` state, blocking onboard card). A non-null ledger triggers two further fetches (entry history, per-role breakdown) in sequence.
+- On init (`OnInitializedAsync`, not param-set — the body is mounted once per category activation, same as `PracticeSettingsBody`), fetches the actor's own ledger; `null` means the actor hasn't opened one yet (`NoLedger` state, blocking onboard card). A non-null ledger triggers two further fetches (entry history, per-role breakdown) in sequence.
 - "Open ledger" calls `OpenLedgerAsync`, which — on success — flips the page straight into the `Active` view with the freshly-opened (zero-balance) ledger.
 - The breakdown groups trust by counterpart role (and, where present, `EdgeKind` — e.g. student→teacher vs student→space) with a per-row **direction word** (`DirectionOf(row.Trust)` → Strengthened/Weakened/Neutral, never the raw `Trust` value itself) and act count.
 - History entries show act type (regex-humanised from the PascalCase enum name), date, and a **direction word** (`DirectionOf(entry.EffectiveDelta)`) — the raw `EffectiveDelta` value is never rendered, only its direction.

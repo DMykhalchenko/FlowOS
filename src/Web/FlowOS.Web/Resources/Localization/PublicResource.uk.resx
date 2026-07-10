@@ -829,6 +829,9 @@
   <data name="Settings.Section.Privacy" xml:space="preserve">
     <value>Приватність</value>
   </data>
+  <data name="Settings.Section.Trust" xml:space="preserve">
+    <value>Довіра</value>
+  </data>
   <data name="Settings.Section.Payments" xml:space="preserve">
     <value>Платіжна система</value>
   </data>
