@@ -69,9 +69,9 @@ Gates DEC-067 (`docs/domain/decision-log.md`) build-out of `StoredPaymentMethod`
 
 ### Sign-off
 
-**Status: PENDING** — the engineering analysis above and its "no new PCI scope" conclusion is an architectural reading of the provider APIs, not a compliance sign-off. An agent may not sign this section. #2296 remains blocked until the security/compliance owner fills in:
+**Status: SIGNED** — the security/compliance owner has reviewed the hard rules, evidence, residual risks, and conditions above and accepts the "no new PCI scope" conclusion as a compliance sign-off, not merely an architectural reading. #2296 persistence is unblocked (subject to the conditions attached above still holding at merge time).
 
-- Signed off by: _[name]_
-- Date: _[date]_
-- Notes: _[any conditions or caveats beyond those listed above]_
+- Signed off by: Danylo Mykhalchenko
+- Date: 2026-07-10
+- Notes: None beyond the conditions already listed above.
 

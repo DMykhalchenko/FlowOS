@@ -1864,8 +1864,10 @@ Use this log to prevent implicit decisions and silent drift.
   `docs/patterns/payment-patterns.md` (PRINCIPLE-001 cross-reference).
 - Risks if Delayed: without this record, a future implementer could reach for option B (bolting a token onto
   `Payment`) or store raw card data outright — either breaks an existing invariant or creates real PCI scope.
-- Next Action: obtain security-baseline sign-off and begin #2296 once a "save a card" UI entry point is scoped —
-  implement `HasStoredPaymentMethodsQuery` there, alongside the caller that replaces the #2272 UI-local constant.
+- Next Action: both build-out gates are now clear — security-baseline sign-off recorded 2026-07-10 (Danylo
+  Mykhalchenko, `docs/security/security-baseline.md` §Payment Credentials and Card-on-File Tokenization) and the
+  "save a card" UI entry point is scoped (#2304, done). #2296 may begin: implement `HasStoredPaymentMethodsQuery`
+  alongside the caller that replaces the #2272 UI-local constant.
 
 ---
 
