@@ -104,7 +104,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | `redirect` | auth — **resolved live (#2322)**: retired as a deep-link fallback to `/me/feed?group=spaces`, the new «Простори» feed group (each unclaimed open slot across active collaborations, «Зайняти» as its next-move action) |
 | `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | `assist` | auth — reached via the ring's own empty-state assist card (`RoleBasedFeedAssistProvider`, canon's "empty feed offers a relevant action"), not a nav item |
 | `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | `redirect` | auth — **resolved live (#2323)**: retired as a deep-link fallback redirecting to `/practitioner/settings?active=trust`, the new «Довіра» category in the practitioner Settings ring (`TrustLedgerSettingsBody`, mirrors «Практика»'s #1890 precedent) |
-| `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | `linked-target` (#2325) | auth — pending invites alert via the Notifications module; this route stays but becomes a documented link from Settings' «Роль і студії» tab |
+| `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | `linked` | auth — **resolved live (#2325)**: an invite raises a `NotificationRequest` (`Email` channel, new `"actor:<guid>"` `RecipientRef` scheme — pending delivery until #1967 ships an Email dispatcher, see `page-canon.md`) to alert the invited practitioner; the route itself stays (not folded into the feed — pause/resume/end/Poruka management is ongoing relationship work, not a time-relevant feed item) and is now a documented link from the practitioner Settings ring's «Роль і студії» category (`RolesSettingsBody`, `_hasTeacher`-gated) |
 | `/practitioner/collaborations/new` | `Practitioner/InviteCollaborationPage.razor` | `drill-in` | auth — reachable from `/practitioner/collaborations` above, itself resolved per #2325 |
 | `/practitioner/instructors/new` | `Practitioner/CreateStudioInstructorPage.razor` | `drill-in` | auth — drill-in from `/practitioner/venues` (`VenuesPage.razor`), itself a canon-sanctioned drill-in |
 | `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | `redirect` | auth — **resolved live (#2324)**: retired as a deep-link fallback to `/practitioner/profile/edit?active=gallery`, the new «Галерея» category in Profile's own §4a edit-form drum (`ProfileGalleryEditBody`) |
@@ -140,9 +140,11 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 > «Простори» feed group). `trust` **is resolved live** (#2323 — retires as a deep-link fallback to
 > `/practitioner/settings?active=trust`, the new «Довіра» category). `media-library` **is resolved live**
 > (#2324 — retires as a deep-link fallback to `/practitioner/profile/edit?active=gallery`, the new
-> «Галерея» category in Profile's own §4a edit-form drum). The rest remain follow-up work (#2325–#2326),
-> not yet built: `payments` **retires** once its follow-up ships (#2326); `collaborations*` does
-> **not** retire — it stays a dedicated route, just gains a documented link from Settings (#2325).
+> «Галерея» category in Profile's own §4a edit-form drum). `collaborations*` **is resolved live** (#2325 —
+> stays a dedicated route (does **not** retire — pause/resume/end/Poruka is ongoing relationship
+> management, not a feed concern), gains an invite-created `NotificationRequest` trigger and a documented
+> link from Settings' «Роль і студії» category). The rest remains follow-up work: `payments` **retires**
+> once its follow-up ships (#2326).
 
 ## Admin / studio — `/admin/*` · `AdminDisciplineGateLayout` (unless noted)
 

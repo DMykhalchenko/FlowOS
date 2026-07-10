@@ -325,6 +325,12 @@
   <data name="Roles.ActiveRole.Title" xml:space="preserve">
     <value>Active role</value>
   </data>
+  <data name="Roles.Collaborations.Title" xml:space="preserve">
+    <value>Collaborations</value>
+  </data>
+  <data name="Roles.Collaborations.Detail" xml:space="preserve">
+    <value>Manage your studio invitations and collaborations</value>
+  </data>
   <data name="Facet.Host" xml:space="preserve">
     <value>Host</value>
   </data>

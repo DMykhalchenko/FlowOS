@@ -45,6 +45,22 @@
         </section>
     }
 
+    @* Collaborations link (#2325) — a teacher's invite lifecycle (pending/active/paused, grant Poruka)
+       stays its own dedicated route (not folded into this ring or the feed — #2315), but was a genuinely
+       orphaned route with zero inbound links; this is that documented link. Gated on _hasTeacher (already
+       computed above) rather than a new parameter — only a practitioner has collaborations to manage,
+       and this component is shared verbatim across /me/settings, /practitioner/settings, /admin/settings,
+       so the gate alone scopes it correctly regardless of which surface hosts it. *@
+    @if (_hasTeacher)
+    {
+        <section class="roles-collaborations-link" aria-label="@Localizer["Roles.Collaborations.Title"]">
+            <AssistRow Icon="studio-collaboration"
+                       Title="@Localizer["Roles.Collaborations.Title"]"
+                       Detail="@Localizer["Roles.Collaborations.Detail"]"
+                       Href="/practitioner/collaborations" />
+        </section>
+    }
+
     @* Activation block — only the roles the user does NOT yet hold. Once a role is active its card
        drops out (the active-role switch above covers navigation to held facets); when all roles are
        active the whole block disappears, leaving just the switch (#2232). *@
