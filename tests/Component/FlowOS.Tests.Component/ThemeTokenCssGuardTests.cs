@@ -19,15 +19,6 @@ public sealed class ThemeTokenCssGuardTests
     }
 
     [Fact]
-    public void MediaLibraryPage_ErrorMessage_UsesRoseToken()
-    {
-        var css = ReadPageCss("Practitioner", "MediaLibraryPage");
-        var rule = ExtractRuleBlock(css, ".ml-message--error");
-        Assert.Contains("var(--rose,", rule);
-        Assert.DoesNotContain("color: #a8472f;", rule);
-    }
-
-    [Fact]
     public void PlatformContentPublicPage_CtaInk_UsesInkOnTakeToken()
     {
         var css = ReadPageCss("Public", "PlatformContentPublicPage");

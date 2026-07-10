@@ -1,0 +1,210 @@
+@* Gallery category body (#2324 — the practitioner Profile's §4a edit-form drum, Галерея category).
+   Extracted from the retired /practitioner/media-library page: same upload/remove/12-cap logic, now
+   rendered inline via the canon horizontal drum (Gallery, Editable=true) instead of a flat CSS grid,
+   and wired to the shared contextual dock (mirrors AdminDisciplinesSettingsBody's pattern). Each
+   upload/remove already persists immediately — there is no batch commit — so the dock's Save key is
+   relabelled "Done" and always enabled; it just closes back to the profile, same as Close. *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Components
+@using FlowOS.Web.Practitioner
+@using Microsoft.AspNetCore.Components.Forms
+@implements IDisposable
+@inject IPractitionerClient PractitionerClient
+@inject ShellDockState Dock
+@inject NavigationManager Nav
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<PublicResource> Public
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (_loading)
+{
+    <p class="pge-loading" aria-busy="true">@Localizer["MediaLibrary.Loading"]</p>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="@MessageClass" role="@(_isError ? "alert" : "status")">@_message</p>
+    }
+
+    @if (_galleryRefs.Count == 0 && !_uploading)
+    {
+        <p class="pge-empty">@Localizer["MediaLibrary.Empty"]</p>
+    }
+
+    <Gallery Items="GalleryImageSrcs"
+             Label="@Public["ProfileSocial.GalleryLabel"].Value"
+             Alt="@Public["ProfileSocial.GalleryLabel"].Value"
+             Editable="true"
+             OnRemove="RemoveItemAsync"
+             Removing="_removing"
+             Uploading="_uploading"
+             OnUpload="UploadItemAsync"
+             CanAddMore="_galleryRefs.Count < MaxItems"
+             RemoveLabel="@Localizer["MediaLibrary.Remove"].Value"
+             RemovingLabel="@Localizer["MediaLibrary.Removing"].Value"
+             UploadingLabel="@Localizer["MediaLibrary.Uploading"].Value"
+             AddLabel="@Localizer["MediaLibrary.AddPhoto"].Value"
+             MaxReachedLabel="@Localizer["MediaLibrary.MaxReached"].Value" />
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private const int MaxItems = 12;
+    private const long MaxFileBytes = 10 * 1024 * 1024;
+
+    private List<string> _galleryRefs = [];
+    private bool _loading = true;
+    private bool _uploading;
+    private string? _removing;
+    private string? _message;
+    private bool _isError;
+
+    private IReadOnlyList<string> GalleryImageSrcs => _galleryRefs.Select(r => $"/media/{r}").ToList();
+
+    protected override void OnInitialized()
+    {
+        Dock.Changed += OnDockChanged;
+        Dock.Enter(new DockContext(
+            OnSave: DoneAsync,
+            SaveLabel: Public["ProfileGalleryEdit.Done"],
+            OnClose: () => Nav.NavigateTo("/practitioner/profile"),
+            CloseLabel: Public["Disciplines.Close"],
+            CloseEnabled: true));
+        // No batch commit for this category (each add/remove persists immediately) — Done/Save is
+        // always safe to press, unlike Disciplines' gated CanSave.
+        Dock.SetCanSave(true);
+    }
+
+    private void OnDockChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Dock.Changed -= OnDockChanged;
+        Dock.Exit();
+    }
+
+    private Task DoneAsync()
+    {
+        Nav.NavigateTo("/practitioner/profile");
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _message = null;
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null) return;
+
+            var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+            _galleryRefs = profile?.GalleryRefs.ToList() ?? [];
+        }
+        finally
+        {
+            // Fixed (#2324): the retired page's early `return` on an unresolvable actor id skipped this,
+            // leaving the skeleton spinning forever instead of settling into an (empty) loaded state.
+            _loading = false;
+        }
+    }
+
+    private async Task UploadItemAsync(InputFileChangeEventArgs e)
+    {
+        if (_uploading || _removing is not null) return;
+        var file = e.File;
+
+        if (file.Size > MaxFileBytes)
+        {
+            ShowError(Localizer["MediaLibrary.TooLarge"]);
+            return;
+        }
+
+        if (!IsAllowedType(file.ContentType))
+        {
+            ShowError(Localizer["MediaLibrary.InvalidType"]);
+            return;
+        }
+
+        _uploading = true;
+        _message = null;
+        _isError = false;
+
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null) return;
+
+            using var stream = file.OpenReadStream(maxAllowedSize: MaxFileBytes);
+            var profile = await PractitionerClient.AddGalleryItemAsync(
+                actorId.Value, file.ContentType, stream, file.Size, CancellationToken.None);
+            _galleryRefs = profile.GalleryRefs.ToList();
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowError(ex.Message);
+        }
+        catch
+        {
+            ShowError(Shared["Common.UnexpectedError"]);
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+
+    private async Task RemoveItemAsync(string galleryRef)
+    {
+        if (_removing is not null || _uploading) return;
+        _removing = galleryRef;
+        _message = null;
+        _isError = false;
+
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null) return;
+
+            var profile = await PractitionerClient.RemoveGalleryItemAsync(
+                actorId.Value, galleryRef, CancellationToken.None);
+            _galleryRefs = profile.GalleryRefs.ToList();
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowError(ex.Message);
+        }
+        catch
+        {
+            ShowError(Shared["Common.UnexpectedError"]);
+        }
+        finally
+        {
+            _removing = null;
+        }
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private void ShowError(string message)
+    {
+        _message = message;
+        _isError = true;
+    }
+
+    private string MessageClass => _isError
+        ? "flow-inline-message flow-inline-message-error"
+        : "flow-inline-message flow-inline-message-success";
+
+    private static bool IsAllowedType(string contentType) =>
+        contentType is "image/jpeg" or "image/png" or "image/webp";
+}

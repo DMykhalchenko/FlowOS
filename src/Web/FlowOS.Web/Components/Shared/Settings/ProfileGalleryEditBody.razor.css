@@ -1,0 +1,11 @@
+/* Gallery settings body (#2324 — rehomed from the retired standalone /practitioner/media-library page). */
+.pge-loading {
+    font: var(--text-sm)/1.5 var(--sans);
+    color: var(--sumi-3);
+}
+
+.pge-empty {
+    font: var(--text-sm)/1.5 var(--sans);
+    color: var(--sumi-3);
+    margin: 0 0 12px;
+}

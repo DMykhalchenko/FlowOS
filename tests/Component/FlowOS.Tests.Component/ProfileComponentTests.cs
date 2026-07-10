@@ -76,6 +76,37 @@ public sealed class ProfileComponentTests : FlowOSTestContext
     }
 
     [Fact]
+    public void OwnMode_EmptyGallery_StillShowsEditEntryPoint()
+    {
+        // #2324 — before this fix, an own-mode practitioner with zero photos had no way to ever add
+        // the first one from Profile itself (the whole gallery section was hidden on Count == 0).
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Daria Koval")
+            .Add(c => c.ShowGallery, true)
+            .Add(c => c.GalleryRefs, Array.Empty<string>())
+            .Add(c => c.OwnEditable, true)
+            .Add(c => c.GalleryEditHref, "/practitioner/profile/edit?active=gallery"));
+
+        var link = cut.Find(".pf-gallery-edit");
+        Assert.Equal("/practitioner/profile/edit?active=gallery", link.GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".gallery")); // no drum to render — zero photos
+    }
+
+    [Fact]
+    public void PeerMode_EmptyGallery_RendersNothing()
+    {
+        // Unlike own-mode, a peer viewing an empty gallery still sees nothing — only the owner needs
+        // the empty-state entry point (#2324).
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Daria Koval")
+            .Add(c => c.ShowGallery, true)
+            .Add(c => c.GalleryRefs, Array.Empty<string>())
+            .Add(c => c.OwnEditable, false));
+
+        Assert.Empty(cut.FindAll(".pf-gallery-wrap"));
+    }
+
+    [Fact]
     public void NeverRendersTrust()
     {
         // Довіра is never shown on a profile (page-canon §5a) — no trust/reviews leak through.

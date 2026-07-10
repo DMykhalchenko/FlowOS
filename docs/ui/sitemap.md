@@ -107,7 +107,8 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | `linked-target` (#2325) | auth — pending invites alert via the Notifications module; this route stays but becomes a documented link from Settings' «Роль і студії» tab |
 | `/practitioner/collaborations/new` | `Practitioner/InviteCollaborationPage.razor` | `drill-in` | auth — reachable from `/practitioner/collaborations` above, itself resolved per #2325 |
 | `/practitioner/instructors/new` | `Practitioner/CreateStudioInstructorPage.razor` | `drill-in` | auth — drill-in from `/practitioner/venues` (`VenuesPage.razor`), itself a canon-sanctioned drill-in |
-| `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | `profile-target` (#2324) | auth — target is absorption into Profile's own already-ratified «Галерея» edit-form category (inline, not a drill-in route), retiring this route once that drum ships |
+| `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | `redirect` | auth — **resolved live (#2324)**: retired as a deep-link fallback to `/practitioner/profile/edit?active=gallery`, the new «Галерея» category in Profile's own §4a edit-form drum (`ProfileGalleryEditBody`) |
+| `/practitioner/profile/edit` | `Practitioner/EditProfilePage.razor` | `edit-target` | auth — own-mode only, the Profile §4a edit-form drum (#2324 ships its Галерея category; Фото/Основне/Дисципліни remain unbuilt — avatar already has inline hero editing, Дисципліни already lives in `/practitioner/settings`). Reached from Profile's own-mode gallery section, not a nav-dock addition |
 | `/practitioner/settings` | `Practitioner/SettingsPage.razor` | `dock` (gear) | auth |
 | `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | `redirect` | auth (overrides to `MainLayout`) — a deep-link fallback (#1890) redirecting into `/practitioner/settings?active=disciplines`; verified in #2312, not a violation |
 | `/practitioner/settings/practice` | `Practitioner/PracticeSettingsPage.razor` (practice qualities, rehomed from the retired edit-form) | `redirect` | auth — a deep-link fallback (#1890) redirecting into `/practitioner/settings?active=practice`; verified in #2312, not a violation |
@@ -137,9 +138,10 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 > pre-existing bug in that aggregate's Host/Teacher-facet handling was also fixed in the same pass).
 > `spaces` **is resolved live** (#2322 — retires as a deep-link fallback to `/me/feed?group=spaces`, the new
 > «Простори» feed group). `trust` **is resolved live** (#2323 — retires as a deep-link fallback to
-> `/practitioner/settings?active=trust`, the new «Довіра» category). The rest remain follow-up work
-> (#2324–#2326), not yet built: `payments` **retires** once its follow-up ships (#2326); `media-library` is
-> absorbed into Profile's own edit-form drum and retires once that ships (#2324); `collaborations*` does
+> `/practitioner/settings?active=trust`, the new «Довіра» category). `media-library` **is resolved live**
+> (#2324 — retires as a deep-link fallback to `/practitioner/profile/edit?active=gallery`, the new
+> «Галерея» category in Profile's own §4a edit-form drum). The rest remain follow-up work (#2325–#2326),
+> not yet built: `payments` **retires** once its follow-up ships (#2326); `collaborations*` does
 > **not** retire — it stays a dedicated route, just gains a documented link from Settings (#2325).
 
 ## Admin / studio — `/admin/*` · `AdminDisciplineGateLayout` (unless noted)
