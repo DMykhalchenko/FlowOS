@@ -4,6 +4,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Payments.Application;
@@ -97,6 +98,17 @@ file sealed class FakeCredentialEncryptionService : ICredentialEncryptionService
 file sealed class FakeProviderTokenHasher : IProviderTokenHasher
 {
     public string Hash(string token) => "hash:" + token;
+}
+
+file sealed class CapturingLogger<T> : Microsoft.Extensions.Logging.ILogger<T>
+{
+    public List<(Microsoft.Extensions.Logging.LogLevel Level, string Message)> Entries { get; } = [];
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+    public void Log<TState>(
+        Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId,
+        TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        => Entries.Add((logLevel, formatter(state, exception)));
 }
 
 public sealed class PaymentApplicationTests
@@ -306,7 +318,7 @@ public sealed class PaymentApplicationTests
 
         var sig = new FakeMonobankSignatureService();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
-        await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_fake", "success", null, "{}", "sig"),
             CancellationToken.None);
 
@@ -322,7 +334,7 @@ public sealed class PaymentApplicationTests
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod).HandleAsync(
+            new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
                 new ProcessMonobankCallbackCommand("inv_bad", "success", null, "{}", "bad"),
                 CancellationToken.None));
     }
@@ -338,7 +350,7 @@ public sealed class PaymentApplicationTests
 
         var sig = new FakeMonobankSignatureService();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
-        await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_fail", "failure", "decline", "{}", "sig"),
             CancellationToken.None);
 
@@ -354,7 +366,7 @@ public sealed class PaymentApplicationTests
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
 
         // Must not throw — unknown invoiceId is silently ignored.
-        await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand("inv_unknown", "success", null, "{}", "sig"),
             CancellationToken.None);
     }
@@ -371,7 +383,7 @@ public sealed class PaymentApplicationTests
         var sig = new FakeMonobankSignatureService();
         var storedMethods = new FakeStoredPaymentMethodRepository();
         var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
-        await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod).HandleAsync(
+        await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod, NullLogger<ProcessMonobankCallbackHandler>.Instance).HandleAsync(
             new ProcessMonobankCallbackCommand(
                 "inv_wallet", Status: "", FailureCode: null, RawBody: "{}", XSignBase64: "sig",
                 WalletCardToken: "wallet-token-1", WalletId: "wallet-1", WalletStatus: "created", WalletMaskedPan: "444403******1902"),
@@ -387,6 +399,30 @@ public sealed class PaymentApplicationTests
 
         // A wallet-only webhook (empty Status) must not have touched the payment's own state.
         var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_wallet"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Pending, payment!.Status);
+    }
+
+    // #2371 — an empty Status is legitimate only for a wallet-creation ping. A callback with neither a
+    // payment status nor a wallet-created event is the genuinely-unexpected case; instead of silently
+    // leaving the payment Pending it must be surfaced (logged), so a garbled/malformed webhook is visible.
+    [Fact]
+    public async Task ProcessMonobankCallback_EmptyStatusAndNoWallet_LogsWarning_AndLeavesPaymentPending()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_unexpected" };
+        await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-unexpected", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var sig = new FakeMonobankSignatureService();
+        var saveStoredPaymentMethod = new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher());
+        var logger = new CapturingLogger<ProcessMonobankCallbackHandler>();
+        await new ProcessMonobankCallbackHandler(repo, sig, saveStoredPaymentMethod, logger).HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_unexpected", Status: "", FailureCode: null, RawBody: "{}", XSignBase64: "sig"),
+            CancellationToken.None);
+
+        Assert.Contains(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning);
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_unexpected"), CancellationToken.None);
         Assert.Equal(PaymentStatus.Pending, payment!.Status);
     }
 
