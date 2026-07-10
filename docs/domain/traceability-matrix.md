@@ -146,6 +146,15 @@ Primary chain:
 - Milestone: M7 Automation
 - Notes: must not own core transactional invariants
 
+### TRC-014
+- Workflow: Payment Provider Connection Lifecycle
+- Invariants: INV-PAY-009, INV-PAY-010, INV-PAY-011, INV-PAY-012, INV-PAY-013, INV-PAY-014, INV-PAY-015
+- Commands / Queries: ConnectPaymentProviderCommand, RotatePaymentProviderCredentialCommand, UpdatePayoutDestinationCommand, DisconnectPaymentProviderCommand, GetPaymentProviderConnectionsQuery, GetPaymentProviderConnectionQuery
+- Events: PaymentProviderConnected, PaymentProviderCredentialRotated, PayoutDestinationUpdated, PaymentProviderDisconnected
+- Test Focus: one-Connected-per-provider, credential never exposed in plaintext, idempotent disconnect, tenant isolation, disconnect/rotate blocked while a Pending Payment exists
+- Milestone: M5 - Practitioner Platform
+- Notes: replaces the single platform-wide Monobank:Token/LiqPay:PrivateKey config with a per-tenant "bring your own credential" connection (#2141); strictly separate from platform billing (INV-PAY-004). Decomposed into #2344 (domain, done) → #2345 (persistence/commands) → #2346 (credential-resolution infra) → #2347 (settings UI).
+
 ### TRC-INT-001
 - Workflow: Provider Adapter Boundary and Registry
 - Invariants: INV-INT-001, INV-INT-002, INV-X-001

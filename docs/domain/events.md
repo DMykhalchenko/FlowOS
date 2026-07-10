@@ -334,6 +334,46 @@ Event rules:
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: fires once per Active→Revoked transition only; repeat revoke raises nothing
 
+### PaymentProviderConnected
+- Status: Raised in code (domain — #2344). Persistence/dispatch pending #2345.
+- Classification: Domain Event
+- Description: A tenant connected (or reconnected after a prior disconnect) its own monobank/LiqPay merchant credential, replacing reliance on the platform-wide fallback token for that provider. TRC-014.
+- Producer Context: Payments
+- Consumer Contexts: none yet (candidate future: Notifications — "payment provider connected" confirmation)
+- Required Data: TenantId, PaymentProviderConnectionId, Provider, ConnectedByUserId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: raised once per Connect/Reconnect transition; never carries the credential
+
+### PaymentProviderCredentialRotated
+- Status: Raised in code (domain — #2344). Persistence/dispatch pending #2345.
+- Classification: Domain Event
+- Description: A tenant rotated its provider credential (e.g. after a token leak or scheduled rotation). CredentialVersion increments on every rotation.
+- Producer Context: Payments
+- Consumer Contexts: none yet
+- Required Data: TenantId, PaymentProviderConnectionId, Provider, CredentialVersion, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: raised once per successful rotation; never carries the credential
+
+### PayoutDestinationUpdated
+- Status: Raised in code (domain — #2344). Persistence/dispatch pending #2345.
+- Classification: Domain Event
+- Description: A tenant updated the masked payout-destination display for a connected provider. Payload deliberately excludes the masked display itself — no unnecessary internal aggregate state leakage; a subscriber reads the new value back via the query, not the event.
+- Producer Context: Payments
+- Consumer Contexts: none yet
+- Required Data: TenantId, PaymentProviderConnectionId, Provider, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: raised once per successful update
+
+### PaymentProviderDisconnected
+- Status: Raised in code (domain — #2344). Persistence/dispatch pending #2345; pending-payment guard pending #2346 (INV-PAY-012).
+- Classification: Domain Event
+- Description: A tenant disconnected a provider connection. Idempotent at the aggregate level (INV-PAY-014) — a repeat disconnect raises nothing.
+- Producer Context: Payments
+- Consumer Contexts: none yet
+- Required Data: TenantId, PaymentProviderConnectionId, Provider, OccurredAt, ReasonCode (optional)
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: fires once per Connected→Disconnected transition only; repeat disconnect raises nothing
+
 ## Notifications
 
 ### NotificationRequested
