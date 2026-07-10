@@ -54,6 +54,31 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .stub { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
 .empty-note { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
 
+/* «Оплата» panel — target design (#2296/#2304) */
+.pay-empty { padding:36px 20px; text-align:center; }
+.pay-empty .glyph { font-size:22px; color:var(--sumi-4); margin-bottom:8px; }
+.pay-empty .msg { font-size:13px; color:var(--sumi-3); margin-bottom:14px; }
+.pay-empty button.primary { font:14px var(--sans); color:var(--take); background:none; border:none; cursor:pointer; padding:6px 2px; }
+.pay-row-title { font-size:14px; color:var(--sumi); }
+.pay-row-sub { font-size:12px; color:var(--sumi-3); margin-top:2px; }
+.pay-row-action { font-size:13px; color:var(--sumi-2); background:none; border:none; cursor:pointer; padding:4px 2px; }
+.pay-row-action.destructive { color:var(--rose); }
+.pay-add-row { display:flex; align-items:center; gap:10px; padding:13px 4px; cursor:pointer; }
+.pay-add-row .plus { width:28px; height:28px; border-radius:50%; border:1px solid var(--take); color:var(--take); display:flex; align-items:center; justify-content:center; font-size:15px; flex:0 0 auto; }
+.pay-add-row .lbl { font-size:13px; color:var(--take); }
+.sheet-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.28); display:flex; align-items:flex-end; justify-content:center; }
+.sheet { background:var(--paper); border-radius:var(--r-lg) var(--r-lg) 0 0; width:100%; max-width:460px; padding:20px 20px calc(20px + env(safe-area-inset-bottom)); }
+.sheet h3 { font-family:var(--serif); font-size:17px; margin:0 0 8px; }
+.sheet p { font-size:13px; color:var(--sumi-2); line-height:1.5; margin:0 0 16px; }
+.sheet .actions { display:flex; justify-content:flex-end; gap:18px; }
+.sheet .actions button { font:14px var(--sans); background:none; border:none; cursor:pointer; padding:6px 2px; }
+.sheet .actions .cancel { color:var(--sumi-2); }
+.sheet .actions .confirm { color:var(--take); }
+.sheet .actions .confirm.danger { color:var(--rose); }
+.flow-inline-message-error { font-size:12px; color:var(--rose); padding:8px 4px; margin:0; }
+.flow-inline-message-success { font-size:12px; color:var(--take); padding:8px 4px; margin:0; }
+.pending-row { display:flex; align-items:center; gap:10px; padding:13px 4px; border-bottom:1px solid var(--line-1); color:var(--sumi-3); font-size:13px; }
+
 /* Wide master-detail (≥880px in prod; simulated at fixed width here for illustration) */
 .wide-frame { display:none; }
 .wide-frame.is-active { display:block; max-width:900px; margin:0 auto; border:1px solid var(--line-1); border-radius:var(--r-lg); overflow:hidden; }
@@ -74,6 +99,10 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-state="security" aria-pressed="true" onclick="showState('security')">Ready — Security</button>
   <button data-state="gate" aria-pressed="false" onclick="showState('gate')">Hard gate (Disciplines)</button>
   <button data-state="notifications" aria-pressed="false" onclick="showState('notifications')">Ready (empty) — Сповіщення (#2143)</button>
+  <button data-state="pay-empty" aria-pressed="false" onclick="showState('pay-empty')">Оплата — empty (#2296 target)</button>
+  <button data-state="pay-list" aria-pressed="false" onclick="showState('pay-list')">Оплата — saved methods (#2296 target)</button>
+  <button data-state="pay-add" aria-pressed="false" onclick="showState('pay-add')">Оплата — add-a-card sheet (#2296 target)</button>
+  <button data-state="pay-revoke" aria-pressed="false" onclick="showState('pay-revoke')">Оплата — revoke-confirm (#2296 target)</button>
   <button data-state="wide" aria-pressed="false" onclick="showState('wide')">Wide — master-detail</button>
 </div>
 
@@ -121,6 +150,110 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Приватність</div>
     </div>
     <div class="empty-note">Поки немає налаштувань сповіщень.</div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="pay-empty">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab filled">Дисципліни</div>
+      <div class="rtab" aria-selected="true">Оплата</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Приватність</div>
+    </div>
+    <div class="pay-empty">
+      <div class="glyph">💳</div>
+      <div class="msg">Немає збережених карток</div>
+      <button class="primary" onclick="showState('pay-add')">Додати картку</button>
+    </div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="pay-list">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab filled">Дисципліни</div>
+      <div class="rtab" aria-selected="true">Оплата</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Приватність</div>
+    </div>
+    <div class="row">
+      <div class="row-body"><div class="pay-row-title">Visa •••• 4242</div><div class="pay-row-sub">До 09/28</div></div>
+      <button class="pay-row-action destructive" onclick="showState('pay-revoke')">Відкликати</button>
+    </div>
+    <div class="row">
+      <div class="row-body"><div class="pay-row-title">Mastercard •••• 8810</div><div class="pay-row-sub">До 03/27</div></div>
+      <button class="pay-row-action destructive" onclick="showState('pay-revoke')">Відкликати</button>
+    </div>
+    <div class="pending-row"><span>⟳</span><span>Підтверджуємо нову картку…</span></div>
+    <div class="pay-add-row" onclick="showState('pay-add')">
+      <div class="plus">＋</div>
+      <div class="lbl">Додати картку</div>
+    </div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="pay-add">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab filled">Дисципліни</div>
+      <div class="rtab" aria-selected="true">Оплата</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Приватність</div>
+    </div>
+    <div class="pay-empty">
+      <div class="glyph">💳</div>
+      <div class="msg">Немає збережених карток</div>
+      <button class="primary">Додати картку</button>
+    </div>
+  </div>
+  <div class="sheet-backdrop" style="position:absolute;inset:0;">
+    <div class="sheet">
+      <h3>Додати картку</h3>
+      <p>Дані картки вводяться на захищеній сторінці платіжного провайдера — FlowOS їх не бачить і не зберігає. Ми збережемо лише токен для майбутніх оплат.</p>
+      <p style="font-size:11.5px;color:var(--sumi-3)">Погоджуючись, ви дозволяєте зберегти платіжний токен для майбутніх списань у цій студії. Токен можна відкликати будь-коли.</p>
+      <div class="actions">
+        <button class="cancel" onclick="showState('pay-empty')">Скасувати</button>
+        <button class="confirm" onclick="showState('pay-list')">Продовжити →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="pay-revoke">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab filled">Дисципліни</div>
+      <div class="rtab" aria-selected="true">Оплата</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Приватність</div>
+    </div>
+    <div class="row">
+      <div class="row-body"><div class="pay-row-title">Visa •••• 4242</div><div class="pay-row-sub">До 09/28</div></div>
+      <button class="pay-row-action destructive">Відкликати</button>
+    </div>
+    <div class="row">
+      <div class="row-body"><div class="pay-row-title">Mastercard •••• 8810</div><div class="pay-row-sub">До 03/27</div></div>
+      <button class="pay-row-action destructive">Відкликати</button>
+    </div>
+    <div class="pay-add-row" onclick="showState('pay-add')">
+      <div class="plus">＋</div>
+      <div class="lbl">Додати картку</div>
+    </div>
+  </div>
+  <div class="sheet-backdrop" style="position:absolute;inset:0;">
+    <div class="sheet">
+      <h3>Відкликати картку?</h3>
+      <p>Visa •••• 4242 більше не можна буде використати для майбутніх оплат.</p>
+      <div class="actions">
+        <button class="cancel" onclick="showState('pay-list')">Скасувати</button>
+        <button class="confirm danger" onclick="showState('pay-list')">Відкликати</button>
+      </div>
+    </div>
   </div>
 </div>
 
