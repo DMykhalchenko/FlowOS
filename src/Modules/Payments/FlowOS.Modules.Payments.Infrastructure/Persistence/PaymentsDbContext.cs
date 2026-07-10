@@ -108,10 +108,14 @@ public sealed class PaymentsDbContext : DbContext
              .HasConversion(id => id.Value, raw => new PaymentClientId(raw))
              .HasColumnName("client_id");
             b.Property(m => m.Provider).HasColumnName("provider");
+            // Ciphertext (at-rest encrypted via ICredentialEncryptionService) — no max length, mirrors
+            // PaymentProviderConnection.CredentialRef's unconstrained credential_ciphertext column.
             b.Property(m => m.ProviderToken)
              .HasConversion(t => t.Value, raw => new ProviderToken(raw))
-             .HasColumnName("provider_token")
-             .HasMaxLength(256);
+             .HasColumnName("provider_token");
+            // Deterministic SHA-256 hex digest (64 chars) — the lookup/uniqueness key, since the
+            // ciphertext above can't be matched by equality across separate encryptions.
+            b.Property(m => m.TokenHash).HasColumnName("token_hash").HasMaxLength(64);
             b.Property(m => m.Status).HasColumnName("status");
             b.ComplexProperty(m => m.Display, d =>
             {
@@ -128,8 +132,9 @@ public sealed class PaymentsDbContext : DbContext
              .HasDatabaseName("ix_stored_payment_methods_tenant_client");
             // A given provider token is unique per (tenant, client, provider) among ACTIVE methods —
             // the real guard against SaveStoredPaymentMethodHandler's idempotency check racing itself.
+            // Keyed on TokenHash (deterministic), not the encrypted ProviderToken column.
             b.HasIndex(nameof(StoredPaymentMethod.TenantId), nameof(StoredPaymentMethod.ClientId),
-                nameof(StoredPaymentMethod.Provider), nameof(StoredPaymentMethod.ProviderToken))
+                nameof(StoredPaymentMethod.Provider), nameof(StoredPaymentMethod.TokenHash))
              .IsUnique()
              .HasFilter("status = 0")
              .HasDatabaseName("uq_stored_payment_methods_active_token");

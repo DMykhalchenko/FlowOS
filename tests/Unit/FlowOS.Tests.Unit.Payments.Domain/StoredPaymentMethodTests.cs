@@ -12,10 +12,10 @@ public sealed class StoredPaymentMethodTests
     private static readonly PaymentClientId Client = new(Guid.NewGuid());
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
 
-    private static StoredPaymentMethod ActiveMethod(string token = "token-1") =>
+    private static StoredPaymentMethod ActiveMethod(string token = "token-1", string tokenHash = "hash-1") =>
         StoredPaymentMethod.Save(
             Tenant, Client, PaymentProvider.Monobank,
-            new ProviderToken(token), new MaskedCardDisplay("Visa", "1902", null, null), Now);
+            new ProviderToken(token), tokenHash, new MaskedCardDisplay("Visa", "1902", null, null), Now);
 
     [Fact]
     public void Save_ValidInput_IsActive_EmitsStoredPaymentMethodSaved()
@@ -32,7 +32,13 @@ public sealed class StoredPaymentMethodTests
     public void Save_EmptyToken_Throws()
         => Assert.Throws<InvalidOperationException>(() =>
             StoredPaymentMethod.Save(Tenant, Client, PaymentProvider.Monobank,
-                new ProviderToken(""), new MaskedCardDisplay("Visa", "1902", null, null), Now));
+                new ProviderToken(""), "hash-1", new MaskedCardDisplay("Visa", "1902", null, null), Now));
+
+    [Fact]
+    public void Save_EmptyTokenHash_Throws()
+        => Assert.Throws<InvalidOperationException>(() =>
+            StoredPaymentMethod.Save(Tenant, Client, PaymentProvider.Monobank,
+                new ProviderToken("token-1"), "", new MaskedCardDisplay("Visa", "1902", null, null), Now));
 
     [Fact]
     public void Display_ExpiryFields_AreNullable_NeitherProviderSuppliesExpiry()

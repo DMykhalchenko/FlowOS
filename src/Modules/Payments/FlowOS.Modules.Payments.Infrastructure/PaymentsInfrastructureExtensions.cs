@@ -64,6 +64,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GetPaymentProviderConnectionQueryHandler>();
 
         services.AddScoped<IStoredPaymentMethodRepository, StoredPaymentMethodRepository>();
+        services.AddScoped<IProviderTokenHasher, Sha256ProviderTokenHasher>();
         services.AddScoped<SaveStoredPaymentMethodHandler>();
         services.AddScoped<RevokeStoredPaymentMethodHandler>();
         services.AddScoped<GetStoredPaymentMethodsByClientQueryHandler>();
