@@ -253,6 +253,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Integration.Sh
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.Platform.Application", "tests\Unit\FlowOS.Tests.Unit.Platform.Application\FlowOS.Tests.Unit.Platform.Application.csproj", "{E64CC9F1-A076-452B-9952-158956159A99}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Integration.Payments.Domain", "tests\Integration\FlowOS.Tests.Integration.Payments.Domain\FlowOS.Tests.Integration.Payments.Domain.csproj", "{D05AB841-68F1-456F-8B99-5C01BE616D39}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1439,6 +1441,18 @@ Global
 		{E64CC9F1-A076-452B-9952-158956159A99}.Release|x64.Build.0 = Release|Any CPU
 		{E64CC9F1-A076-452B-9952-158956159A99}.Release|x86.ActiveCfg = Release|Any CPU
 		{E64CC9F1-A076-452B-9952-158956159A99}.Release|x86.Build.0 = Release|Any CPU
+		{D05AB841-68F1-456F-8B99-5C01BE616D39}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D05AB841-68F1-456F-8B99-5C01BE616D39}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D05AB841-68F1-456F-8B99-5C01BE616D39}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D05AB841-68F1-456F-8B99-5C01BE616D39}.Debug|x64.Build.0 = Debug|Any CPU
+		{D05AB841-68F1-456F-8B99-5C01BE616D39}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D05AB841-68F1-456F-8B99-5C01BE616D39}.Debug|x86.Build.0 = Debug|Any CPU
+		{D05AB841-68F1-456F-8B99-5C01BE616D39}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D05AB841-68F1-456F-8B99-5C01BE616D39}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D05AB841-68F1-456F-8B99-5C01BE616D39}.Release|x64.ActiveCfg = Release|Any CPU
+		{D05AB841-68F1-456F-8B99-5C01BE616D39}.Release|x64.Build.0 = Release|Any CPU
+		{D05AB841-68F1-456F-8B99-5C01BE616D39}.Release|x86.ActiveCfg = Release|Any CPU
+		{D05AB841-68F1-456F-8B99-5C01BE616D39}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1567,5 +1581,6 @@ Global
 		{70BD13A6-991C-49FE-9437-B6E607A93B20} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
 		{147ACADC-C8F0-49C8-A134-D2A7C47D7088} = {7FE459BC-C936-DDF7-F97E-DEA2697C6998}
 		{E64CC9F1-A076-452B-9952-158956159A99} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
+		{D05AB841-68F1-456F-8B99-5C01BE616D39} = {7FE459BC-C936-DDF7-F97E-DEA2697C6998}
 	EndGlobalSection
 EndGlobal

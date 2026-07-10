@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="coverlet.collector">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Domain\FlowOS.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Application\FlowOS.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Infrastructure\FlowOS.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Payments\FlowOS.Modules.Payments.Domain\FlowOS.Modules.Payments.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Payments\FlowOS.Modules.Payments.Application\FlowOS.Modules.Payments.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Payments\FlowOS.Modules.Payments.Infrastructure\FlowOS.Modules.Payments.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

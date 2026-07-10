@@ -220,6 +220,10 @@ Use this template when defining or refining any query:
 - AcceptPaymentCommand — host confirms offline receipt; transitions Pending → Accepted; requires Method (cash/pos/online)
 - RefundPaymentCommand — host initiates refund from Succeeded or Accepted; requires mandatory Reason
 - RecordOfflinePaymentCommand — host records an offline payment in one step (creates + accepts); used when cash/POS receipt has already been collected
+- ConnectPaymentProviderCommand(TenantId, PaymentProvider, PlaintextCredential, PayoutDestination?, ConnectedByUserId) — per-tenant "bring your own credential" (#2141/#2345); creates or reconnects a PaymentProviderConnection; encrypts the credential via ICredentialEncryptionService before it ever reaches the domain
+- RotatePaymentProviderCredentialCommand(TenantId, PaymentProvider, NewPlaintextCredential) — replaces the encrypted credential on an existing connection, bumps CredentialVersion
+- UpdatePayoutDestinationCommand(TenantId, PaymentProvider, PayoutDestination) — updates the masked payout descriptor on an existing connection
+- DisconnectPaymentProviderCommand(TenantId, PaymentProvider, ReasonCode?) — idempotent; no-op on an already-Disconnected connection (INV-PAY-014)
 
 ### Queries
 - GetPaymentById
@@ -227,6 +231,8 @@ Use this template when defining or refining any query:
 - GetPaymentHistoryByClient
 - GetPlatformBillingPayments
 - GetPendingPaymentsForHostQuery — returns all Pending payments for a tenant (paginated); used by host payments list UI
+- GetPaymentProviderConnectionsQuery(TenantId) → PaymentProviderConnectionDto[] — never projects CredentialRef/plaintext (INV-PAY-010)
+- GetPaymentProviderConnectionQuery(TenantId, PaymentProvider) → PaymentProviderConnectionDto? — same projection guarantee
 
 ### Queries / Commands — StoredPaymentMethod (target, not yet implemented — #2296, DEC-067)
 - HasStoredPaymentMethodsQuery(TenantId, PaymentClientId) → bool — will gate the student «Оплата» settings category once real. **Not implemented in #2272** — a Payments-module read with no caller was found to be dead code by review and removed; #2272 gates the settings category on its own local `false` constant instead (`Student/SettingsPage.razor`). Implement this query only alongside a real caller (#2296), not standalone.
@@ -243,6 +249,10 @@ Use this template when defining or refining any query:
 - `payment.refund_requires_completed`
 - `payment_method.not_found` (target — #2296)
 - `payment_method.token_required` (target — #2296)
+- `payment.provider_already_connected`
+- `payment.provider_not_connected`
+- `payment.credential_required`
+- `payment.payout_destination_invalid`
 
 ---
 

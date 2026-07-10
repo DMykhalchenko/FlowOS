@@ -1,0 +1,197 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Security;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Payments.Application;
+
+file sealed class FakePaymentProviderConnectionRepository : IPaymentProviderConnectionRepository
+{
+    private readonly List<PaymentProviderConnection> _store = [];
+    public Task<PaymentProviderConnection?> FindAsync(TenantId tenantId, PaymentProvider provider, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.Provider == provider));
+    public Task<IReadOnlyList<PaymentProviderConnection>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<PaymentProviderConnection>>(_store.Where(c => c.TenantId == tenantId).ToList());
+    public Task AddAsync(PaymentProviderConnection connection, CancellationToken ct) { _store.Add(connection); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+file sealed class FakeCredentialEncryptionService : ICredentialEncryptionService
+{
+    public string Encrypt(string plaintext, TenantId tenantId) => $"enc:{tenantId.Value}:{plaintext}";
+    public string Decrypt(string ciphertext, TenantId tenantId) => ciphertext.Replace($"enc:{tenantId.Value}:", string.Empty);
+}
+
+public sealed class PaymentProviderConnectionApplicationTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly Guid UserId = Guid.NewGuid();
+
+    // ── ConnectPaymentProviderHandler ─────────────────────────────────────
+
+    [Fact]
+    public async Task Connect_NewProvider_CreatesConnectionWithEncryptedCredential()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "plaintext-token", null, UserId),
+            CancellationToken.None);
+
+        var connection = await repo.FindAsync(Tenant, PaymentProvider.Monobank, CancellationToken.None);
+        Assert.NotNull(connection);
+        Assert.Equal(PaymentProviderConnectionStatus.Connected, connection!.Status);
+        Assert.NotEqual("plaintext-token", connection.CredentialRef.CipherText);
+        Assert.Contains("plaintext-token", connection.CredentialRef.CipherText);
+    }
+
+    [Fact]
+    public async Task Connect_AlreadyConnected_Throws()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        var handler = new ConnectPaymentProviderHandler(repo, encryption);
+        await handler.HandleAsync(
+            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token-1", null, UserId),
+            CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token-2", null, UserId),
+                CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Connect_AfterDisconnect_Reconnects()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        var connectHandler = new ConnectPaymentProviderHandler(repo, encryption);
+        await connectHandler.HandleAsync(
+            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token-1", null, UserId),
+            CancellationToken.None);
+        await new DisconnectPaymentProviderHandler(repo).HandleAsync(
+            new DisconnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank), CancellationToken.None);
+
+        await connectHandler.HandleAsync(
+            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token-2", null, UserId),
+            CancellationToken.None);
+
+        var connection = await repo.FindAsync(Tenant, PaymentProvider.Monobank, CancellationToken.None);
+        Assert.Equal(PaymentProviderConnectionStatus.Connected, connection!.Status);
+        Assert.Equal(2, connection.CredentialVersion);
+    }
+
+    // ── RotatePaymentProviderCredentialHandler ────────────────────────────
+
+    [Fact]
+    public async Task RotateCredential_UpdatesCiphertextAndIncrementsVersion()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.LiqPay, "old-token", null, UserId),
+            CancellationToken.None);
+
+        await new RotatePaymentProviderCredentialHandler(repo, encryption).HandleAsync(
+            new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.LiqPay, "new-token"),
+            CancellationToken.None);
+
+        var connection = await repo.FindAsync(Tenant, PaymentProvider.LiqPay, CancellationToken.None);
+        Assert.Contains("new-token", connection!.CredentialRef.CipherText);
+        Assert.Equal(2, connection.CredentialVersion);
+    }
+
+    [Fact]
+    public async Task RotateCredential_NotConnected_Throws()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RotatePaymentProviderCredentialHandler(repo, encryption).HandleAsync(
+                new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.Monobank, "token"),
+                CancellationToken.None));
+    }
+
+    // ── UpdatePayoutDestinationHandler ────────────────────────────────────
+
+    [Fact]
+    public async Task UpdatePayoutDestination_SetsDestination()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token", null, UserId),
+            CancellationToken.None);
+
+        await new UpdatePayoutDestinationHandler(repo).HandleAsync(
+            new UpdatePayoutDestinationCommand(Tenant, PaymentProvider.Monobank,
+                new PayoutDestination("IBAN •• 4821", "ФОП Іванов")), CancellationToken.None);
+
+        var connection = await repo.FindAsync(Tenant, PaymentProvider.Monobank, CancellationToken.None);
+        Assert.Equal("IBAN •• 4821", connection!.PayoutDestination!.Value.MaskedAccountDisplay);
+    }
+
+    // ── DisconnectPaymentProviderHandler ──────────────────────────────────
+
+    [Fact]
+    public async Task Disconnect_Idempotent_RepeatCallSucceeds()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "token", null, UserId),
+            CancellationToken.None);
+
+        var disconnectHandler = new DisconnectPaymentProviderHandler(repo);
+        await disconnectHandler.HandleAsync(new DisconnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank), CancellationToken.None);
+        await disconnectHandler.HandleAsync(new DisconnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank), CancellationToken.None);
+
+        var connection = await repo.FindAsync(Tenant, PaymentProvider.Monobank, CancellationToken.None);
+        Assert.Equal(PaymentProviderConnectionStatus.Disconnected, connection!.Status);
+    }
+
+    [Fact]
+    public async Task Disconnect_NeverConnected_Throws()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new DisconnectPaymentProviderHandler(repo).HandleAsync(
+                new DisconnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank), CancellationToken.None));
+    }
+
+    // ── Queries ────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task GetConnections_ReturnsDtoWithoutPlaintextOrCiphertext()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+        var encryption = new FakeCredentialEncryptionService();
+        await new ConnectPaymentProviderHandler(repo, encryption).HandleAsync(
+            new ConnectPaymentProviderCommand(Tenant, PaymentProvider.Monobank, "secret-token", null, UserId),
+            CancellationToken.None);
+
+        var result = await new GetPaymentProviderConnectionsQueryHandler(repo).HandleAsync(
+            new GetPaymentProviderConnectionsQuery(Tenant), CancellationToken.None);
+
+        var dto = Assert.Single(result);
+        Assert.Equal("Monobank", dto.Provider);
+        Assert.DoesNotContain("secret-token", dto.ToString());
+    }
+
+    [Fact]
+    public async Task GetConnection_NotFound_ReturnsNull()
+    {
+        var repo = new FakePaymentProviderConnectionRepository();
+
+        var result = await new GetPaymentProviderConnectionQueryHandler(repo).HandleAsync(
+            new GetPaymentProviderConnectionQuery(Tenant, PaymentProvider.LiqPay), CancellationToken.None);
+
+        Assert.Null(result);
+    }
+}
