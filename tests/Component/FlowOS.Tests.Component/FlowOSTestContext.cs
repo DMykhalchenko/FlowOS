@@ -48,9 +48,9 @@ public abstract class FlowOSTestContext : BunitContext
         // a no-op stub so any test rendering FeedPage doesn't need the full Payments client chain.
         Services.AddScoped<IHostPaymentClient, NullHostPaymentClient>();
 
-        // MainLayout injects INotificationsAdminClient for the unread badge; register a no-op
-        // stub so any test that renders MainLayout doesn't require the full notifications stack.
-        Services.AddScoped<INotificationsAdminClient, NullNotificationsAdminClient>();
+        // MainLayout injects IPersonalNotificationsClient for the unread badge (#1964); register a
+        // no-op stub so any test that renders MainLayout doesn't require the full notifications stack.
+        Services.AddScoped<IPersonalNotificationsClient, NullPersonalNotificationsClient>();
 
         // MainLayout injects ShellGateState (drives the dock hard-gate lock). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
@@ -64,19 +64,13 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();
     }
 
-    private sealed class NullNotificationsAdminClient : INotificationsAdminClient
+    private sealed class NullPersonalNotificationsClient : IPersonalNotificationsClient
     {
-        public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetPendingAsync(Guid tenantId, CancellationToken ct)
+        public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetMyNotificationsAsync(Guid tenantId, Guid actorId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<IReadOnlyList<NotificationDto>>.Success([]));
-        public Task<NotificationsAdminResult<NotificationDto>> RequestAsync(Guid tenantId, NotificationRequestInput input, CancellationToken ct)
-            => throw new NotSupportedException();
-        public Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPreferencesAsync(Guid tenantId, string recipientId, CancellationToken ct)
-            => Task.FromResult(NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>.Success([]));
-        public Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPreferenceAsync(Guid tenantId, string recipientId, string notificationType, NotificationChannel channel, bool isEnabled, CancellationToken ct)
-            => throw new NotSupportedException();
-        public Task<NotificationsAdminResult<int>> GetUnreadCountAsync(Guid tenantId, CancellationToken ct)
+        public Task<NotificationsAdminResult<int>> GetMyUnreadCountAsync(Guid tenantId, Guid actorId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<int>.Success(0));
-        public Task<NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct)
+        public Task<NotificationsAdminResult<bool>> MarkMyNotificationsReadAsync(Guid tenantId, Guid actorId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<bool>.Success(true));
     }
 
