@@ -1,0 +1,38 @@
+# Practitioner profile edit (`/practitioner/profile/edit`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/practitioner/profile/edit` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/EditProfilePage.razor` |
+| **Layout** | `MainLayout` (explicit override, same as `/practitioner/settings`) |
+| **Auth** | auth (base `[Authorize]`) — own-mode only, no `{slug}`/peer variant |
+| **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface** (`SettingsShell` reused): a ring over the active category's inline body; no page-level primary action, each category saves itself. |
+| **Mockup** | *(none authored — a single-category page reusing `SettingsShell`'s existing shell, not a new visual surface; per AGENTS.md "never invent a parallel mockup/artifact")* |
+| **Эталон** | `docs/ui/components/Profile/spec.md` §4a, page-canon §5a |
+| **Status** | live (#2324) — ships the **Галерея** category only |
+
+## Purpose
+
+`/practitioner/profile`'s own-mode **§4a edit-form drum** — the structured owner surface for editable profile fields beyond the hero's own inline quick-edits (avatar, location). Per `docs/ui/components/Profile/spec.md`, the full ratified drum is **Фото · Основне · Дисципліни · Галерея**; this page ships only **Галерея** (#2324). The other three are unbuilt: avatar already has its own inline hero edit, Дисципліни already lives in `/practitioner/settings`, and Основне (name/handle/bio) has no backing field yet — none are decided here.
+
+## Entry point
+
+Reached from an own-mode edit link on `/practitioner/profile`'s gallery section (`Profile.razor`'s `GalleryEditHref`, visible even when the gallery is empty — see `docs/ui/components/Profile/spec.md`'s Behaviour section). `/practitioner/media-library` is also a deep-link fallback into this page (`?active=gallery`), mirroring the `#1890` settings-drum redirect pattern.
+
+## Component inventory
+
+`SettingsShell` (`FlowRing Variant="Settings"` + `FlowMasterDetail`, the same shared shell `/practitioner/settings`/`/me/settings`/`/admin/settings` already use — §4a is one canonical editing-surface pattern, not settings-specific despite the component's historical naming) · `ProfileGalleryEditBody` (`gallery` — the only live category).
+
+## Behaviour
+
+- `[SupplyParameterFromQuery(Name = "active")]` defaults to `"gallery"` — the same pre-activation pattern `SettingsPage.razor` uses, so a deep link (from `Profile.razor` or the `/practitioner/media-library` redirect) can pre-select a category once more than one exists.
+- One category today; `_categories` is a plain list so future categories (Фото/Основне/Дисципліни, if ever built here) extend it without reshaping the page.
+- No hard gate, no `ShellGateState` interaction — unlike `/practitioner/settings`, this page has no onboarding-blocking category.
+
+## Required states (page-canon §8)
+
+Delegated entirely to the active category body — see `../media-library/spec.md`'s Required states section for `ProfileGalleryEditBody`'s own loading/empty/error/max-reached states. This page itself has no loading/error state of its own (no data fetch at this level).
+
+## Discrepancies / backlog
+
+- Фото/Основне/Дисципліни categories are spec'd in `docs/ui/components/Profile/spec.md` but not built here — whether/how they should join this drum (vs. staying where they already live) is an open question for whoever picks that up next, not decided by #2324.

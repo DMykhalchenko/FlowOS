@@ -760,6 +760,15 @@
   <data name="ProfileSocial.LocationSave" xml:space="preserve">
     <value>Зберегти</value>
   </data>
+  <data name="ProfileSocial.EditGallery" xml:space="preserve">
+    <value>Редагувати галерею</value>
+  </data>
+  <data name="ProfileGalleryEdit.PageTitle" xml:space="preserve">
+    <value>Редагування галереї</value>
+  </data>
+  <data name="ProfileGalleryEdit.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
   <data name="PractitionerPublic.ActionsAria" xml:space="preserve">
     <value>Швидкі дії</value>
   </data>

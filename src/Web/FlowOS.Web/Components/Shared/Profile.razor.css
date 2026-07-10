@@ -262,3 +262,23 @@
 .pf-gallery-wrap {
     padding: 8px 0 8px;
 }
+
+/* Own-mode edit entry point (#2324) — into the Profile §4a edit-form drum's Галерея category. Same
+   text-link idiom as .pf-loc-add's own-mode quick-edit affordance. */
+.pf-gallery-head {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 20px;
+}
+
+.pf-gallery-edit {
+    font: var(--text-sm)/1.4 var(--sans);
+    color: var(--take);
+    text-decoration: none;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.pf-gallery-edit:hover { text-decoration: underline; }
+.pf-gallery-edit:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }

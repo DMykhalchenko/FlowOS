@@ -760,6 +760,15 @@
   <data name="ProfileSocial.LocationSave" xml:space="preserve">
     <value>Save</value>
   </data>
+  <data name="ProfileSocial.EditGallery" xml:space="preserve">
+    <value>Edit gallery</value>
+  </data>
+  <data name="ProfileGalleryEdit.PageTitle" xml:space="preserve">
+    <value>Edit gallery</value>
+  </data>
+  <data name="ProfileGalleryEdit.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
   <data name="PractitionerPublic.ActionsAria" xml:space="preserve">
     <value>Quick actions</value>
   </data>

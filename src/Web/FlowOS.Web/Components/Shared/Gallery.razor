@@ -1,20 +1,90 @@
 @* Gallery — the canonical horizontal photo barrel (page-canon §5a, component-canon §6a): a scrollable
    drum of photos, the centred one forward, neighbours receding via perspective — the same perspective
-   language as Стрічка, applied horizontally. One implementation for profile / venues / public. *@
+   language as Стрічка, applied horizontally. One implementation for profile / venues / public.
+   Editable=true (own-mode gallery management, #2324) adds a per-cell remove overlay and a trailing
+   add-tile within the same drum geometry — the read-only call sites (peer Profile view, public pages)
+   are untouched since Editable defaults to false. *@
+
+@using Microsoft.AspNetCore.Components.Forms
 
 <div class="gallery" role="list" aria-label="@Label">
     @foreach (var src in Items)
     {
+        var itemRef = ItemRefOf(src);
         <div class="gallery-cell" role="listitem">
             <div class="gallery-thumb">
                 <img class="gallery-img" src="@src" alt="@(Alt ?? Label)" loading="lazy" />
+                @if (Editable)
+                {
+                    <div class="gallery-thumb-overlay" aria-hidden="true">
+                        <button type="button"
+                                class="gallery-remove-btn"
+                                disabled="@(Removing == itemRef || Uploading)"
+                                @onclick="@(() => OnRemove.InvokeAsync(itemRef))">
+                            @(Removing == itemRef ? RemovingLabel : RemoveLabel)
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (Editable && Uploading)
+    {
+        <div class="gallery-cell" role="listitem">
+            <div class="gallery-thumb gallery-thumb--uploading" aria-label="@UploadingLabel" aria-live="polite">
+                <span class="gallery-spinner" aria-hidden="true"></span>
             </div>
         </div>
     }
 </div>
 
+@if (Editable)
+{
+    @if (CanAddMore)
+    {
+        <label class="gallery-add-label" for="@AddInputId" aria-label="@AddLabel" tabindex="0">
+            <span class="gallery-add-icon" aria-hidden="true">+</span>
+            <span>@(Uploading ? UploadingLabel : AddLabel)</span>
+        </label>
+        <InputFile id="@AddInputId"
+                   class="gallery-add-input"
+                   accept="image/jpeg,image/png,image/webp"
+                   OnChange="OnUpload"
+                   disabled="@(Uploading || Removing is not null)" />
+    }
+    else
+    {
+        <p class="gallery-max-notice">@MaxReachedLabel</p>
+    }
+}
+
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<string> Items { get; set; } = [];
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Alt { get; set; }
+
+    // Own-mode management (#2324) — off by default, so every existing read-only call site (peer Profile
+    // view, public pages) is unaffected. `Items` still carries the resolved `/media/{ref}` src per cell;
+    // ItemRefFromSrc extracts the bare ref (what OnRemove/Removing key off) from that same src, so the
+    // caller doesn't have to hand over a second parallel ref list.
+    [Parameter] public bool Editable { get; set; }
+    [Parameter] public EventCallback<string> OnRemove { get; set; }
+    [Parameter] public string? Removing { get; set; }
+    [Parameter] public bool Uploading { get; set; }
+    [Parameter] public EventCallback<InputFileChangeEventArgs> OnUpload { get; set; }
+    [Parameter] public bool CanAddMore { get; set; } = true;
+    [Parameter] public string RemoveLabel { get; set; } = "Remove";
+    [Parameter] public string RemovingLabel { get; set; } = "Removing…";
+    [Parameter] public string UploadingLabel { get; set; } = "Uploading…";
+    [Parameter] public string AddLabel { get; set; } = "Add photo";
+    [Parameter] public string MaxReachedLabel { get; set; } = "Maximum reached";
+
+    private readonly string AddInputId = $"gallery-add-input-{Guid.NewGuid():N}";
+
+    // Items carries resolved "/media/{ref}" src strings (see Profile.razor's GalleryImageSrcs) — strip
+    // the prefix back to the bare ref for OnRemove/Removing, so callers keep handing Gallery the same
+    // src list they already build for read-only rendering, no parallel ref list needed.
+    private static string ItemRefOf(string src) =>
+        src.StartsWith("/media/", StringComparison.Ordinal) ? src["/media/".Length..] : src;
 }

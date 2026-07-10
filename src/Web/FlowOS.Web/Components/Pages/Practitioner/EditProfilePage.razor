@@ -1,0 +1,45 @@
+@page "/practitioner/profile/edit"
+@layout MainLayout
+@attribute [Authorize]
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Components.Shared.Settings
+@using Microsoft.AspNetCore.Authorization
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* The practitioner Profile's own §4a edit-form drum (page-canon §5a, component-canon §4a — ratified but
+   only partly built: this ships the Галерея category, #2324; Фото/Основне/Дисципліни are out of this
+   task's scope — avatar already has its own inline hero edit, Дисципліни already lives in
+   /practitioner/settings). Reuses SettingsShell/SettingsCategory as-is: §4a is the one canonical
+   editing-surface pattern, not a settings-only shape despite the shared component's historical naming. *@
+
+<PageTitle>@Localizer["ProfileGalleryEdit.PageTitle"] — FlowOS</PageTitle>
+
+<div class="pge-surface">
+    <SettingsShell Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["ProfileGalleryEdit.PageTitle"]">
+        @switch (_active)
+        {
+            case "gallery":
+                <ProfileGalleryEditBody />
+                break;
+        }
+    </SettingsShell>
+</div>
+
+@code {
+    private string _active = "gallery";
+
+    // One category today (Галерея, #2324) — a plain list so Фото/Основне/Дисципліни can be added here
+    // later without reshaping this page, the same way SettingsPage's own ring grew over time.
+    private IReadOnlyList<SettingsCategory> _categories = [];
+
+    [SupplyParameterFromQuery(Name = "active")]
+    public string? RequestedActive { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _active = RequestedActive ?? "gallery";
+        _categories = [new SettingsCategory("gallery", Localizer["ProfileSocial.GalleryLabel"])];
+    }
+
+    private void SelectCategory(string id) => _active = id;
+}
