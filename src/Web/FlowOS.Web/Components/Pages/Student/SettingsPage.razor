@@ -7,9 +7,11 @@
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Components.Shared.Settings
+@using FlowOS.Web.Payments
 @using FlowOS.Web.Student
 @inject ShellGateState ShellGate
 @inject IStudentClient StudentClient
+@inject IStudentPaymentMethodsClient PaymentMethodsClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject StudentOnboardingState Gate
 @inject NavigationManager Nav
@@ -66,11 +68,10 @@
     private string _active = "security";
     private bool _saving;
     private bool _practitioner;
-    // #2272 / DEC-067 — gates «Оплата»; always false until #2296 builds StoredPaymentMethod persistence
-    // (security/compliance sign-off pending). No actor→(TenantId, PaymentClientId) resolution exists on
-    // this platform-scoped page yet, and no Payments-module read has a caller to justify existing yet
-    // (an initial stub query was removed as dead code by review) — #2296 adds the real read once it has one.
-    private readonly bool _hasStoredPaymentMethods = false;
+    // #2272 / DEC-067 — gates «Оплата». Resolved via IStudentPaymentMethodsClient (#2296): the
+    // student's own tenant_id + platform_actor_id claims resolve their linked CRM client in that
+    // tenant (single-studio-first), then a real GetStoredPaymentMethodsByClientQuery read.
+    private bool _hasStoredPaymentMethods;
     private string? _error;
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
@@ -104,6 +105,15 @@
             if (profile is not null)
                 foreach (var d in profile.DisciplinePreferences)
                     _selected.Add(d);
+        }
+
+        if (actorId is not null && AuthenticationStateTask is not null)
+        {
+            var auth = await AuthenticationStateTask;
+            var tenantIdValue = auth.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+                ?? auth.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+            if (Guid.TryParse(tenantIdValue, out var tenantId))
+                _hasStoredPaymentMethods = await PaymentMethodsClient.HasStoredPaymentMethodsAsync(tenantId, actorId.Value.Value, CancellationToken.None);
         }
 
         _all = TaxonomyReader.GetAll()

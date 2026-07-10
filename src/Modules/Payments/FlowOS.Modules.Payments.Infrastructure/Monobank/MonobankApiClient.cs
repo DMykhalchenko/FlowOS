@@ -14,7 +14,8 @@ public sealed class MonobankApiClient : IMonobankApiClient
 
     public async Task<(string InvoiceId, string PageUrl)> CreateInvoiceAsync(
         long amountKopecks, string description, string orderId,
-        string webHookUrl, string redirectUrl, string merchantToken, CancellationToken cancellationToken)
+        string webHookUrl, string redirectUrl, string merchantToken,
+        bool saveCard, string? walletId, CancellationToken cancellationToken)
     {
         var payload = new
         {
@@ -29,11 +30,16 @@ public sealed class MonobankApiClient : IMonobankApiClient
             webHookUrl,
             validity = 3600,
             paymentType = "debit",
+            saveCardData = saveCard ? new { saveCard = true, walletId } : null,
         };
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.monobank.ua/api/merchant/invoice/create")
         {
-            Content = JsonContent.Create(payload, options: new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })
+            Content = JsonContent.Create(payload, options: new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            })
         };
         request.Headers.Add("X-Token", merchantToken);
 

@@ -1823,7 +1823,10 @@ Use this log to prevent implicit decisions and silent drift.
   stored-payment-method concept exists in the Payments module today — `Payment` is a purely transactional
   per-checkout record. No prior product/domain decision (`mvp-scope.md`, `out-of-scope.md`) addresses saved
   cards or recurring billing. Both existing settlement providers already support opaque tokenization: LiqPay
-  via `action: subscribe`/token-based charge, Monobank via `saveCardData`/`POST /api/merchant/wallet/payment` —
+  via `action: pay` + `recurringbytoken: 1`/token-based charge (correction, #2296 code review — the original
+  text here named `action: subscribe`, which is LiqPay's separate scheduled recurring-billing product and
+  would have silently enrolled the payer in auto-charges; `action: pay` + `recurringbytoken` stays a one-off
+  charge that also returns a reusable token), Monobank via `saveCardData`/`POST /api/merchant/wallet/payment` —
   neither requires FlowOS to touch raw PAN/CVV, consistent with PRINCIPLE-001 (`docs/patterns/payment-patterns.md`
   — the system is a recorder of settlement, not a custodian).
 - Options:

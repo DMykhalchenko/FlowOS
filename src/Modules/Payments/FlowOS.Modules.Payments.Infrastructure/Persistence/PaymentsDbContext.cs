@@ -11,6 +11,7 @@ public sealed class PaymentsDbContext : DbContext
 
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<PaymentProviderConnection> PaymentProviderConnections => Set<PaymentProviderConnection>();
+    public DbSet<StoredPaymentMethod> StoredPaymentMethods => Set<StoredPaymentMethod>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -91,6 +92,47 @@ public sealed class PaymentsDbContext : DbContext
             b.HasIndex(nameof(Payment.TenantId), nameof(Payment.OrderId))
              .IsUnique()
              .HasDatabaseName("uq_payments_tenant_order_id");
+        });
+
+        builder.Entity<StoredPaymentMethod>(b =>
+        {
+            b.ToTable("stored_payment_methods", "payments");
+            b.HasKey(m => m.Id);
+            b.Property(m => m.Id)
+             .HasConversion(id => id.Value, raw => new StoredPaymentMethodId(raw))
+             .HasColumnName("id");
+            b.Property(m => m.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(m => m.ClientId)
+             .HasConversion(id => id.Value, raw => new PaymentClientId(raw))
+             .HasColumnName("client_id");
+            b.Property(m => m.Provider).HasColumnName("provider");
+            b.Property(m => m.ProviderToken)
+             .HasConversion(t => t.Value, raw => new ProviderToken(raw))
+             .HasColumnName("provider_token")
+             .HasMaxLength(256);
+            b.Property(m => m.Status).HasColumnName("status");
+            b.ComplexProperty(m => m.Display, d =>
+            {
+                d.Property(x => x.Brand).HasColumnName("display_brand").HasMaxLength(32);
+                d.Property(x => x.Last4).HasColumnName("display_last4").HasMaxLength(4);
+                d.Property(x => x.ExpiryMonth).HasColumnName("display_expiry_month");
+                d.Property(x => x.ExpiryYear).HasColumnName("display_expiry_year");
+            });
+            b.Property(m => m.SavedAt).HasColumnName("saved_at");
+            b.Property(m => m.RevokedAt).HasColumnName("revoked_at");
+            b.Ignore(m => m.DomainEvents);
+
+            b.HasIndex(nameof(StoredPaymentMethod.TenantId), nameof(StoredPaymentMethod.ClientId))
+             .HasDatabaseName("ix_stored_payment_methods_tenant_client");
+            // A given provider token is unique per (tenant, client, provider) among ACTIVE methods —
+            // the real guard against SaveStoredPaymentMethodHandler's idempotency check racing itself.
+            b.HasIndex(nameof(StoredPaymentMethod.TenantId), nameof(StoredPaymentMethod.ClientId),
+                nameof(StoredPaymentMethod.Provider), nameof(StoredPaymentMethod.ProviderToken))
+             .IsUnique()
+             .HasFilter("status = 0")
+             .HasDatabaseName("uq_stored_payment_methods_active_token");
         });
     }
 }

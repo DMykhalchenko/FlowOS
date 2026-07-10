@@ -192,6 +192,80 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
 
                     b.ToTable("payment_provider_connections", "payments");
                 });
+
+            modelBuilder.Entity("FlowOS.Modules.Payments.Domain.Aggregates.StoredPaymentMethod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<int>("Provider")
+                        .HasColumnType("integer")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("ProviderToken")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("provider_token");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("saved_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Display", "FlowOS.Modules.Payments.Domain.Aggregates.StoredPaymentMethod.Display#MaskedCardDisplay", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Brand")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("display_brand");
+
+                            b1.Property<int?>("ExpiryMonth")
+                                .HasColumnType("integer")
+                                .HasColumnName("display_expiry_month");
+
+                            b1.Property<int?>("ExpiryYear")
+                                .HasColumnType("integer")
+                                .HasColumnName("display_expiry_year");
+
+                            b1.Property<string>("Last4")
+                                .IsRequired()
+                                .HasMaxLength(4)
+                                .HasColumnType("character varying(4)")
+                                .HasColumnName("display_last4");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ClientId")
+                        .HasDatabaseName("ix_stored_payment_methods_tenant_client");
+
+                    b.HasIndex("TenantId", "ClientId", "Provider", "ProviderToken")
+                        .IsUnique()
+                        .HasDatabaseName("uq_stored_payment_methods_active_token")
+                        .HasFilter("status = 0");
+
+                    b.ToTable("stored_payment_methods", "payments");
+                });
 #pragma warning restore 612, 618
         }
     }
