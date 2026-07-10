@@ -248,6 +248,55 @@ This is a source of truth for:
 - Severity: Medium
 - Error Code: n/a (no-op, not an error)
 
+### INV-PAY-009
+- Context: Payments
+- Aggregate: PaymentProviderConnection (domain implemented — #2344; persistence-layer unique index pending #2345)
+- Rule: At most one `Connected` `PaymentProviderConnection` may exist per `(TenantId, Provider)` pair.
+- Severity: Critical
+- Error Code: `payment.provider_already_connected`
+
+### INV-PAY-010
+- Context: Payments
+- Aggregate: PaymentProviderConnection (domain implemented — #2344)
+- Rule: The raw provider credential (monobank X-Token / LiqPay private key) must never be persisted, logged, or exposed via query, DTO, or domain event in plaintext — only an opaque, encrypted `ProviderCredential.CipherText` reference may be stored, and its `ToString()` is redacted (mirrors INV-PAY-006 / INV-INT-003).
+- Severity: Critical
+- Error Code: `payment.credential_exposure_forbidden`
+
+### INV-PAY-011
+- Context: Payments
+- Aggregate: PaymentProviderConnection (domain implemented — #2344)
+- Rule: Connecting, rotating, or disconnecting a provider connection must never retroactively mutate or reprocess a `Payment` created before the connection existed — the two aggregates are structurally independent (no reference in either direction).
+- Severity: High
+- Error Code: n/a (structural — enforced by absence of a reference, not a runtime check)
+
+### INV-PAY-012
+- Context: Payments
+- Aggregate: PaymentProviderConnection (target — persistence #2345, enforcement #2346)
+- Rule: Disconnecting or rotating a provider's credential must be blocked while any `Pending` `Payment` exists for that `(TenantId, Provider)` — clearing/replacing the credential mid-flight risks stranding an in-flight checkout unresolvable (most acute for LiqPay, whose callback signature depends on the same private key used at checkout time).
+- Severity: Critical
+- Error Code: `payment.provider_disconnect_blocked_pending_payments`
+
+### INV-PAY-013
+- Context: Payments
+- Aggregate: PaymentProviderConnection (domain implemented — #2344; repository scoping pending #2345)
+- Rule: A `PaymentProviderConnection` belongs to exactly one `(TenantId, Provider)` pair; cross-tenant read/mutate is forbidden.
+- Severity: Critical
+- Error Code: `tenant.isolation_violation`
+
+### INV-PAY-014
+- Context: Payments
+- Aggregate: PaymentProviderConnection (domain implemented — #2344)
+- Rule: Disconnecting an already-`Disconnected` connection is a safe idempotent no-op, not an error (mirrors INV-PAY-008 / `ExternalAccount.Disconnect`).
+- Severity: Medium
+- Error Code: n/a (no-op, not an error)
+
+### INV-PAY-015
+- Context: Payments
+- Aggregate: PaymentProviderConnection (domain implemented — #2344)
+- Rule: `PayoutDestination` stores only a masked, human-recognizable display descriptor (e.g. "IBAN •• 4821 · ФОП Іванов І.І.") — never a full IBAN, card/account number, or PAN. FlowOS neither executes nor reconciles payout; the real account is configured at the bank's own merchant cabinet.
+- Severity: High
+- Error Code: `payment.payout_destination_invalid`
+
 ---
 
 ## Notifications
