@@ -33,12 +33,15 @@ public sealed class FullWidthButtonGuardTests
     // a mockup might full-width have all migrated to docks/lined keys (auth → AuthDock #1759, booking
     // #1761, host-onboarding #1764); what remains is canon-OK by §4 form (b) — a confirm button living
     // *inside* a bottom-sheet / hover-overlay, not a naked page-level bar:
-    //   .ev-cancel-btn — inside the cancel bottom-sheet;  .ml-remove-btn — inside the thumb hover-overlay.
+    //   .ev-cancel-btn — inside the cancel bottom-sheet;  .gallery-remove-btn — inside the thumb hover-overlay.
     // .ev-cancel-btn relocated with the EventDetail extraction (#2004) — same canon-OK button, new file.
+    // .gallery-remove-btn: the same button as .ml-remove-btn (MediaLibraryPage), renamed and relocated
+    // into the shared Gallery.razor component when #2324 folded gallery management into Profile's own
+    // edit-form drum (MediaLibraryPage.razor.css no longer exists) — canon-OK reasoning unchanged.
     private static readonly HashSet<string> KnownFullWidth = new(StringComparer.Ordinal)
     {
         ".ev-cancel-btn :: src/Web/FlowOS.Web/Components/Shared/EventDetail.razor.css",
-        ".ml-remove-btn :: src/Web/FlowOS.Web/Components/Pages/Practitioner/MediaLibraryPage.razor.css",
+        ".gallery-remove-btn :: src/Web/FlowOS.Web/Components/Shared/Gallery.razor.css",
     };
 
     [Fact]

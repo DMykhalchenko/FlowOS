@@ -28,11 +28,14 @@ public sealed class FeedGroupPolicyTests
     {
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher]);
 
-        Assert.Equal(2, groups.Count);
+        // Schedule · Spaces (#2322, unclaimed-slots «Простори») · NewStudents.
+        Assert.Equal(3, groups.Count);
         Assert.Equal(FeedGroupPolicy.ScheduleId, groups[0].Id);
         Assert.True(groups[0].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.NewStudentsId, groups[1].Id);
+        Assert.Equal(FeedGroupPolicy.SpacesId, groups[1].Id);
         Assert.False(groups[1].AllowsCreate);
+        Assert.Equal(FeedGroupPolicy.NewStudentsId, groups[2].Id);
+        Assert.False(groups[2].AllowsCreate);
     }
 
     [Fact]
@@ -51,7 +54,7 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
 
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.MyTeachersId, FeedGroupPolicy.MyStudiosId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.MyTeachersId, FeedGroupPolicy.MyStudiosId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId],
             groups.Select(g => g.Id).ToArray());
     }
 
