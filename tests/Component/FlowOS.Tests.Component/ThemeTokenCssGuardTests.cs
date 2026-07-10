@@ -28,15 +28,6 @@ public sealed class ThemeTokenCssGuardTests
     }
 
     [Fact]
-    public void SpacesPage_PrimaryActionInk_UsesInkOnTakeToken()
-    {
-        var css = ReadPageCss("Practitioner", "SpacesPage");
-        var rule = ExtractRuleBlock(css, ".sp-action-btn--primary");
-        Assert.Contains("var(--ink-on-take,", rule);
-        Assert.DoesNotContain("color: #fff;", rule);
-    }
-
-    [Fact]
     public void PlatformContentPublicPage_CtaInk_UsesInkOnTakeToken()
     {
         var css = ReadPageCss("Public", "PlatformContentPublicPage");

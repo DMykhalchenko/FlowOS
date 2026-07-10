@@ -9,6 +9,7 @@ public static class FeedGroupPolicy
     public const string ActualId = "actual";
     public const string DiscoverId = "discover";
     public const string ScheduleId = "schedule";
+    public const string SpacesId = "spaces";
     public const string StudioId = "studio";
     public const string NewStudentsId = "new-students";
     public const string MyTeachersId = "my-teachers";
@@ -33,6 +34,8 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Teacher))
         {
             groups.Add(new FeedGroupDescriptor(ScheduleId, "Feed.GroupSchedule", AllowsCreate: true, FeedRole.Teacher));
+            // «Простори» — unclaimed open slots across active collaborations, «Зайняти» as next-move (#2322).
+            groups.Add(new FeedGroupDescriptor(SpacesId, "Feed.GroupSpaces", AllowsCreate: false, FeedRole.Spaces));
             groups.Add(new FeedGroupDescriptor(NewStudentsId, "Feed.GroupNewStudents", AllowsCreate: false, FeedRole.NewStudents));
         }
 

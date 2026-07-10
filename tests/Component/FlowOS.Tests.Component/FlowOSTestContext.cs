@@ -1,12 +1,15 @@
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Notifications;
+using FlowOS.Web.Scheduling;
 using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,6 +38,10 @@ public abstract class FlowOSTestContext : BunitContext
         // DiscoverPage and FlowFeed inject IActiveFeedStore; register a no-op stub so
         // components render without requiring the real StudentFeedSource → IStudentClient chain.
         Services.AddScoped<IActiveFeedStore, NullActiveFeedStore>();
+
+        // FeedPage injects IPractitionerScheduleClient for the «Простори» claim action (#2322); register
+        // a no-op stub so any test rendering FeedPage doesn't need the full Scheduling client chain.
+        Services.AddScoped<IPractitionerScheduleClient, NullPractitionerScheduleClient>();
 
         // MainLayout injects INotificationsAdminClient for the unread badge; register a no-op
         // stub so any test that renders MainLayout doesn't require the full notifications stack.
@@ -80,6 +87,21 @@ public abstract class FlowOSTestContext : BunitContext
         public IReadOnlyList<FlowOS.Web.Feed.FeedGroup> GetGroups(
             PlatformActorId actorId, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, IReadOnlyCollection<string> roles)
             => [];
+    }
+
+    private sealed class NullPractitionerScheduleClient : IPractitionerScheduleClient
+    {
+        public Task<IReadOnlyList<PractitionerCalendarDayDto>> GetCalendarAsync(
+            IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PractitionerCalendarDayDto>>([]);
+
+        public Task<IReadOnlyList<ScheduleSlotDto>> GetUnclaimedOpenSlotsAsync(
+            TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([]);
+
+        public Task<ScheduleSlotDto> ClaimSlotAsync(
+            TenantId tenantId, Guid slotId, PlatformActorId practitionerActorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     internal sealed class AllowAuthorizationService : IAuthorizationService
