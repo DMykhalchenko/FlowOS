@@ -3,7 +3,7 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Practitioner.Application.Queries
-@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Feed
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Scheduling
 @inject ICollaborationClient CollaborationClient
@@ -14,39 +14,6 @@
 <PageTitle>@Localizer["PractitionerSchedule.PageTitle"] — FlowOS</PageTitle>
 
 <div class="sc-shell">
-    <header class="sc-header">
-        <h1 class="sc-title">@Localizer["PractitionerSchedule.Title"]</h1>
-        @if (State == SchedulePageState.Loaded)
-        {
-            <div class="sc-nav">
-                <button class="sc-nav-btn" disabled="@(_weekOffset <= -52)" @onclick="PrevWeek">&#8249;</button>
-                <span class="sc-nav-label">@WeekLabel</span>
-                <button class="sc-nav-btn" @onclick="NextWeek">&#8250;</button>
-            </div>
-        }
-    </header>
-
-    @if (State != SchedulePageState.Loaded)
-    {
-        <div class="sc-view-switcher sc-view-switcher--skeleton">
-            <span class="sc-view-btn sc-view-btn--active">@Localizer["PractitionerSchedule.ViewWeek"]</span>
-        </div>
-    }
-    else
-    {
-        <div class="sc-view-switcher" role="tablist" aria-label="@Localizer["PractitionerSchedule.CalendarViewAria"]">
-            <button class="sc-view-btn @(View == CalendarView.Day ? "sc-view-btn--active" : "")"
-                    role="tab" aria-selected="@(View == CalendarView.Day)"
-                    @onclick="@(() => SetView(CalendarView.Day))">@Localizer["PractitionerSchedule.ViewDay"]</button>
-            <button class="sc-view-btn @(View == CalendarView.Week ? "sc-view-btn--active" : "")"
-                    role="tab" aria-selected="@(View == CalendarView.Week)"
-                    @onclick="@(() => SetView(CalendarView.Week))">@Localizer["PractitionerSchedule.ViewWeek"]</button>
-            <button class="sc-view-btn @(View == CalendarView.Month ? "sc-view-btn--active" : "")"
-                    role="tab" aria-selected="@(View == CalendarView.Month)"
-                    @onclick="@(() => SetView(CalendarView.Month))">@Localizer["PractitionerSchedule.ViewMonth"]</button>
-        </div>
-    }
-
     @if (State == SchedulePageState.Loading)
     {
         <div class="sc-skeleton" aria-busy="true">
@@ -54,6 +21,13 @@
             {
                 <div class="sc-skeleton-block"></div>
             }
+        </div>
+    }
+    else if (State == SchedulePageState.Error)
+    {
+        <div class="sc-error" role="alert">
+            <p class="sc-error-msg">@Localizer["PractitionerSchedule.LoadError"]</p>
+            <button type="button" class="sc-retry" @onclick="LoadAsync">@Localizer["PractitionerSchedule.Retry"]</button>
         </div>
     }
     else if (State == SchedulePageState.NoCollaborations)
@@ -65,106 +39,18 @@
             <a class="sc-link" href="/practitioner/collaborations">@Localizer["PractitionerSchedule.ViewCollaborations"]</a>
         </div>
     }
-    else if (State == SchedulePageState.Loaded)
+    else
     {
-        @if (View == CalendarView.Day)
-        {
-            <div class="sc-day-view" role="region" aria-label="@Localizer["PractitionerSchedule.DayViewAria"]">
-                @{ var daySlots = GetSlotsForDay(_selectedDay); }
-                <div class="sc-day-heading">
-                    <button class="sc-day-nav" @onclick="PrevDay">&#8249;</button>
-                    <span class="sc-day-label">@_selectedDay.ToString("dddd, MMMM d")</span>
-                    <button class="sc-day-nav" @onclick="NextDay">&#8250;</button>
-                </div>
-                @if (daySlots.Count == 0)
-                {
-                    <p class="sc-empty">@Localizer["PractitionerSchedule.NoSessionsDay"]</p>
-                }
-                else
-                {
-                    <div class="sc-slot-list">
-                        @foreach (var slot in daySlots)
-                        {
-                            <div class="sc-slot-card sc-slot-card--@StatusClass(slot.Status)">
-                                <div class="sc-slot-time">@slot.StartUtc.ToLocalTime().ToString("HH:mm") – @slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
-                                <div class="sc-slot-title">@slot.Title</div>
-                                <div class="sc-slot-meta">
-                                    <span class="sc-slot-studio">@StudioLabel(slot.StudioTenantId)</span>
-                                    <span class="sc-slot-cap">@Localizer["PractitionerSchedule.Seats", slot.Capacity]</span>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                }
-            </div>
-        }
-        else if (View == CalendarView.Week)
-        {
-            <div class="sc-week-view" role="region" aria-label="@Localizer["PractitionerSchedule.WeekViewAria"]">
-                @foreach (var day in WeekDays)
-                {
-                    var slots = GetSlotsForDay(day);
-                    <div class="sc-week-col">
-                        <div class="sc-week-col-header @(day == DateOnly.FromDateTime(DateTime.Today) ? "sc-week-col-header--today" : "")">
-                            <div class="sc-week-dow">@day.ToString("ddd")</div>
-                            <div class="sc-week-date @(day == DateOnly.FromDateTime(DateTime.Today) ? "sc-week-date--today" : "")">@day.Day</div>
-                        </div>
-                        <div class="sc-week-col-slots">
-                            @if (slots.Count == 0)
-                            {
-                                <div class="sc-week-empty"></div>
-                            }
-                            else
-                            {
-                                @foreach (var slot in slots)
-                                {
-                                    <button class="sc-week-slot sc-week-slot--@StudioColorIndex(slot.StudioTenantId)"
-                                            @onclick="@(() => DrillToDay(day))"
-                                            title="@slot.Title — @StudioLabel(slot.StudioTenantId)">
-                                        <span class="sc-week-slot-title">@slot.Title</span>
-                                        <span class="sc-week-slot-time">@slot.StartUtc.ToLocalTime().ToString("HH:mm")</span>
-                                    </button>
-                                }
-                            }
-                        </div>
-                    </div>
-                }
-            </div>
-        }
-        else
-        {
-            <div class="sc-month-view" role="region" aria-label="@Localizer["PractitionerSchedule.MonthViewAria"]">
-                <div class="sc-month-dow-row">
-                    @foreach (var dow in MonthDowLabels)
-                    {
-                        <div class="sc-month-dow">@dow</div>
-                    }
-                </div>
-                <div class="sc-month-grid">
-                    @foreach (var cell in MonthCells)
-                    {
-                        @if (cell is null)
-                        {
-                            <div class="sc-month-cell sc-month-cell--filler"></div>
-                        }
-                        else
-                        {
-                            var cellDate = cell.Value;
-                            var count = GetSlotsForDay(cellDate).Count;
-                            <button class="sc-month-cell @(cellDate == DateOnly.FromDateTime(DateTime.Today) ? "sc-month-cell--today" : "") @(count > 0 ? "sc-month-cell--has-sessions" : "")"
-                                    @onclick="@(() => DrillToDay(cellDate))"
-                                    aria-label="@cellDate.ToString("MMMM d"), @SessionCountAria(count)">
-                                <span class="sc-month-day">@cellDate.Day</span>
-                                @if (count > 0)
-                                {
-                                    <span class="sc-month-count" aria-hidden="true">@count</span>
-                                }
-                            </button>
-                        }
-                    }
-                </div>
-            </div>
-        }
+        <h1 class="sc-title">@Localizer["PractitionerSchedule.Title"]</h1>
+        @* Informational, any-instructor dataset (#2329) — no per-item next-move, so items render via
+           FlowCalendar's own read-only FlowCard rows with no OnItemSelected wired. The day-panel assist
+           defaults to Consumer ("Знайти заняття" → /discover): Creator's assist targets
+           /admin/schedule/new for a single tenant, but this view spans every active collaboration with
+           no one current tenant to attribute a "create" action to. *@
+        <FlowCalendar TItem="IEventFeedItem"
+                      Mode="CalendarMode.Week"
+                      LoadItems="LoadCalendarItemsAsync"
+                      EmptyMessage="@Localizer["PractitionerSchedule.Empty"]" />
     }
 </div>
 
@@ -172,49 +58,13 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private List<PractitionerCalendarDayDto> _days = [];
-    private List<Guid> _studioTenantIds = [];
+    private List<TenantId> _activeTenants = [];
+    private Dictionary<Guid, string> _studioNames = [];
     private SchedulePageState State { get; set; } = SchedulePageState.Loading;
-    private CalendarView View { get; set; } = CalendarView.Week;
-    private int _weekOffset;
-    private DateOnly _selectedDay = DateOnly.FromDateTime(DateTime.Today);
 
-    private DateOnly WeekStart => DateOnly.FromDateTime(
-        DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek == 0 ? 6 : (int)DateTime.Today.DayOfWeek - 1)
-                      .AddDays(_weekOffset * 7));
+    protected override Task OnParametersSetAsync() => LoadAsync();
 
-    private IEnumerable<DateOnly> WeekDays => Enumerable.Range(0, 7).Select(i => WeekStart.AddDays(i));
-
-    private string WeekLabel
-    {
-        get
-        {
-            var start = WeekStart;
-            var end = start.AddDays(6);
-            return start.Month == end.Month
-                ? $"{start.ToString("MMM d")} – {end.Day}"
-                : $"{start.ToString("MMM d")} – {end.ToString("MMM d")}";
-        }
-    }
-
-    private IEnumerable<DateOnly?> MonthCells
-    {
-        get
-        {
-            var pivot = DateOnly.FromDateTime(DateTime.Today.AddDays(_weekOffset * 7));
-            var first = new DateOnly(pivot.Year, pivot.Month, 1);
-            var startDow = (int)first.DayOfWeek == 0 ? 6 : (int)first.DayOfWeek - 1;
-            var daysInMonth = DateTime.DaysInMonth(pivot.Year, pivot.Month);
-
-            for (int i = 0; i < startDow; i++)
-                yield return null;
-
-            for (int d = 1; d <= daysInMonth; d++)
-                yield return new DateOnly(pivot.Year, pivot.Month, d);
-        }
-    }
-
-    protected override async Task OnParametersSetAsync()
+    private async Task LoadAsync()
     {
         State = SchedulePageState.Loading;
 
@@ -225,80 +75,39 @@
             return;
         }
 
-        var collaborations = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
-        var activeTenants = collaborations
-            .Where(c => c.Status == "Active")
-            .Select(c => new TenantId(c.TenantId))
-            .ToList();
-
-        _studioTenantIds = activeTenants.Select(t => t.Value).ToList();
-
-        if (activeTenants.Count == 0)
+        try
         {
-            State = SchedulePageState.NoCollaborations;
-            return;
+            var collaborations = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
+            var active = collaborations.Where(c => c.Status == "Active").ToList();
+
+            _activeTenants = active.Select(c => new TenantId(c.TenantId)).ToList();
+            _studioNames = active
+                .GroupBy(c => c.TenantId)
+                .ToDictionary(g => g.Key, g => g.First().TenantName ?? string.Empty);
+
+            State = _activeTenants.Count == 0 ? SchedulePageState.NoCollaborations : SchedulePageState.Loaded;
         }
-
-        await LoadCalendarAsync(activeTenants);
+        catch
+        {
+            State = SchedulePageState.Error;
+        }
     }
 
-    private async Task LoadCalendarAsync(List<TenantId> tenants)
+    private async Task<IReadOnlyList<IEventFeedItem>> LoadCalendarItemsAsync(DateTimeOffset from, DateTimeOffset to)
     {
-        var from = DateTimeOffset.UtcNow.AddMonths(-1);
-        var to = DateTimeOffset.UtcNow.AddMonths(3);
-
-        _days = (await ScheduleClient.GetCalendarAsync(tenants, from, to, CancellationToken.None)).ToList();
-        State = SchedulePageState.Loaded;
+        var days = await ScheduleClient.GetCalendarAsync(_activeTenants, from, to, CancellationToken.None);
+        return days
+            .SelectMany(d => d.Slots)
+            .Select(s => (IEventFeedItem)new FeedEventItemDto(
+                s.Id,
+                s.Title,
+                s.StartUtc,
+                s.EndUtc,
+                _studioNames.GetValueOrDefault(s.StudioTenantId, string.Empty),
+                InstructorDisplayName: string.Empty,
+                CapacityTotal: s.Capacity))
+            .ToList();
     }
-
-    private List<PractitionerCalendarSlotDto> GetSlotsForDay(DateOnly date)
-        => _days.FirstOrDefault(d => d.Date == date)?.Slots.ToList() ?? [];
-
-    private void SetView(CalendarView view)
-    {
-        View = view;
-        if (view == CalendarView.Day)
-            _selectedDay = DateOnly.FromDateTime(DateTime.Today);
-    }
-
-    private void PrevWeek() => _weekOffset--;
-    private void NextWeek() => _weekOffset++;
-
-    private void PrevDay() => _selectedDay = _selectedDay.AddDays(-1);
-    private void NextDay() => _selectedDay = _selectedDay.AddDays(1);
-
-    private void DrillToDay(DateOnly day)
-    {
-        _selectedDay = day;
-        View = CalendarView.Day;
-    }
-
-    // Anchored on a known Monday (2024-01-01) so the row is always Mon..Sun in the active culture.
-    private IEnumerable<string> MonthDowLabels =>
-        Enumerable.Range(0, 7).Select(i => new DateOnly(2024, 1, 1).AddDays(i).ToString("ddd"));
-
-    private string SessionCountAria(int count) => count switch
-    {
-        0 => Localizer["PractitionerSchedule.NoSessionsAria"].Value,
-        1 => Localizer["PractitionerSchedule.OneSessionAria"].Value,
-        _ => Localizer["PractitionerSchedule.ManySessionsAria", count].Value
-    };
-
-    private string StudioLabel(Guid tenantId)
-    {
-        var idx = _studioTenantIds.IndexOf(tenantId);
-        return idx >= 0
-            ? Localizer["PractitionerSchedule.StudioLabel", ((char)('A' + idx)).ToString()]
-            : Localizer["PractitionerSchedule.StudioLabelUnknown"];
-    }
-
-    private string StudioColorIndex(Guid tenantId)
-    {
-        var idx = _studioTenantIds.IndexOf(tenantId);
-        return (idx < 0 ? 0 : idx % 5).ToString();
-    }
-
-    private static string StatusClass(string status) => status.ToLowerInvariant().Replace(" ", "");
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
@@ -308,6 +117,5 @@
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
 
-    private enum SchedulePageState { Loading, NoCollaborations, Loaded }
-    private enum CalendarView { Day, Week, Month }
+    private enum SchedulePageState { Loading, Error, NoCollaborations, Loaded }
 }
