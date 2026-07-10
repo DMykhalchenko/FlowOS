@@ -964,6 +964,9 @@
   <data name="Feed.GroupNewStudents" xml:space="preserve">
     <value>New Students</value>
   </data>
+  <data name="Feed.GroupPayments" xml:space="preserve">
+    <value>Payments</value>
+  </data>
   <data name="Feed.JoinedOn" xml:space="preserve">
     <value>Joined</value>
   </data>

@@ -39,7 +39,13 @@ public sealed class FeedAssistRoutingGuardTests
     {
         var feed = Read(FeedPage);
 
-        Assert.Contains("else if (_items.Count == 0)", feed);
+        // The core invariant is "_items.Count == 0" (true emptiness), not "Visible.Count == 0" (the
+        // search-filtered view) — checked as a substring so #2326's added "&& _active?.Role !=
+        // FeedRole.Payments" exclusion (Payments needs its «Записати» trigger reachable even when
+        // truly empty, so it renders its own self-contained empty state instead) doesn't break this
+        // guard; the exclusion only narrows which groups take this branch, it doesn't change what the
+        // branch gates on.
+        Assert.Contains("else if (_items.Count == 0", feed);
         // The feed is finite: no end-of-feed assist is resolved, and the terminus tail is gated on !Searching.
         Assert.DoesNotContain("FeedAssistContext.EndOfFeed", feed);
         Assert.Contains("!Searching", feed);

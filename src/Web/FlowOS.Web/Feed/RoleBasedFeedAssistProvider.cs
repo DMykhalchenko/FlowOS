@@ -67,6 +67,13 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         (FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId) => new FeedAssistSet(
             [NewStudentsCrm]),
 
+        // Nothing pending right now — unlike Spaces/Schedule, there is no "go find more" action to
+        // suggest here: the group's own «Record a payment» trigger (#2326, inline in FeedPage's
+        // FeedRole.Payments branch, not toolbar-driven) already covers the only next action available.
+        // No assist card fits; falls through to the plain generic empty message (the same legitimate
+        // no-assist path Discover/MyTeachers/MyStudios already use below).
+        (FeedRole.Payments, FeedGroupPolicy.PaymentsId) => null,
+
         _ => null,
     };
 

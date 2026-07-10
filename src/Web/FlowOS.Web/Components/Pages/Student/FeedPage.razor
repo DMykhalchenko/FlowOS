@@ -9,13 +9,17 @@
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Payments
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.JSInterop
 @inject IActiveFeedStore FeedStore
 @inject IFeedAssistProvider AssistProvider
 @inject IPractitionerScheduleClient ScheduleClient
+@inject IHostPaymentClient PaymentClient
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ActiveFacetState Facets
 @inject IJSRuntime JS
@@ -52,11 +56,15 @@
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
             <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
         }
-        else if (_items.Count == 0)
+        else if (_items.Count == 0 && _active?.Role != FeedRole.Payments)
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
-               (so the query is clearable) and shows a no-results message below. *@
+               (so the query is clearable) and shows a no-results message below.
+               Payments is excluded from this branch (see its own case below): unlike every other group,
+               its «Record a payment» trigger must stay reachable even with zero pending payments — the
+               most common state, not an edge case — so it renders its own self-contained empty message
+               instead of falling into the generic assist-barrel-or-Feed.Empty path here. *@
             @* Creator feeds (teacher/host) still need a create affordance on an empty feed — the toolbar
                is suppressed here, so surface «Додати подію» as a CreateMenu whose options open the three
                CreateSlotPage variants by ?type= (component-canon §6a nested assist) — #2171. *@
@@ -203,6 +211,43 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.Payments)
+            {
+                @* «Оплати» (#2326): pending payments awaiting acceptance, reusing PaymentFeedItem/FlowCard
+                   (already proven read-only in Admin/Payments/PaymentListPage.razor). Same kind-specific
+                   branch shape as NewStudents/Spaces above — the next-move here opens the Accept sheet
+                   directly, not the generic FlowCard/OpenItem drill-in. Record isn't item-specific (no
+                   payment backs it until submitted), so its trigger lives in this branch's own header,
+                   not the toolbar's AllowsCreate/CreateMenu machinery (that mechanism routes to a
+                   dedicated create PAGE; Record is an in-place sheet with no route of its own). Refund is
+                   deliberately not wired here — GetPendingAsync (this group's source) only ever returns
+                   Pending payments, so there is never an accepted/completed payment in this list to refund
+                   (the retired PaymentsPage's own Refund sheet was unreachable dead code for the same
+                   reason — not a regression this task introduces). *@
+                <div class="fd-pay">
+                    <button type="button" class="fd-pay-record" @onclick="OpenRecord">
+                        <FlowIcon Name="add" Size="17" />@AdminLocalizer["Payments.Record"]
+                    </button>
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@AdminLocalizer["Payments.Empty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div role="list" aria-label="@Localizer["Feed.GroupPayments"]">
+                            @foreach (var pay in _items.OfType<PaymentFeedItem>())
+                            {
+                                var item = pay;
+                                <div role="listitem">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenAccept(item))" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
             else if (Visible.Count == 0)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
@@ -248,6 +293,87 @@
             }
         </Detail>
     </FlowMasterDetail>
+
+    @* «Оплати» (#2326) — Accept/Record sheets, extracted verbatim from the retired PaymentsPage.razor
+       (same markup/CSS classes, `.pay-*`, reused as-is; only the backing state/methods moved here).
+       Refund is NOT reused — it was already dead/unreachable in the retired page (see FeedRole.Payments
+       branch above's comment) and this extraction is deliberately of what's actually reachable, not a
+       verbatim copy of the whole file. *@
+    @if (_acceptPayment is not null)
+    {
+        <div class="pay-scrim" @onclick="CloseAccept"></div>
+        <div class="pay-sheet" role="dialog" aria-label="@AdminLocalizer["Payments.AcceptDialogLabel"]">
+            <div class="pay-grip" aria-hidden="true"></div>
+            <div class="pay-sheet-title">@AdminLocalizer["Payments.PaymentMethod"]</div>
+            <div class="pay-sheet-amt">@FormatAmount(_acceptPayment.Payment.AmountKopecks)</div>
+            <div class="pay-sheet-client">@(_acceptPayment.Payment.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"])</div>
+
+            @foreach (var (id, label, sub) in PaymentMethods)
+            {
+                var methodId = id;
+                <button type="button" class="pay-opt @(_paymentMethod == methodId ? "pay-opt--on" : "")"
+                        @onclick="@(() => _paymentMethod = methodId)">
+                    <span class="pay-opt-body">
+                        <span class="pay-opt-label">@label</span>
+                        <span class="pay-opt-sub">@sub</span>
+                    </span>
+                    <span class="pay-opt-rd" aria-hidden="true"></span>
+                </button>
+            }
+
+            @if (_paymentNotice is not null)
+            {
+                <p class="pay-notice" role="alert">@_paymentNotice</p>
+            }
+
+            <div class="pay-sheet-acts">
+                <button type="button" class="pay-ghost" @onclick="CloseAccept">@AdminLocalizer["Payments.Close"]</button>
+                <button type="button" class="pay-confirm" disabled="@(_paymentBusy || _paymentMethod is null)" @onclick="ConfirmAcceptAsync">
+                    @(_paymentBusy ? "…" : AdminLocalizer["Payments.Confirm"])
+                </button>
+            </div>
+        </div>
+    }
+
+    @if (_recordOpen)
+    {
+        <div class="pay-scrim" @onclick="CloseRecord"></div>
+        <div class="pay-sheet" role="dialog" aria-label="@AdminLocalizer["Payments.Record"]">
+            <div class="pay-grip" aria-hidden="true"></div>
+            <div class="pay-sheet-title">@AdminLocalizer["Payments.Record"]</div>
+            <input class="pay-input" type="text" placeholder="@AdminLocalizer["Payments.ClientPlaceholder"]" maxlength="200"
+                   value="@_recordClient" @oninput="@(e => _recordClient = e.Value?.ToString() ?? string.Empty)" />
+            <input class="pay-input" type="text" placeholder="@AdminLocalizer["Payments.DescPlaceholder"]" maxlength="200"
+                   value="@_recordDesc" @oninput="@(e => _recordDesc = e.Value?.ToString() ?? string.Empty)" />
+            <input class="pay-input pay-input--amt" type="number" placeholder="@AdminLocalizer["Payments.AmountPlaceholder"]" min="1" max="99999"
+                   value="@_recordAmtHrn" @oninput="@(e => { if (decimal.TryParse(e.Value?.ToString(), out var v)) _recordAmtHrn = v; })" />
+
+            @foreach (var (id, label, sub) in PaymentMethods)
+            {
+                var methodId = id;
+                <button type="button" class="pay-opt @(_recordMethod == methodId ? "pay-opt--on" : "")"
+                        @onclick="@(() => _recordMethod = methodId)">
+                    <span class="pay-opt-body">
+                        <span class="pay-opt-label">@label</span>
+                        <span class="pay-opt-sub">@sub</span>
+                    </span>
+                    <span class="pay-opt-rd" aria-hidden="true"></span>
+                </button>
+            }
+
+            @if (_paymentNotice is not null)
+            {
+                <p class="pay-notice" role="alert">@_paymentNotice</p>
+            }
+
+            <div class="pay-sheet-acts">
+                <button type="button" class="pay-ghost" @onclick="CloseRecord">@AdminLocalizer["Payments.Close"]</button>
+                <button type="button" class="pay-confirm" disabled="@(!CanRecord)" @onclick="ConfirmRecordAsync">
+                    @(_paymentBusy ? "…" : AdminLocalizer["Payments.RecordShort"])
+                </button>
+            </div>
+        </div>
+    }
 </div>
 
 @code {
@@ -297,6 +423,25 @@
     private Guid? _claimingSlotId;
     private readonly Dictionary<Guid, string?> _claimMessage = [];
     private readonly Dictionary<Guid, bool> _claimMessageSuccess = [];
+
+    // «Оплати» (#2326) sheet state — extracted verbatim from the retired PaymentsPage.razor.
+    private PaymentFeedItem? _acceptPayment;
+    private string? _paymentMethod;
+    private bool _recordOpen;
+    private string _recordClient = string.Empty;
+    private string _recordDesc = string.Empty;
+    private decimal _recordAmtHrn;
+    private string? _recordMethod;
+    private bool _paymentBusy;
+    private string? _paymentNotice;
+    private bool CanRecord => !_paymentBusy && !string.IsNullOrWhiteSpace(_recordDesc) && _recordAmtHrn >= 1 && _recordMethod is not null;
+
+    private (string Id, string Label, string Sub)[] PaymentMethods =>
+    [
+        ("cash",   AdminLocalizer["Payments.MethodCash"],   AdminLocalizer["Payments.MethodCashSub"]),
+        ("pos",    AdminLocalizer["Payments.MethodPos"],    AdminLocalizer["Payments.MethodPosSub"]),
+        ("online", AdminLocalizer["Payments.MethodOnline"], AdminLocalizer["Payments.MethodOnlineSub"]),
+    ];
 
     // The assist set for the active feed, keys resolved to display text. FeedPage holds no
     // role→assist mapping of its own — that is the provider's job (FeedAssistRoutingGuardTests).
@@ -584,6 +729,69 @@
         _claimMessageSuccess.TryGetValue(slotId, out var success) && success
             ? "flow-inline-message flow-inline-message-success"
             : "flow-inline-message flow-inline-message-error";
+
+    // «Оплати» (#2326) — Accept/Record, extracted verbatim from the retired PaymentsPage.razor (same
+    // client calls, same error-localization pattern). Accept removes the item from the feed in place on
+    // success (it's no longer pending); Record reloads the active group, since a newly-recorded offline
+    // payment's resulting status depends on RecordOfflinePaymentHandler's own logic, not a fixed outcome
+    // this page should assume.
+    private void OpenAccept(PaymentFeedItem item)
+    {
+        _paymentNotice = null;
+        _paymentMethod = null;
+        _acceptPayment = item;
+    }
+
+    private void CloseAccept() { _acceptPayment = null; _paymentNotice = null; }
+
+    private async Task ConfirmAcceptAsync()
+    {
+        if (_acceptPayment is null || _paymentMethod is null || _tenantId is null) return;
+        _paymentBusy = true;
+        _paymentNotice = null;
+        try
+        {
+            await PaymentClient.AcceptAsync(_tenantId.Value.Value, _acceptPayment.Payment.Id, _paymentMethod, CancellationToken.None);
+            _items.RemoveAll(i => i.Id == _acceptPayment.Payment.Id);
+            _acceptPayment = null;
+        }
+        catch (InvalidOperationException ex) { _paymentNotice = DomainErrorLocalizer.Localize(ex.Message); }
+        catch { _paymentNotice = Shared["Common.UnexpectedError"]; }
+        finally { _paymentBusy = false; }
+    }
+
+    private void OpenRecord() { _paymentNotice = null; _recordOpen = true; }
+    private void CloseRecord() { _recordOpen = false; _paymentNotice = null; }
+
+    private async Task ConfirmRecordAsync()
+    {
+        if (!CanRecord || _tenantId is null || _actorId is null) return;
+        _paymentBusy = true;
+        _paymentNotice = null;
+        var orderId = $"manual:{Guid.NewGuid():N}";
+        var amountKopecks = (long)Math.Round(_recordAmtHrn * 100);
+        try
+        {
+            var displayName = string.IsNullOrWhiteSpace(_recordClient) ? null : _recordClient.Trim();
+            // clientId: the retired page's own behaviour, carried over as-is (not this task's to redesign)
+            // — RecordOfflinePaymentCommand takes a PaymentClientId, and the retired page passed the
+            // recording practitioner's own actor id there rather than a real CRM client id.
+            await PaymentClient.RecordOfflineAsync(
+                _tenantId.Value.Value, _actorId.Value.Value, orderId, amountKopecks,
+                _recordDesc.Trim(), _recordMethod!, displayName,
+                CancellationToken.None);
+            _recordOpen = false;
+            _recordClient = string.Empty; _recordDesc = string.Empty;
+            _recordAmtHrn = 0; _recordMethod = null;
+            await LoadActiveAsync();
+        }
+        catch (InvalidOperationException ex) { _paymentNotice = DomainErrorLocalizer.Localize(ex.Message); }
+        catch { _paymentNotice = Shared["Common.UnexpectedError"]; }
+        finally { _paymentBusy = false; }
+    }
+
+    private static string FormatAmount(long kopecks) =>
+        kopecks > 0 ? $"{kopecks / 100m:N0} ₴" : "—";
 
     private static string FormatJoinDate(DateTimeOffset dt)
     {

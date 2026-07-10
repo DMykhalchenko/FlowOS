@@ -7,46 +7,47 @@
 | **Layout** | `PractitionerGateLayout` (folder default) |
 | **Auth** | auth (gate) — `AuthorizationPolicies.Practitioner` |
 | **Archetype** | Tenant-Mobile — list + bottom-sheet actions |
-| **Mockup** | [`mockup.html`](mockup.html) |
+| **Mockup** | *(the prior mockup described the retired standalone-page UI; not superseded with a new one — the target surface is the Стрічка «Оплати» group, per AGENTS.md "never invent a parallel mockup/artifact")* |
 | **Эталон** | none dedicated |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | retired (#2326) — this route is now a deep-link fallback redirecting to `/me/feed?group=payments`, not a rendering surface |
 
 ## Purpose
 
-Host-side payment queue: pending payments awaiting confirmation, with three bottom-sheet flows — **Accept** an existing pending payment (choose a settlement method), **Record** a manual offline payment (cash/POS/online, free-text client+description+amount), and **Refund** a payment (reason required).
+Host-side payment queue: pending payments awaiting confirmation. This content now lives in the practitioner Стрічка ring's «Оплати» feed group (`FeedPage.razor`'s `FeedRole.Payments` branch) — the sections below document its rendering/behaviour inline (retained here since the reachable Accept/Record flows carried over unchanged, minus the dead Refund sheet — see Entry point).
 
-## Entry point (target — #2315 canon decision, feed-group spec, not yet built)
+## Entry point — resolved (#2326, ratified by #2315)
 
-This route is a **named, explicit canon violation** (not merely orphaned): page-canon §6 states Payments must be "a projection provider into the feed — not a standalone table screen," and separately names **«Оплати»** as one of the canonical example separate flow-feed subscriptions. Ratified resolution:
+This route was a **named, explicit canon violation** (not merely orphaned): page-canon §6 states Payments must be "a projection provider into the feed — not a standalone table screen," and separately names **«Оплати»** as one of the canonical example separate flow-feed subscriptions. Ratified resolution, shipped:
 
-- **New feed group `Оплати`** added to `FeedGroupPolicy` (Teacher/Host role) sourced from `IHostPaymentClient.GetPendingAsync`, reusing the existing `PaymentFeedItem`/`FlowCard` projection already proven in `Admin/Payments/PaymentListPage.razor` — no new visual vocabulary needed, this building block already exists and already renders a payment as a feed row.
-- **Next-move actions**: each feed item opens the *same* Accept/Record/Refund bottom sheets this page already has (reused verbatim, not reinvented) — mirroring the CRM-dissolved-into-event-detail precedent (#2245): the sheets move from a standalone list page into the feed item's drill-in, exactly as event detail absorbed the old CRM screens.
-- **Empty state**: a `RoleBasedFeedAssistProvider` entry for `(FeedRole.Teacher/Host, FeedGroupPolicy.PaymentsId)`, matching the existing empty-barrel pattern for other groups.
-- This route retires once the group ships.
+- **New feed group `Оплати`** added to `FeedGroupPolicy` (Teacher and Host roles) sourced from `IHostPaymentClient.GetPendingAsync` via a new `PaymentsFeedSource`, reusing the existing `PaymentFeedItem`/`FlowCard` projection already proven read-only in `Admin/Payments/PaymentListPage.razor`.
+- **Next-move**: **Accept only** — each feed item's `FlowCard` click opens the Accept sheet (reused verbatim from this page). This is a change from the DoD's original "Accept/Record/Refund" framing, corrected against live code before implementing: `GetPendingPaymentsForHost` (this group's source) filters to `PaymentStatus.Pending` only, so a feed item is *never* an accepted/completed payment — Refund never applies to anything in this list. Record isn't item-specific either (no payment backs it until submitted) — it's a group-level trigger («Записати», top of the branch), not a per-item next-move.
+- **Refund is deliberately excluded, not carried over.** It was already dead/unreachable code in this page (see the Discrepancies entry below, now resolved by removal rather than by wiring it up) — a genuinely new "which payments are refundable" feed/lens (sourced from accepted/completed payments, not pending ones) would be its own future issue if ever needed; not attempted here.
+- **Empty state**: `RoleBasedFeedAssistProvider`'s `(FeedRole.Payments, FeedGroupPolicy.PaymentsId)` case returns `null` — no assist card fits (the group's own «Записати» trigger already covers the only next action, unlike Spaces'/Schedule's "go find more" framing), falling through to the plain generic empty message alongside the always-visible trigger.
+- Route retired as a deep-link fallback to `/me/feed?group=payments`, the pattern `SpacesPage.razor`/`TrustLedgerPage.razor` established for #2322/#2323.
 
-Tracked as **#2326**, which also folds in this spec's canon fixes below (wire the orphaned Refund sheet or remove its dead markup, `FlowPlate`/`FlowDock` instead of hand-rolled buttons, canon field family for the Record amount input). See page-canon §6 "Practitioner orphan-route resolutions" for the full per-route table.
+See page-canon §6 "Practitioner orphan-route resolutions" for the full per-route table.
 
 ## Component inventory
 
-`FlowIcon` (payment/add icons) · plain `<button>` rows for the payment list · three hand-rolled bottom sheets (`pay-sheet`, scrim-backed) for Accept/Record/Refund, each with `pay-opt` radio-style method selectors.
+`FlowIcon` (payment/add icons) · `FlowCard` (via `PaymentFeedItem`, replacing the old plain `<button>` row list) · the same hand-rolled bottom sheets (`pay-sheet`, scrim-backed) for Accept/Record, minus Refund, each with `pay-opt` radio-style method selectors — **carried over as-is, not rebuilt on `FlowPlate`/`FlowDock`** (see Discrepancies; out of #2326's scope, which reused rather than redesigned the sheets).
 
 ## Behaviour
 
-Loads the tenant's pending payments on init. Tapping a row opens the Accept sheet (method choice, then confirm). The floating "Записати платіж" action opens the Record sheet for manual/offline entries (amount entered in UAH, converted to kopecks on submit). Both mutating flows re-load the list on success. A separate Refund sheet exists in markup (`_refundPayment`) but no code path in this file currently opens it — see Discrepancies.
+`FeedPage.razor` loads the active group's pending payments via `PaymentsFeedSource`. Opening a `FlowCard` opens the Accept sheet (method choice, then confirm) — on success the item is removed from the feed in place. The always-visible «Записати платіж» trigger (top of the branch, reachable even with zero pending payments — unlike every other feed group, its own empty state is self-contained rather than falling into the generic assist-barrel path) opens the Record sheet for manual/offline entries (amount entered in UAH, converted to kopecks on submit) — on success the active group reloads. The Refund sheet and its dead `_refundPayment`/`OpenRefund`-shaped state are not carried over at all.
 
 ## Required states (page-canon §8)
 
 | State | Handling |
 |---|---|
-| initial loading | Three `pay-skel` skeleton rows (the only page in this batch with a real skeleton, not just text) |
-| partial/total failure | `role="alert"` message + "Спробувати знову" retry link |
-| empty data | "Немає платежів, що очікують підтвердження." plain text |
-| populated | Row list, each opening the Accept sheet |
-| mutation in-flight | Sheet's confirm button shows "…" and disables; underlying rows are not separately disabled |
-| mutation failure (domain) | `pay-notice` inline `role="alert"` inside the open sheet |
+| initial loading | `FeedPage`'s own `me-loading`/`me-skel` skeleton (shared across every feed group, not a page-specific skeleton anymore) |
+| partial/total failure | `FeedPage`'s own `role="alert"` + retry (shared, not payments-specific) |
+| empty data | «Записати платіж» trigger stays visible + `Payments.Empty` plain text below it (self-contained, since no assist card fits — see Entry point) |
+| populated | `FlowCard` list, each opening the Accept sheet |
+| mutation in-flight | Sheet's confirm button shows "…" and disables |
+| mutation failure (domain) | `pay-notice` inline `role="alert"` inside the open sheet (unchanged from the retired page) |
 
 ## Discrepancies / backlog
 
-- **Refund sheet is unreachable from this page** — `_refundPayment`/`OpenRefund`-shaped state and a full sheet markup exist, but no button in the current render tree calls a function to open it (only `OpenAccept`/`OpenRecord` are wired to visible controls). Either dead code or a missing entry point (e.g. a swipe/long-press action not visible from the `.razor` alone) — flag for the module owner rather than assuming which.
-- **All three sheets are hand-rolled** (`pay-ghost`/`pay-confirm`/`pay-danger`/`pay-opt` buttons), not built on `FlowPlate`/`FlowDock` — does not reflect the ratified button/dock interaction language.
-- Manual "Record" amount is entered in UAH via a native `<input type="number">`, not the canon field family (`FlowInput`/`FlowLineField`) — plain unstyled input.
+- ~~**Refund sheet is unreachable from this page**~~ — **resolved by removal (#2326)**, not by wiring it up: confirmed `GetPendingPaymentsForHost` (this feed group's source) only ever returns `PaymentStatus.Pending` payments, so an accepted/completed payment — Refund's precondition — never appears in this list. The dead sheet markup/state was not carried into `FeedPage.razor`'s extraction.
+- **Accept/Record sheets are still hand-rolled** (`pay-ghost`/`pay-confirm`/`pay-opt` buttons), not built on `FlowPlate`/`FlowDock` — carried over verbatim by #2326 (reuse, not redesign, was this task's explicit scope), so this does not yet reflect the ratified button/dock interaction language. Still open.
+- Manual "Record" amount is still entered in UAH via a native `<input type="number">`, not the canon field family (`FlowInput`/`FlowLineField`) — plain unstyled input, unchanged by #2326. Still open.

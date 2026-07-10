@@ -514,3 +514,126 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     text-shadow: none;
     cursor: default;
 }
+
+/* «Оплати» (#2326) — the pending-payments group. The list itself reuses FlowCard (no bespoke row
+   markup, unlike Spaces/NewStudents); only the always-visible «Record a payment» trigger is new here. */
+.fd-pay {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.fd-pay-record {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    padding: 8px 14px;
+    background: none;
+    border: 1.5px solid var(--line-1);
+    border-radius: 100px;
+    font: 600 13px/1 var(--sans);
+    color: var(--sumi-2);
+    cursor: pointer;
+    min-height: 44px;
+}
+
+.fd-pay-record:hover,
+.fd-pay-record:focus-visible { border-color: var(--take); color: var(--take); outline: none; }
+.fd-pay-record:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+
+/* Accept/Record sheets — moved verbatim from the retired PaymentsPage.razor.css (same class names,
+   same visual treatment; only the list-specific .pay-shell/.pay-row/etc rules were left behind since
+   the list itself is now FlowCard-based, not a bespoke row). */
+.pay-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(var(--paper-rgb), .35); }
+
+.pay-sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 41;
+    background: var(--paper);
+    border-radius: 18px 18px 0 0;
+    padding: 8px 18px max(20px, env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 28px -16px rgba(42,38,32,.18);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pay-grip { width: 36px; height: 4px; border-radius: 2px; background: var(--line-1); margin: 4px auto 8px; }
+.pay-sheet-title { font: 700 15px/1.2 var(--serif); color: var(--sumi); text-align: center; margin-bottom: 4px; }
+.pay-sheet-amt { font-family: var(--num); font-size: 32px; font-weight: 700; color: var(--sumi); text-align: center; line-height: 1.1; }
+.pay-sheet-client { font-size: 13px; color: var(--sumi-3); text-align: center; margin-bottom: 8px; }
+
+.pay-opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 4px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    position: relative;
+    width: 100%;
+}
+
+.pay-opt::after {
+    content: ''; position: absolute; left: 4px; right: 4px; bottom: 0;
+    height: 1px; background: var(--line);
+}
+
+.pay-opt:last-of-type::after { display: none; }
+
+.pay-opt-body { flex: 1; }
+.pay-opt-label { display: block; font-size: 14px; font-weight: 600; color: var(--sumi); }
+.pay-opt-sub { display: block; font-size: 11.5px; color: var(--sumi-3); margin-top: 1px; }
+
+.pay-opt-rd {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 1.6px solid var(--sumi-4); flex-shrink: 0; position: relative;
+}
+
+.pay-opt--on .pay-opt-rd { border-color: var(--take); }
+.pay-opt--on .pay-opt-rd::after {
+    content: ''; position: absolute; inset: 3px;
+    border-radius: 50%; background: var(--take);
+    box-shadow: 0 0 5px var(--take-glow);
+}
+
+.pay-input {
+    width: 100%; appearance: none; background: none; border: 0;
+    border-bottom: 1px solid var(--line-1); outline: none;
+    font: inherit; font-size: 15px; color: var(--sumi); padding: 8px 2px; margin-bottom: 4px;
+}
+
+.pay-input:focus { border-bottom-color: var(--take); }
+.pay-input::placeholder { color: var(--sumi-4); }
+.pay-input--amt { font-family: var(--num); }
+
+.pay-sheet-acts {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+}
+
+.pay-ghost {
+    appearance: none; border: 0; background: none; cursor: pointer; font: inherit;
+    font-size: 14px; font-weight: 600; color: var(--sumi-3); padding: 10px 4px;
+}
+
+.pay-confirm {
+    appearance: none; border: 0; cursor: pointer; font: inherit;
+    background: var(--take-lo); color: var(--take);
+    font-size: 15px; font-weight: 700; text-shadow: 0 0 8px var(--take-glow);
+    box-shadow: inset 0 -2px 0 -1px var(--take);
+    padding: 12px 28px; border-radius: 13px; min-height: 48px;
+}
+
+.pay-confirm:disabled { background: var(--paper-deep); color: var(--sumi-3); text-shadow: none; box-shadow: none; cursor: default; }
+
+.pay-notice { font-size: 12.5px; color: var(--fire); margin: 4px 0 0; text-align: center; }
+
+@media (min-width: 720px) {
+    .pay-sheet { left: 50%; right: auto; bottom: 24px; width: 420px; transform: translateX(-50%); border-radius: 18px; }
+}
