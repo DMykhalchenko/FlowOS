@@ -1,0 +1,16 @@
+using FlowOS.Modules.Payments.Domain.Aggregates;
+
+namespace FlowOS.Modules.Payments.Application.Queries;
+
+public sealed record PaymentProviderConnectionDto(
+    Guid Id, string Provider, string Status, int CredentialVersion,
+    string? PayoutMaskedAccountDisplay, string? PayoutRecipientDisplayName,
+    Guid ConnectedByUserId, DateTimeOffset ConnectedAt, DateTimeOffset UpdatedAt,
+    DateTimeOffset? DisconnectedAt, DateTimeOffset? LastVerifiedAt)
+{
+    public static PaymentProviderConnectionDto From(PaymentProviderConnection c) => new(
+        c.Id.Value, c.Provider.ToString(), c.Status.ToString(), c.CredentialVersion,
+        c.PayoutDestination?.MaskedAccountDisplay, c.PayoutDestination?.RecipientDisplayName,
+        c.ConnectedByUserId, c.ConnectedAt, c.UpdatedAt,
+        c.DisconnectedAt, c.LastVerifiedAt);
+}

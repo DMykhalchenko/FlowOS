@@ -10,10 +10,45 @@ public sealed class PaymentsDbContext : DbContext
     public PaymentsDbContext(DbContextOptions<PaymentsDbContext> options) : base(options) { }
 
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<PaymentProviderConnection> PaymentProviderConnections => Set<PaymentProviderConnection>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<PaymentProviderConnection>(b =>
+        {
+            b.ToTable("payment_provider_connections", "payments");
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Id)
+             .HasConversion(id => id.Value, raw => new PaymentProviderConnectionId(raw))
+             .HasColumnName("id");
+            b.Property(c => c.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(c => c.Provider).HasColumnName("provider");
+            b.Property(c => c.Status).HasColumnName("status");
+            b.Property(c => c.CredentialRef)
+             .HasConversion(c => c.CipherText, raw => new ProviderCredential(raw))
+             .HasColumnName("credential_ciphertext");
+            b.Property(c => c.CredentialVersion).HasColumnName("credential_version");
+            b.ComplexProperty(c => c.PayoutDestination, p =>
+            {
+                p.IsRequired(false);
+                p.Property(d => d.MaskedAccountDisplay).HasColumnName("payout_masked_account_display").HasMaxLength(128);
+                p.Property(d => d.RecipientDisplayName).HasColumnName("payout_recipient_display_name").HasMaxLength(256);
+            });
+            b.Property(c => c.ConnectedByUserId).HasColumnName("connected_by_user_id");
+            b.Property(c => c.ConnectedAt).HasColumnName("connected_at");
+            b.Property(c => c.UpdatedAt).HasColumnName("updated_at");
+            b.Property(c => c.DisconnectedAt).HasColumnName("disconnected_at");
+            b.Property(c => c.LastVerifiedAt).HasColumnName("last_verified_at");
+            b.Ignore(c => c.DomainEvents);
+
+            b.HasIndex(nameof(PaymentProviderConnection.TenantId), nameof(PaymentProviderConnection.Provider))
+             .IsUnique()
+             .HasDatabaseName("uq_payment_provider_connections_tenant_provider");
+        });
 
         builder.Entity<Payment>(b =>
         {

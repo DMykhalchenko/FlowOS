@@ -1,8 +1,11 @@
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Infrastructure.LiqPay;
 using FlowOS.Modules.Payments.Infrastructure.Monobank;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
+using FlowOS.Modules.Payments.Infrastructure.Security;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,6 +51,22 @@ public static class PaymentsInfrastructureExtensions
 
         services.AddScoped<CreateMonobankInvoiceHandler>();
         services.AddScoped<ProcessMonobankCallbackHandler>();
+
+        var dpKeyPath = configuration["DataProtection:KeyPath"]
+            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "flowos", "dp-keys");
+
+        services.AddDataProtection()
+            .PersistKeysToFileSystem(new DirectoryInfo(dpKeyPath))
+            .SetApplicationName("FlowOS");
+        services.AddScoped<ICredentialEncryptionService, DataProtectionCredentialEncryptionService>();
+
+        services.AddScoped<IPaymentProviderConnectionRepository, PaymentProviderConnectionRepository>();
+        services.AddScoped<ConnectPaymentProviderHandler>();
+        services.AddScoped<RotatePaymentProviderCredentialHandler>();
+        services.AddScoped<UpdatePayoutDestinationHandler>();
+        services.AddScoped<DisconnectPaymentProviderHandler>();
+        services.AddScoped<GetPaymentProviderConnectionsQueryHandler>();
+        services.AddScoped<GetPaymentProviderConnectionQueryHandler>();
 
         return services;
     }
