@@ -1,0 +1,327 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Testcontainers.PostgreSql;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Web;
+
+// #2370/DEC-067 — container-level integration coverage for the two anonymous payment webhook endpoints
+// (`/payments/callback` LiqPay, `/payments/mono/callback` monobank), driving the real HTTP handlers +
+// real ECDSA/SHA1 signature services + a real Postgres. The Application-layer unit tests already fake
+// the signature service; these prove the whole endpoint path rejects a forged signature without
+// mutating state and is idempotent on a redelivered webhook (no double completion, no duplicate stored
+// card). The monobank public-key cache (a live api.monobank.ua call in production) is the only stub —
+// swapped for a test ECDSA key we control, so the real MonobankSignatureService still runs.
+[Trait("Category", "RequiresContainer")]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA1001",
+    Justification = "Disposable fields are released via xUnit's IAsyncLifetime.DisposeAsync.")]
+public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
+{
+    private const string LiqPayPrivateKey = "test_liqpay_private_key";
+
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
+        .WithImage("postgres:16-alpine")
+        .WithDatabase("flowos_pay_webhook_test")
+        .WithUsername("test")
+        .WithPassword("test")
+        .Build();
+
+    // The key the REAL MonobankSignatureService will verify against (via the stubbed cache). A valid
+    // X-Sign is this key's signature; a forged one is signed with a throwaway key.
+    private readonly ECDsa _monoKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+
+    private PaymentWebhookWebFactory _factory = default!;
+
+    public async Task InitializeAsync()
+    {
+        await _postgres.StartAsync();
+
+        var options = new DbContextOptionsBuilder<PaymentsDbContext>()
+            .UseNpgsql(_postgres.GetConnectionString()).Options;
+        await using (var ctx = new PaymentsDbContext(options))
+            await ctx.Database.MigrateAsync();
+
+        _factory = new PaymentWebhookWebFactory(
+            _postgres.GetConnectionString(), _monoKey.ExportSubjectPublicKeyInfoPem(), LiqPayPrivateKey);
+    }
+
+    public async Task DisposeAsync()
+    {
+        _monoKey.Dispose();
+        await _factory.DisposeAsync();
+        await _postgres.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task MonobankCallback_ForgedSignature_Rejected_WithoutMutatingState()
+    {
+        var tenant = TenantId.New();
+        var clientId = new PaymentClientId(Guid.NewGuid());
+        const string invoiceId = "inv_forged";
+        await SeedMonobankPaymentAsync(tenant, clientId, orderId: "order_mono_forged", invoiceId);
+
+        var body = MonobankBody(invoiceId, status: "success",
+            walletCardToken: "wallet-forged", maskedPan: "444403******1902");
+        // Sign with a DIFFERENT key — the endpoint's verifier holds our _monoKey's public part.
+        using var wrongKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var forgedSign = Convert.ToBase64String(wrongKey.SignData(Encoding.UTF8.GetBytes(body), HashAlgorithmName.SHA256));
+
+        var response = await PostMonobankAsync(body, forgedSign);
+
+        Assert.False(response.IsSuccessStatusCode);
+        var payment = await GetPaymentByInvoiceAsync(invoiceId);
+        Assert.Equal(PaymentStatus.Pending, payment.Status);
+        Assert.Empty(await GetStoredMethodsAsync(tenant, clientId));
+    }
+
+    [Fact]
+    public async Task LiqPayCallback_ForgedSignature_Rejected_WithoutMutatingState()
+    {
+        var tenant = TenantId.New();
+        var clientId = new PaymentClientId(Guid.NewGuid());
+        const string orderId = "order_liq_forged";
+        await SeedLiqPayPaymentAsync(tenant, clientId, orderId);
+
+        var data = LiqPayData(orderId, status: "success", token: "liq-forged", mask: "473118*50", brand: "visa");
+
+        var response = await PostLiqPayAsync(tenant, data, signature: "obviously_forged_signature");
+
+        Assert.False(response.IsSuccessStatusCode);
+        var payment = await GetPaymentByOrderAsync(tenant, orderId);
+        Assert.Equal(PaymentStatus.Pending, payment.Status);
+        Assert.Empty(await GetStoredMethodsAsync(tenant, clientId));
+    }
+
+    [Fact]
+    public async Task MonobankCallback_RedeliveredValidWebhook_IsIdempotent()
+    {
+        var tenant = TenantId.New();
+        var clientId = new PaymentClientId(Guid.NewGuid());
+        const string invoiceId = "inv_dup";
+        await SeedMonobankPaymentAsync(tenant, clientId, orderId: "order_mono_dup", invoiceId);
+
+        var body = MonobankBody(invoiceId, status: "success",
+            walletCardToken: "wallet-dup", maskedPan: "444403******1902");
+        var sign = Convert.ToBase64String(_monoKey.SignData(Encoding.UTF8.GetBytes(body), HashAlgorithmName.SHA256));
+
+        var first = await PostMonobankAsync(body, sign);
+        var second = await PostMonobankAsync(body, sign);
+
+        Assert.True(first.IsSuccessStatusCode);
+        Assert.True(second.IsSuccessStatusCode);
+        var payment = await GetPaymentByInvoiceAsync(invoiceId);
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+        // One card, not two — dedup by token_hash + the filtered unique index survive redelivery.
+        Assert.Single(await GetStoredMethodsAsync(tenant, clientId));
+    }
+
+    [Fact]
+    public async Task LiqPayCallback_RedeliveredValidWebhook_IsIdempotent()
+    {
+        var tenant = TenantId.New();
+        var clientId = new PaymentClientId(Guid.NewGuid());
+        const string orderId = "order_liq_dup";
+        await SeedLiqPayPaymentAsync(tenant, clientId, orderId);
+
+        var data = LiqPayData(orderId, status: "success", token: "liq-dup", mask: "473118*50", brand: "visa");
+        var sign = LiqPaySignature(data);
+
+        var first = await PostLiqPayAsync(tenant, data, sign);
+        var second = await PostLiqPayAsync(tenant, data, sign);
+
+        Assert.True(first.IsSuccessStatusCode);
+        Assert.True(second.IsSuccessStatusCode);
+        var payment = await GetPaymentByOrderAsync(tenant, orderId);
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+        Assert.Single(await GetStoredMethodsAsync(tenant, clientId));
+    }
+
+    // ── payload builders ─────────────────────────────────────────────────────────
+
+    private static string MonobankBody(string invoiceId, string status, string walletCardToken, string maskedPan) =>
+        JsonSerializer.Serialize(new
+        {
+            invoiceId,
+            status,
+            walletData = new { cardToken = walletCardToken, walletId = "w-1", status = "created", maskedPan },
+        });
+
+    private static string LiqPayData(string orderId, string status, string token, string mask, string brand)
+    {
+        var json = JsonSerializer.Serialize(new
+        {
+            order_id = orderId,
+            status,
+            token,
+            sender_card_mask2 = mask,
+            sender_card_type = brand,
+        });
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
+    }
+
+    private static string LiqPaySignature(string data)
+    {
+        // Workaround: LiqPay v3 mandates SHA1 for signatures — mirrors LiqPaySignatureService.
+#pragma warning disable CA5350
+        var hash = SHA1.HashData(Encoding.UTF8.GetBytes(LiqPayPrivateKey + data + LiqPayPrivateKey));
+#pragma warning restore CA5350
+        return Convert.ToBase64String(hash);
+    }
+
+    // ── HTTP ─────────────────────────────────────────────────────────────────────
+
+    private async Task<HttpResponseMessage> PostMonobankAsync(string body, string xSign)
+    {
+        using var client = _factory.CreateClient();
+        using var content = new StringContent(body, Encoding.UTF8, "application/json");
+        content.Headers.Add("X-Sign", xSign);
+        return await client.PostAsync("/payments/mono/callback", content);
+    }
+
+    private async Task<HttpResponseMessage> PostLiqPayAsync(TenantId tenant, string data, string signature)
+    {
+        using var client = _factory.CreateClient();
+        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["data"] = data,
+            ["signature"] = signature,
+        });
+        return await client.PostAsync($"/payments/callback?tenantId={tenant.Value}", content);
+    }
+
+    // ── seeding + read-back (real container DB, via the app's DI) ─────────────────
+
+    private async Task SeedMonobankPaymentAsync(TenantId tenant, PaymentClientId clientId, string orderId, string invoiceId)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
+        var payment = Payment.Create(tenant, clientId, orderId, amountKopecks: 15000, description: "Test order");
+        payment.AttachMonobankInvoice(new MonobankInvoiceId(invoiceId), "https://pay.mono/test", DateTimeOffset.UtcNow);
+        await repo.AddAsync(payment, CancellationToken.None);
+        await repo.SaveChangesAsync(CancellationToken.None);
+    }
+
+    private async Task SeedLiqPayPaymentAsync(TenantId tenant, PaymentClientId clientId, string orderId)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
+        var payment = Payment.Create(tenant, clientId, orderId, amountKopecks: 15000, description: "Test order");
+        await repo.AddAsync(payment, CancellationToken.None);
+        await repo.SaveChangesAsync(CancellationToken.None);
+    }
+
+    private async Task<Payment> GetPaymentByInvoiceAsync(string invoiceId)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
+        return await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId(invoiceId), CancellationToken.None)
+            ?? throw new InvalidOperationException($"seeded payment for invoice {invoiceId} not found");
+    }
+
+    private async Task<Payment> GetPaymentByOrderAsync(TenantId tenant, string orderId)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
+        return await repo.FindByOrderIdAsync(tenant, orderId, CancellationToken.None)
+            ?? throw new InvalidOperationException($"seeded payment for order {orderId} not found");
+    }
+
+    private async Task<IReadOnlyList<StoredPaymentMethod>> GetStoredMethodsAsync(TenantId tenant, PaymentClientId clientId)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IStoredPaymentMethodRepository>();
+        return await repo.GetByClientAsync(tenant, clientId, CancellationToken.None);
+    }
+}
+
+// WebApplicationFactory that boots the real app but points PaymentsDbContext at the test Postgres
+// container, stubs the monobank public-key cache with a test key, and supplies the LiqPay fallback
+// credential via config. Every other module gets a parseable (never-connected) connection string so
+// Program can construct their DbContexts at startup — the payment-webhook path touches none of them.
+internal sealed class PaymentWebhookWebFactory : WebApplicationFactory<Program>
+{
+    private readonly string _paymentsConnectionString;
+    private readonly string _monobankPublicKeyPem;
+    private readonly string _liqPayPrivateKey;
+    private readonly string _dataProtectionKeyDir =
+        Path.Combine(Path.GetTempPath(), "flowos-pay-webhook-tests", Guid.NewGuid().ToString("N"));
+
+    public PaymentWebhookWebFactory(string paymentsConnectionString, string monobankPublicKeyPem, string liqPayPrivateKey)
+    {
+        _paymentsConnectionString = paymentsConnectionString;
+        _monobankPublicKeyPem = monobankPublicKeyPem;
+        _liqPayPrivateKey = liqPayPrivateKey;
+    }
+
+    private const string FakeConn = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev";
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Test");
+        builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Platform"] = FakeConn,
+            ["ConnectionStrings:Attendance"] = FakeConn,
+            ["ConnectionStrings:Booking"] = FakeConn,
+            ["ConnectionStrings:CRM"] = FakeConn,
+            ["ConnectionStrings:ContentHub"] = FakeConn,
+            ["ConnectionStrings:Gamification"] = FakeConn,
+            ["ConnectionStrings:Integrations"] = FakeConn,
+            ["ConnectionStrings:LearningPaths"] = FakeConn,
+            ["ConnectionStrings:Memberships"] = FakeConn,
+            ["ConnectionStrings:Notifications"] = FakeConn,
+            ["ConnectionStrings:Payments"] = _paymentsConnectionString,
+            ["ConnectionStrings:Scheduling"] = FakeConn,
+            ["ConnectionStrings:Shop"] = FakeConn,
+            ["ConnectionStrings:Telegram"] = FakeConn,
+            // No PaymentProviderConnection row is seeded, so the credential resolver falls back to this
+            // platform key — the same key the test signs LiqPay callbacks with.
+            ["LiqPay:PrivateKey"] = _liqPayPrivateKey,
+        }));
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddDataProtection()
+                .PersistKeysToFileSystem(new DirectoryInfo(_dataProtectionKeyDir))
+                .SetApplicationName("FlowOS");
+
+            // Repoint PaymentsDbContext at the container (the app registered it from ConnectionStrings
+            // already, but re-register defensively so the webhook and the test read the same DB).
+            services.RemoveAll<DbContextOptions<PaymentsDbContext>>();
+            services.AddDbContext<PaymentsDbContext>(o => o.UseNpgsql(_paymentsConnectionString));
+
+            // Swap the network-bound monobank public-key cache for a test key so the REAL ECDSA
+            // verifier runs against a key we can sign with.
+            services.RemoveAll<IMonobankPublicKeyCache>();
+            services.AddSingleton<IMonobankPublicKeyCache>(new FakeMonobankPublicKeyCache(_monobankPublicKeyPem));
+        });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(_dataProtectionKeyDir))
+            Directory.Delete(_dataProtectionKeyDir, recursive: true);
+    }
+
+    private sealed class FakeMonobankPublicKeyCache(string pem) : IMonobankPublicKeyCache
+    {
+        public Task<string> GetPublicKeyAsync(CancellationToken cancellationToken) => Task.FromResult(pem);
+        public Task RefreshAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+}
