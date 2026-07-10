@@ -325,6 +325,12 @@
   <data name="Roles.ActiveRole.Title" xml:space="preserve">
     <value>Активна роль</value>
   </data>
+  <data name="Roles.Collaborations.Title" xml:space="preserve">
+    <value>Колаборації</value>
+  </data>
+  <data name="Roles.Collaborations.Detail" xml:space="preserve">
+    <value>Керуйте запрошеннями та співпрацею зі студіями</value>
+  </data>
   <data name="Facet.Host" xml:space="preserve">
     <value>Хост</value>
   </data>

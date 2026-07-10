@@ -1,5 +1,10 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Aggregates;
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Commands;
@@ -8,6 +13,7 @@ using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Practitioner;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -94,10 +100,59 @@ public sealed class CollaborationClientTests
         Assert.True(await client.IsIndependentAsync(actorId, CancellationToken.None));
     }
 
-    private static CollaborationClient BuildClient(FakeStudioCollaborationRepository repository, FakeTenantRepository tenants) => new(
+    // #2325 — an accepted invite raises a NotificationRequest (Email channel, "actor:<guid>" RecipientRef,
+    // the first cross-module notification trigger in this codebase, mirrors PractitionerScheduleClient/
+    // #1904's direct-composition pattern). A real RequestNotificationHandler is wired here (not a double —
+    // it's a sealed concrete class, and this test file already builds every other handler for real over
+    // fake repositories) so the assertions exercise the actual command shape it persists, not a stub.
+    [Fact]
+    public async Task InviteAsync_RaisesCollaborationInvitedNotification_EmailChannelActorRef()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var profileId = new PractitionerProfileId(Guid.NewGuid());
+        var collaborationRepository = new FakeStudioCollaborationRepository();
+        var profileRepository = new FakeActivePractitionerProfileRepository(profileId);
+        var notifications = new FakeNotificationRepository();
+        var client = BuildClient(collaborationRepository, new FakeTenantRepository(), profileRepository, notifications);
+
+        var collaboration = await client.InviteAsync(tenantId, actorId, profileId, CancellationToken.None);
+
+        var request = Assert.Single(notifications.Added);
+        Assert.Equal(tenantId, request.TenantId);
+        Assert.Equal(NotificationChannel.Email, request.Channel);
+        Assert.Equal("collaboration.invited", request.TemplateKey);
+        Assert.Equal($"actor:{actorId.Value}", request.RecipientRef);
+        Assert.Equal(collaboration.Id.ToString(), request.CorrelationKey);
+    }
+
+    // The invite itself is the valuable primary action; a notification-request failure (e.g. the
+    // Notifications module's own dependencies misbehaving) must never break or roll it back.
+    [Fact]
+    public async Task InviteAsync_NotificationRequestThrows_InviteStillSucceeds()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var profileId = new PractitionerProfileId(Guid.NewGuid());
+        var collaborationRepository = new FakeStudioCollaborationRepository();
+        var profileRepository = new FakeActivePractitionerProfileRepository(profileId);
+        var notifications = new ThrowingNotificationRepository();
+        var client = BuildClient(collaborationRepository, new FakeTenantRepository(), profileRepository, notifications);
+
+        var collaboration = await client.InviteAsync(tenantId, actorId, profileId, CancellationToken.None);
+
+        Assert.Equal(CollaborationStatus.Invited.ToString(), collaboration.Status);
+        Assert.NotNull(await collaborationRepository.FindAsync(CollaborationId.From(collaboration.Id), CancellationToken.None));
+    }
+
+    private static CollaborationClient BuildClient(
+        FakeStudioCollaborationRepository repository,
+        FakeTenantRepository tenants,
+        IPractitionerProfileRepository? profiles = null,
+        INotificationRepository? notifications = null) => new(
         new GetCollaborationsByActorHandler(repository),
         new GetIsIndependentPractitionerHandler(repository),
-        new InviteCollaborationHandler(repository, new ThrowingPractitionerProfileRepository()),
+        new InviteCollaborationHandler(repository, profiles ?? new ThrowingPractitionerProfileRepository()),
         new AcceptCollaborationHandler(repository),
         new DeclineCollaborationHandler(repository),
         new WithdrawCollaborationHandler(repository),
@@ -105,7 +160,9 @@ public sealed class CollaborationClientTests
         new ResumeCollaborationHandler(repository),
         new EndCollaborationHandler(repository),
         new GrantPorukaHandler(repository),
-        tenants);
+        tenants,
+        new RequestNotificationHandler(notifications ?? new FakeNotificationRepository(), new FakeNotificationPreferenceRepository()),
+        NullLogger<CollaborationClient>.Instance);
 
     private sealed class FakeStudioCollaborationRepository : IStudioCollaborationRepository
     {
@@ -160,6 +217,69 @@ public sealed class CollaborationClientTests
         public Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(string disciplineName, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<PractitionerProfile>> SearchAsync(IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(PractitionerProfile profile, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    // #2325 — InviteCollaborationHandler requires an Active profile; FindAsync ignores the id it's
+    // asked for and always hands back one already-Active profile (the test doesn't exercise identity
+    // matching, only that an invite proceeds and raises its notification).
+    private sealed class FakeActivePractitionerProfileRepository : IPractitionerProfileRepository
+    {
+        private readonly PractitionerProfile _profile;
+
+        public FakeActivePractitionerProfileRepository(PractitionerProfileId id)
+        {
+            _profile = PractitionerProfile.Create(new PlatformActorId(Guid.NewGuid()), "Test Practitioner");
+            _profile.AddDiscipline(new PractitionerDiscipline("Vinyasa", "Yoga", DisciplineElement.Wood));
+            _profile.Activate();
+        }
+
+        public Task<PractitionerProfile?> FindAsync(PractitionerProfileId id, CancellationToken ct) => Task.FromResult<PractitionerProfile?>(_profile);
+        public Task<PractitionerProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(string disciplineName, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PractitionerProfile>> SearchAsync(IReadOnlyList<string>? disciplineNames, string? elementCluster, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(PractitionerProfile profile, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeNotificationRepository : INotificationRepository
+    {
+        public List<NotificationRequest> Added { get; } = [];
+
+        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => Task.FromResult(false);
+        public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<bool> TryAddAsync(NotificationRequest notification, CancellationToken ct)
+        {
+            Added.Add(notification);
+            return Task.FromResult(true);
+        }
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class ThrowingNotificationRepository : INotificationRepository
+    {
+        public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) => throw new InvalidOperationException("Simulated Notifications module outage.");
+        public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> TryAddAsync(NotificationRequest notification, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeNotificationPreferenceRepository : INotificationPreferenceRepository
+    {
+        public Task<NotificationPreference?> FindAsync(TenantId tenantId, string recipientId, string notificationType, NotificationChannel channel, CancellationToken ct) => Task.FromResult<NotificationPreference?>(null);
+        public Task<IReadOnlyList<NotificationPreference>> GetByRecipientAsync(TenantId tenantId, string recipientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(NotificationPreference preference, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
 }
