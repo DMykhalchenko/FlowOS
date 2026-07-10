@@ -86,6 +86,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.MonobankInvalidSignature] = "Підпис Monobank недійсний.",
         [DomainErrorCodes.Payment.MonobankInvoiceCreateFailed] = "Не вдалося створити рахунок у Monobank.",
         [DomainErrorCodes.Payment.StoredMethodTokenRequired] = "Токен збереженої картки є обов'язковим.",
+        [DomainErrorCodes.Payment.StoredMethodTokenHashRequired] = "Хеш токена збереженої картки є обов'язковим.",
         [DomainErrorCodes.Payment.StoredMethodNotFound] = "Збережений спосіб оплати не знайдено.",
 
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Ім'я практика є обов'язковим.",
@@ -193,6 +194,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.MonobankInvalidSignature] = "Monobank signature is invalid.",
         [DomainErrorCodes.Payment.MonobankInvoiceCreateFailed] = "Failed to create a Monobank invoice.",
         [DomainErrorCodes.Payment.StoredMethodTokenRequired] = "A stored card token is required.",
+        [DomainErrorCodes.Payment.StoredMethodTokenHashRequired] = "A stored card token hash is required.",
         [DomainErrorCodes.Payment.StoredMethodNotFound] = "Stored payment method not found.",
 
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Practitioner display name is required.",

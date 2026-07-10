@@ -94,6 +94,7 @@ public static class DomainErrorCodes
         public const string MonobankInvalidSignature = "payment.monobank_invalid_signature";
         public const string MonobankInvoiceCreateFailed = "payment.monobank_invoice_create_failed";
         public const string StoredMethodTokenRequired = "payment.stored_method_token_required";
+        public const string StoredMethodTokenHashRequired = "payment.stored_method_token_hash_required";
         public const string StoredMethodNotFound = "payment.stored_method_not_found";
     }
 

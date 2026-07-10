@@ -17,6 +17,10 @@ public sealed class StoredPaymentMethod : ITenantOwned
     public PaymentClientId ClientId { get; private set; }
     public PaymentProvider Provider { get; private set; }
     public ProviderToken ProviderToken { get; private set; }
+    // Deterministic lookup key for the token, since ProviderToken holds an at-rest-encrypted
+    // ciphertext (non-deterministic per encryption) and can no longer be matched by equality —
+    // the Application layer computes this (IProviderTokenHasher) before constructing this aggregate.
+    public string TokenHash { get; private set; } = string.Empty;
     public MaskedCardDisplay Display { get; private set; }
     public StoredPaymentMethodStatus Status { get; private set; }
     public DateTimeOffset SavedAt { get; private set; }
@@ -28,20 +32,22 @@ public sealed class StoredPaymentMethod : ITenantOwned
     private StoredPaymentMethod() { }
 
     private StoredPaymentMethod(StoredPaymentMethodId id, TenantId tenantId, PaymentClientId clientId,
-        PaymentProvider provider, ProviderToken token, MaskedCardDisplay display, DateTimeOffset now)
+        PaymentProvider provider, ProviderToken token, string tokenHash, MaskedCardDisplay display, DateTimeOffset now)
     {
         Id = id; TenantId = tenantId; ClientId = clientId; Provider = provider;
-        ProviderToken = token; Display = display;
+        ProviderToken = token; TokenHash = tokenHash; Display = display;
         Status = StoredPaymentMethodStatus.Active; SavedAt = now;
     }
 
     public static StoredPaymentMethod Save(TenantId tenantId, PaymentClientId clientId, PaymentProvider provider,
-        ProviderToken token, MaskedCardDisplay display, DateTimeOffset now)
+        ProviderToken token, string tokenHash, MaskedCardDisplay display, DateTimeOffset now)
     {
         if (string.IsNullOrWhiteSpace(token.Value))
             throw new InvalidOperationException("payment.stored_method_token_required");
+        if (string.IsNullOrWhiteSpace(tokenHash))
+            throw new InvalidOperationException("payment.stored_method_token_hash_required");
 
-        var method = new StoredPaymentMethod(StoredPaymentMethodId.New(), tenantId, clientId, provider, token, display, now);
+        var method = new StoredPaymentMethod(StoredPaymentMethodId.New(), tenantId, clientId, provider, token, tokenHash, display, now);
         method._events.Add(new StoredPaymentMethodSaved(tenantId, method.Id, clientId, provider, now));
         return method;
     }

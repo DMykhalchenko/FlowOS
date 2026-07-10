@@ -15,11 +15,11 @@ public sealed class StoredPaymentMethodRepository : IStoredPaymentMethodReposito
     public Task<StoredPaymentMethod?> FindAsync(StoredPaymentMethodId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.StoredPaymentMethods.FirstOrDefaultAsync(m => m.Id == id && m.TenantId == tenantId, cancellationToken);
 
-    public Task<StoredPaymentMethod?> FindActiveByTokenAsync(
-        TenantId tenantId, PaymentClientId clientId, PaymentProvider provider, ProviderToken token, CancellationToken cancellationToken)
+    public Task<StoredPaymentMethod?> FindActiveByTokenHashAsync(
+        TenantId tenantId, PaymentClientId clientId, PaymentProvider provider, string tokenHash, CancellationToken cancellationToken)
         => _db.StoredPaymentMethods.FirstOrDefaultAsync(m =>
             m.TenantId == tenantId && m.ClientId == clientId && m.Provider == provider
-            && m.ProviderToken == token && m.Status == StoredPaymentMethodStatus.Active,
+            && m.TokenHash == tokenHash && m.Status == StoredPaymentMethodStatus.Active,
             cancellationToken);
 
     public async Task<IReadOnlyList<StoredPaymentMethod>> GetByClientAsync(
