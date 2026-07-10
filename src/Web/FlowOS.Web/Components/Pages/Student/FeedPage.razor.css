@@ -140,24 +140,27 @@
    rotateX(0)), and ride off behind the nav-dock at the bottom. NO translateZ: perspective-Z pull would
    drag receding rows toward the centre faster than they shrink, so they overlap (#1943 follow-up) —
    rotateX + scale foreshorten each row IN PLACE, so rows only shrink into gaps, never collide.
-   The SCALE barely narrows the row (#2285/#2290): measured off the brand эталон
-   (brand-assets/pages/flow-feeds.png) the row's content width goes 1.00 → .93 → .87 → .85 and then
-   PLATEAUS — a receding row is the same line curling over the roller, not a narrower column. Depth is
-   carried by the line's convergence (fd-line) and the fade, not by shrinking the row. Any scale < 1
-   keeps the transformed box inside the layout box, so the no-overlap guarantee of #2279 still holds.
-   A row step is ≈ 10% of the cover range (row ≈ 88px; range = scrollport 790 + row ≈ 866px), so the
-   эталон's ±1/±2/±3 rows land at 40/60, 30/70 and 19/81 percent — the keyframes sit on those marks. */
+   The SCALE barely narrows the row (#2285/#2290) and then PLATEAUS — a receding row is the same line
+   curling over the roller, not a narrower column. Depth is carried by the line's convergence (fd-line)
+   and the fade, not by shrinking the row. Any scale < 1 keeps the transformed box inside the layout
+   box, so the no-overlap guarantee of #2279 still holds.
+   A row step is ≈ 10% of the cover range (row ≈ 88px; range = scrollport 790 + row ≈ 866px), so ±1/±2/±3
+   rows land at 40/60, 30/70 and 19/81 percent — the keyframes sit on those marks.
+   Angle/opacity/scale tuned smith 2026-07-11 (#2372, mockup.html): the original restore (48/40/28deg,
+   opacity floor .16/.30/.52) foreshortened hard enough that real (non-illustration) rows read as a
+   blur rather than a receding row. Values now match docs/ui/pages/me/feed/mockup.html's
+   --u1/--u2/--u3 rotateX/opacity, translated onto these finer keyframe marks. */
 @keyframes fd-depth {
-    0%   { transform: rotateX(48deg)  scale(.85); opacity: .16; }
-    19%  { transform: rotateX(40deg)  scale(.85); opacity: .30; }
-    30%  { transform: rotateX(28deg)  scale(.87); opacity: .52; }
-    40%  { transform: rotateX(0)      scale(.93); opacity: .82; }
+    0%   { transform: rotateX(20deg)  scale(.90); opacity: .50; }
+    19%  { transform: rotateX(16deg)  scale(.90); opacity: .55; }
+    30%  { transform: rotateX(10deg)  scale(.93); opacity: .68; }
+    40%  { transform: rotateX(4deg)   scale(.96); opacity: .85; }
     44%  { transform: rotateX(0)      scale(1);   opacity: 1; }
     56%  { transform: rotateX(0)      scale(1);   opacity: 1; }
-    60%  { transform: rotateX(0)      scale(.93); opacity: .82; }
-    70%  { transform: rotateX(-28deg) scale(.87); opacity: .52; }
-    81%  { transform: rotateX(-40deg) scale(.85); opacity: .30; }
-    100% { transform: rotateX(-48deg) scale(.85); opacity: .16; }
+    60%  { transform: rotateX(-4deg)  scale(.96); opacity: .85; }
+    70%  { transform: rotateX(-10deg) scale(.93); opacity: .68; }
+    81%  { transform: rotateX(-16deg) scale(.90); opacity: .55; }
+    100% { transform: rotateX(-20deg) scale(.90); opacity: .50; }
 }
 
 /* Perspective LINE — X_N (smith's vanishing-point sketch, #2290). Every feed-item is a row expressed
@@ -184,20 +187,20 @@
 }
 
 /* Widths are DECLARED, and the pseudo-element rides its row's transform — so what lands on screen is
-   declared × the row's fd-depth scale. Эталон targets (rendered, brand-assets/pages/flow-feeds.png):
-   86% at the focus → 68% → 53% → 39% one/two/three rows out, then a plateau. Declared values below
-   are those targets divided by the row scale at the same keyframe offset (86/1 · 73/.93 · 61/.87 ·
-   46/.85), placed on the same ±10%-per-row marks as fd-depth. */
+   declared × the row's fd-depth scale. Targets (docs/ui/pages/me/feed/mockup.html --x, tuned smith
+   2026-07-11 #2372): 86% at the focus → 75% → 64% → 55% one/two/three rows out, then a plateau.
+   Declared values below are those targets divided by the row scale at the same keyframe offset
+   (86/1 · 78/.96 · 69/.93 · 61/.90), placed on the same ±10%-per-row marks as fd-depth. */
 @keyframes fd-line {
-    0%   { width: 46%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
-    19%  { width: 46%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
-    30%  { width: 61%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .6; }
-    40%  { width: 73%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .7; }
+    0%   { width: 61%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
+    19%  { width: 61%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
+    30%  { width: 69%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .6; }
+    40%  { width: 78%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .7; }
     50%  { width: 86%; height: 2px; background: var(--take);   box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
-    60%  { width: 73%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .7; }
-    70%  { width: 61%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .6; }
-    81%  { width: 46%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
-    100% { width: 46%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
+    60%  { width: 78%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .7; }
+    70%  { width: 69%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .6; }
+    81%  { width: 61%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
+    100% { width: 61%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
 }
 
 /* The belt owns depth + the single centred focus line. Cards render with BeltManaged=true, so FlowCard
