@@ -16,6 +16,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly HostFeedSource _host;
     private readonly NewStudentsFeedSource _newStudents;
     private readonly SpacesFeedSource _spaces;
+    private readonly PaymentsFeedSource _payments;
     private readonly DiscoveryFeedSource _discovery;
     private readonly FollowedTeachersFeedSource _followedTeachers;
     private readonly FollowedStudiosFeedSource _followedStudios;
@@ -31,6 +32,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         HostFeedSource host,
         NewStudentsFeedSource newStudents,
         SpacesFeedSource spaces,
+        PaymentsFeedSource payments,
         DiscoveryFeedSource discovery,
         FollowedTeachersFeedSource followedTeachers,
         FollowedStudiosFeedSource followedStudios,
@@ -45,6 +47,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _host = host;
         _newStudents = newStudents;
         _spaces = spaces;
+        _payments = payments;
         _discovery = discovery;
         _followedTeachers = followedTeachers;
         _followedStudios = followedStudios;
@@ -99,8 +102,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         {
             // The calendar shows the actor's OWN events. Excluded: NewStudents (a relationship feed, not
             // time-axis), Discover (public open slots the actor hasn't joined — not their own events),
-            // and Spaces (unclaimed slots with no instructor at all — not yet the actor's own event either).
-            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.MyTeachers or FeedRole.MyStudios or FeedRole.Spaces)
+            // Spaces (unclaimed slots with no instructor at all — not yet the actor's own event either),
+            // and Payments (a pending payment to collect is not a calendar event at all).
+            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.MyTeachers or FeedRole.MyStudios or FeedRole.Spaces or FeedRole.Payments)
                 continue;
             // The Student group's ring loader (ActualAsync) folds in tracked (followed) OPEN slots the
             // student hasn't joined — those belong to the feed's «Актуальне», never the personal calendar.
@@ -147,6 +151,14 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     break;
                 case FeedRole.Host when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => _host.GetAsync(tenantId.Value, from, to)));
+                    break;
+                // Tenant-scoped (IHostPaymentClient, not actor-scoped) — mirrors the Host case's guard.
+                // No tenant context (e.g. a dependent teacher with no tenant of their own) → the
+                // descriptor from Resolve() simply gets no bound group, same silent-drop the Host case
+                // already has when its own guard fails.
+                case FeedRole.Payments when tenantId.HasValue:
+                    // Window params unused — a pending payment has no time-axis window (same as NewStudents).
+                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("payments", () => _payments.GetAsync(tenantId.Value, CancellationToken.None))));
                     break;
                 case FeedRole.NewStudents:
                     // Window params unused — relationship feed is not time-windowed.

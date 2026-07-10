@@ -11,4 +11,5 @@ public enum FeedRole
     MyTeachers,
     MyStudios,
     Spaces,
+    Payments,
 }

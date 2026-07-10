@@ -9,6 +9,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Notifications;
+using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -42,6 +43,10 @@ public abstract class FlowOSTestContext : BunitContext
         // FeedPage injects IPractitionerScheduleClient for the «Простори» claim action (#2322); register
         // a no-op stub so any test rendering FeedPage doesn't need the full Scheduling client chain.
         Services.AddScoped<IPractitionerScheduleClient, NullPractitionerScheduleClient>();
+
+        // FeedPage injects IHostPaymentClient for the «Оплати» Accept/Record sheets (#2326); register
+        // a no-op stub so any test rendering FeedPage doesn't need the full Payments client chain.
+        Services.AddScoped<IHostPaymentClient, NullHostPaymentClient>();
 
         // MainLayout injects INotificationsAdminClient for the unread badge; register a no-op
         // stub so any test that renders MainLayout doesn't require the full notifications stack.
@@ -101,6 +106,24 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<ScheduleSlotDto> ClaimSlotAsync(
             TenantId tenantId, Guid slotId, PlatformActorId practitionerActorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class NullHostPaymentClient : IHostPaymentClient
+    {
+        public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
+
+        public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => Task.FromResult<HostPaymentView?>(null);
+
+        public Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 

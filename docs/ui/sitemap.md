@@ -116,7 +116,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/practitioner/content/new` | `Practitioner/ContentHub/CreatePlatformContentPage.razor` | `drill-in` | auth |
 | `/practitioner/content/{Id:guid}` | `Practitioner/ContentHub/EditPlatformContentPage.razor` | `drill-in` | auth |
 | `/practitioner/calendar` | `Practitioner/HostCalendarPage.razor` | `redirect` | auth — **corrected, was mislabeled here**: NOT the dock destination (`FlowDock.razor`'s Календар key is hardcoded to `/calendar` for every facet, no branching). Was a genuinely orphaned duplicate, missed by the #2311 audit; **resolved live (#2321)** as a deep-link fallback redirecting to `/calendar`, which already includes this page's data as a subset |
-| `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | `feed-target` (#2326) | auth — target is a new «Оплати» feed group reusing the existing `PaymentFeedItem`/`FlowCard` (already proven in admin's payment list), retiring this route |
+| `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | `redirect` | auth — **resolved live (#2326)**: retired as a deep-link fallback to `/me/feed?group=payments`, the new «Оплати» feed group reusing `PaymentFeedItem`/`FlowCard` (already proven read-only in `Admin/Payments/PaymentListPage.razor`). Item next-move is Accept only — Refund was already dead/unreachable code in the retired page (its source, `GetPendingPaymentsForHost`, never returns an accepted/completed payment to refund) and is not carried over; «Записати» (Record) is a group-level trigger, not per-item |
 | `/practitioner/venues` | `Practitioner/VenuesPage.razor` | `drill-in` | auth — canon-documented (page-canon.md: hall management "feeds the venue picker on session-create"), a sanctioned drill-in |
 | `/practitioner/venues/new` | `Practitioner/CreateHallPage.razor` | `drill-in` | auth |
 
@@ -143,8 +143,9 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 > «Галерея» category in Profile's own §4a edit-form drum). `collaborations*` **is resolved live** (#2325 —
 > stays a dedicated route (does **not** retire — pause/resume/end/Poruka is ongoing relationship
 > management, not a feed concern), gains an invite-created `NotificationRequest` trigger and a documented
-> link from Settings' «Роль і студії» category). The rest remains follow-up work: `payments` **retires**
-> once its follow-up ships (#2326).
+> link from Settings' «Роль і студії» category). `payments` **is resolved live** (#2326 — retires as a
+> deep-link fallback to `/me/feed?group=payments`, the new «Оплати» feed group; Refund excluded as
+> pre-existing dead code, see the route table above).
 
 ## Admin / studio — `/admin/*` · `AdminDisciplineGateLayout` (unless noted)
 
