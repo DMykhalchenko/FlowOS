@@ -173,6 +173,7 @@ builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
+builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
 builder.Services.AddScoped<IContentAdminClient, ContentAdminClient>();
 builder.Services.AddScoped<IPublicContentClient, PublicContentClient>();
 builder.Services.AddScoped<IPlatformContentAdminClient, PlatformContentAdminClient>();

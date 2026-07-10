@@ -59,6 +59,29 @@ public sealed class NotificationRepository : INotificationRepository
                   .SetProperty(n => n.ReadAtUtc, readAtUtc),
                   cancellationToken);
 
+    public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(
+        TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken)
+        => _db.Notifications
+              .Where(n => n.TenantId == tenantId && recipientRefs.Contains(n.RecipientRef))
+              .OrderByDescending(n => n.RequestedAtUtc)
+              .ToListAsync(cancellationToken)
+              .ContinueWith(t => (IReadOnlyList<NotificationRequest>)t.Result, TaskScheduler.Default);
+
+    public Task<int> GetUnreadCountByRecipientRefsAsync(
+        TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken)
+        => _db.Notifications.CountAsync(
+            n => n.TenantId == tenantId && !n.IsRead && recipientRefs.Contains(n.RecipientRef),
+            cancellationToken);
+
+    public Task MarkReadByRecipientRefsAsync(
+        TenantId tenantId, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken)
+        => _db.Notifications
+              .Where(n => n.TenantId == tenantId && !n.IsRead && recipientRefs.Contains(n.RecipientRef))
+              .ExecuteUpdateAsync(s => s
+                  .SetProperty(n => n.IsRead, true)
+                  .SetProperty(n => n.ReadAtUtc, readAtUtc),
+                  cancellationToken);
+
     public async Task<bool> TryAddAsync(NotificationRequest notification, CancellationToken cancellationToken)
     {
         _db.Notifications.Add(notification);
