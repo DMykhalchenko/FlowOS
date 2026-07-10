@@ -502,4 +502,22 @@
   <data name="PrivacySettings.ErrGeneric" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
+  <data name="StoredCards.Empty" xml:space="preserve">
+    <value>Немає збережених карток</value>
+  </data>
+  <data name="StoredCards.Revoke" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="StoredCards.Revoking" xml:space="preserve">
+    <value>Відкликаємо…</value>
+  </data>
+  <data name="StoredCards.RevokeConfirmBody" xml:space="preserve">
+    <value>Відкликати цю картку? Її не можна буде використати для майбутніх оплат.</value>
+  </data>
+  <data name="StoredCards.RevokeError" xml:space="preserve">
+    <value>Не вдалося відкликати картку. Спробуйте ще раз.</value>
+  </data>
+  <data name="StoredCards.ExpiryPrefix" xml:space="preserve">
+    <value>До</value>
+  </data>
 </root>

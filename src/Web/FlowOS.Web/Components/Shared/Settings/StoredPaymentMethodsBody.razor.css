@@ -1,0 +1,88 @@
+/* Stored payment methods body (#2364) — line-row + inline-confirm shape, the twin of
+   PrivacySettingsBody's rows (component-canon §2/§3/§4): tonal-hairline key/value rows, no boxed
+   .flow-panel cards, destructive action in --rose. */
+
+.spm-muted {
+    margin: 0;
+    padding: 40px 20px;
+    text-align: center;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+    color: var(--sumi-3, #897e6c);
+}
+
+.spm-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.spm-row {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 11px 0;
+    min-height: 44px;
+}
+
+.spm-row + .spm-row {
+    border-top: 1px solid var(--line);
+}
+
+.spm-row-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.spm-row-body .k {
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.spm-row-body .v {
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.spm-row-action {
+    font-size: 13px;
+    color: var(--take);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 2px;
+    flex: 0 0 auto;
+    min-height: 44px;
+}
+
+.spm-row-action.destructive {
+    color: var(--rose);
+}
+
+.spm-row-action:disabled {
+    color: var(--sumi-4);
+    cursor: not-allowed;
+}
+
+/* Inline confirm — tonal plane, no shadow (§4 toast/inline-feedback law). */
+.spm-confirm {
+    background: var(--paper-1);
+    border-radius: var(--r-md);
+    padding: 12px 14px;
+    margin: 4px 0 8px;
+}
+
+.spm-confirm p {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--sumi);
+    line-height: 1.5;
+}
+
+.spm-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 18px;
+}

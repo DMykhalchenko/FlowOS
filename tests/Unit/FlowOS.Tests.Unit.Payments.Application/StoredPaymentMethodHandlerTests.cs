@@ -121,7 +121,7 @@ public sealed class StoredPaymentMethodHandlerTests
         var repo = new FakeStoredPaymentMethodRepository();
         var saved = await new SaveStoredPaymentMethodHandler(repo).HandleAsync(SaveCmd(), CancellationToken.None);
         await new RevokeStoredPaymentMethodHandler(repo).HandleAsync(
-            new RevokeStoredPaymentMethodCommand(new StoredPaymentMethodId(saved.Id), Tenant), CancellationToken.None);
+            new RevokeStoredPaymentMethodCommand(new StoredPaymentMethodId(saved.Id), Tenant, Client), CancellationToken.None);
 
         var result = await new GetHasActiveStoredPaymentMethodQueryHandler(repo).HandleAsync(
             new GetHasActiveStoredPaymentMethodQuery(Tenant, Client), CancellationToken.None);
@@ -147,7 +147,7 @@ public sealed class StoredPaymentMethodHandlerTests
         var saved = await new SaveStoredPaymentMethodHandler(repo).HandleAsync(SaveCmd(), CancellationToken.None);
 
         await new RevokeStoredPaymentMethodHandler(repo).HandleAsync(
-            new RevokeStoredPaymentMethodCommand(new StoredPaymentMethodId(saved.Id), Tenant), CancellationToken.None);
+            new RevokeStoredPaymentMethodCommand(new StoredPaymentMethodId(saved.Id), Tenant, Client), CancellationToken.None);
 
         var result = await new GetStoredPaymentMethodsByClientQueryHandler(repo).HandleAsync(
             new GetStoredPaymentMethodsByClientQuery(Tenant, Client), CancellationToken.None);
@@ -162,7 +162,7 @@ public sealed class StoredPaymentMethodHandlerTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new RevokeStoredPaymentMethodHandler(repo).HandleAsync(
-                new RevokeStoredPaymentMethodCommand(StoredPaymentMethodId.New(), Tenant), CancellationToken.None));
+                new RevokeStoredPaymentMethodCommand(StoredPaymentMethodId.New(), Tenant, Client), CancellationToken.None));
     }
 
     [Fact]
@@ -174,7 +174,25 @@ public sealed class StoredPaymentMethodHandlerTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new RevokeStoredPaymentMethodHandler(repo).HandleAsync(
-                new RevokeStoredPaymentMethodCommand(new StoredPaymentMethodId(saved.Id), otherTenant), CancellationToken.None));
+                new RevokeStoredPaymentMethodCommand(new StoredPaymentMethodId(saved.Id), otherTenant, Client), CancellationToken.None));
+    }
+
+    // #2364 — a card belonging to another client in the same tenant is StoredMethodNotFound, so the
+    // client-scoped command can never revoke someone else's card even with a valid (id, tenant).
+    [Fact]
+    public async Task Revoke_WrongClient_Throws()
+    {
+        var repo = new FakeStoredPaymentMethodRepository();
+        var saved = await new SaveStoredPaymentMethodHandler(repo).HandleAsync(SaveCmd(), CancellationToken.None);
+        var otherClient = new PaymentClientId(Guid.NewGuid());
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RevokeStoredPaymentMethodHandler(repo).HandleAsync(
+                new RevokeStoredPaymentMethodCommand(new StoredPaymentMethodId(saved.Id), Tenant, otherClient), CancellationToken.None));
+
+        var result = await new GetStoredPaymentMethodsByClientQueryHandler(repo).HandleAsync(
+            new GetStoredPaymentMethodsByClientQuery(Tenant, Client), CancellationToken.None);
+        Assert.Equal("Active", result.Single().Status);
     }
 
     [Fact]

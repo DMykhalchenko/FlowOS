@@ -1,0 +1,174 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Web.Payments;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #2364/DEC-067 — StudentPaymentMethodsClient is the sole caller path for the «Оплата» list + revoke.
+// The revoke handler scopes only by (id, tenant), so the caller-owns-it guard lives in this client:
+// a student may see and revoke only their own linked client's cards, never another client's in the
+// same tenant. These tests pin that boundary and the Active-only list projection.
+public sealed class StudentPaymentMethodsClientTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly MaskedCardDisplay Display = new("Visa", "4242", null, null);
+
+    [Fact]
+    public async Task GetStoredMethods_ReturnsOnlyActive_ForTheLinkedClient()
+    {
+        var actorId = Guid.NewGuid();
+        var repo = new FakeStoredPaymentMethodRepository();
+        var caller = Link(actorId, out var callerClientId);
+
+        repo.Seed(Method(callerClientId, "tok-active"));
+        var revoked = Method(callerClientId, "tok-revoked");
+        revoked.Revoke(DateTimeOffset.UtcNow);
+        repo.Seed(revoked);
+
+        var client = ClientFor(repo, caller);
+        var methods = await client.GetStoredMethodsAsync(Tenant.Value, actorId, CancellationToken.None);
+
+        Assert.Single(methods);
+        Assert.Equal("Active", methods[0].Status);
+    }
+
+    [Fact]
+    public async Task GetStoredMethods_NoLinkedClient_ReturnsEmpty()
+    {
+        var repo = new FakeStoredPaymentMethodRepository();
+        var client = ClientFor(repo, new FakeClientRepository());
+
+        var methods = await client.GetStoredMethodsAsync(Tenant.Value, Guid.NewGuid(), CancellationToken.None);
+
+        Assert.Empty(methods);
+    }
+
+    [Fact]
+    public async Task RevokeStoredMethod_OwnMethod_RevokesIt()
+    {
+        var actorId = Guid.NewGuid();
+        var repo = new FakeStoredPaymentMethodRepository();
+        var caller = Link(actorId, out var callerClientId);
+
+        var own = Method(callerClientId, "tok-own");
+        repo.Seed(own);
+
+        var client = ClientFor(repo, caller);
+        var revoked = await client.RevokeStoredMethodAsync(Tenant.Value, actorId, own.Id.Value, CancellationToken.None);
+
+        Assert.True(revoked);
+        Assert.Equal(StoredPaymentMethodStatus.Revoked, own.Status);
+    }
+
+    [Fact]
+    public async Task RevokeStoredMethod_AnotherClientsMethodInSameTenant_DoesNotRevoke()
+    {
+        var actorId = Guid.NewGuid();
+        var repo = new FakeStoredPaymentMethodRepository();
+        var caller = Link(actorId, out _);
+
+        // A card belonging to a *different* client in the same tenant.
+        var otherClientId = new PaymentClientId(Guid.NewGuid());
+        var foreign = Method(otherClientId, "tok-foreign");
+        repo.Seed(foreign);
+
+        var client = ClientFor(repo, caller);
+        var revoked = await client.RevokeStoredMethodAsync(Tenant.Value, actorId, foreign.Id.Value, CancellationToken.None);
+
+        Assert.False(revoked);
+        Assert.Equal(StoredPaymentMethodStatus.Active, foreign.Status);
+    }
+
+    [Fact]
+    public async Task RevokeStoredMethod_NoLinkedClient_ReturnsFalse()
+    {
+        var repo = new FakeStoredPaymentMethodRepository();
+        var orphan = Method(new PaymentClientId(Guid.NewGuid()), "tok-x");
+        repo.Seed(orphan);
+
+        var client = ClientFor(repo, new FakeClientRepository());
+        var revoked = await client.RevokeStoredMethodAsync(Tenant.Value, Guid.NewGuid(), orphan.Id.Value, CancellationToken.None);
+
+        Assert.False(revoked);
+        Assert.Equal(StoredPaymentMethodStatus.Active, orphan.Status);
+    }
+
+    private static StoredPaymentMethod Method(PaymentClientId clientId, string token) =>
+        StoredPaymentMethod.Save(Tenant, clientId, PaymentProvider.Monobank, new ProviderToken(token), Display, DateTimeOffset.UtcNow);
+
+    private static FakeClientRepository Link(Guid actorId, out PaymentClientId clientId)
+    {
+        var linked = Client.CreateLinked(Tenant, new PlatformActorId(actorId), "student@example.com");
+        clientId = new PaymentClientId(linked.Id.Value);
+        return new FakeClientRepository(linked, new PlatformActorId(actorId));
+    }
+
+    private static StudentPaymentMethodsClient ClientFor(FakeStoredPaymentMethodRepository repo, FakeClientRepository clients) =>
+        new(new GetHasActiveStoredPaymentMethodQueryHandler(repo),
+            new GetStoredPaymentMethodsByClientQueryHandler(repo),
+            new RevokeStoredPaymentMethodHandler(repo),
+            clients);
+
+    private sealed class FakeStoredPaymentMethodRepository : IStoredPaymentMethodRepository
+    {
+        private readonly List<StoredPaymentMethod> _store = [];
+
+        public void Seed(StoredPaymentMethod method) => _store.Add(method);
+
+        public Task<StoredPaymentMethod?> FindAsync(StoredPaymentMethodId id, TenantId tenantId, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(m => m.Id == id && m.TenantId == tenantId));
+
+        public Task<StoredPaymentMethod?> FindActiveByTokenAsync(
+            TenantId tenantId, PaymentClientId clientId, PaymentProvider provider, ProviderToken token, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(m =>
+                m.TenantId == tenantId && m.ClientId == clientId && m.Provider == provider
+                && m.ProviderToken == token && m.Status == StoredPaymentMethodStatus.Active));
+
+        public Task<IReadOnlyList<StoredPaymentMethod>> GetByClientAsync(TenantId tenantId, PaymentClientId clientId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<StoredPaymentMethod>>(
+                _store.Where(m => m.TenantId == tenantId && m.ClientId == clientId).ToList());
+
+        public Task<bool> HasActiveMethodAsync(TenantId tenantId, PaymentClientId clientId, CancellationToken ct)
+            => Task.FromResult(_store.Any(m => m.TenantId == tenantId && m.ClientId == clientId && m.Status == StoredPaymentMethodStatus.Active));
+
+        public Task<bool> TryAddAsync(StoredPaymentMethod method, CancellationToken ct)
+        {
+            _store.Add(method);
+            return Task.FromResult(true);
+        }
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class FakeClientRepository : IClientRepository
+    {
+        private readonly Client? _linked;
+        private readonly PlatformActorId? _actorId;
+
+        public FakeClientRepository() { }
+
+        public FakeClientRepository(Client linked, PlatformActorId actorId)
+        {
+            _linked = linked;
+            _actorId = actorId;
+        }
+
+        public Task<Client?> FindByLinkedActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult(_linked is not null && _actorId == actorId ? _linked : null);
+
+        public Task<Client?> FindAsync(ClientId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(Client client, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+}
