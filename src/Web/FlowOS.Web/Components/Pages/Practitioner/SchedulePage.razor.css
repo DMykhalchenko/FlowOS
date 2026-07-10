@@ -7,84 +7,12 @@
         gap: 16px;
     }
 
-    .sc-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 4px;
-    }
-
     .sc-title {
         margin: 0;
         font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
         font-size: 22px;
         font-weight: 600;
         color: var(--sumi, #2a2620);
-    }
-
-    .sc-nav {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .sc-nav-btn, .sc-day-nav {
-        background: none;
-        border: 1px solid var(--line-1, rgba(42,38,32,.15));
-        border-radius: 6px;
-        width: 32px;
-        height: 32px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 18px;
-        color: var(--sumi-2, #5a5047);
-        cursor: pointer;
-        line-height: 1;
-    }
-
-    .sc-nav-btn:disabled { opacity: .35; cursor: not-allowed; }
-    .sc-nav-btn:not(:disabled):hover, .sc-day-nav:hover { background: var(--paper-3, #e8ddc8); }
-
-    .sc-nav-label {
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 13px;
-        color: var(--sumi-2, #5a5047);
-        font-weight: 600;
-        min-width: 120px;
-        text-align: center;
-    }
-
-    .sc-view-switcher {
-        display: flex;
-        gap: 4px;
-        background: var(--paper-3, #e8ddc8);
-        border-radius: 10px;
-        padding: 4px;
-        align-self: flex-start;
-    }
-
-    .sc-view-switcher--skeleton { opacity: .45; pointer-events: none; }
-
-    .sc-view-btn {
-        padding: 6px 18px;
-        border-radius: 7px;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        border: none;
-        background: none;
-        color: var(--sumi-3, #897e6c);
-        transition: background .12s, color .12s;
-    }
-
-    .sc-view-btn--active {
-        background: var(--paper, #f7f0e3);
-        color: var(--sumi, #2a2620);
-        box-shadow: 0 1px 3px rgba(42,38,32,.1);
     }
 
     .sc-skeleton {
@@ -104,6 +32,33 @@
     @keyframes sc-pulse {
         0%, 100% { opacity: .5; }
         50% { opacity: .25; }
+    }
+
+    .sc-error {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 48px 0;
+        text-align: center;
+    }
+
+    .sc-error-msg {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .sc-retry {
+        appearance: none;
+        background: none;
+        border: 0;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 600;
+        padding: 6px 0;
+        color: var(--take, #5e7a3f);
     }
 
     .sc-empty-state {
@@ -131,7 +86,7 @@
         color: var(--sumi, #2a2620);
     }
 
-    .sc-empty-hint, .sc-empty {
+    .sc-empty-hint {
         margin: 0;
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
@@ -146,233 +101,6 @@
         text-decoration: none;
     }
 
-    /* Day view */
-    .sc-day-view { display: flex; flex-direction: column; gap: 12px; }
-
-    .sc-day-heading {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 6px 0;
-    }
-
-    .sc-day-label {
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-        font-size: 15px;
-        font-weight: 600;
-        color: var(--sumi, #2a2620);
-        flex: 1;
-        text-align: center;
-    }
-
-    .sc-slot-list { display: flex; flex-direction: column; gap: 8px; }
-
-    .sc-slot-card {
-        background: var(--paper-2, #f3ecdd);
-        border: 1px solid var(--line-1, rgba(42,38,32,.1));
-        border-left-width: 3px;
-        border-radius: 10px;
-        padding: 14px 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    .sc-slot-card--bookingopen { border-left-color: var(--take, #5e7a3f); }
-    .sc-slot-card--draft { border-left-color: var(--ouchre, #b8923c); }
-    .sc-slot-card--cancelled { border-left-color: var(--sumi-3, #897e6c); opacity: .55; }
-
-    .sc-slot-time {
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--sumi-3, #897e6c);
-    }
-
-    .sc-slot-title {
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-        font-size: 15px;
-        font-weight: 600;
-        color: var(--sumi, #2a2620);
-    }
-
-    .sc-slot-meta {
-        display: flex;
-        gap: 12px;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 12px;
-        color: var(--sumi-3, #897e6c);
-    }
-
-    /* Week view */
-    .sc-week-view {
-        display: grid;
-        grid-template-columns: repeat(7, 1fr);
-        gap: 6px;
-        overflow-x: auto;
-        min-width: 0;
-    }
-
-    .sc-week-col {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 0;
-    }
-
-    .sc-week-col-header {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 2px;
-        padding: 6px 4px;
-        border-radius: 8px;
-    }
-
-    .sc-week-col-header--today { background: var(--paper-3, #e8ddc8); }
-
-    .sc-week-dow {
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 10px;
-        font-weight: 600;
-        color: var(--sumi-3, #897e6c);
-        text-transform: uppercase;
-        letter-spacing: .06em;
-    }
-
-    .sc-week-date {
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-        font-size: 18px;
-        font-weight: 600;
-        color: var(--sumi, #2a2620);
-        line-height: 1;
-    }
-
-    .sc-week-date--today {
-        width: 30px;
-        height: 30px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: var(--take, #5e7a3f);
-        color: var(--ink-on-take, #181712);
-        border-radius: 50%;
-        font-size: 14px;
-    }
-
-    .sc-week-col-slots { display: flex; flex-direction: column; gap: 3px; }
-    .sc-week-empty { height: 8px; }
-
-    .sc-week-slot {
-        display: flex;
-        flex-direction: column;
-        gap: 1px;
-        padding: 6px 8px;
-        border-radius: 6px;
-        border: none;
-        cursor: pointer;
-        text-align: left;
-        width: 100%;
-        min-height: 44px;
-    }
-
-    .sc-week-slot--0 { background: color-mix(in srgb, var(--series-1, #5e7a3f) 12%, transparent); color: var(--series-1, #5e7a3f); }
-    .sc-week-slot--1 { background: color-mix(in srgb, var(--series-2, #b87333) 12%, transparent); color: var(--series-2, #b87333); }
-    .sc-week-slot--2 { background: color-mix(in srgb, var(--series-3, #4682a0) 12%, transparent); color: var(--series-3, #4682a0); }
-    .sc-week-slot--3 { background: color-mix(in srgb, var(--series-4, #965096) 12%, transparent); color: var(--series-4, #965096); }
-    .sc-week-slot--4 { background: color-mix(in srgb, var(--series-5, #b87470) 12%, transparent); color: var(--series-5, #b87470); }
-
-    .sc-week-slot-title {
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-        font-size: 11px;
-        font-weight: 600;
-        line-height: 1.2;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-    }
-
-    .sc-week-slot-time {
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 10px;
-        font-weight: 600;
-        opacity: .75;
-    }
-
-    /* Month view */
-    .sc-month-dow-row {
-        display: grid;
-        grid-template-columns: repeat(7, 1fr);
-        gap: 2px;
-        margin-bottom: 4px;
-    }
-
-    .sc-month-dow {
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 10px;
-        font-weight: 600;
-        color: var(--sumi-3, #897e6c);
-        text-align: center;
-        text-transform: uppercase;
-        letter-spacing: .06em;
-        padding: 4px 0;
-    }
-
-    .sc-month-grid {
-        display: grid;
-        grid-template-columns: repeat(7, 1fr);
-        gap: 4px;
-    }
-
-    .sc-month-cell {
-        aspect-ratio: 1;
-        border-radius: 8px;
-        border: 1px solid transparent;
-        background: none;
-        cursor: pointer;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 2px;
-        padding: 0;
-        min-height: 44px;
-    }
-
-    .sc-month-cell--filler { cursor: default; opacity: 0; pointer-events: none; }
-
-    .sc-month-cell:not(.sc-month-cell--filler):hover {
-        background: var(--paper-3, #e8ddc8);
-    }
-
-    .sc-month-cell--today {
-        border-color: var(--take, #5e7a3f);
-    }
-
-    .sc-month-cell--has-sessions {
-        background: var(--paper-2, #f3ecdd);
-    }
-
-    .sc-month-day {
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-        font-size: 14px;
-        font-weight: 600;
-        color: var(--sumi, #2a2620);
-        line-height: 1;
-    }
-
-    .sc-month-count {
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 9px;
-        font-weight: 600;
-        color: var(--take, #5e7a3f);
-        line-height: 1;
-    }
-
     @media (max-width: 600px) {
         .sc-shell { padding: 20px 12px max(20px, env(safe-area-inset-bottom)); }
-        .sc-week-slot-title { -webkit-line-clamp: 1; }
-        .sc-week-dow { font-size: 9px; }
-        .sc-week-date { font-size: 14px; }
     }

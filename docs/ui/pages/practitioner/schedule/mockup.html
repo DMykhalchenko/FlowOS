@@ -1,8 +1,11 @@
 <!-- Mockup for docs/ui/pages/practitioner/schedule/spec.md — /practitioner/schedule
      Layout: PractitionerGateLayout. Tokens linked from radzen-theme.css (provenance).
-     States tabbed: Loading / Empty (no collaborations) / Week / Month.
-     View switcher rendered as the canon Segment (moving line), not the current custom
-     tri-state control — see spec.md Discrepancies. -->
+     States tabbed: Loading / Empty (no collaborations) / Retry (load error) / Week / Month.
+     Ratified #2329: the page now reuses the actual shared FlowCalendar component (same one
+     /calendar renders), which embeds its own Segment toggle — Week/Month only, no Day view
+     (FlowCalendar supersedes the old hand-rolled tri-state Day/Week/Month switcher and grids).
+     Studio attribution shows the real studio name (sourced from CollaborationDto.TenantName),
+     not an anonymised "Studio A/B" letter. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -57,6 +60,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <div class="state-toggle">
   <button data-state="loading" aria-pressed="false" onclick="setView('loading')">Loading</button>
   <button data-state="empty" aria-pressed="false" onclick="setView('empty')">Empty</button>
+  <button data-state="error" aria-pressed="false" onclick="setView('error')">Retry</button>
   <button data-state="week" aria-pressed="true" onclick="setView('week')">Week</button>
   <button data-state="month" aria-pressed="false" onclick="setView('month')">Month</button>
 </div>
@@ -67,14 +71,14 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <main class="flow-content">
 
   <div data-view="loading">
-    <div class="sc-header"><h1 class="sc-title">Розклад</h1></div>
+    <div class="sc-header"><h1 class="sc-title">Розклад студій</h1></div>
     <div class="sc-skeleton-block" aria-busy="true"></div>
     <div class="sc-skeleton-block"></div>
     <div class="sc-skeleton-block"></div>
   </div>
 
   <div data-view="empty">
-    <div class="sc-header"><h1 class="sc-title">Розклад</h1></div>
+    <div class="sc-header"><h1 class="sc-title">Розклад студій</h1></div>
     <div class="sc-empty-state">
       <p class="sc-empty-title">Немає активних співпраць</p>
       <p class="sc-empty-hint">Прийміть запрошення від студії, щоб побачити розклад.</p>
@@ -82,25 +86,33 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     </div>
   </div>
 
+  <div data-view="error">
+    <div class="sc-header"><h1 class="sc-title">Розклад студій</h1></div>
+    <div class="sc-empty-state">
+      <p class="sc-empty-hint">Не вдалося завантажити розклад студій.</p>
+      <a class="sc-link" href="#">Спробувати знову</a>
+    </div>
+  </div>
+
   <div data-view="week" class="is-active">
     <div class="sc-header">
-      <h1 class="sc-title">Розклад</h1>
+      <h1 class="sc-title">Розклад студій</h1>
       <div class="sc-nav"><button>&#8249;</button><span>Jun 30 – Jul 6</span><button>&#8250;</button></div>
     </div>
     <div class="segment">
-      <button>День</button><button class="is-active">Тиждень</button><button>Місяць</button>
+      <button class="is-active">Тиждень</button><button>Місяць</button>
     </div>
     <div class="sc-week-view">
       <div><div class="sc-week-col-header sc-week-col-header--today"><div>Пн</div><div class="sc-week-date">30</div></div>
-        <button class="sc-week-slot"><span class="sc-week-slot-title">Йога — Studio A</span><span class="sc-week-slot-time">09:00</span></button>
+        <button class="sc-week-slot"><span class="sc-week-slot-title">Йога — Sakura Yoga Studio</span><span class="sc-week-slot-time">09:00</span></button>
       </div>
       <div><div class="sc-week-col-header"><div>Вт</div><div class="sc-week-date">1</div></div></div>
       <div><div class="sc-week-col-header"><div>Ср</div><div class="sc-week-date">2</div></div>
-        <button class="sc-week-slot sc-week-slot--1"><span class="sc-week-slot-title">Пілатес — Studio B</span><span class="sc-week-slot-time">18:00</span></button>
+        <button class="sc-week-slot sc-week-slot--1"><span class="sc-week-slot-title">Пілатес — Pilates Loft</span><span class="sc-week-slot-time">18:00</span></button>
       </div>
       <div><div class="sc-week-col-header"><div>Чт</div><div class="sc-week-date">3</div></div></div>
       <div><div class="sc-week-col-header"><div>Пт</div><div class="sc-week-date">4</div></div>
-        <button class="sc-week-slot"><span class="sc-week-slot-title">Йога — Studio A</span><span class="sc-week-slot-time">09:00</span></button>
+        <button class="sc-week-slot"><span class="sc-week-slot-title">Йога — Sakura Yoga Studio</span><span class="sc-week-slot-time">09:00</span></button>
       </div>
       <div><div class="sc-week-col-header"><div>Сб</div><div class="sc-week-date">5</div></div></div>
       <div><div class="sc-week-col-header"><div>Нд</div><div class="sc-week-date">6</div></div></div>
@@ -109,10 +121,10 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
   <div data-view="month">
     <div class="sc-header">
-      <h1 class="sc-title">Розклад</h1>
+      <h1 class="sc-title">Розклад студій</h1>
       <div class="sc-nav"><button>&#8249;</button><span>Липень</span><button>&#8250;</button></div>
     </div>
-    <div class="segment"><button>День</button><button>Тиждень</button><button class="is-active">Місяць</button></div>
+    <div class="segment"><button>Тиждень</button><button class="is-active">Місяць</button></div>
     <div class="sc-month-dow-row"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Нд</div></div>
     <div class="sc-month-grid" id="monthGrid"></div>
   </div>
