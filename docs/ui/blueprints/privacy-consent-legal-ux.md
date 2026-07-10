@@ -57,10 +57,11 @@ Define the user-facing privacy, consent, and legal experience for FlowOS — coo
 
 ## Data Export & Deletion Request UX
 
-- A signed-in user can request **export** of their personal data and **deletion/erasure** of their account data from the account/privacy area.
-- Requests are confirmed (irreversible-action confirmation per `docs/ui/component-catalog.md`), acknowledged with an expected-timeframe message, and tracked to completion.
-- Erasure is fulfilled by the existing backend (`POST /admin/gdpr/erase/{clientId}`, status via `/admin/gdpr/erasure-status/{clientId}`); the UX exposes request + status, not the raw admin endpoint. Export fulfilment is a follow-up backend task.
-- Tenant data isolation holds: a request only ever affects the requester's data within their tenant scope.
+Two distinct GDPR flows exist, opposite in direction — do not conflate them:
+
+**(a) Host-initiated CRM client erasure (tenant-scoped, existing).** A studio host erases one of their own CRM `Client` records via `Client.Erase()`/`EraseClientDataCommand`, exposed as `POST /admin/gdpr/erase/{clientId}` with status via `/admin/gdpr/erasure-status/{clientId}`. This affects one tenant's copy of that person's data — a host managing their own studio's records, not the person themself acting on their own account.
+
+**(b) Self-service account privacy request (platform-scoped, #2144).** A signed-in user requests **export** or **deletion** of their own account from the Приватність settings tab (`/me/settings`, `/practitioner/settings`, `/admin/settings` — same body, `PrivacySettingsBody`). Requests are confirmed inline (irreversible-action confirmation, per component-canon §4a's validation-surface convention) and tracked via `PrivacyRequest` (`RequestDataExportCommand`/`RequestAccountDeletionCommand`/`GetMyPrivacyRequestsQuery`). This is platform-scoped, not tenant-scoped — a "delete my account" request affects the person's single platform identity across every tenant they touch, not one studio's records. Fulfillment (compiling the export, actually anonymizing data across every module) is manual/ops-side in this pass — the request is only recorded, not automatically executed; an automated cross-module fulfillment pipeline is deferred future work.
 
 ## Consent Audit Requirements
 

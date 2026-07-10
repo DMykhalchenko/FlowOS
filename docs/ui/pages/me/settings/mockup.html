@@ -9,7 +9,9 @@
      ring above, group list | detail pane below (reuses FlowMasterDetail, component-canon §6b).
      Illustrates: ready (Security active), hard gate (Disciplines locked-siblings), «Сповіщення» (#2143 —
      shipped live as NotificationsSettingsBody; empty here since no notification type addresses the
-     Student facet today, opt-out toggles arrive per type as #1964/#1965/#1967 land), wide master-detail. -->
+     Student facet today, opt-out toggles arrive per type as #1964/#1965/#1967 land), «Оплата» target
+     design (#2296/#2304, not yet built), «Приватність» (#2144 — shipped live as PrivacySettingsBody,
+     minimal GDPR self-service MVP), wide master-detail. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -104,6 +106,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-state="pay-add" aria-pressed="false" onclick="showState('pay-add')">Оплата — add-a-card sheet (#2296 target)</button>
   <button data-state="pay-revoke" aria-pressed="false" onclick="showState('pay-revoke')">Оплата — revoke-confirm (#2296 target)</button>
   <button data-state="wide" aria-pressed="false" onclick="showState('wide')">Wide — master-detail</button>
+  <button data-state="privacy" aria-pressed="false" onclick="showState('privacy')">Приватність — shipped (#2144)</button>
 </div>
 
 <div class="state-panel is-active" data-state="security">
@@ -252,6 +255,35 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="actions">
         <button class="cancel" onclick="showState('pay-list')">Скасувати</button>
         <button class="confirm danger" onclick="showState('pay-list')">Відкликати</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="privacy">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab filled">Дисципліни</div>
+      <div class="rtab">Оплата</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab" aria-selected="true">Приватність</div>
+    </div>
+    <div class="row">
+      <div class="row-body"><div class="row-title">Запросити копію даних</div><div class="row-sub">Запит не надсилався</div></div>
+      <button class="row-action">Запросити копію</button>
+    </div>
+    <div class="row">
+      <div class="row-body"><div class="row-title">Видалити акаунт</div><div class="row-sub">Запит надіслано — очікує обробки</div></div>
+    </div>
+  </div>
+  <div class="sheet-backdrop" style="position:absolute;inset:0;">
+    <div class="sheet">
+      <h3>Видалити акаунт?</h3>
+      <p>Це видаляє весь ваш акаунт — не лише цю студію. Скасувати після обробки буде неможливо. Ми напишемо на email для підтвердження.</p>
+      <div class="actions">
+        <button class="cancel">Скасувати</button>
+        <button class="confirm danger">Так, видалити акаунт</button>
       </div>
     </div>
   </div>

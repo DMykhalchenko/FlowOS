@@ -19,6 +19,20 @@ Purpose: define shared terminology for FlowOS and avoid semantic drift between m
 - Must not be confused with: User, Client.
 - Example: "All tenant-owned records are scoped by TenantId."
 
+## Account
+- Meaning: the single FlowOSUser identity (keyed by its Identity GUID, exposed as PlatformActorId) that a person owns across all tenants and role facets.
+- Context: Platform / Identity.
+- Related terms: PlatformActorId, User, Privacy Request.
+- Must not be confused with: Client (a studio's CRM record of that person) or Tenant (a studio the person may own/work at). "Delete my account" means deleting this one platform identity, not a per-tenant record.
+- Example: "The user requested deletion of their account, not just their membership at one studio."
+
+## Privacy Request
+- Meaning: a tracked, auditable record that an authenticated user submitted an export or deletion request for their own account (#2144).
+- Context: Platform / Privacy.
+- Related terms: Account, PlatformActorId.
+- Must not be confused with: CRM Client erasure (the existing `Client.Erase()`/`/admin/gdpr/erase/{clientId}` flow) — that is a host erasing one of their studio's customer records, tenant-scoped and admin-initiated; the opposite direction from a Privacy Request.
+- Example: "The user's account-deletion Privacy Request is Requested until an operator fulfils it manually."
+
 ## Studio
 - Meaning: yoga/wellness business operating inside one tenant.
 - Context: Platform / Tenancy, CRM, Scheduling.

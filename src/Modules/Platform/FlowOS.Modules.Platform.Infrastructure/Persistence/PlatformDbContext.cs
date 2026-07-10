@@ -1,6 +1,8 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Places;
+using FlowOS.Modules.Platform.Domain.Privacy;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -16,6 +18,7 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
     public DbSet<PlaceCharacteristics> PlaceCharacteristics => Set<PlaceCharacteristics>();
+    public DbSet<PrivacyRequest> PrivacyRequests => Set<PrivacyRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -87,6 +90,29 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
                 v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
                 v => (IReadOnlyList<string>)v.ToList()));
             b.Ignore(p => p.DomainEvents);
+        });
+
+        builder.Entity<PrivacyRequest>(b =>
+        {
+            b.ToTable("privacy_requests", "platform");
+            b.HasKey(r => r.Id);
+            b.Property(r => r.Id)
+             .HasConversion(id => id.Value, raw => new PrivacyRequestId(raw))
+             .HasColumnName("id");
+            b.Property(r => r.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(r => r.RequestType).HasColumnName("request_type").HasConversion<string>().HasMaxLength(32);
+            b.Property(r => r.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32);
+            b.Property(r => r.RequestedAtUtc).HasColumnName("requested_at_utc");
+            b.Ignore(r => r.DomainEvents);
+
+            // INV-PRIV-001 — at most one Requested request per (ActorId, RequestType); the
+            // application handler checks this too, this index is the DB-level backstop.
+            b.HasIndex(nameof(PrivacyRequest.ActorId), nameof(PrivacyRequest.RequestType))
+             .IsUnique()
+             .HasFilter("status = 'Requested'")
+             .HasDatabaseName("uq_privacy_requests_actor_type_pending");
         });
     }
 }

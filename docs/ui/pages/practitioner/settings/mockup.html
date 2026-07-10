@@ -14,7 +14,9 @@
      notification type (Email channel only today). Only "Запрошення до співпраці" (collaboration.invited,
      #2325) is wired end to end, and only for a practitioner holding the Teacher facet — every other
      role/type is an honest empty state until #1964/#1965/#1967 add more triggers. «Приватність» (#2144)
-     remains stubbed. -->
+     shipped live — PrivacySettingsBody, minimal GDPR self-service MVP (request-a-copy / request-deletion),
+     shared with /me/settings and /admin/settings. Each action opens an inline confirm (tonal --paper-1
+     plane) before firing; a Requested row hides its own action button and reads "очікує обробки". -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -44,7 +46,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .row-title { font-size:14px; color:var(--sumi); }
 .row-sub { font-size:12px; color:var(--sumi-3); margin-top:2px; }
 .row-action { font-size:13px; color:var(--take); background:none; border:none; cursor:pointer; padding:4px 2px; flex:0 0 auto; }
-.row-action.destructive { color:var(--err); }
+.row-action.destructive { color:var(--rose); }
 .stub { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
 .empty-note { padding:16px 4px; color:var(--sumi-3); font-size:12px; line-height:1.5; }
 
@@ -69,6 +71,15 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .lf-bar { position:absolute; left:0; right:0; bottom:0; height:1.5px; background:var(--take); box-shadow:0 0 5px rgba(var(--take-rgb),.4);
   transform:scaleX(0); transform-origin:center bottom; transition:transform .28s cubic-bezier(.4,0,.2,1); pointer-events:none; }
 .lf-input:focus ~ .lf-bar { transform:scaleX(1); }
+
+/* Privacy inline confirm — tonal plane, no shadow (component-canon §4 toast/inline-feedback law) */
+.prv-confirm { background:var(--paper-1); border-radius:var(--r-md); padding:12px 14px; margin:4px 0 8px; }
+.prv-confirm p { margin:0 0 10px; font-size:13px; color:var(--sumi-2); line-height:1.5; }
+.prv-confirm.danger p { color:var(--sumi); }
+.prv-confirm .actions { display:flex; justify-content:flex-end; gap:18px; }
+.prv-confirm .actions button { font:14px var(--sans); background:none; border:none; cursor:pointer; padding:6px 2px; color:var(--sumi-2); }
+.prv-confirm .actions button.confirm { color:var(--take); }
+.prv-confirm .actions button.confirm.danger { color:var(--rose); }
 </style>
 </head>
 <body>
@@ -81,6 +92,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-state="notifications" aria-pressed="false" onclick="showState('notifications')">Ready — Сповіщення (#2143)</button>
   <button data-state="payments" aria-pressed="false" onclick="showState('payments')">Ready — Платіжна система</button>
   <button data-state="subscription" aria-pressed="false" onclick="showState('subscription')">New section (stub) — Підписка</button>
+  <button data-state="privacy" aria-pressed="false" onclick="showState('privacy')">Ready — Приватність (#2144)</button>
 </div>
 
 <div class="state-panel is-active" data-state="practice">
@@ -173,6 +185,35 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Приватність</div>
     </div>
     <div class="stub">Розділ у розробці (#2142) — для незалежного практика. Детальний дизайн полів під час імплементації.</div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="privacy">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab">Дисципліни</div>
+      <div class="rtab">Практика</div>
+      <div class="rtab">Платіжна система</div>
+      <div class="rtab">Підписка</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab" aria-selected="true">Приватність</div>
+    </div>
+    <div class="row">
+      <div class="row-body"><div class="row-title">Запросити копію даних</div><div class="row-sub">Запит не надсилався</div></div>
+      <button class="row-action">Запросити копію</button>
+    </div>
+    <div class="row">
+      <div class="row-body"><div class="row-title">Видалити акаунт</div><div class="row-sub">Запит надіслано — очікує обробки</div></div>
+    </div>
+    <div class="prv-confirm danger">
+      <p>Це видаляє весь ваш акаунт — не лише цю студію. Скасувати після обробки буде неможливо. Ми напишемо на email для підтвердження.</p>
+      <div class="actions">
+        <button>Скасувати</button>
+        <button class="confirm danger">Так, видалити акаунт</button>
+      </div>
+    </div>
   </div>
 </div>
 

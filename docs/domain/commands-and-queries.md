@@ -55,16 +55,20 @@ Use this template when defining or refining any query:
 - ActivateTenant
 - SuspendTenant
 - ConfigureTenantSettings
+- RequestDataExport (#2144 — self-service GDPR request, platform-scoped)
+- RequestAccountDeletion (#2144 — self-service GDPR request, platform-scoped)
 
 ### Queries
 - GetTenantById
 - GetTenantSettings
 - GetTenantFeatureState
+- GetMyPrivacyRequests (#2144 — self-only, ActorId resolved from the caller's own claims)
 
 ### Typical errors
 - `tenant.already_exists`
 - `tenant.invalid_state_transition`
 - `tenant.settings_invalid`
+- `privacy.request_already_pending` (INV-PRIV-001)
 
 ---
 

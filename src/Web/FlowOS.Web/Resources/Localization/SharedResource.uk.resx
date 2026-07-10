@@ -430,4 +430,43 @@
   <data name="PaymentsSettings.ErrGeneric" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
+  <data name="PrivacySettings.DataExport" xml:space="preserve">
+    <value>Запросити копію даних</value>
+  </data>
+  <data name="PrivacySettings.AccountDeletion" xml:space="preserve">
+    <value>Видалити акаунт</value>
+  </data>
+  <data name="PrivacySettings.NoRequest" xml:space="preserve">
+    <value>Запит не надсилався</value>
+  </data>
+  <data name="PrivacySettings.Pending" xml:space="preserve">
+    <value>Запит надіслано — очікує обробки</value>
+  </data>
+  <data name="PrivacySettings.RequestExport" xml:space="preserve">
+    <value>Запросити копію</value>
+  </data>
+  <data name="PrivacySettings.RequestDeletion" xml:space="preserve">
+    <value>Запросити видалення</value>
+  </data>
+  <data name="PrivacySettings.Requesting" xml:space="preserve">
+    <value>Надсилаємо…</value>
+  </data>
+  <data name="PrivacySettings.ConfirmExport" xml:space="preserve">
+    <value>Так, запросити копію</value>
+  </data>
+  <data name="PrivacySettings.ConfirmDeletion" xml:space="preserve">
+    <value>Так, видалити акаунт</value>
+  </data>
+  <data name="PrivacySettings.ConfirmExportBody" xml:space="preserve">
+    <value>Ми підготуємо копію ваших персональних даних і напишемо на email, коли вона буде готова.</value>
+  </data>
+  <data name="PrivacySettings.ConfirmDeletionBody" xml:space="preserve">
+    <value>Це видаляє весь ваш акаунт — не лише цю студію. Скасувати після обробки буде неможливо. Ми напишемо на email для підтвердження.</value>
+  </data>
+  <data name="PrivacySettings.ErrAlreadyPending" xml:space="preserve">
+    <value>У вас уже є запит такого типу в очікуванні.</value>
+  </data>
+  <data name="PrivacySettings.ErrGeneric" xml:space="preserve">
+    <value>Щось пішло не так. Спробуйте ще раз.</value>
+  </data>
 </root>

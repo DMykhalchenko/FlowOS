@@ -430,4 +430,43 @@
   <data name="PaymentsSettings.ErrGeneric" xml:space="preserve">
     <value>Something went wrong. Try again.</value>
   </data>
+  <data name="PrivacySettings.DataExport" xml:space="preserve">
+    <value>Request a copy of my data</value>
+  </data>
+  <data name="PrivacySettings.AccountDeletion" xml:space="preserve">
+    <value>Delete my account</value>
+  </data>
+  <data name="PrivacySettings.NoRequest" xml:space="preserve">
+    <value>No request submitted</value>
+  </data>
+  <data name="PrivacySettings.Pending" xml:space="preserve">
+    <value>Request submitted — pending</value>
+  </data>
+  <data name="PrivacySettings.RequestExport" xml:space="preserve">
+    <value>Request export</value>
+  </data>
+  <data name="PrivacySettings.RequestDeletion" xml:space="preserve">
+    <value>Request deletion</value>
+  </data>
+  <data name="PrivacySettings.Requesting" xml:space="preserve">
+    <value>Sending…</value>
+  </data>
+  <data name="PrivacySettings.ConfirmExport" xml:space="preserve">
+    <value>Yes, request export</value>
+  </data>
+  <data name="PrivacySettings.ConfirmDeletion" xml:space="preserve">
+    <value>Yes, delete my account</value>
+  </data>
+  <data name="PrivacySettings.ConfirmExportBody" xml:space="preserve">
+    <value>We'll compile a copy of your personal data and follow up by email once it's ready.</value>
+  </data>
+  <data name="PrivacySettings.ConfirmDeletionBody" xml:space="preserve">
+    <value>This deletes your whole account — not just this studio. It can't be undone once processed. We'll follow up by email to confirm.</value>
+  </data>
+  <data name="PrivacySettings.ErrAlreadyPending" xml:space="preserve">
+    <value>You already have a request of this type pending.</value>
+  </data>
+  <data name="PrivacySettings.ErrGeneric" xml:space="preserve">
+    <value>Something went wrong. Try again.</value>
+  </data>
 </root>

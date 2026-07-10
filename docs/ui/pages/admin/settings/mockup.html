@@ -11,9 +11,11 @@
      TelegramSettingsBody's connect/disconnect shape: not-connected shows a FlowLineField credential
      input + Під'єднати; connected shows status line-rows (title · subtitle · inline action) + a payout
      destination (masked display only, never a raw IBAN/PAN) + Оновити токен / Від'єднати. «Підписка»
-     (#2142), «Приватність» (#2144) remain stubbed here. «Сповіщення» (#2143) shipped live —
+     (#2142) remains stubbed here. «Сповіщення» (#2143) shipped live —
      NotificationsSettingsBody, empty state for Host since no notification type addresses the
-     studio-staff facet end to end yet (#1964/#1965/#1967 pending). -->
+     studio-staff facet end to end yet (#1964/#1965/#1967 pending). «Приватність» (#2144) shipped live —
+     PrivacySettingsBody, minimal GDPR self-service MVP, shared with /me/settings and
+     /practitioner/settings. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -43,9 +45,18 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .row-title { font-size:14px; color:var(--sumi); }
 .row-sub { font-size:12px; color:var(--sumi-3); margin-top:2px; }
 .row-action { font-size:13px; color:var(--take); background:none; border:none; cursor:pointer; padding:4px 2px; flex:0 0 auto; }
-.row-action.destructive { color:var(--err); }
+.row-action.destructive { color:var(--rose); }
 .stub { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
 .empty-note { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
+
+/* Privacy inline confirm — tonal plane, no shadow (component-canon §4 toast/inline-feedback law) */
+.prv-confirm { background:var(--paper-1); border-radius:var(--r-md); padding:12px 14px; margin:4px 0 8px; }
+.prv-confirm p { margin:0 0 10px; font-size:13px; color:var(--sumi-2); line-height:1.5; }
+.prv-confirm.danger p { color:var(--sumi); }
+.prv-confirm .actions { display:flex; justify-content:flex-end; gap:18px; }
+.prv-confirm .actions button { font:14px var(--sans); background:none; border:none; cursor:pointer; padding:6px 2px; color:var(--sumi-2); }
+.prv-confirm .actions button.confirm { color:var(--take); }
+.prv-confirm .actions button.confirm.danger { color:var(--rose); }
 
 /* Provider connect/disconnect group — the twin of TelegramSettingsBody's .tsb-grp (tonal-hairline
    section, no boxed .flow-panel card). */
@@ -79,6 +90,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-state="studio" aria-pressed="true" onclick="showState('studio')">Ready — Студія</button>
   <button data-state="notifications" aria-pressed="false" onclick="showState('notifications')">Ready (empty) — Сповіщення (#2143)</button>
   <button data-state="payments" aria-pressed="false" onclick="showState('payments')">Ready — Платіжна система</button>
+  <button data-state="privacy" aria-pressed="false" onclick="showState('privacy')">Ready — Приватність (#2144)</button>
 </div>
 
 <div class="state-panel is-active" data-state="studio">
@@ -152,6 +164,37 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       </div>
       <div class="grp-actions">
         <button class="row-action" style="color:var(--paper); background:var(--take); padding:9px 16px; border-radius:var(--r-pill);">Під'єднати</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="privacy">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab">Студія</div>
+      <div class="rtab">Дисципліни</div>
+      <div class="rtab">Telegram</div>
+      <div class="rtab">Платіжна система</div>
+      <div class="rtab">Підписка</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab" aria-selected="true">Приватність</div>
+    </div>
+    <div class="row">
+      <div class="row-body"><div class="row-title">Запросити копію даних</div><div class="row-sub">Запит не надсилався</div></div>
+      <button class="row-action">Запросити копію</button>
+    </div>
+    <div class="row">
+      <div class="row-body"><div class="row-title">Видалити акаунт</div><div class="row-sub">Запит не надсилався</div></div>
+      <button class="row-action destructive">Запросити видалення</button>
+    </div>
+    <div class="prv-confirm">
+      <p>Ми підготуємо копію ваших персональних даних і напишемо на email, коли вона буде готова.</p>
+      <div class="actions">
+        <button>Скасувати</button>
+        <button class="confirm">Так, запросити копію</button>
       </div>
     </div>
   </div>
