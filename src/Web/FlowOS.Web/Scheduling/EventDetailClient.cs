@@ -6,9 +6,12 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -64,6 +67,8 @@ public sealed class EventDetailClient : IEventDetailClient
     private readonly JoinWaitlistHandler _joinWaitlist;
     private readonly IClientRepository _clients;
     private readonly CancelBookingHandler _cancelBooking;
+    private readonly RequestNotificationHandler _requestNotification;
+    private readonly ILogger<EventDetailClient> _logger;
 
     private static readonly TimeSpan CancellationWindow = TimeSpan.FromHours(24);
 
@@ -75,7 +80,9 @@ public sealed class EventDetailClient : IEventDetailClient
         CreateBookingHandler createBooking,
         JoinWaitlistHandler joinWaitlist,
         IClientRepository clients,
-        CancelBookingHandler cancelBooking)
+        CancelBookingHandler cancelBooking,
+        RequestNotificationHandler requestNotification,
+        ILogger<EventDetailClient> logger)
     {
         _detail = detail;
         _bookings = bookings;
@@ -85,6 +92,8 @@ public sealed class EventDetailClient : IEventDetailClient
         _joinWaitlist = joinWaitlist;
         _clients = clients;
         _cancelBooking = cancelBooking;
+        _requestNotification = requestNotification;
+        _logger = logger;
     }
 
     public async Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
@@ -124,9 +133,33 @@ public sealed class EventDetailClient : IEventDetailClient
         try
         {
             // Booking ≠ payment: the booking is created regardless of pay-timing (presence = the act).
-            await _createBooking.HandleAsync(
+            var booking = await _createBooking.HandleAsync(
                 new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(slotId), detail.Capacity, TenantSuspended: false),
                 cancellationToken).ConfigureAwait(false);
+
+            // #1965 — first concrete cross-module notification trigger for a real CRM client (mirrors
+            // PractitionerScheduleClient/#1904, CollaborationClient.InviteAsync/#2325): direct Web-layer
+            // composition, no shared event bus. Unlike #2325's "actor:<guid>" (not Telegram-routable),
+            // RecipientRef here is a real "client:<guid>" — the exact shape RequestNotificationHandler's
+            // IsValidClientRef validates Telegram against — so Telegram is used, not Email's #1967
+            // fallback. A notification failure must never break the booking itself (the booking is the
+            // valuable primary action); caught and logged, not rethrown.
+            try
+            {
+                await _requestNotification.HandleAsync(
+                    new RequestNotificationCommand(
+                        tenantId,
+                        NotificationChannel.Telegram,
+                        "booking.confirmed",
+                        $"client:{crmClientId.Value}",
+                        booking.Id.ToString()),
+                    cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to request booking.confirmed notification for booking {BookingId}; booking still succeeded.", booking.Id);
+            }
+
             return RegisterOutcome.Booked;
         }
         catch (InvalidOperationException)

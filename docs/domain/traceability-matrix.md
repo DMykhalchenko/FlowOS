@@ -108,7 +108,7 @@ Primary chain:
 - Events: NotificationRequested, NotificationSent, NotificationFailed
 - Test Focus: deduplication, localization, retry safety
 - Milestone: M1 Core Domain Slice (baseline), M7 Automation
-- Notes: channel availability is tenant-configurable
+- Notes: channel availability is tenant-configurable. First concrete cross-module trigger (#1965): a confirmed booking calls RequestNotification from `EventDetailClient.RegisterAsync` (Web composition layer, direct-composition pattern per PractitionerScheduleClient/#1904, mirrors CollaborationClient.InviteAsync/#2325) — `booking.confirmed`, Telegram channel, `client:<guid>` RecipientRef. Establishes the pattern for future triggers (payment received, new student, etc.) to copy directly.
 
 ### TRC-010
 - Workflow: Commerce Lifecycle
