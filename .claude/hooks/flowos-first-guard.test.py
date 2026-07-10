@@ -43,6 +43,14 @@ CASES = [
     ("gh api repos/Ligare-Method/flowos-ops/commits/abc/status --jq .state", True),  # not exempt for ops
     ("gh pr view 441 --json statusCheckRollup", True),
     ("gh pr view 441 --repo Ligare-Method/flowos-ops --json statusCheckRollup", True),
+    # #2354: raw merge bypasses the only CI gate there is (flowos pr merge)
+    ("gh pr merge 2351 --squash", True),
+    ("gh pr merge --squash --delete-branch", True),
+    ("gh pr merge 2351 --admin --squash", True),       # --admin waives protection: strictly worse
+    ("gh pr merge 472 --repo Ligare-Method/flowos-ops --squash", True),  # ops is NOT exempt
+    ("gh api -X PUT repos/DMykhalchenko/FlowOS/pulls/2351/merge", True),  # raw-API twin
+    ("GH_TOKEN=$T gh pr merge 2351", True),            # env-prefix bypass
+    ("git push && gh pr merge 2351 --squash", True),   # the exact #2351 shape, chained
     ("gh pr checks 441", True),
     ("FLOWOS_GUARD_OFF=1 gh pr view 441 --json statusCheckRollup", False),
     ("FLOWOS_GUARD_OFF=1 git commit --no-verify", True),  # --no-verify is absolute
@@ -61,6 +69,13 @@ CASES = [
     ("flowos pr checks 441", False),
     ("gh pr view 320", False),
     ("gh issue list --repo DMykhalchenko/FlowOS", False),
+    # #2354: the merge rule must not swallow neighbouring verbs or quoted data
+    ("FLOWOS_GUARD_OFF=1 gh pr merge 2351 --squash", False),   # documented override
+    ("flowos pr merge 472", False),                            # the sanctioned path
+    ('git commit -m "revert the gh pr merge that broke main"', False),  # quoted as data
+    ("gh pr list --search merge", False),                      # `merge` as a search term
+    ("gh api repos/DMykhalchenko/FlowOS/pulls/2351", False),   # reading a PR is not merging it
+    ("gh api repos/DMykhalchenko/FlowOS/pulls/2351/merge --method GET", False),  # mergeability probe
     ("gh api graphql -f query='{ viewer { login } }'", False),  # review: read-only graphql allowed
     ("git switch -c feat/cleanup-2024", False),               # review: year-suffixed branch not blocked
     ('git commit -m "fix: thing"', False),

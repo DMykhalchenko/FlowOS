@@ -23,8 +23,9 @@ Design choices:
     for the documented daemon-down fallbacks (AGENTS.md → Daemon unavailable fallback).
   • `--no-verify` is absolute (AGENTS.md: "Never use --no-verify") — not overridable.
   • flowos-ops exemption is precise: only a `--repo …/flowos-ops` argument exempts
-    the gh rules (that repo legitimately uses raw gh). A title/body that merely
-    mentions the repo does NOT exempt.
+    the *create* rules (that repo legitimately uses raw gh for issue/PR creation).
+    A title/body that merely mentions the repo does NOT exempt. The CI-status and
+    merge rules are never exempt — their flowos equivalents are multi-repo.
 
 Known limitation: sub-commands separated by a bare newline (no `;`/`&&`/`|`) are not
 split apart; this only ever under-blocks, never false-blocks.
@@ -64,6 +65,47 @@ uses for a run in flight — so `gh pr view --json statusCheckRollup` shows the 
 green when a follow-up push never triggered CI. `flowos pr checks` says "no check has reported on
 <sha>" and exits non-zero (flowos-ops#427).
 Override for a genuine exception: FLOWOS_GUARD_OFF=1 gh api …"""
+
+
+GH_PR_MERGE = """🚫 Don't merge with raw `gh`. Merge the flowos-first way:
+  • flowos pr merge <N> [--repo owner/name]
+
+`flowos pr merge` is the only path that checks CI. It refuses a head with no conclusive CI run,
+refuses a failed one, and pins the verified head sha so GitHub rejects a merge of a diverged head
+(flowos-ops#212/#213/#471). `gh pr merge` asks nothing: FlowOS PR #2351 pushed a new head and merged
+it 8 seconds later with no status ever posted on that commit, and main went red.
+
+Not exempt for flowos-ops: `flowos pr merge --repo …` works there too, and that repo has no branch
+protection at all (private, free plan), so the daemon gate is its ONLY gate.
+Override for a genuine exception: FLOWOS_GUARD_OFF=1 gh pr merge …"""
+
+
+def _has_put_method(rest):
+    """True if a `gh api` invocation names PUT — as `-X PUT`, `--method PUT`, or glued `-XPUT`."""
+    for i, tok in enumerate(rest):
+        if tok in ("-X", "--method") and i + 1 < len(rest) and rest[i + 1].upper() == "PUT":
+            return True
+        if tok.upper() in ("-XPUT", "--METHOD=PUT"):
+            return True
+    return False
+
+
+def _is_raw_merge(name, rest):
+    """`gh pr merge …`, or its raw-API twin `gh api -X PUT repos/…/pulls/<n>/merge`.
+
+    Both land a merge without consulting the CI gate. `--admin` is not a special case: it is the
+    same command with branch protection waived, which is strictly worse.
+
+    The API form must carry PUT. `gh api …/pulls/<n>/merge` with no method is a GET — the read-only
+    "is it merged?" probe — and blocking a read would be a false positive.
+    """
+    if name != "gh":
+        return False
+    if rest[:2] == ["pr", "merge"]:
+        return True
+    if rest[:1] == ["api"] and _has_put_method(rest):
+        return any("/pulls/" in tok and tok.rstrip("/").endswith("/merge") for tok in rest)
+    return False
 
 
 def _is_ci_status_read(name, rest):
@@ -136,6 +178,12 @@ def check(argv):
     #    NOT exempt for flowos-ops: `flowos pr checks --repo …` works there too.
     if _is_ci_status_read(name, rest):
         return GH_CI_STATUS
+
+    # 5. Merging with raw gh → flowos pr merge, the only path that gates on CI (#2354).
+    #    NOT exempt for flowos-ops: `flowos pr merge --repo …` works there, and that repo
+    #    cannot have branch protection (private on a free plan), so the gate is all it has.
+    if _is_raw_merge(name, rest):
+        return GH_PR_MERGE
 
     return None
 
