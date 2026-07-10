@@ -88,7 +88,7 @@
 }
 
 .ps-row-action.destructive {
-    color: var(--err);
+    color: var(--rose);
 }
 
 .ps-row-action:disabled {
