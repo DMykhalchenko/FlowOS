@@ -75,6 +75,8 @@ Before proposing a non-trivial domain or module-boundary change, read the derive
 
 Generate them by hand with `flowos diagram generate <Module>` / `--all`; `flowos diagram list` shows what exists. They are **derived, host-local artifacts** under `.tmp/` — never committed, so a fresh clone has none and you generate the ones you need.
 
+**Record what you read.** Every Feature/Task/Bug carries a required `Diagrams reviewed:` field, and the PR template repeats it under *Traceability* — name the module class diagram (and, for a boundary change, the cross-module dependency graph), or write `N/A — no module boundary touched`. A rule that lives only in prose is a rule that degrades silently; a reviewer must be able to see whether the step happened.
+
 **Freshness contract.** A diagram that no longer describes the code is worse than none, because it is trusted. When a change touches a module's domain types, regenerate that module's class diagram before you rely on it again or cite it in review. The cross-module graph needs no such care — `flowos context rebuild` regenerates it on every commit. `flowos diagram check [<Module>…]` reports any *generated* diagram whose sources have moved on (exit 2 on findings, `--fix` to regenerate); a diagram you never generated is not drift. The pre-commit hook runs the check for the modules whose domain files are staged — non-blocking, `FLOWOS_HOOK_DIAGRAM=1` to enforce.
 
 Layering: Domain → Application → Infrastructure → UI.
@@ -147,6 +149,7 @@ Every agent-driven implementation task follows this sequence:
 - Missing milestone (without explicit `no-milestone` justification).
 - Missing parent relation for Feature/Task.
 - Missing Trace IDs (without explicit `N/A`).
+- Missing `Diagrams reviewed` (without explicit `N/A — no module boundary touched`).
 - Missing acceptance criteria or test expectations.
 
 ## Subagents
