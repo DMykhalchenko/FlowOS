@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Regression tests for notify-attention.py. Run: python3 notify-attention.test.py
+
+Two layers: (1) pure should_send() cases assert the exponential-backoff decision table
+directly (60s / 5m / 30m / cap, and immediate-on-state-change), and (2) a functional case
+drives main() end to end with a fake send_telegram to prove the DoD's two behaviors:
+repeated identical notifications within a blocked state produce one send; a state change
+produces a new send.
+"""
+import importlib.util
+import io
+import json
+import os
+import pathlib
+import sys
+import tempfile
+
+_spec = importlib.util.spec_from_file_location(
+    "notify_attention", pathlib.Path(__file__).with_name("notify-attention.py")
+)
+hook = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(hook)
+
+
+# (label, state, key, now, expected_send, expected_count)
+CASES = [
+    ("first notification ever (no state)", None, "abc", 1000, True, 1),
+    ("repeat within 60s — suppressed", {"key": "abc", "last_sent": 1000, "count": 1}, "abc", 1030, False, 1),
+    ("repeat at exactly 60s — sends 2nd", {"key": "abc", "last_sent": 1000, "count": 1}, "abc", 1060, True, 2),
+    ("3rd send needs 5m, not yet", {"key": "abc", "last_sent": 1000, "count": 2}, "abc", 1000 + 299, False, 2),
+    ("3rd send at exactly 5m", {"key": "abc", "last_sent": 1000, "count": 2}, "abc", 1000 + 300, True, 3),
+    ("4th+ needs 30m, not yet", {"key": "abc", "last_sent": 1000, "count": 3}, "abc", 1000 + 1799, False, 3),
+    ("4th send at exactly 30m", {"key": "abc", "last_sent": 1000, "count": 3}, "abc", 1000 + 1800, True, 4),
+    ("cap holds even after many sends", {"key": "abc", "last_sent": 1000, "count": 9}, "abc", 1000 + 1800, True, 10),
+    ("state change — sends immediately, same instant", {"key": "abc", "last_sent": 1000, "count": 3}, "different", 1000, True, 1),
+]
+
+
+def run_should_send_cases():
+    failures = []
+    for label, state, key, now, expected_send, expected_count in CASES:
+        send, count = hook.should_send(state, key, now)
+        ok = send == expected_send and count == expected_count
+        mark = "✓" if ok else "✗"
+        print(f"  {mark} [{label}] -> send={send} count={count} (expected send={expected_send} count={expected_count})")
+        if not ok:
+            failures.append(label)
+    return failures
+
+
+def run_extract_cases():
+    failures = []
+    extract_cases = [
+        ("well-formed payload", '{"message": "Claude is waiting for your input", "session_id": "abcd1234efgh"}', "Claude is waiting for your input"),
+        ("missing message key", "{}", ""),
+        ("not json at all", "not json", ""),
+        ("message is whitespace-only", '{"message": "   "}', ""),
+    ]
+    for label, payload, expected in extract_cases:
+        actual = hook.extract_message(payload)
+        ok = actual == expected
+        mark = "✓" if ok else "✗"
+        print(f"  {mark} [extract_message: {label}] -> {actual!r} (expected {expected!r})")
+        if not ok:
+            failures.append(label)
+    return failures
+
+
+def run_functional_case():
+    """repeated identical notifications within a blocked state -> one send;
+    a state change -> a new send. Drives main() end to end with a fake sender."""
+    sent = []
+    hook.send_telegram = lambda text: (sent.append(text), True)[1]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ["TMPDIR"] = tmp
+        os.environ["FLOWOS_SESSION_NAME"] = "test-session"
+
+        def invoke(message):
+            payload = json.dumps({"message": message, "session_id": "deadbeef0000"})
+            old_stdin = sys.stdin
+            sys.stdin = io.StringIO(payload)
+            try:
+                hook.main()
+            finally:
+                sys.stdin = old_stdin
+
+        invoke("Claude needs your permission")
+        invoke("Claude needs your permission")
+        invoke("Claude needs your permission")
+
+        ok = True
+        if len(sent) != 1:
+            print(f"  ✗ expected exactly 1 send for 3 identical notifications, got {len(sent)}: {sent}")
+            ok = False
+        else:
+            print("  ✓ [functional] 3 identical notifications in a row -> 1 send")
+
+        invoke("Claude is waiting for your input")
+
+        if len(sent) != 2:
+            print(f"  ✗ expected a 2nd send after the message text changed, got {len(sent)}: {sent}")
+            ok = False
+        else:
+            print("  ✓ [functional] state change -> a new send")
+
+        return [] if ok else [("functional", True, False)]
+
+
+def run():
+    failures = run_should_send_cases()
+    failures += run_extract_cases()
+    failures += run_functional_case()
+    total = len(CASES) + 4 + 2
+    print(f"\n{total - len(failures)}/{total} passed")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(run())
