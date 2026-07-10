@@ -1,0 +1,145 @@
+@* «Оплата» category body (#2364/DEC-067) — lists the student's own Active stored cards with a
+   per-card revoke, the twin of PrivacySettingsBody's line-row + inline-confirm shape (component-canon
+   §2/§3/§4): tonal-hairline rows, no boxed .flow-panel cards, destructive action in --rose. Reads and
+   revokes only the caller's own cards via IStudentPaymentMethodsClient (client-scoped). Only display
+   data ever renders — never ProviderToken or any provider identifier (INV-PAY-006/010); the DTO this
+   body reads from carries no such field. Add-a-card is the redirect round-trip tracked as #2307 and is
+   deliberately out of this pass — the empty state here is only reached by revoking the last card. *@
+
+@using FlowOS.Modules.Payments.Application.Queries
+@using FlowOS.Web.Payments
+@inject IStudentPaymentMethodsClient PaymentMethodsClient
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (_loading)
+{
+    <p class="spm-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+}
+else if (_methods.Count == 0)
+{
+    <p class="spm-muted">@Shared["StoredCards.Empty"]</p>
+}
+else
+{
+    <div class="spm-rows">
+        @foreach (var method in _methods)
+        {
+            <div class="spm-row">
+                <div class="spm-row-body">
+                    <span class="k">@CardTitle(method)</span>
+                    @if (ExpiryText(method) is { } expiry)
+                    {
+                        <span class="v">@expiry</span>
+                    }
+                </div>
+                @if (_confirmingId != method.Id)
+                {
+                    <button class="spm-row-action destructive" disabled="@_busyId.HasValue"
+                            @onclick="() => BeginConfirm(method.Id)">@Shared["StoredCards.Revoke"]</button>
+                }
+            </div>
+
+            @if (_confirmingId == method.Id)
+            {
+                <div class="spm-confirm" role="alertdialog">
+                    <p>@Shared["StoredCards.RevokeConfirmBody"]</p>
+                    <div class="spm-confirm-actions">
+                        <button class="spm-row-action" disabled="@(_busyId == method.Id)" @onclick="CancelConfirm">@Shared["Common.Cancel"]</button>
+                        <button class="spm-row-action destructive" disabled="@(_busyId == method.Id)"
+                                @onclick="() => RevokeAsync(method.Id)">@(_busyId == method.Id ? Shared["StoredCards.Revoking"] : Shared["StoredCards.Revoke"])</button>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private bool _loading = true;
+    private Guid _tenantId;
+    private Guid _actorId;
+    private IReadOnlyList<StoredPaymentMethodDto> _methods = [];
+    private Guid? _confirmingId;
+    private Guid? _busyId;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null) { _loading = false; return; }
+
+        var state = await AuthenticationStateTask;
+        var tenantValue = state.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? state.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        var actorValue = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+
+        if (tenantValue is null || !Guid.TryParse(tenantValue, out _tenantId)
+            || actorValue is null || !Guid.TryParse(actorValue, out _actorId))
+        {
+            _loading = false;
+            return;
+        }
+
+        await ReloadAsync();
+        _loading = false;
+    }
+
+    private async Task ReloadAsync()
+        => _methods = await PaymentMethodsClient.GetStoredMethodsAsync(_tenantId, _actorId, CancellationToken.None);
+
+    private void BeginConfirm(Guid methodId)
+    {
+        _confirmingId = methodId;
+        _error = null;
+    }
+
+    private void CancelConfirm() => _confirmingId = null;
+
+    private async Task RevokeAsync(Guid methodId)
+    {
+        if (_busyId.HasValue) return;
+        _busyId = methodId;
+        _error = null;
+        StateHasChanged();
+
+        try
+        {
+            var revoked = await PaymentMethodsClient.RevokeStoredMethodAsync(_tenantId, _actorId, methodId, CancellationToken.None);
+            if (revoked)
+            {
+                _confirmingId = null;
+                await ReloadAsync();
+            }
+            else
+            {
+                _error = Shared["StoredCards.RevokeError"];
+            }
+        }
+        catch (Exception)
+        {
+            // A persistence failure (e.g. a concurrency conflict) must surface as the inline error, not
+            // bubble out of the event handler and tear down the circuit.
+            _error = Shared["StoredCards.RevokeError"];
+        }
+        finally
+        {
+            _busyId = null;
+        }
+    }
+
+    private string CardTitle(StoredPaymentMethodDto method) => $"{method.Brand} •••• {method.Last4}";
+
+    // «До MM/РР» only when the flow that persisted the card actually supplied an expiry — both fields
+    // stay null otherwise (MaskedCardDisplay: neither provider's webhook returns full expiry today).
+    private string? ExpiryText(StoredPaymentMethodDto method)
+        => method is { ExpiryMonth: { } month, ExpiryYear: { } year }
+            ? $"{Shared["StoredCards.ExpiryPrefix"]} {month:D2}/{year % 100:D2}"
+            : null;
+}
