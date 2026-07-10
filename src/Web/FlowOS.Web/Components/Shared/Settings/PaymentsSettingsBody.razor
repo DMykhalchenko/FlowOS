@@ -1,0 +1,321 @@
+@* Платіжна система category body (#2141/#2347) — per-tenant "bring your own payment provider
+   credential", the twin of TelegramSettingsBody's connect/disconnect shape (component-canon
+   §1.3/§2/§4a: tonal-hairline sections + FlowLineField, no boxed .flow-panel cards). One group per
+   provider (Monobank, LiqPay); not-connected shows a credential FlowLineField + Connect, connected
+   shows status line-rows + a masked-only payout editor + Rotate/Disconnect. Never renders
+   CredentialRef/plaintext or a raw IBAN/PAN anywhere (INV-PAY-010, INV-PAY-015) — the query DTO this
+   body reads from has no field for either. Shared verbatim between /admin/settings and
+   /practitioner/settings. *@
+
+@using FlowOS.Modules.Payments.Application.Queries
+@using FlowOS.Modules.Payments.Domain.ValueObjects
+@using FlowOS.Web.Payments
+@inject IPaymentProviderConnectionsClient PaymentsClient
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (_loading)
+{
+    <p class="ps-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+}
+else
+{
+    @foreach (var provider in Providers)
+    {
+        var row = _rows[provider];
+        <section class="ps-grp" aria-label="@ProviderLabel(provider)">
+            <div class="ps-grp-head"><span class="lbl">@ProviderLabel(provider)</span><span class="rule" aria-hidden="true"></span></div>
+
+            @if (!string.IsNullOrWhiteSpace(row.Message))
+            {
+                <p class="flow-inline-message @(row.IsError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@row.Message</p>
+            }
+
+            @if (row.Connection is { Status: "Connected" } connection)
+            {
+                <div class="ps-rows">
+                    <div class="ps-row">
+                        <span class="k">@Shared["PaymentsSettings.State"]</span>
+                        <span class="v">@Shared["PaymentsSettings.StateConnected"]</span>
+                    </div>
+                    <div class="ps-row">
+                        <span class="k">@Shared["PaymentsSettings.Payout"]</span>
+                        <span class="v">@(connection.PayoutMaskedAccountDisplay ?? Shared["PaymentsSettings.PayoutEmpty"].Value)</span>
+                        <button class="ps-row-action" @onclick="() => TogglePayoutEditor(provider)">@Shared[connection.PayoutMaskedAccountDisplay is null ? "PaymentsSettings.PayoutAdd" : "PaymentsSettings.PayoutChange"]</button>
+                    </div>
+                </div>
+
+                @if (row.ShowPayoutEditor)
+                {
+                    <div class="ps-payout-editor">
+                        <FlowLineField Label="@Shared["PaymentsSettings.PayoutMaskedLabel"].Value"
+                                       Name="@($"payout-masked-{provider}")"
+                                       Value="@row.PayoutMaskedInput"
+                                       OnValueChange="@(e => row.PayoutMaskedInput = e.Value?.ToString() ?? string.Empty)" />
+                        <FlowLineField Label="@Shared["PaymentsSettings.PayoutRecipientLabel"].Value"
+                                       Name="@($"payout-recipient-{provider}")"
+                                       Value="@row.PayoutRecipientInput"
+                                       OnValueChange="@(e => row.PayoutRecipientInput = e.Value?.ToString() ?? string.Empty)" />
+                        <div class="ps-actions">
+                            <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.PayoutSaving"] : Shared["PaymentsSettings.PayoutSave"])"
+                                        Disabled="@(row.IsBusy || string.IsNullOrWhiteSpace(row.PayoutMaskedInput))"
+                                        Click="@(() => SavePayoutAsync(provider))" />
+                        </div>
+                    </div>
+                }
+
+                @if (row.ShowRotateField)
+                {
+                    <div class="ps-rotate-editor">
+                        <FlowLineField Label="@CredentialLabel(provider)"
+                                       Name="@($"rotate-{provider}")"
+                                       Type="password"
+                                       Value="@row.CredentialInput"
+                                       OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)" />
+                        <div class="ps-actions">
+                            <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Rotating"] : Shared["PaymentsSettings.RotateConfirm"])"
+                                        Disabled="@(row.IsBusy || string.IsNullOrWhiteSpace(row.CredentialInput))"
+                                        Click="@(() => RotateAsync(provider))" />
+                        </div>
+                    </div>
+                }
+
+                <div class="ps-actions ps-actions-gap">
+                    <button class="ps-row-action" disabled="@row.IsBusy" @onclick="() => ToggleRotateField(provider)">@Shared["PaymentsSettings.Rotate"]</button>
+                    <button class="ps-row-action destructive" disabled="@row.IsBusy" @onclick="() => DisconnectAsync(provider)">@(row.IsBusy ? Shared["PaymentsSettings.Disconnecting"] : Shared["PaymentsSettings.Disconnect"])</button>
+                </div>
+            }
+            else
+            {
+                <p class="ps-intro">@ConnectIntro(provider)</p>
+                <FlowLineField Label="@CredentialLabel(provider)"
+                               Name="@($"connect-{provider}")"
+                               Type="password"
+                               Value="@row.CredentialInput"
+                               OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)" />
+                <div class="ps-actions">
+                    <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Connecting"] : Shared["PaymentsSettings.Connect"])"
+                                Disabled="@(row.IsBusy || string.IsNullOrWhiteSpace(row.CredentialInput))"
+                                Click="@(() => ConnectAsync(provider))" />
+                </div>
+            }
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private static readonly PaymentProvider[] Providers = [PaymentProvider.Monobank, PaymentProvider.LiqPay];
+
+    private readonly Dictionary<PaymentProvider, RowState> _rows = Providers.ToDictionary(p => p, _ => new RowState());
+    private bool _loading = true;
+    private Guid _tenantId;
+    private Guid _actorId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null) { _loading = false; return; }
+
+        var state = await AuthenticationStateTask;
+        var tenantValue = state.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? state.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        var actorValue = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+
+        if (tenantValue is null || !Guid.TryParse(tenantValue, out _tenantId)
+            || actorValue is null || !Guid.TryParse(actorValue, out _actorId))
+        {
+            _loading = false;
+            return;
+        }
+
+        var connections = await PaymentsClient.GetConnectionsAsync(_tenantId, CancellationToken.None);
+        foreach (var connection in connections)
+            if (Enum.TryParse<PaymentProvider>(connection.Provider, out var provider) && _rows.TryGetValue(provider, out var row))
+                row.Connection = connection;
+
+        _loading = false;
+    }
+
+    private async Task ConnectAsync(PaymentProvider provider)
+    {
+        var row = _rows[provider];
+        if (row.IsBusy || string.IsNullOrWhiteSpace(row.CredentialInput)) return;
+        row.IsBusy = true;
+        row.Message = null;
+        StateHasChanged();
+
+        try
+        {
+            var result = await PaymentsClient.ConnectAsync(_tenantId, provider, row.CredentialInput, _actorId, CancellationToken.None);
+            if (result.Success)
+            {
+                row.CredentialInput = string.Empty;
+                await ReloadAsync();
+            }
+            else
+            {
+                row.IsError = true;
+                row.Message = MapError(result.ErrorCode);
+            }
+        }
+        finally
+        {
+            row.IsBusy = false;
+        }
+    }
+
+    private async Task RotateAsync(PaymentProvider provider)
+    {
+        var row = _rows[provider];
+        if (row.IsBusy || string.IsNullOrWhiteSpace(row.CredentialInput)) return;
+        row.IsBusy = true;
+        row.Message = null;
+        StateHasChanged();
+
+        try
+        {
+            var result = await PaymentsClient.RotateAsync(_tenantId, provider, row.CredentialInput, CancellationToken.None);
+            if (result.Success)
+            {
+                row.CredentialInput = string.Empty;
+                row.ShowRotateField = false;
+                await ReloadAsync();
+            }
+            else
+            {
+                row.IsError = true;
+                row.Message = MapError(result.ErrorCode);
+            }
+        }
+        finally
+        {
+            row.IsBusy = false;
+        }
+    }
+
+    private async Task SavePayoutAsync(PaymentProvider provider)
+    {
+        var row = _rows[provider];
+        if (row.IsBusy || string.IsNullOrWhiteSpace(row.PayoutMaskedInput)) return;
+        row.IsBusy = true;
+        row.Message = null;
+        StateHasChanged();
+
+        try
+        {
+            var recipient = string.IsNullOrWhiteSpace(row.PayoutRecipientInput) ? null : row.PayoutRecipientInput;
+            var result = await PaymentsClient.UpdatePayoutAsync(_tenantId, provider, row.PayoutMaskedInput, recipient, CancellationToken.None);
+            if (result.Success)
+            {
+                row.ShowPayoutEditor = false;
+                await ReloadAsync();
+            }
+            else
+            {
+                row.IsError = true;
+                row.Message = MapError(result.ErrorCode);
+            }
+        }
+        finally
+        {
+            row.IsBusy = false;
+        }
+    }
+
+    private async Task DisconnectAsync(PaymentProvider provider)
+    {
+        var row = _rows[provider];
+        if (row.IsBusy) return;
+        row.IsBusy = true;
+        row.Message = null;
+        StateHasChanged();
+
+        try
+        {
+            var result = await PaymentsClient.DisconnectAsync(_tenantId, provider, CancellationToken.None);
+            if (result.Success)
+            {
+                await ReloadAsync();
+            }
+            else
+            {
+                row.IsError = true;
+                row.Message = MapError(result.ErrorCode);
+            }
+        }
+        finally
+        {
+            row.IsBusy = false;
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        var connections = await PaymentsClient.GetConnectionsAsync(_tenantId, CancellationToken.None);
+        foreach (var provider in Providers)
+        {
+            var row = _rows[provider];
+            row.Connection = connections.FirstOrDefault(c => c.Provider == provider.ToString());
+        }
+    }
+
+    private void ToggleRotateField(PaymentProvider provider)
+    {
+        var row = _rows[provider];
+        row.ShowRotateField = !row.ShowRotateField;
+        row.CredentialInput = string.Empty;
+    }
+
+    private void TogglePayoutEditor(PaymentProvider provider)
+    {
+        var row = _rows[provider];
+        row.ShowPayoutEditor = !row.ShowPayoutEditor;
+        row.PayoutMaskedInput = row.Connection?.PayoutMaskedAccountDisplay ?? string.Empty;
+        row.PayoutRecipientInput = row.Connection?.PayoutRecipientDisplayName ?? string.Empty;
+    }
+
+    private string ProviderLabel(PaymentProvider provider) => provider switch
+    {
+        PaymentProvider.Monobank => "Monobank",
+        PaymentProvider.LiqPay => "LiqPay",
+        _ => provider.ToString(),
+    };
+
+    private string CredentialLabel(PaymentProvider provider) => provider switch
+    {
+        PaymentProvider.Monobank => Shared["PaymentsSettings.CredentialLabelMonobank"],
+        PaymentProvider.LiqPay => Shared["PaymentsSettings.CredentialLabelLiqPay"],
+        _ => Shared["PaymentsSettings.CredentialLabelGeneric"],
+    };
+
+    private string ConnectIntro(PaymentProvider provider) => provider switch
+    {
+        PaymentProvider.Monobank => Shared["PaymentsSettings.ConnectIntroMonobank"],
+        PaymentProvider.LiqPay => Shared["PaymentsSettings.ConnectIntroLiqPay"],
+        _ => string.Empty,
+    };
+
+    private string MapError(string? errorCode) => errorCode switch
+    {
+        "payment.provider_already_connected" => Shared["PaymentsSettings.ErrAlreadyConnected"],
+        "payment.provider_not_connected" => Shared["PaymentsSettings.ErrNotConnected"],
+        "payment.credential_required" => Shared["PaymentsSettings.ErrCredentialRequired"],
+        "payment.payout_destination_invalid" => Shared["PaymentsSettings.ErrPayoutInvalid"],
+        "payment.provider_disconnect_blocked_pending_payments" => Shared["PaymentsSettings.ErrPendingPayments"],
+        _ => Shared["PaymentsSettings.ErrGeneric"],
+    };
+
+    private sealed class RowState
+    {
+        public PaymentProviderConnectionDto? Connection { get; set; }
+        public string CredentialInput { get; set; } = string.Empty;
+        public string PayoutMaskedInput { get; set; } = string.Empty;
+        public string PayoutRecipientInput { get; set; } = string.Empty;
+        public bool ShowRotateField { get; set; }
+        public bool ShowPayoutEditor { get; set; }
+        public bool IsBusy { get; set; }
+        public bool IsError { get; set; }
+        public string? Message { get; set; }
+    }
+}

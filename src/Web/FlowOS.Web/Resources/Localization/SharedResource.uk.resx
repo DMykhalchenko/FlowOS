@@ -346,4 +346,88 @@
   <data name="Notifications.SaveFailed" xml:space="preserve">
     <value>Не вдалося зберегти.</value>
   </data>
+  <data name="PaymentsSettings.State" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="PaymentsSettings.StateConnected" xml:space="preserve">
+    <value>Під'єднано</value>
+  </data>
+  <data name="PaymentsSettings.Payout" xml:space="preserve">
+    <value>Виплати</value>
+  </data>
+  <data name="PaymentsSettings.PayoutEmpty" xml:space="preserve">
+    <value>Не вказано</value>
+  </data>
+  <data name="PaymentsSettings.PayoutAdd" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="PaymentsSettings.PayoutChange" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="PaymentsSettings.PayoutMaskedLabel" xml:space="preserve">
+    <value>Рахунок (маска)</value>
+  </data>
+  <data name="PaymentsSettings.PayoutRecipientLabel" xml:space="preserve">
+    <value>Отримувач</value>
+  </data>
+  <data name="PaymentsSettings.PayoutSave" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="PaymentsSettings.PayoutSaving" xml:space="preserve">
+    <value>Збереження…</value>
+  </data>
+  <data name="PaymentsSettings.CredentialLabelMonobank" xml:space="preserve">
+    <value>X-Token</value>
+  </data>
+  <data name="PaymentsSettings.CredentialLabelLiqPay" xml:space="preserve">
+    <value>Приватний ключ</value>
+  </data>
+  <data name="PaymentsSettings.CredentialLabelGeneric" xml:space="preserve">
+    <value>Обліковий ключ</value>
+  </data>
+  <data name="PaymentsSettings.Connect" xml:space="preserve">
+    <value>Під'єднати</value>
+  </data>
+  <data name="PaymentsSettings.Connecting" xml:space="preserve">
+    <value>Підключення…</value>
+  </data>
+  <data name="PaymentsSettings.Rotate" xml:space="preserve">
+    <value>Оновити токен</value>
+  </data>
+  <data name="PaymentsSettings.RotateConfirm" xml:space="preserve">
+    <value>Оновити</value>
+  </data>
+  <data name="PaymentsSettings.Rotating" xml:space="preserve">
+    <value>Оновлення…</value>
+  </data>
+  <data name="PaymentsSettings.Disconnect" xml:space="preserve">
+    <value>Від'єднати</value>
+  </data>
+  <data name="PaymentsSettings.Disconnecting" xml:space="preserve">
+    <value>Від'єднання…</value>
+  </data>
+  <data name="PaymentsSettings.ConnectIntroMonobank" xml:space="preserve">
+    <value>Токен мерчанта monobank Acquiring. Шифрується при збереженні — після цього показується лише статус з'єднання.</value>
+  </data>
+  <data name="PaymentsSettings.ConnectIntroLiqPay" xml:space="preserve">
+    <value>Приватний ключ мерчанта LiqPay. Шифрується при збереженні — після цього показується лише статус з'єднання.</value>
+  </data>
+  <data name="PaymentsSettings.ErrAlreadyConnected" xml:space="preserve">
+    <value>Цей провайдер вже під'єднано.</value>
+  </data>
+  <data name="PaymentsSettings.ErrNotConnected" xml:space="preserve">
+    <value>Цей провайдер не під'єднано.</value>
+  </data>
+  <data name="PaymentsSettings.ErrCredentialRequired" xml:space="preserve">
+    <value>Потрібен обліковий ключ.</value>
+  </data>
+  <data name="PaymentsSettings.ErrPayoutInvalid" xml:space="preserve">
+    <value>Некоректні дані виплат.</value>
+  </data>
+  <data name="PaymentsSettings.ErrPendingPayments" xml:space="preserve">
+    <value>Не можна змінити, поки триває оплата. Спробуйте пізніше.</value>
+  </data>
+  <data name="PaymentsSettings.ErrGeneric" xml:space="preserve">
+    <value>Щось пішло не так. Спробуйте ще раз.</value>
+  </data>
 </root>
