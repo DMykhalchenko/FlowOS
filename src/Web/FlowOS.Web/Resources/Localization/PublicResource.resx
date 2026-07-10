@@ -829,6 +829,9 @@
   <data name="Settings.Section.Privacy" xml:space="preserve">
     <value>Privacy</value>
   </data>
+  <data name="Settings.Section.Trust" xml:space="preserve">
+    <value>Trust</value>
+  </data>
   <data name="Settings.Section.Payments" xml:space="preserve">
     <value>Payments</value>
   </data>

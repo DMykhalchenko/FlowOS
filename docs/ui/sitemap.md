@@ -103,7 +103,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/practitioner/schedule` | `Practitioner/SchedulePage.razor` | `page` | auth — **ratified, kept distinct (#2321 → #2329)**: shows every booking-open session at every collaborating studio regardless of instructor — a third distinct dataset not covered by `/calendar` or `#2322`'s «Простори». An earlier pass planned to retire this as a `/calendar` redirect; caught and reverted before shipping (would have silently dropped data). Stays its own dedicated route, canon-fixed (`FlowCalendar`/`Segment`, real studio names, retry handling) |
 | `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | `redirect` | auth — **resolved live (#2322)**: retired as a deep-link fallback to `/me/feed?group=spaces`, the new «Простори» feed group (each unclaimed open slot across active collaborations, «Зайняти» as its next-move action) |
 | `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | `assist` | auth — reached via the ring's own empty-state assist card (`RoleBasedFeedAssistProvider`, canon's "empty feed offers a relevant action"), not a nav item |
-| `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | `settings-target` (#2323) | auth — target is a new «Довіра» category in the practitioner Settings ring (mirrors «Практика»), retiring this route |
+| `/practitioner/trust` | `Practitioner/TrustLedgerPage.razor` | `redirect` | auth — **resolved live (#2323)**: retired as a deep-link fallback redirecting to `/practitioner/settings?active=trust`, the new «Довіра» category in the practitioner Settings ring (`TrustLedgerSettingsBody`, mirrors «Практика»'s #1890 precedent) |
 | `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | `linked-target` (#2325) | auth — pending invites alert via the Notifications module; this route stays but becomes a documented link from Settings' «Роль і студії» tab |
 | `/practitioner/collaborations/new` | `Practitioner/InviteCollaborationPage.razor` | `drill-in` | auth — reachable from `/practitioner/collaborations` above, itself resolved per #2325 |
 | `/practitioner/instructors/new` | `Practitioner/CreateStudioInstructorPage.razor` | `drill-in` | auth — drill-in from `/practitioner/venues` (`VenuesPage.razor`), itself a canon-sanctioned drill-in |
@@ -136,8 +136,9 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 > retires as a deep-link fallback to `/calendar`, verified as a strict subset of its aggregate; a real
 > pre-existing bug in that aggregate's Host/Teacher-facet handling was also fixed in the same pass).
 > `spaces` **is resolved live** (#2322 — retires as a deep-link fallback to `/me/feed?group=spaces`, the new
-> «Простори» feed group). The rest remain follow-up work (#2323–#2326), not yet built: `trust` and
-> `payments` **retire** once their respective follow-up ships (#2323/#2326); `media-library` is
+> «Простори» feed group). `trust` **is resolved live** (#2323 — retires as a deep-link fallback to
+> `/practitioner/settings?active=trust`, the new «Довіра» category). The rest remain follow-up work
+> (#2324–#2326), not yet built: `payments` **retires** once its follow-up ships (#2326); `media-library` is
 > absorbed into Profile's own edit-form drum and retires once that ships (#2324); `collaborations*` does
 > **not** retire — it stays a dedicated route, just gains a documented link from Settings (#2325).
 
