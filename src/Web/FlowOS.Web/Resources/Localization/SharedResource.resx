@@ -334,4 +334,16 @@
   <data name="Facet.Host" xml:space="preserve">
     <value>Host</value>
   </data>
+  <data name="Notifications.Empty" xml:space="preserve">
+    <value>No configurable notification types yet.</value>
+  </data>
+  <data name="Notifications.Type.CollaborationInvited" xml:space="preserve">
+    <value>Collaboration invites</value>
+  </data>
+  <data name="Notifications.Channel.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Notifications.SaveFailed" xml:space="preserve">
+    <value>Failed to save.</value>
+  </data>
 </root>

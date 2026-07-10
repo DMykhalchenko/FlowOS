@@ -7,7 +7,9 @@
      buttons, NO Save/Guide/Close dock. Вигляд + Вийти move to the header (page-canon §1); Контент-хаб is
      removed (it's a content destination, not a setting). Wide (≥880px) = master-detail: full-width
      ring above, group list | detail pane below (reuses FlowMasterDetail, component-canon §6b).
-     Illustrates: ready (Security active), hard gate (Disciplines locked-siblings), wide master-detail. -->
+     Illustrates: ready (Security active), hard gate (Disciplines locked-siblings), «Сповіщення» (#2143 —
+     shipped live as NotificationsSettingsBody; empty here since no notification type addresses the
+     Student facet today, opt-out toggles arrive per type as #1964/#1965/#1967 land), wide master-detail. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -50,6 +52,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .chip.sel.water { color:var(--water); }
 
 .stub { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
+.empty-note { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
 
 /* Wide master-detail (≥880px in prod; simulated at fixed width here for illustration) */
 .wide-frame { display:none; }
@@ -70,7 +73,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <div class="state-tabs">
   <button data-state="security" aria-pressed="true" onclick="showState('security')">Ready — Security</button>
   <button data-state="gate" aria-pressed="false" onclick="showState('gate')">Hard gate (Disciplines)</button>
-  <button data-state="stub" aria-pressed="false" onclick="showState('stub')">New section (stub) — Сповіщення</button>
+  <button data-state="notifications" aria-pressed="false" onclick="showState('notifications')">Ready (empty) — Сповіщення (#2143)</button>
   <button data-state="wide" aria-pressed="false" onclick="showState('wide')">Wide — master-detail</button>
 </div>
 
@@ -108,7 +111,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   </div>
 </div>
 
-<div class="state-panel" data-state="stub">
+<div class="state-panel" data-state="notifications">
   <div class="shell">
     <div class="ring" role="tablist">
       <div class="rtab">Безпека</div>
@@ -117,7 +120,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab" aria-selected="true">Сповіщення</div>
       <div class="rtab">Приватність</div>
     </div>
-    <div class="stub">Розділ у розробці (#2143) — детальний дизайн полів під час імплементації.</div>
+    <div class="empty-note">Поки немає налаштувань сповіщень.</div>
   </div>
 </div>
 
