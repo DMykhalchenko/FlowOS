@@ -346,4 +346,88 @@
   <data name="Notifications.SaveFailed" xml:space="preserve">
     <value>Failed to save.</value>
   </data>
+  <data name="PaymentsSettings.State" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="PaymentsSettings.StateConnected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="PaymentsSettings.Payout" xml:space="preserve">
+    <value>Payout</value>
+  </data>
+  <data name="PaymentsSettings.PayoutEmpty" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="PaymentsSettings.PayoutAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="PaymentsSettings.PayoutChange" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="PaymentsSettings.PayoutMaskedLabel" xml:space="preserve">
+    <value>Account (masked)</value>
+  </data>
+  <data name="PaymentsSettings.PayoutRecipientLabel" xml:space="preserve">
+    <value>Recipient</value>
+  </data>
+  <data name="PaymentsSettings.PayoutSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="PaymentsSettings.PayoutSaving" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="PaymentsSettings.CredentialLabelMonobank" xml:space="preserve">
+    <value>X-Token</value>
+  </data>
+  <data name="PaymentsSettings.CredentialLabelLiqPay" xml:space="preserve">
+    <value>Private key</value>
+  </data>
+  <data name="PaymentsSettings.CredentialLabelGeneric" xml:space="preserve">
+    <value>Credential</value>
+  </data>
+  <data name="PaymentsSettings.Connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="PaymentsSettings.Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="PaymentsSettings.Rotate" xml:space="preserve">
+    <value>Update credential</value>
+  </data>
+  <data name="PaymentsSettings.RotateConfirm" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="PaymentsSettings.Rotating" xml:space="preserve">
+    <value>Updating…</value>
+  </data>
+  <data name="PaymentsSettings.Disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="PaymentsSettings.Disconnecting" xml:space="preserve">
+    <value>Disconnecting…</value>
+  </data>
+  <data name="PaymentsSettings.ConnectIntroMonobank" xml:space="preserve">
+    <value>Your monobank Acquiring merchant token. Encrypted at rest — only the connection status is shown after saving.</value>
+  </data>
+  <data name="PaymentsSettings.ConnectIntroLiqPay" xml:space="preserve">
+    <value>Your LiqPay merchant private key. Encrypted at rest — only the connection status is shown after saving.</value>
+  </data>
+  <data name="PaymentsSettings.ErrAlreadyConnected" xml:space="preserve">
+    <value>This provider is already connected.</value>
+  </data>
+  <data name="PaymentsSettings.ErrNotConnected" xml:space="preserve">
+    <value>This provider is not connected.</value>
+  </data>
+  <data name="PaymentsSettings.ErrCredentialRequired" xml:space="preserve">
+    <value>A credential is required.</value>
+  </data>
+  <data name="PaymentsSettings.ErrPayoutInvalid" xml:space="preserve">
+    <value>The payout destination is invalid.</value>
+  </data>
+  <data name="PaymentsSettings.ErrPendingPayments" xml:space="preserve">
+    <value>Can't be changed while a payment is in progress. Try again once it's resolved.</value>
+  </data>
+  <data name="PaymentsSettings.ErrGeneric" xml:space="preserve">
+    <value>Something went wrong. Try again.</value>
+  </data>
 </root>

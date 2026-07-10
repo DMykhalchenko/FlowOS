@@ -7,11 +7,14 @@
      Безпека · Роль і студії · Дисципліни · Практика · Платіжна система *(independent practitioner)* ·
      Підписка *(independent practitioner)* · Сповіщення · Приватність. Вигляд + Вийти live in the header
      (page-canon §1). Wide (≥880px): master-detail (FlowMasterDetail, component-canon §6b). «Платіжна
-     система» (#2141) and «Підписка» (#2142) are new sections still stubbed here. «Сповіщення» (#2143)
-     shipped live — NotificationsSettingsBody, opt-out toggle per notification type (Email channel only
-     today). Only "Запрошення до співпраці" (collaboration.invited, #2325) is wired end to end, and only
-     for a practitioner holding the Teacher facet — every other role/type is an honest empty state until
-     #1964/#1965/#1967 add more triggers. «Приватність» (#2144) remains stubbed. -->
+     система» (#2141/#2347) shipped live — PaymentsSettingsBody, one tonal-hairline group per provider
+     (Monobank/LiqPay), the twin of TelegramSettingsBody's connect/disconnect shape — shared with
+     /admin/settings, gated on ICollaborationClient.IsIndependentAsync (#2184). «Підписка» (#2142)
+     remains stubbed. «Сповіщення» (#2143) shipped live — NotificationsSettingsBody, opt-out toggle per
+     notification type (Email channel only today). Only "Запрошення до співпраці" (collaboration.invited,
+     #2325) is wired end to end, and only for a practitioner holding the Teacher facet — every other
+     role/type is an honest empty state until #1964/#1965/#1967 add more triggers. «Приватність» (#2144)
+     remains stubbed. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -41,8 +44,31 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .row-title { font-size:14px; color:var(--sumi); }
 .row-sub { font-size:12px; color:var(--sumi-3); margin-top:2px; }
 .row-action { font-size:13px; color:var(--take); background:none; border:none; cursor:pointer; padding:4px 2px; flex:0 0 auto; }
+.row-action.destructive { color:var(--err); }
 .stub { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
 .empty-note { padding:16px 4px; color:var(--sumi-3); font-size:12px; line-height:1.5; }
+
+/* Provider connect/disconnect group — the twin of TelegramSettingsBody's .tsb-grp (tonal-hairline
+   section, no boxed .flow-panel card). */
+.grp { padding:6px 4px; }
+.grp-head { display:flex; align-items:baseline; gap:10px; padding:16px 0 8px; }
+.grp-head .lbl { font-family:var(--serif); font-size:13px; color:var(--sumi-2); letter-spacing:.02em; }
+.grp-head .rule { flex:1; height:1px; background:linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent); }
+.grp-intro { margin:2px 0 10px; font-size:12px; color:var(--sumi-3); line-height:1.5; }
+.grp-actions { display:flex; padding:12px 0 4px; }
+
+/* FlowLineField — mirrors src .lf/.lf-input/.lf-label/.lf-bar (bottom line, floating label) */
+.lf { position:relative; padding-top:18px; margin-bottom:6px; }
+.lf-input { width:100%; border:none; border-bottom:1.5px solid var(--line); border-radius:0; background:transparent; outline:none;
+  font-family:var(--sans); font-size:16px; color:var(--sumi); padding:5px 24px 5px 0; line-height:1.35; -webkit-appearance:none; appearance:none; }
+.lf-input::placeholder { color:transparent; }
+.lf-label { position:absolute; left:0; top:24px; font-size:15px; color:var(--sumi-4); pointer-events:none; transform-origin:left top;
+  transition:top .25s, font-size .25s, color .25s; white-space:nowrap; }
+.lf-input:focus ~ .lf-label, .lf-input:not(:placeholder-shown) ~ .lf-label { top:2px; font-size:11px; color:var(--sumi-3); }
+.lf-input:focus ~ .lf-label { color:var(--take); }
+.lf-bar { position:absolute; left:0; right:0; bottom:0; height:1.5px; background:var(--take); box-shadow:0 0 5px rgba(var(--take-rgb),.4);
+  transform:scaleX(0); transform-origin:center bottom; transition:transform .28s cubic-bezier(.4,0,.2,1); pointer-events:none; }
+.lf-input:focus ~ .lf-bar { transform:scaleX(1); }
 </style>
 </head>
 <body>
@@ -53,7 +79,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <div class="state-tabs">
   <button data-state="practice" aria-pressed="true" onclick="showState('practice')">Ready — Практика</button>
   <button data-state="notifications" aria-pressed="false" onclick="showState('notifications')">Ready — Сповіщення (#2143)</button>
-  <button data-state="stub" aria-pressed="false" onclick="showState('stub')">New section (stub) — Підписка</button>
+  <button data-state="payments" aria-pressed="false" onclick="showState('payments')">Ready — Платіжна система</button>
+  <button data-state="subscription" aria-pressed="false" onclick="showState('subscription')">New section (stub) — Підписка</button>
 </div>
 
 <div class="state-panel is-active" data-state="practice">
@@ -93,7 +120,47 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   </div>
 </div>
 
-<div class="state-panel" data-state="stub">
+<div class="state-panel" data-state="payments">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab">Дисципліни</div>
+      <div class="rtab">Практика</div>
+      <div class="rtab" aria-selected="true">Платіжна система</div>
+      <div class="rtab">Підписка</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Приватність</div>
+    </div>
+
+    <!-- Monobank — connected: status line-rows + masked payout + rotate/disconnect actions. -->
+    <div class="grp">
+      <div class="grp-head"><span class="lbl">Monobank</span><span class="rule"></span></div>
+      <div class="row"><div class="row-body"><div class="row-title">Стан</div><div class="row-sub">Під'єднано</div></div></div>
+      <div class="row"><div class="row-body"><div class="row-title">Виплати</div><div class="row-sub">Не вказано</div></div><button class="row-action">Додати</button></div>
+      <div class="grp-actions" style="gap:16px;">
+        <button class="row-action">Оновити токен</button>
+        <button class="row-action destructive">Від'єднати</button>
+      </div>
+    </div>
+
+    <!-- LiqPay — not connected: FlowLineField credential input + Під'єднати (twin of Telegram's connect flow). -->
+    <div class="grp">
+      <div class="grp-head"><span class="lbl">LiqPay</span><span class="rule"></span></div>
+      <p class="grp-intro">Приватний ключ мерчанта LiqPay. Ключ шифрується — після збереження показується лише статус з'єднання.</p>
+      <div class="lf">
+        <input class="lf-input" type="password" placeholder=" " />
+        <label class="lf-label">Приватний ключ</label>
+        <div class="lf-bar"></div>
+      </div>
+      <div class="grp-actions">
+        <button class="row-action" style="color:var(--paper); background:var(--take); padding:9px 16px; border-radius:var(--r-pill);">Під'єднати</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="subscription">
   <div class="shell">
     <div class="ring" role="tablist">
       <div class="rtab">Безпека</div>
