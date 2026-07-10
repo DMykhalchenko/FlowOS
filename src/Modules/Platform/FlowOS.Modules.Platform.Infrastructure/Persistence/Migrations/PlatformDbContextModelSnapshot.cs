@@ -134,6 +134,42 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("place_characteristics", "platform");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Privacy.PrivacyRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("RequestType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("request_type");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId", "RequestType")
+                        .IsUnique()
+                        .HasDatabaseName("uq_privacy_requests_actor_type_pending")
+                        .HasFilter("status = 'Requested'");
+
+                    b.ToTable("privacy_requests", "platform");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Tenants.Tenant", b =>
                 {
                     b.Property<Guid>("Id")

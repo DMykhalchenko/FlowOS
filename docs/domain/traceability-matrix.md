@@ -155,6 +155,24 @@ Primary chain:
 - Milestone: M5 - Practitioner Platform
 - Notes: replaces the single platform-wide Monobank:Token/LiqPay:PrivateKey config with a per-tenant "bring your own credential" connection (#2141); strictly separate from platform billing (INV-PAY-004). Decomposed into #2344 (domain, done) → #2345 (persistence/commands) → #2346 (credential-resolution infra) → #2347 (settings UI).
 
+### TRC-015
+- Workflow: Card-on-File Tokenization (StoredPaymentMethod)
+- Invariants: INV-PAY-005, INV-PAY-006, INV-PAY-007, INV-PAY-008
+- Commands / Queries: SaveStoredPaymentMethodCommand, RevokeStoredPaymentMethodCommand, GetStoredPaymentMethodsByClientQuery
+- Events: StoredPaymentMethodSaved, StoredPaymentMethodRevoked
+- Test Focus: idempotent double-revoke, tenant+client scoping (never TenantId alone), ProviderToken never exposed in a DTO/log/event, webhook signature validated before state change
+- Milestone: no-milestone — build-out gated on DEC-067's two prerequisites (security/compliance sign-off, #2303; a "save a card" UI entry point, #2304); reassess once both clear
+- Notes: sibling aggregate to Payment, ratified in DEC-067 (`docs/domain/decision-log.md`). Decomposed into #2305 (domain) → #2306 (persistence) → #2307 (save/webhook wiring) + #2308 (revoke) → #2309 (query, replaces #2272's hardcoded gate). Parent Feature #2296.
+
+### TRC-016
+- Workflow: Self-Service Privacy Request (GDPR MVP)
+- Invariants: INV-PRIV-001
+- Commands / Queries: RequestDataExportCommand, RequestAccountDeletionCommand, GetMyPrivacyRequestsQuery
+- Events: DataExportRequested, AccountDeletionRequested
+- Test Focus: at most one pending request per (ActorId, RequestType), self-only read scope, no PII beyond ActorId/RequestType/timestamps on the aggregate or its events
+- Milestone: M5 - Practitioner Platform
+- Notes: minimal GDPR MVP (#2144) — records the request only, no automated cross-module export/anonymization pipeline (deferred fast-follow). Platform-scoped (`IPlatformOwned`), not tenant-owned — distinct from CRM's tenant-scoped, host-initiated `Client.Erase()` flow. `PrivacySettingsBody` reachable from all three settings rings (`/me/settings`, `/practitioner/settings`, `/admin/settings`).
+
 ### TRC-INT-001
 - Workflow: Provider Adapter Boundary and Registry
 - Invariants: INV-INT-001, INV-INT-002, INV-X-001

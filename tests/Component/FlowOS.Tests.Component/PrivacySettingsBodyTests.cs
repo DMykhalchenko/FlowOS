@@ -1,0 +1,140 @@
+using System.Security.Claims;
+using FlowOS.Modules.Platform.Application.Privacy;
+using FlowOS.Web.Components.Shared.Settings;
+using FlowOS.Web.Privacy;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #2144 — minimal GDPR self-service MVP: request-a-copy / request-deletion, both requiring an
+// inline confirm step before firing (component-canon §4a validation-surface convention), never a
+// silent accept for a consequential action.
+public sealed class PrivacySettingsBodyTests : FlowOSTestContext
+{
+    [Fact]
+    public void NoRequests_RendersBothActionButtons()
+    {
+        var cut = RenderWith(new FakePrivacyRequestClient([]));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll("button.prv-row-action"));
+            Assert.Contains(cut.FindAll("button.prv-row-action"), b => b.TextContent.Contains("export", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(cut.FindAll("button.prv-row-action"), b => b.TextContent.Contains("deletion", StringComparison.OrdinalIgnoreCase));
+        });
+    }
+
+    [Fact]
+    public async Task RequestExport_ClickingActionShowsConfirm_NotAnImmediateCall()
+    {
+        var client = new FakePrivacyRequestClient([]);
+        var cut = RenderWith(client);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.prv-row-action")));
+        var requestButton = cut.FindAll("button.prv-row-action").First(b => b.TextContent.Contains("Request export", StringComparison.Ordinal));
+        await cut.InvokeAsync(() => requestButton.Click());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".prv-confirm")));
+        Assert.False(client.ExportRequested);
+    }
+
+    [Fact]
+    public async Task RequestExport_ConfirmingCallsClient_AndReloadsToPendingState()
+    {
+        var client = new FakePrivacyRequestClient([]);
+        var cut = RenderWith(client);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.prv-row-action")));
+        await cut.InvokeAsync(() => cut.FindAll("button.prv-row-action").First(b => b.TextContent.Contains("Request export", StringComparison.Ordinal)).Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".prv-confirm")));
+
+        var confirmButton = cut.FindAll(".prv-confirm button.prv-row-action").First(b => b.TextContent.Contains("request export", StringComparison.OrdinalIgnoreCase));
+        await cut.InvokeAsync(() => confirmButton.Click());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".prv-confirm")));
+        Assert.True(client.ExportRequested);
+        Assert.Contains("pending", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task RequestDeletion_AlreadyPending_ShowsInlineError()
+    {
+        var client = new FakePrivacyRequestClient([])
+        {
+            DeletionResult = PrivacyRequestResult.Fail("privacy.request_already_pending"),
+        };
+        var cut = RenderWith(client);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.prv-row-action.destructive")));
+        await cut.InvokeAsync(() => cut.Find("button.prv-row-action.destructive").Click());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".prv-confirm-danger")));
+
+        var confirmButton = cut.FindAll(".prv-confirm-danger button.prv-row-action").First(b => b.TextContent.Contains("delete my account", StringComparison.OrdinalIgnoreCase));
+        await cut.InvokeAsync(() => confirmButton.Click());
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("already", cut.Markup, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void PendingRequest_HidesItsOwnActionButton()
+    {
+        var pending = new PrivacyRequestDto(Guid.NewGuid(), "DataExport", "Requested", DateTimeOffset.UtcNow);
+        var cut = RenderWith(new FakePrivacyRequestClient([pending]));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain(cut.FindAll("button.prv-row-action"), b => b.TextContent.Contains("Request export", StringComparison.Ordinal));
+            // Deletion is untouched — its action button still renders.
+            Assert.Contains(cut.FindAll("button.prv-row-action"), b => b.TextContent.Contains("Request deletion", StringComparison.Ordinal));
+        });
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(FakePrivacyRequestClient client)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Owner"),
+            new Claim("platform_actor_id", Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        Services.AddSingleton<IPrivacyRequestClient>(client);
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<PrivacySettingsBody>());
+    }
+
+    private sealed class FakePrivacyRequestClient(IReadOnlyList<PrivacyRequestDto> requests) : IPrivacyRequestClient
+    {
+        private List<PrivacyRequestDto> _requests = requests.ToList();
+
+        public bool ExportRequested { get; private set; }
+        public bool DeletionRequested { get; private set; }
+        public PrivacyRequestResult ExportResult { get; set; } = PrivacyRequestResult.Ok();
+        public PrivacyRequestResult DeletionResult { get; set; } = PrivacyRequestResult.Ok();
+
+        public Task<IReadOnlyList<PrivacyRequestDto>> GetMyRequestsAsync(Guid actorId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<PrivacyRequestDto>>(_requests);
+
+        public Task<PrivacyRequestResult> RequestDataExportAsync(Guid actorId, CancellationToken ct)
+        {
+            ExportRequested = true;
+            if (ExportResult.Success)
+                _requests = [.. _requests, new PrivacyRequestDto(Guid.NewGuid(), "DataExport", "Requested", DateTimeOffset.UtcNow)];
+            return Task.FromResult(ExportResult);
+        }
+
+        public Task<PrivacyRequestResult> RequestAccountDeletionAsync(Guid actorId, CancellationToken ct)
+        {
+            DeletionRequested = true;
+            if (DeletionResult.Success)
+                _requests = [.. _requests, new PrivacyRequestDto(Guid.NewGuid(), "AccountDeletion", "Requested", DateTimeOffset.UtcNow)];
+            return Task.FromResult(DeletionResult);
+        }
+    }
+}

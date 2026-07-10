@@ -57,6 +57,20 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - TenantBrandingActivated
   - TenantBrandingReverted
 
+### Aggregate: PrivacyRequest
+- Purpose: a tracked, auditable record that an authenticated user requested an export or deletion of their own account data (#2144, minimal GDPR self-service MVP). Fulfillment is manual/ops-side in this pass — the aggregate only records the request, it does not compile exports or anonymize data.
+- Scope: platform-scoped (`IPlatformOwned`, owns `PlatformActorId`) — a user's account spans tenants, so this is deliberately not tenant-owned. Distinct from CRM's tenant-scoped, host-initiated `Client.Erase()` (`EraseClientDataCommand`) — opposite direction, do not conflate.
+- Invariants:
+  - INV-PRIV-001: at most one `Requested`-status request per `(ActorId, RequestType)` pair at a time
+  - never carries or exposes personal data beyond the opaque `ActorId`, `RequestType`, and timestamps — it is a compliance audit record, not a payload container
+  - read-self-only: no query path returns another actor's `PrivacyRequest` rows
+- Typical behaviors:
+  - request a data export
+  - request account deletion
+- Domain events:
+  - DataExportRequested
+  - AccountDeletionRequested
+
 ---
 
 ## Teacher

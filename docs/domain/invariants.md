@@ -52,6 +52,13 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `tenant.settings_incomplete`
 
+### INV-PRIV-001
+- Context: Platform / Privacy
+- Aggregate: PrivacyRequest
+- Rule: At most one `Requested`-status `PrivacyRequest` may exist per `(ActorId, RequestType)` pair at a time. Enforced by the application handler checking the repository before creating a new request, plus a DB-level partial unique index (`(actor_id, request_type) WHERE status = 'Requested'`) as the hard backstop.
+- Severity: Medium
+- Error Code: `privacy.request_already_pending`
+
 ---
 
 ## Identity & Access

@@ -1,9 +1,11 @@
 using FlowOS.Modules.Platform.Application.Places;
+using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Auth;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Places;
+using FlowOS.Modules.Platform.Infrastructure.Privacy;
 using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -88,6 +90,11 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<SetDisciplinesWelcomedHandler>();
         services.AddScoped<GetPlaceCharacteristicsHandler>();
         services.AddScoped<SearchSpacesByDisciplinesHandler>();
+
+        services.AddScoped<IPrivacyRequestRepository, PrivacyRequestRepository>();
+        services.AddScoped<RequestDataExportHandler>();
+        services.AddScoped<RequestAccountDeletionHandler>();
+        services.AddScoped<GetMyPrivacyRequestsQueryHandler>();
 
         AddSocialProviders(services, configuration);
 

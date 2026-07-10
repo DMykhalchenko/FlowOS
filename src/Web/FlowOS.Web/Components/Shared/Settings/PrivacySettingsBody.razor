@@ -1,0 +1,188 @@
+@* Приватність category body (#2144) — minimal GDPR self-service MVP: request a copy of my data /
+   request account deletion, both self-service on the authenticated user's own PlatformActorId.
+   Line-row + inline-confirm shape, the twin of PaymentsSettingsBody's status rows (component-canon
+   §2/§3/§4). Fulfillment is manual/ops-side in this pass — this body only records the request. *@
+
+@using FlowOS.Modules.Platform.Application.Privacy
+@using FlowOS.Modules.Platform.Domain.Privacy
+@using FlowOS.Web.Privacy
+@inject IPrivacyRequestClient PrivacyClient
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (_loading)
+{
+    <p class="prv-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+}
+else
+{
+    <div class="prv-rows">
+        <div class="prv-row">
+            <div class="prv-row-body">
+                <span class="k">@Shared["PrivacySettings.DataExport"]</span>
+                <span class="v">@ExportStatusText()</span>
+            </div>
+            @if (_confirmingType != RequestKind.Export && _exportRequest is null)
+            {
+                <button class="prv-row-action" disabled="@_exportBusy" @onclick="() => BeginConfirm(RequestKind.Export)">@Shared["PrivacySettings.RequestExport"]</button>
+            }
+        </div>
+
+        @if (_confirmingType == RequestKind.Export)
+        {
+            <div class="prv-confirm" role="status">
+                <p>@Shared["PrivacySettings.ConfirmExportBody"]</p>
+                <div class="prv-confirm-actions">
+                    <button class="prv-row-action" @onclick="CancelConfirm">@Shared["Common.Cancel"]</button>
+                    <button class="prv-row-action" disabled="@_exportBusy" @onclick="ConfirmExportAsync">@(_exportBusy ? Shared["PrivacySettings.Requesting"] : Shared["PrivacySettings.ConfirmExport"])</button>
+                </div>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_exportError))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_exportError</p>
+        }
+
+        <div class="prv-row">
+            <div class="prv-row-body">
+                <span class="k">@Shared["PrivacySettings.AccountDeletion"]</span>
+                <span class="v">@DeletionStatusText()</span>
+            </div>
+            @if (_confirmingType != RequestKind.Deletion && _deletionRequest is null)
+            {
+                <button class="prv-row-action destructive" disabled="@_deletionBusy" @onclick="() => BeginConfirm(RequestKind.Deletion)">@Shared["PrivacySettings.RequestDeletion"]</button>
+            }
+        </div>
+
+        @if (_confirmingType == RequestKind.Deletion)
+        {
+            <div class="prv-confirm prv-confirm-danger" role="alertdialog">
+                <p>@Shared["PrivacySettings.ConfirmDeletionBody"]</p>
+                <div class="prv-confirm-actions">
+                    <button class="prv-row-action" @onclick="CancelConfirm">@Shared["Common.Cancel"]</button>
+                    <button class="prv-row-action destructive" disabled="@_deletionBusy" @onclick="ConfirmDeletionAsync">@(_deletionBusy ? Shared["PrivacySettings.Requesting"] : Shared["PrivacySettings.ConfirmDeletion"])</button>
+                </div>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_deletionError))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_deletionError</p>
+        }
+    </div>
+}
+
+@code {
+    private enum RequestKind { Export, Deletion }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private bool _loading = true;
+    private Guid _actorId;
+    private RequestKind? _confirmingType;
+    private PrivacyRequestDto? _exportRequest;
+    private PrivacyRequestDto? _deletionRequest;
+    private bool _exportBusy;
+    private bool _deletionBusy;
+    private string? _exportError;
+    private string? _deletionError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null) { _loading = false; return; }
+
+        var state = await AuthenticationStateTask;
+        var actorValue = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (actorValue is null || !Guid.TryParse(actorValue, out _actorId))
+        {
+            _loading = false;
+            return;
+        }
+
+        await ReloadAsync();
+        _loading = false;
+    }
+
+    private async Task ReloadAsync()
+    {
+        var requests = await PrivacyClient.GetMyRequestsAsync(_actorId, CancellationToken.None);
+        _exportRequest = requests.FirstOrDefault(r => r.RequestType == nameof(PrivacyRequestType.DataExport) && r.Status == nameof(PrivacyRequestStatus.Requested));
+        _deletionRequest = requests.FirstOrDefault(r => r.RequestType == nameof(PrivacyRequestType.AccountDeletion) && r.Status == nameof(PrivacyRequestStatus.Requested));
+    }
+
+    private void BeginConfirm(RequestKind kind)
+    {
+        _confirmingType = kind;
+        _exportError = null;
+        _deletionError = null;
+    }
+
+    private void CancelConfirm() => _confirmingType = null;
+
+    private async Task ConfirmExportAsync()
+    {
+        if (_exportBusy) return;
+        _exportBusy = true;
+        _exportError = null;
+        StateHasChanged();
+
+        try
+        {
+            var result = await PrivacyClient.RequestDataExportAsync(_actorId, CancellationToken.None);
+            if (result.Success)
+            {
+                _confirmingType = null;
+                await ReloadAsync();
+            }
+            else
+            {
+                _exportError = MapError(result.ErrorCode);
+            }
+        }
+        finally
+        {
+            _exportBusy = false;
+        }
+    }
+
+    private async Task ConfirmDeletionAsync()
+    {
+        if (_deletionBusy) return;
+        _deletionBusy = true;
+        _deletionError = null;
+        StateHasChanged();
+
+        try
+        {
+            var result = await PrivacyClient.RequestAccountDeletionAsync(_actorId, CancellationToken.None);
+            if (result.Success)
+            {
+                _confirmingType = null;
+                await ReloadAsync();
+            }
+            else
+            {
+                _deletionError = MapError(result.ErrorCode);
+            }
+        }
+        finally
+        {
+            _deletionBusy = false;
+        }
+    }
+
+    private string ExportStatusText() => _exportRequest is null
+        ? Shared["PrivacySettings.NoRequest"]
+        : Shared["PrivacySettings.Pending"];
+
+    private string DeletionStatusText() => _deletionRequest is null
+        ? Shared["PrivacySettings.NoRequest"]
+        : Shared["PrivacySettings.Pending"];
+
+    private string MapError(string? errorCode) => errorCode switch
+    {
+        "privacy.request_already_pending" => Shared["PrivacySettings.ErrAlreadyPending"],
+        _ => Shared["PrivacySettings.ErrGeneric"],
+    };
+}

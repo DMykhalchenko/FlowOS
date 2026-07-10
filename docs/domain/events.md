@@ -41,6 +41,24 @@ Event rules:
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: versioned settings change token
 
+### DataExportRequested
+- Classification: Platform Event
+- Description: An authenticated user requested an export of their own account data (#2144). No fulfillment happens on this event in this pass — recorded for audit/ops follow-up only.
+- Producer Context: Platform / Privacy
+- Consumer Contexts: none yet (ops-manual fulfillment; a future Notifications consumer for an acknowledgment email is a deferred fast-follow, not part of this pass)
+- Required Data: PlatformActorId (ActorId), PrivacyRequestId, RequestedAtUtc
+- Tenant Requirements: none — platform-scoped, no TenantId (a user's account spans tenants)
+- Idempotency Considerations: INV-PRIV-001 prevents a second `Requested` row per (ActorId, RequestType), so this event cannot fire twice for the same open request
+
+### AccountDeletionRequested
+- Classification: Platform Event
+- Description: An authenticated user requested deletion of their own account (#2144). No fulfillment happens on this event in this pass — recorded for audit/ops follow-up only.
+- Producer Context: Platform / Privacy
+- Consumer Contexts: none yet (ops-manual fulfillment; same deferred-notification note as DataExportRequested)
+- Required Data: PlatformActorId (ActorId), PrivacyRequestId, RequestedAtUtc
+- Tenant Requirements: none — platform-scoped, no TenantId
+- Idempotency Considerations: INV-PRIV-001 prevents a second `Requested` row per (ActorId, RequestType)
+
 ## CRM
 
 ### LeadCreated
