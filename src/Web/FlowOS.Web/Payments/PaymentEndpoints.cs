@@ -76,7 +76,13 @@ internal static class PaymentEndpoints
             var result = await handler.HandleAsync(
                 new ProcessLiqPayCallbackCommand(tenant, data, signature, orderId, status, failureCode, cardToken, cardMask, cardBrand), ct);
             return Results.Ok(result);
-        });
+        }).DisableAntiforgery();
+        // Server-to-server webhook: LiqPay POSTs form fields (data/signature) with no antiforgery token,
+        // and the request is authenticated by the signature, not a session cookie — so antiforgery (CSRF
+        // defence for cookie-authed browser forms) would only make the endpoint unreachable. Without this,
+        // app.UseAntiforgery() silently routes the tokenless callback to the SPA shell instead of the
+        // handler (caught by #2370's integration test). The monobank callback below reads the raw body
+        // stream, so it has no form-binding antiforgery metadata and needs no equivalent.
 
         // monobank Acquiring: create invoice, return hosted checkout URL.
         group.MapPost("/mono/checkout", async (
