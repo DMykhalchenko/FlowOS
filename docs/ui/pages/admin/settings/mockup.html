@@ -11,7 +11,9 @@
      TelegramSettingsBody's connect/disconnect shape: not-connected shows a FlowLineField credential
      input + Під'єднати; connected shows status line-rows (title · subtitle · inline action) + a payout
      destination (masked display only, never a raw IBAN/PAN) + Оновити токен / Від'єднати. «Підписка»
-     (#2142) remains stubbed here. «Сповіщення» (#2143) shipped live —
+     stays an honest stub by decision (#2142, 2026-07-10) — no pricing/billing-cycle/processor decision
+     exists yet to build real fields against; SettingsStubBody's Message override gives a specific
+     reason instead of a vague placeholder. «Сповіщення» (#2143) shipped live —
      NotificationsSettingsBody, empty state for Host since no notification type addresses the
      studio-staff facet end to end yet (#1964/#1965/#1967 pending). «Приватність» (#2144) shipped live —
      PrivacySettingsBody, minimal GDPR self-service MVP, shared with /me/settings and
@@ -91,6 +93,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-state="notifications" aria-pressed="false" onclick="showState('notifications')">Ready (empty) — Сповіщення (#2143)</button>
   <button data-state="payments" aria-pressed="false" onclick="showState('payments')">Ready — Платіжна система</button>
   <button data-state="privacy" aria-pressed="false" onclick="showState('privacy')">Ready — Приватність (#2144)</button>
+  <button data-state="subscription" aria-pressed="false" onclick="showState('subscription')">Honest stub — Підписка (#2142)</button>
 </div>
 
 <div class="state-panel is-active" data-state="studio">
@@ -197,6 +200,23 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
         <button class="confirm">Так, запросити копію</button>
       </div>
     </div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="subscription">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab">Студія</div>
+      <div class="rtab">Дисципліни</div>
+      <div class="rtab">Telegram</div>
+      <div class="rtab">Платіжна система</div>
+      <div class="rtab" aria-selected="true">Підписка</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Приватність</div>
+    </div>
+    <div class="stub">Платні плани ще не запущено — функціонал студії поки безкоштовний. Тарифи й оплата зʼявляться тут, коли власний білінг FlowOS буде готовий.</div>
   </div>
 </div>
 

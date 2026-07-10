@@ -832,6 +832,9 @@
   <data name="Settings.Stub.Body" xml:space="preserve">
     <value>Розділ у розробці — детальний дизайн полів під час імплементації.</value>
   </data>
+  <data name="Settings.Stub.Subscription" xml:space="preserve">
+    <value>Платні плани ще не запущено — функціонал студії поки безкоштовний. Тарифи й оплата зʼявляться тут, коли власний білінг FlowOS буде готовий.</value>
+  </data>
   <data name="Settings.Section.Notifications" xml:space="preserve">
     <value>Сповіщення</value>
   </data>

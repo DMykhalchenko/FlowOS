@@ -832,6 +832,9 @@
   <data name="Settings.Stub.Body" xml:space="preserve">
     <value>This section is under development — the fields are designed as it's built.</value>
   </data>
+  <data name="Settings.Stub.Subscription" xml:space="preserve">
+    <value>Paid plans haven't launched yet — studio features are free for now. Pricing and billing will appear here once FlowOS's own subscription billing is ready.</value>
+  </data>
   <data name="Settings.Section.Notifications" xml:space="preserve">
     <value>Notifications</value>
   </data>
