@@ -113,6 +113,19 @@ body:
         - "no"
     validations:
       required: true
+  - type: input
+    id: diagrams_reviewed
+    attributes:
+      label: Diagrams reviewed
+      placeholder: Booking class diagram; module-dependency-graph
+      description: >-
+        AGENTS.md -> Architecture Rules requires reading the module class diagram (and, for a
+        boundary change, the cross-module dependency graph) BEFORE proposing the model.
+        `flowos issue get <N>` injects the class diagram for this issue's domain:* label.
+        Name what you read, or write "N/A - no module boundary touched". A rule nobody records
+        is a rule that degrades silently.
+    validations:
+      required: true
   - type: textarea
     id: attachments
     attributes:

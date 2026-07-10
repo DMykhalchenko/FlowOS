@@ -71,6 +71,8 @@ Before proposing a non-trivial domain or module-boundary change, read the derive
 - `.tmp/flowos/diagrams/modules/<Module>.mmd` — the module's domain class diagram: aggregates, value objects, inheritance, and the events each type raises.
 - `.tmp/flowos/diagrams/module-dependency-graph.mmd` — the cross-module dependency graph, derived from real `.csproj` `ProjectReference` edges. It shows the boundary the architecture tests enforce, so a proposed reference that would add an edge here is visible before it is written.
 
+**Record what you read.** Every Feature/Task/Bug carries a required `Diagrams reviewed:` field, and the PR template repeats it under *Traceability* — name the module class diagram (and, for a boundary change, the cross-module dependency graph), or write `N/A — no module boundary touched`. A rule that lives only in prose is a rule that degrades silently; a reviewer must be able to see whether the step happened.
+
 `flowos issue get <N>` **injects** the module class diagram for the issue's `domain:*` label directly into its output, generating it on demand — so a fresh clone needs no setup step. When no diagram applies it says which case it is (`no domain: label`, or `domain:ui maps to no module under src/Modules`); silence would read as "no diagram is relevant", which is a different claim. `--no-diagrams` opts out.
 
 Generate them by hand with `flowos diagram generate <Module>` / `--all`; `flowos diagram list` shows what exists. They are **derived, host-local artifacts** under `.tmp/` — never committed, so a fresh clone has none and you generate the ones you need.
@@ -147,6 +149,7 @@ Every agent-driven implementation task follows this sequence:
 - Missing milestone (without explicit `no-milestone` justification).
 - Missing parent relation for Feature/Task.
 - Missing Trace IDs (without explicit `N/A`).
+- Missing `Diagrams reviewed` (without explicit `N/A — no module boundary touched`).
 - Missing acceptance criteria or test expectations.
 
 ## Subagents
