@@ -38,7 +38,23 @@ fi
 # 2. Coordination watch — the most-forgotten step. Not watching → silently missing peer
 #    dispatches / collision flags → duplicate work (AGENTS.md flags this as observed twice).
 if pgrep -f 'flowos msg watch' >/dev/null 2>&1; then
-  emit "  • msg watch: running"
+  # A long-running watch keeps the subscription its own binary was built with. One started before
+  # flowos-ops#393/#429 shows no deploy/CI alerts at all — silently. Observed: a two-day-old watch
+  # while the operator polled `flowos daemon health` in a loop for the deploy it was already told about.
+  watch_pid="$(pgrep -f 'flowos msg watch' | head -1)"
+  watch_age="$(ps -o etimes= -p "$watch_pid" 2>/dev/null | tr -d ' ')"
+  flowos_bin="$(command -v flowos 2>/dev/null || true)"
+  if [ -n "$watch_age" ] && [ -n "$flowos_bin" ] && [ -e "$flowos_bin" ]; then
+    started_at=$(( $(date +%s) - watch_age ))
+    bin_mtime="$(stat -c %Y "$(readlink -f "$flowos_bin")" 2>/dev/null || echo 0)"
+    if [ "$bin_mtime" -gt "$started_at" ] 2>/dev/null; then
+      emit "  ⚠ msg watch is OLDER than the installed flowos CLI — it still uses the subscription its binary was built with, so it may show no deploy/CI alerts. Restart it: pkill -f 'flowos msg watch' && nohup flowos msg watch >/tmp/tgwatch.log 2>&1 &"
+    else
+      emit "  • msg watch: running"
+    fi
+  else
+    emit "  • msg watch: running"
+  fi
 elif [ "${FLOWOS_BOOTSTRAP_WATCH:-}" = "1" ]; then
   logf="${TMPDIR:-/tmp}/flowos-msg-watch.log"
   nohup flowos msg watch >"$logf" 2>&1 &

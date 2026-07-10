@@ -55,6 +55,30 @@ Raw `gh issue create` is only for the flowos-ops repo (add --repo Ligare-Method/
 Override for a genuine exception: FLOWOS_GUARD_OFF=1 gh issue create …"""
 
 
+GH_CI_STATUS = """🚫 Don't read CI status with raw `gh`. Use the flowos-first equivalents:
+  • flowos pr checks <N> [--repo owner/name]   → the checks on the PR's HEAD commit, naming that sha
+  • flowos pipeline status <run-id>            → the steps, and the failing step's captured output
+
+Why this matters: GitHub reports `pending` for a commit with no statuses at all — the same word it
+uses for a run in flight — so `gh pr view --json statusCheckRollup` shows the PREVIOUS commit's
+green when a follow-up push never triggered CI. `flowos pr checks` says "no check has reported on
+<sha>" and exits non-zero (flowos-ops#427).
+Override for a genuine exception: FLOWOS_GUARD_OFF=1 gh api …"""
+
+
+def _is_ci_status_read(name, rest):
+    """`gh api …/commits/<sha>/status` or a statusCheckRollup query — both have a flowos equivalent."""
+    if name != "gh":
+        return False
+    if rest[:1] == ["api"]:
+        return any("/commits/" in tok and "/status" in tok for tok in rest)
+    if rest[:2] == ["pr", "view"]:
+        return any("statuscheckrollup" in tok.lower() for tok in rest)
+    if rest[:2] == ["pr", "checks"]:
+        return True
+    return False
+
+
 def _repo_targets_ops(rest):
     """True only when a --repo/-R argument names the flowos-ops repo."""
     for i, tok in enumerate(rest):
@@ -107,6 +131,11 @@ def check(argv):
     # 3. gh issue create → flowos issue create.
     if name == "gh" and rest[:2] == ["issue", "create"] and not targets_ops:
         return GH_ISSUE_CREATE
+
+    # 4. Reading CI status with raw gh → flowos pr checks / flowos pipeline status.
+    #    NOT exempt for flowos-ops: `flowos pr checks --repo …` works there too.
+    if _is_ci_status_read(name, rest):
+        return GH_CI_STATUS
 
     return None
 
