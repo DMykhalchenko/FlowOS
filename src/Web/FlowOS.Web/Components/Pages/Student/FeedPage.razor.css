@@ -12,6 +12,19 @@
     gap: var(--space-2);
 }
 
+/* When an item's detail sheet is open, FlowMasterDetail's .fmd--sheet.fmd-detail-open needs a REAL
+   ancestor height to resolve its own height:100% against — min-height:100% above lets .me-shell grow
+   with the (long, ~50-item) feed list instead of clamping to the viewport, so .fmd inflated to the
+   list's full unclamped height, the master's 34% cap computed against that wrong total, and the
+   detail sheet ended up positioned thousands of px below the fold — invisible, even though the dock
+   correctly morphed to Close/Book (#2409). Swap to a true clamp only while a detail is open; the
+   normal (list-scrolling) case is untouched. */
+.me-shell:has(.fmd-detail-open) {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
 /* Large screens: the shell is a centred, constrained floating window (page-canon §1) — full-bleed is
    mobile-only; never let the drum sprawl edge-to-edge across a wide desktop. */
 @media (min-width: 760px) {

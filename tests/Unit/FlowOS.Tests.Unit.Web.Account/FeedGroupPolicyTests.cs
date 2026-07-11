@@ -7,20 +7,19 @@ namespace FlowOS.Tests.Unit.Web.Account;
 public sealed class FeedGroupPolicyTests
 {
     [Fact]
-    public void Resolve_StudentOnly_YieldsActualDiscoverMyTeachers()
+    public void Resolve_StudentOnly_YieldsActualDiscoverFavorites()
     {
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student]);
 
         // Актуальне stays first so it remains the default active group (§6a); Discover (#1986) then the
-        // «Мої вчителі» follow-lens (#2061b) follow it.
+        // single «Обране» follow-lens (#2412 — consolidated «Мої вчителі»+«Мої студії») follow it.
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.MyTeachersId, FeedGroupPolicy.MyStudiosId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId],
             groups.Select(g => g.Id).ToArray());
         Assert.Equal(FeedRole.Student, groups[0].Role);
         Assert.Equal(FeedRole.Discover, groups[1].Role);
-        Assert.Equal(FeedRole.MyTeachers, groups[2].Role);
-        Assert.Equal(FeedRole.MyStudios, groups[3].Role);
-        Assert.False(groups[3].AllowsCreate);
+        Assert.Equal(FeedRole.Favorites, groups[2].Role);
+        Assert.False(groups[2].AllowsCreate);
     }
 
     [Fact]
@@ -71,7 +70,7 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
 
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.MyTeachersId, FeedGroupPolicy.MyStudiosId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.PaymentsId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.PaymentsId],
             groups.Select(g => g.Id).ToArray());
     }
 

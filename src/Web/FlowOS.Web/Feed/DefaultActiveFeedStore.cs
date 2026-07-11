@@ -104,7 +104,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             // time-axis), Discover (public open slots the actor hasn't joined — not their own events),
             // Spaces (unclaimed slots with no instructor at all — not yet the actor's own event either),
             // and Payments (a pending payment to collect is not a calendar event at all).
-            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.MyTeachers or FeedRole.MyStudios or FeedRole.Spaces or FeedRole.Payments)
+            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.Favorites or FeedRole.Spaces or FeedRole.Payments)
                 continue;
             // The Student group's ring loader (ActualAsync) folds in tracked (followed) OPEN slots the
             // student hasn't joined — those belong to the feed's «Актуальне», never the personal calendar.
@@ -167,11 +167,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.Discover:
                     groups.Add(Bind(d, DiscoveryAsync));
                     break;
-                case FeedRole.MyTeachers:
-                    groups.Add(Bind(d, (from, to) => FollowedTeachersAsync(actorId, from, to)));
-                    break;
-                case FeedRole.MyStudios:
-                    groups.Add(Bind(d, (from, to) => FollowedStudiosAsync(actorId, from, to)));
+                case FeedRole.Favorites:
+                    groups.Add(Bind(d, (from, to) => FavoritesAsync(actorId, from, to)));
                     break;
             }
         }
@@ -277,6 +274,17 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         Location: tracked.Location,
         BookingId: bookingId,
         DisciplineElement: tracked.AccentElement);
+
+    // «Обране» (#2412) — one lens over everything the student follows: the followed teachers' AND followed
+    // studios' upcoming public slots, merged and deduped by slot (a slot reachable via both a followed
+    // teacher and their studio renders once). Each half is guarded so one failing follow query degrades to
+    // empty rather than blanking the whole lens.
+    private async Task<IReadOnlyList<IEventFeedItem>> FavoritesAsync(PlatformActorId studentId, DateTimeOffset from, DateTimeOffset to)
+    {
+        var teachers = await SafeLoadAsync("favorites:followed-teachers", () => FollowedTeachersAsync(studentId, from, to)).ConfigureAwait(false);
+        var studios = await SafeLoadAsync("favorites:followed-studios", () => FollowedStudiosAsync(studentId, from, to)).ConfigureAwait(false);
+        return teachers.Concat(studios).DistinctBy(i => i.Id).ToList();
+    }
 
     private async Task<IReadOnlyList<IEventFeedItem>> FollowedTeachersAsync(PlatformActorId studentId, DateTimeOffset from, DateTimeOffset to)
         => await _followedTeachers.GetAsync(studentId, from, to, CancellationToken.None).ConfigureAwait(false);
