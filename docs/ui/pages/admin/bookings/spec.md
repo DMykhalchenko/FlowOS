@@ -17,7 +17,7 @@ Client-scoped booking browser: pick a client, see their bookings, drill into one
 
 ## Component inventory
 
-`FlowAppView` (master-detail) · `FlowClientPicker` (the master-list filter — **see Discrepancies, this contradicts the stale sitemap.md note**) · `FlowDataGrid<BookingDto>` (the booking list itself, row-click to select) · `FlowButton` (toolbar "new booking", pagination, cancel flow) · `FlowField`/`FlowInput` (cancel form: class-start, cancellation-window-hours, reason-code).
+`FlowAppView` (master-detail) · `FlowClientPicker` (the master-list filter) · `FlowDataGrid<BookingDto>` (the booking list itself, row-click to select) · `FlowButton` (toolbar "new booking", pagination, cancel flow) · `FlowField`/`FlowInput` (cancel form: class-start, cancellation-window-hours, reason-code).
 
 ## Behaviour
 
@@ -38,6 +38,6 @@ Client-scoped booking browser: pick a client, see their bookings, drill into one
 
 ## Discrepancies / backlog
 
-- **`docs/ui/sitemap.md` (line ~112) is stale**: it warns "client filter is a raw GUID input (should be `FlowClientPicker`)", but the current code already uses `FlowClientPicker` (line 44 of the page). This is doc drift, not a live code gap — worth a one-line fix to `sitemap.md` once this spec is ratified, separate from any UI work.
+- ~~**`docs/ui/sitemap.md` is stale**...~~ **RESOLVED (#2432).** The sitemap row's stale "raw GUID input" warning is removed — `FlowClientPicker` is confirmed in use (`BookingListPage.razor:45`).
 - No loading indicator while a client's bookings are being fetched (`_isLoading` only gates pagination/cancel buttons, not a visible spinner/skeleton on the grid area itself) — same category as the schedule-list "no skeleton" gap.
 - Cancellation asks the admin to *re-enter* class-start and cancellation-window — both are already known server-side facts about the booking/slot; making the admin retype them is a real UX gap (not just a missing skeleton), worth flagging separately from the facet-wide loading-state issue.

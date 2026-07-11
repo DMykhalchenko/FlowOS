@@ -158,7 +158,7 @@ Every `list`/detail route below is `admin-op` per page-canon §6's explicit `/ad
 | `/admin/schedule` | `Admin/Schedule/ScheduleListPage.razor` | `admin-op` | gate / auth |
 | `/admin/schedule/new` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
 | `/admin/schedule/{SlotId:guid}/edit` | `Admin/Schedule/CreateSlotPage.razor` | `drill-in` | gate / auth |
-| `/admin/bookings` | `Admin/Bookings/BookingListPage.razor` | `admin-op` | gate / auth — ⚠️ client filter is a raw GUID input (should be `FlowClientPicker`) |
+| `/admin/bookings` | `Admin/Bookings/BookingListPage.razor` | `admin-op` | gate / auth |
 | `/admin/bookings/new` | `Admin/Bookings/CreateBookingPage.razor` | `drill-in` | gate / auth |
 | `/admin/bookings/waitlist` | `Admin/Bookings/WaitlistPage.razor` | `admin-op` | gate / auth |
 | `/admin/attendance` | `Admin/Attendance/AttendancePage.razor` | `admin-op` | gate / auth |
