@@ -11,33 +11,17 @@
     /* No border. No shadow. Reads via its own translucent tone. */
 }
 
-/* Vertical hairline between side-by-side flex children — tapering gradient */
-.fp > * + * {
-    position: relative;
-}
-
-.fp > * + *::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 1px;
-    height: 54%;
-    background: linear-gradient(to bottom, transparent, var(--line-1) 18%, var(--line-1) 82%, transparent);
-    pointer-events: none;
-}
-
-/* Stacked layout variant — horizontal hairlines between rows */
+/* Stacked layout variant */
 .fp-stack {
     flex-direction: column;
 }
 
-.fp-stack > * + *::before {
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 90%;
-    height: 1px;
-    background: linear-gradient(to right, transparent, var(--line-soft) 10%, var(--line-soft) 90%, transparent);
-}
+/* No separator rules here (#2459) — `.fp > * + *::before` (and the stacked variant) used to sit in
+   this file claiming to own the hairline between children, but Blazor's CSS isolation stamps the
+   scope attribute on `.fp` from FlowPlate's own scope while @ChildContent elements carry the
+   CONSUMER's scope attribute instead, so a `.fp > * + *::before` selector can never match anything —
+   dead CSS that read as a working fix. Real separators today are child-owned (e.g. AuthDock's own
+   `.adk + .adk::before` in wwwroot/css/app.css); most FlowPlate consumers render no separator at
+   all. Making the plate genuinely own the separator (Blazor's `::deep` escape hatch) is possible but
+   would visibly add a new hairline to every consumer that doesn't have one today — a real design
+   change, not a dead-code cleanup, deliberately left out of this fix's scope. */
