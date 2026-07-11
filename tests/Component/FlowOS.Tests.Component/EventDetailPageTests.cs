@@ -67,7 +67,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task BookDockKey_OpensPayTimingSheet()
+    public async Task BookDockKey_OpensAStepInTheBody_NotANestedSheet()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
@@ -79,14 +79,42 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var book = dock.Current!.Keys!.First(k => k.Label == "Записатися");
         await cut.InvokeAsync(() => book.OnClick());
 
-        Assert.Contains("ev-sheet", cut.Markup);
+        // #2494 — the pay-timing choice is an INPUT, so it lives in the detail's own body as a step.
+        Assert.Contains("ev-step", cut.Markup);
         Assert.Contains("Візит з абонемента", cut.Markup);
         Assert.Contains("Оплатити зараз", cut.Markup);
-        Assert.Contains("Оплатити після", cut.Markup);
+
+        // …and the dock morphs to the step: «Назад» leaves without acting, «Записатися» confirms and is
+        // disabled until a timing is picked.
+        var keys = dock.Current!.Keys!;
+        Assert.Contains(keys, k => k.Label == "Назад");
+        Assert.Contains(keys, k => k.Label == "Записатися" && !k.Enabled);
+
+        cut.Find(".ev-opt").Click();
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Записатися" && k.Enabled);
     }
 
-    // #2245 — a paid slot shows the UAH price row; a 0-price slot shows «Безкоштовно»; a null price
-    // renders no price row at all.
+    [Fact]
+    public async Task NoDetailSheetOpensASheet_TheNestedSurfacesAreGone()
+    {
+        // Guards the defect itself (#2494): booking and cancel used to render .ev-scrim/.ev-sheet INSIDE
+        // FlowMasterDetail's detail pane — a new stacking context (position:fixed; z-index:1) — so their
+        // z-index:41 was re-based and the surface landed UNDER the nav-dock: visible, dimmed, unreachable.
+        // Unit tests could not see that (they assert markup, not layout); what they CAN guard is the cause
+        // — that no nested sheet is rendered at all. If either class returns, so does the bug.
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Записатися").OnClick());
+
+        Assert.Empty(cut.FindAll(".ev-scrim"));
+        Assert.Empty(cut.FindAll(".ev-sheet"));
+        Assert.DoesNotContain("role=\"dialog\"", cut.Markup);
+    }
     [Fact]
     public void Price_Paid_RendersUahAmount()
     {
