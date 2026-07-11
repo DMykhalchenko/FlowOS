@@ -949,11 +949,8 @@
   <data name="Feed.GroupDiscover" xml:space="preserve">
     <value>Досліджуй</value>
   </data>
-  <data name="Feed.GroupMyTeachers" xml:space="preserve">
-    <value>Мої вчителі</value>
-  </data>
-  <data name="Feed.GroupMyStudios" xml:space="preserve">
-    <value>Мої студії</value>
+  <data name="Feed.GroupFavorites" xml:space="preserve">
+    <value>Обране</value>
   </data>
   <data name="Feed.GroupSchedule" xml:space="preserve">
     <value>Розклад</value>

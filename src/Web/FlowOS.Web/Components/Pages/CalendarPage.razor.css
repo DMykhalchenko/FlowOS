@@ -4,6 +4,18 @@
     padding: var(--space-4) var(--space-3);
 }
 
+/* Same fix as FeedPage.razor.css's .me-shell (#2409): FlowMasterDetail's sheet mode
+   (.fmd--sheet.fmd-detail-open) needs a real ancestor height to resolve its own height:100%
+   against. .cal-shell had no height rule at all — an even weaker case than .me-shell's
+   min-height:100% — so the same class of bug applies here: without this, .fmd would inflate to
+   the calendar's natural content height instead of the viewport, and the EventDetail sheet would
+   render off-screen while only the nav-dock reflected the open state. */
+.cal-shell:has(.fmd-detail-open) {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
 .cal-top {
     display: flex;
     justify-content: flex-end;
