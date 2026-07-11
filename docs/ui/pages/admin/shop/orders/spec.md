@@ -31,9 +31,9 @@ Auto-loads on mount like `/admin/shop/products`. Two independent inline-message 
 | forbidden | Dedicated `flow-state-panel` (no tenant resolved) |
 | mutation (cancel) success | Inspector-scoped success message; row updates in place in both the list and inspector |
 | mutation (cancel) failure | Inspector-scoped error message; list is unaffected |
-| **DataGrid overflow (known gap)** | ⚠️ same 390px overflow gap as `/admin/shop/products` per `docs/ui/sitemap.md` — mockup shows the intended scroll-wrapper fix |
+| DataGrid at 390px | The grid scrolls internally rather than pushing the page wide — `.flow-data-grid.rz-data-grid { max-width: 100%; overflow-x: auto }` (`app.css:1404-1407`, #897) |
 
 ## Discrepancies / backlog
 
-- Same DataGrid horizontal-overflow gap at 390px as `/admin/shop/products` (sitemap.md-flagged, not yet fixed in code) — this mockup shows the corrected scrollable version.
+- ~~Same DataGrid horizontal-overflow gap at 390px as `/admin/shop/products` (sitemap.md-flagged, not yet fixed in code) — this mockup shows the corrected scrollable version.~~ **RESOLVED (#897)** — the grid CSS gained a scoped `overflow-x: auto` (`src/Web/FlowOS.Web/wwwroot/css/app.css:1404-1407`), so the `FlowDataGrid` this page still uses scrolls inside its own box and the page no longer overflows horizontally (canon-rot sweep #2449).
 - Cancelling an order has no confirmation step (destructive action fires immediately on click) — page-canon doesn't mandate a confirm dialog universally, but a destructive, non-undoable action like this is a reasonable candidate; flag for product review rather than assume.

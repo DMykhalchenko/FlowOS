@@ -17,7 +17,7 @@ The page-canon §8 **"tenant missing / suspended"** required state, given its ow
 
 ## Component inventory
 
-`FlowIcon` (warning-triangle for setup-incomplete, forbidden for suspended) inside a state-tinted wrapper (`tu-icon-wrap--<state>`) + two/three plain action links (no `AuthDock` here — see Discrepancies).
+`FlowIcon` (warning-triangle for setup-incomplete, forbidden for suspended) inside a state-tinted wrapper (`tu-icon-wrap--<state>`) + **`AuthDock`** carrying the two actions (sign-out `.adk` · the state's primary `.adk-confirm`).
 
 ## Behaviour
 
@@ -40,5 +40,5 @@ No other required-states rows apply.
 
 ## Discrepancies / backlog
 
-- Plain `<a class="tu-action">` links rather than `AuthDock`, unlike most of the rest of the auth funnel — worth confirming whether that's deliberate (this page has 2–3 actions of unequal weight — primary + secondary + implicit sign-out — which doesn't map cleanly onto the dock's fixed 3-key shape) or should be reconciled.
+- ~~Plain `<a class="tu-action">` links rather than `AuthDock`, unlike most of the rest of the auth funnel.~~ **RESOLVED** — the page is on `AuthDock` with two keys (`.adk` sign-out + `.adk-confirm` primary, which is the onboarding link for `setup-incomplete` and the support mailto otherwise), verified `src/Web/FlowOS.Web/Components/Pages/Account/TenantUnavailablePage.razor:37-56` (canon-rot sweep #2449).
 - The suspended branch's mailto action bypasses any in-app support/contact surface — acceptable per page-canon §8 "forbidden … offer a support/contact action", but note there is no tracked/authenticated support-request flow behind it, just a raw `mailto:`.

@@ -31,7 +31,7 @@ Custom (non-canon) discipline-chip filter (`pb-chip`) and result-card discipline
 
 | State | Handling |
 |---|---|
-| initial loading | A **skeleton grid** of 6 placeholder cards (`pb-grid--skeleton`, `aria-busy`) — one of the few Admin pages that does this; most others just show "Loading…" text (see Discrepancies). |
+| initial loading | Plain `flow-muted` text note from `FlowAdminList` (`Loading` → `<p class="fal-note flow-muted" aria-busy>`) — **no skeleton**. The bespoke `pb-grid--skeleton` was retired with the card grid (#2040) and replaced with nothing; see Discrepancies. |
 | needs-configure | Not in the standard §8 table — a studio-specific precondition gate (no welcomed disciplines yet) with its own copy + a settings link, shown instead of the search UI. |
 | empty data | Plain "no practitioners found" message — no suggested action, no link to broaden the filter. |
 | ready | Chips (if any welcomed disciplines) + card grid. |
@@ -42,4 +42,4 @@ Custom (non-canon) discipline-chip filter (`pb-chip`) and result-card discipline
 - ✅ **Forbidden state (resolved, #2040).** A missing tenant claim now shows the `Common.AccessUnavailable` panel (CRM/memberships-consistent) instead of a silent `NavigateTo("/")`.
 - ✅ **Localized (resolved, #2040).** All page copy moved to `AdminResource` (`Practitioners.*`, en + uk); the page was previously hard-coded English.
 - **Deferred — discipline-chip consolidation.** The filter chips (`pb-chip`, labelled, class-toggled) still diverge from the canon `DisciplinePicker` (component-canon §2: flat wrap, element-colour tones, never labelled). Left as-is here; folds into the `Discipline*` component consolidation (its own task), not this §0 pass.
-- Skeleton loading is now owned by `FlowAdminList` (`Loading`) — the bespoke `pb-grid--skeleton` is retired.
+- **No skeleton loading state (LIVE — this line previously and wrongly claimed it was resolved).** The bespoke `pb-grid--skeleton` was retired with the card grid (#2040), but `FlowAdminList` did **not** take skeleton loading over: its `Loading` branch renders a plain `<p class="fal-note flow-muted">` text note and nothing more (`src/Web/FlowOS.Web/Components/Shared/FlowAdminList.razor:9-12`). So the skeleton is **gone, not delivered** — page-canon §8's zero-layout-shift skeleton is unmet here, exactly as on [`../schedule/spec.md`](../schedule/spec.md) ("No skeleton loading state" — the same facet-wide gap, now stated consistently in both specs). One fix, once a canon skeleton primitive exists in `FlowAdminList`, closes both. (canon-rot sweep #2449)

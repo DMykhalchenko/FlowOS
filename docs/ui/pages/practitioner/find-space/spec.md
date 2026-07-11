@@ -24,22 +24,22 @@ Hand-rolled `.fsp-tile` result cards, each with a discipline-chip row (`.disc-ta
 | State | Handling |
 |---|---|
 | initial loading | 3 skeleton tiles (`.fsp-tile--skeleton`), `aria-busy="true"`. |
-| empty (no disciplines set) | Same empty panel as "no results" — text + a link to `/practitioner/profile` to complete the profile. **Does not distinguish** "you have no disciplines yet" from "you have disciplines but zero studios matched" — both render identical copy. |
-| empty (zero search results) | Same panel as above (see gap noted). |
-| error | A raw `role="alert"` paragraph showing the caught `InvalidOperationException.Message` **directly to the user** — the only page in this facet with an explicit error path, but it leaks a domain exception message rather than a friendly copy. |
+| empty (no disciplines set) | Empty panel with its own copy ("Set your disciplines to find studios that welcome them.") + a link to `/practitioner/profile` — a distinct branch on `_noDisciplinesConfigured`. |
+| empty (zero search results) | The same panel shape with different copy ("No studios currently welcome your disciplines. Try adjusting them."). |
+| error | A `role="alert"` paragraph carrying a fixed generic message ("Something went wrong while searching for studios. Please try again.") — the caught `InvalidOperationException`'s own message is never surfaced. Copy is English-only and the panel is not canon-shaped. |
 | ready | Grid of studio result tiles. |
 | forbidden (403) | Not handled here — relies on `PractitionerGateLayout` + the `Practitioner` policy. |
 | unauthenticated actor | Silent `NavigationManager.NavigateTo("/")` if the actor id can't be resolved. |
 
 ## Behaviour
 
-- On init, loads the practitioner's own profile; if it has zero disciplines, short-circuits to the empty state without ever calling the search — no distinct message telling the user *why* (see Discrepancies).
+- On init, loads the practitioner's own profile; if it has zero disciplines, short-circuits to the empty state without ever calling the search — `_noDisciplinesConfigured` selects the "set your disciplines" copy so the user is told *why*.
 - Otherwise searches `DiscoverClient.SearchSpacesAsync` by the practitioner's discipline names and renders one tile per matched studio, each tile's discipline chips restricted to `space.DisciplinesWelcomed` (the studio's welcomed set, not the practitioner's own).
 - Tiles are **not clickable** — no drill-in, no CTA to actually request/start a collaboration with a matched studio; the page only informs, it doesn't act.
 
 ## Discrepancies / backlog
 
 - **Result tiles are cards** (`.fsp-tile`) — same component-canon §0 law-3 gap as `/practitioner/spaces`.
-- **Raw exception message shown to the user** on error (`@_error` = `ex.Message` verbatim) — a real leak of internal detail, not a canon-shaped error panel.
-- **"No disciplines" and "zero matches" share one empty message** — a practitioner who set disciplines but got zero matches sees the same "complete your profile" copy as one who never set any, which is actively misleading.
+- ~~**Raw exception message shown to the user** on error (`@_error` = `ex.Message` verbatim).~~ **STALE (canon-rot sweep #2449)** — `FindSpacePage.razor:104-107` catches the `InvalidOperationException` and sets a fixed generic string ("Something went wrong while searching for studios. Please try again."); no `ex.Message` reaches the page. *(The copy is still English-only, and the error panel is still not canon-shaped — but that is a different, smaller finding than a domain-message leak.)*
+- ~~**"No disciplines" and "zero matches" share one empty message.**~~ **STALE (#2449)** — `:38-45` branches on `_noDisciplinesConfigured` into two distinct messages ("Set your disciplines…" vs "No studios currently welcome your disciplines…").
 - **No action from a result tile** — the page surfaces matches but gives no next-move (request collaboration, view studio detail); dead-end discovery.

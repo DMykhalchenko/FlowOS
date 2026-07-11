@@ -22,7 +22,7 @@ Identical structure to `/me/bookings` — the same `.me-tabs` link-nav (History 
 ## Behaviour
 
 - Same tenant/client resolution as `/me/bookings`.
-- Fetches page 1 of `GetBookingHistoryAsync` (same no-pagination gap as `/me/bookings`).
+- Fetches the caller's full booking history via `GetBookingHistoryAsync(clientId, ct)` — the client method takes no page parameter (`Booking/StudentBookingClient.cs:31`); the list is unpaged by design, like `/me/bookings`.
 - Each card shows a status pill: `Cancelled` (rose-tone) when `Status == "Cancelled"`, otherwise `Attended` (past-tone) — i.e. every non-cancelled history row is presented as attended, with no distinct "no-show" status even if the domain tracks one (not verified against the Attendance module in this pass — scope was the Web page only).
 
 ## Required states (page-canon §8)
@@ -36,5 +36,5 @@ Identical structure to `/me/bookings` — the same `.me-tabs` link-nav (History 
 
 ## Discrepancies / backlog
 
-- Same pagination gap, same missing-error-state gap, and same `.me-card`-vs-`FlowFeedItem` question as `/me/bookings` — see that page's spec for the shared detail; not re-derived here to avoid duplicating the same finding three times (once per sibling page is enough).
+- Same missing-error-state gap and same `.me-card`-vs-`FlowFeedItem` question as `/me/bookings` — see that page's spec for the shared detail; not re-derived here to avoid duplicating the same finding three times (once per sibling page is enough). *(The "pagination gap" this bullet used to also inherit is **stale** — `/me/bookings`' own spec already retracted it, and `Booking/StudentBookingClient.cs:31` `GetBookingHistoryAsync(clientId, ct)` takes no page parameter, so there is no pager to be missing here either; canon-rot sweep #2449.)*
 - **Binary status collapse**: any booking that isn't explicitly `"Cancelled"` renders as `Attended`, even if a booking was simply missed (no-show) without being cancelled — worth confirming against the Attendance domain whether a genuine "missed" outcome exists and, if so, whether it should render distinctly here.

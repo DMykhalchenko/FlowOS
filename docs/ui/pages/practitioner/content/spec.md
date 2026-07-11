@@ -68,15 +68,12 @@ Concrete pieces this page composes:
 
 ## Discrepancies / backlog
 
-- **#1867 / #1945 — current implementation deviates from canon.** `PractitionerContentHubPage.razor` (#1867) is built as an **admin master/inspector**, not the canon flat list:
-  - Uses `FlowAppView` with a `Toolbar` (title + **pill status-filter group** `Усі/Чернетки/Опубліковані/Архів` + a **prominent "New page" `FlowButton`** with `add` icon).
-  - `Master` renders rows as **`FlowCard`-boxed items inside a `flow-panel`** (`ch-card-list`) — card borders + panel box, not hairline-divided flat rows.
-  - A separate **`Inspector` panel** shows a `flow-detail-list` summary plus standalone **Publish / Unpublish / Archive / Edit** `FlowButton`s — exactly the summary+action layer the canon removes.
-  - Selecting a row opens the Inspector (query `?id=`) rather than navigating into the block editor.
-  These must be realigned to the flat divided list + master-detail (list→editor) in a **follow-up implementation task** (this pass reworks spec + mockup only).
-- **`Admin/Content/ContentHubPage.razor` likely shares the same deviation** (admin master/inspector pattern). Needs a **separate audit** to confirm and, if so, its own realignment task — the admin Content Hub may legitimately keep a heavier admin archetype, so do not assume the practitioner canon applies unchanged; decide per surface. **(Under collective decision — raised in TG with pros/cons.)**
-- Status badge text in the current code renders the **raw C# status string** (`@item.Status` / `flow-status-badge-{status}`) — not localized. Target canon shows localized «Чернетка / Опубліковано / Архів». Fix during realignment.
-- **Pagination → resolved (owner): finite scroll.** Replace the 20/page numbered prev/next with **bounded scroll / load-more** (better on mobile) — but **never infinite**: the list has a clear end, marked by a quiet «кінець списку» terminus once everything is loaded. Realign the code to this during implementation.
-- **«Actor unresolved» → resolved (owner): keep** the in-page soft "complete your profile" state (not the shell `/error/403`) for this facet.
+**None open.** The whole section that stood here described the pre-realignment page and is stale in every bullet — the realignment shipped and the live page now *is* the canon flat list. Retracted in the canon-rot sweep (#2449), with the code that disproves each claim:
 
-Cross-links: FlowOS #1945 (this rework), #1867 (rebuild/realignment target).
+- ~~**#1867 / #1945 — implementation deviates from canon** (`FlowAppView` + `Toolbar` + status-filter pills + `FlowCard`-boxed rows in a `flow-panel` + a lifecycle-button `Inspector`).~~ **RESOLVED** — `PractitionerContentHubPage.razor:17-20,62-80` is a flat `<ul class="ch-rows">` of hairline rows, each a whole-row `<a>` straight into `/practitioner/content/{Id}`. No `FlowAppView`, no toolbar, no pills, no `FlowCard`, no Inspector; the page's own header comment states the realignment.
+- ~~**`Admin/Content/ContentHubPage.razor` likely shares the same deviation** — needs a separate audit.~~ **OVERTAKEN** — the admin hub was realigned to the same flat-canon list (`Admin/Content/ContentHubPage.razor:19`, its own header comment says so, canon at `../../admin/content/spec.md`). The audit this bullet asked for has no subject left.
+- ~~**Status badge renders the raw C# status string** (`@item.Status`), not localized.~~ **RESOLVED** — `StatusOf()` (`PractitionerContentHubPage.razor:141-146`) maps `Published`/`Archived`/default to the localized «Опубліковано» / «Архів» / «Чернетка» labels, rendered as a dot + text pill (`:73-74`).
+- ~~**Pagination — replace the 20/page numbered prev/next with finite scroll.**~~ **RESOLVED** — `:82-93` implements load-more (`ch-more-link` → `LoadMoreAsync`) with a quiet «кінець списку» terminus (`ch-end`) once `_hasMore` is false. No numbered pager remains.
+- ~~**«Actor unresolved» → keep the in-page soft "complete your profile" state.**~~ **RESOLVED** — `:28-34` renders exactly that: `ContentListState.ProfileIncomplete` → a soft `role="status"` block + a link to `/practitioner/profile`, not a shell 403.
+
+Cross-links: FlowOS #1945 (spec/mockup rework), #1867 (the realignment, now landed).
