@@ -87,6 +87,12 @@
                             <FlowLineField Label="@Localizer["EditContent.OgImageUrl"]"
                                            Name="content-og-image"
                                            @bind-Value="_model.OgImageUrl" />
+                            <SeoPreviewCard Title="@(_model.Title ?? string.Empty)"
+                                            MetaTitle="@_model.MetaTitle"
+                                            MetaDescription="@_model.MetaDescription"
+                                            OgImageUrl="@_model.OgImageUrl"
+                                            Slug="@(_model.Slug ?? string.Empty)"
+                                            Host="@_host" />
                         </div>
                     </details>
 
@@ -176,6 +182,9 @@
     private List<ContentBlockEditorItem> _blocks = [];
 
     private bool CanSave => !_slugChanged || _slugChangeAcknowledged;
+
+    // SeoPreviewCard's search-result/share-card host strip (#2270).
+    private string _host => new Uri(Navigation.BaseUri).Host;
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"

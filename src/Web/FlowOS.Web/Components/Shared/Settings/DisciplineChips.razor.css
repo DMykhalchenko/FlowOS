@@ -76,11 +76,15 @@
     font-weight: 600;
 }
 
-.chip--on.chip--wood  { color: #5e7a3f; background: color-mix(in srgb, #5e7a3f 14%, transparent); }
-.chip--on.chip--fire  { color: #b06a3a; background: color-mix(in srgb, #b06a3a 14%, transparent); }
-.chip--on.chip--earth { color: #b6852f; background: color-mix(in srgb, #b6852f 14%, transparent); }
-.chip--on.chip--metal { color: #8a857a; background: color-mix(in srgb, #8a857a 14%, transparent); }
-.chip--on.chip--water { color: #4a6075; background: color-mix(in srgb, #4a6075 14%, transparent); }
+/* Theme-aware washi element tokens (#2458) — were hardcoded hex literals pinned to the light
+   palette (and not even matching those light values); radzen-theme.css defines --wood/--fire/
+   --earth/--metal/--water for both themes, so using the tokens re-tints a selected chip with the
+   theme automatically, same as every other element-coloured surface. */
+.chip--on.chip--wood  { color: var(--wood);  background: color-mix(in srgb, var(--wood) 14%, transparent); }
+.chip--on.chip--fire  { color: var(--fire);  background: color-mix(in srgb, var(--fire) 14%, transparent); }
+.chip--on.chip--earth { color: var(--earth); background: color-mix(in srgb, var(--earth) 14%, transparent); }
+.chip--on.chip--metal { color: var(--metal); background: color-mix(in srgb, var(--metal) 14%, transparent); }
+.chip--on.chip--water { color: var(--water); background: color-mix(in srgb, var(--water) 14%, transparent); }
 
 .disc-gate-error {
     color: var(--rose);

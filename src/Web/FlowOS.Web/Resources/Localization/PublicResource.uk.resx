@@ -781,6 +781,9 @@
   <data name="PractitionerPublic.ActionShare" xml:space="preserve">
     <value>Поділитись</value>
   </data>
+  <data name="PractitionerPublic.ActionShareCopied" xml:space="preserve">
+    <value>Скопійовано</value>
+  </data>
   <data name="PractitionerPublic.ActionFollow" xml:space="preserve">
     <value>Стежити</value>
   </data>

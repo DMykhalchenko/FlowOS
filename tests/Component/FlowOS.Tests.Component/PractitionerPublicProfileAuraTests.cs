@@ -87,6 +87,23 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         });
     }
 
+    // #2450 — the Share key must actually do something (native share / clipboard copy), not silently
+    // no-op despite carrying the emphasized primary treatment.
+    [Fact]
+    public void ShareButton_InvokesTheShareModule_AndShowsCopiedFeedback()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+        var shareModule = JSInterop.SetupModule($"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        shareModule.Setup<string>("shareOrCopy", _ => true).SetResult("copied");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-ak-prim")));
+        cut.Find(".pub-ak-prim").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Copied", cut.Find(".pub-ak-prim").TextContent));
+    }
+
     [Fact]
     public void ShowsAvatarImage_WhenAvatarRefPresent()
     {
