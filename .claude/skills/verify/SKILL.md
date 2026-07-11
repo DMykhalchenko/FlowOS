@@ -1,6 +1,6 @@
 ---
 name: verify
-description: How to start the FlowOS dev server and take UI screenshots via raw Chrome DevTools Protocol (cdpshot.js — Playwright is version-broken on this host). Load when verifying runtime behaviour, taking screenshots for a UI PR, or debugging visual issues. The Chrome DevTools MCP cannot reach localhost or LAN IPs.
+description: How to start the FlowOS dev server, take UI screenshots, and run the live claim-verification harness (claims.js) — all via raw Chrome DevTools Protocol (Playwright is version-broken on this host). Load when verifying runtime behaviour, taking screenshots for a UI PR, checking the UI Definition-of-Done gate before merge, or debugging visual issues. The Chrome DevTools MCP cannot reach localhost or LAN IPs.
 ---
 
 # FlowOS — Runtime Verification & Screenshots
@@ -110,6 +110,63 @@ Pass a JSON manifest as a 4th arg to override the routes/accounts/viewports:
 `node shot-all.js 9224 <base> .tmp/contact manifest.json` — shape `{ accounts, viewports, routes:[{path,account,label}] }`. Accounts default to the demo-seed logins (`s2.student` / `s7.host`, passwords `Demo!S{N}#2026`); `account:"public"` skips login.
 
 > **Caveat — creator/admin routes hit the disciplines onboarding gate.** `s7.host` (and any account with `disciplines.Count == 0`) lands on the admin/studio disciplines hard-gate, so `/admin/*` shots capture the gate, not the page (synthetic clicks don't stick on Blazor Server). Seed that account's disciplines first for real admin shots. `s2.student` is pre-seeded in the demo profile, so student routes sweep cleanly.
+
+## Claim verification — the UI Definition-of-Done gate — `claims.js` (#2475)
+
+**A screenshot alone proves nothing an assertion cannot state.** Owner ruling (Smith,
+2026-07-11): UI work must be verified LIVE, and that verification must be a repo asset, not a
+throwaway in-session script. Real defects a screenshot-only pass has missed on this repo: a
+100%-reproducible crash whose markup/specs/unit-tests all looked fine (#2453); a component that
+ignored the dark theme because it hardcoded hex literals — invisible in a light-only pass
+(#2458); CSS that reads as a working fix but can never match under Blazor scoped-CSS isolation
+(#2459); two canon sweeps correcting 69 stale claims, several asserting a gap was closed when it
+was open (#2449, #2460).
+
+**Use [`claims.js`](claims.js)** — a CLAIM RUNNER, not a screenshotter. Each check is an
+assertion about the live DOM/CSS with a **PASS / FAIL / INCONCLUSIVE** verdict and evidence
+(a screenshot is captured automatically for every non-PASS result), not just a picture to eyeball:
+
+```bash
+# 1) browser + DB + dev server, same prerequisites as cdpshot.js above, but the dev server MUST
+#    run with the demo seed profile — the built-in claims use s2.student/s7.host:
+podman run -d --rm --name flowos-cdp --network host docker.io/chromedp/headless-shell
+curl -s -X PUT "http://127.0.0.1:9222/json/new?about:blank" >/dev/null
+podman start flowos_db_1
+FLOWOS_SEED_PROFILE=demo ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="http://0.0.0.0:5000" \
+  dotnet run --project src/Web/FlowOS.Web/FlowOS.Web.csproj > .tmp/devserver.log 2>&1 &
+# 2) run the claims:
+node .claude/skills/verify/claims.js 9222 http://localhost:5000 .tmp/claims
+#   → .tmp/claims/claims-report.json  +  .tmp/claims/evidence-<claim>-<vp>-<theme>.png for every non-PASS
+```
+
+Two claim shapes, both driven over the same raw-CDP transport as `cdpshot.js`:
+- **`single`** / **`multi-route`** — one navigation per (route × account × viewport × theme);
+  the built-in set includes a crash-banner regression guard for #2453
+  (`main.flow-content section.flow-page-empty[role="alert"]` — the `<ErrorBoundary>` fallback,
+  matched structurally, never by localized text) swept across admin/settings + a handful of key
+  routes, and an interaction claim that a tapped feed row (`.fc-card--clickable`) actually opens
+  `.ev-shell` within 4s (the #2423-class lie a canon sweep can otherwise assert without checking).
+- **`theme-contrast`** — the comparison IS the claim: measure a computed style value once per
+  theme (same route/viewport), then compare. Catches exactly the #2458 shape (a value that reads
+  as "styled" in one theme and never changes) — instantiated for a selected discipline chip's
+  `background-color` and for `FlowPlate`'s themed background token.
+
+**Honest INCONCLUSIVE.** A claim that cannot observe its precondition (no rows, no selected
+chip, empty feed) returns `INCONCLUSIVE`, never `PASS` — silence is not evidence, and an
+`INCONCLUSIVE` count in the run summary means investigate the fixture before trusting the run as
+clean. The runner exits non-zero only on `FAIL`; `INCONCLUSIVE` doesn't block but is never
+silently swallowed either — it's printed and written into `claims-report.json` distinctly from
+`PASS`.
+
+**Adding a claim regression-guards a specific bug for the future** — when a live check catches a
+defect like #2453/#2458/#2459, encode the exact assertion that would have caught it as a new
+entry in the `CLAIMS` array (structural selector, not localized text — the disciplines-gate
+lesson in `cdpshot.js` applies here too), not just a fix + a manual re-screenshot. This is the
+mechanism that keeps this gate from decaying back into "I eyeballed it once."
+
+**This is now part of the UI Definition-of-Done** — before calling UI work verified, run
+`claims.js` (or the specific claims relevant to the surface touched) in addition to, not instead
+of, `cdpshot.js`/`shot-all.js` screenshots for visual review.
 
 ## Checking the server LAN IP
 
