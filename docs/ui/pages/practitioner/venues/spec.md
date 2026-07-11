@@ -13,7 +13,13 @@
 
 ## Purpose
 
-Host studio-space (hall/venue) management: card list of halls with photo, capacity, and equipment tags; create/edit via a bottom sheet with a photo uploader, capacity slider, and free-text equipment tag input; delete with a confirmation sheet.
+**The places a human is responsible for** (page-canon §6c B, RES-005 — *"the person is responsible; the contribution is the space"*). A space carries a responsible human, a location, a capacity, and a **declared set of welcomed disciplines** — the host's statement of which practices belong there.
+
+This is **not** "studio hall management". A studio hall is one kind of space — the kind that happens to sit inside a studio. A **teacher's own place** (a park, a rented room) is authored on this same surface and makes that teacher its **temporary host**: the same law, with no studio behind it. That is why the page belongs to the practitioner facet and not to `/admin`.
+
+The welcomed-discipline list **conditions** the space; it does not police it. A class scheduled into a space that does not welcome its practice shows a **mismatch hint** on session-create — never a blocked save (page-canon §6c C, `docs/domain/place-characteristics-schema.md`: *"the system surfaces matches and mismatches; humans decide"*).
+
+**Rename in flight:** canon retires the words *зал* / *venue* in favour of one word — **простір / space** (§6c B). The route, the page file and the code below still say `venues`/`Hall`; that is divergence, not law. Tracked in #2498.
 
 ## Component inventory
 
@@ -36,6 +42,15 @@ Loads the tenant's halls on init. Each card shows a photo (or a placeholder icon
 | photo upload failure | `ven-notice` inline message ("couldn't upload photo, try another file") |
 
 ## Discrepancies / backlog
+
+**Canon (§6c) vs code — the space half is entirely unbuilt (#2498):**
+
+- **No welcomed disciplines.** `Hall` is (Name, Capacity, Equipment, PhotoUrl) — it carries no disciplines at all. The only place disciplines reach a "space" today is `PlaceCharacteristics`, which is keyed by `TenantId` **alone** (no `Id`) — one implicit space per studio. So a studio literally **cannot** express "hall A is for yoga, hall B is for capoeira". This is the gap that makes the whole chain (discipline → space → event) impossible to state, and it is why the canon's welcomed-discipline field has no code behind it.
+- **No location.** A hall has no coordinates; `Tenant` carries free-text street/city strings and nothing more. A park therefore cannot exist: it is a place that is *only* a location.
+- **No teacher-authored space.** A teacher cannot register their own place. The temporary-host primitive exists (`HostFacetActivation`, with a `Location`) but it is a per-event trust activation, never linked to a slot and never discoverable — so the teacher's park is invisible to everyone.
+- **The place never reaches the feed.** `IEventFeedItem.Location` is hardcoded to `null` — every event in the feed happens *nowhere*.
+
+**Existing UI backlog:**
 
 - **Partial adoption of the ratified dock language**: the sheet's Close/Save actions ARE wrapped in `FlowPlate` (`ven-dock`) — closer to the ratified button/dock interaction language than any other page in this batch — but the card action buttons (Edit/Delete icon buttons) and the delete-confirmation sheet's actions are still plain hand-rolled `<button>`s outside any plate. Worth using as the internal reference point when the rest of the facet gets aligned.
 - No per-field validation messages (name/capacity) — only a disabled submit button communicates the requirement, which doesn't tell the user *why* until they guess.
