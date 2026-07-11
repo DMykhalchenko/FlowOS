@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CreateMenu — mockup (#2171 / canon #2442)</title>
+<style>
+  :root{
+    --paper:#e8ddc8; --paper-1:#eee5d3; --paper-2:#f3ecdd; --paper-deep:#dccdb2;
+    --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+    --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
+    --take:#5e7a3f; --take-glow:rgba(94,122,63,.22);
+    --serif:"Iowan Old Style",Georgia,serif;
+  }
+  .dark{
+    --paper:#181712; --paper-1:#201d17; --paper-2:#28241d; --paper-deep:#12100c;
+    --sumi:#ebe2cf; --sumi-2:#aea48c; --sumi-3:#7b7261; --sumi-4:#504a3e;
+    --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16);
+    --take:#8fae63; --take-glow:rgba(143,174,99,.25);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#cfc4ad;color:#2a2620;
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:32px 16px}
+  .frame{width:390px;max-width:100%}
+  .frame.wide{width:760px}
+  .cap{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5a5346;margin:0 0 8px}
+
+  .shell{background:var(--paper);border:1px solid var(--line-1);border-radius:16px;overflow:hidden;
+    height:440px;position:relative;padding:16px}
+  /* AssistRow — trigger + options share this row law (§6a) */
+  .asr{display:flex;align-items:center;gap:14px;padding:14px 4px;border-bottom:1px solid var(--line);
+    background:none;width:100%;text-align:left}
+  .asr:last-child{border-bottom:none}
+  .asr .ic{width:44px;height:44px;border-radius:50%;border:1px solid var(--take);color:var(--take);
+    display:flex;align-items:center;justify-content:center;flex:none;font-style:normal}
+  .asr .b{flex:1;min-width:0}
+  .asr .t{font-family:var(--serif);font-size:17px;color:var(--sumi)}
+  .asr .d{font-size:12.5px;color:var(--sumi-3)}
+  .asr .go{color:var(--sumi-4)}
+
+  .scrim{position:absolute;inset:0;background:rgba(232,221,200,.4);backdrop-filter:blur(1px)}
+  .dark .scrim{background:rgba(24,23,18,.45)}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);
+    border-radius:20px 20px 0 0;box-shadow:0 -12px 30px -16px rgba(0,0,0,.45);padding:8px 16px 18px}
+  .grip{width:38px;height:4px;border-radius:2px;background:var(--line-1);margin:6px auto 8px}
+  .hint{text-align:center;font-size:12px;color:var(--sumi-3);padding:0 16px 6px}
+
+  /* wide (≥720): the SHIPPED behaviour — a centred floating panel, NOT a master-detail pane */
+  .wide .shell{height:400px}
+  .wide .sheet{left:50%;right:auto;bottom:24px;width:440px;transform:translateX(-50%);border-radius:18px}
+  .note{font-size:12px;color:#5a5346;margin:10px 2px 0}
+  .warn{font-size:12px;color:#8a3f28;margin:8px 2px 0}
+  .dark + .frame .warn{color:#8a3f28}
+</style>
+</head>
+<body>
+
+<div class="frame">
+  <p class="cap">CreateMenu · narrow · closed → the trigger is an assist row in the stream</p>
+  <div class="shell">
+    <button class="asr"><i class="ic">＋</i><span class="b"><span class="t">Додати подію</span><span class="d">Заняття · серія · майстер-клас</span></span><span class="go">›</span></button>
+  </div>
+  <p class="note">§6a: a creator feed carries the create affordance as an <b>assist row in the stream</b>, not a toolbar button. A row that opens rows — the vocabulary nests one level deep.</p>
+</div>
+
+<div class="frame dark">
+  <p class="cap">CreateMenu · narrow · open → bottom sheet over a dimmed scrim</p>
+  <div class="shell">
+    <button class="asr"><i class="ic">＋</i><span class="b"><span class="t">Додати подію</span></span><span class="go">›</span></button>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="grip"></div>
+      <div class="hint">Що створюємо?</div>
+      <button class="asr"><i class="ic">◷</i><span class="b"><span class="t">Заняття</span></span><span class="go">›</span></button>
+      <button class="asr"><i class="ic">↻</i><span class="b"><span class="t">Серія занять</span></span><span class="go">›</span></button>
+      <button class="asr"><i class="ic">★</i><span class="b"><span class="t">Майстер-клас</span></span><span class="go">›</span></button>
+    </div>
+  </div>
+  <p class="note">The options are <code>ChildContent</code> — plain <code>AssistRow</code>s. CreateMenu never routes; picking is the row's own action.</p>
+</div>
+
+<div class="frame wide">
+  <p class="cap">CreateMenu · wide (≥720) · SHIPPED: a centred floating panel</p>
+  <div class="shell">
+    <button class="asr"><i class="ic">＋</i><span class="b"><span class="t">Додати подію</span><span class="d">Заняття · серія · майстер-клас</span></span><span class="go">›</span></button>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="grip"></div>
+      <div class="hint">Що створюємо?</div>
+      <button class="asr"><i class="ic">◷</i><span class="b"><span class="t">Заняття</span></span><span class="go">›</span></button>
+      <button class="asr"><i class="ic">↻</i><span class="b"><span class="t">Серія занять</span></span><span class="go">›</span></button>
+      <button class="asr"><i class="ic">★</i><span class="b"><span class="t">Майстер-клас</span></span><span class="go">›</span></button>
+    </div>
+  </div>
+  <p class="warn"><b>Unresolved (spec → Discrepancies):</b> component-canon §6b promises a <b>second-level FlowMasterDetail drill-in</b> on wide — a master-detail <i>pane</i>. What ships is this centred panel. This mockup shows the shipped behaviour; it is <b>not</b> a ratification of it. Raised with smith 2026-07-11 — either §6b is stale (a self-owned panel is fine, as EventDetail's sub-sheets are) or the component is a canon violation. Do not "fix" either half before the decision.</p>
+</div>
+
+</body>
+</html>

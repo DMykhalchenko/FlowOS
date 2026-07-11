@@ -32,6 +32,26 @@ Status legend: ✅ authoritative · ⚠️ partially superseded (awaiting surger
 
 > Canon locks display rules so they stop drifting. When this index and a mockup disagree, canon wins; when canon is silent, the эталон (`docs/product/` TRC-*) wins.
 
+## Canon coverage — which components get their own spec
+
+**Not every `.razor` file gets a `components/<Name>/` folder, and the absence of one must not be ambiguous.** Before this rule was written (#2442, 2026-07-11), "no folder" meant *either* "governed by a page/canon § elsewhere" *or* "we forgot" — indistinguishable, which is how a component family can ship with no canon at all (it did: the item-open detail sheets, #2441). The rule:
+
+| Kind | Gets a `components/<Name>/spec.md`? | Governed by |
+|---|---|---|
+| **Reusable component with its own behaviour, states or API** (`FlowCard`, `FlowRing`, `EventDetail`, `CreateMenu`, `SettingsShell`…) | **Yes** — spec always; `mockup.html` only when the visual is not already pinned by the § it obeys (a form primitive that just follows §4a's line-field law needs no redundant mockup). | its own spec + the cited § |
+| **A member of a component family** (the item-open detail sheets: `EventDetail` · `StudentDetail` · `SpaceDetail` · `PaymentDetail`) | **Yes** — each member, and the family law lives in the § (component-canon §6b), not copied into each spec. | component-canon §6b |
+| **Layout** (`MainLayout`, `StudentMeLayout`, `AccountLayout`, `LandingLayout`, the gate layouts) | **No.** A layout renders the shell, and the shell **is** the law. | page-canon §1 (top-bar + nav-dock) / §2 (layout law) |
+| **Settings category body** (`Settings/*Body`) | **No.** A body is a list of line-rows inside `SettingsShell`; it has no display law of its own. Its *content* belongs to the settings page spec. | page-canon §5a + [`components/SettingsShell`](components/SettingsShell/spec.md) |
+| **Page** (`Components/Pages/**`) | **No** — pages live in [`pages/<route>/`](pages/), not `components/`. | its page spec |
+| **Vocabulary concept with no single type** (`FlowFeedItem` — the z2 feed-item vocabulary) | **Yes, a spec without code.** It is a law, not a class; the spec is the only place it exists. | component-canon §6 |
+| **Folded component** (`FlowCalendarGrid`, `FlowMonthGrid` → `FlowCalendar`) | The folder **stays** with `Status: folded → see <target>`. A dangling spec is a fact about history, not drift. | its target's spec |
+
+**Consequences, so the rule is checkable and not decorative:**
+
+- A spec-without-code folder is **only** legitimate as a *vocabulary concept*, a *folded* marker, or a **historical fix record for a layout surface** (`components/FlowTopBar/` — the top-bar markup lives in `MainLayout`; the law is page-canon §1). Its `Status` line must say which. Anything else is drift — fix the folder or delete it.
+- A component-without-spec is drift, **except** for the "No" rows above.
+- **When the code and the § disagree, the spec records the divergence in its Discrepancies section and flags it — it never documents the code as if it were canon.** A canon that silently mirrors the implementation has stopped being a law and become a second, worse copy of the source.
+
 > `contracts/information-architecture.md` was removed (dead — described a `/app/*`/`/book/*`/`/platform/*` shell model that no longer exists). Ratified IA/navigation lives in `page-canon.md` §6a (shell, dock, settings ring) and `docs/product/information-architecture-and-navigation.md` (TRC-IA-NAV-001).
 
 ## Contracts — [`contracts/`](contracts/)
