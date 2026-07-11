@@ -15,19 +15,6 @@ internal sealed class EfEdgeRepository : IEdgeRepository
     public Task<TeacherStudentEdge?> FindTeacherEdgeAsync(PlatformActorId teacher, PlatformActorId student, CancellationToken cancellationToken)
         => _db.TeacherStudentEdges.FirstOrDefaultAsync(e => e.TeacherId == teacher && e.StudentId == student, cancellationToken);
 
-    public Task<StudentTeacherEdge?> FindStudentEdgeAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken)
-        => _db.StudentTeacherEdges.FirstOrDefaultAsync(e => e.StudentId == student && e.TeacherId == teacher, cancellationToken);
-
-    public async Task<IReadOnlyList<PlatformActorId>> GetTeachersForStudentAsync(PlatformActorId studentId, CancellationToken cancellationToken)
-    {
-        var ids = await _db.StudentTeacherEdges
-            .Where(e => e.StudentId == studentId)
-            .Select(e => e.TeacherId.Value)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-        return ids.Select(id => new PlatformActorId(id)).ToList().AsReadOnly();
-    }
-
     public async Task<IReadOnlyList<PlatformActorId>> GetStudentsForTeacherAsync(PlatformActorId teacherId, CancellationToken cancellationToken)
     {
         var ids = await _db.TeacherStudentEdges
@@ -56,21 +43,9 @@ internal sealed class EfEdgeRepository : IEdgeRepository
         return Task.CompletedTask;
     }
 
-    public Task AddStudentEdgeAsync(StudentTeacherEdge edge, CancellationToken cancellationToken)
-    {
-        _db.StudentTeacherEdges.Add(edge);
-        return Task.CompletedTask;
-    }
-
     public Task RemoveTeacherEdgeAsync(TeacherStudentEdge edge, CancellationToken cancellationToken)
     {
         _db.TeacherStudentEdges.Remove(edge);
-        return Task.CompletedTask;
-    }
-
-    public Task RemoveStudentEdgeAsync(StudentTeacherEdge edge, CancellationToken cancellationToken)
-    {
-        _db.StudentTeacherEdges.Remove(edge);
         return Task.CompletedTask;
     }
 

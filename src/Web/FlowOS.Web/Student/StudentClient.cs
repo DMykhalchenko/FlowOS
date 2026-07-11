@@ -43,7 +43,7 @@ public sealed class StudentClient : IStudentClient
     private readonly GetStudentProfileHandler _get;
     private readonly SetStudentDisciplinePreferencesHandler _setPreferences;
     private readonly SetStudentLocationHandler _setLocation;
-    private readonly GetTeachersForStudentHandler _getTeachers;
+    private readonly GetFollowedActorsHandler _getFollowed;
     private readonly GetStudentFeedHandler _getFeed;
     private readonly ITenantRepository _tenants;
 
@@ -51,14 +51,14 @@ public sealed class StudentClient : IStudentClient
         GetStudentProfileHandler get,
         SetStudentDisciplinePreferencesHandler setPreferences,
         SetStudentLocationHandler setLocation,
-        GetTeachersForStudentHandler getTeachers,
+        GetFollowedActorsHandler getFollowed,
         GetStudentFeedHandler getFeed,
         ITenantRepository tenants)
     {
         _get = get;
         _setPreferences = setPreferences;
         _setLocation = setLocation;
-        _getTeachers = getTeachers;
+        _getFollowed = getFollowed;
         _getFeed = getFeed;
         _tenants = tenants;
     }
@@ -75,14 +75,18 @@ public sealed class StudentClient : IStudentClient
     public async Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(
         PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        var teacherIds = await _getTeachers
-            .HandleAsync(new GetTeachersForStudentQuery(actorId), cancellationToken)
+        // #2191 — followed-actor ids now come from FollowEdge (was the retired student→teacher edge), so
+        // a follow made from any surface counts. GetStudentFeedQuery still projects only actors with open
+        // instructor slots, so non-teaching followees contribute nothing; a teacher you follow from the
+        // profile page now also surfaces here (the intended effect of the follow-leg convergence).
+        var followedIds = await _getFollowed
+            .HandleAsync(new GetFollowedActorsQuery(actorId), cancellationToken)
             .ConfigureAwait(false);
 
-        if (teacherIds.Count == 0) return [];
+        if (followedIds.Count == 0) return [];
 
         var slots = await _getFeed
-            .HandleAsync(new GetStudentFeedQuery(teacherIds, from, to), cancellationToken)
+            .HandleAsync(new GetStudentFeedQuery(followedIds, from, to), cancellationToken)
             .ConfigureAwait(false);
 
         if (slots.Count == 0) return [];

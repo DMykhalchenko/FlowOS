@@ -7,7 +7,9 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Relationships.Domain;
 
-// #2061b2 — the student→studio follow edge (mirror of StudentTeacherEdge, studio = TenantId).
+// #2061b2 — the student→studio follow edge (studio = TenantId). Unlike the student→teacher follow
+// (converged onto FollowEdge and retired in #2191), the studio leg keeps its own edge because a
+// TenantId followee cannot sit on the platform-actor-scoped FollowEdge.
 public sealed class StudentStudioEdgeTests
 {
     private static readonly PlatformActorId Student = new(Guid.NewGuid());

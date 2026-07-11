@@ -9,7 +9,6 @@ namespace FlowOS.Tests.Unit.Relationships.Domain;
 internal sealed class FakeEdgeRepository : IEdgeRepository
 {
     private readonly List<TeacherStudentEdge> _teacherEdges = [];
-    private readonly List<StudentTeacherEdge> _studentEdges = [];
     private readonly List<StudentStudioEdge> _studioEdges = [];
     private readonly List<FollowEdge> _followEdges = [];
     private readonly List<FollowBlock> _followBlocks = [];
@@ -17,13 +16,6 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
 
     public Task<TeacherStudentEdge?> FindTeacherEdgeAsync(PlatformActorId teacher, PlatformActorId student, CancellationToken ct)
         => Task.FromResult(_teacherEdges.FirstOrDefault(e => e.TeacherId == teacher && e.StudentId == student));
-
-    public Task<StudentTeacherEdge?> FindStudentEdgeAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken ct)
-        => Task.FromResult(_studentEdges.FirstOrDefault(e => e.StudentId == student && e.TeacherId == teacher));
-
-    public Task<IReadOnlyList<PlatformActorId>> GetTeachersForStudentAsync(PlatformActorId studentId, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<PlatformActorId>>(
-            _teacherEdges.Where(e => e.StudentId == studentId).Select(e => e.TeacherId).ToList());
 
     public Task<IReadOnlyList<PlatformActorId>> GetStudentsForTeacherAsync(PlatformActorId teacherId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<PlatformActorId>>(
@@ -43,21 +35,9 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
         return Task.CompletedTask;
     }
 
-    public Task AddStudentEdgeAsync(StudentTeacherEdge edge, CancellationToken ct)
-    {
-        _studentEdges.Add(edge);
-        return Task.CompletedTask;
-    }
-
     public Task RemoveTeacherEdgeAsync(TeacherStudentEdge edge, CancellationToken ct)
     {
         _teacherEdges.Remove(edge);
-        return Task.CompletedTask;
-    }
-
-    public Task RemoveStudentEdgeAsync(StudentTeacherEdge edge, CancellationToken ct)
-    {
-        _studentEdges.Remove(edge);
         return Task.CompletedTask;
     }
 

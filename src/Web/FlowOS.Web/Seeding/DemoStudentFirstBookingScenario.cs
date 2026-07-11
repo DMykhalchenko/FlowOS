@@ -87,8 +87,8 @@ internal sealed class DemoStudentFirstBookingScenario : ISeedScenario
             .HandleAsync(new SetStudentDisciplinePreferencesCommand(studentActorId, ["Vinyasa"]), cancellationToken)
             .ConfigureAwait(false);
 
-        await services.GetRequiredService<EstablishStudentEdgeHandler>()
-            .HandleAsync(new EstablishStudentEdgeCommand(studentActorId, teacherActorId), cancellationToken)
+        await services.GetRequiredService<FollowActorHandler>()
+            .HandleAsync(new FollowActorCommand(studentActorId, teacherActorId), cancellationToken)
             .ConfigureAwait(false);
 
         var now = DateTimeOffset.UtcNow;

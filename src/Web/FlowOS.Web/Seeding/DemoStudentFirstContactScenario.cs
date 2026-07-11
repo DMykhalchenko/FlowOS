@@ -77,9 +77,10 @@ internal sealed class DemoStudentFirstContactScenario : ISeedScenario
             .HandleAsync(new LinkInstructorActorCommand(tenantId, new StudioInstructorId(instructorDto.Id), teacherActorId), cancellationToken)
             .ConfigureAwait(false);
 
-        // Edge: student follows the seeded teacher so the teacher's slots surface in the student's feed.
-        await services.GetRequiredService<EstablishStudentEdgeHandler>()
-            .HandleAsync(new EstablishStudentEdgeCommand(new PlatformActorId(student.Id), teacherActorId), cancellationToken)
+        // Follow: student follows the seeded teacher so the teacher's slots surface in the student's feed
+        // (FollowEdge — the student→teacher edge was retired in #2191).
+        await services.GetRequiredService<FollowActorHandler>()
+            .HandleAsync(new FollowActorCommand(new PlatformActorId(student.Id), teacherActorId), cancellationToken)
             .ConfigureAwait(false);
 
         // Future open slot — student discovers and books during walkthrough.
