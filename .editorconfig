@@ -18,6 +18,17 @@ dotnet_diagnostic.CS8602.severity = warning
 dotnet_diagnostic.CS8604.severity = warning
 dotnet_diagnostic.CS8625.severity = warning
 
+# Local dead-code regression gate (#2385/#2392). Promote unused private members/fields to warning so
+# they surface in build/CI (and, via the #2394 Release warnings-as-errors gate, fail a regression).
+# CA1823 (unused field, NETAnalyzers) and RCS1213 (unused member, Roslynator) both run at *build* time
+# with the analyzers already referenced — unlike the IDE00xx equivalents, which need
+# EnforceCodeStyleInBuild and only run in-IDE. These are private-scope rules: they do NOT flag whole
+# unreferenced (public) components, so the ratified-but-not-yet-wired canon components in docs/ui are
+# unaffected. Unused-parameter rules (IDE0060/CA1801/RCS1163) stay at suggestion — they false-positive
+# on framework-bound handler signatures (minimal-API / Blazor lifecycle params).
+dotnet_diagnostic.CA1823.severity = warning
+dotnet_diagnostic.RCS1213.severity = warning
+
 [*.{ps1,psm1,psd1}]
 charset = utf-8
 
