@@ -1872,6 +1872,29 @@ Use this log to prevent implicit decisions and silent drift.
   "save a card" UI entry point is scoped (#2304, done). #2296 may begin: implement `HasStoredPaymentMethodsQuery`
   alongside the caller that replaces the #2272 UI-local constant.
 
+## DEC-068
+- Title: Governance-transfer trigger — replace the void "Майстер щабель" quorum trigger with a dual-gate non-seniority readiness signal
+- Status: Proposed
+- Priority: P2
+- Owner: #1307
+- Decision Deadline: —
+- Context: `docs/product/trust-mechanism-spec.md` §RES-007 removed Щаблі, voiding the "100 practitioners with
+  Майстер щабель" trigger that both `constitution-governance.md`'s Expansion policy and
+  `product-constitution.md` Article III-B.2 key off. Full rationale, options, and the exact amendment text
+  live in `docs/process/governance-transfer-trigger-blueprint.md` §7 — registered here only as the reserved
+  ID entry, per this file's own role as the registry (a proposing doc should reference a reserved ID here,
+  not hand-allocate one by grepping for the next free number — the exact mistake that first collided this ID
+  with DEC-067 / `StoredPaymentMethod`, #2302).
+- Options: see `governance-transfer-trigger-blueprint.md` §§4-5 (Option C selected).
+- Current Direction: Option C — dual-gate non-seniority readiness signal (skeleton + flesh axes) that
+  obliges the owners to convene; the transfer itself is the deliberative quorum decision.
+- Impacted Docs (on ratification only, Article V quorum-gated): `docs/process/constitution-governance.md`
+  §Expansion row 1; `docs/product/product-constitution.md` Article III-B.2.
+- Risks if Delayed: the void trigger stays unreplaceable and `#1082`'s governance-transfer path has no
+  keyed signal to fire on.
+- Next Action: Article V quorum ratification (blocked on #1082's Open Core civic-org recipient entity
+  existing before the trigger can fire, independent of ratification timing).
+
 ---
 
 ## Operating Rules

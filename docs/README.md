@@ -167,7 +167,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 
 - `process/developer-workflow.md` — day-to-day implementation workflow with testing and quality-gate expectations
 - `process/definition-of-done.md` — completion criteria
-- `process/governance-transfer-trigger-blueprint.md` — **Governance-transfer trigger**: replacement for the void "100 practitioners with Майстер щабель" trigger (Щаблі removed, RES-007) — dual-gate non-seniority readiness signal (skeleton + flesh) that prompts a deliberative quorum; proposed DEC-067, constitution amendment quorum-gated (TRC-GOV-TRANSFER-001)
+- `process/governance-transfer-trigger-blueprint.md` — **Governance-transfer trigger**: replacement for the void "100 practitioners with Майстер щабель" trigger (Щаблі removed, RES-007) — dual-gate non-seniority readiness signal (skeleton + flesh) that prompts a deliberative quorum; proposed DEC-068, constitution amendment quorum-gated (TRC-GOV-TRANSFER-001)
 - `process/quality-gates.md` — required local and CI quality gates including testing and coverage governance
 - `process/change-rules.md` — change policy and guardrails
 - `process/context-routing.md` — knowledge ownership model, command/task routing, role and team context routing

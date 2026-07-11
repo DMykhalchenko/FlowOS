@@ -11,7 +11,7 @@ Related:
 - `docs/product/constitutional-mechanism-gap-map.md` — GAP-6 (Open Core / legal entity), щаблі-removal Q5 (this trigger), transfer-timing deferral.
 - `docs/product/market-thesis.md` — founder intent ("give power back").
 
-Status: **Authored (design + options).** This blueprint **proposes**; it does **not** ratify. The replacement trigger and any edit to `constitution-governance.md` / `product-constitution.md` are **Article V quorum decisions** (§5) — see [Proposed DEC-067](#7-proposed-dec-067--pending-quorum-ratification), marked pending. Nothing here silently amends the constitution.
+Status: **Authored (design + options).** This blueprint **proposes**; it does **not** ratify. The replacement trigger and any edit to `constitution-governance.md` / `product-constitution.md` are **Article V quorum decisions** (§5) — see [Proposed DEC-068](#7-proposed-dec-068--pending-quorum-ratification), marked pending. Nothing here silently amends the constitution. **Renumbered from DEC-067 to DEC-068 (#2302):** DEC-067 was independently claimed the same week by the already-Decided `StoredPaymentMethod` entry in `docs/domain/decision-log.md` (PR #2297, one day after this blueprint's PR #2218) — DEC ids are hand-allocated by grepping for the next free number, and both PRs picked the same one. This side was unratified (still pending quorum), so it renumbers; the Decided payments DEC-067 stays untouched to avoid breaking its traceability.
 
 ---
 
@@ -122,7 +122,7 @@ than a mastery stage — folded into the same amendment.
 ## 6. Sequencing
 
 - **Now (this blueprint):** define the trigger model + recommend Option C; supply amendment text.
-- **Quorum step (owner):** ratify the replacement (Proposed DEC-067) and amend the two
+- **Quorum step (owner):** ratify the replacement (Proposed DEC-068) and amend the two
   constitution gates via the Article V process.
 - **Deferred (blocked on #1082):** the trigger may be defined now but **cannot fire** until the
   Open Core civic-org legal entity (the transfer recipient) exists — lawyer-gated, GAP-6. The CLA
@@ -130,9 +130,9 @@ than a mastery stage — folded into the same amendment.
 
 ---
 
-## 7. Proposed DEC-067 — *pending quorum ratification*
+## 7. Proposed DEC-068 — *pending quorum ratification*
 
-> **DEC-067 (Proposed — NOT yet ratified; requires Article V quorum):** Replace the void
+> **DEC-068 (Proposed — NOT yet ratified; requires Article V quorum):** Replace the void
 > "100 practitioners with Майстер щабель" governance-transfer trigger with a **dual-gate
 > non-seniority readiness signal that prompts a mandatory deliberative quorum** (Option C):
 > the signal fires when **both** the skeleton axis (N independent act-earned CODEOWNERS +
@@ -150,5 +150,5 @@ than a mastery stage — folded into the same amendment.
 >   `product-constitution.md` Article III-B.2. Both edited **only** via the Article V quorum.
 > - **Status:** Proposed by #1307. Ratification + constitution amendment pending quorum.
 
-Once ratified, record DEC-067 as **Decided** in `docs/domain/decision-log.md` and perform the
+Once ratified, record DEC-068 as **Decided** in `docs/domain/decision-log.md` and perform the
 two constitution edits in the same quorum-approved change.
