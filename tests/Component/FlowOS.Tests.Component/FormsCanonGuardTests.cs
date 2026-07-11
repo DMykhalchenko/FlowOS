@@ -15,8 +15,9 @@ public sealed class FormsCanonGuardTests
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Practitioner/InviteCollaborationPage.razor")]
     // Slice C (#2195) — CRM create + detail. ClientListPage keeps its compact toolbar-search FlowInput
     // (a filter surface, deprioritised by the audit), so it is intentionally not guarded here.
+    // ClientDetailPage was reconciled to a thin redirect (#2424) — no form left to guard, dropped from
+    // this list rather than left as a false-negative row asserting on a redirect stub.
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Crm/CreateClientPage.razor")]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Crm/ClientDetailPage.razor")]
     // Slice G (#2199) — Notifications compose (the FlowSelect channel/template pickers stay — desktop
     // washi listbox is #2203; the guard only forbids the boxed FlowField/FlowInput pair).
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Notifications/NotificationsPage.razor")]

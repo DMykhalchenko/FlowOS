@@ -40,6 +40,6 @@ The studio's client roster: search/browse clients, open one in the inspector to 
 
 ## Discrepancies / backlog
 
-- **`/admin/crm/{ClientId}` (`ClientDetailPage.razor`) is a near-total duplicate** of this page's inspector: same `CrmClientDetail`, same inline edit form (identical fields/validation), same inactivate-confirm flow, same membership hand-off. This is the exact alt-nav pair FlowOS#1864 already flags ("`/admin/crm/{id}` — list navigates via `?id=` instead, reconciliation candidate") — the duplication is real and current, not hypothetical; one implementation should own this logic.
+- ~~**`/admin/crm/{ClientId}` (`ClientDetailPage.razor`) is a near-total duplicate** of this page's inspector...~~ **RESOLVED (#2424).** `ClientDetailPage.razor` is now a thin `NavigateTo("/admin/crm?id=…")` redirect — this page's `?id=` inspector is the single remaining implementation of client-detail. See `[ClientId]/spec.md` for the retired route's own record.
 - **Inline edit form has no client-side validation feedback** beyond a disabled Save button — no `DataAnnotationsValidator`/`ValidationMessage`, unlike `/admin/crm/new` which does use `EditForm`+`DataAnnotationsValidator`. Same fields, two different validation strategies on the same entity.
 - **Edit form isn't wrapped in `FlowForm`/`EditForm`** (plain `<label>`+`<FlowInput>` pairs with manual `@bind-Value`) — inconsistent with the canon editing-surface pattern (component-canon §4a) and with `/admin/crm/new`'s proper form.

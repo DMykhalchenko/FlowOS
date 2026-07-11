@@ -4,30 +4,29 @@
 |---|---|
 | **Route** | `/admin/crm/{ClientId:guid}` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Crm/ClientDetailPage.razor` |
-| **Layout** | AdminDisciplineGateLayout |
-| **Auth** | auth (gate) |
-| **Archetype** | Admin |
-| **Mockup** | `./mockup.html` |
+| **Layout** | `MainLayout` (base, no override) |
+| **Auth** | auth (`[Authorize]`) |
+| **Archetype** | deep-link fallback (no UI archetype — the page renders nothing) |
+| **Mockup** | *(the prior mockup described the retired full-page duplicate UI; not superseded with a new one — the target surface is `/admin/crm`'s own `?id=` inspector, already spec'd at `../spec.md`, per AGENTS.md "never invent a parallel mockup/artifact")* |
 | **Эталон** | TRC-IA-NAV-001 |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | deep-link fallback (#2424) |
 
 ## Purpose
 
-Deep-linkable, full-page view of a single client's card. Functionally this is **the same feature as `/admin/crm`'s inspector**, reachable as its own URL instead of `?id=` on the list — see Discrepancies, this is FlowOS#1864's flagged alt-nav duplicate.
+Not a content-rendering page. This route used to be a near-total, byte-for-byte duplicate of `/admin/crm`'s `?id=` inspector — same `CrmClientDetail`, same inline edit form, same inactivate-confirm flow, same membership hand-off — first flagged as an alt-nav reconciliation candidate at FlowOS#1864 and confirmed still live (not stale) during the 2026-07-11 canon/sitemap audit (#2421). Verified it had zero inbound links anywhere in the app (only reachable by typing/bookmarking the URL). Reconciled (#2424) by picking `/admin/crm?id=…` as the single canonical implementation — the one real users actually reach via the app's own navigation — and turning this route into a redirect there, preserving any existing bookmark/deep-link.
 
 ## Component inventory
 
-Same as `/admin/crm`'s inspector: `CrmClientDetail` (header + stat-strip + actions + line-row sections) · a manual back-link row (`<FlowIcon name="arrow_back">` + "CRM" label, hand-rolled — not `FlowAppView`) · the identical inline edit form and inactivate-confirm panel, byte-for-byte the same fields/logic as the list page's inspector.
+None — the page renders nothing, it only redirects.
 
 ## Behaviour
 
-Identical to `/admin/crm`'s inspector, minus the master list: load the card by route parameter, show Forbidden/Loading/NotFound/Error/Ready, allow inline edit, inactivate (with confirm), and hand off to `/admin/memberships/new?clientId=…`. The only structural difference is a manual "← CRM" back link instead of `FlowAppView`'s `InspectorOpenChanged` close behaviour.
+`OnInitialized` calls `Nav.NavigateTo($"/admin/crm?id={ClientId}", replace: true)` — `replace: true` so the fallback hop doesn't linger in browser history. Same pattern as `DiscoverPage`/`SpacesPage`'s deep-link-fallback redirects.
 
 ## Required states (page-canon §8)
 
-Identical set to `/admin/crm`'s inspector states: forbidden, loading, not-found, partial failure (with retry), validation (edit form, same weak client-side guard as the list's inspector), mutation pending/success/failure (inactivate, edit save, note save).
+N/A — the route never renders; there is nothing to have a loading/empty/error state. `/admin/crm` owns its own loading/error/not-found states for the inspector it now exclusively serves — see `../spec.md`.
 
 ## Discrepancies / backlog
 
-- **This entire page duplicates `/admin/crm`'s inspector** — identical component (`CrmClientDetail`), identical inline-edit fields and logic, identical inactivate-confirm flow, identical membership hand-off. FlowOS#1864 already flags exactly this pair as an "alt-nav — route duplicates a query-param path" reconciliation candidate; this spec confirms the duplication is real in the current code (not stale), down to matching field names and enum shapes (`DetailState` here vs. `InspectorDetailState` on the list page — same four+one values, different type). Reconciling to one implementation (e.g. this route redirects to `/admin/crm?id=…`, or vice versa) removes real maintenance risk: the two copies can already drift (e.g. only the list page shows a "not found" *and* separately tracks list-vs-inspector loading; this page conflates them into one `DetailState`).
-- Manual back-link instead of `FlowAppView` — a smaller, standalone inconsistency worth folding into whichever direction #1864 resolves the duplication.
+None outstanding for this route. Prior backlog (duplicate `DetailState` enum vs. the list page's own state shape, manual back-link instead of `FlowAppView`, weaker inline-edit validation than `/admin/crm/new`) is moot — that code no longer exists here. See `../spec.md`'s own Discrepancies for the inspector's remaining gaps (validation, `FlowForm` wrapping), which now apply to 100% of client-detail traffic since there is only one implementation.
