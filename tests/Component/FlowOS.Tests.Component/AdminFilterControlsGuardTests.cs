@@ -6,8 +6,13 @@ namespace FlowOS.Tests.Component;
 // asserts the .razor source uses the component rather than the native element.
 public sealed class AdminFilterControlsGuardTests
 {
+    // #2479 — /admin/payments left this guard because the SURFACE left: the payments list folded into
+    // the «Оплати» feed cell and the route is now a redirect, so it has no filter to protect. Its status
+    // filter was not re-implemented in the cell — status became the AXIS (pending above «зараз», settled
+    // history below), which is what the filter was really for. As the remaining admin lists fold under
+    // #2473, they leave this guard the same way: it protects admin lists, and admin lists are being
+    // retired. When the last entry goes, so does the guard.
     [Theory]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Payments/PaymentListPage.razor")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Notifications/NotificationsPage.razor")]
     public void FilterDropdown_UsesFlowSelect_NotRawNativeSelect(string relativePath)
     {

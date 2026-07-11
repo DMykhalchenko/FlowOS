@@ -157,8 +157,11 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 // descriptor from Resolve() simply gets no bound group, same silent-drop the Host case
                 // already has when its own guard fails.
                 case FeedRole.Payments when tenantId.HasValue:
-                    // Window params unused — a pending payment has no time-axis window (same as NewStudents).
-                    groups.Add(Bind(d, (_, _) => SafeLoadAsync("payments", () => _payments.GetAsync(tenantId.Value, CancellationToken.None))));
+                    // #2479 — the window is REAL here now: «Оплати» is a span of the tenant's payments
+                    // (pending above «зараз», settled history below), narrowed by date rather than paged
+                    // as an unbounded table (page-canon §6, the date-window law). It used to ignore the
+                    // window because the source returned pending payments only.
+                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("payments", () => _payments.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
                     break;
                 case FeedRole.NewStudents:
                     // Window params unused — relationship feed is not time-windowed.

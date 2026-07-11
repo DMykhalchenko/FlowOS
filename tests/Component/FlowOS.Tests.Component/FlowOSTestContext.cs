@@ -115,6 +115,10 @@ public abstract class FlowOSTestContext : BunitContext
 
     private sealed class NullHostPaymentClient : IHostPaymentClient
     {
+        public Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(
+            Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
+
         public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
 

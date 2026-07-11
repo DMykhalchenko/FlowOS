@@ -21,6 +21,10 @@ public sealed record HostPaymentView(
 public interface IHostPaymentClient
 {
     Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken);
+
+    // The «Оплати» cell's window (#2479): every payment created in [from, to], any status. Pending ones
+    // are the operator's next move; settled ones are the history below «зараз».
+    Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken);
     Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken);
     Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken);
@@ -30,6 +34,7 @@ public interface IHostPaymentClient
 public sealed class HostPaymentClient : IHostPaymentClient
 {
     private readonly GetPendingPaymentsForHostQueryHandler _pending;
+    private readonly GetTenantPaymentsInWindowQueryHandler _window;
     private readonly AcceptPaymentHandler _accept;
     private readonly RefundPaymentHandler _refund;
     private readonly RecordOfflinePaymentHandler _recordOffline;
@@ -37,12 +42,14 @@ public sealed class HostPaymentClient : IHostPaymentClient
 
     public HostPaymentClient(
         GetPendingPaymentsForHostQueryHandler pending,
+        GetTenantPaymentsInWindowQueryHandler window,
         AcceptPaymentHandler accept,
         RefundPaymentHandler refund,
         RecordOfflinePaymentHandler recordOffline,
         IPaymentRepository repository)
     {
         _pending = pending;
+        _window = window;
         _accept = accept;
         _refund = refund;
         _recordOffline = recordOffline;
@@ -53,6 +60,14 @@ public sealed class HostPaymentClient : IHostPaymentClient
     {
         var dtos = await _pending.HandleAsync(
             new GetPendingPaymentsForHostQuery(new TenantId(tenantId)), cancellationToken).ConfigureAwait(false);
+        return dtos.Select(ToView).ToList();
+    }
+
+    public async Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(
+        Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var dtos = await _window.HandleAsync(
+            new GetTenantPaymentsInWindowQuery(new TenantId(tenantId), from, to), cancellationToken).ConfigureAwait(false);
         return dtos.Select(ToView).ToList();
     }
 

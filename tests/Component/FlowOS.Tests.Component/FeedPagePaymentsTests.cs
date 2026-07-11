@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
@@ -75,6 +76,116 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal("Очікує", cut.Find(".fc-studio").TextContent.Trim()));
         Assert.DoesNotContain("Pending", cut.Markup);
+    }
+
+    // #2479 — the cell carries TWO group-level triggers, and both must survive an empty window: «Записати»
+    // (record a payment already taken) and «Новий чек» (the retired /admin/payments screen's checkout link,
+    // routing to the checkout FORM). Neither is an item next-move — no payment exists to open until one is
+    // submitted — which is why they sit above the drum rather than on a row.
+    // #2479 — the redirect's promise, as a test. /admin/payments redirects to /me/feed?group=payments,
+    // and a full page load starts a FRESH circuit: ActiveFacetState resets to the default (student), whose
+    // ring has no «Оплати» cell at all. Without switching to the facet that owns the requested cell, the
+    // operator following an old bookmark lands on their own student feed and the ?group= is silently
+    // ignored — the fold would be lying about the route surviving. Caught by live verification, not by
+    // any unit test: the redirect itself worked, the destination was simply the wrong ring.
+    [Fact]
+    public void RequestedGroup_NotInTheDefaultFacet_SwitchesToTheFacetThatOwnsIt()
+    {
+        // A role-aware store, because the real FeedGroupPolicy is: «Оплати» exists in the HOST ring only.
+        // A fake that hands the cell to every facet cannot reproduce the bug — it simulates a world in
+        // which the defect is impossible.
+        var store = new HostOnlyPaymentsFeedStore([Item("Vinyasa drop-in", 15000)]);
+        Services.AddScoped<IActiveFeedStore>(_ => store);
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped<IHostPaymentClient>(_ => new FakePaymentClient());
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/me/feed?group=payments");
+
+        var facets = Services.GetRequiredService<ActiveFacetState>();
+        Assert.NotEqual(AppFacet.Host, facets.Active); // the shell starts in the student facet
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(FlowClaimTypes.TenantIdSnakeCase, TenantGuid.ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Equal(AppFacet.Host, facets.Active));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .fd-item")));
+    }
+
+    // Mirrors FeedGroupPolicy: the payments cell belongs to the HOST ring, and the student ring has a
+    // single «Актуальне» that carries nothing here.
+    private sealed class HostOnlyPaymentsFeedStore(IReadOnlyList<PaymentFeedItem> items) : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+        {
+            var groups = new List<FeedGroup>
+            {
+                new(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
+                    (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
+            };
+
+            if (roles.Contains(FlowOSRoles.Host))
+            {
+                groups.Add(new FeedGroup(FeedGroupPolicy.PaymentsId, "Feed.GroupPayments", AllowsCreate: false, FeedRole.Payments,
+                    (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])));
+            }
+
+            return groups;
+        }
+    }
+
+    // #2479 — the fold's whole point, as a test. «Оплати» is a WINDOW on the «зараз» axis, not a
+    // pending-only to-do list: a PENDING payment is what still lies ahead of the operator (it awaits
+    // their move), so it sits ABOVE; a settled one is history, BELOW. The boundary row — the drum's
+    // «зараз» — is the first settled payment. Status is not decoration here: it is what places a row.
+    [Fact]
+    public void PaymentsCell_PutsPendingAboveZaraz_AndSettledHistoryBelow()
+    {
+        var oldPending = Item("Vinyasa drop-in", 15000, "Pending", DateTimeOffset.UtcNow.AddDays(-30));
+        var newAccepted = Item("Membership", 90000, "Accepted", DateTimeOffset.UtcNow.AddDays(-1));
+        var oldRefunded = Item("Masterclass", 40000, "Refunded", DateTimeOffset.UtcNow.AddDays(-10));
+        var store = new PaymentsOnlyFeedStore([newAccepted, oldRefunded, oldPending]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fd .fd-item").Count));
+        var rows = cut.FindAll(".fd .fd-item");
+
+        // The 30-day-old PENDING payment leads, ahead of a settled one accepted yesterday: an unaccepted
+        // payment is not "the past" just because it is old — it is the thing you have yet to do.
+        Assert.Contains("Vinyasa drop-in", rows[0].TextContent);
+        Assert.Contains("Membership", rows[1].TextContent);   // settled history, newest first
+        Assert.Contains("Masterclass", rows[2].TextContent);
+
+        // «зараз» is the boundary: the first settled row carries the marker feed-focus.js centres on.
+        Assert.Equal("true", rows[1].GetAttribute("data-fd-now"));
+        Assert.Null(rows[0].GetAttribute("data-fd-now"));
+    }
+
+    [Fact]
+    public void PaymentsGroup_BothGroupTriggers_StayVisible_WhenTheWindowIsEmpty()
+    {
+        var store = new PaymentsOnlyFeedStore([]);
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay-record")));
+        Assert.Single(cut.FindAll(".fd-pay-checkout"));
+        Assert.Equal("/admin/payments/checkout", cut.Find(".fd-pay-checkout").GetAttribute("href"));
     }
 
     [Fact]
@@ -172,10 +283,13 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fd .fd-item"));         // the payment is still pending
     }
 
-    private static PaymentFeedItem Item(string description, long amountKopecks) => new(
+    private static PaymentFeedItem Item(string description, long amountKopecks) =>
+        Item(description, amountKopecks, "Pending", DateTimeOffset.UtcNow);
+
+    private static PaymentFeedItem Item(string description, long amountKopecks, string status, DateTimeOffset createdAt) => new(
         new FlowOS.Modules.Payments.Application.Queries.PaymentDto(
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, amountKopecks,
-            description, "Pending", DateTimeOffset.UtcNow,
+            description, status, createdAt,
             null, null, null, "Daria Koval", null, null, null, null));
 
     private sealed class PaymentsOnlyFeedStore(IReadOnlyList<PaymentFeedItem> items) : IActiveFeedStore
@@ -202,6 +316,11 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         public bool RecordCalled { get; private set; }
         public Guid? LastRecordTenantId { get; private set; }
         public long? LastRecordAmountKopecks { get; private set; }
+
+        // #2479 — the cell loads a window (every status), not the pending-only list.
+        public Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(
+            Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => GetPendingAsync(tenantId, cancellationToken);
 
         public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);

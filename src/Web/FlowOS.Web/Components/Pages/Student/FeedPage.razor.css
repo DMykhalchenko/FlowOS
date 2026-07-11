@@ -322,6 +322,7 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     gap: var(--space-3);
 }
 
+.fd-pay-checkout,
 .fd-pay-record {
     display: flex;
     align-items: center;
@@ -337,6 +338,10 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     min-height: 44px;
 }
 
+.fd-pay-checkout { text-decoration: none; }
+
+.fd-pay-checkout:hover,
+.fd-pay-checkout:focus-visible,
 .fd-pay-record:hover,
 .fd-pay-record:focus-visible { border-color: var(--take); color: var(--take); outline: none; }
 .fd-pay-record:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }

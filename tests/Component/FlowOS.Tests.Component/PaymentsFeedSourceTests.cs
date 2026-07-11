@@ -6,19 +6,43 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #2326 — «Оплати»: pending payments awaiting acceptance, tenant-scoped.
+// #2326 → #2479 — «Оплати» is no longer a pending-only to-do list: it is a WINDOW over the tenant's
+// payments (every status), because the cell now carries the settled history that /admin/payments used
+// to show behind a status filter. The source must NOT filter — a payment's status is what places it on
+// the axis (pending above «зараз», settled below) and decides its next move.
 public sealed class PaymentsFeedSourceTests
 {
     private static readonly TenantId TenantId = new(Guid.NewGuid());
+    private static readonly DateTimeOffset To = DateTimeOffset.UtcNow;
+    private static readonly DateTimeOffset From = To.AddDays(-90);
 
     [Fact]
-    public async Task GetAsync_MapsPendingPayments_ToPaymentFeedItems()
+    public async Task GetAsync_MapsEveryStatus_NotJustPending()
     {
-        var payment = View("Vinyasa drop-in", 15000, "Daria Koval");
+        var pending = View("Vinyasa drop-in", 15000, "Daria Koval", "Pending");
+        var accepted = View("Membership", 90000, "Oleh P.", "Accepted");
+        var refunded = View("Masterclass", 40000, "Iryna L.", "Refunded");
+        var client = new FakePaymentClient([pending, accepted, refunded]);
+        var source = new PaymentsFeedSource(client);
+
+        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
+
+        // The settled ones are the point of the fold: dropping them here would rebuild the very gap the
+        // retired /admin/payments screen existed to fill.
+        Assert.Equal(3, items.Count);
+        Assert.All(items, i => Assert.IsType<PaymentFeedItem>(i));
+        Assert.Contains(items, i => ((PaymentFeedItem)i).Payment.Status == "Accepted");
+        Assert.Contains(items, i => ((PaymentFeedItem)i).Payment.Status == "Refunded");
+    }
+
+    [Fact]
+    public async Task GetAsync_MapsAPayment_ToItsFeedItem()
+    {
+        var payment = View("Vinyasa drop-in", 15000, "Daria Koval", "Pending");
         var client = new FakePaymentClient([payment]);
         var source = new PaymentsFeedSource(client);
 
-        var items = await source.GetAsync(TenantId, CancellationToken.None);
+        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
 
         var item = Assert.Single(items);
         var paymentItem = Assert.IsType<PaymentFeedItem>(item);
@@ -28,48 +52,63 @@ public sealed class PaymentsFeedSourceTests
     }
 
     [Fact]
-    public async Task GetAsync_NoPendingPayments_ReturnsEmpty()
+    public async Task GetAsync_EmptyWindow_ReturnsEmpty()
     {
         var client = new FakePaymentClient([]);
         var source = new PaymentsFeedSource(client);
 
-        var items = await source.GetAsync(TenantId, CancellationToken.None);
+        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
 
         Assert.Empty(items);
     }
 
     [Fact]
-    public async Task GetAsync_PassesTheGivenTenantId_ToTheClient()
+    public async Task GetAsync_PassesTheTenantAndTheWindow_ToTheClient()
     {
         var client = new FakePaymentClient([]);
         var source = new PaymentsFeedSource(client);
 
-        await source.GetAsync(TenantId, CancellationToken.None);
+        await source.GetAsync(TenantId, From, To, CancellationToken.None);
 
         Assert.Equal(TenantId.Value, client.LastTenantId);
+        Assert.Equal(From, client.LastFrom);
+        Assert.Equal(To, client.LastTo);
     }
 
-    private static HostPaymentView View(string description, long amountKopecks, string clientDisplayName) => new(
-        Guid.NewGuid(), $"order-{Guid.NewGuid():N}", amountKopecks, description, "Pending",
+    private static HostPaymentView View(string description, long amountKopecks, string clientDisplayName, string status) => new(
+        Guid.NewGuid(), $"order-{Guid.NewGuid():N}", amountKopecks, description, status,
         clientDisplayName, DateTimeOffset.UtcNow, null, null, null, null);
 
-    private sealed class FakePaymentClient(IReadOnlyList<HostPaymentView> pending) : IHostPaymentClient
+    private sealed class FakePaymentClient(IReadOnlyList<HostPaymentView> payments) : IHostPaymentClient
     {
         public Guid? LastTenantId { get; private set; }
+        public DateTimeOffset? LastFrom { get; private set; }
+        public DateTimeOffset? LastTo { get; private set; }
 
-        public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(
+            Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         {
             LastTenantId = tenantId;
-            return Task.FromResult(pending);
+            LastFrom = from;
+            LastTo = to;
+            return Task.FromResult(payments);
         }
 
+        public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HostPaymentView>>([.. payments.Where(p => p.Status == "Pending")]);
+
         public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
-        public Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+            => Task.FromResult<HostPaymentView?>(null);
+
+        public Task<Guid> RecordOfflineAsync(
+            Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
+            string method, string? clientDisplayName, CancellationToken cancellationToken)
+            => Task.FromResult(Guid.NewGuid());
+
         public Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+            => Task.CompletedTask;
+
         public Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+            => Task.CompletedTask;
     }
 }
