@@ -1,5 +1,8 @@
 /* Settings surface — category drum + contextual dock (page-canon §47-56). Active category's detail
-   renders inline below the drum; the last rows fade UNDER the shared contextual dock. */
+   renders inline below the drum; the last rows fade UNDER the shared contextual dock. Targets
+   SettingsShell's own .ss-body (its real root content class) via ::deep — a prior version of this
+   rule used a plain .detail selector that matched no element in this page's own markup (there is no
+   .detail-classed wrapper here), so it was a no-op the whole time (#2404). */
 
 .settings-surface {
     display: flex;
@@ -16,21 +19,26 @@
     justify-content: flex-start;
 }
 
-/* ── Detail — active category content; scrolls, last rows fade under the dock ── */
-.detail {
+/* ── Detail — active category content; scrolls, last rows fade under the dock ──
+   Bottom clearance must clear FlowDock's actual clickable footprint (.dock-wrap: ~57px pill +
+   safe-area bottom padding ≈ 80px), not just its decorative 300px .dock-fade gradient — 96px left
+   the disciplines Save button and the Role-activation cards sitting directly under the dock's real
+   hit-testing area, unclickable on mobile (#2404). 180px gives every last-row action real room to
+   scroll clear, independent of the fade's own (larger, purely visual) extent. */
+.settings-surface ::deep .ss-body {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 14px 0 96px;
+    padding: 14px 0 180px;
     scrollbar-width: thin;
     scrollbar-color: var(--take-lo) transparent;
 }
 
-.detail::-webkit-scrollbar {
+.settings-surface ::deep .ss-body::-webkit-scrollbar {
     width: 6px;
 }
 
-.detail::-webkit-scrollbar-thumb {
+.settings-surface ::deep .ss-body::-webkit-scrollbar-thumb {
     background: var(--take-lo);
     border-radius: 3px;
 }
