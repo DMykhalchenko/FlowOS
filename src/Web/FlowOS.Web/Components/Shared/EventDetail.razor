@@ -138,38 +138,39 @@
             <p class="ev-notice" role="status">@_notice</p>
         }
 
-        @if (_sheetOpen)
+        @* #2494 — the booking choice and the cancel reason are INPUTS, so they live in this sheet's own
+           BODY as a step, and the dock confirms. They used to be nested .ev-scrim/.ev-sheet surfaces —
+           a sheet inside a sheet — which FlowMasterDetail's detail pane (position:fixed; z-index:1, a new
+           stacking context) buried UNDER the nav-dock: visible, dimmed, unreachable. The law now forbids
+           it (component-canon §6b); moving the input into the body removes the third layer by
+           construction rather than by fighting z-index. *@
+        @if (_step == Step.Booking)
         {
-            <div class="ev-scrim" @onclick="CloseSheet"></div>
-            <div class="ev-sheet" role="dialog" aria-label="Запис на подію">
-                <div class="ev-grip" aria-hidden="true"></div>
-                <div class="ev-sheet-hint">Бронь не вимагає оплати — присутність робить акт.</div>
-                <button type="button" class="ev-opt" @onclick="@(() => Choose(BookingPayTiming.FromMembership))">
-                    <span class="ev-opt-tx">Візит з абонемента</span><span class="ev-opt-go" aria-hidden="true">→</span>
-                </button>
-                <button type="button" class="ev-opt" @onclick="@(() => Choose(BookingPayTiming.PayNow))">
-                    <span class="ev-opt-tx">Оплатити зараз</span><span class="ev-opt-go" aria-hidden="true">→</span>
-                </button>
-                <button type="button" class="ev-opt" @onclick="@(() => Choose(BookingPayTiming.PayAfter))">
-                    <span class="ev-opt-tx">Оплатити після</span><span class="ev-opt-go" aria-hidden="true">→</span>
-                </button>
+            <div class="ev-step" role="group" aria-label="Запис на подію">
+                <p class="ev-step-hint">Бронь не вимагає оплати — присутність робить акт.</p>
+                @foreach (var (timing, label) in PayTimings)
+                {
+                    var choice = timing;
+                    <button type="button" class="ev-opt @(_payTiming == choice ? "ev-opt--on" : "")"
+                            role="radio" aria-checked="@(_payTiming == choice)"
+                            @onclick="@(() => SelectTiming(choice))">
+                        <span class="ev-opt-tx">@label</span>
+                        <span class="ev-opt-rd" aria-hidden="true"></span>
+                    </button>
+                }
             </div>
         }
 
-        @if (_cancelOpen)
+        @if (_step == Step.Cancel)
         {
-            <div class="ev-scrim" @onclick="CloseCancel"></div>
-            <div class="ev-sheet" role="dialog" aria-label="Скасувати запис">
-                <div class="ev-grip" aria-hidden="true"></div>
+            <div class="ev-step" role="group" aria-label="Скасувати запис">
                 <p class="ev-cancel-warn">Скасування без причини може вплинути на довіру. Вкажіть причину — викладач отримає сповіщення.</p>
                 <input class="ev-reason" type="text" maxlength="200" placeholder="Причина скасування"
-                       value="@_cancelReason" @oninput="@(e => _cancelReason = e.Value?.ToString() ?? string.Empty)" />
+                       value="@_cancelReason" @oninput="OnReasonInput" />
                 <label class="ev-notify">
                     <input type="checkbox" checked="@_notify" @onchange="@(e => _notify = (bool)(e.Value ?? false))" />
                     <span>Повідомити викладача</span>
                 </label>
-                <button type="button" class="ev-cancel-btn ev-cancel-confirm" disabled="@(_busy || string.IsNullOrWhiteSpace(_cancelReason))"
-                        @onclick="ConfirmCancel">Підтвердити скасування</button>
             </div>
         }
 
@@ -255,12 +256,22 @@
     private bool _isHost;
     private TenantId? _hostTenantId;
     private bool _canEdit;
-    private bool _sheetOpen;
+    // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
+    // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
+    private enum Step { None, Booking, Cancel }
+    private Step _step = Step.None;
+    private BookingPayTiming? _payTiming;
+
+    private (BookingPayTiming Timing, string Label)[] PayTimings =>
+    [
+        (BookingPayTiming.FromMembership, "Візит з абонемента"),
+        (BookingPayTiming.PayNow, "Оплатити зараз"),
+        (BookingPayTiming.PayAfter, "Оплатити після"),
+    ];
     private bool _busy;
     private string? _notice;
 
     private Guid? _myBookingId;
-    private bool _cancelOpen;
     private string _cancelReason = string.Empty;
     private bool _notify = true;
 
@@ -292,8 +303,8 @@
         {
             _loadedSlot = SlotId;
             _notice = null;
-            _sheetOpen = false;
-            _cancelOpen = false;
+            _step = Step.None;
+            _payTiming = null;
             await ResolveIdentityAsync();
             await LoadAsync();
         }
@@ -375,6 +386,28 @@
         // booked state — so the morphed dock (which replaces Feed·Calendar·Profile) is never a dead end.
         var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
 
+        // A STEP owns the dock while it is open (#2494): the body carries the input, the dock carries the
+        // confirm — and «Назад» leaves the step without acting, rather than a scrim you must find.
+        if (_step != Step.None)
+        {
+            keys = new List<DockKey> { new("Назад", "close", BackFromStep) };
+            if (_step == Step.Booking)
+            {
+                keys.Add(new DockKey("Записатися", "check", ConfirmBookingAsync, DockKeyKind.Primary,
+                    Enabled: _payTiming is not null && !_busy));
+            }
+            else
+            {
+                keys.Add(new DockKey("Підтвердити", "check", ConfirmCancel, DockKeyKind.Danger,
+                    Enabled: !string.IsNullOrWhiteSpace(_cancelReason) && !_busy));
+            }
+
+            Dock.Enter(new DockContext(
+                OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+                OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+            return;
+        }
+
         // The state-based action is added only when the slot actually loaded; on error/not-found the dock
         // is close-only (no booking key that would act on stale/unknown slot state).
         if (_state == ViewState.Loaded && _model is not null)
@@ -403,20 +436,49 @@
 
     // Dock-key entrypoints: the click originates in FlowDock, so EventDetail must be told to re-render
     // after the state toggle (a same-component @onclick would re-render on its own).
-    private Task OpenSheetFromDock() { if (_busy) return Task.CompletedTask; OpenSheet(); StateHasChanged(); return Task.CompletedTask; }
-    private Task OpenCancelFromDock() { if (_busy) return Task.CompletedTask; OpenCancel(); StateHasChanged(); return Task.CompletedTask; }
+    private Task OpenSheetFromDock() { if (_busy) return Task.CompletedTask; EnterStep(Step.Booking); return Task.CompletedTask; }
+    private Task OpenCancelFromDock() { if (_busy) return Task.CompletedTask; EnterStep(Step.Cancel); return Task.CompletedTask; }
 
-    private void OpenSheet()
+    private void EnterStep(Step step)
     {
         _notice = null;
-        _sheetOpen = true;
+        _payTiming = null;
+        if (step == Step.Cancel)
+        {
+            _cancelReason = string.Empty;
+            _notify = true;
+        }
+        _step = step;
+        RefreshDock();
+        StateHasChanged();
     }
 
-    private void CloseSheet() => _sheetOpen = false;
-
-    private async Task Choose(BookingPayTiming timing)
+    private Task BackFromStep()
     {
-        _sheetOpen = false;
+        _step = Step.None;
+        _payTiming = null;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private void SelectTiming(BookingPayTiming timing)
+    {
+        _payTiming = timing;
+        RefreshDock();
+    }
+
+    private void OnReasonInput(ChangeEventArgs e)
+    {
+        _cancelReason = e.Value?.ToString() ?? string.Empty;
+        RefreshDock();
+    }
+
+    // The dock's «Записатися» key confirms the step (#2494) — the timing is chosen in the body first.
+    private async Task ConfirmBookingAsync()
+    {
+        if (_payTiming is not { } timing || _busy) return;
+        _step = Step.None;
         if (_actor is null) { _notice = "Потрібен вхід."; return; }
         _busy = true;
         RefreshDock(); StateHasChanged(); // disable the dock action key while the request is in flight (#1)
@@ -530,20 +592,10 @@
         await OnBookingChanged.InvokeAsync();
     }
 
-    private void OpenCancel()
-    {
-        _notice = null;
-        _cancelReason = string.Empty;
-        _notify = true;
-        _cancelOpen = true;
-    }
-
-    private void CloseCancel() => _cancelOpen = false;
-
     private async Task ConfirmCancel()
     {
         if (_myBookingId is null || string.IsNullOrWhiteSpace(_cancelReason)) return;
-        _cancelOpen = false;
+        _step = Step.None;
         _busy = true;
         RefreshDock(); StateHasChanged();
         var outcome = await Client.CancelAsync(SlotId, _myBookingId.Value, _cancelReason.Trim(), CancellationToken.None);
