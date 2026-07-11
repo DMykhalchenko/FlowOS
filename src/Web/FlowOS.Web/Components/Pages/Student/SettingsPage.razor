@@ -3,7 +3,6 @@
 @attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
-@using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Components.Shared.Settings
@@ -67,7 +66,6 @@
 
     private string _active = "security";
     private bool _saving;
-    private bool _practitioner;
     // #2272 / DEC-067 — gates «Оплата». Resolved via IStudentPaymentMethodsClient (#2296): the
     // student's own tenant_id + platform_actor_id claims resolve their linked CRM client in that
     // tenant (single-studio-first), then a real GetStoredPaymentMethodsByClientQuery read.
@@ -92,12 +90,6 @@
 
     protected override async Task OnInitializedAsync()
     {
-        if (AuthenticationStateTask is not null)
-        {
-            var auth = await AuthenticationStateTask;
-            _practitioner = auth.User.IsInRole(FlowOSRoles.Teacher);
-        }
-
         var actorId = await GetActorIdAsync();
         if (actorId is not null)
         {
@@ -126,15 +118,17 @@
 
     private void RefreshCategories()
     {
-        // Ratified student ring (#2132): Безпека · [Роль і студії — multi-facet only] · Дисципліни ·
+        // Ratified student ring (#2132, gate corrected #2377): Безпека · Роль і студії · Дисципліни ·
         // [Оплата — only if payment methods are stored, #2272/DEC-067] · Сповіщення · Приватність.
-        // (Практика + Контент-хаб are removed — they are practitioner/content surfaces.)
+        // (Практика + Контент-хаб are removed — they are practitioner/content surfaces.) The Role tab
+        // is unconditional — same as /practitioner/settings and /admin/settings — because
+        // RolesSettingsBody itself is what a single-facet student needs to discover and activate a
+        // Teacher/Host facet; gating the tab on already being a Teacher made that discovery impossible.
         var ids = new List<(string Id, string Label)>
         {
             ("security", Localizer["Disciplines.SectionSecurity"]),
+            ("role", Localizer["Disciplines.SectionRole"]),
         };
-        if (_practitioner)
-            ids.Add(("role", Localizer["Disciplines.SectionRole"]));
         ids.Add(("disciplines", Localizer["Disciplines.SectionDisciplines"]));
         if (_hasStoredPaymentMethods)
             ids.Add(("payments", Localizer["Settings.Section.PaymentMethods"]));
