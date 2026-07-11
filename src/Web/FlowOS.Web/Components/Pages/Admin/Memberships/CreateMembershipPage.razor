@@ -27,7 +27,7 @@
                  SaveLabel="@SaveLabel"
                  CanSave="@(CanSave && !_isSaving)"
                  OnDelete="@(IsEdit ? RequestSuspend : null)"
-                 DeleteLabel="@(IsEdit ? Localizer["EditMembership.Suspend"] : null)">
+                 DeleteLabel="@(IsEdit ? Localizer["EditMembership.Suspend"].Value : null)">
 
     @if (State == CreateMembershipState.Forbidden)
     {
@@ -175,7 +175,7 @@
     private IReadOnlyList<FlowDataGridColumn<ClientDto>>? _clientColumns;
 
     private string PanelTitle => IsEdit ? Localizer["EditMembership.Title"] : Localizer["CreateMembership.Title"];
-    private string? PanelSubtitle => IsEdit ? Localizer["EditMembership.Subtitle"] : null;
+    private string? PanelSubtitle => IsEdit ? Localizer["EditMembership.Subtitle"].Value : null;
     private string SaveLabel => IsEdit ? Localizer["EditMembership.Save"] : Localizer["CreateMembership.CreateMembership"];
 
     private string MessageClass => _isSuccess

@@ -181,6 +181,18 @@ Promotion criteria for advisory → blocking:
 
 Do not introduce blocking thresholds before the promotion criteria are met.
 
+## Considered and deferred
+
+- **BDD / Gherkin acceptance tier (Cucumber-style, e.g. Reqnroll) — DEFERRED (#2384).** A
+  business-readable Given/When/Then tier was evaluated and deferred: its primary value
+  (non-technical stakeholder collaboration) has no second role to serve in a solo-owner + AI-agent
+  team, and its living-documentation value is already carried by the `docs/ui/**` canon and
+  `docs/domain/*`. The one real gap — a fast, in-process, feature-level acceptance narrative — is met
+  more cheaply by `tests/Integration` xUnit tests named in the `Should_<Behavior>_When_<Condition>`
+  style. Reconsider only on a concrete trigger (a non-technical acceptance-criteria author joins; a
+  spec-author/implementer role split emerges; the E2E suite needs a faster in-process acceptance tier
+  that benefits from Gherkin structure). Full reasoning: `bdd-acceptance-testing-evaluation.md`.
+
 ## PR Expectations
 
 Every non-trivial PR must include:

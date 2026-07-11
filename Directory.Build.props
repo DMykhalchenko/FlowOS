@@ -19,8 +19,15 @@
     <AnalysisLevel>latest</AnalysisLevel>
     <LangVersion>latest</LangVersion>
 
-    <!-- Start with advisory warning behavior during M0 baseline stabilization. -->
-    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Warning-count regression gate (#2394). The tree is warning-free (#2386/#2393); keep it that way
+         without blocking local iteration: warnings stay advisory in local Debug builds, but fail the
+         build in Release — the config both the daemon CI (`dotnet build -c Release`, flowos-ops
+         CiCommand) and the Containerfile publish use — so a warning regression turns flowos/ci red and
+         cannot be merged. Only genuine warning-severity diagnostics are promoted; Roslynator/IDE
+         suggestion-severity hints are unaffected. Force either way with -p:FlowOsStrictWarnings=true|false. -->
+    <TreatWarningsAsErrors Condition="'$(FlowOsStrictWarnings)' != ''">$(FlowOsStrictWarnings)</TreatWarningsAsErrors>
+    <TreatWarningsAsErrors Condition="'$(FlowOsStrictWarnings)' == '' and '$(Configuration)' == 'Release'">true</TreatWarningsAsErrors>
+    <TreatWarningsAsErrors Condition="'$(FlowOsStrictWarnings)' == '' and '$(Configuration)' != 'Release'">false</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
     <!-- Roslynator static analysis — analyzer only, not a runtime dependency. -->

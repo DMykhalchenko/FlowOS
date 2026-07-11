@@ -50,7 +50,7 @@
                  SaveLabel="@SaveLabel"
                  CanSave="@(!_isLoading)"
                  OnDelete="@(IsEdit ? RequestCancelEvent : null)"
-                 DeleteLabel="@(IsEdit ? Localizer["EditSlot.CancelEvent"] : null)">
+                 DeleteLabel="@(IsEdit ? Localizer["EditSlot.CancelEvent"].Value : null)">
 
     @if (State == CreateSlotState.Forbidden)
     {
