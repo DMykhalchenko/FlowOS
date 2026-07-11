@@ -22,6 +22,7 @@ if ! command -v flowos >/dev/null 2>&1; then
 fi
 
 # 1. Daemon health + data staleness.
+daemon_url="$(flowos config get daemon-url 2>/dev/null | tr -d '[:space:]')"
 status="$(timeout 8 flowos status 2>/dev/null || true)"
 if [ -n "$status" ]; then
   health="$(printf '%s' "$status" | grep -iE 'daemon' | grep -iE 'healthy|unhealthy|degraded' | head -1 | sed -E 's/[│]//g; s/^[[:space:]]*daemon[[:space:]]*//I; s/^[[:space:]]+//; s/[[:space:]]+$//')"
@@ -32,7 +33,26 @@ if [ -n "$status" ]; then
     printf '%s\n' "$stale" | sed 's/^/      /'
   fi
 else
-  emit "  ⚠ daemon unreachable — AGENTS.md → Daemon unavailable fallback (branch manually, mark output 'Manual Verification Required')."
+  emit "  ⚠ daemon unreachable at ${daemon_url:-the configured daemon-url}. This is very likely an SSH TUNNEL that dropped, not the absence of a daemon — NEVER run 'flowos node serve'/provision a local daemon to 'fix' this (a second poller/build-node splits Telegram messages and competes for CI runs, flowos-ops#510). Restore it: 'flowos connect --tunnel <alias>' (see ~/.ssh/config for this host's alias). AGENTS.md → Daemon unavailable fallback only applies if 'flowos connect' itself fails."
+fi
+
+# 1a. 'daemon: healthy' above only proves something answered on daemon-url — it does not
+#     prove that's the shared remote daemon reached via the SSH tunnel ('flowos connect
+#     --tunnel <alias>', local port -> remote 5100). A session pointed at a stray/local
+#     daemon-url can still see 'healthy' and wrongly conclude peer sessions (other machines)
+#     don't exist. Observed directly (FlowOS#2466, paired with the CLI-side fix in
+#     flowos-ops#510): nothing here or in the operating procedure told the agent to check or
+#     run 'flowos connect' — and the risk isn't just a stale read, it's an agent concluding
+#     'no daemon' and standing up a rival local one.
+if printf '%s' "$daemon_url" | grep -qE '^https?://(localhost|127\.0\.0\.1)'; then
+  port="$(printf '%s' "$daemon_url" | sed -E 's#.*:([0-9]+)/?$#\1#')"
+  if [ -n "$port" ] && command -v ss >/dev/null 2>&1; then
+    if ! ss -tln 2>/dev/null | grep -q ":${port}[[:space:]]"; then
+      emit "  ⚠ daemon-url ($daemon_url) has nothing listening on :${port} — this is a dropped SSH tunnel, not 'no daemon'. Do NOT provision a local daemon/build node. Reconnect: 'flowos connect --tunnel <alias>' (see ~/.ssh/config for this host's alias)."
+    elif ! pgrep -f "L ${port}:localhost" >/dev/null 2>&1; then
+      emit "  ⚠ something is listening on :${port} but no SSH tunnel process was found — verify it's the shared remote daemon, not a stray local one ('flowos connect --tunnel <alias>' to (re)establish)."
+    fi
+  fi
 fi
 
 # 2. Coordination watch — the most-forgotten step. Not watching → silently missing peer
