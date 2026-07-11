@@ -11,6 +11,10 @@
 | **Эталон** | N/A |
 | **Status** | washi-done — this pass |
 
+> ⚠ **This surface is slated to FOLD into the Стрічка ring (#2473, smith 2026-07-11).** The `/admin/*` exception that licensed a dedicated management screen is retired: a management **list** is a **feed cell** (drum + `FlowCard` + item-open, next-move on the dock), and this route survives as a **redirect** — the same resolution `/practitioner/{spaces,payments,trust,calendar}` already took. Bulk operations move to a **selection-mode toggle** on the drum; volume is handled by **narrowing the window** (a date range), not by scaling a client-side filter. See page-canon §6 → *route → flow collapse*.
+>
+> **What that means for this spec:** it documents the surface **as it ships today** and stays accurate until the fold lands. Do not invest in it as a long-lived design (no new states, no new chrome) — and when the fold PR lands, rewrite this spec to describe the redirect + the cell, rather than annotating it.
+
 ## Purpose
 
 Manual notification dispatch + a pending-request queue for studio staff (Host). Lets a Host pick a channel + template, target a client (`FlowClientPicker`), optionally supply a correlation key for templates that need one, and send; the page then re-lists pending requests.

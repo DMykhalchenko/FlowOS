@@ -146,6 +146,12 @@
 .ev-skel { background: var(--paper-2); border-radius: 8px; animation: ev-pulse 1.4s ease-in-out infinite; }
 .ev-skel--hero { height: 96px; }
 .ev-skel--row { height: 44px; }
+/* .ev-cap is unconditional in the loaded state (every event has capacity) but had no skeleton
+   placeholder at all — the single guaranteed-present block most responsible for the height jump
+   the skeleton→content swap caused on resolve (#2477: canon's "skeletons reserve the exact final
+   dimensions" only holds if every unconditional real block has a matching placeholder). ~32px
+   approximates .ev-cap-head's line height + 8px gap + .ev-cap-track's 4px. */
+.ev-skel--cap { height: 32px; }
 @keyframes ev-pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
 
 .ev-notice { text-align: center; font-size: 13px; color: var(--take); padding-top: var(--space-2); }

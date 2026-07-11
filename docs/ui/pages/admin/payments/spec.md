@@ -11,7 +11,6 @@
 | **Status** | **retired as a screen (#2479, epic #2473)** — the first surface folded after the `/admin/*` exception was abolished. |
 
 ## What this route is
-
 **Nothing renders here.** `/admin/payments` redirects to the **«Оплати» cell** of the Стрічка ring, so existing links and bookmarks land on the surface that replaced it.
 
 Payments were the **honest first fold**: their feed twin already existed (#2326/#2434), so this was a **deduplication**, not a new projection — the same pending payments were rendered twice, once as a drum of `FlowCard`s with Accept on the dock, and once as an admin table with a «Load» button and a status filter.
