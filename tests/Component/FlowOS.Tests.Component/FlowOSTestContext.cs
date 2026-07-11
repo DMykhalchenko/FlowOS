@@ -13,8 +13,11 @@ using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Tests.Component;
 
@@ -62,6 +65,13 @@ public abstract class FlowOSTestContext : BunitContext
 
         // FlowEntityPicker (client/slot/product pickers) injects EntityPickerLoadGate (#2015).
         Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();
+
+        // AccountLayout/LandingLayout inject PersistentComponentState to survive the theme value
+        // across the prerender → interactive-circuit transition (#2398). Real ASP.NET Core apps get
+        // this from the hosting pipeline; bUnit doesn't wire one up, so register a real (empty)
+        // instance via ComponentStatePersistenceManager the same way the framework does.
+        Services.AddScoped(sp => new ComponentStatePersistenceManager(
+            sp.GetRequiredService<ILoggerFactory>().CreateLogger<ComponentStatePersistenceManager>()).State);
     }
 
     private sealed class NullPersonalNotificationsClient : IPersonalNotificationsClient
