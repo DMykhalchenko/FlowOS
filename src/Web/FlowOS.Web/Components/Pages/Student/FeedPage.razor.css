@@ -95,19 +95,16 @@
 
 .me-skel--card { height: 80px; }
 
-/* The active feed = a vertical drum WHEEL (component-canon §6a): a scroll-driven barrel where the
-   item centred in the scrollport is the focus (forward, full contrast, take line); others recede and
-   fade by their distance from the centre. Pure CSS scroll-timeline — no JS, no inline style (#602).
-   Block-axis port of the Gallery horizontal barrel. */
+/* The active feed = a flat scroll-driven list, no 3D (component-canon §6a, #2382): the item centred
+   in the scrollport is the focus (forward, full opacity, take line); others recede and fade by
+   opacity + the underline's width alone as their distance from the centre grows. Pure CSS
+   scroll-timeline — no JS, no inline style (#602). Two rotateX/scale barrel attempts (#1943, #2372)
+   both read as tilt/distortion on real content; this drops the 3D entirely. */
 .fd {
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    /* Perspective = a real cylinder: rows foreshorten and wrap over the drum's horizontal axis as they
-       recede (canon §6a barrel), but kept gentle so receding rows stay legible, not steeply tilted. */
-    perspective: 860px;
-    perspective-origin: 50% 50%;
     /* The feed STARTS under the search and its tail FADES OUT ABOVE the nav-dock (Smith 2026-07-09):
        no pull-up behind the toolbar (the top row sits just below the search at rest), and a long bottom
        lead-out + fade so the wheel rolls off above the floating dock, never behind it. */
@@ -121,8 +118,6 @@
 .fd-item {
     flex: 0 0 auto;
     position: relative;
-    transform-style: preserve-3d;
-    transform-origin: 50% 50%;
     /* The row names its own view timeline so its LINE can ride it too. An anonymous view(block) on the
        ::after would take the PSEUDO-ELEMENT as the subject — the line sits ~45px below the row's
        centre, so it would light and widen when the row's BOTTOM EDGE crossed the scrollport centre,
@@ -133,43 +128,35 @@
     animation-range: cover 0% cover 100%;
 }
 
-/* Conveyor belt (Smith 2026-07-09) — the volume is carried by the belt's CURL over its two rollers
-   (rotateX, foreshortened by the container perspective) plus the SIZE change of the content (scale).
-   Items ride out from under the ring at the top (rows tilt back + shrink + fade), swing through the
-   full-size undistorted «зараз» focus at the scrollport centre (a short readable band 44–56% stays
-   rotateX(0)), and ride off behind the nav-dock at the bottom. NO translateZ: perspective-Z pull would
-   drag receding rows toward the centre faster than they shrink, so they overlap (#1943 follow-up) —
-   rotateX + scale foreshorten each row IN PLACE, so rows only shrink into gaps, never collide.
-   The SCALE barely narrows the row (#2285/#2290) and then PLATEAUS — a receding row is the same line
-   curling over the roller, not a narrower column. Depth is carried by the line's convergence (fd-line)
-   and the fade, not by shrinking the row. Any scale < 1 keeps the transformed box inside the layout
-   box, so the no-overlap guarantee of #2279 still holds.
+/* Flat depth, no 3D (smith 2026-07-11, #2382) — rows fade by OPACITY ALONE as they leave the
+   scrollport centre; no rotateX, no scale, no perspective. Two prior 3D attempts both distorted real
+   content: the original restore (#1943, 48/40/28deg, opacity floor .16/.30/.52) read as a blur, and
+   #2372's gentler retune (20/16/10/4deg, floor .50/.55/.68/.85) still read as tilt/distortion to
+   product. This drops the transform entirely and keeps only the opacity curve from #2372's tuning —
+   already legible, and now with zero geometric distortion.
    A row step is ≈ 10% of the cover range (row ≈ 88px; range = scrollport 790 + row ≈ 866px), so ±1/±2/±3
-   rows land at 40/60, 30/70 and 19/81 percent — the keyframes sit on those marks.
-   Angle/opacity/scale tuned smith 2026-07-11 (#2372, mockup.html): the original restore (48/40/28deg,
-   opacity floor .16/.30/.52) foreshortened hard enough that real (non-illustration) rows read as a
-   blur rather than a receding row. Values now match docs/ui/pages/me/feed/mockup.html's
-   --u1/--u2/--u3 rotateX/opacity, translated onto these finer keyframe marks. */
+   rows land at 40/60, 30/70 and 19/81 percent — the keyframes sit on those marks (unchanged; tied to
+   real row-height/scrollport math, not to the depth treatment). */
 @keyframes fd-depth {
-    0%   { transform: rotateX(20deg)  scale(.90); opacity: .50; }
-    19%  { transform: rotateX(16deg)  scale(.90); opacity: .55; }
-    30%  { transform: rotateX(10deg)  scale(.93); opacity: .68; }
-    40%  { transform: rotateX(4deg)   scale(.96); opacity: .85; }
-    44%  { transform: rotateX(0)      scale(1);   opacity: 1; }
-    56%  { transform: rotateX(0)      scale(1);   opacity: 1; }
-    60%  { transform: rotateX(-4deg)  scale(.96); opacity: .85; }
-    70%  { transform: rotateX(-10deg) scale(.93); opacity: .68; }
-    81%  { transform: rotateX(-16deg) scale(.90); opacity: .55; }
-    100% { transform: rotateX(-20deg) scale(.90); opacity: .50; }
+    0%   { opacity: .50; }
+    19%  { opacity: .55; }
+    30%  { opacity: .68; }
+    40%  { opacity: .85; }
+    44%  { opacity: 1; }
+    56%  { opacity: 1; }
+    60%  { opacity: .85; }
+    70%  { opacity: .68; }
+    81%  { opacity: .55; }
+    100% { opacity: .50; }
 }
 
-/* Perspective LINE — X_N (smith's vanishing-point sketch, #2290). Every feed-item is a row expressed
-   by its bottom line (canon §0 line law: lines, not boxes), and that line's LENGTH is the row's
-   projection onto the vanishing point — B above the drum's axis, C below. X₀ (the centred «зараз»
-   focus) is the longest and take-lit; the line shortens, stays CENTRED, and quiets as the row recedes
-   toward either rim. This convergence — not the row's scale — is what carries the barrel's depth
-   (canon §6a: "bottom border … whose width converges as the row recedes"). Driven by the same
-   view() timeline as fd-depth. */
+/* LINE — X_N (smith's vanishing-point sketch, #2290). Every feed-item is a row expressed by its
+   bottom line (canon §0 line law: lines, not boxes), and that line's LENGTH is the row's projection
+   onto the vanishing point — B above the list's axis, C below. X₀ (the centred «зараз» focus) is the
+   longest and take-lit; the line shortens, stays CENTRED, and quiets as the row recedes toward either
+   rim. This convergence + the row's own opacity (fd-depth) are now the ONLY depth cues (#2382 dropped
+   rotateX/scale) (canon §6a: "bottom border … whose width converges as the row recedes"). Driven by
+   the same view() timeline as fd-depth. */
 .fd-item::after {
     content: '';
     position: absolute;
@@ -186,38 +173,36 @@
     animation-range: cover 0% cover 100%;
 }
 
-/* Widths are DECLARED, and the pseudo-element rides its row's transform — so what lands on screen is
-   declared × the row's fd-depth scale. Targets (docs/ui/pages/me/feed/mockup.html --x, tuned smith
-   2026-07-11 #2372): 86% at the focus → 75% → 64% → 55% one/two/three rows out, then a plateau.
-   Declared values below are those targets divided by the row scale at the same keyframe offset
-   (86/1 · 78/.96 · 69/.93 · 61/.90), placed on the same ±10%-per-row marks as fd-depth. */
+/* Widths are DECLARED directly as the on-screen target now (#2382 removed the row's own scale, so no
+   scale-compensation division is needed anymore): 86% at the focus → 75% → 64% → 55% one/two/three
+   rows out, then a plateau — same ±10%-per-row marks as fd-depth. */
 @keyframes fd-line {
-    0%   { width: 61%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
-    19%  { width: 61%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
-    30%  { width: 69%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .6; }
-    40%  { width: 78%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .7; }
+    0%   { width: 55%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
+    19%  { width: 55%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
+    30%  { width: 64%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .6; }
+    40%  { width: 75%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .7; }
     50%  { width: 86%; height: 2px; background: var(--take);   box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
-    60%  { width: 78%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .7; }
-    70%  { width: 69%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .6; }
-    81%  { width: 61%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
-    100% { width: 61%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
+    60%  { width: 75%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .7; }
+    70%  { width: 64%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .6; }
+    81%  { width: 55%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
+    100% { width: 55%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
 }
 
-/* The belt owns depth + the single centred focus line. Cards render with BeltManaged=true, so FlowCard
-   emits no fc-depth/fc-focus of its own — only the belt's scale + fd-line mark the «зараз» row. Its base
-   row hairline is still suppressed here so the belt's fd-line is the sole separator. */
+/* The list owns depth + the single centred focus line. Cards render with BeltManaged=true, so FlowCard
+   emits no fc-depth/fc-focus of its own — only fd-depth's opacity + fd-line mark the «зараз» row. Its
+   base row hairline is still suppressed here so the list's fd-line is the sole separator. */
 .fd ::deep .fc-card::after { display: none; }
 
-/* No scroll-timeline support → a flat readable list with a static quiet separator. */
+/* No scroll-timeline support → the same flat list with the animation simply disabled (#2382 made the
+   base treatment flat already, so this fallback has nothing left to strip but the motion itself). */
 @supports not (animation-timeline: view()) {
-    .fd { perspective: none; scroll-snap-type: none; padding-block: 0; overflow-y: visible; }
+    .fd { scroll-snap-type: none; padding-block: 0; overflow-y: visible; }
     .fd-item { animation: none; }
     .fd-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
 }
 
-/* «вільно» — flat free-scroll, no wheel/recede, no focus emphasis */
+/* «вільно» — flat free-scroll, no recede, no focus emphasis */
 .fd-free {
-    perspective: none;
     scroll-snap-type: none;
     padding-block: 0;
     -webkit-mask: none;
@@ -273,7 +258,7 @@
 .fd-empty-action:focus-visible { background: var(--take-lo); outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .fd { perspective: none; scroll-snap-type: none; padding-block: 0; }
+    .fd { scroll-snap-type: none; padding-block: 0; }
     .fd-item { animation: none; transform: none; opacity: 1; }
     .fd-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
 }
