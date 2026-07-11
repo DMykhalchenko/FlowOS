@@ -107,13 +107,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .fd-skel { height:64px; border-radius:var(--r-md); background:linear-gradient(90deg, var(--paper-1) 25%, var(--paper-2) 50%, var(--paper-1) 75%); background-size:200% 100%; animation:sk 1.4s infinite; margin-bottom:10px; }
 @keyframes sk { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
 
-/* New students */
-.fd-ns-card { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid var(--line-1); }
-.fd-ns-av { width:36px; height:36px; border-radius:50%; border:1.5px solid var(--wood); background:radial-gradient(circle, color-mix(in srgb, var(--wood) 18%, transparent), transparent 70%); color:var(--sumi); display:flex; align-items:center; justify-content:center; font-weight:400; }
-.fd-ns-body { flex:1; }
-.fd-ns-name { font-size:var(--text-sm); }
-.fd-ns-det { font-size:11px; color:var(--sumi-3); }
-.fd-ns-greet { border:none; background:transparent; color:var(--take); font-size:12px; font-weight:400; cursor:pointer; }
+/* New students (#2417) now render through the same .fd-item/.fd-av/.fd-body/.fd-ctx/.fd-title/.fd-right
+   rules as every other group, defined above — no group-specific CSS needed. */
 
 .fd-terminus { text-align:center; padding:20px; font-size:12px; color:var(--sumi-3); }
 
@@ -164,13 +159,24 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 </div>
 
 <div class="state-panel" data-state="ns">
+  <!-- #2417: folded onto the SAME FlowCard/.fd-item row law as every other group (no more fd-ns-*
+       bespoke card) — context=discipline, essence=student's name, no third "practice" line (that was
+       a FlowCard bug: NewStudentFeedItem set both InstructorName and Title to the display name, so
+       FlowCard rendered the name twice). Tapping a row opens StudentDetail; «Привітати» moved off the
+       row and onto the contextual dock (component-canon §6, same law as EventDetail's booking keys —
+       never a per-row button). The right column shows the join-date, mirroring the time/relative-day
+       slot every other row uses. -->
   <div class="ring" role="tablist">
     <div class="tab" aria-selected="false">Актуальне</div>
     <div class="tab" aria-selected="false">Розклад</div>
     <div class="tab" aria-selected="true">Нові учні<span class="cnt">2</span></div>
   </div>
-  <div class="fd-ns-card"><div class="fd-ns-av">М</div><div class="fd-ns-body"><div class="fd-ns-name">Марія К.</div><div class="fd-ns-det">приєдналась сьогодні</div></div><button class="fd-ns-greet">Привітати ›</button></div>
-  <div class="fd-ns-card"><div class="fd-ns-av">О</div><div class="fd-ns-body"><div class="fd-ns-name">Олег П.</div><div class="fd-ns-det">приєднався 2 дн тому</div></div><button class="fd-ns-greet">Привітати ›</button></div>
+  <div class="fd-belt">
+    <div class="fd-item fd-item--focus"><div class="fd-av fd-av--wood">М</div><div class="fd-body"><div class="fd-ctx">Йога</div><div class="fd-title">Марія К.</div></div><div class="fd-right"><div class="fd-when">сьогодні</div></div></div>
+    <div class="fd-item fd-item--u1"><div class="fd-av fd-av--fire">О</div><div class="fd-body"><div class="fd-ctx">Пілатес</div><div class="fd-title">Олег П.</div></div><div class="fd-right"><div class="fd-when">2 дн тому</div></div></div>
+  </div>
+  <!-- «Привітано» history — same row law, collapsed under a details disclosure (unchanged IA from the
+       pre-#2417 two-bucket split; only the row rendering changed, not the bucketing). -->
 </div>
 
 <div class="state-panel" data-state="loading">
