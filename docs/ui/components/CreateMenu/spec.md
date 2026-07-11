@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — nested create-menu (drill-in law) · §6a (assist rows) |
 | **Uses** | `AssistRow` — both the trigger and every option (its spec is pending, #2446) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec — **documents the shipped component (#2171)**; §6b and the code disagree on the wide-screen form, see Discrepancies |
+| **Status** | **shipped** — folded onto the §6b drill-in law by #2467 (smith ruled the code, not the canon, was wrong). |
 
 The **nested create-menu**: an `AssistRow` trigger («Додати подію») that opens a sheet of `AssistRow` options (Заняття · Серія занять · Майстер-клас). It is the component behind the law component-canon §6b calls the "nested create-menu drill-in" — the law was written before any component existed, and until now named none, which is why this spec exists.
 
@@ -42,9 +42,7 @@ The **empty creator feed** (`pages/me/feed`): when a teacher/host feed has no it
 
 ## Discrepancies / backlog
 
-- **§6b says `FlowMasterDetail`; the code is a self-owned sheet/panel.** Canon states the nested create-menu "opens a **second-level `FlowMasterDetail` drill-in** — same sheet/pane law", i.e. a master-detail *pane* on wide. `CreateMenu` instead hand-rolls `.cm-scrim`/`.cm-sheet` and becomes a **centred floating panel** on wide. One of the two is wrong and the choice is a design decision, not a documentation one — **raised with smith 2026-07-11, unresolved at the time of writing.** The two candidate resolutions:
-  - **(A) canon is stale** — a centred panel on wide is consistent with the general ergonomics rule (phone → bottom sheet, centred dialogs only ≥ tablet), and `EventDetail` is explicitly allowed its own sub-sheets (booking / cancel / roster). Then §6b should describe the create-menu as a self-owned sheet/panel and stop promising a `FlowMasterDetail` drill-in.
-  - **(B) the code violates canon** — the menu should become a real second-level `FlowMasterDetail`. Then this is a bug, and exactly the kind of parallel implementation #2416 spent three PRs removing.
+- ~~**§6b says `FlowMasterDetail`; the code is a self-owned sheet/panel.**~~ **RESOLVED (#2467).** Raised as an explicit either/or (canon stale vs. code wrong) rather than settled by a spec picking a side; **smith ruled the code was wrong**. `CreateMenu` now opens its options through a **second-level `FlowMasterDetail`** — narrow → bottom sheet over the dimmed trigger, wide → detail pane beside it — and the hand-rolled `.cm-scrim`/`.cm-sheet` (which became a centred 440px floating panel at ≥720px) is deleted, not kept.
+  - **The fold exposed a real bug in `FlowMasterDetail` itself.** Its parent→child rules used **descendant** selectors, so a *closed outer* instance (`.fmd:not(.fmd-detail-open)`) matched the *nested* menu's `.fmd-detail` and set `display:none` on it: the menu opened **invisibly** on wide — DOM said open, screen showed nothing. The law demands nesting; a descendant selector cannot survive it. All such rules now use the child combinator, guarded by `FlowMasterDetailTests.ParentChildRules_UseTheChildCombinator_SoNestingSurvives`. Worth noting how it was caught: the unit tests were green (they assert markup, not layout) — the **live** check saw it.
 
-  This spec documents **what ships today** and does not pick a side. Do not "fix" either half without the decision.
 - **The create affordance is a toolbar button on a populated feed.** §6a/§6b say a creator feed carries the create affordance as an **assist row in the stream, not a toolbar button** — which is what `CreateMenu` implements, but only on the *empty* feed. A populated creator feed still shows `FlowFeedToolbar`'s own «Створити» button. Known and already tracked in `pages/me/feed/spec.md` (the "#2130 target: search only" note); listed here because a reader of *this* component will otherwise wonder why the menu appears in only one of the two states.

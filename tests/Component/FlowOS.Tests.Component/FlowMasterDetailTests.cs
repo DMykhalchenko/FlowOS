@@ -45,11 +45,31 @@ public sealed class FlowMasterDetailTests : FlowOSTestContext
 
     // #2419 — the sheet must be pinned to the true viewport edge (not an ancestor's inset box) and
     // slide up on entrance, rather than a hard display:none→flex toggle with no motion at all.
+    // #2467 — the parent→child rules MUST use the child combinator. §6b requires this component to NEST
+    // (the create-menu is a second-level drill-in inside the feed's own master-detail), and a DESCENDANT
+    // selector reaches past one instance into another: a closed outer feed (`.fmd:not(.fmd-detail-open)`)
+    // matched the nested menu's `.fmd-detail` and set `display:none` on it, so the create-menu opened
+    // INVISIBLY on wide — the DOM said open, the screen showed nothing. Unit tests could not see it (they
+    // assert markup, not layout); the live check did. If a descendant selector returns, so does the bug.
+    [Theory]
+    [InlineData(".fmd:not(.fmd-detail-open)", ".fmd-detail")]
+    [InlineData(".fmd.fmd-detail-open", ".fmd-master")]
+    [InlineData(".fmd--sheet.fmd-detail-open", ".fmd-master")]
+    [InlineData(".fmd--sheet.fmd-detail-open", ".fmd-detail")]
+    [InlineData(".fmd:not(.fmd-detail-open)", ".fmd-master")]
+    public void ParentChildRules_UseTheChildCombinator_SoNestingSurvives(string parent, string child)
+    {
+        var css = ReadCss();
+
+        Assert.DoesNotContain($"{parent} {child}", css);
+        Assert.Contains($"{parent} > {child}", css);
+    }
+
     [Fact]
     public void SheetDetail_IsFixedAndFlushToTheViewportEdge()
     {
         var css = ReadCss();
-        var rule = ExtractRuleBlock(css, ".fmd--sheet.fmd-detail-open .fmd-detail");
+        var rule = ExtractRuleBlock(css, ".fmd--sheet.fmd-detail-open > .fmd-detail");
 
         Assert.Contains("position: fixed", rule);
         Assert.Contains("left: 0", rule);
@@ -61,7 +81,7 @@ public sealed class FlowMasterDetailTests : FlowOSTestContext
     public void SheetDetail_HasAnEntranceAnimation_ThatRespectsReducedMotion()
     {
         var css = ReadCss();
-        var rule = ExtractRuleBlock(css, ".fmd--sheet.fmd-detail-open .fmd-detail");
+        var rule = ExtractRuleBlock(css, ".fmd--sheet.fmd-detail-open > .fmd-detail");
 
         Assert.Contains("animation:", rule);
         Assert.Contains("@keyframes fmd-sheet-in", css);

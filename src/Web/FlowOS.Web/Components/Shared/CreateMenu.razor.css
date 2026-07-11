@@ -1,52 +1,25 @@
-/* CreateMenu — the option sheet for the nested assist pattern. Mobile = bottom sheet over a scrim;
-   wide = a centred floating panel. Tone/shadow, no hard frame. */
-.cm-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 40;
-    background: rgba(var(--paper-rgb), .4);
-}
+/* CreateMenu (#2467) — the surface is now FlowMasterDetail's (narrow → bottom sheet over the dimmed
+   master, wide → detail pane; component-canon §6b), so this file no longer owns a scrim, a sheet, a
+   grip, or a wide-screen panel. What was here before — .cm-scrim / .cm-sheet plus a @media(min-width:
+   720px) rule that turned the sheet into a centred 440px floating panel — was a parallel implementation
+   of the very drill-in law §6b names this component in, and it is deleted rather than kept "just in
+   case": a second surface that renders the same thing is how the divergence #2416 removed from the feed
+   groups got written in the first place.
 
-.cm-sheet {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 41;
-    background: var(--paper);
-    border-radius: 20px 20px 0 0;
-    padding: 8px 0 max(16px, env(safe-area-inset-bottom));
-    box-shadow: 0 -12px 30px -16px rgba(0, 0, 0, .45);
-}
-
-.cm-grip {
-    width: 38px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--line-1);
-    margin: 6px auto 8px;
+   All that remains is the options list's own rhythm inside whichever surface FlowMasterDetail gives it. */
+.cm-options {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-3) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
 }
 
 .cm-hint {
-    text-align: center;
     font-size: 12px;
     color: var(--sumi-3);
-    padding: 0 16px 6px;
+    padding: 0 4px var(--space-2);
 }
 
-/* The option AssistRows keep their own line-rows; the last one drops its border via :last-child. */
+/* The option AssistRows keep their own line-rows; the last one drops its border. */
 .cm-options ::deep .asr:last-child {
     border-bottom: none;
-}
-
-@media (min-width: 720px) {
-    /* wide: a centred panel rather than an edge-to-edge sheet */
-    .cm-sheet {
-        left: 50%;
-        right: auto;
-        bottom: 24px;
-        width: 440px;
-        transform: translateX(-50%);
-        border-radius: 18px;
-    }
 }

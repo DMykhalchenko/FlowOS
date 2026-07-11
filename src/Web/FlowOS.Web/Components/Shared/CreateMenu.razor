@@ -1,28 +1,39 @@
-@* CreateMenu — the nested assist pattern (component-canon §6a): a trigger AssistRow (e.g. «Додати подію»)
-   that opens a sheet of option AssistRows. Mobile = bottom sheet over a scrim; wide = a centred panel. The
-   options are supplied as ChildContent (each an <AssistRow>), so the same law nests one level deep. *@
+@* CreateMenu — the nested create-menu of the drill-in law (component-canon §6b): a trigger AssistRow
+   («Додати подію») whose options are themselves AssistRows, so the assist vocabulary nests one level
+   deep. The options open in a SECOND-LEVEL FlowMasterDetail (#2467) — narrow → bottom sheet over the
+   dimmed trigger, wide → detail pane beside it — the same sheet/pane law as item-open, one component,
+   two layouts, CSS breakpoint only. Before #2467 this hand-rolled its own scrim + sheet and became a
+   centred floating panel on wide: a parallel implementation of the very law §6b names it in, and the
+   same class of divergence #2416 spent three PRs removing from the feed groups. *@
+@using FlowOS.Web.Components.Shared
 
-<AssistRow Icon="@TriggerIcon"
-           Context="@TriggerContext"
-           Title="@TriggerTitle"
-           Detail="@TriggerDetail"
-           Menu="true"
-           OnClick="Toggle" />
-
-@if (_open)
-{
-    <div class="cm-scrim" @onclick="Close"></div>
-    <div class="cm-sheet" role="dialog" aria-modal="true" aria-label="@(Hint ?? TriggerTitle)">
-        <div class="cm-grip" aria-hidden="true"></div>
-        @if (!string.IsNullOrEmpty(Hint))
-        {
-            <div class="cm-hint">@Hint</div>
-        }
-        <div class="cm-options">
-            @ChildContent
-        </div>
-    </div>
-}
+<div class="cm">
+    <FlowMasterDetail Sheet="true" DetailOpen="_open">
+        <Master>
+            <AssistRow Icon="@TriggerIcon"
+                       Context="@TriggerContext"
+                       Title="@TriggerTitle"
+                       Detail="@TriggerDetail"
+                       Menu="true"
+                       OnClick="Toggle" />
+        </Master>
+        <Detail>
+            @if (_open)
+            {
+                @* The options list is the detail's own content — no scrim, no dialog: FlowMasterDetail
+                   owns the surface (dimmed master on narrow, pane on wide) and the close affordance is
+                   the trigger row itself, which stays visible and reads as pressed. *@
+                <div class="cm-options" role="menu" aria-label="@(Hint ?? TriggerTitle)">
+                    @if (!string.IsNullOrEmpty(Hint))
+                    {
+                        <div class="cm-hint">@Hint</div>
+                    }
+                    @ChildContent
+                </div>
+            }
+        </Detail>
+    </FlowMasterDetail>
+</div>
 
 @code {
     /// Trigger row (the «create» action).
@@ -30,7 +41,7 @@
     [Parameter] public string TriggerIcon { get; set; } = "plus";
     [Parameter] public string? TriggerContext { get; set; }
     [Parameter] public string? TriggerDetail { get; set; }
-    /// Short heading shown at the top of the sheet (e.g. «Що створюємо?»).
+    /// Short heading shown above the options (e.g. «Що створюємо?»).
     [Parameter] public string? Hint { get; set; }
     /// The option rows — supply <AssistRow> items.
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -38,5 +49,4 @@
     private bool _open;
 
     private void Toggle() => _open = !_open;
-    private void Close() => _open = false;
 }
