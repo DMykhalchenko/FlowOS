@@ -22,5 +22,5 @@ internal static class SeedImages
     }
 
     private static string ContentType(string fileName) =>
-        Path.GetExtension(fileName).ToLowerInvariant() == ".png" ? "image/png" : "image/jpeg";
+        Path.GetExtension(fileName).Equals(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg";
 }

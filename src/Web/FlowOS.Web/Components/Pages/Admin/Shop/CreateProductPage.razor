@@ -26,7 +26,7 @@
                  SaveLabel="@SaveLabel"
                  CanSave="@(!_isLoading)"
                  OnDelete="@(IsEdit ? RequestDiscontinue : null)"
-                 DeleteLabel="@(IsEdit ? Localizer["EditProduct.Discontinue"] : null)">
+                 DeleteLabel="@(IsEdit ? Localizer["EditProduct.Discontinue"].Value : null)">
 
     @if (_forbidden)
     {
@@ -110,7 +110,7 @@
     private string[] StatusLabels => [Localizer["CreateProduct.StatusAvailable"], Localizer["CreateProduct.StatusHidden"]];
 
     private string PanelTitle => IsEdit ? Localizer["EditProduct.Title"] : Localizer["CreateProduct.Title"];
-    private string? PanelSubtitle => IsEdit ? Localizer["EditProduct.Subtitle"] : null;
+    private string? PanelSubtitle => IsEdit ? Localizer["EditProduct.Subtitle"].Value : null;
     private string SaveLabel => IsEdit ? Localizer["EditProduct.Save"] : Localizer["CreateProduct.CreateProduct"];
 
     private void OnStatusChanged(int index) => _isAvailable = index == 0;

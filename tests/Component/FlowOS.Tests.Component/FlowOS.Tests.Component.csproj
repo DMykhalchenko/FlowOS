@@ -5,6 +5,12 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- NU1608 (#2386): test-only transitive AngleSharp conflict. HtmlSanitizer (a FlowOS.Web prod dep)
+         exact-pins AngleSharp 0.17.1, but bUnit pulls 1.4.0 into THIS test project; NuGet resolves the
+         higher 1.4.0. Production (FlowOS.Web, no bUnit) still binds HtmlSanitizer to its own 0.17.1, so
+         the conflict exists only here and cannot be reconciled without downgrading bUnit. Suppressed
+         scoped to this project rather than globally. -->
+    <NoWarn>$(NoWarn);NU1608</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="bunit" />
