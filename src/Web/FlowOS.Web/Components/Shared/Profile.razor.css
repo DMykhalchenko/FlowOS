@@ -17,12 +17,15 @@
     text-align: center;
     /* No extra top gap under the top-bar (#2057): the hero sits directly beneath it. */
     padding: 16px 20px 18px;
-    /* Full-bleed: break out of the .flow-content padding (var(--space-6)) so the nebula reaches the
-       viewport side edges AND sits flush under the top-bar — no paper margin on the top or sides. The
-       hero's own padding keeps the CONTENT (avatar/name) inset. On desktop the column is centred, so
-       the hero just widens by 2×space-6, not to full-screen. */
+    /* TRUE full-bleed to the WINDOW (#2490). Breaking out of .flow-content's padding was not enough:
+       the profile column is centred and capped, so the hero stayed column-wide, its overflow:hidden
+       clipped the ambient cloud to that box, and the aura read as a tinted PANEL with two hard vertical
+       edges down the middle of the screen. `margin-inline: calc(50% - 50vw)` escapes the column itself;
+       the hero's own padding keeps the CONTENT (avatar/name) inset, and align-items:center keeps it
+       centred, so nothing about the layout moves — only the field behind it stops having a boundary. */
+    width: 100vw;
     margin-top: calc(-1 * var(--space-6));
-    margin-inline: calc(-1 * var(--space-6));
+    margin-inline: calc(50% - 50vw);
     position: relative;
     overflow: hidden;
 }
@@ -36,16 +39,27 @@
     top: -60px;
     left: 50%;
     transform: translateX(-50%);
-    width: 150%;
+    /* Full-bleed to the WINDOW, not the content column (#2490). Breaking out of .flow-content's padding
+       is not enough: the profile column is centred and capped, so a cloud sized to it reads as a tinted
+       PANEL with two vertical edges down the middle of the screen — which is exactly what an ambient
+       field must never have. 100vw + the hero's overflow:hidden keeps it from adding a scrollbar. */
+    width: 100vw;
     height: calc(100% + 60px);
     filter: blur(7px);
     opacity: .9;
     pointer-events: none;
-    /* Full-bleed ambient (canon §7 / §5a): the cloud runs the full hero WIDTH and up under the top-bar —
-       colour reaches the top + side edges (no paper margin / "отступ"). Only the BOTTOM fades, so the
-       cloud dissolves softly into the content below instead of ending on a hard rectangular edge. */
-    -webkit-mask: linear-gradient(to bottom, #000 0%, #000 56%, transparent 100%);
-    mask: linear-gradient(to bottom, #000 0%, #000 56%, transparent 100%);
+    /* Every open edge dissolves — sides as well as the bottom (#2490, smith). Two mask layers,
+       INTERSECTED: the vertical gradient fades the cloud into the content below, the horizontal one
+       fades it into the paper left and right. The moment you can see where the field stops, it has
+       stopped being ambient and become a box. */
+    -webkit-mask-image:
+        linear-gradient(to bottom, #000 0%, #000 56%, transparent 100%),
+        linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+        linear-gradient(to bottom, #000 0%, #000 56%, transparent 100%),
+        linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    mask-composite: intersect;
 }
 
 /* Wraps everything in .pf-hero except .pf-nebula. A negative z-index on .pf-nebula itself does
