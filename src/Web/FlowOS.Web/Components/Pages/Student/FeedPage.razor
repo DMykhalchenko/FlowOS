@@ -28,9 +28,10 @@
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
 
 <div class="me-shell me-feed">
-    @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail in the
-       detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null)">
+    @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
+       NewStudents rows as of #2417, StudentDetail) in the detail slot — wide = master-detail pane,
+       narrow = a bottom-sheet that pushes the drum up. *@
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -108,6 +109,12 @@
 
             @if (_active?.Role == FeedRole.NewStudents)
             {
+                @* Folded onto the standard .fd/FlowCard row law (#2417) — a tap opens StudentDetail,
+                   «Привітати» lives on the contextual dock there, not a per-row button. The two-bucket
+                   IA (new vs. welcomed, under a collapsible history) is unchanged; only the row
+                   rendering moved onto the shared vocabulary. Rows carry no special "greeted" tag —
+                   FlowCard's only status slot is booking-specific (BookingId), which doesn't apply
+                   here; the section header + collapsed-by-default state already communicate it. *@
                 var nsAll = _items.OfType<NewStudentFeedItem>().ToList();
                 var nsNew = nsAll.Where(x => !_welcomed.Contains(x.StudentId)).ToList();
                 var nsDone = nsAll.Where(x => _welcomed.Contains(x.StudentId)).ToList();
@@ -121,29 +128,12 @@
                 }
                 else
                 {
-                    <div class="fd-ns" role="list" aria-label="@Localizer["Feed.GroupNewStudents"]">
+                    <div class="fd" role="list" aria-label="@Localizer["Feed.GroupNewStudents"]">
                         @foreach (var ns in nsNew)
                         {
-                            var studentId = ns.StudentId;
-                            <div class="fd-ns-card" role="listitem">
-                                <div class="fd-ns-av fd-ns-av--@(ns.PrimaryElement?.ToLowerInvariant() ?? "neutral")" aria-hidden="true">
-                                    @_PersonInitial(ns.DisplayName)
-                                </div>
-                                <div class="fd-ns-body">
-                                    @if (!string.IsNullOrEmpty(ns.PrimaryDiscipline))
-                                    {
-                                        <div class="fd-ns-ctx">@ns.PrimaryDiscipline</div>
-                                    }
-                                    <div class="fd-ns-name">@ns.DisplayName</div>
-                                    <div class="fd-ns-det">@FormatJoinDate(ns.EstablishedAt)</div>
-                                </div>
-                                <div class="fd-ns-meta">
-                                    <button class="fd-ns-greet" type="button"
-                                            @onclick="@(() => WelcomeStudent(studentId))"
-                                            aria-label="@Localizer["NewStudents.GreetAria", ns.DisplayName]">
-                                        @Localizer["NewStudents.Greet"] ›
-                                    </button>
-                                </div>
+                            var item = ns;
+                            <div class="fd-item" role="listitem">
+                                <FlowCard Item="@item" OnOpen="@(() => OpenStudent(item))" BeltManaged="true" />
                             </div>
                         }
                     </div>
@@ -151,6 +141,10 @@
 
                 @if (nsDone.Count > 0)
                 {
+                    @* .fd-ns (not .fd) for the history list — a compact, non-scrolling disclosure body
+                       has no use for the drum's 30vh bottom cushion/edge-mask, so it keeps its own
+                       lightweight flex-column wrapper; rows still use .fd-item so they get the same
+                       fade-by-scroll-position treatment as the primary list above. *@
                     <details class="fd-ns-welcomed" open="@(nsNew.Count == 0)">
                         <summary class="fd-ns-welcomed-hd">
                             @Localizer["NewStudents.WelcomedSection"] (@nsDone.Count)
@@ -158,20 +152,9 @@
                         <div class="fd-ns" role="list">
                             @foreach (var ns in nsDone)
                             {
-                                <div class="fd-ns-card fd-ns-card--done" role="listitem">
-                                    <div class="fd-ns-av fd-ns-av--@(ns.PrimaryElement?.ToLowerInvariant() ?? "neutral") fd-ns-av--done" aria-hidden="true">
-                                        @_PersonInitial(ns.DisplayName)
-                                    </div>
-                                    <div class="fd-ns-body">
-                                        <div class="fd-ns-name">@ns.DisplayName</div>
-                                        <div class="fd-ns-det">@FormatJoinDate(ns.EstablishedAt)</div>
-                                    </div>
-                                    <div class="fd-ns-meta">
-                                        <span class="fd-ns-done-mark" aria-label="@Localizer["NewStudents.Greeted"]">
-                                            <FlowIcon Name="check" Size="13" />
-                                            @Localizer["NewStudents.Greeted"]
-                                        </span>
-                                    </div>
+                                var item = ns;
+                                <div class="fd-item" role="listitem">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenStudent(item))" BeltManaged="true" />
                                 </div>
                             }
                         </div>
@@ -291,6 +274,11 @@
             {
                 <EventDetail SlotId="slot" OnClose="ClearSelection" OnBookingChanged="ReloadActiveAsync" />
             }
+            else if (_selectedNewStudent is { } ns)
+            {
+                <StudentDetail Student="ns" IsWelcomed="@_welcomed.Contains(ns.StudentId)"
+                               OnGreet="@(() => WelcomeStudent(ns.StudentId))" OnClose="ClearSelection" />
+            }
         </Detail>
     </FlowMasterDetail>
 
@@ -398,11 +386,17 @@
 
     private List<IEventFeedItem> _items = [];
     private Guid? _selectedSlot;
+    // The NewStudents detail sheet (#2417) needs the full item, not just an id — no backend query
+    // exists to re-fetch a single relationship by id, and the already-loaded item has everything
+    // StudentDetail needs, so it's carried directly rather than re-fetched (unlike EventDetail's
+    // SlotId, whose target genuinely changes server-side between list-load and open).
+    private NewStudentFeedItem? _selectedNewStudent;
     private string _query = string.Empty;
 
     // The drum's «зараз» focus (#2283): the item nearest now, marked in markup so feed-focus.js can
-    // centre it in the scrollport. Null for the relationship feed (NewStudents), which is a card list
-    // and not the drum, and for an empty feed.
+    // centre it in the scrollport. Null for the relationship feed (NewStudents) — sorted by
+    // join-recency, not a time-symmetric commitment window, so there's no single "now" row to anchor
+    // on even though it renders through the same drum as of #2417 — and for an empty feed.
     private ElementReference _drum;
     private IJSObjectReference? _module;
     private Guid? _nowItemId;
@@ -515,6 +509,7 @@
         _activeId = _active?.Id;
         _query = string.Empty;
         _selectedSlot = null;
+        _selectedNewStudent = null;
         await LoadActiveAsync();
         _centrePending = true;
     }
@@ -560,6 +555,7 @@
         _activeId = next.Id;
         _query = string.Empty;
         _selectedSlot = null;
+        _selectedNewStudent = null;
         _welcomed.Clear();
         await LoadActiveAsync();
         _centrePending = true;
@@ -650,7 +646,14 @@
     // feed item id. Closing (dock «Закрити») or switching group/role clears the selection.
     private void OpenItem(IEventFeedItem item) => _selectedSlot = item.Id;
 
-    private void ClearSelection() => _selectedSlot = null;
+    // #2417 — NewStudents rows carry the full item (see _selectedNewStudent), not just an id.
+    private void OpenStudent(NewStudentFeedItem item) => _selectedNewStudent = item;
+
+    private void ClearSelection()
+    {
+        _selectedSlot = null;
+        _selectedNewStudent = null;
+    }
 
     // The in-place drill-in doesn't remount the drum the way the old full-page nav did, so a booking /
     // cancel inside EventDetail must re-fetch the active feed to refresh the master card's availability.
@@ -793,25 +796,4 @@
     private static string FormatAmount(long kopecks) =>
         kopecks > 0 ? $"{kopecks / 100m:N0} ₴" : "—";
 
-    private static string FormatJoinDate(DateTimeOffset dt)
-    {
-        var days = (DateTimeOffset.UtcNow - dt).TotalDays;
-        return days switch
-        {
-            < 1    => "сьогодні",
-            < 2    => "учора",
-            < 7    => $"{(int)days} дн тому",
-            < 14   => "тиждень тому",
-            < 30   => $"{(int)(days / 7)} тиж тому",
-            _      => dt.ToLocalTime().ToString("d MMM"),
-        };
-    }
-
-    private static string _PersonInitial(string name)
-        => name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
-
-    private static IReadOnlyDictionary<string, double> _PersonDisciplines(string? element)
-        => element is null
-            ? new Dictionary<string, double>()
-            : new Dictionary<string, double> { [element] = 1.0 };
 }

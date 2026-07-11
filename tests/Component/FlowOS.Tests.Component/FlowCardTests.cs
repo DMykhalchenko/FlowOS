@@ -126,6 +126,34 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Equal("My Studio", cut.Find(".fc-studio").TextContent.Trim());
     }
 
+    // #2417 — NewStudentFeedItem shape: InstructorName set, Title empty. Must not render a second
+    // fc-practice-name line duplicating the essence (the bug the empty-Title fix corrects).
+    [Fact]
+    public void FlowCard_WithEmptyTitle_TeacherEssenceOnly_NoDuplicatePracticeLine()
+    {
+        var item = new TestEventItem(Guid.NewGuid(), "", DateTimeOffset.UtcNow.AddHours(1),
+            DateTimeOffset.UtcNow.AddHours(2), "My Studio", null, 0, null, null, "Марія К.", null);
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item));
+
+        Assert.Equal("Марія К.", cut.Find(".fc-title").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".fc-practice-name"));
+    }
+
+    // aria-label must use the computed essence (falls back through InstructorName), not raw Item.Title —
+    // an empty Title would otherwise leave the aria-label truncated to "Open detail ".
+    [Fact]
+    public void FlowCard_AriaLabel_UsesEssence_NotRawTitle()
+    {
+        var item = new TestEventItem(Guid.NewGuid(), "", DateTimeOffset.UtcNow.AddHours(1),
+            DateTimeOffset.UtcNow.AddHours(2), "My Studio", null, 0, null, null, "Марія К.", null);
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, item)
+            .Add(c => c.OnOpen, () => { }));
+
+        var aria = cut.Find("[role=button]").GetAttribute("aria-label");
+        Assert.Contains("Марія К.", aria);
+    }
+
     [Fact]
     public void FlowCard_WithInstructorPhoto_ForwardsMediaUrlToAvatar()
     {
