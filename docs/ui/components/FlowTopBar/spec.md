@@ -2,10 +2,10 @@
 
 | field | value |
 |---|---|
-| **Type** | Not a new component — `MainLayout.razor`'s top-bar markup + `MainLayout.razor.css` |
+| **Type** | **Not a component** — the top-bar markup lives in `MainLayout.razor` + `MainLayout.razor.css`. There is no `FlowTopBar.razor` and there is not meant to be one. |
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §1 (the OS shell — top-bar) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done, pending team approval — see #1973 |
+| **Status** | **shipped** — #1973 merged and closed. Retained as the historical record of that fix; the **law** is page-canon §1, and this folder does not make the top-bar a component. Under the [canon-coverage rule](../../README.md#canon-coverage--which-components-get-their-own-spec) a layout surface is governed by page-canon §1, not by a component spec — resolved 2026-07-11 (#2442). |
 | **Related** | #1970 (bug batch), #1973 (this fix), #1962 (separate: lang/theme icon-system unification, not in scope here) |
 
 ## Why this doc exists
