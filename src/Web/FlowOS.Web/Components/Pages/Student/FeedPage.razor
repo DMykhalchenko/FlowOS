@@ -29,9 +29,9 @@
 
 <div class="me-shell me-feed">
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
-       NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail) in the
-       detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null)">
+       NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
+       rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -184,17 +184,16 @@
             }
             else if (_active?.Role == FeedRole.Payments)
             {
-                @* «Оплати» (#2326): pending payments awaiting acceptance, reusing PaymentFeedItem/FlowCard
-                   (already proven read-only in Admin/Payments/PaymentListPage.razor). Same kind-specific
-                   branch shape as NewStudents/Spaces above — the next-move here opens the Accept sheet
-                   directly, not the generic FlowCard/OpenItem drill-in. Record isn't item-specific (no
-                   payment backs it until submitted), so its trigger lives in this branch's own header,
-                   not the toolbar's AllowsCreate/CreateMenu machinery (that mechanism routes to a
-                   dedicated create PAGE; Record is an in-place sheet with no route of its own). Refund is
-                   deliberately not wired here — GetPendingAsync (this group's source) only ever returns
-                   Pending payments, so there is never an accepted/completed payment in this list to refund
-                   (the retired PaymentsPage's own Refund sheet was unreachable dead code for the same
-                   reason — not a regression this task introduces). *@
+                @* «Оплати» (#2326, folded onto the standard row law by #2434): pending payments awaiting
+                   acceptance. Rows render in the same .fd drum + FlowCard as every other group; a tap
+                   opens PaymentDetail, where «Прийняти» is a dock key (enabled once a method is picked)
+                   instead of a bespoke Accept dialog opened straight off the row. Record stays a
+                   group-level trigger above the drum — no payment backs it until submitted, so it is not
+                   an item next-move, and it must stay reachable with zero pending payments (this group's
+                   most common state), which is why this branch also carries its own empty message rather
+                   than falling into the generic assist-barrel path. Refund is deliberately not wired here
+                   — GetPendingAsync (this group's source) only ever returns Pending payments, so there is
+                   never an accepted/completed payment in this list to refund. *@
                 <div class="fd-pay">
                     <button type="button" class="fd-pay-record" @onclick="OpenRecord">
                         <FlowIcon Name="add" Size="17" />@AdminLocalizer["Payments.Record"]
@@ -207,12 +206,12 @@
                     }
                     else
                     {
-                        <div role="list" aria-label="@Localizer["Feed.GroupPayments"]">
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupPayments"]" @ref="_drum">
                             @foreach (var pay in _items.OfType<PaymentFeedItem>())
                             {
                                 var item = pay;
-                                <div role="listitem">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenAccept(item))" />
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Payment.Id == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenPayment(item))" BeltManaged="true" />
                                 </div>
                             }
                         </div>
@@ -271,50 +270,17 @@
             {
                 <SpaceDetail Slot="space" OnClaimed="@(() => SlotClaimed(space))" OnClose="ClearSelection" />
             }
+            else if (_selectedPayment is { } payment)
+            {
+                <PaymentDetail Payment="payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                               OnAccepted="@(() => PaymentAccepted(payment))" OnClose="ClearSelection" />
+            }
         </Detail>
     </FlowMasterDetail>
 
-    @* «Оплати» (#2326) — Accept/Record sheets, extracted verbatim from the retired PaymentsPage.razor
-       (same markup/CSS classes, `.pay-*`, reused as-is; only the backing state/methods moved here).
-       Refund is NOT reused — it was already dead/unreachable in the retired page (see FeedRole.Payments
-       branch above's comment) and this extraction is deliberately of what's actually reachable, not a
-       verbatim copy of the whole file. *@
-    @if (_acceptPayment is not null)
-    {
-        <div class="pay-scrim" @onclick="CloseAccept"></div>
-        <div class="pay-sheet" role="dialog" aria-label="@AdminLocalizer["Payments.AcceptDialogLabel"]">
-            <div class="pay-grip" aria-hidden="true"></div>
-            <div class="pay-sheet-title">@AdminLocalizer["Payments.PaymentMethod"]</div>
-            <div class="pay-sheet-amt">@FormatAmount(_acceptPayment.Payment.AmountKopecks)</div>
-            <div class="pay-sheet-client">@(_acceptPayment.Payment.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"])</div>
-
-            @foreach (var (id, label, sub) in PaymentMethods)
-            {
-                var methodId = id;
-                <button type="button" class="pay-opt @(_paymentMethod == methodId ? "pay-opt--on" : "")"
-                        @onclick="@(() => _paymentMethod = methodId)">
-                    <span class="pay-opt-body">
-                        <span class="pay-opt-label">@label</span>
-                        <span class="pay-opt-sub">@sub</span>
-                    </span>
-                    <span class="pay-opt-rd" aria-hidden="true"></span>
-                </button>
-            }
-
-            @if (_paymentNotice is not null)
-            {
-                <p class="pay-notice" role="alert">@_paymentNotice</p>
-            }
-
-            <div class="pay-sheet-acts">
-                <button type="button" class="pay-ghost" @onclick="CloseAccept">@AdminLocalizer["Payments.Close"]</button>
-                <button type="button" class="pay-confirm" disabled="@(_paymentBusy || _paymentMethod is null)" @onclick="ConfirmAcceptAsync">
-                    @(_paymentBusy ? "…" : AdminLocalizer["Payments.Confirm"])
-                </button>
-            </div>
-        </div>
-    }
-
+    @* «Записати» (Record) — the group-level trigger's own sheet, the last `.pay-*` surface left after
+       #2434 moved Accept onto PaymentDetail's dock. It stays a sheet rather than an item-open drill-in
+       because no payment exists to open until this form is submitted. *@
     @if (_recordOpen)
     {
         <div class="pay-scrim" @onclick="CloseRecord"></div>
@@ -386,6 +352,9 @@
     // #2429 — «Простори» rows carry the full item for the same reason (SpaceDetail shows only what the
     // loaded row already has, and the claim call needs the row's own StudioTenantId).
     private FeedEventItemDto? _selectedSpace;
+    // #2434 — «Оплати» rows likewise carry the full item; PaymentDetail shows only what the loaded row
+    // already has, and the accept call needs nothing the row doesn't carry.
+    private PaymentFeedItem? _selectedPayment;
     private string _query = string.Empty;
 
     // The drum's «зараз» focus (#2283): the item nearest now, marked in markup so feed-focus.js can
@@ -408,9 +377,8 @@
     // is a pure CSS scroll-timeline effect (`.fd` in FeedPage.razor.css) — no per-row state here.
     private readonly HashSet<Guid> _welcomed = [];
 
-    // «Оплати» (#2326) sheet state — extracted verbatim from the retired PaymentsPage.razor.
-    private PaymentFeedItem? _acceptPayment;
-    private string? _paymentMethod;
+    // «Записати» (Record) sheet state — the only «Оплати» sheet left after #2434 moved Accept onto
+    // PaymentDetail's dock.
     private bool _recordOpen;
     private string _recordClient = string.Empty;
     private string _recordDesc = string.Empty;
@@ -640,11 +608,15 @@
     // #2429 — Простори rows open SpaceDetail (claim), not EventDetail (booking).
     private void OpenSpace(FeedEventItemDto item) => _selectedSpace = item;
 
+    // #2434 — Оплати rows open PaymentDetail (accept).
+    private void OpenPayment(PaymentFeedItem item) => _selectedPayment = item;
+
     private void ClearSelection()
     {
         _selectedSlot = null;
         _selectedNewStudent = null;
         _selectedSpace = null;
+        _selectedPayment = null;
     }
 
     // The in-place drill-in doesn't remount the drum the way the old full-page nav did, so a booking /
@@ -697,36 +669,17 @@
         ClearSelection();
     }
 
-    // «Оплати» (#2326) — Accept/Record, extracted verbatim from the retired PaymentsPage.razor (same
-    // client calls, same error-localization pattern). Accept removes the item from the feed in place on
-    // success (it's no longer pending); Record reloads the active group, since a newly-recorded offline
-    // payment's resulting status depends on RecordOfflinePaymentHandler's own logic, not a fixed outcome
-    // this page should assume.
-    private void OpenAccept(PaymentFeedItem item)
+    // «Оплати» — Accept moved onto PaymentDetail's dock (#2434): the sheet owns the call and the
+    // method/busy/error state its dock key reads; the feed only reacts to a success by dropping the
+    // now-accepted payment in place (it is no longer pending) and closing the sheet.
+    private void PaymentAccepted(PaymentFeedItem item)
     {
-        _paymentNotice = null;
-        _paymentMethod = null;
-        _acceptPayment = item;
+        _items.RemoveAll(i => i.Id == item.Payment.Id);
+        ClearSelection();
     }
 
-    private void CloseAccept() { _acceptPayment = null; _paymentNotice = null; }
-
-    private async Task ConfirmAcceptAsync()
-    {
-        if (_acceptPayment is null || _paymentMethod is null || _tenantId is null) return;
-        _paymentBusy = true;
-        _paymentNotice = null;
-        try
-        {
-            await PaymentClient.AcceptAsync(_tenantId.Value.Value, _acceptPayment.Payment.Id, _paymentMethod, CancellationToken.None);
-            _items.RemoveAll(i => i.Id == _acceptPayment.Payment.Id);
-            _acceptPayment = null;
-        }
-        catch (InvalidOperationException ex) { _paymentNotice = DomainErrorLocalizer.Localize(ex.Message); }
-        catch { _paymentNotice = Shared["Common.UnexpectedError"]; }
-        finally { _paymentBusy = false; }
-    }
-
+    // Record reloads the active group instead: a newly-recorded offline payment's resulting status
+    // depends on RecordOfflinePaymentHandler's own logic, not a fixed outcome this page should assume.
     private void OpenRecord() { _paymentNotice = null; _recordOpen = true; }
     private void CloseRecord() { _recordOpen = false; _paymentNotice = null; }
 
@@ -756,8 +709,5 @@
         catch { _paymentNotice = Shared["Common.UnexpectedError"]; }
         finally { _paymentBusy = false; }
     }
-
-    private static string FormatAmount(long kopecks) =>
-        kopecks > 0 ? $"{kopecks / 100m:N0} ₴" : "—";
 
 }

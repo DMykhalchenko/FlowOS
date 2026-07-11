@@ -1,0 +1,89 @@
+/* Mirrors EventDetail.razor.css's .ev-shell/.ev-hero (#2434); the method rows carry the retired Accept
+   sheet's own .pay-opt visual treatment, unchanged — only the container moved into the detail sheet. */
+.pd-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.pd-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: var(--space-3);
+    position: relative;
+}
+
+.pd-hero::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
+}
+
+.pd-hero-ctx {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+/* FOCUS = the amount: it is what the accept decision is about. */
+.pd-hero-title {
+    font-family: var(--num);
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--sumi);
+    margin: 0;
+    line-height: 1.1;
+}
+
+.pd-hero-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.pd-methods { display: flex; flex-direction: column; }
+
+.pd-opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 4px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    position: relative;
+    width: 100%;
+}
+
+.pd-opt::after {
+    content: ''; position: absolute; left: 4px; right: 4px; bottom: 0;
+    height: 1px; background: var(--line);
+}
+
+.pd-opt:last-of-type::after { display: none; }
+
+.pd-opt:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 4px; }
+
+.pd-opt-body { flex: 1; }
+.pd-opt-label { display: block; font-size: 14px; font-weight: 600; color: var(--sumi); }
+.pd-opt-sub { display: block; font-size: 11.5px; color: var(--sumi-3); margin-top: 1px; }
+
+.pd-opt-rd {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 1.6px solid var(--sumi-4); flex-shrink: 0; position: relative;
+}
+
+.pd-opt--on .pd-opt-rd { border-color: var(--take); }
+.pd-opt--on .pd-opt-rd::after {
+    content: ''; position: absolute; inset: 3px;
+    border-radius: 50%; background: var(--take);
+    box-shadow: 0 0 5px var(--take-glow);
+}

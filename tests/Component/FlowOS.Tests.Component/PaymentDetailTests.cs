@@ -1,0 +1,140 @@
+using Bunit;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Payments;
+using FlowOS.Web.Practitioner;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #2434 — PaymentDetail replaces the bespoke Accept dialog: «Прийняти» lives on the contextual nav-dock
+// (ShellDockState) and is enabled only once a payment method is chosen in the sheet body.
+public sealed class PaymentDetailTests : FlowOSTestContext
+{
+    private static readonly Guid TenantGuid = Guid.NewGuid();
+
+    private IRenderedComponent<PaymentDetail> RenderDetail(
+        FakePaymentClient paymentClient, Action? onAccepted = null, Action? onClose = null)
+    {
+        Services.AddScoped<IHostPaymentClient>(_ => paymentClient);
+
+        return Render<PaymentDetail>(p => p
+            .Add(c => c.Payment, Item())
+            .Add(c => c.TenantId, TenantGuid)
+            .Add(c => c.OnAccepted, () => onAccepted?.Invoke())
+            .Add(c => c.OnClose, () => onClose?.Invoke()));
+    }
+
+    [Fact]
+    public void RendersClientContext_AmountFocus_AndDescription()
+    {
+        var cut = RenderDetail(new FakePaymentClient());
+
+        Assert.Equal("Daria Koval", cut.Find(".pd-hero-ctx").TextContent.Trim());
+        Assert.Contains("150", cut.Find(".pd-hero-title").TextContent);
+        Assert.Equal("Vinyasa drop-in", cut.Find(".pd-hero-sub").TextContent.Trim());
+        Assert.Equal(3, cut.FindAll(".pd-opt").Count);
+    }
+
+    [Fact]
+    public void AcceptKey_IsDisabled_UntilAMethodIsChosen()
+    {
+        // IconName is asserted rather than Label — the label text is localized, the icon name is not.
+        var cut = RenderDetail(new FakePaymentClient());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary && !k.Enabled);
+
+        cut.Find(".pd-opt").Click();
+
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "close");
+    }
+
+    [Fact]
+    public async Task AcceptKey_OnSuccess_CallsAcceptAsync_WithTheChosenMethod_ThenRaisesOnAccepted()
+    {
+        var accepted = false;
+        var paymentClient = new FakePaymentClient();
+        var cut = RenderDetail(paymentClient, onAccepted: () => accepted = true);
+
+        cut.FindAll(".pd-opt")[1].Click(); // pos
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var acceptKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => acceptKey.OnClick());
+
+        Assert.True(paymentClient.AcceptCalled);
+        Assert.Equal(TenantGuid, paymentClient.LastTenantId);
+        Assert.Equal("pos", paymentClient.LastMethod);
+        Assert.True(accepted);
+    }
+
+    [Fact]
+    public async Task AcceptKey_WhenClientThrows_ShowsLocalizedError_AndDoesNotRaiseOnAccepted()
+    {
+        var accepted = false;
+        var paymentClient = new FakePaymentClient(
+            acceptException: new InvalidOperationException("payments.already_accepted"));
+        var cut = RenderDetail(paymentClient, onAccepted: () => accepted = true);
+
+        cut.Find(".pd-opt").Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var acceptKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => acceptKey.OnClick());
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.False(accepted);
+        // The key is back (not stuck disabled) so a transient failure can be retried.
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
+    }
+
+    [Fact]
+    public void Dispose_ExitsTheDock()
+    {
+        var cut = RenderDetail(new FakePaymentClient());
+        var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.True(dock.ContextActive);
+
+        cut.Instance.Dispose();
+
+        Assert.False(dock.ContextActive);
+    }
+
+    private static PaymentFeedItem Item() => new(
+        new PaymentDto(
+            Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 15000,
+            "Vinyasa drop-in", "Pending", DateTimeOffset.UtcNow,
+            null, null, null, "Daria Koval", null, null, null, null));
+
+    private sealed class FakePaymentClient(Exception? acceptException = null) : IHostPaymentClient
+    {
+        public bool AcceptCalled { get; private set; }
+        public Guid LastTenantId { get; private set; }
+        public string? LastMethod { get; private set; }
+
+        public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
+
+        public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => Task.FromResult<HostPaymentView?>(null);
+
+        public Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
+        {
+            AcceptCalled = true;
+            LastTenantId = tenantId;
+            LastMethod = method;
+            if (acceptException is not null) throw acceptException;
+            return Task.CompletedTask;
+        }
+
+        public Task<Guid> RecordOfflineAsync(
+            Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,
+            string method, string? clientDisplayName, CancellationToken cancellationToken)
+            => Task.FromResult(Guid.NewGuid());
+
+        public Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+    }
+}

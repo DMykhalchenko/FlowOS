@@ -359,8 +359,6 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 
 .pay-grip { width: 36px; height: 4px; border-radius: 2px; background: var(--line-1); margin: 4px auto 8px; }
 .pay-sheet-title { font: 700 15px/1.2 var(--serif); color: var(--sumi); text-align: center; margin-bottom: 4px; }
-.pay-sheet-amt { font-family: var(--num); font-size: 32px; font-weight: 700; color: var(--sumi); text-align: center; line-height: 1.1; }
-.pay-sheet-client { font-size: 13px; color: var(--sumi-3); text-align: center; margin-bottom: 8px; }
 
 .pay-opt {
     display: flex;
