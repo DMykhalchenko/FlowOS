@@ -1,0 +1,72 @@
+/* Mirrors EventDetail.razor.css's .ev-shell/.ev-hero/.ev-rows (#2429) — same hero + line-rows, minus
+   the booking-specific capacity meter and banners an unclaimed slot has no state for. */
+.spd-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.spd-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: var(--space-3);
+    position: relative;
+}
+
+.spd-hero::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
+}
+
+.spd-hero-ctx {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+/* No instructor is assigned yet — the class itself is the focus (EventDetail's own fallback). */
+.spd-hero-title {
+    font-family: var(--serif);
+    font-size: 26px;
+    color: var(--sumi);
+    margin: 0;
+    line-height: 1.15;
+}
+
+.spd-hero-sub {
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.spd-rows { display: flex; flex-direction: column; }
+
+.spd-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 2px;
+    position: relative;
+}
+
+.spd-row::after {
+    content: '';
+    position: absolute;
+    left: 2px; right: 2px; bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.spd-row:last-child::after { display: none; }
+
+.spd-row-ic { color: var(--sumi-3); display: inline-flex; flex-shrink: 0; }
+.spd-row-tx { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); }
+.spd-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }

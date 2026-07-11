@@ -1045,11 +1045,8 @@
   <data name="Spaces.Claim" xml:space="preserve">
     <value>Зайняти</value>
   </data>
-  <data name="Spaces.Claiming" xml:space="preserve">
-    <value>Займаю…</value>
-  </data>
-  <data name="Spaces.ClaimAria" xml:space="preserve">
-    <value>Зайняти {0}</value>
+  <data name="Spaces.Unclaimed" xml:space="preserve">
+    <value>Викладача не призначено</value>
   </data>
   <data name="NewStudents.Greet" xml:space="preserve">
     <value>Привітати</value>
