@@ -30,11 +30,31 @@ The dev server reads `appsettings.Development.json` which overrides `DataProtect
 
 ## Why not Chrome DevTools MCP, and why not Playwright either
 
-The `chrome-devtools-mcp` tools connect to a sandboxed Chromium instance that has **no network access** — every navigation returns `chrome-error://chromewebdata/`, including `localhost` and LAN IPs. Playwright is **also** broken on this host — see the "Screenshots" section below: the bundled `playwright-core` can't launch the system Chromium, so it's not a working fallback either. The only working method on this host is raw Chrome DevTools Protocol via [`cdpshot.js`](cdpshot.js) — use that, not Playwright, not the MCP tools, not ad-hoc Python.
+The `chrome-devtools-mcp` tools connect to a sandboxed Chromium instance that has **no network access** — every navigation returns `chrome-error://chromewebdata/`, including `localhost` and LAN IPs. Playwright is **also** broken on this host — the bundled `playwright-core` can't launch the system Chromium, so it's not a working fallback either. The only working method is raw Chrome DevTools Protocol via [`cdpshot.js`](cdpshot.js) — use that, not Playwright, not the MCP tools, not ad-hoc Python.
 
-## Prerequisites — drive the system chromium
+## Prerequisites — the browser (containerized, default)
 
-Drive the **system chromium directly** via `executablePath: '/usr/bin/chromium'` (or, for `cdpshot.js`, a `--remote-debugging-port` + raw `ws` connection — see below). The reusable [`cdpshot.js`](cdpshot.js) script already does this — prefer it over ad-hoc Python/MCP/Playwright.
+**Drive a pinned headless-Chrome _container_ over CDP — this is the default (#2396).** It removes the host-browser dependency that broke `/verify` twice in one session: the host binary got renamed (`/usr/bin/chromium` → `/usr/bin/google-chrome`), and Playwright's driver couldn't launch the host Chromium (version drift). The container pins the browser inside the image, and raw CDP needs no driver, so neither failure can recur. Rationale + options evaluated: [`docs/process/ui-verification-containerized-browser.md`](../../../docs/process/ui-verification-containerized-browser.md).
+
+```bash
+# 1) start the pinned headless-Chrome container (CDP on host 127.0.0.1:9222; --network host
+#    lets its Chrome reach the host dev server at http://localhost:5000)
+podman run -d --rm --name flowos-cdp --network host docker.io/chromedp/headless-shell
+# 2) seed an initial page target — the container starts with NO tab, and cdpshot.js's /json/new
+#    uses GET (Chrome ≥111 requires PUT), so create one explicitly:
+curl -s -X PUT "http://127.0.0.1:9222/json/new?about:blank" >/dev/null
+# 3) verify CDP is live:
+curl -s http://127.0.0.1:9222/json/version   # → "Browser":"Chrome/150…"
+```
+
+`cdpshot.js` / `shot-all.js` are **unchanged** — they connect to `127.0.0.1:9222` exactly as before; only the *launch* step (host binary → container) changed. Re-seed a page target (step 2) before each shooter run, since a shot navigates and closes its target.
+
+**Fallback — host binary (loud-degrade only).** If podman is unavailable, drive the system chromium directly via a `--remote-debugging-port` + raw `ws` connection. This is the pre-#2396 path and is version-fragile (it broke this session) — use it only when the container can't run, and say so in the output:
+
+```bash
+/usr/bin/chromium --headless=new --no-sandbox --remote-debugging-port=9222 --user-data-dir=/tmp/cdp about:blank &
+#   (substitute /usr/bin/google-chrome if chromium is absent; passing about:blank seeds the initial tab)
+```
 
 ## Login credentials
 
@@ -50,15 +70,20 @@ Default dev seed (from `DevAdminSeeder.cs`, overridable via `appsettings`):
 
 ## Screenshots — reusable script (raw CDP — canonical)
 
-**Use [`cdpshot.js`](cdpshot.js)** — a raw Chrome DevTools Protocol shooter (no Playwright). The bundled `playwright-core` (1.38) can't launch the system Chromium (149) — `ERR_ASSERTION` in `processLauncher`, zero PNGs — so `cdpshot.js` drives `/usr/bin/chromium` over `--remote-debugging-port` + a `ws` connection + `Page.captureScreenshot`. Version-independent; it also logs in and attempts the disciplines gate.
+**Use [`cdpshot.js`](cdpshot.js)** — a raw Chrome DevTools Protocol shooter (no Playwright). The bundled `playwright-core` can't launch the system Chromium — `ERR_ASSERTION` in `processLauncher`, zero PNGs — so `cdpshot.js` connects to a `--remote-debugging-port` over a `ws` connection + `Page.captureScreenshot`. Version-independent; it also logs in and attempts the disciplines gate.
 
 ```bash
-# 1) launch chromium with a debugging port + fresh profile
-/usr/bin/chromium --headless=new --no-sandbox --remote-debugging-port=9224 --user-data-dir=/tmp/cdp-1 about:blank &
+# 1) browser: start the container per "Prerequisites" above (CDP on 9222) and seed a page target:
+podman run -d --rm --name flowos-cdp --network host docker.io/chromedp/headless-shell
+curl -s -X PUT "http://127.0.0.1:9222/json/new?about:blank" >/dev/null
 # 2) shoot (logs in, passes the disciplines gate best-effort, mobile viewport):
-node .claude/skills/verify/cdpshot.js 9224 http://<LAN-IP>:5000 <email> '<password>' .tmp 390x844 /me/feed /calendar
-#   → .tmp/live-<route>.png  (send with SendUserFile)
+node .claude/skills/verify/cdpshot.js 9222 http://localhost:5000 <email> '<password>' .tmp 390x844 /me/feed /calendar
+#   → .tmp/live-<route>.png  (send with SendUserFile). Re-run the PUT to re-seed a target between shots.
 ```
+
+> Verified E2E for #2396: this exact path (container on 9222 + PUT-seeded target + unchanged `cdpshot.js`)
+> logged in as `s2.student@demo.flowos.ua` and captured the gated `/me/feed` at 390px and 1440px against a
+> live `dotnet run` dev server — real feed data, no host browser binary.
 
 Login sets `input[name="Email"]` / `input[name="Password"]` and clicks `button.adk-confirm` (form `#af`).
 
@@ -73,10 +98,11 @@ Login sets `input[name="Email"]` / `input[name="Password"]` and clicks `button.a
 **Use [`shot-all.js`](shot-all.js)** to screenshot many routes at once and get a single self-contained HTML **contact sheet** (thumbnail grid, data-URI images — one shareable file). It reuses `cdpshot.js`'s raw-CDP login + disciplines-gate pass, and logs in **once per account** (clearing cookies between accounts via `Network.clearBrowserCookies`).
 
 ```bash
-# 1) launch chromium with a debugging port (same as cdpshot)
-/usr/bin/chromium --headless=new --no-sandbox --remote-debugging-port=9224 --user-data-dir=/tmp/cdp-all about:blank &
+# 1) browser: the same container as cdpshot (CDP on 9222) + a seeded page target:
+podman run -d --rm --name flowos-cdp --network host docker.io/chromedp/headless-shell
+curl -s -X PUT "http://127.0.0.1:9222/json/new?about:blank" >/dev/null
 # 2) sweep (built-in manifest = public + student + host routes × mobile/desktop):
-node .claude/skills/verify/shot-all.js 9224 http://<LAN-IP>:5000 .tmp/contact
+node .claude/skills/verify/shot-all.js 9222 http://localhost:5000 .tmp/contact
 #   → .tmp/contact/<account>-<route>-<vp>.png  +  .tmp/contact/contact-sheet.html
 ```
 
