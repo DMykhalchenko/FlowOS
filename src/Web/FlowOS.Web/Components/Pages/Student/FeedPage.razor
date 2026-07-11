@@ -29,9 +29,9 @@
 
 <div class="me-shell me-feed">
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
-       NewStudents rows as of #2417, StudentDetail) in the detail slot — wide = master-detail pane,
-       narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null)">
+       NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail) in the
+       detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -163,33 +163,21 @@
             }
             else if (_active?.Role == FeedRole.Spaces)
             {
-                @* «Простори» (#2322): unclaimed slots, no instructor assigned. Same pattern as NewStudents
-                   above — a kind-specific card list outside the generic FlowCard/OpenItem drill-in, since
-                   the next-move here is an immediate claim action, not navigation into a detail view. A
-                   claimed item is removed from the list in place (it's no longer unclaimed), not moved to
-                   a "done" bucket the way NewStudents keeps its welcomed history. *@
-                <div class="fd-sp" role="list" aria-label="@Localizer["Feed.GroupSpaces"]">
+                @* «Простори» (#2322, folded onto the standard row law by #2429): unclaimed slots, no
+                   instructor assigned. Rows render through the same .fd drum + FlowCard as every other
+                   group; a tap opens SpaceDetail, where «Зайняти» is a dock key rather than a per-row
+                   button. A claimed item is removed from the list in place (it's no longer unclaimed),
+                   not moved to a "done" bucket the way NewStudents keeps its welcomed history. Its own
+                   branch (not the generic one below) because it opens SpaceDetail rather than
+                   EventDetail, and the «в календар» terminus doesn't belong on a claim lens. *@
+                @* Same @ref as the generic drum below — only one branch ever renders, and the claim lens
+                   is a forward-only feed like any other, so its «зараз» row centres the same way. *@
+                <div class="fd" role="list" aria-label="@Localizer["Feed.GroupSpaces"]" @ref="_drum">
                     @foreach (var sp in _items.OfType<FeedEventItemDto>())
                     {
                         var item = sp;
-                        <div class="fd-sp-card" role="listitem">
-                            <div class="fd-sp-body">
-                                <div class="fd-sp-ctx">@item.StudioName</div>
-                                <div class="fd-sp-title">@item.Title</div>
-                                <div class="fd-sp-det">@item.StartUtc.ToLocalTime().ToString("ddd, d MMM · HH:mm") – @item.EndUtc.ToLocalTime().ToString("HH:mm")</div>
-                                @if (_claimMessage.TryGetValue(item.SlotId, out var msg) && !string.IsNullOrWhiteSpace(msg))
-                                {
-                                    <p class="@ClaimMessageClass(item.SlotId)" role="status">@msg</p>
-                                }
-                            </div>
-                            <div class="fd-sp-meta">
-                                <button type="button" class="fd-sp-claim"
-                                        disabled="@(_claimingSlotId is not null)"
-                                        @onclick="@(() => ClaimAsync(item))"
-                                        aria-label="@Localizer["Spaces.ClaimAria", item.Title]">
-                                    @(_claimingSlotId == item.SlotId ? Localizer["Spaces.Claiming"] : Localizer["Spaces.Claim"])
-                                </button>
-                            </div>
+                        <div class="fd-item" role="listitem" data-fd-now="@(item.SlotId == _nowItemId ? "true" : null)">
+                            <FlowCard Item="@item" OnOpen="@(() => OpenSpace(item))" BeltManaged="true" />
                         </div>
                     }
                 </div>
@@ -278,6 +266,10 @@
             {
                 <StudentDetail Student="ns" IsWelcomed="@_welcomed.Contains(ns.StudentId)"
                                OnGreet="@(() => WelcomeStudent(ns.StudentId))" OnClose="ClearSelection" />
+            }
+            else if (_selectedSpace is { } space)
+            {
+                <SpaceDetail Slot="space" OnClaimed="@(() => SlotClaimed(space))" OnClose="ClearSelection" />
             }
         </Detail>
     </FlowMasterDetail>
@@ -391,6 +383,9 @@
     // StudentDetail needs, so it's carried directly rather than re-fetched (unlike EventDetail's
     // SlotId, whose target genuinely changes server-side between list-load and open).
     private NewStudentFeedItem? _selectedNewStudent;
+    // #2429 — «Простори» rows carry the full item for the same reason (SpaceDetail shows only what the
+    // loaded row already has, and the claim call needs the row's own StudioTenantId).
+    private FeedEventItemDto? _selectedSpace;
     private string _query = string.Empty;
 
     // The drum's «зараз» focus (#2283): the item nearest now, marked in markup so feed-focus.js can
@@ -412,11 +407,6 @@
     // rows foreshorten and fade by distance from the «зараз» focus at the scrollport centre. The barrel
     // is a pure CSS scroll-timeline effect (`.fd` in FeedPage.razor.css) — no per-row state here.
     private readonly HashSet<Guid> _welcomed = [];
-
-    // «Простори» (#2322) claim state — mirrors SpacesPage's prior per-slot claim/message pattern.
-    private Guid? _claimingSlotId;
-    private readonly Dictionary<Guid, string?> _claimMessage = [];
-    private readonly Dictionary<Guid, bool> _claimMessageSuccess = [];
 
     // «Оплати» (#2326) sheet state — extracted verbatim from the retired PaymentsPage.razor.
     private PaymentFeedItem? _acceptPayment;
@@ -508,8 +498,7 @@
             : null;
         _activeId = _active?.Id;
         _query = string.Empty;
-        _selectedSlot = null;
-        _selectedNewStudent = null;
+        ClearSelection();
         await LoadActiveAsync();
         _centrePending = true;
     }
@@ -554,8 +543,7 @@
         _active = next;
         _activeId = next.Id;
         _query = string.Empty;
-        _selectedSlot = null;
-        _selectedNewStudent = null;
+        ClearSelection();
         _welcomed.Clear();
         await LoadActiveAsync();
         _centrePending = true;
@@ -649,10 +637,14 @@
     // #2417 — NewStudents rows carry the full item (see _selectedNewStudent), not just an id.
     private void OpenStudent(NewStudentFeedItem item) => _selectedNewStudent = item;
 
+    // #2429 — Простори rows open SpaceDetail (claim), not EventDetail (booking).
+    private void OpenSpace(FeedEventItemDto item) => _selectedSpace = item;
+
     private void ClearSelection()
     {
         _selectedSlot = null;
         _selectedNewStudent = null;
+        _selectedSpace = null;
     }
 
     // The in-place drill-in doesn't remount the drum the way the old full-page nav did, so a booking /
@@ -696,42 +688,14 @@
         _welcomed.Add(studentId);
     }
 
-    // «Зайняти» (#2322) — claims an unclaimed slot and removes it from the feed in place on success,
-    // matching SpacesPage's prior claim flow (same client call, same error-localization pattern).
-    private async Task ClaimAsync(FeedEventItemDto item)
+    // «Зайняти» (#2322, moved onto SpaceDetail's dock by #2429) — the claim call itself lives in the
+    // detail sheet (which owns the busy/error state the dock key reads); the feed only reacts to a
+    // success by dropping the now-claimed slot from the list in place and closing the sheet.
+    private void SlotClaimed(FeedEventItemDto item)
     {
-        if (_actorId is null || _claimingSlotId is not null || item.StudioTenantId is null)
-            return;
-
-        _claimingSlotId = item.SlotId;
-        _claimMessage[item.SlotId] = null;
-        StateHasChanged();
-
-        try
-        {
-            await ScheduleClient.ClaimSlotAsync(item.StudioTenantId.Value, item.SlotId, _actorId.Value, CancellationToken.None);
-            _items.RemoveAll(i => i.Id == item.SlotId);
-        }
-        catch (InvalidOperationException ex)
-        {
-            _claimMessageSuccess[item.SlotId] = false;
-            _claimMessage[item.SlotId] = DomainErrorLocalizer.Localize(ex.Message);
-        }
-        catch
-        {
-            _claimMessageSuccess[item.SlotId] = false;
-            _claimMessage[item.SlotId] = Shared["Common.UnexpectedError"];
-        }
-        finally
-        {
-            _claimingSlotId = null;
-        }
+        _items.RemoveAll(i => i.Id == item.SlotId);
+        ClearSelection();
     }
-
-    private string ClaimMessageClass(Guid slotId) =>
-        _claimMessageSuccess.TryGetValue(slotId, out var success) && success
-            ? "flow-inline-message flow-inline-message-success"
-            : "flow-inline-message flow-inline-message-error";
 
     // «Оплати» (#2326) — Accept/Record, extracted verbatim from the retired PaymentsPage.razor (same
     // client calls, same error-localization pattern). Accept removes the item from the feed in place on

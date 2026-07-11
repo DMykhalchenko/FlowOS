@@ -1,0 +1,142 @@
+@* SpaceDetail — the «Простори» detail sheet (#2429), mirroring EventDetail.razor's structure: no
+   per-detail button row, «Зайняти»/«Закрити» live on the ALWAYS-PRESENT contextual nav-dock
+   (ShellDockState). Deliberately NOT EventDetail: an unclaimed slot has no booking next-move for the
+   practitioner being asked to teach it, and reusing the booking detail would put «Записатися» on the
+   dock. Like StudentDetail, the item is fully known from the already-loaded feed row (FeedEventItemDto
+   carries everything shown here) — no separate fetch, no loading/error state. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IPractitionerScheduleClient ScheduleClient
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
+
+<div class="spd-shell">
+    @* Text-only hero, matching EventDetail's own ctx → serif focus → sub-line. An unclaimed slot has no
+       instructor, so the class title IS the focus (EventDetail's own no-named-teacher fallback). *@
+    <header class="spd-hero">
+        <div class="spd-hero-ctx">@Slot.StudioName</div>
+        <h1 class="spd-hero-title">@Slot.Title</h1>
+        <div class="spd-hero-sub">@Localizer["Spaces.Unclaimed"]</div>
+    </header>
+
+    <div class="spd-rows">
+        <div class="spd-row">
+            <span class="spd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
+            <span class="spd-row-tx">@Slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM")</span>
+            <span class="spd-row-rt">@Slot.StartUtc.ToLocalTime().ToString("HH:mm")–@Slot.EndUtc.ToLocalTime().ToString("HH:mm")</span>
+        </div>
+        @if (!string.IsNullOrEmpty(Slot.Location))
+        {
+            <div class="spd-row">
+                <span class="spd-row-ic"><FlowIcon Name="room" Size="18" /></span>
+                <span class="spd-row-tx">@Slot.Location</span>
+            </div>
+        }
+    </div>
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FeedEventItemDto Slot { get; set; } = default!;
+
+    // Raised after a successful claim — the feed drops the slot from the list (it is no longer
+    // unclaimed) and clears its selection.
+    [Parameter] public EventCallback OnClaimed { get; set; }
+
+    // Invoked by the dock's «Закрити» key. Defaults to a no-op so a bare SpaceDetail still renders.
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private PlatformActorId? _actor;
+    private bool _busy;
+    private string? _notice;
+
+    private Guid _loadedSlotId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Same "reuse one instance, only refresh on a real selection change" guard as EventDetail —
+        // FeedPage re-renders (search, scroll) must not re-trigger Dock.Enter() or clear a live notice.
+        if (Slot.SlotId == _loadedSlotId)
+            return;
+
+        _loadedSlotId = Slot.SlotId;
+        _notice = null;
+        _busy = false;
+        await ResolveIdentityAsync();
+        RefreshDock();
+    }
+
+    private async Task ResolveIdentityAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return;
+        var user = (await AuthenticationStateTask).User;
+        var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        _actor = actor is not null && Guid.TryParse(actor, out var g) ? new PlatformActorId(g) : null;
+    }
+
+    // «Закрити» is present in every state so the morphed dock is never a dead end; «Зайняти» is the
+    // primary key, disabled while a claim is in flight (matching EventDetail's busy handling).
+    private void RefreshDock()
+    {
+        // "Закрити" is a hardcoded literal to match EventDetail/StudentDetail's dock-key convention.
+        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+        if (Slot.StudioTenantId is not null && _actor is not null)
+            keys.Add(new DockKey(Localizer["Spaces.Claim"].Value, "check", ClaimAsync, DockKeyKind.Primary, Enabled: !_busy));
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    // «Зайняти» (#2322, moved onto the dock by #2429). A domain refusal (someone else claimed it first)
+    // shows in the sheet and keeps the row; a success hands back to the feed, which drops the row.
+    private async Task ClaimAsync()
+    {
+        if (_busy || _actor is null || Slot.StudioTenantId is null)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await ScheduleClient.ClaimSlotAsync(Slot.StudioTenantId.Value, Slot.SlotId, _actor.Value, CancellationToken.None);
+            _busy = false;
+            await OnClaimed.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit();
+}

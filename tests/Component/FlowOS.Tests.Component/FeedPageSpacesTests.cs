@@ -19,8 +19,8 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #2322 — «Простори»: unclaimed-slot feed items render as fd-sp-* rows (not the generic FlowCard
-// drill-in) with an inline «Зайняти» claim action that removes the row in place on success.
+// #2322/#2429 — «Простори»: unclaimed-slot feed items render through the standard .fd drum + FlowCard;
+// a tap opens SpaceDetail, whose dock «Зайняти» key claims the slot and drops the row in place.
 public sealed class FeedPageSpacesTests : FlowOSTestContext
 {
     private static readonly TenantId TenantIdValue = new(Guid.NewGuid());
@@ -51,54 +51,79 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void SpacesGroup_RendersUnclaimedSlots_AsCardRows_NotGenericFlowCard()
+    public void SpacesGroup_RendersUnclaimedSlots_ThroughTheStandardDrum()
     {
         var store = new SpacesOnlyFeedStore([Item("Morning Vinyasa", "Studio A")]);
         var scheduleClient = new FakeClaimScheduleClient();
 
         var cut = RenderFeed(store, scheduleClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-sp-card")));
+        // The standard row law (#2429): a .fd drum of .fd-item/FlowCard rows, no bespoke fd-sp-* markup.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
+        Assert.Empty(cut.FindAll(".fd-sp-card"));
+        Assert.Single(cut.FindAll(".fc-open"));
         Assert.Contains("Morning Vinyasa", cut.Markup);
         Assert.Contains("Studio A", cut.Markup);
-        // Not rendered via the generic drill-in path.
-        Assert.Empty(cut.FindAll(".fc-open"));
     }
 
     [Fact]
-    public void ClickingClaim_OnSuccess_CallsClaimSlotAsync_AndRemovesRow()
+    public void TappingRow_OpensSpaceDetail_NotEventDetail()
     {
-        var item = Item("Morning Vinyasa", "Studio A");
-        var store = new SpacesOnlyFeedStore([item]);
-        var scheduleClient = new FakeClaimScheduleClient();
+        var store = new SpacesOnlyFeedStore([Item("Morning Vinyasa", "Studio A")]);
+        var cut = RenderFeed(store, new FakeClaimScheduleClient());
 
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
+        cut.Find(".fc-open").Click();
+
+        // SpaceDetail (claim), not EventDetail (booking) — an unclaimed slot has no booking next-move
+        // for the practitioner being asked to teach it.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SpaceDetail>()));
+        Assert.Empty(cut.FindComponents<EventDetail>());
+    }
+
+    [Fact]
+    public async Task ClaimFromDetail_OnSuccess_RemovesRow_AndClosesTheSheet()
+    {
+        var store = new SpacesOnlyFeedStore([Item("Morning Vinyasa", "Studio A")]);
+        var scheduleClient = new FakeClaimScheduleClient();
         var cut = RenderFeed(store, scheduleClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-sp-claim")));
-        cut.Find(".fd-sp-claim").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
+        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SpaceDetail>()));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var claimKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => claimKey.OnClick());
 
         cut.WaitForAssertion(() =>
         {
             Assert.True(scheduleClient.ClaimCalled);
             Assert.Equal(TenantIdValue, scheduleClient.LastTenantId);
-            Assert.Empty(cut.FindAll(".fd-sp-card")); // claimed row is gone
+            Assert.Empty(cut.FindAll(".fd .fd-item"));      // the claimed row is gone
+            Assert.Empty(cut.FindComponents<SpaceDetail>()); // and the sheet closed with it
         });
     }
 
     [Fact]
-    public void ClickingClaim_WhenClientThrows_ShowsLocalizedInlineError_RowStays()
+    public async Task ClaimFromDetail_WhenClientThrows_KeepsRow_AndShowsErrorInTheSheet()
     {
-        var item = Item("Morning Vinyasa", "Studio A");
-        var store = new SpacesOnlyFeedStore([item]);
-        var scheduleClient = new FakeClaimScheduleClient(claimException: new InvalidOperationException("schedule.slot_already_claimed"));
-
+        var store = new SpacesOnlyFeedStore([Item("Morning Vinyasa", "Studio A")]);
+        var scheduleClient = new FakeClaimScheduleClient(
+            claimException: new InvalidOperationException("schedule.slot_already_claimed"));
         var cut = RenderFeed(store, scheduleClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-sp-claim")));
-        cut.Find(".fd-sp-claim").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
+        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SpaceDetail>()));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var claimKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => claimKey.OnClick());
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
-        Assert.Single(cut.FindAll(".fd-sp-card")); // still there — claim failed, not removed
+        Assert.Single(cut.FindAll(".fd .fd-item"));     // still there — claim failed, not removed
+        Assert.Single(cut.FindComponents<SpaceDetail>()); // sheet stays open with the error
     }
 
     private static FeedEventItemDto Item(string title, string studioName) => new(
