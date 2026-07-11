@@ -39,8 +39,13 @@
         display: block;
         flex: 0 0 34%;
         overflow: hidden;
-        -webkit-mask: linear-gradient(to bottom, #000 68%, transparent);
-        mask: linear-gradient(to bottom, #000 68%, transparent);
+        /* Fully transparent well before the box's own bottom edge (not just AT 100%) — a genuine
+           buffer with zero visible content right where the sheet begins. The old 68%→100% fade was
+           too short (~74px on a ~232px band) for a ~79px row: its top landed ~83% into the box, only
+           ~52% faded — legible text sitting right at the sheet's rounded top edge, read as the sheet
+           not sliding up far enough / content overlapping the fade (#2411). */
+        -webkit-mask: linear-gradient(to bottom, #000 35%, transparent 75%);
+        mask: linear-gradient(to bottom, #000 35%, transparent 75%);
     }
 
     .fmd--sheet.fmd-detail-open .fmd-detail {
