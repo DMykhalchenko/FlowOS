@@ -87,6 +87,7 @@ Layering: Domain → Application → Infrastructure → UI.
 - Domain layer has zero infrastructure dependencies. Application orchestrates; domain decides.
 - Aggregate roots raise domain events via a `DomainEvents` collection; infrastructure dispatches them after persistence.
 - Value objects are immutable. Aggregates enforce all invariants; the application layer must not bypass domain logic.
+- **Every EF `DbContext` is registered `Scoped`, and in Blazor Server one DI scope is the circuit** (the lifetime of a user's live connection) — so a `DbContext` is shared by every component on screen, and two components with overlapping async data calls (a parent's gate check and its child's independent query, e.g.) race on it and crash (`InvalidOperationException: A second operation was started on this context instance`, #2453). A Web-layer `I*Client` implementation must not constructor-inject a repository, Application handler, or `DbContext` directly — it must resolve them per-operation from a fresh `IServiceScopeFactory` child scope (see `StudioSettingsClient`, ADR-0014). Enforced incrementally by `WebClientScopeIsolationGuardTests` (`tests/Architecture/`) against an allowlist that shrinks as each client migrates (#2454).
 
 ## Development Rules
 
