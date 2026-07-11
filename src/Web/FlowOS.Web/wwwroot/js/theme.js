@@ -11,6 +11,11 @@ window.flowosTheme = {
     set: function (theme) {
         document.documentElement.setAttribute('data-theme', theme);
         localStorage.setItem('flowos-theme', theme);
+        // Mirrors localStorage into a cookie (ThemeCookie.cs) so the SERVER can render the correct
+        // data-theme on the very next full-page load instead of painting the anon-default-light and
+        // correcting it client-side after DOMContentLoaded — the flash fixed in #2398. 1 year, Lax
+        // (same-site navigation only, no CSRF surface — this isn't an auth/session cookie).
+        document.cookie = 'flowos-theme=' + theme + '; Path=/; Max-Age=31536000; SameSite=Lax';
         // Public surfaces (landing/auth) carry their own [data-theme] that shadows <html> (the anon
         // default-light). Keep them in sync with an explicit user choice so the toggle works there
         // too and the choice is honored across landing ↔ auth (#2234).

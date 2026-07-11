@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "format", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "format", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -113,6 +113,26 @@ function Invoke-Format {
     $stepName = if ($VerifyOnly) { "Format Check (verify-no-changes)" } else { "Format" }
     Invoke-Step -Name $stepName -Action {
         Invoke-DotNet -Arguments $dotnetArgs
+    }
+}
+
+# SCA (software composition analysis) — on-demand vulnerable-dependency scan against the GitHub Advisory
+# DB (#2395). Complements the standing Dependabot scan (.github/dependabot.yml). Non-blocking by default
+# per repo convention; set FLOWOS_HOOK_SECURITY=1 to fail on findings (e.g. in a gate).
+function Invoke-Security {
+    Invoke-Step -Name "Security scan (vulnerable NuGet packages)" -Action {
+        $output = & dotnet list $solutionPath package --vulnerable --include-transitive 2>&1
+        $output | ForEach-Object { Write-Host $_ }
+        $vulnerable = $output | Select-String -Pattern "has the following vulnerable" -Quiet
+        if ($vulnerable) {
+            if ($env:FLOWOS_HOOK_SECURITY -eq "1") {
+                throw "Vulnerable packages detected (see above)."
+            }
+            Write-Host "  [security] Vulnerable packages detected — non-blocking (set FLOWOS_HOOK_SECURITY=1 to enforce)." -ForegroundColor Yellow
+        }
+        else {
+            Write-Host "  [security] No vulnerable packages." -ForegroundColor Green
+        }
     }
 }
 
@@ -651,6 +671,10 @@ switch ($Stage) {
     }
     "format" {
         Invoke-Format
+    }
+    "security" {
+        Invoke-Restore
+        Invoke-Security
     }
     "setup" {
         Invoke-Setup
