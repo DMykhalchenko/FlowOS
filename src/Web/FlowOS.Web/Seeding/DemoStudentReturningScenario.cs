@@ -113,8 +113,8 @@ internal sealed class DemoStudentReturningScenario : ISeedScenario
             .HandleAsync(new SetStudentDisciplinePreferencesCommand(studentActorId, ["Yin"]), cancellationToken)
             .ConfigureAwait(false);
 
-        await services.GetRequiredService<EstablishStudentEdgeHandler>()
-            .HandleAsync(new EstablishStudentEdgeCommand(studentActorId, teacherActorId), cancellationToken)
+        await services.GetRequiredService<FollowActorHandler>()
+            .HandleAsync(new FollowActorCommand(studentActorId, teacherActorId), cancellationToken)
             .ConfigureAwait(false);
 
         // Upcoming slot — the "next step" the returning student navigates to.

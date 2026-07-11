@@ -22,8 +22,6 @@ public interface IFollowClient
 
 public sealed class FollowClient : IFollowClient
 {
-    private readonly EstablishStudentEdgeHandler _establish;
-    private readonly SeverStudentEdgeHandler _sever;
     private readonly EstablishStudentStudioEdgeHandler _establishStudio;
     private readonly SeverStudentStudioEdgeHandler _severStudio;
     private readonly FollowActorHandler _follow;
@@ -32,8 +30,6 @@ public sealed class FollowClient : IFollowClient
     private readonly IEdgeRepository _edges;
 
     public FollowClient(
-        EstablishStudentEdgeHandler establish,
-        SeverStudentEdgeHandler sever,
         EstablishStudentStudioEdgeHandler establishStudio,
         SeverStudentStudioEdgeHandler severStudio,
         FollowActorHandler follow,
@@ -41,8 +37,6 @@ public sealed class FollowClient : IFollowClient
         IsFollowingHandler isFollowing,
         IEdgeRepository edges)
     {
-        _establish = establish;
-        _sever = sever;
         _establishStudio = establishStudio;
         _severStudio = severStudio;
         _follow = follow;
@@ -51,15 +45,18 @@ public sealed class FollowClient : IFollowClient
         _edges = edges;
     }
 
-    public async Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken)
-        => await _edges.FindStudentEdgeAsync(student, teacher, cancellationToken).ConfigureAwait(false) is not null;
+    // #2191 — the student→teacher follow leg converged onto FollowEdge (TRC-FOLLOW-001). A teacher is
+    // just an actor, so "follow this teacher" is the generalized actor follow; StudentTeacherEdge is
+    // retired. The studio leg still rides its own edge (TenantId followee can't sit on FollowEdge).
+    public Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken)
+        => _isFollowing.HandleAsync(new IsFollowingQuery(student, teacher), cancellationToken);
 
     public async Task SetFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, bool follow, CancellationToken cancellationToken)
     {
         if (follow)
-            await _establish.HandleAsync(new EstablishStudentEdgeCommand(student, teacher), cancellationToken).ConfigureAwait(false);
+            await _follow.HandleAsync(new FollowActorCommand(student, teacher), cancellationToken).ConfigureAwait(false);
         else
-            await _sever.HandleAsync(new SeverStudentEdgeCommand(student, teacher), cancellationToken).ConfigureAwait(false);
+            await _unfollow.HandleAsync(new UnfollowActorCommand(student, teacher), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<bool> IsFollowingStudioAsync(PlatformActorId student, TenantId studio, CancellationToken cancellationToken)
