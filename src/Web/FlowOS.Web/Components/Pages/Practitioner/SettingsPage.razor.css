@@ -1,6 +1,7 @@
-/* Practitioner settings surface (#1890). Mirrors Student/SettingsPage.razor.css's structural rules;
-   SettingsDrum's own .sd-body doesn't provide scroll/dock-clearance, so this page scopes it locally —
-   see the #1890 fork report for the shared-component gap this papers over. */
+/* Practitioner settings surface (#1890). Mirrors Student/SettingsPage.razor.css's structural rules.
+   Targets SettingsShell's own .ss-body (its real root content class) — a prior version of this rule
+   targeted .sd-body, a class from the since-deleted SettingsDrum component this page no longer uses;
+   that selector never matched anything, so this override was a no-op the whole time (#2404). */
 
 .settings-surface {
     display: flex;
@@ -16,11 +17,16 @@
     justify-content: flex-start;
 }
 
-.settings-surface ::deep .sd-body {
+/* Bottom clearance must clear FlowDock's actual clickable footprint (.dock-wrap: ~57px pill +
+   safe-area bottom padding ≈ 80px), not just its decorative 300px .dock-fade gradient — 96px left
+   the disciplines Save button and the Role-activation cards sitting directly under the dock's real
+   hit-testing area, unclickable on mobile (#2404). 180px gives every last-row action real room to
+   scroll clear, independent of the fade's own (larger, purely visual) extent. */
+.settings-surface ::deep .ss-body {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 14px 0 96px;
+    padding: 14px 0 180px;
     scrollbar-width: thin;
     scrollbar-color: var(--take-lo) transparent;
 }
