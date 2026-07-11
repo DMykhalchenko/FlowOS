@@ -32,6 +32,14 @@ The **layout law as a primitive** — narrow vs wide, decided by **CSS breakpoin
 - **Composed by:** admin list→detail pages (CRM, bookings), the calendar drill-in (wide), any list+detail surface.
 - **Composes:** the caller's master + detail fragments.
 
+## Nesting (#2467) — why every parent→child rule uses the child combinator
+
+**This component must survive being nested inside itself.** §6b's nested create-menu is a *second-level* `FlowMasterDetail` living inside the feed's own — so its CSS may never reach past one instance into another.
+
+It did. The parent→child rules were written as **descendant** selectors (`.fmd:not(.fmd-detail-open) .fmd-detail`), so a **closed outer** instance matched the **nested** instance's detail and set `display:none` on it: `CreateMenu` opened *invisibly* on wide — the DOM said open, the screen showed nothing (#2467). All five parent→child rules now use the **child combinator** (`>`), guarded by `FlowMasterDetailTests.ParentChildRules_UseTheChildCombinator_SoNestingSurvives`.
+
+Worth recording *how* it was caught, because it is the argument for live verification: the unit tests were **green** (they assert markup, not layout), and the component test for the menu passed on both form-factors. Only the **live** check saw it — by measuring the opened pane's geometry (`width: 0`, `display: none`). A broken-but-open DOM screenshots exactly like a working one.
+
 ## Discrepancies / backlog
 
 - **Overlaps `FlowAppView`** (toolbar + master + inspector = FlowMasterDetail + a toolbar row). Consolidate: `FlowAppView` = `FlowMasterDetail` + `Toolbar` slot. (#1885)

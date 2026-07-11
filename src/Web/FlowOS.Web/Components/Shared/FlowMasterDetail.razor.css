@@ -1,6 +1,13 @@
 /* Layout law (page-canon §2) — CSS decides the form, never C#.
    Narrow: one column; when an item is open the detail takes the master's place.
-   Wide (≥880px): master-detail — fixed master + flexible detail, tonal fading separator. */
+   Wide (≥880px): master-detail — fixed master + flexible detail, tonal fading separator.
+
+   EVERY parent→child rule below uses the CHILD combinator (`>`), never a descendant, and that is
+   load-bearing: §6b requires this component to NEST (the create-menu is a second-level drill-in inside
+   the feed's own master-detail). With a descendant selector, the OUTER instance's state reaches into
+   the INNER one — a closed feed (`.fmd:not(.fmd-detail-open)`) matched the nested menu's `.fmd-detail`
+   and set `display:none` on it, so the create-menu opened invisibly on wide (#2467). The nesting the
+   law demands is exactly what a descendant selector cannot survive. */
 .fmd {
     display: flex;
     flex-direction: column;
@@ -17,12 +24,12 @@
 }
 
 /* nothing open → the master is the whole surface; the (empty) detail pane never shows */
-.fmd:not(.fmd-detail-open) .fmd-detail {
+.fmd:not(.fmd-detail-open) > .fmd-detail {
     display: none;
 }
 
 /* narrow: opening an item swaps the master out for the detail */
-.fmd.fmd-detail-open .fmd-master {
+.fmd.fmd-detail-open > .fmd-master {
     display: none;
 }
 
@@ -35,7 +42,7 @@
         min-height: 0;
     }
 
-    .fmd--sheet.fmd-detail-open .fmd-master {
+    .fmd--sheet.fmd-detail-open > .fmd-master {
         display: block;
         flex: 0 0 34%;
         overflow: hidden;
@@ -57,7 +64,7 @@
        FlowDock's 29–31 band (not the app's usual 40/41 scrim+sheet pairing) — this sheet's own
        «Закрити»/primary action live ON the dock via ShellDockState, so the dock must stay the
        topmost, visible, interactive layer rather than being covered by the sheet under it. */
-    .fmd--sheet.fmd-detail-open .fmd-detail {
+    .fmd--sheet.fmd-detail-open > .fmd-detail {
         position: fixed;
         left: 0;
         right: 0;
@@ -80,7 +87,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .fmd--sheet.fmd-detail-open .fmd-detail {
+    .fmd--sheet.fmd-detail-open > .fmd-detail {
         animation: none;
     }
 }
@@ -96,12 +103,12 @@
     }
 
     /* nothing open → the master fills the whole width (no dangling empty detail slot) */
-    .fmd:not(.fmd-detail-open) .fmd-master {
+    .fmd:not(.fmd-detail-open) > .fmd-master {
         flex: 1 1 auto;
     }
 
     /* both panes always visible on wide — the narrow swap does not apply */
-    .fmd.fmd-detail-open .fmd-master {
+    .fmd.fmd-detail-open > .fmd-master {
         display: block;
     }
 
