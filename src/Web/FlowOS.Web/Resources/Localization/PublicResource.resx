@@ -781,6 +781,9 @@
   <data name="PractitionerPublic.ActionShare" xml:space="preserve">
     <value>Share</value>
   </data>
+  <data name="PractitionerPublic.ActionShareCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
   <data name="PractitionerPublic.ActionFollow" xml:space="preserve">
     <value>Follow</value>
   </data>

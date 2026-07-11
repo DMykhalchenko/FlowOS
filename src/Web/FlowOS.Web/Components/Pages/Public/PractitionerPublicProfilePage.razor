@@ -14,6 +14,8 @@
 @inject IFollowClient FollowClient
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>@(Profile is not null ? Profile.DisplayName + Localizer["PractitionerPublic.PageTitleSuffix"] : Localizer["PractitionerPublic.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
@@ -21,7 +23,7 @@
     {
         var description = Profile.DisplayName + Localizer["PractitionerPublic.MetaDescriptionSuffix"];
         var profileTitle = Profile.DisplayName + Localizer["PractitionerPublic.PageTitleSuffix"];
-        var url = Nav.BaseUri.TrimEnd('/') + "/p/" + Slug;
+        var url = CanonicalUrl;
         <meta name="description" content="@description" />
         <meta property="og:title" content="@profileTitle" />
         <meta property="og:description" content="@description" />
@@ -100,9 +102,9 @@ else
                         <span>@(_isFollowing ? Localizer["PractitionerPublic.ActionFollowing"] : Localizer["PractitionerPublic.ActionFollow"])</span>
                     </button>
                 }
-                <button class="pub-ak pub-ak-prim">
-                    <FlowIcon Name="share" Size="19" />
-                    <span>@Localizer["PractitionerPublic.ActionShare"]</span>
+                <button class="pub-ak pub-ak-prim" @onclick="ShareAsync">
+                    <FlowIcon Name="@(_justCopied ? "check" : "share")" Size="19" />
+                    <span>@(_justCopied ? Localizer["PractitionerPublic.ActionShareCopied"] : Localizer["PractitionerPublic.ActionShare"])</span>
                 </button>
             </FlowPlate>
         </div>
@@ -143,6 +145,12 @@ else
     private bool _canFollow;
     private bool _isFollowing;
     private bool _followBusy;
+
+    // Share (#2450): native share where the platform offers it, clipboard copy as the fallback.
+    private IJSObjectReference? _shareModule;
+    private bool _justCopied;
+
+    private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/p/" + Slug;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -189,6 +197,28 @@ else
         {
             _followBusy = false;
         }
+    }
+
+    private async Task ShareAsync()
+    {
+        if (Profile is null) return;
+
+        _shareModule ??= await JS.InvokeAsync<IJSObjectReference>("import", $"./js/share.js?v={FlowOS.Web.AssetVersion.Current}");
+        var result = await _shareModule.InvokeAsync<string>("shareOrCopy", CanonicalUrl, Profile.DisplayName);
+
+        if (result != "copied") return;
+
+        _justCopied = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        _justCopied = false;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_shareModule is not null)
+            await _shareModule.DisposeAsync();
     }
 
     private string Initials => Profile is null ? "?"
