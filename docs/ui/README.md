@@ -52,6 +52,22 @@ Status legend: ✅ authoritative · ⚠️ partially superseded (awaiting surger
 - A component-without-spec is drift, **except** for the "No" rows above.
 - **When the code and the § disagree, the spec records the divergence in its Discrepancies section and flags it — it never documents the code as if it were canon.** A canon that silently mirrors the implementation has stopped being a law and become a second, worse copy of the source.
 
+### Discrepancy bullets — cite, and stamp when you do (#2470)
+
+Two sweeps (#2449, #2460) hand-removed 69 stale Discrepancy claims in one session — expensive, and it fixed the symptom, not the mechanism that produced it. A Discrepancy bullet is a claim about **code at a point in time**; it rots the moment the code moves, and nothing tells anyone unless the bullet can be mechanically re-checked.
+
+**Going forward, a NEW bullet that carries a `verified:` stamp MUST also carry a code citation** — a backtick-quoted `path/to/File.cs:123` (or `.razor`/`.css`) reference to the thing the claim is about:
+
+```markdown
+- **RESOLVED (#2477).** `.ev-cap` had no skeleton placeholder... (`src/Web/FlowOS.Web/Components/Shared/EventDetail.razor.css:150`, verified: 2026-07-12)
+```
+
+Enforced by `WebUiCanonCitationGuardTests` (`tests/Architecture/`) — a bullet with `verified:` but no citation fails CI. **Pre-existing bullets without a stamp are not retroactively required to have one** — retrofitting all ~330 existing Discrepancy bullets across `docs/ui/**` would be exactly the expensive manual sweep this rule exists to stop needing; the stamp is opt-in per bullet, and only a stamped bullet is asked to also be checkable.
+
+**Why a stamp, not just a citation:** an unstamped citation still rots silently — nobody knows whether "as of when" the claim was true. `scripts/canon-check-staleness.ps1` scans every stamped+cited bullet, checks (via `git log`) whether the cited file has commits after the stamp, and reports (not fails — "the ground moved, re-check it" is not "the claim is false") any bullet whose citation is now stale. Run it instead of a manual sweep; that is the mechanism replacing #2449/#2460's hand work.
+
+**Deliberately out of scope here** (#2470's own guard-rail): auto-generating canon from code — a canon that mirrors the code has stopped being a law (see above). Retracting a bullet automatically when a PR fixes its defect (closing the loop at the source) is a real future improvement but needs the pre-commit canon-check to be diff-aware of *which* Discrepancy a change resolves — not attempted in this pass.
+
 > `contracts/information-architecture.md` was removed (dead — described a `/app/*`/`/book/*`/`/platform/*` shell model that no longer exists). Ratified IA/navigation lives in `page-canon.md` §6a (shell, dock, settings ring) and `docs/product/information-architecture-and-navigation.md` (TRC-IA-NAV-001).
 
 ## Contracts — [`contracts/`](contracts/)
