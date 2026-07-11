@@ -620,6 +620,36 @@ public sealed class FeedPageTests : FlowOSTestContext
         });
     }
 
+    // #2419 — .me-shell must not narrow/center before FlowMasterDetail's own sheet↔split-pane
+    // breakpoint (880px, also the value docs/ui/pages/me/feed/spec.md documents); the previous 760px
+    // inset the shell ~120px before the real desktop layout engaged.
+    [Fact]
+    public void MeShell_NarrowsAt880_NotEarlier()
+    {
+        var path = Path.Combine(FindRepoRoot(),
+            "src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "FeedPage.razor.css");
+        Assert.True(File.Exists(path), $"FeedPage.razor.css not found at {path}");
+        var css = File.ReadAllText(path);
+
+        Assert.Contains("@media (min-width: 880px)", css);
+        Assert.DoesNotContain("@media (min-width: 760px)", css);
+    }
+
+    private static string FindRepoRoot()
+    {
+        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
+        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
+            return envRoot;
+        var current = AppContext.BaseDirectory;
+        while (!string.IsNullOrWhiteSpace(current))
+        {
+            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
+                return current;
+            current = Directory.GetParent(current)?.FullName ?? string.Empty;
+        }
+        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
+    }
+
     private sealed class RoleAwareFeedStore : IActiveFeedStore
     {
         public int GetGroupsCalls { get; private set; }

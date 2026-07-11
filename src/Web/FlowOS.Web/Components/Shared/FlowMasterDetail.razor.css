@@ -48,14 +48,40 @@
         mask: linear-gradient(to bottom, #000 35%, transparent 75%);
     }
 
+    /* Fixed + flush to the true viewport edge (#2419) — .fmd-detail was previously an in-flow flex
+       child, so it inherited whatever width/inset its ancestors (.me-shell, ultimately) imposed
+       instead of the window's own edges, and had no entrance motion (a hard display:none→flex swap).
+       top:34% mirrors .fmd-master's own flex-basis so the sheet's top edge lines up with the masked
+       band above it; position:fixed resolves % against the viewport (no transformed ancestor between
+       here and .flow-shell), same frame FlowDock itself uses. z-index deliberately stays BELOW
+       FlowDock's 29–31 band (not the app's usual 40/41 scrim+sheet pairing) — this sheet's own
+       «Закрити»/primary action live ON the dock via ShellDockState, so the dock must stay the
+       topmost, visible, interactive layer rather than being covered by the sheet under it. */
     .fmd--sheet.fmd-detail-open .fmd-detail {
-        flex: 1 1 auto;
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 34%;
+        bottom: 0;
+        z-index: 1;
         min-height: 0;
         overflow-y: auto;
         background: var(--paper-2);
         border-top: 1px solid var(--line-1);
         border-radius: var(--r-xl) var(--r-xl) 0 0;
-        padding: 8px 16px 16px;
+        padding: 8px 16px calc(16px + 76px + env(safe-area-inset-bottom));
+        animation: fmd-sheet-in .28s cubic-bezier(.16, 1, .3, 1) both;
+    }
+}
+
+@keyframes fmd-sheet-in {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fmd--sheet.fmd-detail-open .fmd-detail {
+        animation: none;
     }
 }
 
