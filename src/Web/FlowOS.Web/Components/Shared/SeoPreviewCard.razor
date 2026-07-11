@@ -1,0 +1,62 @@
+@* SeoPreviewCard — #2270. Read-only reflection of already-bound SEO fields: how the page will render
+   in a Google-style search result and in a social share card. Updates when a field commits (blur /
+   Enter) — FlowLineField binds on the change event, not oninput (see FlowLineField.razor's own
+   comment), so this is not a per-keystroke preview. Mirrors the EXACT fallback logic
+   PublicContentPage.razor already uses (MetaTitle ?? Title, MetaDescription ?? Title, OgImageUrl with
+   no fallback) — verified against that page's HeadContent block, not assumed, so the preview never
+   shows something the public page wouldn't actually render. *@
+@inject IStringLocalizer<AdminResource> Localizer
+
+<div class="seopv">
+    <section class="seopv-block" aria-label="@Localizer["EditContent.SeoPreviewSearchLabel"]">
+        <p class="seopv-block-label">@Localizer["EditContent.SeoPreviewSearchLabel"]</p>
+        <div class="seopv-serp">
+            <div class="seopv-serp-url">
+                <span>@Host</span>
+                <span class="seopv-sep" aria-hidden="true">›</span>
+                <span class="seopv-placeholder" title="@Localizer["EditContent.SeoPreviewSlugPlaceholderTooltip"]">@Localizer["EditContent.SeoPreviewSlugPlaceholder"]</span>
+                <span class="seopv-sep" aria-hidden="true">›</span>
+                <span>@Slug</span>
+            </div>
+            <div class="seopv-serp-title">@EffectiveTitle</div>
+            <div class="seopv-serp-desc">@EffectiveDescription</div>
+        </div>
+    </section>
+
+    <section class="seopv-block" aria-label="@Localizer["EditContent.SeoPreviewShareLabel"]">
+        <p class="seopv-block-label">@Localizer["EditContent.SeoPreviewShareLabel"]</p>
+        <div class="seopv-og">
+            @if (!string.IsNullOrWhiteSpace(OgImageUrl))
+            {
+                <img class="seopv-og-img" src="@OgImageUrl" alt="" loading="lazy" />
+            }
+            else
+            {
+                <div class="seopv-og-img seopv-og-img--empty" aria-hidden="true">
+                    <FlowIcon Name="image" Size="24" />
+                </div>
+            }
+            <div class="seopv-og-body">
+                <div class="seopv-og-host">@Host</div>
+                <div class="seopv-og-title">@EffectiveTitle</div>
+                <div class="seopv-og-desc">@EffectiveDescription</div>
+            </div>
+        </div>
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? MetaTitle { get; set; }
+    [Parameter] public string? MetaDescription { get; set; }
+    [Parameter] public string? OgImageUrl { get; set; }
+    [Parameter, EditorRequired] public string Slug { get; set; } = "";
+    [Parameter] public string Host { get; set; } = "";
+
+    // Same fallback PublicContentPage.razor's HeadContent already uses for og:title/description and
+    // <PageTitle> — MetaDescription falls back to Title, NOT a rich-text excerpt (verified against
+    // that page's code, not the original task premise, which assumed an excerpt fallback that doesn't
+    // exist).
+    private string EffectiveTitle => string.IsNullOrWhiteSpace(MetaTitle) ? Title : MetaTitle;
+    private string EffectiveDescription => string.IsNullOrWhiteSpace(MetaDescription) ? Title : MetaDescription;
+}
