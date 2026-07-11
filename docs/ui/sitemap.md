@@ -80,6 +80,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 |---|---|---|---|
 | `/calendar` | `CalendarPage.razor` | `dock` | auth — the real Календар destination for every facet (`FlowDock.razor`'s Календар key is hardcoded here, no per-facet branching — confirmed #2321) |
 | `/discover` | `DiscoverPage.razor` | `redirect` | auth — a pure redirect shim to `/me/feed?group=discover` (#1986/#2008); the canonical, guard-tested (`FeedAssistRoutingGuardTests`) indirection every assist card/CTA links through. Not an orphan — verified in #2311 |
+| `/me/notifications` | `Notifications/NotificationsPage.razor` | `page` | auth — the bell icon's target (`MainLayout.razor`'s top-bar), a personal `RecipientRef`-filtered inbox (#1964), distinct from the tenant-wide `/admin/notifications` queue. Lives under `/me/` in the URL and in `docs/ui/pages/` (path-based grouping) but is **not** a `StudentMeLayout` page — no facet chrome, MainLayout only, same as `/calendar`/`/discover` above (#2419-adjacent audit, 2026-07-11 — previously undocumented) |
 
 ## Student / client — `/me/*` · `StudentMeLayout`
 

@@ -1,0 +1,114 @@
+<!-- Mockup for docs/ui/pages/me/notifications/spec.md — /me/notifications.
+     Layout: MainLayout (not StudentMeLayout — no .me-tabs strip here, see spec's Layout note).
+     Illustrates: ready (mixed read/unread across two day groups), empty, error.
+     Markup/classes mirror NotificationsPage.razor + .razor.css verbatim (.mn-*) — this page does not
+     reuse FlowFeed/.fd-item/.me-card, it is bespoke (see spec's Component inventory). Tokens linked
+     from radzen-theme.css (provenance) — light/dark via [data-theme]. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /me/notifications</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:20; display:flex; gap:2px; background:var(--paper-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.state-tabs { display:flex; gap:6px; padding:12px 16px 0; max-width:560px; margin-inline:auto; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:11px var(--sans); padding:5px 9px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+
+/* Verbatim from NotificationsPage.razor.css */
+.mn-shell { max-width:560px; margin:0 auto; padding:32px 20px max(32px, env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:16px; }
+.mn-header { margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:var(--space-3, 16px); }
+.mn-title { margin:0; font-family:var(--serif, 'Zen Old Mincho', Georgia, serif); font-size:22px; font-weight:600; color:var(--sumi, #2a2620); }
+.mn-mark-all { display:inline-flex; align-items:center; padding:8px 14px; background:none; color:var(--take, #5e7a3f); border:1.5px solid var(--take, #5e7a3f); border-radius:100px; font:600 13px/1 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif); cursor:pointer; }
+.mn-mark-all:hover:not(:disabled) { background: var(--take-lo, rgba(94,122,63,.08)); }
+.mn-day-heading { margin:8px 0 0; font-family:var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif); font-size:12px; font-weight:600; color:var(--sumi-3, #897e6c); text-transform:uppercase; letter-spacing:.04em; }
+.mn-empty, .mn-empty-hint { margin:0; font-family:var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif); font-size:14px; color:var(--sumi-3, #897e6c); }
+.mn-empty-state { display:flex; flex-direction:column; gap:6px; padding:32px 0; align-items:center; text-align:center; }
+.mn-empty-hint { font-size:13px; color:var(--sumi-4, #b3a68d); }
+.mn-list { display:flex; flex-direction:column; }
+.mn-card { padding:14px 2px; display:flex; flex-direction:column; gap:6px; position:relative; }
+.mn-card + .mn-card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:var(--line, rgba(42,38,32,.10)); }
+.mn-card-header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.mn-template { font-family:var(--serif, 'Zen Old Mincho', Georgia, serif); font-size:15px; font-weight:600; color:var(--sumi, #2a2620); }
+.mn-unread-dot { width:8px; height:8px; border-radius:50%; background:var(--take, #5e7a3f); flex-shrink:0; }
+.mn-card-meta { display:flex; align-items:center; gap:8px; font-family:var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif); font-size:12px; color:var(--sumi-3, #897e6c); }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="state-tabs">
+  <button data-state="ready" aria-pressed="true" onclick="showState('ready')">Ready</button>
+  <button data-state="empty" aria-pressed="false" onclick="showState('empty')">Empty</button>
+  <button data-state="error" aria-pressed="false" onclick="showState('error')">Error</button>
+</div>
+
+<div class="state-panel is-active" data-state="ready">
+  <div class="mn-shell">
+    <header class="mn-header">
+      <h1 class="mn-title">Сповіщення</h1>
+      <button class="mn-mark-all">Позначити всі прочитаними</button>
+    </header>
+    <h2 class="mn-day-heading">Сьогодні</h2>
+    <div class="mn-list">
+      <div class="mn-card">
+        <div class="mn-card-header">
+          <span class="mn-template">Booking · Confirmed</span>
+          <span class="mn-unread-dot" aria-label="Непрочитано"></span>
+        </div>
+        <div class="mn-card-meta"><span>Email</span><span>14:32</span></div>
+      </div>
+      <div class="mn-card">
+        <div class="mn-card-header">
+          <span class="mn-template">Booking · Confirmed</span>
+        </div>
+        <div class="mn-card-meta"><span>Email</span><span>09:05</span></div>
+      </div>
+    </div>
+    <h2 class="mn-day-heading">Вчора</h2>
+    <div class="mn-list">
+      <div class="mn-card">
+        <div class="mn-card-header">
+          <span class="mn-template">Booking · Confirmed</span>
+        </div>
+        <div class="mn-card-meta"><span>Email</span><span>18:10</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="empty">
+  <div class="mn-shell">
+    <header class="mn-header"><h1 class="mn-title">Сповіщення</h1></header>
+    <div class="mn-empty-state">
+      <p class="mn-empty">Сповіщень поки немає</p>
+      <p class="mn-empty-hint">Тут з'являться сповіщення про ваші заняття та абонементи</p>
+    </div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="error">
+  <div class="mn-shell">
+    <header class="mn-header"><h1 class="mn-title">Сповіщення</h1></header>
+    <div class="mn-empty-state" role="alert">
+      <p class="mn-empty">Не вдалося завантажити сповіщення</p>
+      <p class="mn-empty-hint">Спробуйте оновити сторінку пізніше</p>
+    </div>
+  </div>
+</div>
+
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>
