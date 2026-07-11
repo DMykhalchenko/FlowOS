@@ -1,0 +1,148 @@
+@* PaymentDetail — the «Оплати» detail sheet (#2434), replacing the bespoke Accept dialog the feed row
+   used to open directly. Mirrors EventDetail/SpaceDetail: no per-detail button row, «Прийняти»/«Закрити»
+   live on the ALWAYS-PRESENT contextual nav-dock (ShellDockState). The method choice stays in the body
+   (it is the accept's input, not its trigger) and the dock's primary key only enables once one is picked.
+   Like SpaceDetail, everything shown is already on the loaded feed row — no separate fetch. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Practitioner
+@inject IHostPaymentClient PaymentClient
+@inject ShellDockState Dock
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
+
+<div class="pd-shell">
+    @* FOCUS = the amount — the one thing the practitioner is deciding about (the client and what it is
+       for are the context around it), matching EventDetail's ctx → focus → sub hero. *@
+    <header class="pd-hero">
+        <div class="pd-hero-ctx">@(Payment.Payment.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
+        <h1 class="pd-hero-title">@Money.FromKopecks(Payment.Payment.AmountKopecks).ToDisplay()</h1>
+        <div class="pd-hero-sub">@Payment.Payment.Description</div>
+    </header>
+
+    <div class="pd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.PaymentMethod"]">
+        @foreach (var (id, label, sub) in PaymentMethods)
+        {
+            var methodId = id;
+            <button type="button" class="pd-opt @(_method == methodId ? "pd-opt--on" : "")"
+                    role="radio" aria-checked="@(_method == methodId)"
+                    @onclick="@(() => SelectMethod(methodId))">
+                <span class="pd-opt-body">
+                    <span class="pd-opt-label">@label</span>
+                    <span class="pd-opt-sub">@sub</span>
+                </span>
+                <span class="pd-opt-rd" aria-hidden="true"></span>
+            </button>
+        }
+    </div>
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PaymentFeedItem Payment { get; set; } = default!;
+
+    // The tenant the payment belongs to — the feed resolves it from the signed-in practitioner's claims.
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    // Raised after a successful accept — the feed drops the payment (it is no longer pending) and clears
+    // its selection.
+    [Parameter] public EventCallback OnAccepted { get; set; }
+
+    // Invoked by the dock's «Закрити» key. Defaults to a no-op so a bare PaymentDetail still renders.
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private string? _method;
+    private bool _busy;
+    private string? _notice;
+
+    private Guid _loadedPaymentId;
+
+    private (string Id, string Label, string Sub)[] PaymentMethods =>
+    [
+        ("cash",   AdminLocalizer["Payments.MethodCash"],   AdminLocalizer["Payments.MethodCashSub"]),
+        ("pos",    AdminLocalizer["Payments.MethodPos"],    AdminLocalizer["Payments.MethodPosSub"]),
+        ("online", AdminLocalizer["Payments.MethodOnline"], AdminLocalizer["Payments.MethodOnlineSub"]),
+    ];
+
+    protected override void OnParametersSet()
+    {
+        // Same "reuse one instance, only reset on a real selection change" guard as EventDetail — the
+        // feed's re-renders (search, scroll) must not clear a chosen method or re-Enter the dock.
+        if (Payment.Payment.Id == _loadedPaymentId)
+            return;
+
+        _loadedPaymentId = Payment.Payment.Id;
+        _method = null;
+        _notice = null;
+        _busy = false;
+        RefreshDock();
+    }
+
+    // «Прийняти» is a dock key, but it acts on an input the body owns (the method) — so it stays disabled
+    // until one is chosen, rather than opening yet another sheet to ask. «Закрити» is present in every
+    // state so the morphed dock is never a dead end.
+    private void RefreshDock()
+    {
+        // "Закрити" is a hardcoded literal to match EventDetail/StudentDetail/SpaceDetail's dock-key
+        // convention; «Прийняти» reuses the resource key the retired Accept sheet's confirm button had.
+        var keys = new List<DockKey>
+        {
+            new("Закрити", "close", CloseAsync),
+            new(AdminLocalizer["Payments.Confirm"].Value, "check", AcceptAsync, DockKeyKind.Primary,
+                Enabled: _method is not null && !_busy),
+        };
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private void SelectMethod(string methodId)
+    {
+        _method = methodId;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task AcceptAsync()
+    {
+        if (_busy || _method is null)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await PaymentClient.AcceptAsync(TenantId, Payment.Payment.Id, _method, CancellationToken.None);
+            _busy = false;
+            await OnAccepted.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit();
+}

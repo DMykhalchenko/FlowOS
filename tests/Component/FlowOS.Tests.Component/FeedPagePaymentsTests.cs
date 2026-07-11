@@ -75,7 +75,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ClickingCard_OpensAcceptSheet_AndConfirming_CallsAcceptAsync_AndRemovesItem()
+    public async Task TappingRow_OpensPaymentDetail_AndTheDockAcceptKey_CallsAcceptAsync_AndRemovesItem()
     {
         var item = Item("Vinyasa drop-in", 15000);
         var store = new PaymentsOnlyFeedStore([item]);
@@ -83,20 +83,27 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")));
-        cut.Find(".fc-card").Click();
+        // The standard row law (#2434): rows in the .fd drum, tap → PaymentDetail, accept on the dock.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
+        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pay-sheet")));
-        cut.Find(".pay-opt").Click();
-        cut.Find(".pay-confirm").Click();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        // The accept key is disabled until a method is chosen — the sheet body owns that input.
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && !k.Enabled);
+        cut.Find(".pd-opt").Click();
+
+        var acceptKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        Assert.True(acceptKey.Enabled);
+        await cut.InvokeAsync(() => acceptKey.OnClick());
 
         cut.WaitForAssertion(() =>
         {
             Assert.True(paymentClient.AcceptCalled);
             Assert.Equal(TenantGuid, paymentClient.LastAcceptTenantId);
             Assert.Equal(item.Payment.Id, paymentClient.LastAcceptPaymentId);
-            Assert.Empty(cut.FindAll(".pay-sheet"));
-            Assert.Empty(cut.FindAll(".fc-card"));
+            Assert.Empty(cut.FindComponents<PaymentDetail>()); // sheet closed
+            Assert.Empty(cut.FindAll(".fd .fd-item"));         // accepted payment left the feed
         });
     }
 
@@ -129,7 +136,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ClickingCard_AcceptFails_ShowsLocalizedInlineError_ItemStays()
+    public async Task DockAcceptKey_WhenAcceptFails_ShowsLocalizedErrorInTheSheet_ItemStays()
     {
         var item = Item("Vinyasa drop-in", 15000);
         var store = new PaymentsOnlyFeedStore([item]);
@@ -137,14 +144,18 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")));
-        cut.Find(".fc-card").Click();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pay-sheet")));
-        cut.Find(".pay-opt").Click();
-        cut.Find(".pay-confirm").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
+        cut.Find(".fc-open").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<PaymentDetail>()));
+        cut.Find(".pd-opt").Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("pay-notice", cut.Markup));
-        Assert.Single(cut.FindAll(".pay-sheet")); // still open — accept failed
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var acceptKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => acceptKey.OnClick());
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.Single(cut.FindComponents<PaymentDetail>()); // sheet stays open with the error
+        Assert.Single(cut.FindAll(".fd .fd-item"));         // the payment is still pending
     }
 
     private static PaymentFeedItem Item(string description, long amountKopecks) => new(
