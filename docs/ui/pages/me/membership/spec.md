@@ -31,11 +31,11 @@ Same `.me-tabs` link-nav (Membership tab active) as its siblings. Content is a s
 |---|---|
 | initial loading | Plain "Loading…" text, `aria-busy` — identical pattern to its siblings. |
 | identity/tenant missing | Plain `MyBookings.NoContext` text (shared key). |
-| empty data (no active membership) | Dedicated empty message + hint (`MyMembership.NoActive` / `NoActiveHint`) — but see Discrepancies, no call-to-action link (e.g. "browse memberships" or a purchase flow) despite the empty-state law (page-canon §8: "the one relevant next action"). |
+| empty data (no active membership) | Empty message + hint (`MyMembership.NoActive` / `NoActiveHint`) + a `MyMembership.BrowseStudios` action link to `/discover` (`.me-empty-action`) — satisfies the empty-state law (page-canon §8: "the one relevant next action"). |
 | partial failure | **Not handled** — same gap as `/me/bookings`/`/me/history`. |
 
 ## Discrepancies / backlog
 
-- **Empty state has no next action.** Component-canon §0 law 3 and page-canon §8 both require an empty state to carry "the one relevant next action", not just an explanation. This page's empty state (`MyMembership.NoActive` + hint text) has no link/button at all — a student with no membership sees only prose, no path forward (e.g. to a membership-purchase or contact-studio flow, if one exists elsewhere in the product).
+- ~~**Empty state has no next action.**~~ **STALE.** `MyMembershipPage.razor:35` has `<a class="me-empty-action" href="/discover">@Localizer["MyMembership.BrowseStudios"]</a>` — a real "Browse Studios" link to `/discover`, satisfying page-canon §8's "one relevant next action" empty-state law. Caught during #2425's canon spot-check (part of #2421, 2026-07-11).
 - **No history of past/expired memberships** — the page only ever shows the single current active membership or nothing; there is no equivalent of `/me/history`'s past-tense view for memberships that have lapsed.
 - Same status-pill-always-"Active" pattern and `.me-card`-vs-canon-vocabulary question noted on the sibling pages applies here too (not re-derived).
