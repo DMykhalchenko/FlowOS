@@ -157,6 +157,46 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("не знайдено", cut.Markup);
     }
 
+    // #2477 — the loading skeleton must reserve a placeholder for .ev-cap, the one content block
+    // that is UNCONDITIONAL in every loaded state (every event has a capacity block, unlike the
+    // conditional hall/price rows or description). Its prior absence from the skeleton was the
+    // single guaranteed-present source of the height jump on resolve ("the sheet jerks as it opens").
+    [Fact]
+    public async Task Loading_ShowsCapacitySkeleton_ReplacedByRealCapacityOnResolve()
+    {
+        var id = Guid.NewGuid();
+        var tcs = new TaskCompletionSource<EventDetailViewModel?>();
+        Services.AddScoped<IEventDetailClient>(_ => new DelayedEventDetailClient(tcs.Task));
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => new FakeAttendanceAdminClient());
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.Contains("ev-skel--cap", cut.Markup);
+        Assert.DoesNotContain("ev-cap-track", cut.Markup); // real content not yet rendered
+
+        await cut.InvokeAsync(() => tcs.SetResult(
+            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null)));
+
+        cut.WaitForAssertion(() => Assert.Contains("ev-cap-track", cut.Markup));
+        Assert.DoesNotContain("ev-skel--cap", cut.Markup);
+    }
+
+    private sealed class DelayedEventDetailClient : IEventDetailClient
+    {
+        private readonly Task<EventDetailViewModel?> _pending;
+        public DelayedEventDetailClient(Task<EventDetailViewModel?> pending) { _pending = pending; }
+        public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => _pending;
+        public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken ct)
+            => Task.FromResult(RegisterOutcome.Booked);
+        public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken ct)
+            => Task.FromResult(RegisterOutcome.Waitlisted);
+        public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
+            => Task.FromResult<Guid?>(null);
+        public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
+            => Task.FromResult(CancelOutcome.Cancelled);
+    }
+
     private sealed class NullFollowClient : FlowOS.Web.Student.IFollowClient
     {
         public Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken) => Task.FromResult(false);

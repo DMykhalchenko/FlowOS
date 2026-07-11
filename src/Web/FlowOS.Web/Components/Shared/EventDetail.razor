@@ -27,6 +27,10 @@
         <div class="ev-skel ev-skel--hero" aria-busy="true"></div>
         <div class="ev-skel ev-skel--row"></div>
         <div class="ev-skel ev-skel--row"></div>
+        @* .ev-cap is unconditional in the loaded state — every event has a capacity block, so this is
+           the one placeholder that always matches real content, unlike the conditional hall/price
+           rows/description (#2477). *@
+        <div class="ev-skel ev-skel--cap"></div>
     }
     else if (_state == ViewState.Error)
     {
