@@ -276,128 +276,13 @@
     .fd-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
 }
 
-/* «Нові учні» relationship feed — card list with Привітати action (#1708) */
+/* «Нові учні» relationship feed (#2417) — rows are standard FlowCard/.fd-item, same as every other
+   group; .fd-ns is now only the lightweight wrapper for the collapsed "welcomed" history list (no
+   drum cushion/mask — see the disclosure markup in FeedPage.razor for why). */
 .fd-ns {
     display: flex;
     flex-direction: column;
 }
-
-.fd-ns-card {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 11px 4px;
-    position: relative;
-}
-
-.fd-ns-card::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    transform: translateX(-50%);
-    width: 88%;
-    height: 1px;
-    background: var(--line);
-}
-
-.fd-ns-card:last-child::after { display: none; }
-
-/* Focused (topmost unwelcomed) card gets a take-colored separator */
-.fd-ns-card:first-child::after {
-    background: var(--take);
-    box-shadow: 0 0 5px var(--take-glow);
-}
-
-/* Avatar circle — element-tinted border */
-.fd-ns-av {
-    flex-shrink: 0;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font: 600 16px/1 var(--serif);
-    color: var(--sumi);
-    background: var(--paper-2);
-    border: 1.5px solid var(--sumi-4);
-    transition: filter .15s ease;
-}
-
-.fd-ns-av--wood  { border-color: var(--wood);  color: var(--wood); }
-.fd-ns-av--fire  { border-color: var(--fire);  color: var(--fire); }
-.fd-ns-av--water { border-color: var(--water); color: var(--water); }
-.fd-ns-av--earth { border-color: var(--ouchre); color: var(--ouchre); }
-.fd-ns-av--metal { border-color: var(--sumi-3); color: var(--sumi-3); }
-.fd-ns-av--done  { filter: saturate(.35); }
-
-/* Card body */
-.fd-ns-body {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-}
-
-.fd-ns-ctx {
-    font: 600 10px/1 var(--sans);
-    letter-spacing: .04em;
-    color: var(--sumi-3);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.fd-ns-name {
-    font: var(--text-base)/1.15 var(--serif);
-    color: var(--sumi);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.fd-ns-det {
-    font-size: 11.5px;
-    color: var(--sumi-3);
-}
-
-/* Meta column (right) */
-.fd-ns-meta {
-    flex-shrink: 0;
-    text-align: right;
-}
-
-/* «Привітати ›» action */
-.fd-ns-greet {
-    appearance: none;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font: 600 11px/1 var(--sans);
-    color: var(--take);
-    text-shadow: 0 0 6px var(--take-glow);
-    padding: 6px 0 6px 8px;
-}
-
-.fd-ns-greet:hover,
-.fd-ns-greet:focus-visible {
-    text-shadow: 0 0 10px var(--take-glow);
-    outline: none;
-}
-
-.fd-ns-greet:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
-
-/* «✓ привітано» done mark */
-.fd-ns-done-mark {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    font: 10px/1 var(--sans);
-    color: var(--sumi-3);
-}
-
-.fd-ns-card--done .fd-ns-name { color: var(--sumi-2); }
 
 /* Welcomed collapsible section */
 .fd-ns-welcomed {
