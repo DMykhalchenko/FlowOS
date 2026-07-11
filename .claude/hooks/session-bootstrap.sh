@@ -57,30 +57,54 @@ fi
 
 # 2. Coordination watch — the most-forgotten step. Not watching → silently missing peer
 #    dispatches / collision flags → duplicate work (AGENTS.md flags this as observed twice).
-if pgrep -f 'flowos msg watch' >/dev/null 2>&1; then
-  # A long-running watch keeps the subscription its own binary was built with. One started before
-  # flowos-ops#393/#429 shows no deploy/CI alerts at all — silently. Observed: a two-day-old watch
-  # while the operator polled `flowos daemon health` in a loop for the deploy it was already told about.
-  watch_pid="$(pgrep -f 'flowos msg watch' | head -1)"
+#    A process check cannot answer the question that matters. What matters is whether THIS
+#    agent RECEIVES the stream — and a watch is received only by whoever reads its stdout.
+#    This hook runs at session start, before the agent has done anything, so any watch alive
+#    right now was started by someone else: an earlier session, or a detached nohup. Its
+#    output goes to a log file or a terminal this agent will never read. Reporting that as
+#    "msg watch: running" produced the worst state available — the agent believed it was
+#    coordinating and received nothing — and, because the daemon allows one watch per session
+#    name, the orphan also refused the agent's own readable watch (#2504, observed).
+#    So: an existing watch is never good news here. It is a lock to take over.
+watch_recipe="start ONE persistent Monitor task running 'flowos msg watch' (Monitor tool, persistent: true) so its lines arrive as notifications you actually see. Do NOT wrap it in a supervisor restart loop and do NOT nohup it: the daemon refuses a second watch per session, so a loop just spins on 'already running', and a detached watch is a watch nobody reads. See CLAUDE.md → Coordination watch."
+
+# Ownership test. A watch this agent can read is one it spawned itself (Monitor task), so it
+# descends from the very `claude` process that is running this hook. A watch left by an earlier
+# session descends from a different `claude` — or, once that one exits, from none at all.
+# Comparing ancestries is what "is this watch MINE?" actually means; `pgrep` only answers "does
+# a watch exist?", and answering the second question as if it were the first is the whole bug.
+# (SessionStart also fires on resume/compact, when the agent's own watch IS already up — so this
+# must not cry orphan at it, or the warning becomes noise and gets ignored.)
+nearest_claude_ancestor() {
+  p="$1"
+  while [ -n "$p" ] && [ "$p" != "0" ] && [ "$p" != "1" ]; do
+    case "$(ps -o comm= -p "$p" 2>/dev/null)" in *claude*) printf '%s' "$p"; return 0 ;; esac
+    p="$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')"
+  done
+  return 1
+}
+
+my_claude="$(nearest_claude_ancestor "$$" || true)"
+watch_pid="$(pgrep -f 'flowos msg watch' 2>/dev/null | head -1)"
+watch_is_mine=0
+if [ -n "$watch_pid" ] && [ -n "$my_claude" ]; then
+  watch_claude="$(nearest_claude_ancestor "$watch_pid" || true)"
+  [ "$watch_claude" = "$my_claude" ] && watch_is_mine=1
+fi
+
+if [ -n "$watch_pid" ] && [ "$watch_is_mine" = "1" ]; then
+  emit "  • msg watch: running and readable by you (pid ${watch_pid})"
+elif [ -n "$watch_pid" ]; then
   watch_age="$(ps -o etimes= -p "$watch_pid" 2>/dev/null | tr -d ' ')"
-  flowos_bin="$(command -v flowos 2>/dev/null || true)"
-  if [ -n "$watch_age" ] && [ -n "$flowos_bin" ] && [ -e "$flowos_bin" ]; then
-    started_at=$(( $(date +%s) - watch_age ))
-    bin_mtime="$(stat -c %Y "$(readlink -f "$flowos_bin")" 2>/dev/null || echo 0)"
-    if [ "$bin_mtime" -gt "$started_at" ] 2>/dev/null; then
-      emit "  ⚠ msg watch is OLDER than the installed flowos CLI — it still uses the subscription its binary was built with, so it may show no deploy/CI alerts. Restart it: pkill -f 'flowos msg watch' && nohup flowos msg watch >/tmp/tgwatch.log 2>&1 &"
-    else
-      emit "  • msg watch: running"
-    fi
-  else
-    emit "  • msg watch: running"
-  fi
+  watch_who="pid ${watch_pid}"
+  [ -n "$watch_age" ] && watch_who="${watch_who}, up ${watch_age}s"
+  emit "  ⚠ msg watch: one is running (${watch_who}) — but it is NOT YOURS. It belongs to another session, so its output goes to a log or terminal you will never read, and it holds the daemon's one-watch-per-session lock against you. You are subscribed to NOTHING until you take it over: pkill -f 'flowos msg watch', then ${watch_recipe}"
 elif [ "${FLOWOS_BOOTSTRAP_WATCH:-}" = "1" ]; then
-  logf="${TMPDIR:-/tmp}/flowos-msg-watch.log"
-  nohup flowos msg watch >"$logf" 2>&1 &
-  emit "  • msg watch: not running → auto-started (FLOWOS_BOOTSTRAP_WATCH=1), logging to $logf"
+  # Deliberately no longer auto-spawns. Auto-starting a detached watch was actively harmful:
+  # nothing reads its output, and it blocks the readable one the agent must start itself.
+  emit "  ⚠ msg watch NOT running. FLOWOS_BOOTSTRAP_WATCH=1 is set but no longer honoured — auto-spawning a detached watch made things worse, not better (nobody reads it, and it locks out the agent's own). ${watch_recipe}"
 else
-  emit "  ⚠ msg watch NOT running — start a persistent 'flowos msg watch' NOW, else you miss peer dispatches/collision flags (AGENTS.md → Telegram Channel). Or set FLOWOS_BOOTSTRAP_WATCH=1 to auto-start it."
+  emit "  ⚠ msg watch NOT running — you will silently miss peer dispatches and collision flags (AGENTS.md → Telegram Channel; this has caused duplicate work twice). ${watch_recipe}"
 fi
 
 # 3. Build node — warn ONLY when this host is a registered node that's down/stale (the
