@@ -97,6 +97,25 @@ public sealed class EditContentPageTests : FlowOSTestContext
             Assert.False(cut.Find(".flow-form-actions button").HasAttribute("disabled")));
     }
 
+    // #2270 — the SEO preview must actually be wired into the page and reflect the field as committed
+    // (FlowLineField binds on change/blur, not oninput — see FlowLineField.razor's own comment), not
+    // just exist as an isolated component (SeoPreviewCardTests covers the fallback logic in isolation).
+    [Fact]
+    public void SeoPreview_ReflectsMetaTitleField_OnCommit()
+    {
+        _client.Page = MakePage(_pageId, "about", "About Us", "Draft");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("About Us", cut.Markup));
+
+        // Before typing a MetaTitle, the preview falls back to the page Title.
+        Assert.Equal("About Us", cut.Find(".seopv-serp-title").TextContent.Trim());
+
+        cut.Find("input[name='content-meta-title']").Change("About Sunrise Yoga Studio");
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("About Sunrise Yoga Studio", cut.Find(".seopv-serp-title").TextContent.Trim()));
+    }
+
     [Fact]
     public void PublishedPage_ShowsEditLiveWarning()
     {

@@ -1438,6 +1438,18 @@
   <data name="EditContent.OgImagePlaceholder" xml:space="preserve">
     <value>https://...</value>
   </data>
+  <data name="EditContent.SeoPreviewSearchLabel" xml:space="preserve">
+    <value>Результат пошуку</value>
+  </data>
+  <data name="EditContent.SeoPreviewShareLabel" xml:space="preserve">
+    <value>Картка для поширення</value>
+  </data>
+  <data name="EditContent.SeoPreviewSlugPlaceholder" xml:space="preserve">
+    <value>студія</value>
+  </data>
+  <data name="EditContent.SeoPreviewSlugPlaceholderTooltip" xml:space="preserve">
+    <value>Слаг студії поки недоступний у цьому прев'ю</value>
+  </data>
   <data name="EditContent.Saving" xml:space="preserve">
     <value>Збереження...</value>
   </data>

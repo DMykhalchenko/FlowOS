@@ -13,11 +13,15 @@
 
 ## Purpose
 
-Edits an existing `ContentPage`: title, slug, blocks, and the optional SEO fields (`MetaTitle`/`MetaDescription`/`OgImageUrl`, collapsed behind a `<details>` disclosure), plus lifecycle transitions (Publish / Unpublish / Archive) gated by current status. See `../spec.md` §Domain grounding for the underlying `ContentPage` aggregate/commands this implements — this spec covers only the route-level page.
+Edits an existing `ContentPage`: title, slug, blocks, and the optional SEO fields (`MetaTitle`/`MetaDescription`/`OgImageUrl`, collapsed behind a `<details>` disclosure, with a live search/share preview — see SEO preview below), plus lifecycle transitions (Publish / Unpublish / Archive) gated by current status. See `../spec.md` §Domain grounding for the underlying `ContentPage` aggregate/commands this implements — this spec covers only the route-level page.
 
 ## Component inventory
 
-`FlowCreatePanel` (title = the page's own title once loaded, `ParentHref="/admin/content"`) · status + updated-at meta row · `EditForm`/`DataAnnotationsValidator` · `FlowForm`/`FlowField`/`FlowInput` (Title, Slug, SEO fields inside a native `<details>`) · `ContentBlockEditor` · lifecycle `FlowButton`s (Publish / Unpublish / Archive — destructive style for Archive) shown conditionally by `_page.Status`.
+`FlowCreatePanel` (title = the page's own title once loaded, `ParentHref="/admin/content"`) · status + updated-at meta row · `EditForm`/`DataAnnotationsValidator` · `FlowForm`/`FlowField`/`FlowInput` (Title, Slug, SEO fields inside a native `<details>`) · `SeoPreviewCard` (#2270, own canon at `../../../components/SeoPreviewCard/spec.md`) inside the same disclosure · `ContentBlockEditor` · lifecycle `FlowButton`s (Publish / Unpublish / Archive — destructive style for Archive) shown conditionally by `_page.Status`.
+
+## SEO preview (#2270)
+
+The SEO `<details>` disclosure holds the three raw `FlowLineField`s and, below them, a `SeoPreviewCard` reflecting the same bound model fields — a Google-style search-result block and a social/share-card block, updating when a field **commits** (blur/Enter — `FlowLineField` binds on `onchange`, not `oninput`, so this is not a per-keystroke preview). Fallback logic is copied exactly from `PublicContentPage.razor`'s `HeadContent` (the actual public consumer of these fields), not invented: effective title = `MetaTitle` if set else `Title`; effective description = `MetaDescription` if set else `Title` — the original task premise assumed a rich-text-excerpt fallback that does not exist in the real page and was corrected before implementing. The URL line's tenant-slug segment is a placeholder (no tenant-slug field reaches the Web admin layer today) — see the component's own Discrepancies.
 
 ## Behaviour
 

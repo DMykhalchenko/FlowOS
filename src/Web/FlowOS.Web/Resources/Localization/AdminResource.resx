@@ -1438,6 +1438,18 @@
   <data name="EditContent.OgImagePlaceholder" xml:space="preserve">
     <value>https://...</value>
   </data>
+  <data name="EditContent.SeoPreviewSearchLabel" xml:space="preserve">
+    <value>Search result</value>
+  </data>
+  <data name="EditContent.SeoPreviewShareLabel" xml:space="preserve">
+    <value>Share card</value>
+  </data>
+  <data name="EditContent.SeoPreviewSlugPlaceholder" xml:space="preserve">
+    <value>studio</value>
+  </data>
+  <data name="EditContent.SeoPreviewSlugPlaceholderTooltip" xml:space="preserve">
+    <value>Studio slug not available in this preview yet</value>
+  </data>
   <data name="EditContent.Saving" xml:space="preserve">
     <value>Saving...</value>
   </data>
