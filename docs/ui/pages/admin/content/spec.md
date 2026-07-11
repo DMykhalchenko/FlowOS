@@ -97,7 +97,7 @@ see [`../../page-canon.md`](../../../page-canon.md) §8.
 | `empty` | Quiet in-list message («Ще немає сторінок…») centred, with the same «+ Створити сторінку» inline link. No boxed state panel. |
 | `ready` | The flat divided list of rows, terminated by a quiet «— кінець списку —» once everything is loaded (finite scroll). |
 | `error` | Inline `role="status"` message above the list (localized domain-error text, mapped from `content.*` codes); the list stays rendered. |
-| `permission-denied` (tenant unresolved) | Soft in-page state «Студію не визначено» — a gentle prompt, not a shell 403 panel. (Divergence flagged below; the shipped page renders a boxed `flow-state-panel` alert instead — realign to the soft state to match the practitioner canon.) |
+| `permission-denied` (tenant unresolved) | Soft in-page state «Студію не визначено» — a gentle prompt, not a shell 403 panel. Shipped as the soft `ch-soft` state (`ContentHubPage.razor:30-35`), matching the practitioner canon. |
 
 ## Accessibility
 
@@ -115,36 +115,25 @@ see [`../../page-canon.md`](../../../page-canon.md) §8.
 
 ## Discrepancies / backlog
 
-- **#1959 / #1945 / #1867 — the shipped `Admin/Content/ContentHubPage.razor` deviates
-  from canon.** It is built as an **admin master/inspector**, exactly the layers the
-  flat canon removes. Under owner decision #1959 (Q3 = A) it is realigned to the **same
-  flat divided list + master-detail (list → editor)** as the practitioner list. This
-  pass reworks **spec + mockup only**; the code realign of the 426-line page is a
-  **follow-up implementation task**. The concrete deviations to remove:
-  - Uses `FlowAppView` with a `Toolbar` (title + **pill status-filter group**
-    `Усі/Чернетки/Опубліковані/Архів` + a **prominent «Нова сторінка» `FlowButton`**
-    with `add` icon). → Remove the toolbar; move create to the quiet inline
-    «+ Створити сторінку» link under the list.
-  - `Master` renders rows as **`FlowCard`-boxed items inside a `flow-panel`**
-    (`ch-card-list` via `ContentPageFeedItem`) — card borders + panel box, not
-    hairline-divided flat rows. → Replace with flat `--line`-divided rows (title +
-    inline status pill + muted URL + chevron).
-  - A separate **`Inspector` panel** shows a `flow-detail-list` summary plus standalone
-    **Publish / Unpublish / Archive / Edit** `FlowButton`s (`PublishAsync` /
-    `UnpublishAsync` / `ArchiveAsync` + query `?id=`) — exactly the summary+action layer
-    the canon removes. → Remove the Inspector; selecting a row navigates straight into
-    the block editor (`/admin/content/{Id}`). Lifecycle moves **into** the editor dock.
-  - **`Forbidden` state** renders a boxed `flow-panel flow-state-panel` alert. → Replace
-    with the soft in-page «tenant unresolved» state (mirrors the practitioner
-    actor-unresolved decision — soft prompt, not a shell/boxed 403).
-- **Status label is the raw C# status string.** The code renders `@_selectedPage.Status`
-  and `flow-status-badge-{status.ToLowerInvariant()}` — not localized. Target canon shows
-  localized «Чернетка / Опубліковано / Архів». Fix during realignment.
-- **Pagination → finite scroll.** The shipped page uses a 20/page numbered prev/next
-  (`_page` / `_totalPages`, `PageSize = 20`). Replace with **bounded scroll / load-more**
-  (better on mobile) — but **never infinite**: the list has a clear end, marked by a
-  quiet «— кінець списку —» terminus once everything is loaded (mirrors the practitioner
-  owner decision).
+- ~~**#1959 / #1945 / #1867 — the shipped `Admin/Content/ContentHubPage.razor` deviates
+  from canon** (admin master/inspector: `FlowAppView` toolbar with status-filter pills +
+  a prominent «Нова сторінка» button; `FlowCard`-boxed rows inside a `flow-panel`; an
+  `Inspector` panel with standalone Publish/Unpublish/Archive/Edit buttons; a boxed
+  `flow-state-panel` Forbidden alert). The code realign of the 426-line page is a
+  follow-up implementation task.~~ **RESOLVED (#1959)** — the page is now the flat canon
+  list (194 lines): no toolbar and no filter pills, flat `ch-row` rows that link straight
+  to `/admin/content/{Id}`, no Inspector and no row-level lifecycle buttons, and the
+  Forbidden box replaced by the soft `ch-soft` state, verified
+  `src/Web/FlowOS.Web/Components/Pages/Admin/Content/ContentHubPage.razor:24-101` and
+  `:30-35` (canon-rot sweep #2449).
+- ~~**Status label is the raw C# status string.** The code renders `@_selectedPage.Status`
+  and `flow-status-badge-{status.ToLowerInvariant()}` — not localized.~~ **RESOLVED
+  (#1959)** — `StatusOf()` maps the status to the localized «Чернетка / Опубліковано /
+  Архів» pill, verified `ContentHubPage.razor:142-147` (canon-rot sweep #2449).
+- ~~**Pagination → finite scroll.** The shipped page uses a 20/page numbered prev/next
+  (`_page` / `_totalPages`, `PageSize = 20`).~~ **RESOLVED (#1959)** — the list is
+  load-more (`ch-more`) terminated by the quiet «кінець списку» line once everything is
+  loaded, never infinite, verified `ContentHubPage.razor:83-94` (canon-rot sweep #2449).
 - **Admin-only column? → No, by canon (open question flagged).** The shipped page has no
   owner/tenant column, and none is added: this surface is single-tenant (tenant resolved
   server-side), so every row belongs to the same studio and a tenant column would be

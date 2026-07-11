@@ -29,4 +29,4 @@ N/A — the route never renders; there is nothing to have a loading/empty/error 
 
 ## Discrepancies / backlog
 
-- `SecuritySettingsBody` itself is out of this facet's scope (it's a shared component, not a page) — flag for the components-track spec (#1881 lineage) if it isn't already covered there.
+- ~~`SecuritySettingsBody` itself is out of this facet's scope (it's a shared component, not a page) — flag for the components-track spec (#1881 lineage) if it isn't already covered there.~~ **RESOLVED** — it is covered on the components track: [`../../../../components/SecuritySettingsBody/spec.md`](../../../../components/SecuritySettingsBody/spec.md) (+ `mockup.html`). The bullet's own condition is satisfied; nothing to flag (canon-rot sweep #2449).

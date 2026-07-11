@@ -40,5 +40,5 @@ Loads the page by `Id`; `Guide` dock key is present but disabled ("coming soon")
 ## Discrepancies / backlog
 
 - **Contextual dock is hand-rolled** (`ch-dock` div with plain `<button>`s), not built on `FlowPlate`/`FlowDock` — does not yet reflect the ratified button/dock interaction language (flat plate-cell keys, static vertical hairline separators, panel-through press). Worth a follow-up once `FlowDock` lands.
-- `ContentBlockEditor`'s gallery/embed sub-fields were already flagged elsewhere as using a raw `<textarea>` for Markdown blocks — no `FlowTextarea` primitive exists yet (component-consolidation gap B3, per Zenbook's #1882 pass); this page is one of the two known consumers.
+- ~~`ContentBlockEditor` uses a raw `<textarea>` for Markdown blocks — no `FlowTextarea` primitive exists yet (component-consolidation gap B3, #1882).~~ **RESOLVED (#2202)** — `FlowTextarea` exists (`Components/Shared/FlowTextarea.razor`) and `ContentBlockEditor.razor:47` uses it for the rich-text block (canon-rot sweep #2449).
 - Guide key is present but permanently disabled — dead affordance until the Guide feature ships; consider hiding rather than showing a disabled, unexplained key.

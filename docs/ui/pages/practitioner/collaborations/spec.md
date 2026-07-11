@@ -33,7 +33,7 @@ Entirely hand-rolled: `.cl-card` per collaboration, `.cl-status-pill` status bad
 | empty | Title + hint text — **no CTA/link out** (unlike the empty states on `/practitioner/schedule` and `/practitioner/spaces`, which both link back *to this page*; this page's own empty state is a dead end since a practitioner can't self-initiate a collaboration — it can only be studio-invited). |
 | mutation pending | Per-row `_busyId` disables that row's buttons and swaps the clicked action's label to "Saving…". |
 | mutation success | Inline status banner (`role="status"`, green/success styling) + the row's data updates in place from the transition response. |
-| mutation failure | Inline banner (**`role="alert"`**, correctly conditional on `_isSuccess`) showing `InvalidOperationException.Message` verbatim. |
+| mutation failure | Inline banner (**`role="alert"`**, correctly conditional on `_isSuccess`) showing the domain error localized through `DomainErrorLocalizer.Localize(ex.Message)`. |
 | destructive confirmation (End) | An inline reason-code form appears under the card (not a bottom-sheet); Confirm is disabled until non-blank, Cancel resets it. |
 | forbidden (403) | Not handled here — relies on `PractitionerGateLayout` + the `Practitioner` policy. |
 | unauthenticated actor | Silent `NavigationManager.NavigateTo("/")` if the actor id can't be resolved. |
@@ -49,6 +49,6 @@ Entirely hand-rolled: `.cl-card` per collaboration, `.cl-status-pill` status bad
 ## Discrepancies / backlog
 
 - **Empty state has no next-action** — the practitioner has nothing to do here but wait for an invite; worth confirming with the domain owner whether that's truly the intended UX or whether a "find a studio" pointer to `/practitioner/find-space` belongs here too. Not in #2325's scope.
-- **Raw exception message shown to the user** on any failed transition — the same pattern already flagged on `/practitioner/find-space` and `/practitioner/trust`. Not in #2325's scope.
+- ~~**Raw exception message shown to the user** on any failed transition.~~ **STALE (canon-rot sweep #2449)** — `CollaborationsPage.razor:252-254` runs the caught message through `DomainErrorLocalizer.Localize(ex.Message)`, and all six `StudioCollaboration` error codes have uk/en copy, so the banner shows localized text, not a raw domain message. The cross-reference this bullet carried is also half-false now: `/practitioner/find-space` no longer leaks `ex.Message` either (it shows a fixed generic string); **`/practitioner/trust` is the one page where the raw-message pattern is still live.**
 - **The "End" reason-code field is a bare text input**, not the canon `FlowLineField`, and the confirmation is inline rather than the canon bottom-sheet pattern for a consequential/destructive action (component-canon §4a). Not in #2325's scope.
 - **Poruka badge is an emoji, not a canon status dot+text** — same category of drift as the item above; not in #2325's scope.

@@ -21,21 +21,21 @@ The studio's payment ledger — paginated list of `PaymentDto` records with a st
 
 ## Behaviour
 
-Toolbar: status `FlowSelect` + explicit **Load** button (this list does **not** auto-load on mount — see Discrepancies) + **New checkout** action. Selecting a row opens its detail via a query-string `?id=` (shareable/deep-linkable, matches `/admin/crm` pattern). Pagination is manual prev/next, 20/page.
+The first page auto-loads on entry (`OnParametersSetAsync`, #2021), matching `/admin/shop/products` and `/admin/shop/orders`. Toolbar: status `FlowSelect` + a **Load** button that re-queries with the filter + **New checkout** action. Selecting a row opens its detail via a query-string `?id=` (shareable/deep-linkable, matches `/admin/crm` pattern). Pagination is manual prev/next, 20/page.
 
 ## Required states (page-canon §8)
 
 | State | Handling |
 |---|---|
-| initial | Empty list, no auto-fetch — user must press **Load** (see Discrepancies) |
+| initial | First page auto-fetched on entry (#2021); **Load** re-queries with the current status filter |
 | loading | Load button disabled + relabelled while `_isLoading` |
-| empty data | List area renders nothing extra beyond the (empty) card list once `_loaded` — no explicit "no payments" empty-state copy |
+| empty data | Filled empty-state (`flow-page-empty`): `PaymentList.EmptyText` + a **New checkout** action (`PaymentListPage.razor:58-67`) |
 | partial failure | Inline `flow-inline-message-error` above the list; list keeps whatever was previously loaded |
 | forbidden | Dedicated `flow-state-panel` (no tenant resolved) |
 | detail | Read-only `<dl>`, no mutation actions from this page |
 
 ## Discrepancies / backlog
 
-- **No auto-load on mount**, unlike `/admin/shop/products` and `/admin/shop/orders`, which fetch their first page automatically in `OnParametersSetAsync`. A first-time visitor sees an empty toolbar-only screen until they notice and press **Load** — inconsistent with its sibling list pages.
-- No explicit "no payments yet" empty-state message once loaded with zero results — page-canon §8 calls for a friendly empty-state with a next action; this list just renders nothing.
+- ~~**No auto-load on mount**, unlike `/admin/shop/products` and `/admin/shop/orders`. A first-time visitor sees an empty toolbar-only screen until they press **Load**.~~ **RESOLVED (#2021)** — the first page auto-loads in `OnParametersSetAsync`; the toolbar **Load** button now only re-queries with the status filter, verified `src/Web/FlowOS.Web/Components/Pages/Admin/Payments/PaymentListPage.razor:175-181` (canon-rot sweep #2449).
+- ~~No explicit "no payments yet" empty-state message once loaded with zero results — page-canon §8 calls for a friendly empty-state with a next action; this list just renders nothing.~~ **RESOLVED (#2021)** — a zero-result load renders `PaymentList.EmptyText` plus a **New checkout** action, verified `PaymentListPage.razor:58-67` (canon-rot sweep #2449).
 - Status filter options are the raw `PaymentStatus` enum names (`@s`), not localized labels.

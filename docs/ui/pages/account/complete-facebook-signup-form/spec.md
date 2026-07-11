@@ -17,7 +17,7 @@ Facebook OAuth fallback: Facebook does not always return a verified email in its
 
 ## Component inventory
 
-Plain `<input type=email class="flow-field">` (not `FlowLineField`) + a single unstyled `<button>` (`.signin-btn`) — no `AuthDock` here, unlike the rest of the auth funnel (see Discrepancies).
+Plain `<input type=email class="flow-field">` (not `FlowLineField` — see Discrepancies) + **`AuthDock`** (back-to-sign-in · confirm/continue), the same dock shape as the rest of the auth funnel.
 
 ## Behaviour
 
@@ -36,4 +36,5 @@ Plain `<input type=email class="flow-field">` (not `FlowLineField`) + a single u
 
 ## Discrepancies / backlog
 
-- The only page in the auth funnel using a bare `<button class="signin-btn">` instead of `AuthDock` — every sibling auth page (sign-in, forgot/reset-password, sign-out, onboarding) uses the dock pattern. Worth aligning for consistency, though the single-action nature of this page makes a 3-key dock a poor fit as-is (component-canon §4 "grouped actions" also forbids a full-width single-action button — this page currently violates that rule).
+- ~~The only page in the auth funnel using a bare `<button class="signin-btn">` instead of `AuthDock` — every sibling auth page (sign-in, forgot/reset-password, sign-out, onboarding) uses the dock pattern. Component-canon §4 also forbids a full-width single-action button.~~ **RESOLVED** — the page uses `<AuthDock>` with two `.adk` keys (back to sign-in · continue), verified `src/Web/FlowOS.Web/Components/Pages/Account/CompleteFacebookSignupPage.razor:36-45` (canon-rot sweep #2449).
+- **Email field is still a plain `<input class="flow-field">`, not the canon `FlowLineField`** (`CompleteFacebookSignupPage.razor:24-29`) — the sibling auth pages (sign-in, forgot-password, reset-password) have all moved onto `FlowLineField`; this one is the last plain field left in the funnel. (New bullet, canon-rot sweep #2449.)

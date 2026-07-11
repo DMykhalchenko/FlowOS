@@ -36,7 +36,7 @@ Studio header (avatar-initials + name + subtitle + optional GBP link) + per-day 
 
 | State | Handling |
 |---|---|
-| initial loading | `!_loaded` → "Loading…" text (plain, not a skeleton — same gap noted on the Content Hub public pages). |
+| initial loading | `!_loaded` → "Loading…" text (plain, not a skeleton — see Discrepancies). |
 | empty data | Studio resolves but has zero slots → a single "no classes" message inline where the day-groups would render — matches the canon "friendly empty-state message" intent, though it offers no next-action link (see Discrepancies). |
 | not found | Studio slug doesn't resolve → dedicated not-found branch + link home. |
 
@@ -45,5 +45,5 @@ Other rows (background refresh, partial failure, mutation-*) don't apply — thi
 ## Discrepancies / backlog
 
 - The empty-data state ("no classes scheduled") has no follow-up action (e.g. a link back to the studio's own future public profile, or a "notify me" affordance) — page-canon §8 calls for "the one relevant next action (never just a blank list)"; today it's just a sentence.
-- Loading state is plain text, not a skeleton — same gap as the Content Hub public pages, worth fixing as one pass across all public routes rather than per-page.
+- **Loading state is plain text, not a skeleton** — still live here. The old cross-reference ("same gap as the Content Hub public pages") is no longer accurate: `/pages/{TenantSlug}/{Slug}` does render a real skeleton (`pub-content-skeleton` / `pub-skel-*`, `src/Web/FlowOS.Web/Components/Pages/Public/PublicContentPage.razor:33-43`), so this route is the one left behind, not part of a shared public-route gap. Corrected in the canon-rot sweep #2449; `PublicContentPage`'s skeleton is the pattern to copy.
 - Urgency threshold (`Available <= 2`) is a hardcoded magic number in the component, not sourced from any documented capacity policy — flag if this should be centrally configurable rather than duplicated per usage site (also appears identically on the booking page, see [`../book/[SlotId]/spec.md`](../book/[SlotId]/spec.md)).

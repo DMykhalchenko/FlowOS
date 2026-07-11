@@ -17,7 +17,7 @@ Entry point of the password-reset flow: collect an email, request a reset link, 
 
 ## Component inventory
 
-`FlowLineField`-equivalent (plain HTML `<label>` + `<input type=email>`, not yet the canon `FlowLineField` component — see Discrepancies) · **`AuthDock`** (back-to-sign-in · confirm/send).
+**`FlowLineField`** (email) · **`AuthDock`** (back-to-sign-in · confirm/send).
 
 ## Behaviour
 
@@ -38,5 +38,5 @@ Entry point of the password-reset flow: collect an email, request a reset link, 
 
 ## Discrepancies / backlog
 
-- Uses a plain `<input class="flow-field">` rather than the canon `FlowLineField` component used on the sign-in page — inconsistent field implementation across the same auth funnel.
-- No visible handling for a send failure distinct from success (mutation failure row above) — confirm this is deliberate reset-flow privacy (never confirm/deny an email exists) rather than an oversight before treating it as a gap.
+- ~~Uses a plain `<input class="flow-field">` rather than the canon `FlowLineField` component used on the sign-in page — inconsistent field implementation across the same auth funnel.~~ **RESOLVED** — the email field is a `FlowLineField` and the page sits on `AuthDock`, verified `src/Web/FlowOS.Web/Components/Pages/Account/ForgotPasswordPage.razor:28-32` and `:38` (canon-rot sweep #2449).
+- ~~No visible handling for a send failure distinct from success (mutation failure row above) — confirm this is deliberate reset-flow privacy rather than an oversight.~~ **ANSWERED — deliberate, anti-enumeration.** The endpoint always redirects into the same "sent" state regardless of whether the address exists: `src/Web/FlowOS.Web/Account/AccountEndpoints.cs:300-316`, with the intent stated in code at `:315` ("Always redirect to the same 'sent' state to avoid user enumeration"). Not a gap — closed (canon-rot sweep #2449).

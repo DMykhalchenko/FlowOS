@@ -38,4 +38,4 @@ Title and Slug are two `FlowInput`s inside one `FlowForm`. Typing the title auto
 ## Discrepancies / backlog
 
 - Already uses the canon field family (`FlowForm`/`FlowField`/`FlowInput`) — this page is closer to the ratified §2 field language than most of the facet; no gap found here.
-- Generic catch-all error message ("An unexpected error occurred.") is in English while the rest of the facet's user-facing copy is Ukrainian — a localization inconsistency.
+- ~~Generic catch-all error message ("An unexpected error occurred.") is in English while the rest of the facet's copy is Ukrainian.~~ **STALE (canon-rot sweep #2449)** — `CreatePlatformContentPage.razor:147` resolves it through `Shared["Common.UnexpectedError"]`, whose uk value is «Сталася неочікувана помилка. Спробуйте ще раз.» (`SharedResource.uk.resx`). It is localized like the rest of the facet.

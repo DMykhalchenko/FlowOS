@@ -51,7 +51,7 @@ Other required-states rows (background refresh, empty data, partial failure, for
 
 ## Discrepancies / backlog
 
-- `mockup.html` exists but is **0 bytes** — either restore the intended mockup or remove the dangling reference from the field table.
+- ~~`mockup.html` exists but is **0 bytes** — either restore the intended mockup or remove the dangling reference from the field table.~~ **RESOLVED** — the mockup was restored 2026-07-07; `docs/ui/pages/account/sign-in/mockup.html` is 12461 bytes (canon-rot sweep #2449).
 - The confirm key has no in-flight/disabled state during the POST round-trip (page-canon §8 "mutation pending") — a slow auth request currently gives no feedback beyond the browser's own navigation spinner.
-- No password show/hide toggle here, unlike `/account/reset-password` (`FlowIcon` visibility toggle) — minor inconsistency across the auth funnel, not necessarily a defect.
+- ~~No password show/hide toggle here, unlike `/account/reset-password` (`FlowIcon` visibility toggle) — minor inconsistency across the auth funnel.~~ **RESOLVED** — sign-in's password fields are `FlowLineField` (`SignInPage.razor:44-48`, `:58-62`) and `FlowLineField` renders the `.lf-eye` toggle for any `Type == "password"` (`src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor:33-48`), so both pages behave identically (canon-rot sweep #2449).
 - Archetype field has no true "Auth" archetype to point to (`archetypes.md` only defines Tenant-Mobile/Tenant-Desktop/Admin/Public-Marketing) — flagged for the whole Public/Auth facet, not just this page.

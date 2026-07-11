@@ -13,7 +13,7 @@
 
 ## Purpose
 
-The «детальніше»/«записатися» destination for an event slot — a faithful implementation of page-canon §8a's event-detail эталон: hero photo-slot + info line-rows + capacity meter + contextual dock whose primary action changes by booking state. **Cross-reference:** this page is currently **unreachable from `/me/feed`** — see `../feed/spec.md` Discrepancies, Стрічка's `OpenItem` handler is a no-op, so a real user only reaches this page via a direct URL today.
+The «детальніше»/«записатися» destination for an event slot — a faithful implementation of page-canon §8a's event-detail эталон: hero photo-slot + info line-rows + capacity meter + contextual dock whose primary action changes by booking state. **Cross-reference:** this route is the **deep-link/direct-URL** form of the surface; the same body renders as the `EventDetail` component inside `/me/feed`'s `FlowMasterDetail` slot when a Стрічка card is tapped (`FeedPage.OpenItem`) and inside the calendar — see `../feed/spec.md` → *Item-open detail*.
 
 ## Component inventory
 
@@ -23,7 +23,7 @@ Skeleton loading blocks (`ev-skel--hero`/`ev-skel--row`) · info line-rows with 
 
 Implements page-canon §8a's contract precisely:
 - **Booking ≠ payment**: «Записатися» opens a sheet offering **Візит з абонемента / Оплатити зараз / Оплатити після** — presence, not payment, constitutes the booking act.
-- **States drive the dock**: free → «Закрити» + «Записатися»; full → «Закрити» + «Долучитись до черги» (waitlist); already-booked → «Скасувати» (danger) + a disabled «Оплатити» (payment not yet wired — see Discrepancies) + a disabled «В календар».
+- **States drive the dock** (`EventDetail.RefreshDock`): «Закрити» is present in **every** state (including loading/error/not-found, so the morphed dock is never a dead end); when the slot is loaded it adds exactly one state action — free → «Записатися» (primary); full → «Долучитись» (waitlist, primary); already-booked → «Скасувати» (danger). A host who can edit the slot additionally gets «Провести заняття» (the roster sheet, #2278) on a non-cancelled class. There is no payment key and no «В календар» key on this dock.
 - **Trust-aware cancellation**: the cancel sheet requires a non-empty reason before the confirm button enables, warns that cancelling without a reason may affect trust, and offers a "notify the teacher" checkbox (default checked) — matching §8a's "from registration the student is a trust actor" note.
 - Capacity is shown as `Вільно N з M` (free) or `Немає вільних місць` (full), with a 10%-bucketed fill meter (CSP-compliant class name, not an inline `style=` width).
 - A confirmed booking is flagged inline (`ev-banner`, "Ви записані") above the dock.
@@ -41,7 +41,6 @@ Implements page-canon §8a's contract precisely:
 
 ## Discrepancies / backlog
 
-- **Unreachable from Стрічка** (see `../feed/spec.md`) — the primary path a student would realistically use to reach this page (tapping a feed card) is currently a no-op. This is the single biggest functional gap discovered across the Member facet in this pass.
-- **Payment action is permanently disabled** (`title="Оплата — незабаром"`, hardcoded `disabled`) — the already-booked dock always shows a payment key that can never be pressed, rather than omitting it until the feature ships.
-- **"В календар" dock key is also permanently disabled** with no explanation — same pattern as the payment key: present, inert, unlabelled as to why.
+- ~~**Unreachable from Стрічка.**~~ **RESOLVED (#2004/#2409/#2410)** — tapping a feed card opens this surface: `FeedPage.OpenItem` sets `_selectedSlot` (`FeedPage.razor:603`), wired from `FlowCard`'s `OnOpen` (`FeedPage.razor:239`), and the calendar does the same (`CalendarPage.razor:64`). This bullet mirrored the identical stale claim `../feed/spec.md` retracted in #2423 and was left behind here (canon-rot sweep #2449).
+- ~~**Payment action is permanently disabled**~~ and ~~**«В календар» dock key is also permanently disabled**~~ — **STALE, removed (#2449).** Neither key exists: `EventDetail.RefreshDock` (`EventDetail.razor:372-391`) builds only Закрити / Провести заняття / Скасувати / Долучитись / Записатися, and the string `незабаром` has no occurrence anywhere under `src/Web` outside unrelated localization entries. Payment from the event detail is simply **not built**, which is a different (and honest) statement from "built but permanently disabled".
 - **Success/failure notices share one style** — `_notice` is a single plain `<p role="status">` regardless of whether the outcome was success ("Готово — ви записані") or failure ("Не вдалося записатися") — page-canon §8's mutation-success/mutation-failure states are supposed to be distinguishable; here they read identically.

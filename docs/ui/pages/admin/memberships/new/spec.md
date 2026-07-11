@@ -13,7 +13,7 @@
 
 ## Purpose
 
-Issue a new membership (plan, visit count, validity window) to a client. Reachable from the toolbar on `/admin/memberships` and from a client's card on `/admin/crm`/`/admin/crm/{ClientId}` — **the latter hand-off is broken, see Discrepancies**.
+Issue a new membership (plan, visit count, validity window) to a client. Reachable from the toolbar on `/admin/memberships` and from a client's card on `/admin/crm`/`/admin/crm/{ClientId}` — the latter hands the client off via `?clientId=`, which this page reads and pre-selects (#2067).
 
 ## Component inventory
 
@@ -39,7 +39,7 @@ Issue a new membership (plan, visit count, validity window) to a client. Reachab
 
 ## Discrepancies / backlog
 
-- **Confirmed broken client hand-off**: `CrmClientDetail`'s "Membership" action (used by both `/admin/crm` and `/admin/crm/{ClientId}`) navigates here with `?clientId={ClientId}`, but this page declares **no `[SupplyParameterFromQuery(Name = "clientId")]` parameter at all** — the id is silently dropped, and the admin has to manually search for and re-select the client they just came from. This is a real, verified gap (not speculative), and the fix is small (read the query param, pre-populate `_selectedClient` and skip the search step when present).
+- ~~**Confirmed broken client hand-off**: `CrmClientDetail`'s "Membership" action (used by both `/admin/crm` and `/admin/crm/{ClientId}`) navigates here with `?clientId={ClientId}`, but this page declares **no `[SupplyParameterFromQuery(Name = "clientId")]` parameter at all** — the id is silently dropped.~~ **RESOLVED (#2067)** — the parameter is declared and `OnParametersSetAsync` fetches and pre-selects that client, so the CRM hand-off skips the search step, verified `src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/CreateMembershipPage.razor:201` and `:215-220` (canon-rot sweep #2449). Note the `/admin/memberships` toolbar link still does **not** pass `?clientId=` — see that page's Discrepancies.
 - **Two different client-picking UIs one page apart**: this page hand-rolls search+`FlowDataGrid`+per-row select button, while the sibling `/admin/memberships` list page uses the canon `FlowClientPicker` for the same "pick a client" job. One of the two should go.
 - Date-range fields are raw `datetime-local` inputs joined by a decorative chevron icon, not the canon range-picker language (component-canon §4a: "Duration/range = a full-width slider", "Recurrence picker = Тиждень/Місяць toggle") — closer to a generic HTML form than the editing-surface pattern the rest of the canon describes for create/edit flows.
 - Visit count is a plain numeric text field with client-side `int.TryParse`/`> 0` validation only surfaced on submit-failure — no inline per-keystroke feedback.
