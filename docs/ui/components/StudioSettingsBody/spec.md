@@ -10,11 +10,17 @@
 | **Primitives** | [`FlowLineField`](../FlowLineField/spec.md) · [`DisciplineChips`](../DisciplineChips/spec.md) · Switch (§2) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Issue** | #1976 (forms canon-alignment — Tier A first target) · parent #1612 |
-| **Status** | **spec-done — for approval** (owner reviews before the follow-up code PR) |
+| **Status** | **shipped** — the realignment this spec proposed landed in #1982 (Tier A) and was refined by #2186. Corrected 2026-07-11 (#2453 / canon-rot sweep #2449): until then this spec still read as a *pre-implementation proposal* and asked an implementer to delete code that no longer exists. |
 
-The **studio business-profile settings body**: the controls-only detail rendered inside the §4a settings surface when the **«Студія»** category is active (and the `/admin/settings/studio` deep-link fallback). This spec realigns it from the current **non-canon puffy-panel + boxed-input** shape to the **flat / line canon** — the pattern the rest of the settings bodies (and forms) copy. Owner (Smith) flagged this as the worst settings offender and the first target.
+The **studio business-profile settings body**: the controls-only detail rendered inside the §4a settings surface when the **«Студія»** category is active (and the `/admin/settings/studio` deep-link fallback). It **is** the flat / line canon today (`FlowLineField` + a line select + `DisciplineChips` + a `role="switch"` provider row + a Guide panel + per-field inline errors). This spec originally *proposed* that realignment away from a puffy-panel + boxed-input shape; the realignment shipped (#1982, refined #2186), and the prose below is kept only where it still describes the live component. **The «current non-canon elements to remove» list this spec used to carry is retired** — every element on it (`.flow-panel` cards, boxed `FlowField`, the raw checkbox grid, `flow-warning-list`, full-width stacked action buttons, the `flow-badge` provider pill, the single top-of-form validation banner, inline hint paragraphs) has **zero hits** in the component today, and its line numbers referred to a file that no longer exists at that size. Following it would have sent an implementer to delete code that is not there.
 
 **Scope of this spec:** the visual/structural realignment only. The field set, the load/save clients (`IStudioSettingsClient`, `IDisciplineTaxonomyReader`, `IAuthenticationSchemeProvider`), the tenant resolution, and the domain error keys are **preserved** — nothing about *what* is edited changes, only *how* it is presented.
+
+## Discrepancies / backlog
+
+- ~~**Multiple independent saves vs one dock «Зберегти»**~~ / ~~**Providers: Switch vs enable/disable button**~~ — **both decided in code**: one `ShellDockState` dock (`OnSave: SaveAllAsync`) with dirty-tracking via `SetCanSave`, and providers as instant-apply `role="switch"` rows (no confirm step). The open questions this spec carried were answered by the implementation and never closed here.
+- **«Disciplines welcomed» semantics** (a studio's welcomed set vs a practitioner's own disciplines) — still an open **product** question, not a code one.
+- ~~**Crashes the whole page for a Host**~~ **FIXED (#2453).** `OnParametersSetAsync` → `LoadAsync` → `IStudioSettingsClient.GetAsync` ran concurrently with `/admin/settings`' own hard-gate query on the **same circuit-scoped EF DbContext**, and EF refuses two live operations on one context — so the page rendered «Something went wrong» for every Host, 100% of the time. The page now resolves the gate before mounting any body, and this component guards against re-entrant loads. **The hazard itself is not gone** — nothing stops two components sharing the circuit's DbContext; see #2454. Worth recording where this was found: a screenshot pass during the canon audit, not a grep — the markup and the specs both looked fine.
 
 ## Fields preserved (what the body carries)
 

@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Xunit;
 
@@ -97,6 +98,42 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.EndsWith("/admin/settings?active=telegram", nav.Uri));
     }
 
+    // #2453 — the crash this guards: the page resolves the discipline hard-gate in OnInitializedAsync via
+    // IStudioSettingsClient, while its FIRST render already mounted StudioSettingsBody (default category
+    // "studio"), whose own load goes through the SAME circuit-scoped client — and therefore the same EF
+    // DbContext. Two concurrent operations on one context is what EF refuses, and /admin/settings died
+    // with «Something went wrong» for every Host. The fix holds the shell back until the gate resolves,
+    // which serialises them by construction. The invariant, stated as a test: while the gate query is in
+    // flight, NO category body may have started a query of its own.
+    [Fact]
+    public async Task GateResolveInFlight_NoCategoryBodyMounts_AndNoSecondClientCallIsStarted()
+    {
+        var gate = new BlockingStudioSettingsClient();
+        Services.RemoveAll<IStudioSettingsClient>();
+        Services.AddSingleton<IStudioSettingsClient>(gate);
+
+        var cut = RenderPage();
+
+        // Gate query is awaiting: the shell (and with it every body) must not be on screen yet, and the
+        // body's own GetAsync must not have been called — that call IS the concurrent operation.
+        cut.WaitForAssertion(() => Assert.Equal(1, gate.DisciplinesCalls));
+        Assert.Empty(cut.FindAll("[role=tablist]"));
+        Assert.Equal(0, gate.GetCalls);
+
+        // Release on the renderer's dispatcher: the awaiting OnInitializedAsync continuation must resume
+        // inside the renderer's sync context, or the re-render it triggers races the assertions below
+        // (the first version of this test released the gate from the test thread and was itself flaky —
+        // fitting, for a test about a race).
+        await cut.InvokeAsync(gate.ReleaseGate);
+
+        // Once the gate has resolved, the shell renders and the studio body loads — sequentially.
+        // Explicit timeouts: bUnit's default is 1s, which a Release run with the whole assembly in
+        // parallel can blow through on a loaded machine — the assertion would then report "no shell"
+        // when the truth is "not yet".
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), TimeSpan.FromSeconds(10));
+        cut.WaitForAssertion(() => Assert.Equal(1, gate.GetCalls), TimeSpan.FromSeconds(10));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? activeQuery = null)
     {
         var nav = Services.GetRequiredService<NavigationManager>();
@@ -145,6 +182,45 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
 
         public Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<string>>(["Yoga"]);
+
+        public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+    }
+
+    // A studio-settings client whose GATE query (GetDisciplinesWelcomedAsync) blocks until released, so a
+    // test can observe what the page renders WHILE that query is in flight — the exact window #2453's
+    // crash lived in.
+    private sealed class BlockingStudioSettingsClient : IStudioSettingsClient
+    {
+        private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int DisciplinesCalls { get; private set; }
+        public int GetCalls { get; private set; }
+
+        public void ReleaseGate() => _gate.TrySetResult();
+
+        public async Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken)
+        {
+            DisciplinesCalls++;
+            await _gate.Task;
+            return ["Yoga"];
+        }
+
+        public Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
+        {
+            GetCalls++;
+            return Task.FromResult<StudioSettingsDto?>(new StudioSettingsDto(
+                "Studio", null, null, null, null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false));
+        }
+
+        public Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
+            => Task.CompletedTask;
 
         public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
             => Task.CompletedTask;
