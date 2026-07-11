@@ -63,6 +63,20 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".fc-card"));
     }
 
+    // #2440 — StudioName carries the payment status (an intentional slot reuse); the raw enum string
+    // ("Pending") must not leak to the UI unlocalized.
+    [Fact]
+    public void PaymentsGroup_RendersLocalizedStatus_NotRawEnumString()
+    {
+        var store = new PaymentsOnlyFeedStore([Item("Vinyasa drop-in", 15000)]);
+        var paymentClient = new FakePaymentClient();
+
+        var cut = RenderFeed(store, paymentClient);
+
+        cut.WaitForAssertion(() => Assert.Equal("Очікує", cut.Find(".fc-studio").TextContent.Trim()));
+        Assert.DoesNotContain("Pending", cut.Markup);
+    }
+
     [Fact]
     public void PaymentsGroup_RecordTrigger_StaysVisible_WhenNoPendingPayments()
     {

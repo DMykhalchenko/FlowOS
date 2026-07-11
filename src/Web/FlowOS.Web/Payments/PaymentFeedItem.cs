@@ -4,8 +4,10 @@ using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Web.Payments;
 
-// Adapts PaymentDto to IEventFeedItem for FlowCard rendering in the admin payment list.
-// StudioName carries the payment status; Location carries the formatted amount.
+// Adapts PaymentDto to IEventFeedItem for FlowCard rendering — the admin payment list and the
+// Стрічка «Оплати» feed group (#2434) both reuse this.
+// StudioName carries the payment status, localized via PaymentStatusFormatter (#2440 — was a raw
+// enum-serialized string leaking to the UI); Location carries the formatted amount.
 // EndUtc = CompletedAt when successful, FailedAt when failed, CreatedAt otherwise.
 public sealed record PaymentFeedItem(PaymentDto Payment) : IEventFeedItem
 {
@@ -19,7 +21,7 @@ public sealed record PaymentFeedItem(PaymentDto Payment) : IEventFeedItem
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
     string? IEventFeedItem.StudioPhotoUrl => null;
-    string IEventFeedItem.StudioName => Payment.Status;
+    string IEventFeedItem.StudioName => PaymentStatusFormatter.Localize(Payment.Status);
     string? IEventFeedItem.Location => Money.FromKopecks(Payment.AmountKopecks).ToDisplay();
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
