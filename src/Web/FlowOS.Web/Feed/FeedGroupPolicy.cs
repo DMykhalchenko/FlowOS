@@ -13,8 +13,7 @@ public static class FeedGroupPolicy
     public const string StudioId = "studio";
     public const string PaymentsId = "payments";
     public const string NewStudentsId = "new-students";
-    public const string MyTeachersId = "my-teachers";
-    public const string MyStudiosId = "my-studios";
+    public const string FavoritesId = "favorites";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -26,10 +25,10 @@ public static class FeedGroupPolicy
             // Discover = a ring feed-group of public open slots to explore (#1986), not a standalone page.
             // After Актуальне so the default active (index 0) stays «Актуальне» per component-canon §6a.
             groups.Add(new FeedGroupDescriptor(DiscoverId, "Feed.GroupDiscover", AllowsCreate: false, FeedRole.Discover));
-            // «Мої вчителі» — a lens over the followed teachers' upcoming public slots (#2061b, via follow).
-            groups.Add(new FeedGroupDescriptor(MyTeachersId, "Feed.GroupMyTeachers", AllowsCreate: false, FeedRole.MyTeachers));
-            // «Мої студії» — a lens over the followed studios' upcoming public slots (#2061b2, via follow).
-            groups.Add(new FeedGroupDescriptor(MyStudiosId, "Feed.GroupMyStudios", AllowsCreate: false, FeedRole.MyStudios));
+            // «Обране» — one lens over everything the student follows: the followed teachers' AND followed
+            // studios' upcoming public slots, merged and deduped (#2412 — consolidates the former separate
+            // «Мої вчителі»/«Мої студії» lenses into a single Favorites feed).
+            groups.Add(new FeedGroupDescriptor(FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites));
         }
 
         if (roles.Contains(FlowOSRoles.Teacher))
