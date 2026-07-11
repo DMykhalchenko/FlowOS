@@ -83,10 +83,45 @@ The **feed + calendar is the universal operational surface**. Domain modules (CR
 | Survives as a route | Becomes a feed/calendar projection |
 |---|---|
 | Shell home (`Стрічка`) · `Календар` · `Профіль` · settings (gear, tabs) · onboarding (role page) | Bookings · Attendance · CRM clients · Payments · Memberships · Notifications · new-students — surface as typed feeds in the calendar/Стрічка, drilled via day→day-feed→event detail, with next-move actions |
+| **Forms** — create/edit surfaces (`/admin/*/new`, `/admin/*/edit`, `/admin/payments/checkout`, the content block editor) | — a form is not a list; it has nothing to project (component-canon §4a) |
+| **Settings** (`/admin/settings*`, `/admin/notifications/preferences`) | — inline-saving line-rows in a ring; nothing to submit, nothing to project (§5a) |
 | Public: `/p/{slug}`, `/s/{slug}/classes`, `/s/{slug}/book`, `/pages/…` · Auth · Errors | — |
-| **`/admin/*` stays** — direct management / admin-only operations (slot scheduling, bulk actions, configuration) keep dedicated screens (TRC-IA-NAV-001 §4–5) | Operationally the same entities also live in the feed for "what's available now" |
+| ~~**`/admin/*` stays**~~ **RETIRED (#2473, smith 2026-07-11)** | **Every `/admin/*` management LIST becomes a feed cell** — see below |
 
-The split: **user-facing "what's available to me now" → the feed** (structured by projection rules: facet + state); **admin/operational management → dedicated route screens**.
+**The split is by ARCHETYPE, not by audience (#2473, supersedes the user-facing-vs-admin split this section used to draw).** The old rule — *"user-facing → the feed; admin/operational management → dedicated route screens"* — licensed a second design language for anyone doing operational work: a toolbar with a «Load» button, a bespoke row, a per-row action button. **One design, one experience** (smith): a list is a list, whoever is looking at it.
+
+| Surface kind | Archetype | Law |
+|---|---|---|
+| **List / management** (13 admin routes, below) | **feed cell** — a role-scoped cell in the Стрічка ring: the `.fd` drum of `FlowCard` rows, tap-to-open a detail sheet, the per-item next-move as a **dock action** (§6a, component-canon §6/§6b). The route survives as a **redirect**, exactly as `/practitioner/{spaces,payments,trust,calendar}` already do. | this section |
+| **Create / edit form** | **form** — flat line-fields + action dock. Unchanged. | component-canon §4a |
+| **Settings** | **settings** — ring of inline-saving line-rows, no dock. Unchanged. | §5a |
+| **Anything a feed would misrepresent** | stays as it is. "Everything is a feed" is a claim about **lists**, not about every route — a surface it would be *inadequate* to project (smith) is not forced into the ring to satisfy a slogan. | its own spec, with the reason stated |
+
+**The 13 list routes** (route inventory of `Components/Pages/Admin`, 31 routes total): `/admin/bookings` · `/admin/bookings/waitlist` · `/admin/attendance` · `/admin/crm` · `/admin/memberships` · `/admin/payments` · `/admin/practitioners` · `/admin/schedule` · `/admin/shop/products` · `/admin/shop/orders` · `/admin/content` · `/admin/notifications` · `/admin/gamification`. Each folds in **its own PR** — every surface carries real per-item behaviour (accept · cancel · refund · publish · mark-present) that needs a considered mapping onto tap-row-then-dock-action, never a mechanical find-replace. This is the discipline #2416 used to fold «Нові учні» · «Простори» · «Оплати», and for the same reason.
+
+**Retiring this exception retires its vocabulary too.** `FlowAdminList` (5 consumer pages) and `FlowDataGrid` (7) exist only to render admin lists; when the last consumer folds, they are dead code and must be removed, not left as zombie primitives for someone to "reuse" (see #2469).
+
+#### Bulk actions — a selection mode on the drum, not a screen (#2473, smith)
+
+The old rule named bulk operations as the reason admin screens must exist. They are **not** a reason to leave the ring: bulk lives **inside the feed**, behind a **selection-mode toggle**.
+
+- The cell offers a **toggle** into selection mode (off by default — the drum's normal law is one item, one next-move).
+- In selection mode a row **toggles** rather than opens, and the **dock morphs to act on the SET** — the same mechanism the dock already uses for item-open (`ShellDockState`), applied to a selection instead of a single item. No new surface, no modal, no per-row checkbox column bolted onto a card.
+- Leaving selection mode restores the drum's ordinary behaviour; an empty selection is not a state that needs its own dock.
+
+**A cell without a real bulk operation does not get the toggle.** The toggle exists to serve an operation that is genuinely set-shaped (cancel 30 bookings, mark 20 present) — not as decoration on every list.
+
+#### Volume — bound the window, don't scale the filter (#2473, smith)
+
+The feed's search is a **client-side filter over a loaded window** (`FeedPage.Visible`). That is honest for a practitioner's dozen rows and dishonest for thousands of CRM clients or payments. The answer is **not** to bolt a server-side query language onto the feed; it is to **bound the data**:
+
+- A cell declares its **window** — the range of time it loads (Актуальне is already `now ± 7d`; other cells already declare 90-day forward windows).
+- For a high-volume cell the window is **narrowed by the user through a date range** (calendar-driven; a small range at a time), and search filters *within* it. **An admin list is not an unbounded table you search — it is a window over time you narrow.** That is what a feed already is; the fold makes the admin lists honest about it rather than pretending an unbounded table was ever viable.
+- A cell whose items are **not time-shaped** (a product catalogue, a practitioner roster) declares that, and states what bounds it instead — that is a per-cell design question its own spec must answer, not a gap to leave silent.
+
+#### Ring composition — explicitly deferred (#2473, smith)
+
+Thirteen more cells is a real crowding problem, and it is **not a gate**. Fold all thirteen, live with the ring, then optimize **with evidence**. Do not re-open this as a blocker before the folds; do not pre-solve it with speculative grouping.
 
 ### Practitioner orphan-route resolutions (#2311 audit → #2315 canon decision)
 

@@ -9,6 +9,10 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done |
 
+> ⚠ **Slated for withdrawal (#2473).** This component exists only to render **admin lists**, and the `/admin/*` exception that justified them is retired (page-canon §6): every management list becomes a **feed cell** (drum + `FlowCard` + item-open). When the last consumer folds, this component is **dead code and must be deleted**, not left as a zombie primitive for someone to "reuse" (#2469). Consumers today: 7 admin pages.
+>
+> Keep it correct while it is alive; do **not** invest in it (no new states, no mockup, no new API).
+
 Admin tabular grid for **unbounded tenant data** (client/booking/payment lists) — wraps `RadzenDataGrid` with washi styling + paging/virtualize (§10). For dense back-office tables where a feed drum isn't the right read.
 
 ## API
