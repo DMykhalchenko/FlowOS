@@ -120,12 +120,18 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("[role=tablist]"));
         Assert.Equal(0, gate.GetCalls);
 
-        gate.ReleaseGate();
+        // Release on the renderer's dispatcher: the awaiting OnInitializedAsync continuation must resume
+        // inside the renderer's sync context, or the re-render it triggers races the assertions below
+        // (the first version of this test released the gate from the test thread and was itself flaky —
+        // fitting, for a test about a race).
+        await cut.InvokeAsync(gate.ReleaseGate);
 
         // Once the gate has resolved, the shell renders and the studio body loads — sequentially.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")));
-        cut.WaitForAssertion(() => Assert.Equal(1, gate.GetCalls));
-        await Task.CompletedTask;
+        // Explicit timeouts: bUnit's default is 1s, which a Release run with the whole assembly in
+        // parallel can blow through on a loaded machine — the assertion would then report "no shell"
+        // when the truth is "not yet".
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), TimeSpan.FromSeconds(10));
+        cut.WaitForAssertion(() => Assert.Equal(1, gate.GetCalls), TimeSpan.FromSeconds(10));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? activeQuery = null)
