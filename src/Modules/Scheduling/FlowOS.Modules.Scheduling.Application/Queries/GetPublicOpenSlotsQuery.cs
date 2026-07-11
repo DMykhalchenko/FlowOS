@@ -2,7 +2,20 @@ namespace FlowOS.Modules.Scheduling.Application.Queries;
 
 // Platform-wide discovery (#1496): all BookingOpen slots regardless of tenant,
 // used by the /discover page. Instructor names resolved from the studio roster.
-public sealed record GetPublicOpenSlotsQuery(DateTimeOffset From, DateTimeOffset To);
+//
+// Disciplines (#2500, page-canon §6c A) — the student's chosen practices are a HARD filter on
+// discovery, not a rank: a practice you did not choose does not appear. Until now this query took
+// no discipline at all and did not even project one, so the disciplines gate forced a choice that
+// changed nothing about what the student saw.
+//
+// Null/empty = unfiltered, and that is not a convenience default: the same handler backs the
+// FOLLOWED cells («Обране», studios, tracked actors), which are explicit subscriptions. Hiding a
+// teacher you deliberately follow behind a discipline filter would be the system overruling a
+// decision the human already made — the filter belongs to discovery only.
+public sealed record GetPublicOpenSlotsQuery(
+    DateTimeOffset From,
+    DateTimeOffset To,
+    IReadOnlyList<string>? Disciplines = null);
 
 public sealed class GetPublicOpenSlotsHandler
 {
@@ -22,6 +35,12 @@ public sealed class GetPublicOpenSlotsHandler
         var slots = await _slots
             .GetAllBookingOpenByDateRangeAsync(query.From, query.To, cancellationToken)
             .ConfigureAwait(false);
+
+        // A slot with no discipline matches no chosen discipline, so a hard filter drops it. That is the
+        // honest reading of the rule, and it makes an un-disciplined slot invisible in discovery rather
+        // than quietly universal — the same silence the discipline was supposed to end.
+        if (query.Disciplines is { Count: > 0 } wanted)
+            slots = [.. slots.Where(s => s.Discipline is { } d && wanted.Contains(d, StringComparer.OrdinalIgnoreCase))];
 
         if (slots.Count == 0) return [];
 
@@ -57,7 +76,8 @@ public sealed class GetPublicOpenSlotsHandler
                     s.TimeRange.EndUtc,
                     s.Capacity,
                     name,
-                    actorId);
+                    actorId,
+                    s.Discipline);
             })
             .ToList();
     }
@@ -71,4 +91,5 @@ public sealed record PublicSlotDto(
     DateTimeOffset EndUtc,
     int Capacity,
     string? InstructorDisplayName,
-    Guid? InstructorActorId);
+    Guid? InstructorActorId,
+    string? Discipline);

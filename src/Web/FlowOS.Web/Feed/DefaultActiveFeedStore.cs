@@ -18,6 +18,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly SpacesFeedSource _spaces;
     private readonly PaymentsFeedSource _payments;
     private readonly DiscoveryFeedSource _discovery;
+    private readonly FlowOS.Web.Student.IStudentClient _students;
     private readonly FollowedTeachersFeedSource _followedTeachers;
     private readonly FollowedStudiosFeedSource _followedStudios;
     private readonly FollowedActorsIntentFeedSource _followedActors;
@@ -34,6 +35,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         SpacesFeedSource spaces,
         PaymentsFeedSource payments,
         DiscoveryFeedSource discovery,
+        FlowOS.Web.Student.IStudentClient students,
         FollowedTeachersFeedSource followedTeachers,
         FollowedStudiosFeedSource followedStudios,
         FollowedActorsIntentFeedSource followedActors,
@@ -49,6 +51,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _spaces = spaces;
         _payments = payments;
         _discovery = discovery;
+        _students = students;
         _followedTeachers = followedTeachers;
         _followedStudios = followedStudios;
         _followedActors = followedActors;
@@ -168,7 +171,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     groups.Add(Bind(d, (_, _) => _newStudents.GetAsync(actorId, CancellationToken.None)));
                     break;
                 case FeedRole.Discover:
-                    groups.Add(Bind(d, DiscoveryAsync));
+                    groups.Add(Bind(d, (from, to) => DiscoveryAsync(actorId, from, to)));
                     break;
                 case FeedRole.Favorites:
                     groups.Add(Bind(d, (from, to) => FavoritesAsync(actorId, from, to)));
@@ -181,8 +184,19 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
 
     // DiscoverySlotFeedItemDto : IEventFeedItem, and IReadOnlyList<out T> is covariant, so the awaited
     // list converts directly — no per-item projection needed.
-    private async Task<IReadOnlyList<IEventFeedItem>> DiscoveryAsync(DateTimeOffset from, DateTimeOffset to)
-        => await _discovery.GetAsync(from, to, CancellationToken.None).ConfigureAwait(false);
+    //
+    // #2500 — the student's disciplines are a HARD filter here (page-canon §6c A). Before this, the
+    // onboarding gate forced every student to choose their practices and then discovery ignored the
+    // choice entirely: DisciplinePreferences reached no query at all. A practitioner facet has no
+    // student profile, so it filters by nothing and discovery stays platform-wide for them.
+    private async Task<IReadOnlyList<IEventFeedItem>> DiscoveryAsync(
+        PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to)
+    {
+        var profile = await _students.GetOwnProfileAsync(actorId, CancellationToken.None).ConfigureAwait(false);
+        return await _discovery
+            .GetAsync(from, to, CancellationToken.None, disciplineFilter: profile?.DisciplinePreferences)
+            .ConfigureAwait(false);
+    }
 
     // Picks «Актуальне»'s content for the active facet (#2100). Host → the studio's own events; Teacher
     // → the teacher's own led classes; otherwise the student's own bookings ∪ tracked. The caller

@@ -1117,6 +1117,12 @@
   <data name="FeedAssist.Student.TeachDetail" xml:space="preserve">
     <value>Share your practice — disciplines required.</value>
   </data>
+  <data name="FeedAssist.Discover.EmptyTitle" xml:space="preserve">
+    <value>No practitioners of your disciplines yet</value>
+  </data>
+  <data name="FeedAssist.Discover.EmptyDetail" xml:space="preserve">
+    <value>The feed is formed by the practices you chose. Add a discipline to widen it.</value>
+  </data>
   <data name="FeedAssist.Student.FindTitle" xml:space="preserve">
     <value>Find practitioners and studios</value>
   </data>
