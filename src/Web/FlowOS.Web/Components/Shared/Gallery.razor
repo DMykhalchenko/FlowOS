@@ -43,15 +43,29 @@
 {
     @if (CanAddMore)
     {
-        <label class="gallery-add-label" for="@AddInputId" aria-label="@AddLabel" tabindex="0">
-            <span class="gallery-add-icon" aria-hidden="true">+</span>
-            <span>@(Uploading ? UploadingLabel : AddLabel)</span>
-        </label>
-        <InputFile id="@AddInputId"
-                   class="gallery-add-input"
-                   accept="image/jpeg,image/png,image/webp"
-                   OnChange="OnUpload"
-                   disabled="@(Uploading || Removing is not null)" />
+        @* #2487: two fixes bundled with this markup shape —
+           (1) ::deep needs a real scoped ANCESTOR to anchor on; a bare `::deep .gallery-add-input` with
+               nothing before it never made it into the compiled CSS bundle at all (verified: every other
+               .gallery-* rule got its Blazor scope-attribute suffix, this one didn't), so the native file
+               input rendered fully unstyled next to the styled label.
+           (2) `disabled="@(...)"` on <InputFile> does nothing reliable — InputFile has no typed Disabled
+               parameter (only OnChange/AdditionalAttributes/Element), so the boolean-omission behaviour
+               Blazor gives real <input> elements does not apply; reproduced disabled="" rendering
+               unconditionally regardless of the expression's value. The actual interactive surface is the
+               LABEL (via for/id), so disabling happens there instead — a disabled-looking, non-clickable
+               label, not a native attribute whose behaviour this framework version doesn't honour here. *@
+        <div class="gallery-add">
+            <label class="gallery-add-label @(IsAddDisabled ? "gallery-add-label--disabled" : "")"
+                   for="@AddInputId" aria-label="@AddLabel" aria-disabled="@IsAddDisabled"
+                   tabindex="@(IsAddDisabled ? "-1" : "0")">
+                <span class="gallery-add-icon" aria-hidden="true">+</span>
+                <span>@AddLabel</span>
+            </label>
+            <InputFile id="@AddInputId"
+                       class="gallery-add-input"
+                       accept="image/jpeg,image/png,image/webp"
+                       OnChange="OnUpload" />
+        </div>
     }
     else
     {
@@ -81,6 +95,10 @@
     [Parameter] public string MaxReachedLabel { get; set; } = "Maximum reached";
 
     private readonly string AddInputId = $"gallery-add-input-{Guid.NewGuid():N}";
+
+    // #2487: replaces the InputFile's own (non-functional here) `disabled` attribute — see the markup
+    // comment above.
+    private bool IsAddDisabled => Uploading || Removing is not null;
 
     // Items carries resolved "/media/{ref}" src strings (see Profile.razor's GalleryImageSrcs) — strip
     // the prefix back to the bare ref for OnRemove/Removing, so callers keep handing Gallery the same
