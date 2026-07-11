@@ -20,6 +20,22 @@
 
 <PageTitle>@Localizer["Settings.PageTitle"] - FlowOS</PageTitle>
 
+@* The gate resolve MUST complete before any category body mounts (#2453). Both this page's hard-gate
+   check and StudioSettingsBody's own load go through the SAME circuit-scoped IStudioSettingsClient —
+   and therefore the same EF DbContext. Rendering the shell on the first pass (with the default "studio"
+   category) started the body's query while OnInitializedAsync was still awaiting the gate's, and EF
+   refuses two concurrent operations on one context: the page died with «Something went wrong». Holding
+   the shell back until _initialized serialises them by construction. It also fixes a real correctness
+   bug the crash was hiding: a hard-gated host briefly rendered the studio body before being forced onto
+   «disciplines». *@
+@if (!_initialized)
+{
+    <div class="stg-loading" aria-busy="true">
+        <FlowSkeleton Lines="5" />
+    </div>
+}
+else
+{
 <SettingsShell Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.Title"]">
     @switch (_active)
     {
@@ -52,6 +68,7 @@
             break;
     }
 </SettingsShell>
+}
 
 @code {
     [CascadingParameter]
@@ -59,6 +76,7 @@
 
     private string _active = "studio";
     private bool _hardGateActive;
+    private bool _initialized;
     private IReadOnlyList<SettingsCategory> _categories = [];
 
     [SupplyParameterFromQuery(Name = "active")]
@@ -69,6 +87,7 @@
         _hardGateActive = await ResolveHardGateAsync();
         _active = _hardGateActive ? "disciplines" : (RequestedActive ?? "studio");
         RefreshCategories();
+        _initialized = true;
     }
 
     private void RefreshCategories()

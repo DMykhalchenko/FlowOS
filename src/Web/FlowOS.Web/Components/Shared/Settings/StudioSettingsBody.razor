@@ -244,7 +244,31 @@
             .ToList();
     }
 
+    // Defence in depth for #2453: the page-level fix serialises the gate query against this body's load,
+    // but Blazor may re-supply parameters while a load is still in flight (a re-render from the dock, the
+    // ring, a save). A second pass would then start a second query on the SAME circuit-scoped DbContext —
+    // the exact thing EF refuses. One load at a time; the loaded tenant is the identity, so a re-render
+    // for an unchanged tenant is a no-op (the same guard EventDetail/SpaceDetail use for their own
+    // re-entrancy). This does NOT make the shared-DbContext hazard safe in general — see #2454.
+    private bool _loading;
+
     protected override async Task OnParametersSetAsync()
+    {
+        if (_loading)
+            return;
+
+        _loading = true;
+        try
+        {
+            await LoadOnceAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadOnceAsync()
     {
         _tenantId = await ResolveTenantIdAsync();
         _forbidden = _tenantId is null;

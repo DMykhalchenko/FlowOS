@@ -29,7 +29,12 @@ Nine ring categories, switched client-side (`_active`, deep-linkable via `?activ
 
 ## Required states (page-canon §8)
 
-The hub itself has no data fetch and no mutation; its only page-level state is which category is active (plus the hard-gate redirect to `disciplines`). Loading / empty / error states belong to each settings body.
+| State | Handling |
+|---|---|
+| **initial loading (#2453)** | The hub **does** have one page-level fetch after all: the discipline hard-gate check (`AdminDisciplineGateState` → `IStudioSettingsClient`). Until it resolves, the page renders a `FlowSkeleton` and **no settings body is mounted** — deliberately, not incidentally: the gate query and a body's own load would otherwise run concurrently on the same circuit-scoped EF DbContext and crash the page (#2453). Holding the shell back serialises them by construction, and stops a hard-gated host from briefly seeing the studio body before being forced onto «disciplines». |
+| loaded | The ring + the active category's body. |
+
+Beyond that the hub has no mutation of its own; empty / error states belong to each settings body.
 
 ## Discrepancies / backlog
 
