@@ -41,11 +41,11 @@ Teacher and studio see the same shape scoped to *their* role + commitments (#210
 
 ## Item-open detail — master-detail / bottom-sheet (#2004, #2130)
 
-Mockup: [`./item-open.mockup.html`](./item-open.mockup.html). Canon: page-canon §2 (layout law), component-canon §6b (`FlowMasterDetail`: narrow→bottom-sheet / wide→master-detail, one component per form-factor, CSS breakpoint never `if(IsMobile)`), §6 (feed row law — the scroll-driven perspective drum).
+Mockup: [`./item-open.mockup.html`](./item-open.mockup.html). Canon: page-canon §2 (layout law), component-canon §6b (`FlowMasterDetail`: narrow→bottom-sheet / wide→master-detail, one component per form-factor, CSS breakpoint never `if(IsMobile)`), §6 (feed row law — the scroll-driven flat list, no 3D, #2382).
 
 **Today:** `FeedPage.OpenItem` full-page-navigates to `/me/event/{id}` (`EventDetailPage`), whose booking panel is *always* a bottom sheet with no desktop variant — a layout-law violation on wide. **#2004** replaces this with an in-place `FlowMasterDetail` drill-in:
 
-- **Master = the active feed** (the scroll-driven perspective drum, §6a); **Detail = the expanded event** (same item, expanded). `FeedPage` holds selection state (`_selected`), `OpenItem` sets it (no nav), `DetailOpen = _selected is not null`; a back/close clears it.
+- **Master = the active feed** (the scroll-driven flat list, §6a, #2382); **Detail = the expanded event** (same item, expanded). `FeedPage` holds selection state (`_selected`), `OpenItem` sets it (no nav), `DetailOpen = _selected is not null`; a back/close clears it.
 - **Wide (≥880px):** the detail fills `FlowMasterDetail`'s detail slot beside the list, on a `--paper-2` tone step with the tonal separator (both panes stay); **the ring stays full-width above the split** (§6a), never squeezed to fit beside the pane. **Narrow (<880px):** a **bottom-sheet that pushes the list up** into the top ~34% (never an overlay/scrim over it — the dimmed list stays visible), back top-left + drag-grip. Breakpoint is **CSS-only** (`FlowMasterDetail.razor.css`), no `if(IsMobile)`.
 - **`EventDetailPage`'s body is extracted into a reusable `EventDetail` component** (`SlotId` param): rendered both by the deep-link page `/me/event/{id}` (preserved for direct URLs) *and* in the feed's detail slot. Its booking-choice and cancel-reason **sub-sheets, and the follow toggles, are preserved verbatim** — they stack above the detail.
 
