@@ -818,6 +818,15 @@ a {
     background: var(--ouchre-lo);
 }
 
+/* #2487: `.flow-inline-message-error` was used across the codebase (EventDetail, PaymentDetail,
+   ProfileGalleryEditBody...) but never actually defined anywhere — every "error" banner in the app
+   rendered with zero colour distinction from an unstyled message, undermining the very tone
+   distinction those call sites exist to carry. */
+.flow-inline-message-error {
+    border-color: var(--rose);
+    background: var(--rose-lo);
+}
+
 /* ── Tier / trust badge ── */
 .flow-trust-badge {
     display: inline-flex;

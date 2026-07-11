@@ -5,6 +5,7 @@
    upload/remove already persists immediately — there is no batch commit — so the dock's Save key is
    relabelled "Done" and always enabled; it just closes back to the profile, same as Close. *@
 
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Components
 @using FlowOS.Web.Practitioner
@@ -25,7 +26,7 @@ else
 {
     @if (!string.IsNullOrWhiteSpace(_message))
     {
-        <p class="@MessageClass" role="@(_isError ? "alert" : "status")">@_message</p>
+        <p class="@MessageClass" role="@(_messageKind == MessageKind.Success ? "status" : "alert")">@_message</p>
     }
 
     @if (_galleryRefs.Count == 0 && !_uploading)
@@ -61,7 +62,13 @@ else
     private bool _uploading;
     private string? _removing;
     private string? _message;
-    private bool _isError;
+    private MessageKind _messageKind;
+
+    // #2487: "your file is wrong (here's why)" and "we broke (try again)" collapsed into one banner —
+    // the user could not tell which of the two they could do anything about. ClientRejection = the
+    // user's own input was rejected (wrong type/size, a domain validation) — actionable, warning tone.
+    // ServerFailure = an unresolved actor or an unexpected exception — not the user's fault, error tone.
+    private enum MessageKind { Success, ClientRejection, ServerFailure }
 
     private IReadOnlyList<string> GalleryImageSrcs => _galleryRefs.Select(r => $"/media/{r}").ToList();
 
@@ -119,24 +126,29 @@ else
 
         if (file.Size > MaxFileBytes)
         {
-            ShowError(Localizer["MediaLibrary.TooLarge"]);
+            ShowError(Localizer["MediaLibrary.TooLarge"], isClientRejection: true);
             return;
         }
 
         if (!IsAllowedType(file.ContentType))
         {
-            ShowError(Localizer["MediaLibrary.InvalidType"]);
+            ShowError(Localizer["MediaLibrary.InvalidType"], isClientRejection: true);
             return;
         }
 
         _uploading = true;
-        _message = null;
-        _isError = false;
+        ClearMessage();
 
         try
         {
             var actorId = await GetActorIdAsync();
-            if (actorId is null) return;
+            if (actorId is null)
+            {
+                // #2487: was a bare `return` — the spinner just stopped with no message, indistinguishable
+                // from nothing happening. An upload that cannot proceed must always say so.
+                ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
+                return;
+            }
 
             using var stream = file.OpenReadStream(maxAllowedSize: MaxFileBytes);
             var profile = await PractitionerClient.AddGalleryItemAsync(
@@ -145,11 +157,11 @@ else
         }
         catch (InvalidOperationException ex)
         {
-            ShowError(ex.Message);
+            ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
         }
         catch
         {
-            ShowError(Shared["Common.UnexpectedError"]);
+            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
         }
         finally
         {
@@ -161,13 +173,16 @@ else
     {
         if (_removing is not null || _uploading) return;
         _removing = galleryRef;
-        _message = null;
-        _isError = false;
+        ClearMessage();
 
         try
         {
             var actorId = await GetActorIdAsync();
-            if (actorId is null) return;
+            if (actorId is null)
+            {
+                ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
+                return;
+            }
 
             var profile = await PractitionerClient.RemoveGalleryItemAsync(
                 actorId.Value, galleryRef, CancellationToken.None);
@@ -175,11 +190,11 @@ else
         }
         catch (InvalidOperationException ex)
         {
-            ShowError(ex.Message);
+            ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
         }
         catch
         {
-            ShowError(Shared["Common.UnexpectedError"]);
+            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
         }
         finally
         {
@@ -195,15 +210,24 @@ else
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
 
-    private void ShowError(string message)
+    private void ClearMessage()
     {
-        _message = message;
-        _isError = true;
+        _message = null;
+        _messageKind = MessageKind.Success;
     }
 
-    private string MessageClass => _isError
-        ? "flow-inline-message flow-inline-message-error"
-        : "flow-inline-message flow-inline-message-success";
+    private void ShowError(string message, bool isClientRejection)
+    {
+        _message = message;
+        _messageKind = isClientRejection ? MessageKind.ClientRejection : MessageKind.ServerFailure;
+    }
+
+    private string MessageClass => _messageKind switch
+    {
+        MessageKind.ClientRejection => "flow-inline-message flow-inline-message-warning",
+        MessageKind.ServerFailure => "flow-inline-message flow-inline-message-error",
+        _ => "flow-inline-message flow-inline-message-success",
+    };
 
     private static bool IsAllowedType(string contentType) =>
         contentType is "image/jpeg" or "image/png" or "image/webp";
