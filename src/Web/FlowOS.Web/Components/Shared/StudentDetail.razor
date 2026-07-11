@@ -1,0 +1,76 @@
+@* StudentDetail — the «Нові учні» detail sheet (#2417), mirroring EventDetail.razor's structure: no
+   per-detail button row, «Привітати»/«Закрити» live on the ALWAYS-PRESENT contextual nav-dock
+   (ShellDockState). Unlike EventDetail, the item is fully known from the already-loaded feed list
+   (NewStudentFeedItem carries everything this view needs) — no separate fetch, no loading/error state. *@
+@using FlowOS.Web.Feed
+@inject ShellDockState Dock
+@implements IDisposable
+
+@* Text-only hero, matching EventDetail.razor's own "focus = the person" hero exactly (ctx eyebrow →
+   serif name → sub-line) — no avatar image here either, same precedent. *@
+<div class="sd-shell">
+    <div class="sd-hero">
+        @if (!string.IsNullOrEmpty(Student.PrimaryDiscipline))
+        {
+            <div class="sd-hero-ctx">@Student.PrimaryDiscipline</div>
+        }
+        <h1 class="sd-hero-title">@Student.DisplayName</h1>
+        <div class="sd-hero-sub">
+            @(IsWelcomed ? Localizer["NewStudents.Greeted"].Value : RelativeDateFormatter.RelativeDay(Student.EstablishedAt))
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public NewStudentFeedItem Student { get; set; } = default!;
+    [Parameter] public bool IsWelcomed { get; set; }
+
+    // Invoked by the dock's «Привітати» key — parent (FeedPage) marks the student welcomed.
+    [Parameter] public EventCallback OnGreet { get; set; }
+
+    // Invoked by the dock's «Закрити» key. Defaults to a no-op so a bare StudentDetail still renders.
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Inject] private IStringLocalizer<PublicResource> Localizer { get; set; } = default!;
+
+    private Guid _loadedStudentId;
+
+    protected override void OnParametersSet()
+    {
+        // Same "reuse one instance, only refresh dock when the selection actually changes" guard as
+        // EventDetail — FeedPage re-renders (search, scroll) must not re-trigger Dock.Enter().
+        if (Student.StudentId == _loadedStudentId)
+            return;
+
+        _loadedStudentId = Student.StudentId;
+        RefreshDock();
+    }
+
+    // «Привітати» lives on the dock only while the student hasn't been greeted yet — an
+    // already-welcomed row (tapped from the welcomed history bucket) is close-only, matching
+    // EventDetail's precedent (a key never acts on state that no longer applies).
+    private void RefreshDock()
+    {
+        // "Закрити" is a hardcoded literal here to match EventDetail.razor's own dock-key convention
+        // (its Close/booking/cancel key labels are all hardcoded Ukrainian, not run through Localizer) —
+        // this is pre-existing scope, not introduced by #2417. «Привітати» reuses the resource key the
+        // old inline button already had, since a working localization is worth keeping.
+        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+        if (!IsWelcomed)
+            keys.Add(new DockKey(Localizer["NewStudents.Greet"].Value, "check", GreetAsync, DockKeyKind.Primary));
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task GreetAsync()
+    {
+        await OnGreet.InvokeAsync();
+        await OnClose.InvokeAsync();
+    }
+
+    public void Dispose() => Dock.Exit();
+}

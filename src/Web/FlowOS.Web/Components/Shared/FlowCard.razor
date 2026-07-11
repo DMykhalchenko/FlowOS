@@ -9,7 +9,7 @@
 <div class="@_cardClass @(_clickable ? "fc-card--clickable" : "")"
      role="@(_clickable ? "button" : "article")"
      tabindex="@(_clickable ? "0" : null)"
-     aria-label="@(_clickable ? $"{Localizer["Feed.OpenDetail"].Value} {Item.Title}" : null)"
+     aria-label="@(_clickable ? $"{Localizer["Feed.OpenDetail"].Value} {_essence}" : null)"
      @onclick="HandleOpen"
      @onkeydown="HandleKey">
     <div class="fc-avatar">
