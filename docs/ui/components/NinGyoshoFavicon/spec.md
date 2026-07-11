@@ -29,4 +29,4 @@ Single-colour ink seal (`currentColor`), flips with theme. Distinct from `FlowWo
 
 ## Discrepancies / backlog
 
-- Keep the path in sync with the canonical gyōsho asset; single source. (#1884)
+- **There is no "canonical gyōsho asset" to sync against — this component *is* the master.** The former bullet ("keep the path in sync with the canonical asset; single source", #1884) asked for a diff against a source that does not exist: [`../FlowWordmark/brand/favicon/`](../FlowWordmark/brand/favicon/) holds **PNG exports only** — no vector — so the inline `<path d="…">` in `NinGyoshoFavicon.razor:5` is de facto the single source, and the PNGs are downstream of it. Nothing is out of sync; there is simply nothing to sync *to*. This needs a **brand-asset source-of-truth decision** (either bless the inline path as the master and regenerate the PNGs from it, or introduce a checked-in master `.svg` and derive both) — it is not a code fix, and no one should burn time diffing against the export folder. (canon-rot sweep #2460)

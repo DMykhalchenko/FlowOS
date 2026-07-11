@@ -39,5 +39,5 @@ The canonical **role-projection surface** — **one** presentational component r
 
 ## Discrepancies / backlog
 
-- Hero avatar must use the ratified §7 treatment (thin ring + discipline aura) — verify no leftover nebula geometry. (#1884/#1886)
-- Confirm the nebula uses discipline-colour tokens; keep trust off the surface (blocked-adjacent to the M6 TrustLedger work). (#1886)
+- ~~**Hero avatar — verify no leftover nebula geometry.** (#1884/#1886)~~ **RETRACTED** — there is no leftover nebula on the avatar to remove: the hero renders a plain (non-`Ambient`) `FlowAvatar` (`src/Web/FlowOS.Web/Components/Shared/Profile.razor:166`), and the nebula is a *separate* full-bleed ambient layer (`.pf-nebula`, `Profile.razor.css:34-46`) — by design (see Behaviour), not avatar geometry. *(This retracts only the "leftover geometry" half; whether `FlowAvatar` actually renders §7's promised thin 1px ring + frosted backing is a live question recorded in [`FlowAvatar`](../FlowAvatar/spec.md), not settled here.)* (canon-rot sweep #2460)
+- ~~**Confirm the nebula uses discipline-colour tokens; keep trust off the surface.** (#1886)~~ **CONFIRMED — closed as verified.** The nebula is the real discipline blend, driven by `ProfileHeroDto.AuraWeights` (#2063) → `Profile.razor:15,113` → the element-tint custom properties in `Profile.razor.css:63-67`; trust is rendered nowhere on this surface. (canon-rot sweep #2460)

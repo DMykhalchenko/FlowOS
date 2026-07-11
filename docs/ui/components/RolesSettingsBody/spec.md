@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `RolesSettingsBody` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/RolesSettingsBody.razor` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/RolesSettingsBody.razor` *(path corrected — canon-rot sweep #2460; the component is alive, only the recorded path was dead)* |
 | **Status** | **folded** → see [`Profile`](../Profile/spec.md) |
 
 Settings-drum CONTENT (role activation), not a primitive — see #1890.

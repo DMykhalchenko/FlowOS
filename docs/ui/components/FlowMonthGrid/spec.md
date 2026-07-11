@@ -3,9 +3,9 @@
 | field | value |
 |---|---|
 | **Type** | `FlowMonthGrid` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowMonthGrid.razor` |
+| **Source** | *(none — `Components/Shared/FlowMonthGrid.razor` was **deleted** by #1958)*. Live source: `src/Web/FlowOS.Web/Components/Shared/FlowCalendar.razor` (`Mode=Month`). |
 | **Status** | **folded** → see [`FlowCalendar`](../FlowCalendar/spec.md) |
 
-The month grid → FlowCalendar Mode=Month.
+The month grid → FlowCalendar `Mode=Month`.
 
-This component is **not a separate blueprint** — its behaviour is documented under **[FlowCalendar](../FlowCalendar/spec.md)**. Retire/migrate per the consolidation (component-canon; #1881 summary).
+This component is **not a separate blueprint** and **no longer exists as a file** — the consolidation (#1958) folded it into **[FlowCalendar](../FlowCalendar/spec.md)**, where its behaviour is documented. This stub exists only so the old name still resolves to its target (component-canon; #1881 summary). *(Dead Source pointer corrected, canon-rot sweep #2460.)*

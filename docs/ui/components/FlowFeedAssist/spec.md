@@ -39,16 +39,17 @@ EventCallbacks: none (cards are `<a href>` in empty mode, `<button>` opening a d
 
 | Feed (owner · intention) | Empty barrel | End-of-feed tail | Dropped from current code |
 |---|---|---|---|
-| `actual` (Student · **participate**) | «Знайти заняття» → *discover* **(PRIMARY, front/thumb-zone)** · «Стежити за викладачем» → *follow* **(PLANNED, pending #1949)** · refine-link «Змінити дисципліни» | «в календар» terminus only — no assist | «Стати простором» / «Стати вчителем» (role-expansion → belongs to onboarding/activate) |
+| `actual` (Student · **participate**) | «Знайти заняття» → *discover* **(PRIMARY, front/thumb-zone)** · «Стежити за викладачем» → *follow* **(BUILT — follow/subscribe shipped for teacher + studio; the Favorites feed rides on it, #2412)** · refine-link «Змінити дисципліни» | «в календар» terminus only — no assist | «Стати простором» / «Стати вчителем» (role-expansion → belongs to onboarding/activate) |
 | `schedule` (Teacher · **conduct a class**) | «Створити заняття» **(PRIMARY)** · «Приєднатись до студії» | «в календар» terminus only — no assist | «Профіль» (setup, not an intention-act) |
 | `studio` (Host · **organize an event**) | «Створити подію» **(PRIMARY)** · «Запросити викладача» | «в календар» terminus only — no assist | — |
 | `new-students` (Host · **relationship**) | «Перейти в CRM» | **none** — the item action is «Привітати» (greet); its own greet UI | — |
-| `payments` · `bookings` · `crm-reminders` | *to be defined when the feed is built* (ratified-unbuilt) | terminus only | — |
+| `bookings` · `crm-reminders` | *to be defined when the feed is built* (ratified-unbuilt) | terminus only | — |
+| `payments` | **built** (`FeedGroupPolicy`, #2326) — assist set to be documented | terminus only | — |
 
 **Notes**
 - End-of-feed is **terminus-only** across every feed (#1955): `RoleBasedFeedAssistProvider.EndOfFeed` returns `null` for all `(role, group)`.
 - The `new-students` feed renders its own greet UI in FeedPage (`WelcomeStudent`).
-- «Стежити за викладачем» (follow/subscribe) is **planned, not built** — pending #1949.
+- «Стежити за викладачем» (follow/subscribe) is **built** (teacher + studio; the Favorites feed rides on it, #2412) — the old "pending #1949" note was stale (#2460).
 
 ## States
 
@@ -70,8 +71,8 @@ EventCallbacks: none (cards are `<a href>` in empty mode, `<button>` opening a d
 - **Headline / SubHeadline block retired (#1955).** Canon §6a says assist cards **carry their own text — no separate headline block above**. The former `Headline` / `SubHeadline` / `Disciplines` message-block API (and the «В вашій стрічці тихо» block it rendered) has been removed; cards now stand on their own.
 - **End-of-feed is terminus-only (#1955).** The feed is finite, so its tail is always the «в календар» terminus — no assist card renders at end-of-feed. `RoleBasedFeedAssistProvider.EndOfFeed` returns `null` for every feed; `IsEndOfFeed` remains a component API mode but has no production caller.
 - **Provider aligned to the redefined catalog (#1886)** — the dropped role-expansion / setup buttons (`StudentBecomeHost`, `StudentBecomeTeacher`, `PractitionerProfile`) are gone; only the intention-aligned cards remain.
-- **«Стежити за викладачем» (follow/subscribe)** is planned, not built — pending #1949.
+- ~~**«Стежити за викладачем» (follow/subscribe)** is planned, not built — pending #1949.~~ **RESOLVED** — follow/subscribe shipped for **teacher and studio** (`Components/Pages/Public/EventDetail.razor:18,48-52,74` → `Student/FollowClient.cs`), and a whole **Favorites** feed is now built on it (`Feed/FeedGroupPolicy.cs:31`, #2412) (canon-rot sweep #2460).
 - **Sparse-fill context is open** — how a barely-populated feed fills the column height so it reads like a full feed. Proposal: **non-focusable filler cards AFTER the real terminus**. Tracked in #1943.
 - **`FlowFeed<TItem>` host removed (#1944)** — the assist barrel is placed by the FeedPage drum; older "composed by FlowFeed" text is corrected here.
-- Three **ratified-but-unbuilt** feeds (`payments`, `bookings`, `crm-reminders`) will define their own assist buttons when built. (#1886)
-- Related: #1886 (feed system) · #1943 (sparse-fill) · #1949 (follow/subscribe).
+- Two **ratified-but-unbuilt** feeds (`bookings`, `crm-reminders`) will define their own assist buttons when built. (#1886) *(narrowed, canon-rot sweep #2460: `payments` **is built** — `Feed/FeedGroupPolicy.cs:14,53-54`, #2326.)*
+- Related: #1886 (feed system) · #1943 (sparse-fill).

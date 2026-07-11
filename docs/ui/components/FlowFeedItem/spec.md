@@ -101,6 +101,6 @@ The meta slot shows one of three, driven by `CapacityBooked` / `CapacityTotal`:
 - **`FlowFeed<TItem>` host removed (#1944)** as dead code — the real host is the FeedPage drum. Any older spec text saying "composed by FlowFeed" is corrected here.
 - **`FlowCard` is still event-specific** (studio/title/capacity/time) — one projection, not yet the fully generalised §6 frame (Контекст/Суть/Подробиці + reorderable right role-stripes). Generalise, then map payments/CRM/students onto it. (#1886)
 - **Fold `CrmClientCard` + `CrmClientDetail`** into the CRM projection (card = row, detail = expanded row). (#1886)
-- Three **ratified-but-unbuilt** feeds (`payments`, `bookings`, `crm-reminders`) will project into this frame once built — each a future domain-projection + UI task.
+- Two **ratified-but-unbuilt** feeds (`bookings`, `crm-reminders`) will project into this frame once built — each a future domain-projection + UI task. *(narrowed, canon-rot sweep #2460: `payments` **is built** — `Feed/FeedGroupPolicy.cs:14,53-54`, #2326.)*
 - Sparse-fill (filler rows after the terminus so an empty and full feed look identical) is an **open context** — proposal in #1943.
-- Related: #1886 (feed system) · #1943 (sparse-fill) · #1949 (follow/subscribe).
+- Related: #1886 (feed system) · #1943 (sparse-fill). *(The old "#1949 — follow/subscribe" pointer is retired: follow shipped for teacher + studio and the Favorites feed is built on it, #2412.)*

@@ -23,8 +23,9 @@ Pulsing (warm paper tone). `prefers-reduced-motion` → **static, no pulse**. `r
 
 ## Composition
 
-- **Composed by:** list/feed/detail loads that must not shift layout (`FlowFeed` loading state uses skeleton cards). Spinner for discrete async; skeleton for content-shaped waits.
+- **Composed by:** list/feed/detail loads that must not shift layout. (The feed drum does **not** compose it — it hand-rolls `me-skel` rows; see Discrepancies.) Spinner for discrete async; skeleton for content-shaped waits.
 
 ## Discrepancies / backlog
 
-- Only a line-shape skeleton; feed/card loads hand-roll their own skeleton markup (see `FlowFeed` `ff-skel-*`). Consider shape variants (avatar/card) or a `FlowSkeleton` composed by `FlowFeed`. Verify the **150ms show-delay** is implemented (canon §4). (#1883)
+- **Only a line-shape skeleton; feed loads still hand-roll their own markup** — the feed drum renders its own `me-skel` placeholders (`Components/Pages/Student/FeedPage.razor:50-52`). Consider shape variants (avatar/row) or a `FlowSkeleton` the feed composes. (#1883) *(citation corrected, canon-rot sweep #2460: the old `FlowFeed` `ff-skel-*` pointer is dead — `FlowFeed<TItem>` was deleted in #1944; the claim itself still holds, the hand-rolled skeleton just lives in `FeedPage` now.)*
+- **LIVE — the 150ms show-delay is not implemented.** Canon §4 requires skeletons to appear only after a 150ms delay (so a fast load never flashes one). `FlowSkeleton.razor.css` carries **only per-line stagger delays** on the pulse animation — no show-delay on the skeleton itself. (#1883, verified canon-rot sweep #2460)

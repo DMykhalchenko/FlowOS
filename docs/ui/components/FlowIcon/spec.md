@@ -30,5 +30,5 @@ Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: curre
 
 ## Discrepancies / backlog
 
-- Some surfaces still inline raw `MarkupString` SVGs instead of `FlowIcon` semantic names (e.g. `FlowDock` close/guide/check, `SettingsCategoryDrum` lock/check). Route them through `FlowIcon`/`IIconRegistry` for one source. (#1884)
+- Some surfaces still inline raw `MarkupString` SVGs instead of `FlowIcon` semantic names — `FlowDock.razor:158-163` (close/guide/check) and `FlowRing.razor:124-130` (lock/check). Route them through `FlowIcon`/`IIconRegistry` for one source. (#1884) *(citation corrected, canon-rot sweep #2460: the lock/check glyphs are no longer in `SettingsCategoryDrum` — that is now a ~20-line `FlowRing` adapter with no SVG; the raw glyphs moved into `FlowRing`.)*
 - Confirm the `.s-crest` utility is the single source (canon §8) and used for shell/empty-state lead icons. (#1884)

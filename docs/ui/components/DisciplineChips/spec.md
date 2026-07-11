@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `DisciplineChips` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/DisciplineChips.razor` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/DisciplineChips.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Chips |
 | **Vocabulary** | *(field control)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
@@ -33,4 +33,4 @@ Discipline category body: **line-field search + canon chips + error**. Extracted
 
 ## Discrepancies / backlog
 
-- Confirm element-colour tokens exist and each selected chip tones in its element colour (not a generic take). (#1882)
+- ~~**Selected chips hardcode hex literals, so they do not follow the dark theme.**~~ **RESOLVED (#2458).** Found by the canon-rot sweep (#2460) and fixed the same day: `DisciplineChips.razor.css:79-88` now tones each selected chip with `var(--wood)` / `var(--fire)` / `var(--earth)` / `var(--metal)` / `var(--water)` (+ a `color-mix` wash), so `[data-theme="dark"]` re-tints them like every other element-coloured surface. **What made this survive so long is worth keeping:** the spec used to carry a bullet asking to "confirm element-colour tokens exist and each selected chip tones in its element colour" — and on its face that check *passed* (the tokens exist, the chips do tone). The defect was one layer down, in the mechanism, and invisible in the light theme. A canon check that only confirms the visible outcome, in one theme, will keep missing this class of bug.
