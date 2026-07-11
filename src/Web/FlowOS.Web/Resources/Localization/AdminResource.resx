@@ -2425,6 +2425,12 @@
   <data name="Payments.Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="Payments.AcceptedOn" xml:space="preserve">
+    <value>Accepted</value>
+  </data>
+  <data name="Payments.RefundedOn" xml:space="preserve">
+    <value>Refunded</value>
+  </data>
   <data name="Payments.Confirm" xml:space="preserve">
     <value>Confirm</value>
   </data>

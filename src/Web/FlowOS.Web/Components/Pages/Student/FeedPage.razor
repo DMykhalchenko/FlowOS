@@ -195,9 +195,19 @@
                    — GetPendingAsync (this group's source) only ever returns Pending payments, so there is
                    never an accepted/completed payment in this list to refund. *@
                 <div class="fd-pay">
+                    @* Group-level triggers (#2479): neither is an item next-move — no payment exists to
+                       open until one is submitted — so both live above the drum, and both must stay
+                       reachable when the window holds nothing.
+                       «Записати» records an offline payment in place (cash/POS/transfer already taken).
+                       «Новий чек» is the retired /admin/payments screen's «New checkout» — a LiqPay
+                       checkout link for a payment NOT yet taken. It routes to the checkout FORM, which
+                       stays a form (page-canon §6: a create surface is not a list and is not folded). *@
                     <button type="button" class="fd-pay-record" @onclick="OpenRecord">
                         <FlowIcon Name="add" Size="17" />@AdminLocalizer["Payments.Record"]
                     </button>
+                    <a class="fd-pay-checkout" href="/admin/payments/checkout">
+                        <FlowIcon Name="payment" Size="17" />@AdminLocalizer["PaymentList.NewCheckout"]
+                    </a>
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -366,6 +376,15 @@
     private Guid? _nowItemId;
     private bool _centrePending;
 
+    // «Оплати» window (#2479): 90 days back by default. The operator narrows it by date rather than
+    // paging an unbounded table (page-canon §6 date-window law). A payment older than the window is not
+    // lost — it is outside the span you asked for, the same way Актуальне's past week is.
+    private const int PaymentsWindowDays = 90;
+
+    // A pending payment is the operator's next move (Accept); anything else has already settled.
+    private static bool IsPending(IEventFeedItem item) =>
+        item is PaymentFeedItem p && string.Equals(p.Payment.Status, "Pending", StringComparison.OrdinalIgnoreCase);
+
     // A consumer feed shows the search only past this many items — below it the whole feed is visible at a
     // glance and a search is just noise (Smith 2026-07-07). Roughly a screenful + a bit.
     private const int SearchItemThreshold = 8;
@@ -453,6 +472,15 @@
             return;
         }
 
+        // A ?group= that the ACTIVE facet does not offer must first switch the facet that owns it (#2479).
+        // Without this, a redirect from a folded admin route (e.g. /admin/payments → ?group=payments) is a
+        // lie: a full page load starts a fresh circuit, ActiveFacetState resets to the default (student),
+        // and the requested cell simply does not exist in that facet's ring — so the operator lands on
+        // their own student feed and the parameter is silently ignored. The fold's promise is that the old
+        // route still takes you to the surface; honouring it means honouring the facet it lives in.
+        if (honorRequestedGroup && RequestedGroup is not null)
+            SwitchToFacetOwning(RequestedGroup);
+
         _groups = FeedStore.GetGroups(_actorId.Value, _tenantId, ResolveRoles());
         // Label from each group's own LabelKey — the single source (#2120). A local id→label switch used
         // to duplicate this and silently fell through to the raw id for any group it forgot (my-teachers /
@@ -533,9 +561,14 @@
             var now = DateTimeOffset.UtcNow;
             // Актуальне is week ± per page-canon.md §6; other groups (Schedule/Studio/NewStudents)
             // keep the wider forward window — canon only specifies a range for the default feed.
+            // «Оплати» (#2479) is a BACKWARD window: a payment is created and then settled, so its axis
+            // runs into the past — pending above «зараз», the settled history below. Актуальне is week ±
+            // (page-canon §6); the other cells are forward-only lenses.
             var (from, to) = _active.Id == FeedGroupPolicy.ActualId
                 ? (now.AddDays(-7), now.AddDays(7))
-                : (now, now.AddDays(90));
+                : _active.Role == FeedRole.Payments
+                    ? (now.AddDays(-PaymentsWindowDays), now)
+                    : (now, now.AddDays(90));
             var items = await _active.Loader(from, to);
             // Актуальне is the «зараз» time-axis (#2061): future commitments ABOVE «зараз», the past
             //   week BELOW → the «в календар» terminus (the scroll-back that is «Історія»). Descending
@@ -544,8 +577,22 @@
             // Other event feeds are forward-only lenses: nearest upcoming first (ascending).
             _items = _active.Role == FeedRole.NewStudents || _active.Id == FeedGroupPolicy.ActualId
                 ? [.. items.OrderByDescending(i => i.FeedTime)]
-                : [.. items.OrderBy(i => i.FeedTime)];
-            _nowItemId = _active.Role == FeedRole.NewStudents ? null : NearestNow(_items, now);
+                : _active.Role == FeedRole.Payments
+                    // #2479 — the same «зараз» axis Актуальне carries, with STATUS playing the part
+                    // «future» plays there: a PENDING payment is what is still ahead of the operator (it
+                    // awaits their move), so it sits above; a settled one is history, below. Within each
+                    // half, newest first. «зараз» is the boundary between them — not a timestamp, because
+                    // a payment created last week and still unaccepted is *not* in the past: it is the
+                    // thing you have yet to do.
+                    ? [.. items.OrderByDescending(i => IsPending(i)).ThenByDescending(i => i.FeedTime)]
+                    : [.. items.OrderBy(i => i.FeedTime)];
+            _nowItemId = _active.Role switch
+            {
+                FeedRole.NewStudents => null,
+                // The boundary row: the first SETTLED payment — the top of the history half.
+                FeedRole.Payments => _items.FirstOrDefault(i => !IsPending(i))?.Id,
+                _ => NearestNow(_items, now),
+            };
             _feedState = FeedState.Loaded;
         }
         catch
@@ -634,6 +681,32 @@
 
         var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         _tenantId = tenant is not null && Guid.TryParse(tenant, out var tg) ? new TenantId(tg) : null;
+    }
+
+    // Find a facet the user actually holds whose ring carries the requested cell, and activate it. Roles
+    // never mix (#2061/#2072), so this is a facet switch, not a widening of the current ring.
+    private void SwitchToFacetOwning(string groupId)
+    {
+        if (_actorId is null || AuthenticationStateTask is null)
+            return;
+
+        var user = AuthenticationStateTask.Result.User;
+        var current = FeedStore.GetGroups(_actorId.Value, _tenantId, ResolveRoles());
+        if (current.Any(g => g.Id == groupId))
+            return;
+
+        foreach (var (facet, role) in new[] { (AppFacet.Host, FlowOSRoles.Host), (AppFacet.Teacher, FlowOSRoles.Teacher) })
+        {
+            if (!user.IsInRole(role))
+                continue;
+
+            var roles = new List<string> { FlowOSRoles.Student, role };
+            if (FeedStore.GetGroups(_actorId.Value, _tenantId, roles).Any(g => g.Id == groupId))
+            {
+                Facets.SetFacet(facet);
+                return;
+            }
+        }
     }
 
     private IReadOnlyList<string> ResolveRoles()

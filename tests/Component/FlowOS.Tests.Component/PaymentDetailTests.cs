@@ -120,6 +120,11 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
             => Task.FromResult<HostPaymentView?>(null);
 
+        public Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(
+            Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
+
+
         public Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
         {
             AcceptCalled = true;

@@ -23,6 +23,8 @@
         <div class="pd-hero-sub">@Payment.Payment.Description</div>
     </header>
 
+    @if (IsPending)
+    {
     <div class="pd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.PaymentMethod"]">
         @foreach (var (id, label, sub) in PaymentMethods)
         {
@@ -38,6 +40,30 @@
             </button>
         }
     </div>
+    }
+    else
+    {
+        @* Settled (#2479): the history half of the cell. There is nothing to accept, so there is no
+           method to choose and no dock key — the sheet is the record of what happened, and the row's
+           own context line already carries the outcome. A key that acts on state which no longer
+           applies is exactly what the detail-sheet family law forbids (component-canon §6b). *@
+        <div class="pd-rows">
+            @if (Payment.Payment.AcceptedAt is { } acceptedAt)
+            {
+                <div class="pd-row">
+                    <span class="pd-row-tx">@AdminLocalizer["Payments.AcceptedOn"]</span>
+                    <span class="pd-row-rt">@acceptedAt.ToLocalTime().ToString("d MMM, HH:mm")</span>
+                </div>
+            }
+            @if (Payment.Payment.RefundedAt is { } refundedAt)
+            {
+                <div class="pd-row">
+                    <span class="pd-row-tx">@AdminLocalizer["Payments.RefundedOn"]</span>
+                    <span class="pd-row-rt">@refundedAt.ToLocalTime().ToString("d MMM, HH:mm")</span>
+                </div>
+            }
+        </div>
+    }
 
     @if (_notice is not null)
     {
@@ -57,6 +83,10 @@
 
     // Invoked by the dock's «Закрити» key. Defaults to a no-op so a bare PaymentDetail still renders.
     [Parameter] public EventCallback OnClose { get; set; }
+
+    // Only a PENDING payment has a next move (#2479). A settled one is history: read-only sheet, no
+    // method chooser, close-only dock.
+    private bool IsPending => string.Equals(Payment.Payment.Status, "Pending", StringComparison.OrdinalIgnoreCase);
 
     private string? _method;
     private bool _busy;
@@ -92,12 +122,13 @@
     {
         // "Закрити" is a hardcoded literal to match EventDetail/StudentDetail/SpaceDetail's dock-key
         // convention; «Прийняти» reuses the resource key the retired Accept sheet's confirm button had.
-        var keys = new List<DockKey>
+        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+
+        if (IsPending)
         {
-            new("Закрити", "close", CloseAsync),
-            new(AdminLocalizer["Payments.Confirm"].Value, "check", AcceptAsync, DockKeyKind.Primary,
-                Enabled: _method is not null && !_busy),
-        };
+            keys.Add(new DockKey(AdminLocalizer["Payments.Confirm"].Value, "check", AcceptAsync, DockKeyKind.Primary,
+                Enabled: _method is not null && !_busy));
+        }
 
         Dock.Enter(new DockContext(
             OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,

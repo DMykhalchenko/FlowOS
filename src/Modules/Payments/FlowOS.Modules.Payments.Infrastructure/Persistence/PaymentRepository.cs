@@ -27,6 +27,16 @@ public sealed class PaymentRepository : IPaymentRepository
         return await query.OrderBy(p => p.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
     }
 
+    // The window is over CreatedAt — when the payment entered the operator's world. A settled payment's
+    // own outcome time (AcceptedAt/FailedAt/RefundedAt) can fall outside the window its creation sits in,
+    // and the feed's axis is «when did this reach me», not «when did it finish».
+    public async Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => await _db.Payments
+            .Where(p => p.TenantId == tenantId && p.CreatedAt >= from && p.CreatedAt <= to)
+            .OrderByDescending(p => p.CreatedAt)
+            .ToListAsync(cancellationToken);
+
     public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken cancellationToken)
     {
         var query = _db.Payments.Where(p => p.TenantId == tenantId);

@@ -6,28 +6,38 @@ using FlowOS.Web.Practitioner;
 
 namespace FlowOS.Web.Feed;
 
-// «Оплати» (#2326): pending payments awaiting acceptance, tenant-scoped. GetPendingPaymentsForHost
-// filters to PaymentStatus.Pending only, so this feed never carries an accepted/completed/refunded
-// payment — Accept is the only next-move that ever applies to an item here (see FeedPage.razor's
-// FeedRole.Payments branch; Refund needs a different, not-yet-built source over accepted payments).
+// «Оплати» (#2326; widened onto the feed's own time axis by #2479). The cell is a WINDOW over the
+// tenant's payments, every status — not a pending-only to-do list:
+//
+//   pending  → above «зараз»: the operator's next move (Accept), newest first;
+//   settled  → below it: history (accepted · failed · refunded), the scroll-back that used to be a
+//              separate /admin/payments table with a status filter.
+//
+// That is the same law Актуальне already carries (future commitments above, the past below), applied
+// to payments — not a new mechanism. A payment's STATUS is what places it on the axis and decides its
+// next move, which is why the source must not filter by status: doing so would throw away the fact the
+// cell is built on (#2443 — the row's context slot was uninformative precisely because the status was
+// constant here).
 internal sealed class PaymentsFeedSource
 {
     private readonly IHostPaymentClient _payments;
 
     public PaymentsFeedSource(IHostPaymentClient payments) => _payments = payments;
 
-    public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        var pending = await _payments.GetPendingAsync(tenantId.Value, cancellationToken).ConfigureAwait(false);
-        return pending.Select(p => (IEventFeedItem)new PaymentFeedItem(ToDto(p))).ToList();
+        var payments = await _payments
+            .GetInWindowAsync(tenantId.Value, from, to, cancellationToken).ConfigureAwait(false);
+        return payments.Select(p => (IEventFeedItem)new PaymentFeedItem(ToDto(p))).ToList();
     }
 
     // HostPaymentView (the Web-layer client's own view) deliberately doesn't carry ClientId — the only
-    // PaymentDto field PaymentFeedItem never reads is ClientId (see its accessors: Id/Description/
-    // CreatedAt/CompletedAt/FailedAt/Status/AmountKopecks only), so a placeholder Guid.Empty here is
-    // inert, not a lossy conversion. FailedAt/FailureCode/CompletedAt also have no HostPaymentView
-    // equivalent — GetPendingAsync only ever returns Pending payments, so these are always null in
-    // practice for this source regardless.
+    // PaymentDto field PaymentFeedItem never reads is ClientId, so a placeholder Guid.Empty here is
+    // inert, not a lossy conversion. CompletedAt/FailedAt/FailureCode have no HostPaymentView equivalent
+    // either; the view carries AcceptedAt/RefundedAt, which is what a settled row actually shows. When a
+    // failed payment's own timestamp is needed on the row, widen HostPaymentView rather than reaching
+    // past it (#2479).
     private static PaymentDto ToDto(HostPaymentView view) => new(
         view.PaymentId, view.OrderId, ClientId: Guid.Empty, view.AmountKopecks,
         view.Description, view.Status, view.CreatedAt,

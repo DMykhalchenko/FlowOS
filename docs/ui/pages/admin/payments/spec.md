@@ -1,41 +1,35 @@
-# Payments list (`/admin/payments`) — page spec
+# Payments (`/admin/payments`) — page spec
 
 | field | value |
 |---|---|
-| **Route** | `/admin/payments` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Payments/PaymentListPage.razor` |
-| **Layout** | AdminDisciplineGateLayout |
+| **Route** | `/admin/payments` — **a redirect, not a screen** |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Payments/PaymentListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=payments`) |
+| **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
-| **Archetype** | Admin (master-detail list) |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | page-canon §8 (Admin archetype) — no dedicated TRC for Payments |
-| **Status** | scaffolded — spec pending → this pass |
+| **Archetype** | none — the surface is a **feed cell**, not a page |
+| **Canon** | [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Оплати» · page-canon §6 (*route → flow collapse*) |
+| **Status** | **retired as a screen (#2479, epic #2473)** — the first surface folded after the `/admin/*` exception was abolished. |
 
-## Purpose
+## What this route is
 
-The studio's payment ledger — paginated list of `PaymentDto` records with a status filter, opening a read-only detail (amount, description, status, created/completed timestamps) in the inspector. Entry point to `/admin/payments/checkout` (manual checkout generation).
+**Nothing renders here.** `/admin/payments` redirects to the **«Оплати» cell** of the Стрічка ring, so existing links and bookmarks land on the surface that replaced it.
 
-## Component inventory
+Payments were the **honest first fold**: their feed twin already existed (#2326/#2434), so this was a **deduplication**, not a new projection — the same pending payments were rendered twice, once as a drum of `FlowCard`s with Accept on the dock, and once as an admin table with a «Load» button and a status filter.
 
-`FlowAppView` (master/inspector split) · `FlowSelect` (status filter) · `FlowButton` (load/paginate/new-checkout) · `FlowCard` per row (via `PaymentFeedItem` projection) · plain `<dl>` detail list in the inspector.
+## Where each capability went
 
-## Behaviour
-
-The first page auto-loads on entry (`OnParametersSetAsync`, #2021), matching `/admin/shop/products` and `/admin/shop/orders`. Toolbar: status `FlowSelect` + a **Load** button that re-queries with the filter + **New checkout** action. Selecting a row opens its detail via a query-string `?id=` (shareable/deep-linkable, matches `/admin/crm` pattern). Pagination is manual prev/next, 20/page.
-
-## Required states (page-canon §8)
-
-| State | Handling |
+| The retired screen could… | …and now |
 |---|---|
-| initial | First page auto-fetched on entry (#2021); **Load** re-queries with the current status filter |
-| loading | Load button disabled + relabelled while `_isLoading` |
-| empty data | Filled empty-state (`flow-page-empty`): `PaymentList.EmptyText` + a **New checkout** action (`PaymentListPage.razor:58-67`) |
-| partial failure | Inline `flow-inline-message-error` above the list; list keeps whatever was previously loaded |
-| forbidden | Dedicated `flow-state-panel` (no tenant resolved) |
-| detail | Read-only `<dl>`, no mutation actions from this page |
+| list payments | the **drum** — `FlowCard` rows, tap → `PaymentDetail` |
+| **filter by status** | **the axis.** Status now *places* a row — pending above «зараз» (your next move), settled below (history) — and reads on the row itself. "Filter to find the pending ones" **is** the cell. |
+| page through results | **a window.** 90 days back, narrowed by date (page-canon §6, the date-window law): an admin list is not an unbounded table you search, it is a window over time you narrow. |
+| press **«Load»** | gone — a cell loads its own window. |
+| **«New checkout»** | a **group-level trigger** on the cell → the checkout **form** (`/admin/payments/checkout`), which **stays a form**: a create surface is not a list and is not folded (page-canon §6). |
+
+## Dropped, on purpose and on the record
+
+- **A narrow status query** («show me only the refunds»). The filter's real job — surfacing what is actionable — is done better by the axis, but a targeted *historical* query has **no home yet**. It is written down here rather than quietly lost, because what a fold costs is exactly the thing that gets forgotten.
 
 ## Discrepancies / backlog
 
-- ~~**No auto-load on mount**, unlike `/admin/shop/products` and `/admin/shop/orders`. A first-time visitor sees an empty toolbar-only screen until they press **Load**.~~ **RESOLVED (#2021)** — the first page auto-loads in `OnParametersSetAsync`; the toolbar **Load** button now only re-queries with the status filter, verified `src/Web/FlowOS.Web/Components/Pages/Admin/Payments/PaymentListPage.razor:175-181` (canon-rot sweep #2449).
-- ~~No explicit "no payments yet" empty-state message once loaded with zero results — page-canon §8 calls for a friendly empty-state with a next action; this list just renders nothing.~~ **RESOLVED (#2021)** — a zero-result load renders `PaymentList.EmptyText` plus a **New checkout** action, verified `PaymentListPage.razor:58-67` (canon-rot sweep #2449).
-- Status filter options are the raw `PaymentStatus` enum names (`@s`), not localized labels.
+- None for this route: a redirect has no states, no empty case, no next-move of its own. Anything about the payments surface belongs in [`pages/me/feed/spec.md`](../../me/feed/spec.md).

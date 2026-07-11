@@ -31,6 +31,17 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState`.
 - **Method rows** — the three payment methods (готівка · термінал · онлайн), a real `role="radiogroup"` with `aria-checked` (the retired dialog used plain buttons with neither). This is the accept's **input**, which is why it sits in the body: the dock key waits on it rather than a second sheet opening to ask.
 - **Error** — a localized domain error under the methods (`flow-inline-message-error`) when an accept is refused.
 
+## Two states, because the cell now carries two halves (#2479)
+
+«Оплати» is a **window** on the «зараз» axis, not a pending-only list: pending payments above, **settled history below**. So this sheet has two shapes, and which one it takes is decided by the payment's status — never by a parameter the caller passes:
+
+| The payment is… | The sheet shows | The dock offers |
+|---|---|---|
+| **pending** | amount hero + the three payment-method rows (the accept's input) | «Закрити» + **«Прийняти»** (primary, gated on a method being chosen) |
+| **settled** (accepted · failed · refunded) | amount hero + a **record** of what happened (accepted-on / refunded-on line-rows) — no method chooser, because there is nothing to accept | **«Закрити» only** |
+
+A key that acts on state which no longer applies is exactly what the family law forbids (component-canon §6b) — the same reason `StudentDetail` drops «Привітати» once a student is greeted.
+
 ## States
 
 There is no loading or error *load* state — the item is fully known from the feed row (family law, §6b).

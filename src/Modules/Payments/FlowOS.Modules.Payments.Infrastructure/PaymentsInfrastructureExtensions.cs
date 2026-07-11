@@ -31,6 +31,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GenerateLiqPayCheckoutHandler>();
         services.AddScoped<ProcessLiqPayCallbackHandler>();
         services.AddScoped<GetTenantPaymentsQueryHandler>();
+        services.AddScoped<GetTenantPaymentsInWindowQueryHandler>();
         services.AddScoped<GetPendingPaymentsForHostQueryHandler>();
         services.AddScoped<AcceptPaymentHandler>();
         services.AddScoped<RefundPaymentHandler>();

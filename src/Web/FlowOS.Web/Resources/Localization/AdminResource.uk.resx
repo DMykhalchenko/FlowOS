@@ -2425,6 +2425,12 @@
   <data name="Payments.Close" xml:space="preserve">
     <value>Закрити</value>
   </data>
+  <data name="Payments.AcceptedOn" xml:space="preserve">
+    <value>Прийнято</value>
+  </data>
+  <data name="Payments.RefundedOn" xml:space="preserve">
+    <value>Повернено</value>
+  </data>
   <data name="Payments.Confirm" xml:space="preserve">
     <value>Підтвердити</value>
   </data>
