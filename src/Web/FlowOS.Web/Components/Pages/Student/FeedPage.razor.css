@@ -26,8 +26,11 @@
 }
 
 /* Large screens: the shell is a centred, constrained floating window (page-canon §1) — full-bleed is
-   mobile-only; never let the drum sprawl edge-to-edge across a wide desktop. */
-@media (min-width: 760px) {
+   mobile-only; never let the drum sprawl edge-to-edge across a wide desktop. 880px, not an
+   independently-picked value (#2419) — matches FlowMasterDetail.razor.css's own sheet↔split-pane
+   breakpoint and the documented value in docs/ui/pages/me/feed/spec.md ("Wide (≥880px)… Narrow
+   (<880px)"); the previous 760px inset the shell ~120px before the real split-pane layout engaged. */
+@media (min-width: 880px) {
     .me-shell {
         max-width: 720px;
         margin-inline: auto;
