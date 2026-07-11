@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Admin;
 
@@ -25,34 +26,23 @@ public interface IStudioSettingsClient
     Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken);
 }
 
+// Each operation resolves its handlers/repository from a fresh DI child scope instead of
+// constructor-injecting them, so overlapping calls from a page and its children never share
+// (and race on) the one circuit-scoped DbContext — the hazard behind #2453. See ADR-0014.
 public sealed class StudioSettingsClient : IStudioSettingsClient
 {
-    private readonly ITenantRepository _repository;
-    private readonly UpdateStudioSettingsHandler _updateHandler;
-    private readonly SetGoogleSignInEnabledHandler _googleHandler;
-    private readonly SetFacebookSignInEnabledHandler _facebookHandler;
-    private readonly GetPlaceCharacteristicsHandler _getPlaceHandler;
-    private readonly SetDisciplinesWelcomedHandler _setDisciplinesHandler;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public StudioSettingsClient(
-        ITenantRepository repository,
-        UpdateStudioSettingsHandler updateHandler,
-        SetGoogleSignInEnabledHandler googleHandler,
-        SetFacebookSignInEnabledHandler facebookHandler,
-        GetPlaceCharacteristicsHandler getPlaceHandler,
-        SetDisciplinesWelcomedHandler setDisciplinesHandler)
+    public StudioSettingsClient(IServiceScopeFactory scopeFactory)
     {
-        _repository = repository;
-        _updateHandler = updateHandler;
-        _googleHandler = googleHandler;
-        _facebookHandler = facebookHandler;
-        _getPlaceHandler = getPlaceHandler;
-        _setDisciplinesHandler = setDisciplinesHandler;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
     {
-        var tenant = await _repository.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
+        var tenant = await repository.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (tenant is null)
             return null;
 
@@ -67,7 +57,7 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
             tenant.IsFacebookSignInEnabled);
     }
 
-    public Task UpdateAsync(
+    public async Task UpdateAsync(
         TenantId tenantId,
         string actor,
         string? streetAddress,
@@ -76,26 +66,44 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         string? googleBusinessProfileUrl,
         string timeZoneId,
         CancellationToken cancellationToken)
-        => _updateHandler.HandleAsync(
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<UpdateStudioSettingsHandler>();
+        await handler.HandleAsync(
             new UpdateStudioSettingsCommand(tenantId, actor, streetAddress, addressLocality, telephone, googleBusinessProfileUrl, timeZoneId),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
-        => _googleHandler.HandleAsync(new SetGoogleSignInEnabledCommand(tenantId, actor, enabled), cancellationToken);
+    public async Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetGoogleSignInEnabledHandler>();
+        await handler.HandleAsync(new SetGoogleSignInEnabledCommand(tenantId, actor, enabled), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
-        => _facebookHandler.HandleAsync(new SetFacebookSignInEnabledCommand(tenantId, actor, enabled), cancellationToken);
+    public async Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetFacebookSignInEnabledHandler>();
+        await handler.HandleAsync(new SetFacebookSignInEnabledCommand(tenantId, actor, enabled), cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken)
     {
-        var dto = await _getPlaceHandler
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetPlaceCharacteristicsHandler>();
+        var dto = await handler
             .HandleAsync(new GetPlaceCharacteristicsQuery(tenantId), cancellationToken)
             .ConfigureAwait(false);
         return dto?.DisciplinesWelcomed ?? [];
     }
 
-    public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
-        => _setDisciplinesHandler.HandleAsync(
+    public async Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetDisciplinesWelcomedHandler>();
+        await handler.HandleAsync(
             new SetDisciplinesWelcomedCommand(tenantId, disciplines, actor),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+    }
 }
