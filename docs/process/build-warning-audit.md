@@ -53,4 +53,14 @@ Remaining container-build output is apt/debconf informational noise, not actiona
 ## Result
 
 `dotnet restore` and `dotnet build` (Debug and Release) are both **warning-free** after these fixes, with
-no net-new warnings introduced. The regression guard that keeps the count at zero is tracked as #2394.
+no net-new warnings introduced.
+
+## Regression guard (#2394)
+
+The count is held at zero by a config-level gate in `Directory.Build.props`: `TreatWarningsAsErrors` is
+**off in local Debug** (warnings stay advisory, iteration isn't blocked) and **on in Release** — the
+configuration both the daemon CI (`dotnet build -c Release`, flowos-ops `CiCommand`) and the Containerfile
+publish use. A warning regression therefore turns `flowos/ci` red and cannot be merged, while local Debug
+builds keep surfacing warnings without failing. Only genuine warning-severity diagnostics are promoted;
+Roslynator/IDE suggestion-severity hints are unaffected. Override with `-p:FlowOsStrictWarnings=true|false`.
+Verified: an injected `#warning` fails the Release build (`error CS1030`) but not the Debug build.
