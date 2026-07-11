@@ -18,7 +18,7 @@ Admin tabular grid for **unbounded tenant data** (client/booking/payment lists) 
 ## Behaviour (§0/§2)
 
 - **Rows separated by hairline bottom-borders / tone**, **not** a boxed table grid (no cell borders/fills). Header = quiet tone. Selected row = raised tone. Primary row-actions = take colour only (accent C); no full-width buttons.
-- **Virtualize / paging** for large tenant data (§10). Horizontal overflow → a scroll wrapper (⚠ known 390px overflow on shop grids, sitemap).
+- **Virtualize / paging** for large tenant data (§10). Horizontal overflow → a scroll wrapper (`overflow-x: auto`, shipped #2022 — the old 390px shop-grid overflow is fixed).
 
 ## Composition
 
@@ -26,4 +26,4 @@ Admin tabular grid for **unbounded tenant data** (client/booking/payment lists) 
 
 ## Discrepancies / backlog
 
-- Built on Radzen chrome — strip default grid borders/zebra to washi (lines + tone only, no boxes). Fix the 390px horizontal overflow (add scroll wrapper). Distinct from `FlowFeed` (feed drum) — use grid only for dense back-office. (#1888)
+- ~~Built on Radzen chrome — strip default grid borders/zebra to washi (lines + tone only, no boxes). Fix the 390px horizontal overflow (add scroll wrapper).~~ **RESOLVED (#2022)** — `wwwroot/css/app.css:1404-1416` gives the grid `overflow-x: auto` + `border: none` (the scroll wrapper), and `:1445-1448` tones every row uniformly to `--paper-1` (no zebra, no cell borders), verified (canon-rot sweep #2460). Distinct from the feed drum — use the grid only for dense back-office. (#1888)

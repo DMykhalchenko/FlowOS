@@ -47,4 +47,5 @@ Replace the three with `FlowEntityPicker<Client\|ScheduleSlot\|Product>` + an `I
 
 ## Discrepancies / backlog
 
-- Client picker currently uses `FlowInput`+`FlowButton` (explicit Search click); align to live-search on the ratified line-field. Product/Slot load-on-open — unify the loading contract. (#1888)
+- **Search is still click-driven, not live** *(narrowed, canon-rot sweep #2460)*. The field itself is already the ratified line-field — `FlowEntityPicker.razor:29` uses `FlowLineField`, and `FlowClientPicker.razor:9` is now a thin wrapper over the generic picker (the old "uses `FlowInput`" half is resolved). What remains: the search still fires on an **explicit «Search» `FlowButton` click** (`FlowEntityPicker.razor:33-37`) instead of live-searching as you type; Product/Slot still use `AutoLoad`. Align to live-search and unify the loading contract. (#1888)
+- `FlowEntityPicker.razor` is one of the last `FlowField` call sites left before `FlowInput`/`FlowField` can be retired (see [FlowLineField](../FlowLineField/spec.md)).

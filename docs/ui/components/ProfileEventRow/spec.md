@@ -26,7 +26,8 @@ The **retrospective profile-list row** — a deliberately **lighter, static** re
 | `Title` | `string` | — *(EditorRequired)* | The essence (`fd-title`) — the focused subject's name (teacher or studio). |
 | `Detail` | `string?` | — | Secondary line under the title (`fd-det`) — date/time, or the class name (studio-focus). |
 | `Trailing` | `string?` | — | Right-edge text (`fd-when`) — a relative day/time. Ignored when `Completed` (see below). |
-| `Completed` | `bool` | `false` | Retrospective (attended/taught) row: **grayscales** the avatar and renders a fixed **`✓ Відвідано`** marker on the right edge (`fd-status`) instead of `Trailing`. |
+| `Completed` | `bool` | `false` | Retrospective (attended/taught) row: **grayscales** the avatar and renders a **`✓ CompletedLabel`** marker on the right edge (`fd-status`) instead of `Trailing`. |
+| `CompletedLabel` | `string` | `"Відвідано"` | `Completed` only — the text after the `✓`. Callers pass the localized value (`StudentProfilePage.razor:68` → `ProfileSocial.AttendedMark`); the default is the Ukrainian fallback. |
 
 EventCallbacks: none — the row is **static** (no open action; the profile list is a record, not a navigation surface). Slots: none — fully data-driven.
 
@@ -57,8 +58,8 @@ EventCallbacks: none — the row is **static** (no open action; the profile list
 
 ## Discrepancies / backlog
 
-- **Data source pending** — the three lists need the `ProfileHero` read-model extension (**#2150**: attended-events, taught-events, host halls). Until it lands, the page ships the row + **empty states**; live data wires on #2150 merge.
-- Photo avatars (`AvatarRef`) render once profile media refs are threaded through the read-model.
+- ~~**Data source pending** — the three lists need the `ProfileHero` read-model extension (**#2150**: attended-events, taught-events, host halls). Until it lands, the page ships the row + **empty states**.~~ **RESOLVED (#2150)** — the read-model landed: `ProfileHeroDto` carries `AttendedEvents` / `TaughtEvents` / `Halls` (`src/Web/FlowOS.Web/Profile/ProfileHeroDto.cs:24-28`, populated by `ProfileHeroClient`), and both pages render **live rows** (`PractitionerProfilePage.razor:66,80-89`; `StudentProfilePage.razor:56-65`), keeping the empty state only for a genuinely empty list. (canon-rot sweep #2460)
+- **Photo avatars still render initials — the gap is now in the call sites, not the read-model.** The read-model half landed: `ProfileEventItemDto` carries `InstructorPhotoUrl` / `StudioPhotoUrl` (`src/Web/FlowOS.Web/Profile/ProfileEventItemDto.cs:19-20`). But neither page passes `AvatarRef` to the row — both pass only `Initial` (`PractitionerProfilePage.razor:89-95`, `StudentProfilePage.razor:65-72`) — so every profile-list row is still a letter glyph. Wiring the focus-appropriate photo (`InstructorPhotoUrl` for teacher-focus, `StudioPhotoUrl` for studio-focus) into `AvatarRef` at those two call sites is all that remains. (narrowed, canon-rot sweep #2460)
 
 ## Related
 

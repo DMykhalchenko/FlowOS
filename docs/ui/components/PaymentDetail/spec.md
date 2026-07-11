@@ -51,4 +51,4 @@ There is no loading or error *load* state — the item is fully known from the f
 
 ## Discrepancies / backlog
 
-- **The row's context line shows a raw status.** `PaymentFeedItem` maps the payment status into `FlowCard`'s studio slot, so «Оплати» rows read a literal untranslated `Pending` — a technical value in front of a user, and a constant one at that (the source only returns pending payments). Tracked as **#2440**; it is a defect of the *row*, not of this sheet, but it is what a reader of this spec will see first on the surface it belongs to.
+- ~~**The row's context line shows a raw status.** `PaymentFeedItem` maps the payment status into `FlowCard`'s studio slot, so «Оплати» rows read a literal untranslated `Pending`. Tracked as **#2440**.~~ **RESOLVED (#2440)** — the status now goes through `PaymentStatusFormatter.Localize(...)` (`src/Web/FlowOS.Web/Payments/PaymentFeedItem.cs:24` → `PaymentStatusFormatter.cs:7-15`), so `Pending` renders as «Очікує». This spec was written today and this bullet rotted within the hour — which is precisely why every verdict in this sweep cites code, never another doc. (canon-rot sweep #2460)

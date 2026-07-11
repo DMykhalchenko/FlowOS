@@ -26,4 +26,4 @@ The canonical **settings surface for choosing disciplines** — the **§4a editi
 - **Composes:** category drum (`FlowRing`), `DisciplineChips`, `FlowDock`. **Composed by:** onboarding gate, `/me`+`/practitioner/settings/disciplines`, admin.
 
 ## Discrepancies / backlog
-- One editing-surface with unified-settings (#1890) — disciplines as a category. (#1890)
+- **Only the student surface still hosts a standalone gate** *(narrowed, canon-rot sweep #2460)*. The unified-settings fold (#1890) has largely landed: `/practitioner/settings/disciplines` is now a **redirect**, and admin hosts the disciplines **body inline** as a settings category. What remains: `Components/Pages/Student/DisciplinesSettingsPage.razor:26` still mounts the standalone `DisciplineGate` with its **own drum and own dock**, so the student path is a second editing surface. Fold it into the unified settings drum. (#1890)

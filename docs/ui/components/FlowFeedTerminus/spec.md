@@ -29,4 +29,4 @@ The «в календар» feed cap — the feed's **always-last element**: a d
 
 ## Discrepancies / backlog
 
-- Confirm nothing (assist/skeleton) ever renders below the terminus. (#1886)
+- ~~Confirm nothing (assist/skeleton) ever renders below the terminus. (#1886)~~ **VERIFIED — closed** — the terminus is the last node of the drum in `Components/Pages/Student/FeedPage.razor:249-254`, rendered only when `!Searching && count >= threshold`; nothing (assist or skeleton) is emitted after it (canon-rot sweep #2460).

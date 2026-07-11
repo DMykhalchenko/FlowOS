@@ -26,4 +26,4 @@ No parameters — self-contained. Reads/sets theme via `IJSRuntime` on first ren
 
 ## Discrepancies / backlog
 
-- Glyphs are inline SVG, not `FlowIcon` semantic names — route through `FlowIcon` (`sun`/`moon`) for one source (§8). (#1884)
+- ~~Glyphs are inline SVG, not `FlowIcon` semantic names — route through `FlowIcon` (`sun`/`moon`) for one source (§8). (#1884)~~ **RESOLVED (#1962)** — `FlowThemeSwitch.razor:10` renders `<FlowIcon Name=…>` (`sun`/`moon`); no inline SVG remains (canon-rot sweep #2460).

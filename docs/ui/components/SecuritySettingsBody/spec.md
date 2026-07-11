@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Type** | `SecuritySettingsBody` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/SecuritySettingsBody.razor` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/SecuritySettingsBody.razor` *(path corrected — canon-rot sweep #2460; the component is alive, only the recorded path was dead)* |
 | **Status** | **folded** → see [`Profile`](../Profile/spec.md) |
 
 Settings-drum CONTENT (linked accounts), not a primitive — see #1890.

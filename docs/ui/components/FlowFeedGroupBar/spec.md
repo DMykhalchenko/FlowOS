@@ -31,32 +31,35 @@ The **Стрічка feed ring** — the actor's **feed inventory** rendered as 
 
 EventCallbacks: `OnActivate`. Slots: none — cells are data-driven. Geometry params (`Variant`, peek labels) pass straight through to `FlowRing`.
 
-## Ratified feed inventory (7 feeds)
+## Ratified feed inventory
 
-Which feeds a facet sees is resolved by **`FeedGroupPolicy.Resolve(roles)`** (pure, no I/O) — consumer feed first, then creator surfaces, then relationship feeds.
+Which feeds a facet sees is resolved by **`FeedGroupPolicy.Resolve(roles)`** (pure, no I/O) — consumer feeds first, then creator surfaces, then relationship feeds. *(Refreshed against `Feed/FeedGroupPolicy.cs` in the canon-rot sweep #2460 — the old "7 feeds / built 4" snapshot was stale.)*
 
-### Built (4)
+### Built
 
 | Id | Owner role | Label | Kind | `AllowsCreate` |
 |---|---|---|---|---|
 | `actual` | Student *(everyone)* | «Актуальне» | consumer / participation, week ± | no |
+| `discover` | Student | «Пошук» | consumer / public open slots (#1986) | no |
+| `favorites` | Student | «Обране» | consumer / followed teachers + studios, merged (#2412) | no |
 | `schedule` | Teacher | «Розклад» | creator / a teacher's classes | yes |
+| `spaces` | Teacher | «Простори» | creator / unclaimed open slots (#2322) | no |
+| `new-students` | Teacher facet | «Нові учні» | relationship (greet), newest-first | no |
 | `studio` | Host | «Студія» | creator / studio events | yes |
-| `new-students` | Host *(via Teacher facet)* | «Нові учні» | relationship (greet), newest-first | no |
+| `payments` | Teacher **or** Host | «Оплати» | money owed + received (#2326) | no |
 
 Per-facet ring composition (from `FeedGroupPolicy`):
-- **Student** → `[actual]`
-- **Teacher** → `[actual, schedule, new-students]`
-- **Host** → `[actual, …, studio]`
-- Multi-facet actors get the union in the policy order (everyone is a Student consumer first).
+- **Student** → `[actual, discover, favorites]`
+- **Teacher** → `+ [schedule, spaces, new-students, payments]`
+- **Host** → `+ [studio, payments]`
+- Multi-facet actors get the union in the policy order (everyone is a Student consumer first); `payments` is added once for either practitioner facet.
 
-### Ratified — UNBUILT (3, separate feeds)
+### Ratified — UNBUILT (2, separate feeds)
 
 Each is a future **domain-projection + UI** task; **not** yet in `FeedGroupPolicy`. They project into the same [`FlowFeedItem`](../FlowFeedItem/spec.md) frame once built:
 
 | Id | Label | Intention |
 |---|---|---|
-| `payments` | «Оплати» | consumer / money owed + received |
 | `bookings` | «Бронювання» | consumer / who booked what |
 | `crm-reminders` | «CRM-нагадування» | relationship / follow-ups due |
 
@@ -77,6 +80,6 @@ Each is a future **domain-projection + UI** task; **not** yet in `FeedGroupPolic
 ## Discrepancies / backlog
 
 - **`FlowFeed<TItem>` host removed (#1944)** — the ring sits directly in the FeedPage drum; older text saying "composed by FlowFeed" is corrected here.
-- Three **ratified-but-unbuilt** feeds (`payments`, `bookings`, `crm-reminders`) are not yet in `FeedGroupPolicy` — each needs a domain projection + a ring/loader entry. (#1886)
+- Two **ratified-but-unbuilt** feeds (`bookings`, `crm-reminders`) are not yet in `FeedGroupPolicy` — each needs a domain projection + a ring/loader entry. (#1886) *(narrowed, canon-rot sweep #2460: `payments` **is built** — `Feed/FeedGroupPolicy.cs:14,53-54`, #2326.)*
 - Ring/inventory geometry lives in `FlowRing`; this spec documents only the feed-specific mapping and inventory. Keep the two in sync when the ring law changes.
-- Related: #1886 (feed system) · #1943 (sparse-fill) · #1949 (follow/subscribe — a future `actual`-adjacent lens).
+- Related: #1886 (feed system) · #1943 (sparse-fill). *(The old "#1949 — follow/subscribe, a future lens" pointer is retired: follow shipped and the Favorites feed is built on it, #2412.)*

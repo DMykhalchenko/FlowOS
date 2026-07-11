@@ -38,4 +38,4 @@ The canonical **horizontal photo barrel** — a scrollable drum of photos, the c
 
 ## Discrepancies / backlog
 
-- Current impl is a plain horizontal scroll — align to the ratified horizontal drum focus (centre-forward + recede/fade), sharing the feed perspective params. (#1886)
+- ~~**Current impl is a plain horizontal scroll** — align to the ratified horizontal drum focus (centre-forward + recede/fade), sharing the feed perspective params. (#1886)~~ **RESOLVED** — the drum ships: `perspective: 820px` + `scroll-snap-type: x mandatory` on `.gallery`, a `gallery-depth` scroll-timeline (`animation-timeline: view(inline)`) driving `translateZ(-72px)/opacity .40` at the edges → `translateZ(28px)/opacity 1` at centre, with a flat `@supports not (animation-timeline: view())` fallback and a reduced-motion branch. Verified `src/Web/FlowOS.Web/Components/Shared/Gallery.razor.css:13-38` (canon-rot sweep #2460).
