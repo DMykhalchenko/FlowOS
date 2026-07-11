@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudentDetail — mockup (#2417 / canon #2441)</title>
+<style>
+  :root{
+    --paper:#e8ddc8; --paper-1:#eee5d3; --paper-2:#f3ecdd; --paper-deep:#dccdb2;
+    --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+    --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
+    --take:#5e7a3f; --take-glow:rgba(94,122,63,.22);
+    --serif:"Iowan Old Style",Georgia,serif;
+  }
+  .dark{
+    --paper:#181712; --paper-1:#201d17; --paper-2:#28241d; --paper-deep:#12100c;
+    --sumi:#ebe2cf; --sumi-2:#aea48c; --sumi-3:#7b7261; --sumi-4:#504a3e;
+    --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16);
+    --take:#8fae63; --take-glow:rgba(143,174,99,.25);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#cfc4ad;color:#2a2620;
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:32px 16px}
+  .frame{width:390px;max-width:100%}
+  .cap{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5a5346;margin:0 0 8px}
+
+  /* the shell: feed drum (dimmed master) + the sheet over it — narrow form-factor */
+  .shell{background:var(--paper);border-radius:16px;overflow:hidden;border:1px solid var(--line-1);
+    display:flex;flex-direction:column;height:560px;position:relative}
+  .drum{padding:14px 16px;opacity:.45;display:flex;flex-direction:column;gap:14px}
+  .row{display:flex;align-items:center;gap:12px}
+  .av{width:38px;height:38px;border-radius:50%;border:1px solid var(--sumi-4);
+    background:radial-gradient(circle,var(--take-glow),transparent 70%);flex:none}
+  .row-b{flex:1;min-width:0}
+  .row-ctx{font-size:11px;font-weight:600;color:var(--sumi-3)}
+  .row-name{font-family:var(--serif);font-size:16px;color:var(--sumi)}
+
+  /* the sheet — .sd-shell */
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper-1);
+    border-radius:18px 18px 0 0;box-shadow:0 -10px 28px -16px rgba(42,38,32,.28);
+    padding:26px 18px 92px;min-height:52%}
+  .hero{display:flex;flex-direction:column;gap:4px;padding-bottom:14px;position:relative}
+  .hero::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;
+    background:linear-gradient(90deg,var(--line-1) 0 70%,transparent)}
+  .hero-ctx{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3)}
+  .hero-title{font-family:var(--serif);font-size:26px;line-height:1.15;margin:0;color:var(--sumi)}
+  .hero-sub{font-size:13px;color:var(--sumi-2)}
+
+  /* the contextual nav-dock — actions live here, never in the body */
+  .dock{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;align-items:center;
+    background:var(--paper-deep);border-radius:16px;padding:10px 6px}
+  .key{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 22px;
+    font-size:12px;color:var(--sumi-2)}
+  .key + .key{border-left:1px solid var(--line-1)}
+  .key.pri{color:var(--take);text-shadow:0 0 8px var(--take-glow)}
+  .key i{font-style:normal;font-size:15px}
+  .note{font-size:12px;color:#5a5346;margin:10px 2px 0}
+</style>
+</head>
+<body>
+
+<div class="frame">
+  <p class="cap">StudentDetail · narrow (390) · not yet greeted</p>
+  <div class="shell">
+    <div class="drum">
+      <div class="row"><span class="av"></span><span class="row-b"><span class="row-ctx">HATHA</span><div class="row-name">Марія К.</div></span></div>
+      <div class="row"><span class="av"></span><span class="row-b"><span class="row-ctx">VINYASA</span><div class="row-name">Олег П.</div></span></div>
+    </div>
+    <div class="sheet">
+      <div class="hero">
+        <div class="hero-ctx">Hatha</div>
+        <h1 class="hero-title">Марія К.</h1>
+        <div class="hero-sub">приєдналася сьогодні</div>
+      </div>
+    </div>
+    <div class="dock">
+      <span class="key"><i>✕</i>Закрити</span>
+      <span class="key pri"><i>✓</i>Привітати</span>
+    </div>
+  </div>
+  <p class="note">FOCUS = the person. No rows below the hero — a relationship has no line-facts. The greet action is a dock key, never a per-row button.</p>
+</div>
+
+<div class="frame dark">
+  <p class="cap">StudentDetail · dark · already welcomed → close-only dock</p>
+  <div class="shell">
+    <div class="drum">
+      <div class="row"><span class="av"></span><span class="row-b"><span class="row-ctx">HATHA</span><div class="row-name">Марія К.</div></span></div>
+      <div class="row"><span class="av"></span><span class="row-b"><span class="row-ctx">VINYASA</span><div class="row-name">Олег П.</div></span></div>
+    </div>
+    <div class="sheet">
+      <div class="hero">
+        <div class="hero-ctx">Hatha</div>
+        <h1 class="hero-title">Марія К.</h1>
+        <div class="hero-sub">Привітано</div>
+      </div>
+    </div>
+    <div class="dock">
+      <span class="key"><i>✕</i>Закрити</span>
+    </div>
+  </div>
+  <p class="note">A key never acts on state that no longer applies: «Привітати» is <b>absent</b>, not disabled, once the student is greeted.</p>
+</div>
+
+</body>
+</html>
