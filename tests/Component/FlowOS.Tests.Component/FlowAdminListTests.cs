@@ -34,14 +34,20 @@ public sealed class FlowAdminListTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fal-rows"));
     }
 
+    // #2451 — a plain text note popped the list in with a layout shift; page-canon §8 requires a
+    // skeleton (rows matching the real row shape), not text, for every async region.
     [Fact]
-    public void RendersLoadingNote_WhenLoading()
+    public void RendersSkeletonRows_WhenLoading_NotAPlainTextNote()
     {
         var cut = Render<FlowAdminList>(p => p
             .Add(c => c.Loading, true)
             .Add(c => c.LoadingText, "Loading…"));
 
-        Assert.Contains("Loading…", cut.Markup);
+        Assert.Single(cut.FindAll(".fal-skel"));
+        Assert.Equal(5, cut.FindAll(".fal-skel-row").Count);
+        Assert.NotEmpty(cut.FindAll(".fal-skel-av"));
+        Assert.Equal("Loading…", cut.Find(".fal-skel").GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll(".fal-note"));   // the old bare-text branch no longer exists
         Assert.DoesNotContain("flow-panel", cut.Markup);
     }
 }

@@ -8,7 +8,21 @@
 <div class="fal" role="region" aria-label="@AriaLabel">
     @if (Loading)
     {
-        <p class="fal-note flow-muted" aria-busy="true">@LoadingText</p>
+        @* Skeleton rows matching a real row's dimensions (#2451) — a plain text note popped the list
+           in with a layout shift; page-canon §8 requires a skeleton, not text, for every async region.
+           150ms show-delay (CSS, see .fal-skel) so a fast response never flashes it. *@
+        <div class="fal-skel" role="status" aria-busy="true" aria-label="@LoadingText">
+            @for (var i = 0; i < 5; i++)
+            {
+                <div class="fal-skel-row">
+                    <div class="fal-skel-av"></div>
+                    <div class="fal-skel-lines">
+                        <div class="fal-skel-line"></div>
+                        <div class="fal-skel-line fal-skel-line--short"></div>
+                    </div>
+                </div>
+            }
+        </div>
     }
     else if (IsEmpty)
     {
