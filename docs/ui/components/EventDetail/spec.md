@@ -4,7 +4,8 @@
 |---|---|
 | **Type** | `EventDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/EventDetail.razor` |
-| **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) · §6 (feed-item row law) · TRC-CALENDAR-001 |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) · TRC-CALENDAR-001 |
+| **Family** | **EventDetail** · [`StudentDetail`](../StudentDetail/spec.md) · [`SpaceDetail`](../SpaceDetail/spec.md) · [`PaymentDetail`](../PaymentDetail/spec.md) — one detail per feed-item kind, one grammar (§6b) |
 | **Vocabulary** | FeedItem (expanded) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done — shipped (#2004, extracted from `EventDetailPage`); price row added #2245; description block added #2247; host class-conduct roster sheet added #2278 (replaces #2276/#2277's two dock-key stopgap — see Discrepancies) |
