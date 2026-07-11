@@ -29,7 +29,7 @@ Host-facing schedule management: browse existing class slots and drill into one 
 
 | State | Handling |
 |---|---|
-| initial loading | `flow-muted` text inside a `flow-panel[aria-busy]` — **not a skeleton**, plain text (see Discrepancies). |
+| initial loading | Skeleton rows from `FlowAdminList` (§2451) — matches a real row's dimensions, 150ms show-delay so a fast load never flashes it. |
 | empty data | Dedicated empty-body message inside a `flow-panel`. |
 | forbidden | Full-page swap to a `flow-state-panel[role=alert]` when tenant resolution fails — no partial shell leaks through. |
 | mutation pending | Inspector actions disable via `_isMutating`; pagination buttons also disable during mutation. |
@@ -38,5 +38,5 @@ Host-facing schedule management: browse existing class slots and drill into one 
 
 ## Discrepancies / backlog
 
-- **No skeleton loading state** — page-canon §8 calls for a skeleton layout with zero layout shift; this page (and its siblings in this facet) show plain `flow-muted` loading text instead. Shared gap across the Admin facet's list pages: `FlowAdminList`'s `Loading` branch is itself only a text note (`src/Web/FlowOS.Web/Components/Shared/FlowAdminList.razor:9-12`), so the pages that moved onto it inherited the same gap — see [`../practitioners/spec.md`](../practitioners/spec.md). Worth a single fix once a canon skeleton primitive exists, not per-page.
+- ~~**No skeleton loading state**~~ **RESOLVED (#2451).** `FlowAdminList`'s `Loading` branch now renders skeleton rows (`.fal-skel`, matching a real row's `--accent`-derived dimensions, shimmer + 150ms show-delay) instead of a plain text note — fixed once at the primitive, closing the gap for every list page built on it, including [`../practitioners/spec.md`](../practitioners/spec.md).
 - `flow-panel` (used throughout this facet) renders as a bordered, background-filled plane (`border:1px solid var(--line-1); background:var(--paper-1)`) — component-canon §2's "no card fills" law targets consumer/feed surfaces explicitly; Admin is its own archetype (tablet/laptop-first, transactional), so this may be an intentional archetype-level exception rather than a violation. Flagging for whoever ratifies the Admin visual language, not asserting it's wrong.
