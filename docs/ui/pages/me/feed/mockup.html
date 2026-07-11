@@ -45,36 +45,38 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   mask:linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent); }
 .fd-toolbar button.create { border:none; background:transparent; color:var(--take); font-size:13px; font-weight:400; cursor:pointer; flex:0 0 auto; }
 
-/* Conveyor belt (component-canon §6a) — the стрічка runs like a treadmill: items ride OUT from under
-   the ring at the top, swing through the full-size «зараз» focus at the centre, and ride OFF behind the
-   nav-dock at the bottom. Volume = the belt's curl over its two rollers (translateZ + rotateX) + the
-   content SIZE change (every size × --k) + the moving separator lines. No panels — lines + tone only.
+/* Flat feed list (component-canon §6a, no-3D variant — smith 2026-07-11 #2382): items ride OUT from
+   under the ring at the top, swing through the full-size «зараз» focus at the centre, and ride OFF
+   behind the nav-dock at the bottom. Depth is carried ONLY by opacity + the underline's width — no
+   rotateX, no scale, no perspective. The earlier rotateX/scale barrel (#1943, tuned #2372) still read
+   as tilt/distortion on real content; product asked for the fully flat treatment instead — this is the
+   third reversal in this canon's history (flat → barrel restored #1943 → barrel tuned #2372 → flat
+   #2382), so treat "canon = newest by date" literally here, not the rotateX language in older commit
+   messages still referenced elsewhere in this doc.
    Static illustration of the resting frame; the live component drives it via CSS scroll-timeline.
    Left column: studio (eyebrow) · teacher (essence/title) · practice name (detail).
    Right column: time · relative-day / occupancy · booking-label / «детальніше». */
-.fd-belt { perspective:600px; perspective-origin:50% 50%; display:flex; flex-direction:column; margin-top:-12px;
+.fd-belt { display:flex; flex-direction:column; margin-top:-12px;
   -webkit-mask:linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 34px), transparent);
           mask:linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 34px), transparent); }
-.fd-item { --k:1; --o:1; --x:86%; position:relative; transform-style:preserve-3d; transform-origin:50% 50%; display:flex; align-items:center; gap:calc(12px * var(--k)); padding:calc(8px * var(--k)) 2px; opacity:var(--o); }
+.fd-item { --k:1; --o:1; --x:86%; position:relative; display:flex; align-items:center; gap:12px; padding:8px 2px; opacity:var(--o); }
+/* --k stays fixed at 1 (#2382 dropped the per-row scale) — kept only because .fd-av/.fd-ctx/.fd-title/etc
+   below still multiply by it; harmless at 1, avoids touching every size declaration for this. */
 /* The LINE carries the depth (#2290, smith's vanishing-point sketch): each row's bottom line is X_N —
    its length is the projection of the row onto the vanishing point B (up) / C (down) on the drum's
    imaginary axis A. X₀ (the focus) is the longest; the line shortens as the row recedes, always
-   CENTRED: 86 → 75 → 64 → 55 %.
-   The row itself barely narrows (--k plateaus at .90) — a receding row is the same line curling over
-   the roller, not a narrower column. Canon §6a: "bottom border … whose width converges as it recedes".
-   Tuned smith 2026-07-11 (#2372): the earlier 46/28deg + .22/.44 opacity floor read as a blur/smudge
-   on real content, not a receding row — gentler angles + a higher opacity floor keep every row legible
-   while still reading as a barrel, not a flat list. */
+   CENTRED: 86 → 75 → 64 → 55 %. Canon §6a: "bottom border … whose width converges as it recedes" — the
+   only depth cue left once rotateX/scale are gone (#2382). */
 .fd-item::after { content:''; position:absolute; left:50%; bottom:0; transform:translateX(-50%);
   width:var(--x); height:1px; background:var(--line-1); }
-.fd-item--u3    { --k:.90; --o:.55; --x:55%; transform:rotateX(16deg); }
-.fd-item--u2    { --k:.93; --o:.68; --x:64%; transform:rotateX(10deg); }
-.fd-item--u1    { --k:.96; --o:.85; --x:75%; transform:rotateX(4deg); }
-.fd-item--focus { --k:1.16; --o:1;  --x:86%; transform:none; }
+.fd-item--u3    { --o:.55; --x:55%; }
+.fd-item--u2    { --o:.68; --x:64%; }
+.fd-item--u1    { --o:.85; --x:75%; }
+.fd-item--focus { --o:1;  --x:86%; }
 .fd-item--focus::after { height:2px; background:var(--take); box-shadow:0 0 8px var(--take-glow); }
-.fd-item--d1    { --k:.96; --o:.85; --x:75%; transform:rotateX(-4deg); }
-.fd-item--d2    { --k:.93; --o:.68; --x:64%; transform:rotateX(-10deg); }
-.fd-item--d3    { --k:.90; --o:.55; --x:55%; transform:rotateX(-16deg); }
+.fd-item--d1    { --o:.85; --x:75%; }
+.fd-item--d2    { --o:.68; --x:64%; }
+.fd-item--d3    { --o:.55; --x:55%; }
 /* Avatar — letter on a discipline-aura disc (§7); scales with the row so size carries the depth. */
 .fd-av { flex:0 0 auto; width:calc(42px * var(--k)); height:calc(42px * var(--k)); border-radius:50%; display:grid; place-items:center; font:600 calc(18px * var(--k))/1 var(--serif); color:var(--sumi); border:1.5px solid var(--el,var(--sumi-4)); box-shadow:0 0 calc(16px * var(--k)) -2px color-mix(in srgb, var(--el,var(--sumi-4)) 55%, transparent); }
 .fd-av--wood  { --el:var(--wood); }
