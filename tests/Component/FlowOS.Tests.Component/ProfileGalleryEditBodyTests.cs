@@ -54,10 +54,15 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
     {
         // bUnit doesn't apply real CSS, so this guards the source directly against the #2018/#1331
         // regression: without ::deep, the hide rule never reaches InputFile's own isolation scope.
+        // #2487: a bare `::deep .gallery-add-input` (nothing before ::deep) satisfied the OLD version
+        // of this assertion while never actually compiling into the served CSS bundle — a substring
+        // check alone can't tell "present" from "present but silently dropped by the Blazor scoped-CSS
+        // tooling". ::deep needs a real DOM-scoped ancestor to anchor on; require one.
         var css = File.ReadAllText(Path.Combine(
             FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "Gallery.razor.css"));
 
-        Assert.Contains("::deep .gallery-add-input", css);
+        Assert.Contains(".gallery-add ::deep .gallery-add-input", css);
+        Assert.DoesNotContain("\n::deep .gallery-add-input", css); // a bare, unanchored ::deep rule
     }
 
     [Fact]
@@ -97,8 +102,13 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gallery-img")));
     }
 
+    // #2487: client-side rejections (too large / wrong type — the user's own input, actionable) and
+    // server-side failures (unresolved actor / unexpected exception — not the user's fault) were
+    // collapsed into one "-error" banner; the user couldn't tell which of the two they could act on.
+    // Too-large/invalid-type are now "warning" tone; a genuine server failure stays "error" tone —
+    // see UploadWithUnresolvableActor_ShowsErrorBanner_InsteadOfSilentReturn below for that side.
     [Fact]
-    public void UploadTooLarge_ShowsErrorAsAlert_NotStatus()
+    public void UploadTooLarge_ShowsWarningAsAlert_NotStatus()
     {
         _client.GalleryRefs = [];
         var cut = RenderBody();
@@ -111,13 +121,13 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             var alert = cut.Find("[role=alert]");
-            Assert.Contains("flow-inline-message-error", alert.ClassName);
+            Assert.Contains("flow-inline-message-warning", alert.ClassName);
         });
         Assert.Empty(cut.FindAll(".gallery-img"));
     }
 
     [Fact]
-    public void UploadInvalidType_ShowsErrorAsAlert()
+    public void UploadInvalidType_ShowsWarningAsAlert()
     {
         _client.GalleryRefs = [];
         var cut = RenderBody();
@@ -126,7 +136,51 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         var input = cut.FindComponent<InputFile>();
         input.UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "doc.pdf", contentType: "application/pdf"));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alert]")));
+        cut.WaitForAssertion(() =>
+        {
+            var alert = cut.Find("[role=alert]");
+            Assert.Contains("flow-inline-message-warning", alert.ClassName);
+        });
+    }
+
+    // #2487 — the actual reported bug: an unresolvable actor at upload time was a bare `return`, so the
+    // spinner just stopped with zero feedback, indistinguishable from nothing having happened. This
+    // reaches that path via the same "no PlatformActorId claim" identity UnresolvableActorId_... above
+    // uses — the gallery UI still renders (it isn't gated on actor presence), so an attempted upload
+    // hits the fixed branch.
+    [Fact]
+    public void UploadWithUnresolvableActor_ShowsErrorBanner_InsteadOfSilentReturn()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity([], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<ProfileGalleryEditBody>());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[type=file]")));
+
+        var input = cut.FindComponent<InputFile>();
+        input.UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "photo.jpg", contentType: "image/jpeg"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var alert = cut.Find("[role=alert]");
+            // Server-side condition, not the user's fault — error tone, not warning.
+            Assert.Contains("flow-inline-message-error", alert.ClassName);
+        });
+    }
+
+    // #2487: InputFile has no typed Disabled parameter (only OnChange/AdditionalAttributes/Element —
+    // verified via reflection), so `disabled="@(...)"` on it rendered unconditionally regardless of the
+    // expression's value. The native input must never carry a disabled attribute; the label is the real
+    // disable surface instead (gallery-add-label--disabled, styled pointer-events:none).
+    [Fact]
+    public void FileInput_NeverCarriesADisabledAttribute()
+    {
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[type=file]")));
+
+        var input = cut.Find("input[type=file]");
+        Assert.Null(input.GetAttribute("disabled"));
     }
 
     [Fact]

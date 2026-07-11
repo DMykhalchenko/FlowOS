@@ -3,6 +3,7 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Localization
@@ -35,6 +36,13 @@ else if (_hero is null)
 }
 else
 {
+    @* #2492: an avatar upload that the domain rejected was caught and silently discarded — the user
+       saw nothing. Same client-rejection/server-failure convention #2487 established for Gallery. *@
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="@MessageClass" role="alert">@_message</p>
+    }
+
     <Profile DisplayName="@_hero.DisplayName"
              RoleLabel="@RoleLabel"
              Disciplines="@DisciplineLine"
@@ -113,6 +121,13 @@ else
     private bool _avatarBusy;
     private IReadOnlyList<string> _metaPrimary = [];
     private string? _metaSecondary;
+    private string? _message;
+    private MessageKind _messageKind;
+
+    // #2492: mirrors ProfileGalleryEditBody's #2487 convention — ClientRejection = the user's own
+    // file was rejected (wrong type/size), actionable, warning tone. ServerFailure = an unexpected
+    // exception, not the user's fault, error tone.
+    private enum MessageKind { ClientRejection, ServerFailure }
 
     private const long MaxAvatarBytes = 5 * 1024 * 1024;
 
@@ -193,20 +208,52 @@ else
 
     private async Task HandleAvatarSelectedAsync(InputFileChangeEventArgs e)
     {
-        if (_actorId is null || _avatarBusy || e.File.Size > MaxAvatarBytes) return;
+        if (_actorId is null || _avatarBusy) return;
+
+        if (e.File.Size > MaxAvatarBytes)
+        {
+            // #2492: was a bare `return` — no feedback at all, indistinguishable from nothing happening.
+            ShowMessage(Localizer["ProfileSocial.AvatarTooLarge"], MessageKind.ClientRejection);
+            return;
+        }
+
         _avatarBusy = true;
+        ClearMessage();
         try
         {
             await using var stream = e.File.OpenReadStream(MaxAvatarBytes);
             await PractitionerClient.SetAvatarAsync(_actorId.Value, e.File.ContentType, stream, e.File.Size, CancellationToken.None);
             await ReloadHeroAsync();
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException ex)
         {
-            // Avatar rejected by the domain (type/size) — leave the existing avatar in place.
+            // #2492: was `catch (InvalidOperationException) { }` — the rejection (wrong type/size per
+            // the domain's own validation) was caught and discarded; the user saw nothing at all,
+            // leaving the old avatar in place with no explanation. The domain's rejection IS the
+            // user's own file being wrong — client-rejection tone, matching Gallery's #2487 convention.
+            ShowMessage(DomainErrorLocalizer.Localize(ex.Message), MessageKind.ClientRejection);
+        }
+        catch
+        {
+            // #2492: there was no generic catch-all at all before — an unexpected exception here would
+            // have propagated uncaught, risking a full circuit crash (the #2453 class of defect) rather
+            // than a contained, visible failure.
+            ShowMessage(Shared["Common.UnexpectedError"], MessageKind.ServerFailure);
         }
         finally { _avatarBusy = false; }
     }
+
+    private void ClearMessage() => _message = null;
+
+    private void ShowMessage(string message, MessageKind kind)
+    {
+        _message = message;
+        _messageKind = kind;
+    }
+
+    private string MessageClass => _messageKind == MessageKind.ClientRejection
+        ? "flow-inline-message flow-inline-message-warning"
+        : "flow-inline-message flow-inline-message-error";
 
     private async Task HandleLocationSavedAsync(string city)
     {

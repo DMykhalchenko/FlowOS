@@ -748,6 +748,9 @@
   <data name="ProfileSocial.EditAvatar" xml:space="preserve">
     <value>Змінити фото</value>
   </data>
+  <data name="ProfileSocial.AvatarTooLarge" xml:space="preserve">
+    <value>Зображення має бути менше 5 МБ.</value>
+  </data>
   <data name="ProfileSocial.AddLocation" xml:space="preserve">
     <value>Додати місто</value>
   </data>

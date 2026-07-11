@@ -130,11 +130,19 @@
 .gallery-remove-btn:hover:not(:disabled) { background: rgba(168, 71, 47, 1); }
 .gallery-remove-btn:disabled { opacity: .6; cursor: not-allowed; }
 
+/* #2487: a real DOM wrapper — a bare `::deep .gallery-add-input` (nothing before ::deep) never
+   compiled into the CSS bundle at all; ::deep needs a scoped ancestor to anchor on, and the label +
+   InputFile were previously top-level siblings with nothing to anchor it to. */
+.gallery-add {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 0 0 12px;
+}
+
 .gallery-add-label {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    margin: 0 0 0 12px;
     padding: 0 20px;
     height: 48px;
     background: var(--take, #5e7a3f);
@@ -154,14 +162,25 @@
     outline-offset: 2px;
 }
 
+/* #2487: InputFile has no typed Disabled parameter, so `disabled="@(...)"` on it renders unreliably
+   (reproduced: unconditional disabled="" regardless of the expression) — the label is the real
+   interactive surface, disabled here instead (see the markup comment for the full story). */
+.gallery-add-label--disabled {
+    opacity: .6;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
 .gallery-add-icon {
     font-size: 1.25rem;
     line-height: 1;
 }
 
-/* InputFile renders its <input> in its OWN isolation scope — the hide rule must pierce with ::deep or
-   the raw file input stays visible (same gotcha as Profile's avatar upload / the retired MediaLibraryPage). */
-::deep .gallery-add-input {
+/* InputFile renders its <input> in its OWN isolation scope — the hide rule must pierce with ::deep,
+   anchored on the real .gallery-add wrapper above (a bare ::deep with nothing before it silently
+   failed to compile — verified against the served CSS bundle, #2487; same gotcha as Profile's avatar
+   upload / the retired MediaLibraryPage). */
+.gallery-add ::deep .gallery-add-input {
     position: absolute;
     width: 1px;
     height: 1px;
