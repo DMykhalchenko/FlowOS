@@ -1,0 +1,36 @@
+# Automated SCA (software composition analysis) — #2395. Dependabot is GitHub-native, free, and works on
+# private repos: it cross-references the dependency graph against the GitHub Advisory DB and opens PRs for
+# vulnerable/outdated NuGet packages, which then run through the daemon CI (flowos/ci) like any other PR.
+# This complements the in-repo `dotnet list package --vulnerable` gate (`./dev.ps1 security`) — Dependabot
+# is the standing scheduled scan; the dev.ps1 target is the on-demand/local one.
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    # Central Package Management (Directory.Packages.props) — Dependabot updates the versions there.
+    # Group non-security minor/patch bumps into one PR to keep noise down; security updates always open
+    # their own PR regardless of grouping.
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    labels:
+      - "type:chore"
+      - "dependencies"
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    labels:
+      - "type:chore"
+      - "dependencies"
+    commit-message:
+      prefix: "chore(ci)"

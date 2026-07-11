@@ -34,9 +34,6 @@ public sealed class TelegramWebhookHealthCheckTests : IDisposable
     private TelegramWebhookHealthCheck BuildCheck(Func<string, ITelegramBotClient> factory)
         => new(_db, _cache, NullLogger<TelegramWebhookHealthCheck>.Instance, factory);
 
-    private static HealthCheckContext MakeContext(IHealthCheck check)
-        => new() { Registration = new HealthCheckRegistration("telegram-webhook", check, null, null) };
-
     private static TelegramBotConfig MakeConfig(string suffix = "")
     {
         var tenantId = new TenantId(Guid.NewGuid());

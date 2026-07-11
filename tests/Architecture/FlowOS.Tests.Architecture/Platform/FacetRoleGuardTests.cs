@@ -11,9 +11,6 @@ public sealed class FacetRoleGuardTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
 
-    private static readonly string[] LegacyRoleNames =
-        ["StudioOwner", "StudioAdmin", "Instructor", "Receptionist"];
-
     [Fact]
     public void FacetRoles_ContainsExactlyHostTeacherStudent()
     {

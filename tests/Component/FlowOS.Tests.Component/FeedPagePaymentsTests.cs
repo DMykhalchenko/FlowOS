@@ -24,7 +24,6 @@ namespace FlowOS.Tests.Component;
 public sealed class FeedPagePaymentsTests : FlowOSTestContext
 {
     private static readonly Guid TenantGuid = Guid.NewGuid();
-    private static readonly TenantId TenantIdValue = new(TenantGuid);
     private readonly BunitJSModuleInterop _feedFocus;
 
     public FeedPagePaymentsTests()
