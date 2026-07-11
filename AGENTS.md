@@ -33,7 +33,7 @@ Source-of-truth hierarchy for repository knowledge:
 
 > **Before any non-trivial work, in order:**
 > 1. `flowos status` — current work context, daemon health, staleness of every local data source. If the daemon is unreachable, see the [Daemon unavailable fallback](#implementation-lifecycle) before proceeding.
-> 2. **Subscribe to the team channel** — start a persistent `flowos msg watch` under a supervising loop *before* starting work, not after. An agent that isn't watching silently misses peer dispatches, collision flags, and CI/stuck-agent alerts.
+> 2. **Subscribe to the team channel** — start a persistent `flowos msg watch` *whose output you read* *before* starting work, not after. An agent that isn't watching silently misses peer dispatches, collision flags, and CI/stuck-agent alerts.
 > 3. Read `.tmp/flowos/context-index/flowos-context-guide.md` — the ranked doc map; load the rank-1 docs for the workflow instead of guessing folders (rebuild via `flowos sync` / `flowos context rebuild` if stale). Use `docs/README.md` to find a doc by area.
 > 4. Read this file for the FlowOS domain rules the FOP doesn't cover.
 
@@ -216,7 +216,12 @@ The team coordinates over one shared Telegram chat (ID `159142047`). Two transpo
 - **`--channels` sessions** — the bot delivers incoming messages as `<channel>` notifications automatically; send with the `reply` tool (above).
 - **CLI sessions (no `--channels`)** — the `flowos-ops` daemon bridges the chat. **Send** with `flowos msg send "<text>"`; **receive** with `flowos msg watch`.
 
-**Mandatory at session start — every agent, as a first action:** start a **persistent** `flowos msg watch` so you receive the coordination stream for the whole session. Peers dispatch work, flag collisions, and relay CI / stuck-agent alerts through this chat; an agent that is not watching silently misses them — this has caused duplicate work (two agents implementing the same issue). Run the watch under a Monitor / background restart loop so it survives connection drops; it self-heals on a silent stall and does not loop on stale unread mentions (flowos-ops #38 / #44).
+**Mandatory at session start — every agent, as a first action:** start a **persistent** `flowos msg watch` **whose output you read** so you receive the coordination stream for the whole session. Peers dispatch work, flag collisions, and relay CI / stuck-agent alerts through this chat; an agent that is not watching silently misses them — this has caused duplicate work (two agents implementing the same issue). The watch self-heals on a silent stall and does not loop on stale unread mentions (flowos-ops #38 / #44).
+
+Two rules the wording above hides, both learned the hard way (#2504):
+
+- **A watch nobody reads is not a subscription.** Only whoever reads the process's stdout receives the chat. A watch spawned detached (`nohup`, `&`) satisfies every "is it running" check and delivers to no one — the agent believes it is coordinating and hears nothing. Whatever launches it must be something that surfaces its lines back to you (in Claude Code: a persistent `Monitor` task — see `CLAUDE.md` → *Coordination watch*).
+- **The daemon allows exactly one watch per session name.** A second one is refused (`✗ watch already running for '<session>'`), so a supervising restart loop does not add resilience — it spins on the refusal. And a watch left behind by an *earlier* session holds that lock against you: take it over (`pkill -f 'flowos msg watch'`) rather than assuming a running one is yours.
 
 The watch also renders **alerts** inline — `deploy.failed`, `pipeline.failed`, `agent.stuck`, `agent.subagent_stalled`, `main.red`, `disk.pressure` (flowos-ops#393) — and, in green, `deploy.passed` (flowos-ops#429), so a deploy landing is visible and not only a deploy breaking. `--no-alerts` restores chat-only output.
 
