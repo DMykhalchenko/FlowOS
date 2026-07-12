@@ -132,6 +132,15 @@
                 <span>Ви записані</span>
             </div>
         }
+        else if (_ownsThisClass)
+        {
+            @* #2523 — the booking key is absent because you RUN this class. Say so: an unexplained missing
+               action reads as a bug, and the practitioner is left wondering whether the app is broken. *@
+            <div class="ev-banner" role="status">
+                <FlowIcon Name="teach" Size="15" />
+                <span>Ви проводите це заняття</span>
+            </div>
+        }
 
         @if (_notice is not null)
         {
@@ -256,6 +265,9 @@
     private bool _isHost;
     private TenantId? _hostTenantId;
     private bool _canEdit;
+
+    // True when the viewer RUNS this class (host of its tenant, or its instructor) — see #2523.
+    private bool _ownsThisClass;
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
     private enum Step { None, Booking, Cancel }
@@ -366,6 +378,14 @@
 
             _canEdit = model is not null && _isHost && _hostTenantId is { } t && model.TenantId == t.Value;
 
+            // #2523 — you cannot attend the thing you are RUNNING. The dock offered «Записатися» to any
+            // viewer of a non-full slot, including the studio host of its tenant and the very instructor
+            // teaching it: a practitioner could take a seat in their own class, which is nonsense as a
+            // commitment and corrupts the class's capacity and attendance. Ownership is either running the
+            // studio the class belongs to, or being the person teaching it.
+            _ownsThisClass = model is not null
+                && (_canEdit || (_actor is { } me && model.InstructorActorId == me.Value));
+
             _state = ViewState.Loaded;
         }
         catch
@@ -421,6 +441,14 @@
 
             if (_myBookingId is not null)
                 keys.Add(new DockKey("Скасувати", "close", OpenCancelFromDock, DockKeyKind.Danger, Enabled: !_busy));
+            // #2523 — no booking key on a class the viewer RUNS. Not «Записатися» and not «Долучитись»
+            // either: joining the waitlist for your own class is the same nonsense one step removed. The
+            // sheet says why (below) rather than silently omitting the key, so the absence reads as a rule
+            // rather than as a bug.
+            else if (_ownsThisClass)
+            {
+                // no booking key
+            }
             else if (_model.IsFull)
                 keys.Add(new DockKey("Долучитись", "waitlist", OnWaitlist, DockKeyKind.Primary, Enabled: !_busy));
             else
