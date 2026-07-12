@@ -10,6 +10,7 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Commands;
+using FlowOS.Web.Studios;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 
@@ -234,18 +235,13 @@ public static class AccountEndpoints
 
         var studioName = BuildStudioName(displayName);
         var slug = await ReserveStudioSlugAsync(tenantRepository, displayName, email, cancellationToken);
-        await tenantRepository.AddAsync(Tenant.Create(tenantId, studioName, slug), cancellationToken);
-        await tenantRepository.SaveChangesAsync(cancellationToken);
 
-        // #2534 — the studio's default SPACE. A class must have a place (a class nobody can find their
-        // way to is not a class), and requiring one would otherwise lock out the very first thing a new
-        // host does: with no hall authored yet, they could not create a single class. The studio IS a
-        // space until its owner says otherwise — so it gets one, and the rule never blocks a first run.
-        // It declares no disciplines: an empty declaration means "no opinion", never "welcomes nothing"
-        // (#2530).
-        await halls.HandleAsync(
-            new CreateHallCommand(tenantId, DefaultSpaceName, DefaultSpaceCapacity, Equipment: null, PhotoUrl: null),
-            cancellationToken);
+        // The tenant AND its default space, together (#2534, #2603). This used to be two steps written
+        // out here, which made the "a studio always has a space" rule true only of studios that came
+        // through registration — and the demo seed, which does not, produced spaceless studios that could
+        // not hold a single class. Both doors now go through StudioProvisioning.
+        await StudioProvisioning.CreateStudioAsync(
+            tenantRepository, halls, tenantId, studioName, slug, cancellationToken);
 
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Host))
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Host));
@@ -253,11 +249,6 @@ public static class AccountEndpoints
         await userManager.AddToRoleAsync(user, FlowOSRoles.Host);
         await userManager.AddClaimAsync(user, new Claim(StudioNameClaimType, studioName));
     }
-
-    // The studio's own space, created with it. Named for what it is rather than for a room the host has
-    // not described yet; the capacity is a placeholder the host edits on their first pass through Spaces.
-    internal const string DefaultSpaceName = "Простір студії";
-    internal const int DefaultSpaceCapacity = 20;
 
     internal static string BuildStudioName(string fullName)
     {

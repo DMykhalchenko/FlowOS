@@ -8,6 +8,7 @@ using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Studios;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -34,10 +35,10 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
             return;
 
         var tenantId = TenantId.New();
-        await tenantRepository.AddAsync(
-            Tenant.Create(tenantId, "Demo S8 — Заповнення слоту", TenantSlug),
-            cancellationToken).ConfigureAwait(false);
-        await tenantRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        // The studio and its default SPACE, together — a studio with no space can hold no class
+        // (#2603): every slot below would throw `schedule.studio_has_no_space`.
+        await StudioProvisioning.CreateStudioAsync(
+            services, tenantId, "Demo S8 — Заповнення слоту", TenantSlug, cancellationToken).ConfigureAwait(false);
 
         var faker = new Faker("uk") { Random = new Randomizer(20260108) };
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
