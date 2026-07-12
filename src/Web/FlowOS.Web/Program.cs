@@ -204,6 +204,10 @@ builder.Services.AddDbContext<OutboxDbContext>(options => options.UseNpgsql(
 builder.Services.AddScoped<OutboxDrainer>();
 builder.Services.AddHostedService<OutboxDrainWorker>();
 builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHandler>();
+// #2559 — a cancelled booking offers its seat to the queue, and the person it went to is told. Two
+// reactions, not one: a failed message must not un-promote them, and must not promote the next one.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.WaitlistPromotionOnCancellationHandler>();
+builder.Services.AddScoped<IOutboxEventHandler, WaitlistPromotedNotificationHandler>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();

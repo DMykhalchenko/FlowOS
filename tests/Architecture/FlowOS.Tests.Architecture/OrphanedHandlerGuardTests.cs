@@ -44,7 +44,9 @@ public sealed class OrphanedHandlerGuardTests
         "GetStudentEnrollmentsQueryHandler",
         "GetStudentsForTeacherHandler",
         "MarkStepCompleteHandler",
-        "PromoteFromWaitlistHandler",
+        // PromoteFromWaitlistHandler is WIRED (#2559): BookingCancelled now says which seat freed up,
+        // and WaitlistPromotionOnCancellationHandler answers it. The list shrinks with the fix, which
+        // is the only thing that keeps it from rotting into a place where names go to be forgotten.
         "RevokeRelationshipChannelHandler",
         "RevokeTelegramBindingHandler",
         "SetSlugHandler",

@@ -71,4 +71,30 @@ public sealed class BookingTests
         Assert.Equal(tenantId, cancelled!.TenantId);
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
     }
+
+    // #2559 — the cancellation must say WHICH SEAT freed up and WHOSE it was.
+    //
+    // It did not, and that is why the waitlist behind that seat was never offered it: `BookingCancelled`
+    // carried a booking id and a reason, and nothing else, so there was nothing an answer could have been
+    // about. Its sibling `BookingCreated` has carried both from the start — one aggregate, two events,
+    // quietly diverged.
+    //
+    // The test above could not see it. It asserted the event EXISTS and names its tenant, which was true
+    // the whole time the feature was broken. An event's poverty is invisible until somebody tries to
+    // answer it.
+    [Fact]
+    public void Cancel_NamesTheSeatThatFreedUp_SoTheQueueCanBeOffered()
+    {
+        var clientId = ClientId.New();
+        var slotId = SlotId.New();
+        var booking = BookingAggregate.Create(TenantId.New(), clientId, slotId, tenantSuspended: false);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+
+        var classStart = DateTimeOffset.UtcNow.AddHours(4);
+        booking.Cancel(classStart.AddHours(-1), classStart, TimeSpan.FromMinutes(30), "client.cancel");
+
+        var cancelled = booking.DomainEvents.OfType<BookingCancelled>().Single();
+        Assert.Equal(slotId, cancelled.SlotId);
+        Assert.Equal(clientId, cancelled.ClientId);
+    }
 }
