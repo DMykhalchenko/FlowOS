@@ -94,4 +94,39 @@ public sealed class TelegramIdentityBindingTests
 
         Assert.NotNull(binding.LastSeenAtUtc);
     }
+    // #2570 — DISCONNECT MUST NOT BE A CLIFF.
+    //
+    // `Activate` refuses a revoked binding, and the only revocation that exists today is the person
+    // disconnecting themselves from their own settings. Without `Reconnect` that control would be a trap:
+    // disconnect once and the row stays Revoked forever, so they could never receive anything again. A
+    // privacy control you cannot undo is not a control.
+    [Fact]
+    public void Reconnect_AfterTheyDisconnectedThemselves_MakesTheBindingReceiveAgain()
+    {
+        var binding = TelegramIdentityBinding.CreatePending(TenantA, UserId, telegramChatId: null, displayName: null, languageCode: null);
+        binding.Activate(Guid.NewGuid());
+        binding.Revoke("revoked_by_person");
+
+        // The old way in, and why the new one had to exist.
+        Assert.Throws<InvalidOperationException>(() => binding.Activate(Guid.NewGuid()));
+
+        var clientId = Guid.NewGuid();
+        binding.Reconnect(clientId);
+
+        Assert.Equal(TelegramBindingStatus.Active, binding.Status);
+        Assert.Equal(clientId, binding.ClientId);
+        Assert.Null(binding.RevokedAtUtc);
+        Assert.Null(binding.RevocationReason);
+    }
+
+    [Fact]
+    public void Reconnect_WhenAlreadyActive_IsRefused()
+    {
+        var binding = TelegramIdentityBinding.CreatePending(TenantA, UserId, telegramChatId: null, displayName: null, languageCode: null);
+        binding.Activate(Guid.NewGuid());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => binding.Reconnect(Guid.NewGuid()));
+
+        Assert.Equal("telegram.binding.already_active", ex.Message);
+    }
 }

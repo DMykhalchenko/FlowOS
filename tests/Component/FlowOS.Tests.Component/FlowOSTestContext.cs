@@ -47,6 +47,10 @@ public abstract class FlowOSTestContext : BunitContext
         // chosen one, so the shell falls back to the default exactly as it does for a brand-new account.
         Services.AddScoped<FlowOS.Web.Components.IActiveFacetClient, NullActiveFacetClient>();
 
+        // #2570 — the settings body now asks WHERE a notification would go before asking which ones you
+        // want. In a component test nobody has connected Telegram, and the studio has no bot.
+        Services.AddScoped<FlowOS.Web.Telegram.ITelegramConnectClient, NullTelegramConnectClient>();
+
         // FeedPage injects IPractitionerScheduleClient for the «Простори» claim action (#2322); register
         // a no-op stub so any test rendering FeedPage doesn't need the full Scheduling client chain.
         Services.AddScoped<IPractitionerScheduleClient, NullPractitionerScheduleClient>();
@@ -215,5 +219,13 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task SetAsync(Guid userId, FlowOS.Web.Components.AppFacet facet, CancellationToken cancellationToken)
             => Task.CompletedTask;
+    }
+    private sealed class NullTelegramConnectClient : FlowOS.Web.Telegram.ITelegramConnectClient
+    {
+        public Task<FlowOS.Web.Telegram.TelegramConnectionDto> GetAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult(new FlowOS.Web.Telegram.TelegramConnectionDto(false, null));
+
+        public Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult(false);
     }
 }

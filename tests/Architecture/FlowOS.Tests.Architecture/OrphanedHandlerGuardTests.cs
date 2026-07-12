@@ -48,7 +48,9 @@ public sealed class OrphanedHandlerGuardTests
         // and WaitlistPromotionOnCancellationHandler answers it. The list shrinks with the fix, which
         // is the only thing that keeps it from rotting into a place where names go to be forgotten.
         "RevokeRelationshipChannelHandler",
-        "RevokeTelegramBindingHandler",
+        // RevokeTelegramBindingHandler is WIRED (#2570): «Відключити» in notification settings reaches it.
+        // A person could not disconnect their own Telegram from inside the product until this — which is a
+        // privacy control, not a convenience. Two names off this list now; that is the point of the list.
         "SetSlugHandler",
         "SeverTeacherEdgeHandler",
         "SuspendPractitionerProfileHandler",

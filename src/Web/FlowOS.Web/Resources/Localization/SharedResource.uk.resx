@@ -529,4 +529,25 @@
   <data name="StoredCards.ExpiryPrefix" xml:space="preserve">
     <value>До</value>
   </data>
+  <data name="Notifications.Telegram.Title" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="Notifications.Telegram.Connected" xml:space="preserve">
+    <value>Підключено — сповіщення про бронювання та чергу приходять сюди.</value>
+  </data>
+  <data name="Notifications.Telegram.NotConnected" xml:space="preserve">
+    <value>Не підключено. Без цього нам нікуди надсилати ваші сповіщення.</value>
+  </data>
+  <data name="Notifications.Telegram.Unavailable" xml:space="preserve">
+    <value>Ця студія ще не налаштувала Telegram-бота.</value>
+  </data>
+  <data name="Notifications.Telegram.Connect" xml:space="preserve">
+    <value>Підключити</value>
+  </data>
+  <data name="Notifications.Telegram.Disconnect" xml:space="preserve">
+    <value>Відключити</value>
+  </data>
+  <data name="Notifications.Telegram.ConfirmDisconnect" xml:space="preserve">
+    <value>Підтвердити відключення</value>
+  </data>
 </root>

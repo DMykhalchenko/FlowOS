@@ -213,6 +213,9 @@ builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
 // The chosen facet lives on the PERSON, not the circuit (#2583) — a fresh circuit is not a fresh person.
 builder.Services.AddScoped<FlowOS.Web.Components.IActiveFacetClient, FlowOS.Web.Components.ActiveFacetClient>();
+// #2570 — the caller the Telegram module never had: connect (deep link) and disconnect (the revoke
+// handler that was registered and called by nobody).
+builder.Services.AddScoped<FlowOS.Web.Telegram.ITelegramConnectClient, FlowOS.Web.Telegram.TelegramConnectClient>();
 // Serializes concurrent entity-picker loads on the per-circuit DbContext (#2015).
 builder.Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();
 builder.Services.AddScoped<FlowOS.Web.Feed.StudentFeedSource>();

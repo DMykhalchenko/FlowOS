@@ -6,6 +6,11 @@ public static class TelegramTemplateKeys
     public const string StartWelcomeBack = "telegram.command.start.welcome_back";
     public const string StartRevoked = "telegram.command.start.revoked";
 
+    // #2570 — the deep link worked: this Telegram account is now bound to a real person, and from this
+    // moment a notification actually has somewhere to land. Distinct from the onboarding prompt, which
+    // greets someone whose binding is still Pending and therefore still receives nothing.
+    public const string StartLinked = "telegram.command.start.linked";
+
     public const string ScheduleUpcomingSlots = "telegram.schedule.upcoming_slots";
     public const string ScheduleNoSlots = "telegram.schedule.no_slots";
 
