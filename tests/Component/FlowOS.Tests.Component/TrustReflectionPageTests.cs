@@ -132,7 +132,11 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
         [
             new Claim(ClaimTypes.Name, "Student"),
             new Claim(ClaimTypes.Role, FlowOSRoles.Student),
-            new Claim("tenant_id", Guid.NewGuid().ToString()),
+            // NO tenant claim — and that is the point (#2595). A student is a PLATFORM user and never has
+            // one, because a person is not owned by a studio (anti-capture, Article II). This test used to
+            // hand the principal a tenant_id that no real student has, so it stayed green while the page
+            // demanded exactly that claim and was unreachable by every student alive. The fixture invented
+            // the precondition that made the page work.
             new Claim("platform_actor_id", Guid.NewGuid().ToString()),
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
@@ -150,10 +154,10 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
         public TrustReflectionViewModel? Model { get; set; }
         public List<IssuedSignal> Issued { get; } = [];
 
-        public Task<TrustReflectionViewModel?> GetAsync(Guid tenantId, Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken)
+        public Task<TrustReflectionViewModel?> GetAsync(Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken)
             => Task.FromResult(Model);
 
-        public Task IssueAsync(Guid tenantId, Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
+        public Task IssueAsync(Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
         {
             Issued.Add(new IssuedSignal(subject, edgeKind, sentiment));
             return Task.CompletedTask;
