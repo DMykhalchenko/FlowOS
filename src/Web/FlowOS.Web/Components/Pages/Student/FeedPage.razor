@@ -43,7 +43,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedPractitioner is not null)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -69,7 +69,7 @@
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
             <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -521,6 +521,38 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.Bookings)
+            {
+                @* «Бронювання» (#2536, epic #2473) — the folded /admin/bookings screen, which showed nothing
+                   until a client was picked. A booking is a COMMITMENT TO A CLASS, so the row sits at the
+                   CLASS time — that is when the operator can still act on it.
+                   Tap a row → BookingDetail, where «Скасувати» is a danger dock key that asks for the REASON
+                   and nothing else: the retired form also made the operator type the class start and the
+                   cancellation window — the two values the domain checks its deadline against. *@
+                <div class="fd-ct">
+                    <a class="fd-ct-new" href="/admin/bookings/new">
+                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.BookingsNew"]
+                    </a>
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.BookingsEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupBookings"]" @ref="_drum">
+                            @foreach (var bk in Visible.OfType<BookingFeedItem>())
+                            {
+                                var item = bk;
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Booking.BookingId == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenBooking(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
             else if (Visible.Count == 0)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
@@ -586,6 +618,12 @@
             {
                 <WaitlistDetail Entry="waitlistEntry" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                 OnRemoved="WaitlistEntryRemoved" OnClose="ClearSelection" />
+            }
+            else if (_selectedBooking is { } bookingItem)
+            {
+                <BookingDetail Booking="bookingItem.Booking" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                               ContextLine="@bookingItem.ContextLine" ClassTitle="@bookingItem.ClassTitle"
+                               OnCancelled="BookingCancelled" OnClose="ClearSelection" />
             }
             else if (_selectedSlotItem is { } slotItem)
             {
@@ -995,6 +1033,10 @@
                 ? (now.AddDays(-7), now.AddDays(7))
                 : _active.Role == FeedRole.Payments
                     ? (now.AddDays(-PaymentsWindowDays), now)
+                    // «Бронювання» (#2536) spans both halves: a booking is a commitment to a class, and the
+                    // studio looks both at what is coming and at what it has run.
+                    : _active.Role == FeedRole.Bookings
+                        ? (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays))
                     // «Заняття» (#2532) spans both halves: classes are scheduled ahead, and the studio also
                     // looks back at what it ran.
                     : _active.Role == FeedRole.Slots
@@ -1066,6 +1108,10 @@
                     // above, past below. Status does not move the row; it marks it.
                     : _active.Role == FeedRole.Slots
                         ? [.. items.OrderByDescending(i => i.FeedTime)]
+                    // Bookings (#2536): the row's time is the CLASS time, so the ordinary «зараз» law places
+                    // it — upcoming above, past below. Status marks the row.
+                    : _active.Role == FeedRole.Bookings
+                        ? [.. items.OrderByDescending(i => i.FeedTime)]
                     // Discover (#2519) is a RELATIONSHIP feed now, not a time axis: its rows are people,
                     // and a person is not an event. A practitioner of your practice with an empty schedule
                     // must still reach you — they are precisely the one you have not met yet — and they
@@ -1098,6 +1144,7 @@
                 // The boundary row: the first membership whose validity has already run out.
                 FeedRole.Memberships => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
                 FeedRole.Slots => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
+                FeedRole.Bookings => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
                 _ => NearestNow(_items, now),
             };
             _feedState = FeedState.Loaded;
@@ -1179,6 +1226,18 @@
 
     // #2512 — Товари rows navigate to the product EDIT form (the retired Inspector's only action).
     private void OpenProduct(ProductFeedItem item) => Nav.NavigateTo($"/admin/shop/products/{item.Product.Id}/edit");
+
+    // #2536 — Бронювання rows open BookingDetail; «Скасувати» is a danger dock key that asks for the reason
+    // ONLY (the class start and the window are resolved, never typed).
+    private BookingFeedItem? _selectedBooking;
+
+    private void OpenBooking(BookingFeedItem item) => _selectedBooking = item;
+
+    private async Task BookingCancelled()
+    {
+        _selectedBooking = null;
+        await LoadActiveAsync();
+    }
 
     // #2532 — Заняття rows open SlotDetail; «Відкрити запис»/«Скасувати» are dock keys there.
     private SlotFeedItem? _selectedSlotItem;
@@ -1360,6 +1419,7 @@
 
     private void ClearSelection()
     {
+        _selectedBooking = null;
         _selectedSlotItem = null;
         _selectedMembership = null;
         _selectedOrder = null;

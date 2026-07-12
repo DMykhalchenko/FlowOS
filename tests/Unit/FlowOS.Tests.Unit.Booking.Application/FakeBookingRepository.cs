@@ -13,6 +13,11 @@ internal sealed class FakeBookingRepository : IBookingRepository
     public Task<BookingAggregate?> FindAsync(BookingId id, TenantId tenantId, CancellationToken cancellationToken)
         => Task.FromResult(_store.FirstOrDefault(b => b.Id == id && b.TenantId == tenantId));
 
+    public Task<IReadOnlyList<BookingAggregate>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+
+        => Task.FromResult<IReadOnlyList<BookingAggregate>>([]);
+
+
     public Task<IReadOnlyList<BookingAggregate>> GetByClientAsync(TenantId tenantId, ClientId clientId, int skip, int take, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(
             _store.Where(b => b.TenantId == tenantId && b.ClientId == clientId).Skip(skip).Take(take).ToList());

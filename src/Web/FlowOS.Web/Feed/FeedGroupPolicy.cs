@@ -22,6 +22,7 @@ public static class FeedGroupPolicy
     public const string OrdersId = "orders";
     public const string MembershipsId = "memberships";
     public const string SlotsId = "slots";
+    public const string BookingsId = "bookings";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -105,6 +106,10 @@ public static class FeedGroupPolicy
         // DRAFT class is invisible in those, and therefore invisible in the app entirely.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(SlotsId, "Feed.GroupSlots", AllowsCreate: false, FeedRole.Slots));
+
+        // «Бронювання» — the studio's bookings (#2536), replacing the retired /admin/bookings screen.
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(BookingsId, "Feed.GroupBookings", AllowsCreate: false, FeedRole.Bookings));
 
         return groups;
     }

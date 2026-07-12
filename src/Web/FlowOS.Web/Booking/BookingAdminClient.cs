@@ -8,8 +8,40 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Web.Booking;
 
+// A row of the «Бронювання» cell (#2536): a booking with the client NAMED and the class it is for
+// resolved. Booking owns a ClientId and a SlotId and neither a name nor a class title — CRM and Scheduling
+// do — so the reads are composed in the Web layer (#1904).
+public sealed record TenantBookingView(
+    Guid BookingId,
+    Guid ClientId,
+    Guid SlotId,
+    string? ClientDisplayName,
+    string? ClassTitle,
+    DateTimeOffset? ClassStartUtc,
+    string Status,
+    DateTimeOffset RequestedAtUtc);
+
 public interface IBookingAdminClient
 {
+    // The «Бронювання» cell's window (#2536): every booking requested in [from, to], any status, with the
+    // client and the class named.
+    Task<IReadOnlyList<TenantBookingView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
+    // Cancel a booking, asking the caller ONLY for the reason (#2536).
+    //
+    // The retired /admin/bookings form collected classStartUtc and cancellationWindowHours as fields the
+    // OPERATOR typed — the very two values Booking.Cancel checks its deadline against
+    // (classStartUtc - cancellationWindow). Supplying both sides of an invariant to the person it
+    // constrains is not a gate: type a class-start far enough ahead, or a window of zero, and the check
+    // always passes.
+    //
+    // Neither value is the operator's to give: the class start is a FACT OF THE SLOT (the system knows it),
+    // and the window is a STUDIO POLICY. So this resolves the start from Scheduling and applies the same
+    // 24h window the Telegram path already uses (TelegramBookingAdapter.DefaultCancellationWindow) rather
+    // than inventing a third convention. That the window is a constant in two places, and not a studio
+    // setting, is recorded as an open question — not multiplied here.
+    Task<BookingDto> CancelBookingWithReasonAsync(TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken);
+
     Task<PagedResult<BookingDto>> GetClientBookingsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken);
     Task<BookingDto> CreateBookingAsync(TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken);
     Task<BookingDto> CancelBookingAsync(TenantId tenantId, Guid bookingId, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode, CancellationToken cancellationToken);
@@ -27,6 +59,9 @@ public sealed class BookingAdminClient : IBookingAdminClient
     private readonly GetClassAvailabilityQueryHandler _availability;
     private readonly GetSlotBookingsQueryHandler _slotBookings;
     private readonly IBookingRepository _bookingRepository;
+    private readonly GetTenantBookingsInWindowQueryHandler _getInWindow;
+    private readonly FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQueryHandler _getClients;
+    private readonly FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler _getSlots;
 
     public BookingAdminClient(
         GetClientBookingsQueryHandler getBookings,
@@ -34,7 +69,10 @@ public sealed class BookingAdminClient : IBookingAdminClient
         CancelBookingHandler cancel,
         GetClassAvailabilityQueryHandler availability,
         GetSlotBookingsQueryHandler slotBookings,
-        IBookingRepository bookingRepository)
+        IBookingRepository bookingRepository,
+        GetTenantBookingsInWindowQueryHandler getInWindow,
+        FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQueryHandler getClients,
+        FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler getSlots)
     {
         _getBookings = getBookings;
         _create = create;
@@ -42,6 +80,9 @@ public sealed class BookingAdminClient : IBookingAdminClient
         _availability = availability;
         _slotBookings = slotBookings;
         _bookingRepository = bookingRepository;
+        _getInWindow = getInWindow;
+        _getClients = getClients;
+        _getSlots = getSlots;
     }
 
     public Task<PagedResult<BookingDto>> GetClientBookingsAsync(
@@ -72,4 +113,70 @@ public sealed class BookingAdminClient : IBookingAdminClient
     public Task<IReadOnlyList<BookingDto>> GetSlotBookingsAsync(
         TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
         => _slotBookings.HandleAsync(new GetSlotBookingsQuery(tenantId, new SlotId(slotId)), cancellationToken);
+
+    public async Task<IReadOnlyList<TenantBookingView>> GetInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var bookings = await _getInWindow
+            .HandleAsync(new GetTenantBookingsInWindowQuery(tenantId, from, to), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (bookings.Count == 0) return [];
+
+        // One read per foreign module for the whole window — never one per row.
+        var clients = await _getClients
+            .HandleAsync(new FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQuery(
+                tenantId, [.. bookings.Select(b => b.ClientId).Distinct()]), cancellationToken)
+            .ConfigureAwait(false);
+
+        var slots = await _getSlots
+            .HandleAsync(new FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQuery(
+                tenantId, [.. bookings.Select(b => b.SlotId).Distinct()]), cancellationToken)
+            .ConfigureAwait(false);
+
+        var namesById = clients.ToDictionary(c => c.Id, c => $"{c.FirstName} {c.LastName}".Trim());
+        var slotsById = slots.ToDictionary(s => s.Id);
+
+        return bookings
+            .Select(b =>
+            {
+                slotsById.TryGetValue(b.SlotId, out var slot);
+                return new TenantBookingView(
+                    b.Id, b.ClientId, b.SlotId,
+                    namesById.GetValueOrDefault(b.ClientId),
+                    slot?.Title,
+                    slot?.StartUtc,
+                    b.Status, b.RequestedAtUtc);
+            })
+            .ToList();
+    }
+
+    // The studio's cancellation window. The same 24h the Telegram path uses — one convention, not a third.
+    // It belongs in studio settings; that it is a constant repeated in two places is an OPEN QUESTION
+    // (#2536), recorded rather than multiplied.
+    private static readonly TimeSpan DefaultCancellationWindow = TimeSpan.FromHours(24);
+
+    public async Task<BookingDto> CancelBookingWithReasonAsync(
+        TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
+    {
+        var booking = await _bookingRepository
+            .FindAsync(new BookingId(bookingId), tenantId, cancellationToken)
+            .ConfigureAwait(false)
+            ?? throw new InvalidOperationException("booking.not_found");
+
+        // The class start is a FACT OF THE SLOT — resolved, never typed. A booking whose slot has vanished
+        // cannot have its deadline computed at all, and must not be cancelled on a guessed one.
+        var slots = await _getSlots
+            .HandleAsync(new FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQuery(
+                tenantId, [booking.SlotId.Value]), cancellationToken)
+            .ConfigureAwait(false);
+
+        var slot = slots.FirstOrDefault()
+            ?? throw new InvalidOperationException("booking.slot_not_found");
+
+        return await _cancel.HandleAsync(
+            new CancelBookingCommand(tenantId, new BookingId(bookingId), slot.StartUtc, DefaultCancellationWindow, reasonCode),
+            cancellationToken).ConfigureAwait(false);
+    }
+
 }

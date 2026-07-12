@@ -1,0 +1,143 @@
+@* BookingDetail — the «Бронювання» detail sheet (#2536). The action lives on the dock (family law, #2416).
+
+   «Скасувати» asks for the REASON and nothing else. The retired page also asked the operator to type the
+   CLASS START and the CANCELLATION WINDOW — the very two values Booking.Cancel checks its deadline
+   against (classStartUtc - cancellationWindow). Handing both sides of an invariant to the person it
+   constrains is not a gate: type a class-start far enough ahead, or a window of zero, and the check always
+   passes. The class start is a fact of the SLOT and the window is a studio POLICY; neither is the
+   operator's to give. See BookingAdminClient.CancelBookingWithReasonAsync. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Booking.Domain.Entities
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Localization
+@inject IBookingAdminClient BookingClient
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
+
+<div class="spd-shell">
+    <header class="spd-hero">
+        <div class="spd-hero-ctx">@ContextLine</div>
+        <h1 class="spd-hero-title">@ClassTitle</h1>
+        <div class="spd-hero-sub">
+            @(Booking.ClassStartUtc is { } start
+                ? start.ToLocalTime().ToString("dddd, d MMMM · HH:mm")
+                : Localizer["Waitlist.UnknownClass"])
+        </div>
+    </header>
+
+    @if (_askingReason)
+    {
+        <div class="spd-rows">
+            <input class="pay-input" type="text" maxlength="120"
+                   placeholder="@Shared["Common.ReasonCode"]"
+                   value="@_reasonCode"
+                   @oninput="@(e => { _reasonCode = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
+        </div>
+    }
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TenantBookingView Booking { get; set; } = default!;
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+    [Parameter, EditorRequired] public string ContextLine { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string ClassTitle { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback OnCancelled { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool _busy;
+    private bool _askingReason;
+    private string _reasonCode = string.Empty;
+    private string? _notice;
+    private Guid _loadedId;
+
+    private bool IsCancelled => Booking.Status == nameof(BookingStatus.Cancelled);
+
+    protected override void OnParametersSet()
+    {
+        if (Booking.BookingId == _loadedId)
+            return;
+
+        _loadedId = Booking.BookingId;
+        _notice = null;
+        _busy = false;
+        _askingReason = false;
+        _reasonCode = string.Empty;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+
+        if (!IsCancelled)
+        {
+            keys.Add(_askingReason
+                ? new DockKey(Shared["Common.Confirm"].Value, "check", CancelAsync, DockKeyKind.Danger,
+                              Enabled: !_busy && !string.IsNullOrWhiteSpace(_reasonCode))
+                : new DockKey(Localizer["Booking.Cancel"].Value, "close", AskReason, DockKeyKind.Danger, Enabled: !_busy));
+        }
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    // Invoked from the DOCK — outside this component's event context — so the explicit StateHasChanged is
+    // what makes the reason field appear at all (#2529).
+    private Task AskReason()
+    {
+        _askingReason = true;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task CancelAsync()
+    {
+        if (_busy || IsCancelled || string.IsNullOrWhiteSpace(_reasonCode))
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            // Reason only. The class start and the window are resolved, not typed — see the header comment.
+            await BookingClient.CancelBookingWithReasonAsync(
+                new TenantId(TenantId), Booking.BookingId, _reasonCode.Trim(), CancellationToken.None);
+            _busy = false;
+            await OnCancelled.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            // A booking whose class has already started (or is inside the window) is REFUSED by the domain
+            // — «booking.cancellation_window_expired» — and the operator sees that, rather than being able
+            // to type their way around it.
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit();
+}

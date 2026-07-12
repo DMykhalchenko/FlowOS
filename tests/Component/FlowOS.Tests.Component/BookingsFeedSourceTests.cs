@@ -1,0 +1,107 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Booking;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Localization;
+using Microsoft.Extensions.Localization;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #2536 — «Бронювання», the folded /admin/bookings screen (which showed nothing until a client was picked).
+public sealed class BookingsFeedSourceTests
+{
+    private static readonly TenantId TenantId = new(Guid.NewGuid());
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    [Fact]
+    public async Task GetAsync_NamesTheClientAndTheClass()
+    {
+        var source = Source(View("Daria Koval", "Ранкова Hatha", "Confirmed"));
+
+        var item = Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Equal("Ранкова Hatha", item.Title);
+        Assert.Contains("Daria Koval", item.StudioName);
+        Assert.Contains("Confirmed", item.StudioName);
+    }
+
+    // A booking is a COMMITMENT TO A CLASS: what matters — and what the operator can still act on — is when
+    // the class is, not when someone happened to click "book".
+    [Fact]
+    public async Task GetAsync_TheRowSitsAtTheCLASS_time_NotTheRequestTime()
+    {
+        var classStart = Now.AddDays(4);
+        var source = Source(View("Daria Koval", "Ранкова Hatha", "Confirmed", classStart));
+
+        Assert.Equal(classStart,
+            Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None)).FeedTime);
+    }
+
+    // A booking whose class has been deleted must not render a blank title the operator cannot act on.
+    [Fact]
+    public async Task GetAsync_AnUnresolvableClass_SaysSo_RatherThanRenderingBlank()
+    {
+        var source = Source(View("Daria Koval", classTitle: null, "Confirmed"));
+
+        Assert.Equal("Class no longer exists",
+            Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None)).Title);
+    }
+
+    [Fact]
+    public async Task GetAsync_CarriesEveryStatus_AndFlagsTheCancelledOnes()
+    {
+        var source = Source(
+            View("A", "Hatha", "Requested"),
+            View("B", "Hatha", "Confirmed"),
+            View("C", "Hatha", "Cancelled"));
+
+        var items = (await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None))
+            .OfType<BookingFeedItem>().ToList();
+
+        Assert.Equal(3, items.Count);
+        Assert.Single(items, i => i.IsCancelled);
+    }
+
+    [Fact]
+    public async Task GetAsync_EmptyWindow_IsEmpty_NotAnError()
+        => Assert.Empty(await Source().GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+    private static TenantBookingView View(string? client, string? classTitle, string status, DateTimeOffset? classStart = null) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), client, classTitle,
+            classStart ?? DateTimeOffset.UtcNow.AddDays(2), status, DateTimeOffset.UtcNow.AddDays(-1));
+
+    private static BookingsFeedSource Source(params TenantBookingView[] views) =>
+        new(new FakeBookingAdminClient(views), Localizer());
+
+    private static IStringLocalizer<PublicResource> Localizer()
+    {
+        var factory = new ResourceManagerStringLocalizerFactory(
+            Microsoft.Extensions.Options.Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
+            Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance);
+        return new StringLocalizer<PublicResource>(factory);
+    }
+
+    private sealed class FakeBookingAdminClient : IBookingAdminClient
+    {
+        private readonly IReadOnlyList<TenantBookingView> _views;
+        public FakeBookingAdminClient(IReadOnlyList<TenantBookingView> views) => _views = views;
+
+        public Task<IReadOnlyList<TenantBookingView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult(_views);
+
+        // The point of the fold, as a signature: cancelling takes the REASON and nothing else. The class
+        // start and the cancellation window are resolved by the client, never handed to it by a caller who
+        // could choose values that make the domain's deadline check pass.
+        public Task<BookingDto> CancelBookingWithReasonAsync(TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<PagedResult<BookingDto>> GetClientBookingsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
+        public Task<BookingDto> CreateBookingAsync(TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken ct) => throw new NotSupportedException();
+        public Task<BookingDto> CancelBookingAsync(TenantId tenantId, Guid bookingId, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClassAvailabilityDto?> GetSlotAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<BookingDto>> GetSlotBookingsAsync(TenantId tenantId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
+    }
+}
