@@ -512,7 +512,7 @@
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>
   <data name="StoredCards.Empty" xml:space="preserve">
-    <value>Немає збережених карток</value>
+    <value>Збережених карток ще немає. Картка зберігається, коли ви оплачуєте заняття — вона з'явиться тут, і ви зможете видалити її будь-коли.</value>
   </data>
   <data name="StoredCards.Revoke" xml:space="preserve">
     <value>Відкликати</value>
