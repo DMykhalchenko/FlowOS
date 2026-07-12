@@ -18,7 +18,6 @@ public sealed class AdminFilterControlsGuardTests
     // never a raw client-GUID input — studio admins are non-technical and must not see or type UUIDs.
     [Theory]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Bookings/BookingListPage.razor")]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/MembershipListPage.razor")]
     public void ClientFilter_UsesFlowClientPicker_NotRawGuidInput(string relativePath)
     {
         var content = File.ReadAllText(Path.Combine(FindRepoRoot(), relativePath));

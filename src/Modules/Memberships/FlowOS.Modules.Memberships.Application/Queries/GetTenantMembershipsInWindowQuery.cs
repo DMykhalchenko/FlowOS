@@ -1,0 +1,26 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+
+namespace FlowOS.Modules.Memberships.Application.Queries;
+
+// The read behind the «Абонементи» feed cell (#2529, epic #2473): every membership of the tenant whose
+// validity ENDS in [From, To], any status. The domain hands the cell its axis — ValidUntil is a real
+// instant, so "what is running out, and when" is a projection, not an invention. Status is not filtered:
+// it places the row (still-valid above «зараз», expired below), it does not select which rows exist.
+public sealed record GetTenantMembershipsInWindowQuery(TenantId TenantId, DateTimeOffset From, DateTimeOffset To);
+
+public sealed class GetTenantMembershipsInWindowQueryHandler
+{
+    private readonly IMembershipRepository _repository;
+
+    public GetTenantMembershipsInWindowQueryHandler(IMembershipRepository repository) => _repository = repository;
+
+    public async Task<IReadOnlyList<MembershipDto>> HandleAsync(
+        GetTenantMembershipsInWindowQuery query, CancellationToken cancellationToken)
+    {
+        var memberships = await _repository
+            .GetExpiringInWindowAsync(query.TenantId, query.From, query.To, cancellationToken)
+            .ConfigureAwait(false);
+
+        return memberships.Select(MembershipDto.From).ToList();
+    }
+}

@@ -16,6 +16,7 @@
 @using FlowOS.Web.Shop
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Booking
+@using FlowOS.Web.Memberships
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
@@ -23,6 +24,7 @@
 @using Microsoft.JSInterop
 @inject IActiveFeedStore FeedStore
 @inject IFeedAssistProvider AssistProvider
+@inject ILogger<FeedPage> Logger
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
 @inject INotificationsAdminClient NotificationsClient
@@ -41,7 +43,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedPractitioner is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -67,7 +69,7 @@
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
             <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -170,6 +172,24 @@
                         </div>
                     </details>
                 }
+            }
+            else if (_active?.Role == FeedRole.Discover)
+            {
+                @* Discover (#2519, page-canon §6c A) — rows are PEOPLE, not slots. Same .fd drum and the
+                   same FlowCard as every other group (the card is already person-focused, #1987), but no
+                   data-fd-now marker: a person is not an event in time, so this cell has no «зараз» and
+                   no history below it. Its own branch (rather than the generic one) because a tap opens
+                   PractitionerDetail — the generic drum wires OpenItem → EventDetail, which would drill
+                   into a slot this row does not have. *@
+                <div class="fd" role="list" aria-label="@Localizer["Feed.GroupDiscover"]" @ref="_drum">
+                    @foreach (var pr in _items.OfType<PractitionerFeedItemDto>())
+                    {
+                        var item = pr;
+                        <div class="fd-item" role="listitem">
+                            <FlowCard Item="@item" OnOpen="@(() => OpenPractitioner(item))" BeltManaged="true" />
+                        </div>
+                    }
+                </div>
             }
             else if (_active?.Role == FeedRole.Spaces)
             {
@@ -436,6 +456,71 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.Memberships)
+            {
+                @* «Абонементи» (#2529, epic #2473) — the folded /admin/memberships screen, which showed
+                   NOTHING until you picked a client. The axis is not invented: a membership has a
+                   ValidUntil, so the cell's time IS when it runs out, and it answers the operator's real
+                   question — what is running out, and when. Still-valid above «зараз», expired below.
+                   Tap a row → MembershipDetail: «Призупинити» (danger, Active-only, reason-code first) and
+                   «Редагувати» are dock keys there, never row buttons. *@
+                <div class="fd-ct">
+                    <a class="fd-ct-new" href="/admin/memberships/new">
+                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.MembershipsNew"]
+                    </a>
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.MembershipsEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupMemberships"]" @ref="_drum">
+                            @foreach (var m in Visible.OfType<MembershipFeedItem>())
+                            {
+                                var item = m;
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Membership.MembershipId == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else if (_active?.Role == FeedRole.Slots)
+            {
+                @* «Заняття» (#2532, epic #2473) — the folded /admin/schedule list, and the cell that was
+                   MISSING: «Студія»/«Розклад» show only booking-open slots WITH an instructor, so a DRAFT
+                   class is invisible in the app entirely. It exists, it has a time, and it is on nobody's
+                   screen. Here it is.
+                   A class is an event, so the ordinary time axis places it and STATUS only marks it. Tap a
+                   row → SlotDetail: «Відкрити запис» (Draft only) and «Скасувати» (danger, reason first)
+                   are dock keys there. *@
+                <div class="fd-ct">
+                    <a class="fd-ct-new" href="/admin/schedule/new">
+                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.SlotsNew"]
+                    </a>
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.SlotsEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupSlots"]" @ref="_drum">
+                            @foreach (var sl in Visible.OfType<SlotFeedItem>())
+                            {
+                                var item = sl;
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Slot.Id == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
             else if (Visible.Count == 0)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
@@ -484,6 +569,10 @@
                 <StudentDetail Student="ns" IsWelcomed="@_welcomed.Contains(ns.StudentId)"
                                OnGreet="@(() => WelcomeStudent(ns.StudentId))" OnClose="ClearSelection" />
             }
+            else if (_selectedPractitioner is { } practitioner)
+            {
+                <PractitionerDetail Practitioner="practitioner" OnClose="ClearSelection" />
+            }
             else if (_selectedSpace is { } space)
             {
                 <SpaceDetail Slot="space" OnClaimed="@(() => SlotClaimed(space))" OnClose="ClearSelection" />
@@ -497,6 +586,18 @@
             {
                 <WaitlistDetail Entry="waitlistEntry" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                 OnRemoved="WaitlistEntryRemoved" OnClose="ClearSelection" />
+            }
+            else if (_selectedSlotItem is { } slotItem)
+            {
+                <SlotDetail Slot="slotItem.Slot" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                            StatusLabel="@slotItem.StatusLabel"
+                            OnChanged="SlotChanged" OnClose="ClearSelection" />
+            }
+            else if (_selectedMembership is { } membershipItem)
+            {
+                <MembershipDetail Membership="membershipItem.Membership" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                                  ContextLine="@membershipItem.ContextLine"
+                                  OnSuspended="MembershipSuspended" OnClose="ClearSelection" />
             }
             else if (_selectedOrder is { } orderItem)
             {
@@ -662,6 +763,8 @@
     // #2429 — «Простори» rows carry the full item for the same reason (SpaceDetail shows only what the
     // loaded row already has, and the claim call needs the row's own StudioTenantId).
     private FeedEventItemDto? _selectedSpace;
+    // #2519 — Discover's rows are people; the open row is a practitioner, not a slot.
+    private PractitionerFeedItemDto? _selectedPractitioner;
     // #2434 — «Оплати» rows likewise carry the full item; PaymentDetail shows only what the loaded row
     // already has, and the accept call needs nothing the row doesn't carry.
     private PaymentFeedItem? _selectedPayment;
@@ -826,8 +929,12 @@
         {
             await ResolveGroupsAndReloadAsync(honorRequestedGroup: false);
         }
-        catch
+        catch (Exception ex)
         {
+            // A bare catch left the feed's error state with no trace anywhere: a cell could fail on every
+            // load and the logs would be silent, so "Failed to load events" was all anyone — user or
+            // maintainer — ever got. Log what broke (#2519).
+            Logger.LogError(ex, "Feed load failed for group {Group}", _active?.Id);
             _feedState = FeedState.Error;
         }
         await InvokeAsync(StateHasChanged);
@@ -888,6 +995,14 @@
                 ? (now.AddDays(-7), now.AddDays(7))
                 : _active.Role == FeedRole.Payments
                     ? (now.AddDays(-PaymentsWindowDays), now)
+                    // «Заняття» (#2532) spans both halves: classes are scheduled ahead, and the studio also
+                    // looks back at what it ran.
+                    : _active.Role == FeedRole.Slots
+                        ? (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays))
+                    // «Абонементи» (#2529) spans both halves for the same reason «Черга» does: a membership
+                    // RUNS OUT in the future, and the operator acts on the ones that have not yet.
+                    : _active.Role == FeedRole.Memberships
+                        ? (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays))
                     // «Черга» spans both halves: people queue for classes that have NOT happened yet, and the
                     // history of who waited is behind. A backward-only window would hide the very rows the
                     // operator can still act on (#2517).
@@ -941,10 +1056,30 @@
                     // settle, so it sits above «зараз»; confirmed and cancelled are history below.
                     : _active.Role == FeedRole.Orders
                         ? [.. items.OrderByDescending(i => i is OrderFeedItem { IsPending: true }).ThenByDescending(i => i.FeedTime)]
+                    // Memberships (#2529): the row's time IS its expiry, so the ordinary «зараз» law does the
+                    // work — DESCENDING lays still-valid (expiry ahead) above and expired below, exactly as
+                    // Актуальне does with commitments. Falling into the default ascending sort put the
+                    // EXPIRED ones on top, which inverts the cell's whole promise (caught live).
+                    : _active.Role == FeedRole.Memberships
+                        ? [.. items.OrderByDescending(i => i.FeedTime)]
+                    // Slots (#2532): a class IS an event, so the ordinary «зараз» law places it — upcoming
+                    // above, past below. Status does not move the row; it marks it.
+                    : _active.Role == FeedRole.Slots
+                        ? [.. items.OrderByDescending(i => i.FeedTime)]
+                    // Discover (#2519) is a RELATIONSHIP feed now, not a time axis: its rows are people,
+                    // and a person is not an event. A practitioner of your practice with an empty schedule
+                    // must still reach you — they are precisely the one you have not met yet — and they
+                    // have no time to be placed at. So: whoever has a class coming soonest first, then the
+                    // unscheduled, never omitted. Relevance, not the clock (page-canon §6c A).
+                    : _active.Role == FeedRole.Discover
+                        ? [.. items.OrderByDescending(i => i is PractitionerFeedItemDto { HasUpcoming: true }).ThenBy(i => i.FeedTime)]
                         : [.. items.OrderBy(i => i.FeedTime)];
             _nowItemId = _active.Role switch
             {
                 FeedRole.NewStudents => null,
+                // Discover (#2519): a relationship feed of PEOPLE. There is no «зараз» for a person —
+                // the row is not an event in time — so no row is marked, exactly as for «Нові учні».
+                FeedRole.Discover => null,
                 // The boundary row: the first SETTLED payment — the top of the history half.
                 FeedRole.Payments => _items.FirstOrDefault(i => !IsPending(i))?.Id,
                 // Everything is in the past, so the newest row IS the one nearest «зараз» — take it
@@ -960,12 +1095,19 @@
                 FeedRole.Waitlist => _items.FirstOrDefault(i => i is not WaitlistFeedItem { IsQueued: true })?.Id,
                 // The boundary row: the first order already settled (confirmed or cancelled).
                 FeedRole.Orders => _items.FirstOrDefault(i => i is not OrderFeedItem { IsPending: true })?.Id,
+                // The boundary row: the first membership whose validity has already run out.
+                FeedRole.Memberships => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
+                FeedRole.Slots => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
                 _ => NearestNow(_items, now),
             };
             _feedState = FeedState.Loaded;
         }
-        catch
+        catch (Exception ex)
         {
+            // A bare catch left the feed's error state with no trace anywhere: a cell could fail on every
+            // load and the logs would be silent, so "Failed to load events" was all anyone — user or
+            // maintainer — ever got. Log what broke (#2519).
+            Logger.LogError(ex, "Feed load failed for group {Group}", _active?.Id);
             _feedState = FeedState.Error;
         }
         StateHasChanged();
@@ -1024,6 +1166,9 @@
     // #2429 — Простори rows open SpaceDetail (claim), not EventDetail (booking).
     private void OpenSpace(FeedEventItemDto item) => _selectedSpace = item;
 
+    // #2519 — Discover's item-open is the PERSON's detail (§6b: one detail per feed-item kind).
+    private void OpenPractitioner(PractitionerFeedItemDto item) => _selectedPractitioner = item;
+
     // #2434 — Оплати rows open PaymentDetail (accept).
     private void OpenPayment(PaymentFeedItem item) => _selectedPayment = item;
 
@@ -1034,6 +1179,28 @@
 
     // #2512 — Товари rows navigate to the product EDIT form (the retired Inspector's only action).
     private void OpenProduct(ProductFeedItem item) => Nav.NavigateTo($"/admin/shop/products/{item.Product.Id}/edit");
+
+    // #2532 — Заняття rows open SlotDetail; «Відкрити запис»/«Скасувати» are dock keys there.
+    private SlotFeedItem? _selectedSlotItem;
+
+    private void OpenSlot(SlotFeedItem item) => _selectedSlotItem = item;
+
+    private async Task SlotChanged()
+    {
+        _selectedSlotItem = null;
+        await LoadActiveAsync();
+    }
+
+    // #2529 — Абонементи rows open MembershipDetail; «Призупинити»/«Редагувати» are dock keys there.
+    private MembershipFeedItem? _selectedMembership;
+
+    private void OpenMembership(MembershipFeedItem item) => _selectedMembership = item;
+
+    private async Task MembershipSuspended()
+    {
+        _selectedMembership = null;
+        await LoadActiveAsync();
+    }
 
     // #2520 — Замовлення rows open OrderDetail; «Скасувати» is a DANGER dock key there, never a row button.
     private OrderFeedItem? _selectedOrder;
@@ -1193,11 +1360,14 @@
 
     private void ClearSelection()
     {
+        _selectedSlotItem = null;
+        _selectedMembership = null;
         _selectedOrder = null;
         _selectedWaitlist = null;
         _selectedSlot = null;
         _selectedNewStudent = null;
         _selectedSpace = null;
+        _selectedPractitioner = null;
         _selectedPayment = null;
     }
 

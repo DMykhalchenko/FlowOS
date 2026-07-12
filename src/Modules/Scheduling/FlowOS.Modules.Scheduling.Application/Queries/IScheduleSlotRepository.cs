@@ -15,6 +15,12 @@ public interface IScheduleSlotRepository
     // projecting another module's rows, which carry a SlotId but never a class title — would otherwise
     // issue N FindAsync calls on a circuit-scoped DbContext. Mirrors IClientRepository.GetByIdsAsync (#2506).
     Task<IReadOnlyList<ScheduleSlot>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken cancellationToken);
+    // The «Заняття» cell's window (#2532): every slot of the tenant starting in [from, to], ANY status —
+    // including DRAFT, which is the point. A draft class is invisible in the feed today (GetHostFeedQuery
+    // returns booking-open slots that have an instructor), so the studio cannot see the classes it has not
+    // opened yet. Status must not be filtered here: it marks the row, it does not select it.
+    Task<IReadOnlyList<ScheduleSlot>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
     Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByTenantIdsAndDateRangeAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);

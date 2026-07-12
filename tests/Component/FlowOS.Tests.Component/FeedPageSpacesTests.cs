@@ -23,6 +23,13 @@ namespace FlowOS.Tests.Component;
 // a tap opens SpaceDetail, whose dock «Зайняти» key claims the slot and drops the row in place.
 public sealed class FeedPageSpacesTests : FlowOSTestContext
 {
+    // bUnit's default WaitForAssertion timeout is 1 second, which is enough on an idle machine and not
+    // enough on a loaded one: this file's claim test failed roughly every other full-solution run in CI
+    // (Release, all projects in parallel) while passing every time it ran alone. A timing-sensitive test
+    // that only fails under load is worse than a failing one — it reads as a real defect, and gets
+    // retried until green. Wait long enough that only a genuine hang can trip it.
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+
     private static readonly TenantId TenantIdValue = new(Guid.NewGuid());
     private readonly BunitJSModuleInterop _feedFocus;
 
@@ -59,7 +66,7 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
         var cut = RenderFeed(store, scheduleClient);
 
         // The standard row law (#2429): a .fd drum of .fd-item/FlowCard rows, no bespoke fd-sp-* markup.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")), Wait);
         Assert.Empty(cut.FindAll(".fd-sp-card"));
         Assert.Single(cut.FindAll(".fc-open"));
         Assert.Contains("Morning Vinyasa", cut.Markup);
@@ -72,12 +79,12 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
         var store = new SpacesOnlyFeedStore([Item("Morning Vinyasa", "Studio A")]);
         var cut = RenderFeed(store, new FakeClaimScheduleClient());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")), Wait);
         cut.Find(".fc-open").Click();
 
         // SpaceDetail (claim), not EventDetail (booking) — an unclaimed slot has no booking next-move
         // for the practitioner being asked to teach it.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SpaceDetail>()));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SpaceDetail>()), Wait);
         Assert.Empty(cut.FindComponents<EventDetail>());
     }
 
@@ -88,9 +95,9 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
         var scheduleClient = new FakeClaimScheduleClient();
         var cut = RenderFeed(store, scheduleClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")), Wait);
         cut.Find(".fc-open").Click();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SpaceDetail>()));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SpaceDetail>()), Wait);
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var claimKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
@@ -102,7 +109,7 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
             Assert.Equal(TenantIdValue, scheduleClient.LastTenantId);
             Assert.Empty(cut.FindAll(".fd .fd-item"));      // the claimed row is gone
             Assert.Empty(cut.FindComponents<SpaceDetail>()); // and the sheet closed with it
-        });
+        }, Wait);
     }
 
     [Fact]
@@ -113,15 +120,15 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
             claimException: new InvalidOperationException("schedule.slot_already_claimed"));
         var cut = RenderFeed(store, scheduleClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fc-open")), Wait);
         cut.Find(".fc-open").Click();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SpaceDetail>()));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<SpaceDetail>()), Wait);
 
         var dock = Services.GetRequiredService<ShellDockState>();
         var claimKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
         await cut.InvokeAsync(() => claimKey.OnClick());
 
-        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup), Wait);
         Assert.Single(cut.FindAll(".fd .fd-item"));     // still there — claim failed, not removed
         Assert.Single(cut.FindComponents<SpaceDetail>()); // sheet stays open with the error
     }

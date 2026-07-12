@@ -20,6 +20,8 @@ public static class FeedGroupPolicy
     public const string NotificationsId = "notifications";
     public const string WaitlistId = "waitlist";
     public const string OrdersId = "orders";
+    public const string MembershipsId = "memberships";
+    public const string SlotsId = "slots";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -93,6 +95,16 @@ public static class FeedGroupPolicy
         // «Замовлення» — the studio's shop orders (#2520), replacing the retired /admin/shop/orders screen.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(OrdersId, "Feed.GroupOrders", AllowsCreate: false, FeedRole.Orders));
+
+        // «Абонементи» — the studio's memberships (#2529), replacing the retired /admin/memberships screen.
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(MembershipsId, "Feed.GroupMemberships", AllowsCreate: false, FeedRole.Memberships));
+
+        // «Заняття» — every class of the studio, ANY status (#2532), replacing the retired /admin/schedule
+        // list. Distinct from «Студія»/«Розклад», which show only booking-open slots WITH an instructor: a
+        // DRAFT class is invisible in those, and therefore invisible in the app entirely.
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(SlotsId, "Feed.GroupSlots", AllowsCreate: false, FeedRole.Slots));
 
         return groups;
     }

@@ -1,0 +1,154 @@
+@* MembershipDetail — the «Абонементи» detail sheet (#2529). Actions live on the contextual dock, never on
+   the row (family law, #2416).
+   «Призупинити» is a DANGER key and appears ONLY for an ACTIVE membership: the domain refuses suspending
+   one that is already suspended or expired, and a key that cannot succeed is the same lie as a chevron
+   that opens nothing (#2506). It needs a reason code — the retired page asked for one, and the reason is
+   what makes a suspension auditable rather than arbitrary — so the key reveals the field first and
+   confirms second. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Memberships.Domain.Aggregates
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Memberships
+@inject IMembershipAdminClient MembershipClient
+@inject NavigationManager Nav
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
+
+<div class="spd-shell">
+    <header class="spd-hero">
+        <div class="spd-hero-ctx">@(Membership.ClientDisplayName ?? Localizer["Achievement.UnknownClient"])</div>
+        <h1 class="spd-hero-title">@Membership.PlanName</h1>
+        <div class="spd-hero-sub">@ContextLine</div>
+    </header>
+
+    <div class="spd-rows">
+        <div class="spd-row">
+            <span class="spd-row-ic"><FlowIcon Name="clock" Size="18" /></span>
+            <span class="spd-row-tx">@Localizer["Membership.ValidUntil"]</span>
+            <span class="spd-row-rt">@Membership.ValidUntil.ToLocalTime().ToString("d MMM yyyy")</span>
+        </div>
+    </div>
+
+    @if (_askingReason)
+    {
+        <div class="spd-rows">
+            <input class="pay-input" type="text" maxlength="120"
+                   placeholder="@Shared["Common.ReasonCode"]"
+                   value="@_reasonCode"
+                   @oninput="@(e => { _reasonCode = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
+        </div>
+    }
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TenantMembershipView Membership { get; set; } = default!;
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+    [Parameter, EditorRequired] public string ContextLine { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback OnSuspended { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool _busy;
+    private bool _askingReason;
+    private string _reasonCode = string.Empty;
+    private string? _notice;
+    private Guid _loadedId;
+
+    private bool IsActive => Membership.Status == nameof(MembershipStatus.Active);
+
+    protected override void OnParametersSet()
+    {
+        if (Membership.MembershipId == _loadedId)
+            return;
+
+        _loadedId = Membership.MembershipId;
+        _notice = null;
+        _busy = false;
+        _askingReason = false;
+        _reasonCode = string.Empty;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+
+        keys.Add(new DockKey(Shared["Common.Edit"].Value, "edit", EditAsync, Enabled: !_busy));
+
+        if (IsActive)
+        {
+            // Two steps on purpose: a suspension without a reason is not auditable, so the key first
+            // reveals the field and only then confirms.
+            keys.Add(_askingReason
+                ? new DockKey(Shared["Common.Confirm"].Value, "check", SuspendAsync, DockKeyKind.Danger,
+                              Enabled: !_busy && !string.IsNullOrWhiteSpace(_reasonCode))
+                : new DockKey(Localizer["Membership.Suspend"].Value, "close", AskReason, DockKeyKind.Danger, Enabled: !_busy));
+        }
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task EditAsync()
+    {
+        Nav.NavigateTo($"/admin/memberships/{Membership.MembershipId}/edit");
+        return Task.CompletedTask;
+    }
+
+    // Invoked from the DOCK — i.e. from outside this component's own event context — so Blazor does not
+    // re-render the sheet for us. Without the explicit StateHasChanged the reason field never appears, and
+    // «Підтвердити» stays disabled forever (its Enabled gate requires a reason): the suspend action becomes
+    // unreachable. Found by driving the action live; the key was there and did nothing (#2529).
+    private Task AskReason()
+    {
+        _askingReason = true;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task SuspendAsync()
+    {
+        if (_busy || !IsActive || string.IsNullOrWhiteSpace(_reasonCode))
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await MembershipClient.SuspendMembershipAsync(
+                new TenantId(TenantId), Membership.MembershipId, _reasonCode.Trim(), CancellationToken.None);
+            _busy = false;
+            await OnSuspended.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit();
+}

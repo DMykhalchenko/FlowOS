@@ -18,7 +18,7 @@ public sealed class WebClientScopeIsolationGuardTests
     {
         "CrmAdminClient", "ScheduleAdminClient", "StudioInstructorClient",
         "PublicScheduleClient", "StudentBookingClient", "BookingAdminClient", "EventDetailClient",
-        "MembershipAdminClient", "StudentMembershipClient", "PaymentAdminClient",
+        "StudentMembershipClient", "PaymentAdminClient",
         "StudentPaymentMethodsClient", "StudentClient", "TrustReflectionClient",
         "PractitionerClient", "ProfileHeroClient", "HostPaymentClient", "HostCalendarClient",
         "DiscoverClient", "TrustLedgerClient", "CollaborationClient", "PractitionerScheduleClient",

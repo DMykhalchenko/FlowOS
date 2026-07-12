@@ -16,6 +16,11 @@ using Radzen;
 
 namespace FlowOS.Tests.Component;
 
+// #2529 — the MembershipListPage tests are gone with the page: /admin/memberships folded into the
+// «Абонементи» feed cell and the route is now a redirect. What they asserted (a client-gated list, its
+// empty state, the Inspector's suspend-with-reason) has moved: the cell is covered by
+// MembershipsFeedSourceTests, and the suspend path by MembershipDetail's dock. The CREATE/EDIT form tests
+// below stay — a form is not folded (page-canon §6).
 public sealed class MembershipPagesTests : FlowOSTestContext
 {
     private readonly FakeMembershipAdminClient _membershipClient = new();
@@ -28,65 +33,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         Services.AddSingleton<ICrmAdminClient>(_crmClient);
     }
 
-    [Fact]
-    public void Should_Render_Tenant_Scoped_Memberships_For_Selected_Client()
-    {
-        var tenantId = Guid.NewGuid();
-        var otherTenantId = Guid.NewGuid();
-        var clientId = Guid.NewGuid();
-        var otherClientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
-        _membershipClient.MembershipsByTenantAndClient[(tenantId, clientId)] =
-        [
-            new MembershipDto(
-                Guid.NewGuid(),
-                clientId,
-                "10-class pass",
-                8,
-                "Active",
-                DateTimeOffset.Parse("2026-06-06T09:00:00Z"),
-                DateTimeOffset.Parse("2026-07-06T09:00:00Z"))
-        ];
-        _membershipClient.MembershipsByTenantAndClient[(otherTenantId, otherClientId)] =
-        [
-            new MembershipDto(
-                Guid.NewGuid(),
-                otherClientId,
-                "Other tenant pass",
-                3,
-                "Active",
-                DateTimeOffset.Parse("2026-06-06T09:00:00Z"),
-                DateTimeOffset.Parse("2026-07-06T09:00:00Z"))
-        ];
 
-        var cut = RenderMembershipListPage(tenantId);
-        SelectClientViaPicker(cut);
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("10-class pass", cut.Markup);
-            Assert.DoesNotContain("Other tenant pass", cut.Markup);
-            Assert.Equal(tenantId, _membershipClient.LastTenantId);
-            Assert.Equal(clientId, _membershipClient.LastClientId);
-        });
-    }
-
-    [Fact]
-    public void ZeroMemberships_RendersFilledAssistEmptyState_NotABlankList()
-    {
-        // #2024 — the card-list div rendered a @foreach over zero items with no surrounding
-        // check, i.e. a genuinely blank area once a client with no memberships was selected.
-        var tenantId = Guid.NewGuid();
-        var clientId = Guid.NewGuid();
-        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
-        _membershipClient.MembershipsByTenantAndClient[(tenantId, clientId)] = [];
-
-        var cut = RenderMembershipListPage(tenantId);
-        SelectClientViaPicker(cut);
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".flow-state-panel")));
-        Assert.Empty(cut.FindAll(".ml-card-list"));
-    }
 
     [Fact]
     public void Should_Create_Membership_For_Selected_Tenant_Client()
@@ -162,89 +109,8 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         });
     }
 
-    [Fact]
-    public async Task Should_Suspend_Membership_With_Reason_For_Current_Tenant()
-    {
-        var tenantId = Guid.NewGuid();
-        var clientId = Guid.NewGuid();
-        var membershipId = Guid.NewGuid();
-        var membership = new MembershipDto(
-            membershipId,
-            clientId,
-            "Unlimited monthly",
-            99,
-            "Active",
-            DateTimeOffset.Parse("2026-06-06T09:00:00Z"),
-            DateTimeOffset.Parse("2026-07-06T09:00:00Z"));
-        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
-        _membershipClient.MembershipsByTenantAndClient[(tenantId, clientId)] = [membership];
 
-        var cut = RenderMembershipListPage(tenantId);
-        SelectClientViaPicker(cut);
 
-        // MembershipListPage renders each membership in a FlowCard; invoke OnOpen directly
-        // to trigger SelectMembershipAsync → NavigateTo("?id=...") → bUnit updates
-        // [SupplyParameterFromQuery] Id → OnParametersSetAsync sets _selectedMembership.
-        cut.WaitForAssertion(() => Assert.Contains("Unlimited monthly", cut.Markup));
-        var card = cut.FindComponent<FlowCard>();
-        await cut.InvokeAsync(() => card.Instance.OnOpen.InvokeAsync());
-
-        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Suspend", StringComparison.OrdinalIgnoreCase)));
-        cut.FindAll("button").First(b => b.TextContent.Contains("Suspend", StringComparison.OrdinalIgnoreCase)).Click();
-        cut.FindAll("input").Single(i => i.GetAttribute("name") == "suspend-reason").Change("client.request");
-        cut.FindAll("button").First(b => b.TextContent.Contains("Confirm suspend", StringComparison.OrdinalIgnoreCase)).Click();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("suspended", cut.Markup, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal(tenantId, _membershipClient.LastTenantId);
-            Assert.Equal(membershipId, _membershipClient.SuspendedMembershipId);
-            Assert.Equal("client.request", _membershipClient.SuspendedReasonCode);
-        });
-    }
-
-    // #2042 §0 — the inspector detail renders as line-detail on tone (.flow-detail-list), never wrapped
-    // in a bordered .flow-panel box (that plate is reserved for dock / FlowPlate / Guide).
-    [Fact]
-    public async Task MembershipInspector_Detail_IsLineDetailOnTone_NoPanelBox()
-    {
-        var tenantId = Guid.NewGuid();
-        var clientId = Guid.NewGuid();
-        var membershipId = Guid.NewGuid();
-        var membership = new MembershipDto(
-            membershipId,
-            clientId,
-            "Unlimited monthly",
-            99,
-            "Active",
-            DateTimeOffset.Parse("2026-06-06T09:00:00Z"),
-            DateTimeOffset.Parse("2026-07-06T09:00:00Z"));
-        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
-        _membershipClient.MembershipsByTenantAndClient[(tenantId, clientId)] = [membership];
-
-        var cut = RenderMembershipListPage(tenantId);
-        SelectClientViaPicker(cut);
-
-        cut.WaitForAssertion(() => Assert.Contains("Unlimited monthly", cut.Markup));
-        var card = cut.FindComponent<FlowCard>();
-        await cut.InvokeAsync(() => card.Instance.OnOpen.InvokeAsync());
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".flow-detail-list")));
-        // Walk to the nearest enclosing <section> (robust to any intermediate wrapper) and assert the
-        // inspector detail is not re-boxed in the reserved .flow-panel plate (§0).
-        var section = cut.Find(".flow-detail-list").Closest("section");
-        Assert.NotNull(section);
-        Assert.DoesNotContain("flow-panel", section!.GetAttribute("class") ?? string.Empty);
-    }
-
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderMembershipListPage(Guid tenantId)
-    {
-        var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
-
-        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
-            .Add(p => p.Value, authState)
-            .AddChildContent<MembershipListPage>());
-    }
 
     // #2067 — arriving from a client's detail (/admin/memberships/new?clientId=…) pre-selects that
     // client instead of showing the empty search prompt (opening a membership "out of user context").
@@ -357,14 +223,6 @@ public sealed class MembershipPagesTests : FlowOSTestContext
     private static ClientDto SeedClient(Guid clientId) =>
         new(clientId, "Marta", "Doroshenko", "marta@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
 
-    // Drive the FlowClientPicker: run a search, then select the (only) returned client.
-    private static void SelectClientViaPicker(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
-    {
-        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
-        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
-        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
-    }
-
     private static ClaimsPrincipal BuildUser(Guid tenantId) =>
         new(new ClaimsIdentity(
         [
@@ -418,6 +276,9 @@ public sealed class MembershipPagesTests : FlowOSTestContext
             LastUpdateIsUnlimited = isUnlimited;
             return Task.FromResult(new MembershipDto(membershipId, Guid.NewGuid(), planName, visits, "Active", validFrom, validUntil));
         }
+
+        public Task<IReadOnlyList<TenantMembershipView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<TenantMembershipView>>([]);
+
 
         public Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(
             TenantId tenantId,

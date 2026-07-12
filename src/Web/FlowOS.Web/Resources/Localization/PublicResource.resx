@@ -1114,6 +1114,63 @@
   <data name="OrderStatus.Cancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>
+  <data name="Feed.GroupMemberships" xml:space="preserve">
+    <value>Memberships</value>
+  </data>
+  <data name="Feed.MembershipsEmpty" xml:space="preserve">
+    <value>No memberships in this period.</value>
+  </data>
+  <data name="Feed.MembershipsNew" xml:space="preserve">
+    <value>New membership</value>
+  </data>
+  <data name="Membership.Spent" xml:space="preserve">
+    <value>No visits left</value>
+  </data>
+  <data name="Membership.VisitsLeft" xml:space="preserve">
+    <value>{0} visits left</value>
+  </data>
+  <data name="Membership.Suspend" xml:space="preserve">
+    <value>Suspend</value>
+  </data>
+  <data name="Membership.ValidUntil" xml:space="preserve">
+    <value>Valid until</value>
+  </data>
+  <data name="MembershipStatus.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="MembershipStatus.Suspended" xml:space="preserve">
+    <value>Suspended</value>
+  </data>
+  <data name="MembershipStatus.Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="Feed.GroupSlots" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="Feed.SlotsEmpty" xml:space="preserve">
+    <value>No classes in this period.</value>
+  </data>
+  <data name="Feed.SlotsNew" xml:space="preserve">
+    <value>New class</value>
+  </data>
+  <data name="SlotStatus.Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="SlotStatus.BookingOpen" xml:space="preserve">
+    <value>Open for booking</value>
+  </data>
+  <data name="SlotStatus.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Slot.OpenForBooking" xml:space="preserve">
+    <value>Open for booking</value>
+  </data>
+  <data name="Slot.Cancel" xml:space="preserve">
+    <value>Cancel class</value>
+  </data>
+  <data name="Slot.Capacity" xml:space="preserve">
+    <value>Capacity</value>
+  </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Unknown client</value>
   </data>
@@ -1263,6 +1320,18 @@
   </data>
   <data name="FeedAssist.Student.TeachDetail" xml:space="preserve">
     <value>Share your practice — disciplines required.</value>
+  </data>
+  <data name="Feed.Practitioner.Follow" xml:space="preserve">
+    <value>Follow</value>
+  </data>
+  <data name="Feed.Practitioner.Unfollow" xml:space="preserve">
+    <value>Following</value>
+  </data>
+  <data name="Feed.Practitioner.Upcoming" xml:space="preserve">
+    <value>Upcoming classes: {0}</value>
+  </data>
+  <data name="Feed.Practitioner.NoClasses" xml:space="preserve">
+    <value>No classes yet</value>
   </data>
   <data name="FeedAssist.Discover.EmptyTitle" xml:space="preserve">
     <value>No practitioners of your disciplines yet</value>

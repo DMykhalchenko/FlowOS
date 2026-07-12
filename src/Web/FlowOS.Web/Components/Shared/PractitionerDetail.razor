@@ -1,0 +1,143 @@
+@* PractitionerDetail — Discover's item-open (#2519, page-canon §6c A). Discover's rows are PEOPLE, so
+   its detail is the person: who they are, then their upcoming classes beneath.
+
+   It joins the detail family (EventDetail · PaymentDetail · SpaceDetail · StudentDetail) under
+   component-canon §6b: one detail per feed-item kind, no per-detail button row — the next-move lives on
+   the contextual nav-dock. Here that move is «Стежити»: following a person is what Discover exists for.
+   Booking is a move on a CLASS, not on a person, so a class row NAVIGATES to that event (page-canon §3,
+   forward movement) rather than opening a second sheet on top of this one — §6b forbids exactly that,
+   and the buried-sheet defects (#2488/#2494) are what it forbids it for. *@
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Student
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IFollowClient Follow
+@inject NavigationManager Navigation
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="prd-shell">
+    <header class="prd-hero">
+        <div class="prd-hero-ctx">@string.Join(" · ", Practitioner.Disciplines)</div>
+        <h1 class="prd-hero-title">@Practitioner.DisplayName</h1>
+        @if (!string.IsNullOrEmpty(Practitioner.City))
+        {
+            <div class="prd-hero-sub">
+                <FlowIcon Name="location-pin" Size="12" />
+                @Practitioner.City
+            </div>
+        }
+    </header>
+
+    @* The classes are the reason to look at this person, and they arrive ON the row — no fetch here, no
+       loading state (the family's law: SpaceDetail and StudentDetail render what the feed already knows).
+       A practitioner with NO classes is not an error state: they are exactly the one you have not met
+       yet, and «Стежити» on the dock is a complete answer to meeting them. *@
+    @if (Practitioner.Classes.Count == 0)
+    {
+        <p class="prd-empty">@Localizer["Feed.Practitioner.NoClasses"]</p>
+    }
+    else
+    {
+        <div class="prd-rows">
+            @foreach (var c in Practitioner.Classes)
+            {
+                var slot = c;
+                <button type="button" class="prd-row" @onclick="@(() => OpenClass(slot.SlotId))">
+                    <span class="prd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
+                    <span class="prd-row-tx">
+                        <span class="prd-row-title">@slot.Title</span>
+                        <span class="prd-row-when">@slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM")</span>
+                    </span>
+                    <span class="prd-row-rt">@slot.StartUtc.ToLocalTime().ToString("HH:mm")</span>
+                    <span class="prd-row-go"><FlowIcon Name="chevron-right" Size="18" /></span>
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PractitionerFeedItemDto Practitioner { get; set; } = default!;
+
+    // Invoked by the dock's «Закрити» key. Defaults to a no-op so a bare PractitionerDetail still renders.
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private PlatformActorId? _actor;
+    private bool _isFollowing;
+    private bool _busy;
+
+    private Guid _loadedActorId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Same "only refresh on a real selection change" guard the rest of the family uses — FeedPage
+        // re-renders (search, scroll) must not re-enter the dock or re-fetch the classes.
+        if (Practitioner.ActorId == _loadedActorId)
+            return;
+
+        _loadedActorId = Practitioner.ActorId;
+        await ResolveIdentityAsync();
+        await LoadFollowStateAsync();
+        RefreshDock();
+    }
+
+    private async Task ResolveIdentityAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return;
+        var user = (await AuthenticationStateTask).User;
+        var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        _actor = actor is not null && Guid.TryParse(actor, out var g) ? new PlatformActorId(g) : null;
+    }
+
+    private async Task LoadFollowStateAsync()
+    {
+        if (_actor is null)
+            return;
+
+        _isFollowing = await Follow
+            .IsFollowingActorAsync(_actor.Value, new PlatformActorId(Practitioner.ActorId), CancellationToken.None);
+    }
+
+    private void RefreshDock()
+    {
+        // "Закрити" is a hardcoded literal, matching the dock-key convention of the rest of the family.
+        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+        if (_actor is not null)
+        {
+            var label = _isFollowing ? Localizer["Feed.Practitioner.Unfollow"].Value : Localizer["Feed.Practitioner.Follow"].Value;
+            keys.Add(new DockKey(label, _isFollowing ? "check" : "add", ToggleFollowAsync, DockKeyKind.Primary, Enabled: !_busy));
+        }
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private async Task ToggleFollowAsync()
+    {
+        if (_actor is null || _busy)
+            return;
+
+        _busy = true;
+        RefreshDock();
+
+        await Follow.SetFollowingActorAsync(_actor.Value, new PlatformActorId(Practitioner.ActorId), !_isFollowing, CancellationToken.None);
+        _isFollowing = !_isFollowing;
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // Forward navigation to the class (page-canon §3), NOT a second sheet on this one (§6b).
+    private void OpenClass(Guid slotId) => Navigation.NavigateTo($"/me/event/{slotId}");
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

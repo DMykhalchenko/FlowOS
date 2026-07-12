@@ -1,0 +1,116 @@
+/* PractitionerDetail (#2519) — Discover's person detail. Deliberately the same skeleton as SpaceDetail
+   and EventDetail: tonal hero over a fading hairline, then line-rows. No card fills, no boxes (§0). */
+.prd-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.prd-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: var(--space-3);
+    position: relative;
+}
+
+.prd-hero::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
+}
+
+/* The person IS the subject here, so the name takes the serif focus and the practices are the eyebrow —
+   the inverse of an event detail, where the class is the subject and the teacher the context. */
+.prd-hero-ctx {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.prd-hero-title {
+    font-family: var(--serif);
+    font-size: 26px;
+    color: var(--sumi);
+    margin: 0;
+    line-height: 1.15;
+}
+
+.prd-hero-sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.prd-rows { display: flex; flex-direction: column; }
+
+/* A class row is a NAVIGATION (page-canon §3), not a sheet-opener — hence the chevron, matching the
+   feed row's own "this takes you somewhere" affordance. */
+.prd-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 2px;
+    position: relative;
+    width: 100%;
+    appearance: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+    min-height: 48px;
+}
+
+.prd-row::after {
+    content: '';
+    position: absolute;
+    left: 2px; right: 2px; bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.prd-row:last-child::after { display: none; }
+
+.prd-row:hover .prd-row-title,
+.prd-row:focus-visible .prd-row-title { color: var(--take); }
+
+.prd-row:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+    border-radius: 4px;
+}
+
+.prd-row-ic { color: var(--sumi-3); display: inline-flex; flex-shrink: 0; }
+
+.prd-row-tx {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.prd-row-title { font-size: 14px; color: var(--sumi); }
+.prd-row-when { font-size: 12px; color: var(--sumi-3); }
+.prd-row-rt { font-family: var(--num); font-size: 13px; color: var(--sumi-2); white-space: nowrap; }
+.prd-row-go { color: var(--sumi-4); display: inline-flex; flex-shrink: 0; }
+
+/* An unscheduled practitioner is a first-class row, not a degraded one — the copy states a fact and
+   does not apologise for it. «Стежити» on the dock is the complete answer. */
+.prd-empty {
+    font-size: 14px;
+    color: var(--sumi-3);
+    text-align: center;
+    padding: var(--space-5) 0;
+    margin: 0;
+}

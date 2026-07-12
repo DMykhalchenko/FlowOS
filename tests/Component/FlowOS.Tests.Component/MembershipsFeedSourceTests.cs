@@ -1,0 +1,105 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Localization;
+using FlowOS.Web.Memberships;
+using Microsoft.Extensions.Localization;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #2529 — «Абонементи», the folded /admin/memberships screen (which showed nothing until you picked a
+// client). The domain hands the cell its axis: a membership has a ValidUntil, so the row's time is when it
+// RUNS OUT — and the cell answers "what is running out, and when".
+public sealed class MembershipsFeedSourceTests
+{
+    private static readonly TenantId TenantId = new(Guid.NewGuid());
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    [Fact]
+    public async Task GetAsync_TheRowSitsAtTheExpiry_NotTheStart()
+    {
+        var expiry = Now.AddDays(20);
+        var source = Source(View("Daria Koval", "10 visits", "Active", visits: 4, validUntil: expiry));
+
+        var item = Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Equal(expiry, item.FeedTime);   // the axis IS the running-out
+        Assert.Equal("10 visits", item.Title);
+        Assert.Contains("Daria Koval", item.StudioName);
+    }
+
+    // The one a status cannot tell you: an Active, in-date membership with NO VISITS LEFT cannot be used.
+    // Nothing in its status says so, and an operator reading only the status would be misled.
+    [Fact]
+    public async Task GetAsync_ASpentMembership_SaysSo_EvenThoughItIsStillActiveAndInDate()
+    {
+        var source = Source(View("Daria Koval", "10 visits", "Active", visits: 0, validUntil: Now.AddDays(30)));
+
+        var items = await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None);
+        var item = Assert.Single(items);
+
+        Assert.Contains("No visits left", item.StudioName);
+        Assert.True(items.OfType<MembershipFeedItem>().Single().IsSpent);
+    }
+
+    [Fact]
+    public async Task GetAsync_AnActiveMembershipWithVisits_ShowsWhatIsLeft()
+    {
+        var source = Source(View("Oleh P.", "10 visits", "Active", visits: 3, validUntil: Now.AddDays(30)));
+
+        Assert.Contains("3 visits left",
+            Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None)).StudioName);
+    }
+
+    // Status is not filtered — it places the row, it does not select which rows exist.
+    [Fact]
+    public async Task GetAsync_CarriesEveryStatus_AndLocalizesIt()
+    {
+        var source = Source(
+            View("A", "Plan", "Active", 5, Now.AddDays(10)),
+            View("B", "Plan", "Suspended", 5, Now.AddDays(10)),
+            View("C", "Plan", "Expired", 0, Now.AddDays(-10)));
+
+        var items = await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None);
+
+        Assert.Equal(3, items.Count);
+        // …and never the raw enum name, which is what the retired row rendered.
+        Assert.Contains(items, i => i.StudioName.Contains("Suspended"));
+        Assert.Contains(items, i => i.StudioName.Contains("Expired"));
+    }
+
+    [Fact]
+    public async Task GetAsync_EmptyWindow_IsEmpty_NotAnError()
+        => Assert.Empty(await Source().GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+    private static TenantMembershipView View(string client, string plan, string status, int visits, DateTimeOffset validUntil) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), client, plan, status, visits, validUntil.AddDays(-30), validUntil);
+
+    private static MembershipsFeedSource Source(params TenantMembershipView[] views) =>
+        new(new FakeMembershipAdminClient(views), Localizer());
+
+    private static IStringLocalizer<PublicResource> Localizer()
+    {
+        var factory = new ResourceManagerStringLocalizerFactory(
+            Microsoft.Extensions.Options.Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
+            Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance);
+        return new StringLocalizer<PublicResource>(factory);
+    }
+
+    private sealed class FakeMembershipAdminClient : IMembershipAdminClient
+    {
+        private readonly IReadOnlyList<TenantMembershipView> _views;
+        public FakeMembershipAdminClient(IReadOnlyList<TenantMembershipView> views) => _views = views;
+
+        public Task<IReadOnlyList<TenantMembershipView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult(_views);
+
+        public Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
+        public Task<MembershipEditDto?> GetMembershipForEditAsync(TenantId tenantId, Guid membershipId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken ct) => throw new NotSupportedException();
+        public Task<MembershipDto> UpdateMembershipAsync(TenantId tenantId, Guid membershipId, string planName, int visits, bool isUnlimited, DateTimeOffset validFrom, DateTimeOffset validUntil, CancellationToken ct) => throw new NotSupportedException();
+        public Task<MembershipDto> SuspendMembershipAsync(TenantId tenantId, Guid membershipId, string reasonCode, CancellationToken ct) => throw new NotSupportedException();
+    }
+}

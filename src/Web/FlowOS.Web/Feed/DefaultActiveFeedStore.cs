@@ -23,7 +23,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly NotificationsFeedSource _notifications;
     private readonly WaitlistFeedSource _waitlist;
     private readonly OrdersFeedSource _orders;
+    private readonly MembershipsFeedSource _memberships;
+    private readonly SlotsFeedSource _slots;
     private readonly DiscoveryFeedSource _discovery;
+    private readonly PractitionerDiscoveryFeedSource _practitionerDiscovery;
     private readonly FlowOS.Web.Student.IStudentClient _students;
     private readonly FollowedTeachersFeedSource _followedTeachers;
     private readonly FollowedStudiosFeedSource _followedStudios;
@@ -46,7 +49,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         NotificationsFeedSource notifications,
         WaitlistFeedSource waitlist,
         OrdersFeedSource orders,
+        MembershipsFeedSource memberships,
+        SlotsFeedSource slots,
         DiscoveryFeedSource discovery,
+        PractitionerDiscoveryFeedSource practitionerDiscovery,
         FlowOS.Web.Student.IStudentClient students,
         FollowedTeachersFeedSource followedTeachers,
         FollowedStudiosFeedSource followedStudios,
@@ -68,7 +74,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _notifications = notifications;
         _waitlist = waitlist;
         _orders = orders;
+        _memberships = memberships;
+        _slots = slots;
         _discovery = discovery;
+        _practitionerDiscovery = practitionerDiscovery;
         _students = students;
         _followedTeachers = followedTeachers;
         _followedStudios = followedStudios;
@@ -127,7 +136,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             // Payments (a pending payment to collect is not a calendar event at all), and Achievements —
             // an unlock is a fact ABOUT a client, not an event the actor attends or hosts; putting it on
             // the calendar would mean "something is happening at 14:20 on Tuesday" when nothing is (#2506).
-            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.Favorites or FeedRole.Spaces or FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders)
+            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.Favorites or FeedRole.Spaces or FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots)
                 continue;
             // The Student group's ring loader (ActualAsync) folds in tracked (followed) OPEN slots the
             // student hasn't joined — those belong to the feed's «Актуальне», never the personal calendar.
@@ -212,6 +221,12 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.Orders when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("orders", () => _orders.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
                     break;
+                case FeedRole.Memberships when tenantId.HasValue:
+                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("memberships", () => _memberships.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
+                    break;
+                case FeedRole.Slots when tenantId.HasValue:
+                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("slots", () => _slots.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
+                    break;
                 case FeedRole.NewStudents:
                     // Window params unused — relationship feed is not time-windowed.
                     groups.Add(Bind(d, (_, _) => _newStudents.GetAsync(actorId, CancellationToken.None)));
@@ -228,19 +243,22 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         return groups;
     }
 
-    // DiscoverySlotFeedItemDto : IEventFeedItem, and IReadOnlyList<out T> is covariant, so the awaited
-    // list converts directly — no per-item projection needed.
+    // Discover, projected by PERSON (#2519, page-canon §6c A) — not by slot. A practitioner with five
+    // open classes was five rows; one with none did not exist at all, however exactly they matched. The
+    // student's disciplines are the HARD filter (#2500): before that, the onboarding gate forced every
+    // student to choose their practices and discovery then ignored the choice entirely.
     //
-    // #2500 — the student's disciplines are a HARD filter here (page-canon §6c A). Before this, the
-    // onboarding gate forced every student to choose their practices and then discovery ignored the
-    // choice entirely: DisciplinePreferences reached no query at all. A practitioner facet has no
-    // student profile, so it filters by nothing and discovery stays platform-wide for them.
+    // A practitioner facet has no student profile and so no disciplines — and an unfiltered person-feed
+    // would be "every practitioner on the platform", which is not discovery, it is a directory. They get
+    // nothing here rather than everything; the cell belongs to the student facet.
     private async Task<IReadOnlyList<IEventFeedItem>> DiscoveryAsync(
         PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to)
     {
         var profile = await _students.GetOwnProfileAsync(actorId, CancellationToken.None).ConfigureAwait(false);
-        return await _discovery
-            .GetAsync(from, to, CancellationToken.None, disciplineFilter: profile?.DisciplinePreferences)
+        if (profile is null) return [];
+
+        return await _practitionerDiscovery
+            .GetAsync(profile.DisciplinePreferences, from, to, CancellationToken.None)
             .ConfigureAwait(false);
     }
 

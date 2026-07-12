@@ -4,7 +4,23 @@ using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 
+using FlowOS.Modules.CRM.Application.Queries;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace FlowOS.Web.Memberships;
+
+// A row of the «Абонементи» cell (#2529): a membership with its client NAMED. The Memberships module owns
+// a ClientId and never a name — CRM owns names — so the two reads are composed here, in the Web layer
+// (#1904). A row that reads "client:8f3a… · 3 visits left" names nobody.
+public sealed record TenantMembershipView(
+    Guid MembershipId,
+    Guid ClientId,
+    string? ClientDisplayName,
+    string PlanName,
+    string Status,
+    int RemainingVisits,
+    DateTimeOffset ValidFrom,
+    DateTimeOffset ValidUntil);
 
 public interface IMembershipAdminClient
 {
@@ -13,79 +29,72 @@ public interface IMembershipAdminClient
     Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken cancellationToken);
     Task<MembershipDto> UpdateMembershipAsync(TenantId tenantId, Guid membershipId, string planName, int visits, bool isUnlimited, DateTimeOffset validFrom, DateTimeOffset validUntil, CancellationToken cancellationToken);
     Task<MembershipDto> SuspendMembershipAsync(TenantId tenantId, Guid membershipId, string reasonCode, CancellationToken cancellationToken);
+
+    // The «Абонементи» cell's window (#2529): every membership whose validity ends in [from, to], any
+    // status, with the client named.
+    Task<IReadOnlyList<TenantMembershipView>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 }
 
+// Each operation resolves its handler from a fresh DI child scope instead of constructor-injecting it, so
+// overlapping calls from a page and its children never share (and race on) the one circuit-scoped
+// DbContext — the hazard behind #2453. See ADR-0014, #2454. Migrated as part of the «Абонементи» fold.
 public sealed class MembershipAdminClient : IMembershipAdminClient
 {
-    private readonly GetClientMembershipsQueryHandler _getMemberships;
-    private readonly GetMembershipForEditHandler _getForEdit;
-    private readonly CreateMembershipHandler _create;
-    private readonly UpdateMembershipHandler _update;
-    private readonly SuspendMembershipHandler _suspend;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public MembershipAdminClient(
-        GetClientMembershipsQueryHandler getMemberships,
-        GetMembershipForEditHandler getForEdit,
-        CreateMembershipHandler create,
-        UpdateMembershipHandler update,
-        SuspendMembershipHandler suspend)
+    public MembershipAdminClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    private async Task<TResult> InScopeAsync<THandler, TResult>(Func<THandler, Task<TResult>> run)
+        where THandler : notnull
     {
-        _getMemberships = getMemberships;
-        _getForEdit = getForEdit;
-        _create = create;
-        _update = update;
-        _suspend = suspend;
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await run(scope.ServiceProvider.GetRequiredService<THandler>()).ConfigureAwait(false);
     }
 
-    public Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(
-        TenantId tenantId,
-        Guid clientId,
-        int page,
-        int pageSize,
-        CancellationToken cancellationToken)
-        => _getMemberships.HandleAsync(
-            new GetClientMembershipsQuery(tenantId, new MembershipClientId(clientId), PageRequest.Of(page, pageSize)),
-            cancellationToken);
+    public Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)
+        => InScopeAsync<GetClientMembershipsQueryHandler, PagedResult<MembershipDto>>(
+            h => h.HandleAsync(new GetClientMembershipsQuery(tenantId, new MembershipClientId(clientId), PageRequest.Of(page, pageSize)), cancellationToken));
 
-    public Task<MembershipEditDto?> GetMembershipForEditAsync(
-        TenantId tenantId,
-        Guid membershipId,
-        CancellationToken cancellationToken)
-        => _getForEdit.HandleAsync(
-            new GetMembershipForEditQuery(tenantId, new MembershipId(membershipId)), cancellationToken);
+    public Task<MembershipEditDto?> GetMembershipForEditAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken)
+        => InScopeAsync<GetMembershipForEditHandler, MembershipEditDto?>(
+            h => h.HandleAsync(new GetMembershipForEditQuery(tenantId, new MembershipId(membershipId)), cancellationToken));
 
-    public Task<MembershipDto> CreateMembershipAsync(
-        TenantId tenantId,
-        Guid clientId,
-        string planName,
-        int visits,
-        DateTimeOffset validFrom,
-        DateTimeOffset validUntil,
-        bool isUnlimited,
-        CancellationToken cancellationToken)
-        => _create.HandleAsync(
-            new CreateMembershipCommand(tenantId, new MembershipClientId(clientId), planName, visits, validFrom, validUntil, isUnlimited),
-            cancellationToken);
+    public Task<MembershipDto> CreateMembershipAsync(TenantId tenantId, Guid clientId, string planName, int visits, DateTimeOffset validFrom, DateTimeOffset validUntil, bool isUnlimited, CancellationToken cancellationToken)
+        => InScopeAsync<CreateMembershipHandler, MembershipDto>(
+            h => h.HandleAsync(new CreateMembershipCommand(tenantId, new MembershipClientId(clientId), planName, visits, validFrom, validUntil, isUnlimited), cancellationToken));
 
-    public Task<MembershipDto> UpdateMembershipAsync(
-        TenantId tenantId,
-        Guid membershipId,
-        string planName,
-        int visits,
-        bool isUnlimited,
-        DateTimeOffset validFrom,
-        DateTimeOffset validUntil,
-        CancellationToken cancellationToken)
-        => _update.HandleAsync(
-            new UpdateMembershipCommand(tenantId, new MembershipId(membershipId), planName, visits, isUnlimited, validFrom, validUntil),
-            cancellationToken);
+    public Task<MembershipDto> UpdateMembershipAsync(TenantId tenantId, Guid membershipId, string planName, int visits, bool isUnlimited, DateTimeOffset validFrom, DateTimeOffset validUntil, CancellationToken cancellationToken)
+        => InScopeAsync<UpdateMembershipHandler, MembershipDto>(
+            h => h.HandleAsync(new UpdateMembershipCommand(tenantId, new MembershipId(membershipId), planName, visits, isUnlimited, validFrom, validUntil), cancellationToken));
 
-    public Task<MembershipDto> SuspendMembershipAsync(
-        TenantId tenantId,
-        Guid membershipId,
-        string reasonCode,
-        CancellationToken cancellationToken)
-        => _suspend.HandleAsync(
-            new SuspendMembershipCommand(tenantId, new MembershipId(membershipId), reasonCode),
-            cancellationToken);
+    public Task<MembershipDto> SuspendMembershipAsync(TenantId tenantId, Guid membershipId, string reasonCode, CancellationToken cancellationToken)
+        => InScopeAsync<SuspendMembershipHandler, MembershipDto>(
+            h => h.HandleAsync(new SuspendMembershipCommand(tenantId, new MembershipId(membershipId), reasonCode), cancellationToken));
+
+    public async Task<IReadOnlyList<TenantMembershipView>> GetInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var memberships = await scope.ServiceProvider
+            .GetRequiredService<GetTenantMembershipsInWindowQueryHandler>()
+            .HandleAsync(new GetTenantMembershipsInWindowQuery(tenantId, from, to), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (memberships.Count == 0) return [];
+
+        // One CRM read for the whole window — never one per row.
+        var clients = await scope.ServiceProvider
+            .GetRequiredService<GetClientsByIdsQueryHandler>()
+            .HandleAsync(new GetClientsByIdsQuery(tenantId, [.. memberships.Select(m => m.ClientId).Distinct()]), cancellationToken)
+            .ConfigureAwait(false);
+
+        var namesById = clients.ToDictionary(c => c.Id, c => $"{c.FirstName} {c.LastName}".Trim());
+
+        return memberships
+            .Select(m => new TenantMembershipView(
+                m.Id, m.ClientId, namesById.GetValueOrDefault(m.ClientId),
+                m.PlanName, m.Status, m.RemainingVisits, m.ValidFrom, m.ValidUntil))
+            .ToList();
+    }
 }
