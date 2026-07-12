@@ -16,6 +16,7 @@
 @using FlowOS.Web.Shop
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Booking
+@using FlowOS.Web.Memberships
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
@@ -41,7 +42,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -67,7 +68,7 @@
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
             <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -436,6 +437,38 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.Memberships)
+            {
+                @* «Абонементи» (#2529, epic #2473) — the folded /admin/memberships screen, which showed
+                   NOTHING until you picked a client. The axis is not invented: a membership has a
+                   ValidUntil, so the cell's time IS when it runs out, and it answers the operator's real
+                   question — what is running out, and when. Still-valid above «зараз», expired below.
+                   Tap a row → MembershipDetail: «Призупинити» (danger, Active-only, reason-code first) and
+                   «Редагувати» are dock keys there, never row buttons. *@
+                <div class="fd-ct">
+                    <a class="fd-ct-new" href="/admin/memberships/new">
+                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.MembershipsNew"]
+                    </a>
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.MembershipsEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupMemberships"]" @ref="_drum">
+                            @foreach (var m in Visible.OfType<MembershipFeedItem>())
+                            {
+                                var item = m;
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Membership.MembershipId == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
             else if (Visible.Count == 0)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
@@ -497,6 +530,12 @@
             {
                 <WaitlistDetail Entry="waitlistEntry" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                 OnRemoved="WaitlistEntryRemoved" OnClose="ClearSelection" />
+            }
+            else if (_selectedMembership is { } membershipItem)
+            {
+                <MembershipDetail Membership="membershipItem.Membership" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                                  ContextLine="@membershipItem.ContextLine"
+                                  OnSuspended="MembershipSuspended" OnClose="ClearSelection" />
             }
             else if (_selectedOrder is { } orderItem)
             {
@@ -888,6 +927,10 @@
                 ? (now.AddDays(-7), now.AddDays(7))
                 : _active.Role == FeedRole.Payments
                     ? (now.AddDays(-PaymentsWindowDays), now)
+                    // «Абонементи» (#2529) spans both halves for the same reason «Черга» does: a membership
+                    // RUNS OUT in the future, and the operator acts on the ones that have not yet.
+                    : _active.Role == FeedRole.Memberships
+                        ? (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays))
                     // «Черга» spans both halves: people queue for classes that have NOT happened yet, and the
                     // history of who waited is behind. A backward-only window would hide the very rows the
                     // operator can still act on (#2517).
@@ -941,6 +984,12 @@
                     // settle, so it sits above «зараз»; confirmed and cancelled are history below.
                     : _active.Role == FeedRole.Orders
                         ? [.. items.OrderByDescending(i => i is OrderFeedItem { IsPending: true }).ThenByDescending(i => i.FeedTime)]
+                    // Memberships (#2529): the row's time IS its expiry, so the ordinary «зараз» law does the
+                    // work — DESCENDING lays still-valid (expiry ahead) above and expired below, exactly as
+                    // Актуальне does with commitments. Falling into the default ascending sort put the
+                    // EXPIRED ones on top, which inverts the cell's whole promise (caught live).
+                    : _active.Role == FeedRole.Memberships
+                        ? [.. items.OrderByDescending(i => i.FeedTime)]
                         : [.. items.OrderBy(i => i.FeedTime)];
             _nowItemId = _active.Role switch
             {
@@ -960,6 +1009,8 @@
                 FeedRole.Waitlist => _items.FirstOrDefault(i => i is not WaitlistFeedItem { IsQueued: true })?.Id,
                 // The boundary row: the first order already settled (confirmed or cancelled).
                 FeedRole.Orders => _items.FirstOrDefault(i => i is not OrderFeedItem { IsPending: true })?.Id,
+                // The boundary row: the first membership whose validity has already run out.
+                FeedRole.Memberships => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
                 _ => NearestNow(_items, now),
             };
             _feedState = FeedState.Loaded;
@@ -1034,6 +1085,17 @@
 
     // #2512 — Товари rows navigate to the product EDIT form (the retired Inspector's only action).
     private void OpenProduct(ProductFeedItem item) => Nav.NavigateTo($"/admin/shop/products/{item.Product.Id}/edit");
+
+    // #2529 — Абонементи rows open MembershipDetail; «Призупинити»/«Редагувати» are dock keys there.
+    private MembershipFeedItem? _selectedMembership;
+
+    private void OpenMembership(MembershipFeedItem item) => _selectedMembership = item;
+
+    private async Task MembershipSuspended()
+    {
+        _selectedMembership = null;
+        await LoadActiveAsync();
+    }
 
     // #2520 — Замовлення rows open OrderDetail; «Скасувати» is a DANGER dock key there, never a row button.
     private OrderFeedItem? _selectedOrder;
@@ -1193,6 +1255,7 @@
 
     private void ClearSelection()
     {
+        _selectedMembership = null;
         _selectedOrder = null;
         _selectedWaitlist = null;
         _selectedSlot = null;

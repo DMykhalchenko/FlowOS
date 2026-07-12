@@ -1114,6 +1114,36 @@
   <data name="OrderStatus.Cancelled" xml:space="preserve">
     <value>Скасовано</value>
   </data>
+  <data name="Feed.GroupMemberships" xml:space="preserve">
+    <value>Абонементи</value>
+  </data>
+  <data name="Feed.MembershipsEmpty" xml:space="preserve">
+    <value>За цей період абонементів немає.</value>
+  </data>
+  <data name="Feed.MembershipsNew" xml:space="preserve">
+    <value>Новий абонемент</value>
+  </data>
+  <data name="Membership.Spent" xml:space="preserve">
+    <value>Візитів не лишилось</value>
+  </data>
+  <data name="Membership.VisitsLeft" xml:space="preserve">
+    <value>Залишилось візитів: {0}</value>
+  </data>
+  <data name="Membership.Suspend" xml:space="preserve">
+    <value>Призупинити</value>
+  </data>
+  <data name="Membership.ValidUntil" xml:space="preserve">
+    <value>Дійсний до</value>
+  </data>
+  <data name="MembershipStatus.Active" xml:space="preserve">
+    <value>Активний</value>
+  </data>
+  <data name="MembershipStatus.Suspended" xml:space="preserve">
+    <value>Призупинено</value>
+  </data>
+  <data name="MembershipStatus.Expired" xml:space="preserve">
+    <value>Прострочено</value>
+  </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Невідомий клієнт</value>
   </data>

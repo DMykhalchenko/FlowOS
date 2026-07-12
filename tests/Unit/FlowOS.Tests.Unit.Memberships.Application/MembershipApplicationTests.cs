@@ -23,6 +23,9 @@ file sealed class FakeMembershipRepository : IMembershipRepository
     private readonly List<Membership> _store = [];
     public Task<Membership?> FindAsync(MembershipId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(m => m.Id == id && m.TenantId == tenantId));
+    public Task<IReadOnlyList<Membership>> GetExpiringInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.TenantId == tenantId && m.ValidUntil >= from && m.ValidUntil <= to).OrderBy(m => m.ValidUntil).ToList());
+
     public Task<IReadOnlyList<Membership>> GetByClientAsync(TenantId tenantId, MembershipClientId clientId, int skip, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.TenantId == tenantId && m.ClientId == clientId).Skip(skip).Take(take).ToList());
     public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)

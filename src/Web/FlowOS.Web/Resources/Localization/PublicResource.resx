@@ -1114,6 +1114,36 @@
   <data name="OrderStatus.Cancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>
+  <data name="Feed.GroupMemberships" xml:space="preserve">
+    <value>Memberships</value>
+  </data>
+  <data name="Feed.MembershipsEmpty" xml:space="preserve">
+    <value>No memberships in this period.</value>
+  </data>
+  <data name="Feed.MembershipsNew" xml:space="preserve">
+    <value>New membership</value>
+  </data>
+  <data name="Membership.Spent" xml:space="preserve">
+    <value>No visits left</value>
+  </data>
+  <data name="Membership.VisitsLeft" xml:space="preserve">
+    <value>{0} visits left</value>
+  </data>
+  <data name="Membership.Suspend" xml:space="preserve">
+    <value>Suspend</value>
+  </data>
+  <data name="Membership.ValidUntil" xml:space="preserve">
+    <value>Valid until</value>
+  </data>
+  <data name="MembershipStatus.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="MembershipStatus.Suspended" xml:space="preserve">
+    <value>Suspended</value>
+  </data>
+  <data name="MembershipStatus.Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Unknown client</value>
   </data>

@@ -17,4 +17,5 @@ public enum FeedRole
     Notifications,
     Waitlist,
     Orders,
+    Memberships,
 }
