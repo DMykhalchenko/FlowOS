@@ -107,7 +107,8 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
                 faker.Lorem.Sentence(3),
                 now.AddDays(7),
                 now.AddDays(7).AddHours(1.5),
-                20), cancellationToken)
+                20,
+                "Vinyasa"), cancellationToken)
             .ConfigureAwait(false);
 
         await services.GetRequiredService<OpenSlotForBookingHandler>()

@@ -541,6 +541,9 @@
   <data name="CreateSlot.InvalidCapacity" xml:space="preserve">
     <value>Місткість повинна бути позитивним цілим числом.</value>
   </data>
+  <data name="CreateSlot.DisciplineRequired" xml:space="preserve">
+    <value>Оберіть дисципліну — заняття без практики не побачить ніхто.</value>
+  </data>
   <data name="CreateSlot.InvalidPrice" xml:space="preserve">
     <value>Ціна повинна бути невід'ємною сумою у гривнях.</value>
   </data>

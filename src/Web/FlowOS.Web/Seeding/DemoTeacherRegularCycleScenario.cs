@@ -133,6 +133,7 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
                 now.AddDays(1),
                 now.AddDays(1).AddHours(1),
                 6,
+                "Vinyasa",
                 InstructorId: new StudioInstructorId(instructorDto.Id)), cancellationToken)
             .ConfigureAwait(false);
 

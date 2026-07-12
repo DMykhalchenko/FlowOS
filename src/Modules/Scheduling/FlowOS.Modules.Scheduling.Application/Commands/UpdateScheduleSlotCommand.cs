@@ -12,8 +12,10 @@ public sealed record UpdateScheduleSlotCommand(
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     int Capacity,
+    // #2507 — required on edit too: clearing a class's discipline would silently remove it from every
+    // student's feed. Editing must not be a back door out of the create rule.
+    string Discipline,
     HallId? HallId = null,
-    string? Discipline = null,
     long? PriceKopecks = null,
     string? Description = null);
 
@@ -34,8 +36,11 @@ public sealed class UpdateScheduleSlotHandler
         UpdateScheduleSlotCommand command,
         CancellationToken cancellationToken)
     {
-        // #2093: same taxonomy invariant as create.
-        if (!string.IsNullOrWhiteSpace(command.Discipline) && !_taxonomy.TryGetElement(command.Discipline, out _))
+        // #2507 + #2093: same invariants as create — required, and from the declared taxonomy.
+        if (string.IsNullOrWhiteSpace(command.Discipline))
+            throw new InvalidOperationException("schedule.discipline_required");
+
+        if (!_taxonomy.TryGetElement(command.Discipline, out _))
             throw new InvalidOperationException("schedule.discipline_unknown");
 
         var slot = await _repository.FindAsync(command.SlotId, command.TenantId, cancellationToken).ConfigureAwait(false)

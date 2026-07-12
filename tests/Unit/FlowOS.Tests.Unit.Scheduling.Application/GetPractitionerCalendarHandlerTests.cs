@@ -34,11 +34,11 @@ public sealed class GetPractitionerCalendarHandlerTests
         var open = new OpenSlotForBookingHandler(repo);
 
         var slotA = await create.HandleAsync(
-            new CreateScheduleSlotCommand(TenantA, "Morning Flow", Now.AddHours(1), Now.AddHours(2), 10),
+            new CreateScheduleSlotCommand(TenantA, "Morning Flow", Now.AddHours(1), Now.AddHours(2), 10, "Hatha"),
             CancellationToken.None);
 
         var slotB = await create.HandleAsync(
-            new CreateScheduleSlotCommand(TenantB, "Evening Yin", Now.AddHours(3), Now.AddHours(4), 8),
+            new CreateScheduleSlotCommand(TenantB, "Evening Yin", Now.AddHours(3), Now.AddHours(4), 8, "Yin"),
             CancellationToken.None);
 
         await open.HandleAsync(new OpenSlotForBookingCommand(TenantA, new(slotA.Id)), CancellationToken.None);
@@ -63,7 +63,7 @@ public sealed class GetPractitionerCalendarHandlerTests
         var create = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
 
         await create.HandleAsync(
-            new CreateScheduleSlotCommand(TenantA, "Draft Session", Now.AddHours(1), Now.AddHours(2), 5),
+            new CreateScheduleSlotCommand(TenantA, "Draft Session", Now.AddHours(1), Now.AddHours(2), 5, "Hatha"),
             CancellationToken.None);
 
         var handler = new GetPractitionerCalendarHandler(repo);
@@ -82,11 +82,11 @@ public sealed class GetPractitionerCalendarHandlerTests
         var open = new OpenSlotForBookingHandler(repo);
 
         var slotA = await create.HandleAsync(
-            new CreateScheduleSlotCommand(TenantA, "Studio A", Now.AddHours(1), Now.AddHours(2), 5),
+            new CreateScheduleSlotCommand(TenantA, "Studio A", Now.AddHours(1), Now.AddHours(2), 5, "Hatha"),
             CancellationToken.None);
 
         await create.HandleAsync(
-            new CreateScheduleSlotCommand(TenantB, "Studio B", Now.AddHours(1), Now.AddHours(2), 5),
+            new CreateScheduleSlotCommand(TenantB, "Studio B", Now.AddHours(1), Now.AddHours(2), 5, "Hatha"),
             CancellationToken.None);
 
         await open.HandleAsync(new OpenSlotForBookingCommand(TenantA, new(slotA.Id)), CancellationToken.None);

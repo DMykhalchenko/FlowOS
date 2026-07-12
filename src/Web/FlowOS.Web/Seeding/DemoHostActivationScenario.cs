@@ -84,7 +84,8 @@ internal sealed class DemoHostActivationScenario : ISeedScenario
                 faker.Lorem.Sentence(3),
                 now.AddDays(5),
                 now.AddDays(5).AddHours(2),
-                15), cancellationToken)
+                15,
+                "Hatha"), cancellationToken)
             .ConfigureAwait(false);
 
         await services.GetRequiredService<OpenSlotForBookingHandler>()

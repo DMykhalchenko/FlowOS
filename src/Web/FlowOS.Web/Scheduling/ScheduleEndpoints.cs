@@ -39,7 +39,7 @@ internal static class ScheduleEndpoints
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
             var slot = await handler.HandleAsync(
-                new CreateScheduleSlotCommand(tenantId, request.Title, request.StartUtc, request.EndUtc, request.Capacity), ct);
+                new CreateScheduleSlotCommand(tenantId, request.Title, request.StartUtc, request.EndUtc, request.Capacity, request.Discipline), ct);
             return Results.Created($"/schedule/{slot.Id}", slot);
         });
 
@@ -107,5 +107,6 @@ internal static class ScheduleEndpoints
     }
 }
 
-internal sealed record CreateSlotRequest(string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity);
+// #2507 — Discipline is required: a class without a practice reaches no student's feed.
+internal sealed record CreateSlotRequest(string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity, string Discipline);
 internal sealed record CancelSlotRequest(string ReasonCode);

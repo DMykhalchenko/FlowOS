@@ -99,6 +99,7 @@ internal sealed class DemoStudentFirstBookingScenario : ISeedScenario
                 now.AddDays(4),
                 now.AddDays(4).AddHours(1),
                 10,
+                "Vinyasa",
                 InstructorId: new StudioInstructorId(instructorDto.Id)), cancellationToken)
             .ConfigureAwait(false);
 

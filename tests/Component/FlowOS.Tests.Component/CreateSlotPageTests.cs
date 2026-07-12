@@ -57,6 +57,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
         cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
 
         var titleInput = cut.Find("input[name=slot-title]");
@@ -71,6 +72,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
         cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
 
         var nav = Services.GetRequiredService<NavigationManager>();
@@ -90,8 +92,11 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal("Ashtanga Mysore", _scheduleClient.LastDiscipline);
     }
 
+    // #2507 — a discipline is now required to create a class; a slot with no discipline can no longer
+    // be created. Submitting without one must perform no create call at all and surface the validation
+    // message, rather than (as before) creating a slot with a null discipline.
     [Fact]
-    public void Should_Pass_Null_Discipline_When_None_Selected()
+    public void Should_Not_Create_When_No_Discipline_Selected()
     {
         var cut = RenderPage();
 
@@ -99,7 +104,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         cut.Find("form").Submit();
 
-        Assert.Null(_scheduleClient.LastDiscipline);
+        Assert.False(_scheduleClient.CreateCalled);
+        Assert.Contains("Choose a discipline", cut.Markup);
     }
 
     [Fact]
@@ -110,6 +116,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
         cut.Find("textarea[name=slot-description]").Change("A gentle morning practice.");
+        SelectDiscipline(cut);
         cut.Find("form").Submit();
 
         Assert.Equal("A gentle morning practice.", _scheduleClient.LastDescription);
@@ -122,6 +129,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
         cut.Find("form").Submit();
 
         Assert.Null(_scheduleClient.LastDescription);
@@ -135,6 +143,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
         cut.Find("input[name=slot-price]").Change("250.50");
+        SelectDiscipline(cut);
         cut.Find("form").Submit();
 
         Assert.Equal(25050, _scheduleClient.LastPriceKopecks);
@@ -147,6 +156,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
         cut.Find("form").Submit();
 
         Assert.Null(_scheduleClient.LastPriceKopecks);
@@ -162,6 +172,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
         AddParticipantViaPicker(cut, "Marta");
+        SelectDiscipline(cut);
         cut.Find("form").Submit();
 
         var booking = Assert.Single(_bookingClient.Bookings);
@@ -201,6 +212,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
         AddParticipantViaPicker(cut, "Marta");
+        SelectDiscipline(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.CreateCalled);
@@ -219,6 +231,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.Find("input[name=slot-title]").Change("Weekly Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.SeriesCreated);
@@ -235,6 +248,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.Find("input[name=slot-title]").Change("Weekly Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
         cut.Find("form").Submit();
 
         var nav = Services.GetRequiredService<NavigationManager>();
@@ -257,6 +271,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.Find("input[name=slot-title]").Change("Deep Practice");
         cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.CreateCalled);
@@ -271,6 +286,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.CreateCalled);
@@ -333,6 +349,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.Find("input[name=slot-title]").Change("Evening Flow");
         cut.Find("input[name=slot-capacity]").Change("8");
+        SelectDiscipline(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.UpdateCalled);
@@ -384,6 +401,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     }
 
     private readonly Guid _tenantId = Guid.NewGuid();
+
+    // #2507 — a discipline is now required to create/edit a class; select one via the real washi
+    // select before submitting so the save path runs. Mirrors Should_Pass_Selected_Discipline_Slug_To_CreateSlot.
+    private static void SelectDiscipline(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string discipline = "Ashtanga Mysore")
+        => cut.Find("select[name=slot-discipline]").Change(discipline);
 
     // Add a participant through the FlowClientPicker: open the picker via the §4a add-row, run the
     // CRM search, then click the chosen client's Select action. Mirrors GamificationPageTests.
