@@ -1348,6 +1348,21 @@
   <data name="Feed.Practitioner.Unfollow" xml:space="preserve">
     <value>Following</value>
   </data>
+  <data name="Feed.GroupPractitioners" xml:space="preserve">
+    <value>Practitioners</value>
+  </data>
+  <data name="Feed.Practitioner.Invite" xml:space="preserve">
+    <value>Invite</value>
+  </data>
+  <data name="Feed.Practitioner.Standing.Invited" xml:space="preserve">
+    <value>Invited</value>
+  </data>
+  <data name="Feed.Practitioner.Standing.Active" xml:space="preserve">
+    <value>Working together</value>
+  </data>
+  <data name="Feed.Practitioner.Standing.Paused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
   <data name="Feed.Practitioner.Upcoming" xml:space="preserve">
     <value>Upcoming classes: {0}</value>
   </data>

@@ -12,8 +12,12 @@
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Student
+@using FlowOS.Web.Practitioner
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IFollowClient Follow
+@inject ICollaborationClient Collaborations
 @inject NavigationManager Navigation
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
@@ -35,6 +39,11 @@
        loading state (the family's law: SpaceDetail and StudentDetail render what the feed already knows).
        A practitioner with NO classes is not an error state: they are exactly the one you have not met
        yet, and «Стежити» on the dock is a complete answer to meeting them. *@
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+
     @if (Practitioner.Classes.Count == 0)
     {
         <p class="prd-empty">@Localizer["Feed.Practitioner.NoClasses"]</p>
@@ -65,12 +74,24 @@
     // Invoked by the dock's «Закрити» key. Defaults to a no-op so a bare PractitionerDetail still renders.
     [Parameter] public EventCallback OnClose { get; set; }
 
+    // #2543 — the next move depends on WHO is looking, not on what the row is. A student's move is to
+    // FOLLOW a person; a studio's is to INVITE them to work together. Same detail, same item kind (§6b) —
+    // the dock is contextual, and that is the whole point of it being the dock rather than a button in
+    // the sheet.
+    [Parameter] public TenantId? StudioTenantId { get; set; }
+
+    // Raised after a successful invite so the cell can refresh the row's standing.
+    [Parameter] public EventCallback OnInvited { get; set; }
+
+    private bool IsStudio => StudioTenantId.HasValue;
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private PlatformActorId? _actor;
     private bool _isFollowing;
     private bool _busy;
+    private string? _notice;
 
     private Guid _loadedActorId;
 
@@ -82,8 +103,11 @@
             return;
 
         _loadedActorId = Practitioner.ActorId;
+        _notice = null;
+        _busy = false;
         await ResolveIdentityAsync();
-        await LoadFollowStateAsync();
+        if (!IsStudio)
+            await LoadFollowStateAsync();
         RefreshDock();
     }
 
@@ -109,7 +133,27 @@
     {
         // "Закрити" is a hardcoded literal, matching the dock-key convention of the rest of the family.
         var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
-        if (_actor is not null)
+
+        if (IsStudio)
+        {
+            // ASK THE DOMAIN, do not invent the key. InviteCollaborationHandler refuses a second invite
+            // while a live standing exists (practitioner.collaboration_already_exists, #2543) — so where
+            // the studio already asked, or already works with this person, the dock SAYS SO instead of
+            // offering a key that would be refused. A key that does nothing is the defect #2520 shipped.
+            if (Practitioner.AlreadyEngaged)
+            {
+                keys.Add(new DockKey(
+                    Localizer[$"Feed.Practitioner.Standing.{Practitioner.CollaborationStatus}"].Value,
+                    "check", () => Task.CompletedTask, DockKeyKind.Primary, Enabled: false));
+            }
+            else if (Practitioner.ProfileId is not null)
+            {
+                keys.Add(new DockKey(
+                    Localizer["Feed.Practitioner.Invite"].Value,
+                    "add", InviteAsync, DockKeyKind.Primary, Enabled: !_busy));
+            }
+        }
+        else if (_actor is not null)
         {
             var label = _isFollowing ? Localizer["Feed.Practitioner.Unfollow"].Value : Localizer["Feed.Practitioner.Follow"].Value;
             keys.Add(new DockKey(label, _isFollowing ? "check" : "add", ToggleFollowAsync, DockKeyKind.Primary, Enabled: !_busy));
@@ -118,6 +162,35 @@
         Dock.Enter(new DockContext(
             OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private async Task InviteAsync()
+    {
+        if (StudioTenantId is not { } tenant || Practitioner.ProfileId is not { } profileId || _busy)
+            return;
+
+        _busy = true;
+        RefreshDock();
+
+        try
+        {
+            await Collaborations.InviteAsync(
+                tenant, new PlatformActorId(Practitioner.ActorId),
+                PractitionerProfileId.From(profileId), CancellationToken.None);
+            await OnInvited.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            // A domain refusal is shown, not swallowed — the sheet stays open and says why (#2487/#2492:
+            // a swallowed exception is a key that silently does nothing).
+            _notice = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+            StateHasChanged();
+        }
     }
 
     private async Task ToggleFollowAsync()

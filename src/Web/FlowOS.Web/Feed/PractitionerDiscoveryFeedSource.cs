@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
@@ -17,23 +18,30 @@ internal sealed class PractitionerDiscoveryFeedSource
 {
     private readonly GetPractitionersByDisciplineHandler _practitioners;
     private readonly GetPublicOpenSlotsHandler _slots;
+    private readonly IStudioCollaborationRepository _collaborations;
     private readonly IStringLocalizer<PublicResource> _localizer;
 
     public PractitionerDiscoveryFeedSource(
         GetPractitionersByDisciplineHandler practitioners,
         GetPublicOpenSlotsHandler slots,
+        IStudioCollaborationRepository collaborations,
         IStringLocalizer<PublicResource> localizer)
     {
         _practitioners = practitioners;
         _slots = slots;
+        _collaborations = collaborations;
         _localizer = localizer;
     }
 
+    // studioTenantId is passed ONLY by the host's «Практики» cell (#2543). When it is set, each row also
+    // carries the studio's standing with that practitioner, so the dock can offer «Запросити» only where
+    // the domain would accept it. The student's Discover passes none: there is no studio, and no invite.
     public async Task<IReadOnlyList<PractitionerFeedItemDto>> GetAsync(
         IReadOnlyList<string> disciplines,
         DateTimeOffset from,
         DateTimeOffset to,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TenantId? studioTenantId = null)
     {
         // No disciplines = no discovery. The hard filter (#2500) has nothing to match on, and showing
         // everyone would be the very fallback canon forbids: a filtered feed must never quietly become
@@ -53,6 +61,15 @@ internal sealed class PractitionerDiscoveryFeedSource
         }
 
         if (byActor.Count == 0) return [];
+
+        // One read for the whole cell, not one per row: the studio's standing with every practitioner it
+        // has ever engaged. A row with no entry has no standing — and that is exactly the invitable case.
+        var standing = new Dictionary<Guid, string>();
+        if (studioTenantId is { } tenant)
+        {
+            foreach (var c in await _collaborations.GetByTenantAsync(tenant, 0, int.MaxValue, cancellationToken).ConfigureAwait(false))
+                standing[c.PractitionerActorId.Value] = c.Status.ToString();
+        }
 
         // Their upcoming classes, already discipline-filtered by the same rule the feed applies (#2500),
         // so a Yoga teacher's Capoeira class does not count toward what they have *for you*.
@@ -93,7 +110,9 @@ internal sealed class PractitionerDiscoveryFeedSource
                     p.Location,
                     has ? classes! : [],
                     p.CreatedAtUtc,
-                    subLine);
+                    subLine,
+                    ProfileId: p.Id,
+                    CollaborationStatus: standing.GetValueOrDefault(p.ActorId));
             })
             .ToList();
     }
@@ -112,9 +131,20 @@ public sealed record PractitionerFeedItemDto(
     string? City,
     IReadOnlyList<PractitionerClassDto> Classes,
     DateTimeOffset ProfileCreatedUtc,
-    string SubLine) : IEventFeedItem
+    string SubLine,
+    // #2543 — the practitioner's PROFILE id and the studio's standing with them. Both are null in the
+    // student's Discover, which has no studio and no invite to offer; the host's «Практики» cell fills
+    // them so the dock can show what the DOMAIN allows rather than a key that would be refused.
+    Guid? ProfileId = null,
+    string? CollaborationStatus = null) : IEventFeedItem
 {
     public bool HasUpcoming => Classes.Count > 0;
+
+    // A live standing is one a fresh invite would duplicate — the domain refuses exactly these
+    // (practitioner.collaboration_already_exists). Declined/Withdrawn/Ended are finished history, and
+    // asking again after a refusal is a legitimate move, not a duplicate.
+    public bool AlreadyEngaged =>
+        CollaborationStatus is "Invited" or "Active" or "Paused";
 
     public DateTimeOffset? NextClassUtc => Classes.Count > 0 ? Classes[0].StartUtc : null;
 

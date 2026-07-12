@@ -36,6 +36,22 @@ public sealed class InviteCollaborationHandler
         if (profile.Status != PractitionerStatus.Active)
             throw new InvalidOperationException("practitioner.profile_not_active");
 
+        // #2543 — a studio cannot invite the same practitioner twice. The handler had no such guard, and
+        // nothing exposed that: the browse page offered NO action at all, so the second invite was never
+        // pressed. It would have created a SECOND collaboration row, silently, every time. Guarding it here
+        // rather than in the UI, because a rule the domain does not hold is a rule that holds until someone
+        // calls the handler from anywhere else (the invite page can already do exactly this).
+        //
+        // Live states are the ones a new invite would duplicate — Invited (already asked) and Active/Paused
+        // (already working together). A Declined / Withdrawn / Ended collaboration is finished history, and
+        // asking again after a refusal is a legitimate move, not a duplicate.
+        var existing = await _collaborationRepository
+            .GetByActorAsync(command.PractitionerActorId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (existing.Any(c => c.TenantId == command.TenantId && IsLive(c.Status)))
+            throw new InvalidOperationException("practitioner.collaboration_already_exists");
+
         var collaboration = StudioCollaboration.Invite(
             command.TenantId,
             command.PractitionerActorId,
@@ -46,4 +62,7 @@ public sealed class InviteCollaborationHandler
 
         return CollaborationDto.From(collaboration);
     }
+
+    private static bool IsLive(CollaborationStatus status) =>
+        status is CollaborationStatus.Invited or CollaborationStatus.Active or CollaborationStatus.Paused;
 }

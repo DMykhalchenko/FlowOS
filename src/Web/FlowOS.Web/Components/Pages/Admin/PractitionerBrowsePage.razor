@@ -1,154 +1,32 @@
 @page "/admin/practitioners"
-@using FlowOS.BuildingBlocks.Domain.Tenancy
-@using FlowOS.Modules.Practitioner.Application.Queries
-@using FlowOS.Web.Admin
-@using FlowOS.Web.Components
-@using FlowOS.Web.Practitioner
-@inject IDiscoverClient DiscoverClient
-@inject IStudioSettingsClient StudioSettingsClient
-@inject NavigationManager Navigation
-@inject IStringLocalizer<SharedResource> Shared
-@inject IStringLocalizer<AdminResource> Localizer
+@using FlowOS.Web.Feed
+@inject NavigationManager Nav
 
-<PageTitle>@Localizer["Practitioners.PageTitle"] - FlowOS</PageTitle>
+@* /admin/practitioners is no longer a screen (#2543, epic #2473 — the /admin/* exception is retired).
+   The practitioners a studio might work with are a FEED CELL: «Практики» in the Стрічка ring, scoped by
+   the STUDIO's welcomed disciplines (a host asking "who fits my studio", not "who fits me"). It is a
+   relationship feed of PEOPLE — the studio's own Discover — so it carries no «зараз» and no time axis:
+   a practitioner is not an event (page-canon §6c A).
 
-@* Studio-side discovery — flat line-rows on tone (§0 law 3: never stacked rounded cards), one row
-   per practitioner linking to the public profile. Localized (#2040). Canon: docs/ui/pages/admin/practitioners. *@
-<div class="pb-shell">
-    <header class="pb-header">
-        <h1 class="pb-title">@Localizer["Practitioners.Heading"]</h1>
-    </header>
+   What the retired screen could do, and where it went:
+     · the row list        → the drum (FlowCard rows, tap → PractitionerDetail)
+     · the discipline chips→ GONE, and deliberately: they filtered the studio's OWN welcomed disciplines
+                             down to a subset. That is not a filter, it is a second declaration — the
+                             studio already said which practices it welcomes, in settings. Re-asking on
+                             every visit made the declaration look provisional.
+     · the link to /p/{slug}→ the detail sheet. The public page is what an ANONYMOUS visitor sees; a host
+                             deciding whom to invite is not anonymous and should not be sent outside the
+                             app to decide.
+     · nothing else        → because there WAS nothing else. The page offered no action at all: a host
+                             looked at exactly the people they might work with and could do nothing about
+                             it. The invite existed (InviteCollaborationCommand) on a route with ZERO
+                             inbound links. The cell gives the row its move — «Запросити» on the dock —
+                             and the domain now refuses a duplicate invite, which it did not before.
 
-    @if (_forbidden)
-    {
-        <section class="flow-panel flow-state-panel" role="alert">
-            <h2>@Shared["Common.AccessUnavailable"]</h2>
-            <p>@Localizer["Practitioners.ForbiddenBody"]</p>
-        </section>
-    }
-    else if (_needsConfigure)
-    {
-        <div class="pb-configure">
-            <p class="pb-configure-text">@Localizer["Practitioners.ConfigureText"]</p>
-            <a class="pb-configure-link" href="/admin/settings/studio">@Localizer["Practitioners.ConfigureLink"]</a>
-        </div>
-    }
-    else
-    {
-        @if (!_loading && _disciplineFilter.Count > 0)
-        {
-            <div class="pb-chips" role="group" aria-label="@Localizer["Practitioners.FiltersAria"]">
-                @foreach (var disc in _disciplineFilter)
-                {
-                    var d = disc;
-                    var active = _selectedDisciplines.Contains(d);
-                    <button type="button"
-                            class="pb-chip @(active ? "pb-chip--active" : "")"
-                            @onclick="@(() => ToggleDisciplineAsync(d))">
-                        @d
-                    </button>
-                }
-            </div>
-        }
-
-        @if (!_loading && _results.Count > 0)
-        {
-            <p class="pb-info">@Localizer["Practitioners.Info"]</p>
-        }
-
-        <FlowAdminList Loading="_loading"
-                       IsEmpty="@(!_loading && _results.Count == 0)"
-                       AriaLabel="@Localizer["Practitioners.ListAria"]"
-                       LoadingText="@Localizer["Practitioners.Loading"]"
-                       EmptyMessage="@Localizer["Practitioners.EmptyBody"]">
-            <ChildContent>
-                @foreach (var result in _results)
-                {
-                    var r = result;
-                    <a class="pb-row" href="/p/@r.ProfileSlug">
-                        <span class="pb-row-main">
-                            <span class="pb-row-name">@r.DisplayName</span>
-                            @if (r.Disciplines.Count > 0)
-                            {
-                                <span class="pb-row-disc">
-                                    @foreach (var discipline in r.Disciplines)
-                                    {
-                                        <span class="pb-row-disc-item">
-                                            <span class="flow-el-dot flow-el-@discipline.Element.ToLowerInvariant()" aria-hidden="true"></span>@discipline.Name
-                                        </span>
-                                    }
-                                </span>
-                            }
-                        </span>
-                        <span class="pb-row-chev" aria-hidden="true">›</span>
-                    </a>
-                }
-            </ChildContent>
-        </FlowAdminList>
-    }
-</div>
+   This route survives only as a redirect so existing links and bookmarks land on the cell, exactly as
+   /admin/{payments,attendance,…} already do. *@
 
 @code {
-    [CascadingParameter]
-    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-
-    private IReadOnlyList<PractitionerSearchResultReadModel> _results = [];
-    private IReadOnlyList<string> _disciplineFilter = [];
-    private readonly HashSet<string> _selectedDisciplines = new(StringComparer.OrdinalIgnoreCase);
-    private bool _loading = true;
-    private bool _needsConfigure;
-    private bool _forbidden;
-
-    protected override async Task OnInitializedAsync()
-    {
-        var tenantId = await GetTenantIdAsync();
-        if (tenantId is null)
-        {
-            // Missing tenant claim → the CRM/memberships-consistent soft state, not a silent bounce home.
-            _forbidden = true;
-            _loading = false;
-            return;
-        }
-
-        var welcomed = await StudioSettingsClient.GetDisciplinesWelcomedAsync(tenantId.Value, CancellationToken.None);
-        if (welcomed.Count == 0)
-        {
-            _needsConfigure = true;
-            _loading = false;
-            return;
-        }
-
-        _disciplineFilter = welcomed;
-        foreach (var d in welcomed)
-            _selectedDisciplines.Add(d);
-
-        await SearchAsync();
-        _loading = false;
-    }
-
-    private async Task ToggleDisciplineAsync(string discipline)
-    {
-        if (!_selectedDisciplines.Remove(discipline))
-            _selectedDisciplines.Add(discipline);
-
-        await SearchAsync();
-    }
-
-    private async Task SearchAsync()
-    {
-        _results = await DiscoverClient.SearchPractitionersAsync(
-            null,
-            _selectedDisciplines.Count > 0 ? [.._selectedDisciplines] : _disciplineFilter,
-            20,
-            CancellationToken.None);
-    }
-
-    private async Task<TenantId?> GetTenantIdAsync()
-    {
-        if (AuthenticationStateTask is null) return null;
-        var state = await AuthenticationStateTask;
-        var value = state.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
-            ?? state.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
-        return value is not null && Guid.TryParse(value, out var guid) ? new TenantId(guid) : null;
-    }
+    protected override void OnInitialized()
+        => Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.PractitionersId}", replace: true);
 }
