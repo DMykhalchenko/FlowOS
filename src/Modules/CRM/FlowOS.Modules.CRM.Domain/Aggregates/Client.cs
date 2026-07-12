@@ -26,6 +26,22 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
     public DateTimeOffset? GdprConsentAt { get; private set; }
     public bool IsErased { get; private set; }
 
+    // WHEN THIS RELATIONSHIP BEGAN (#2542).
+    //
+    // FlowOS is a platform about earned relationships, and until now it could not say when a single one
+    // of them started. Every sibling aggregate carries its moment — a booking has a requested-at, a
+    // payment a created-at, a membership a valid-from, an achievement an unlocked-at. The CLIENT — the
+    // person the whole trust economy is about — carried none. The only date on it was GdprConsentAt,
+    // which is about a consent, not about a relationship.
+    //
+    // The consequence reached further than a missing column: the CRM roster had no axis to project onto,
+    // so it could not become a feed cell (#2540), and «new student» had to be INFERRED from other
+    // modules' events rather than read off the person themselves.
+    //
+    // The moment was never actually unknown — `ClientCreated` has always carried it. The domain knew and
+    // nobody wrote it down.
+    public DateTimeOffset RelationshipStartedAt { get; private set; }
+
     // DEC-032: the link to a platform actor. Null for tenant-local clients that have not yet
     // consented to a platform binding. Set by the actor's own action (booking = consent).
     // Never set unilaterally by the studio (anti-capture, Article II).
@@ -77,7 +93,8 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
             NormalizePhone(phone))
         {
             GdprConsentGiven = true,
-            GdprConsentAt = DateTimeOffset.UtcNow
+            GdprConsentAt = DateTimeOffset.UtcNow,
+            RelationshipStartedAt = DateTimeOffset.UtcNow
         };
 
         client._events.Add(new ClientCreated(
@@ -169,6 +186,7 @@ public sealed class Client : ITenantOwned, IHasDomainEvents
         {
             GdprConsentGiven = true,
             GdprConsentAt = DateTimeOffset.UtcNow,
+            RelationshipStartedAt = DateTimeOffset.UtcNow,
             LinkedActorId = actorId
         };
 

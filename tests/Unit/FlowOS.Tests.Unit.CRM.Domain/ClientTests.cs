@@ -338,4 +338,44 @@ public sealed class ClientTests
         // Note is accessible only through the domain aggregate (studio context).
         Assert.Equal("studio-private note", client.PrivateNote);
     }
+    // #2542 — A CLIENT NOW HAS A BEGINNING.
+    //
+    // FlowOS is a platform about earned relationships and could not say when a single one started. Every
+    // sibling aggregate carries its moment; the person the whole trust economy is about carried none —
+    // which is why the CRM roster had no axis to project onto (#2540) and why «new student» had to be
+    // inferred from other modules' events instead of read off the person.
+    [Fact]
+    public void Create_StampsWhenTheRelationshipBegan()
+    {
+        var before = DateTimeOffset.UtcNow;
+
+        var client = Client.Create(TenantId.New(), "Ніна", "Дорош", "nina@example.com", gdprConsentGiven: true);
+
+        Assert.InRange(client.RelationshipStartedAt, before, DateTimeOffset.UtcNow);
+    }
+
+    // The other way in — a platform actor's own booking creates the client (DEC-032). It is still the
+    // start of a relationship, and was just as timeless before.
+    [Fact]
+    public void CreateLinked_StampsWhenTheRelationshipBegan()
+    {
+        var before = DateTimeOffset.UtcNow;
+
+        var client = Client.CreateLinked(TenantId.New(), new PlatformActorId(Guid.NewGuid()), "nina@example.com");
+
+        Assert.InRange(client.RelationshipStartedAt, before, DateTimeOffset.UtcNow);
+    }
+
+    // The start is a FACT ABOUT THE PAST — editing the person's profile does not restart their history
+    // with the studio.
+    [Fact]
+    public void UpdateProfile_DoesNotMoveTheBeginning()
+    {
+        var client = Client.Create(TenantId.New(), "Ніна", "Дорош", "nina@example.com", gdprConsentGiven: true);
+        var started = client.RelationshipStartedAt;
+
+        client.UpdateProfile("Ніна", "Коваль", "nina.koval@example.com", null);
+
+        Assert.Equal(started, client.RelationshipStartedAt);
+    }
 }
