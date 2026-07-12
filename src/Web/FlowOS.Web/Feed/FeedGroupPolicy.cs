@@ -21,6 +21,7 @@ public static class FeedGroupPolicy
     public const string WaitlistId = "waitlist";
     public const string OrdersId = "orders";
     public const string MembershipsId = "memberships";
+    public const string PractitionersId = "practitioners";
     public const string SlotsId = "slots";
     public const string BookingsId = "bookings";
 
@@ -100,6 +101,16 @@ public static class FeedGroupPolicy
         // «Абонементи» — the studio's memberships (#2529), replacing the retired /admin/memberships screen.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(MembershipsId, "Feed.GroupMemberships", AllowsCreate: false, FeedRole.Memberships));
+
+        // «Практики» — the practitioners whose disciplines the studio welcomes (#2543), replacing the
+        // retired /admin/practitioners browse. HOST ONLY, like «Сповіщення» and like the page it replaces:
+        // a fold must not quietly widen who can see — or invite — on the studio's behalf.
+        //
+        // Scoped by the STUDIO's disciplines, not the viewer's own: a host looking for a teacher is asking
+        // "who fits my studio", not "who fits me". It is the same relationship feed the student's Discover
+        // is (§6c A) — people, not events, ordered by relevance and carrying no «зараз».
+        if (roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(PractitionersId, "Feed.GroupPractitioners", AllowsCreate: false, FeedRole.Practitioners));
 
         // «Заняття» — every class of the studio, ANY status (#2532), replacing the retired /admin/schedule
         // list. Distinct from «Студія»/«Розклад», which show only booking-open slots WITH an instructor: a

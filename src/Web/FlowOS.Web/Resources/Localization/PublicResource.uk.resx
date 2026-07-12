@@ -1348,6 +1348,21 @@
   <data name="Feed.Practitioner.Unfollow" xml:space="preserve">
     <value>Ви стежите</value>
   </data>
+  <data name="Feed.GroupPractitioners" xml:space="preserve">
+    <value>Практики</value>
+  </data>
+  <data name="Feed.Practitioner.Invite" xml:space="preserve">
+    <value>Запросити</value>
+  </data>
+  <data name="Feed.Practitioner.Standing.Invited" xml:space="preserve">
+    <value>Запрошено</value>
+  </data>
+  <data name="Feed.Practitioner.Standing.Active" xml:space="preserve">
+    <value>Співпрацюєте</value>
+  </data>
+  <data name="Feed.Practitioner.Standing.Paused" xml:space="preserve">
+    <value>На паузі</value>
+  </data>
   <data name="Feed.Practitioner.Upcoming" xml:space="preserve">
     <value>Найближчих занять: {0}</value>
   </data>

@@ -173,7 +173,7 @@
                     </details>
                 }
             }
-            else if (_active?.Role == FeedRole.Discover)
+            else if (_active?.Role is FeedRole.Discover or FeedRole.Practitioners)
             {
                 @* Discover (#2519, page-canon §6c A) — rows are PEOPLE, not slots. Same .fd drum and the
                    same FlowCard as every other group (the card is already person-focused, #1987), but no
@@ -181,7 +181,10 @@
                    no history below it. Its own branch (rather than the generic one) because a tap opens
                    PractitionerDetail — the generic drum wires OpenItem → EventDetail, which would drill
                    into a slot this row does not have. *@
-                <div class="fd" role="list" aria-label="@Localizer["Feed.GroupDiscover"]" @ref="_drum">
+                @* «Практики» (#2543) is the SAME cell seen by a studio: people, not events, and the same
+                   PractitionerDetail. Only the dock's next-move differs (Стежити vs Запросити), which is
+                   exactly what a contextual dock is for. One branch, not two. *@
+                <div class="fd" role="list" aria-label="@Localizer[_active.Role == FeedRole.Practitioners ? "Feed.GroupPractitioners" : "Feed.GroupDiscover"]" @ref="_drum">
                     @foreach (var pr in _items.OfType<PractitionerFeedItemDto>())
                     {
                         var item = pr;
@@ -603,7 +606,10 @@
             }
             else if (_selectedPractitioner is { } practitioner)
             {
-                <PractitionerDetail Practitioner="practitioner" OnClose="ClearSelection" />
+                <PractitionerDetail Practitioner="practitioner"
+                                    StudioTenantId="@(_active?.Role == FeedRole.Practitioners ? _tenantId : null)"
+                                    OnInvited="@(() => PractitionerInvited(practitioner))"
+                                    OnClose="ClearSelection" />
             }
             else if (_selectedSpace is { } space)
             {
@@ -1117,7 +1123,7 @@
                     // must still reach you — they are precisely the one you have not met yet — and they
                     // have no time to be placed at. So: whoever has a class coming soonest first, then the
                     // unscheduled, never omitted. Relevance, not the clock (page-canon §6c A).
-                    : _active.Role == FeedRole.Discover
+                    : _active.Role is FeedRole.Discover or FeedRole.Practitioners
                         ? [.. items.OrderByDescending(i => i is PractitionerFeedItemDto { HasUpcoming: true }).ThenBy(i => i.FeedTime)]
                         : [.. items.OrderBy(i => i.FeedTime)];
             _nowItemId = _active.Role switch
@@ -1126,6 +1132,9 @@
                 // Discover (#2519): a relationship feed of PEOPLE. There is no «зараз» for a person —
                 // the row is not an event in time — so no row is marked, exactly as for «Нові учні».
                 FeedRole.Discover => null,
+                // Same reason as Discover: «Практики» is a relationship feed of people, and a person has
+                // no «зараз» (#2543).
+                FeedRole.Practitioners => null,
                 // The boundary row: the first SETTLED payment — the top of the history half.
                 FeedRole.Payments => _items.FirstOrDefault(i => !IsPending(i))?.Id,
                 // Everything is in the past, so the newest row IS the one nearest «зараз» — take it
@@ -1515,6 +1524,18 @@
     private void SlotClaimed(FeedEventItemDto item)
     {
         _items.RemoveAll(i => i.Id == item.SlotId);
+        ClearSelection();
+    }
+
+    // «Практики» (#2543) — the invite landed, so the studio's standing with this person IS «Invited» now.
+    // The row is updated in place rather than removed: the practitioner does not stop being someone the
+    // studio welcomes just because it has asked them. The dock will say «Запрошено» on the next open,
+    // because the row now carries the standing the domain would refuse a second invite for.
+    private void PractitionerInvited(PractitionerFeedItemDto item)
+    {
+        var i = _items.FindIndex(x => x.Id == item.ActorId);
+        if (i >= 0)
+            _items[i] = item with { CollaborationStatus = "Invited" };
         ClearSelection();
     }
 

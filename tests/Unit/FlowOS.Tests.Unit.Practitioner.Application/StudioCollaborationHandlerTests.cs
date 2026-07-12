@@ -35,6 +35,41 @@ public sealed class StudioCollaborationHandlerTests
         return (profileRepo, collabRepo, invited);
     }
 
+    // #2543 — a studio cannot invite the same practitioner twice. The handler had NO such guard, and
+    // nothing exposed that: the browse page offered no action at all, so a second invite was never
+    // pressed. It would have created a SECOND collaboration row, silently, every time. The defect was
+    // invisible precisely because the button did not exist — the mirror image of #2520, where a button
+    // existed for a transition the domain refuses.
+    [Fact]
+    public async Task Invite_WhenAlreadyInvited_IsRefused()
+    {
+        var (profileRepo, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var profileId = PractitionerProfileId.From(invited.ProfileId);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new InviteCollaborationHandler(collabRepo, profileRepo)
+                .HandleAsync(new InviteCollaborationCommand(Tenant, Actor, profileId), CancellationToken.None));
+
+        Assert.Equal("practitioner.collaboration_already_exists", ex.Message);
+    }
+
+    // A refusal is finished history, not a live relationship. Asking again after a decline is a legitimate
+    // move — a studio may make its case a second time — so the guard must not turn a "no" into a "never".
+    [Fact]
+    public async Task Invite_AfterTheInviteWasDeclined_IsAllowedAgain()
+    {
+        var (profileRepo, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var profileId = PractitionerProfileId.From(invited.ProfileId);
+
+        await new DeclineCollaborationHandler(collabRepo)
+            .HandleAsync(new DeclineCollaborationCommand(CollaborationId.From(invited.Id)), CancellationToken.None);
+
+        var again = await new InviteCollaborationHandler(collabRepo, profileRepo)
+            .HandleAsync(new InviteCollaborationCommand(Tenant, Actor, profileId), CancellationToken.None);
+
+        Assert.Equal("Invited", again.Status);
+    }
+
     [Fact]
     public async Task Invite_ActiveProfile_CreatesInvitedCollaboration()
     {

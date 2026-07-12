@@ -29,6 +29,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly DiscoveryFeedSource _discovery;
     private readonly PractitionerDiscoveryFeedSource _practitionerDiscovery;
     private readonly FlowOS.Web.Student.IStudentClient _students;
+    private readonly FlowOS.Web.Admin.IStudioSettingsClient _studio;
     private readonly FollowedTeachersFeedSource _followedTeachers;
     private readonly FollowedStudiosFeedSource _followedStudios;
     private readonly FollowedActorsIntentFeedSource _followedActors;
@@ -56,6 +57,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         DiscoveryFeedSource discovery,
         PractitionerDiscoveryFeedSource practitionerDiscovery,
         FlowOS.Web.Student.IStudentClient students,
+        FlowOS.Web.Admin.IStudioSettingsClient studio,
         FollowedTeachersFeedSource followedTeachers,
         FollowedStudiosFeedSource followedStudios,
         FollowedActorsIntentFeedSource followedActors,
@@ -82,6 +84,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _discovery = discovery;
         _practitionerDiscovery = practitionerDiscovery;
         _students = students;
+        _studio = studio;
         _followedTeachers = followedTeachers;
         _followedStudios = followedStudios;
         _followedActors = followedActors;
@@ -240,6 +243,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.Discover:
                     groups.Add(Bind(d, (from, to) => DiscoveryAsync(actorId, from, to)));
                     break;
+                case FeedRole.Practitioners when tenantId.HasValue:
+                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("practitioners", () => PractitionersAsync(tenantId.Value, from, to))));
+                    break;
                 case FeedRole.Favorites:
                     groups.Add(Bind(d, (from, to) => FavoritesAsync(actorId, from, to)));
                     break;
@@ -247,6 +253,24 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         }
 
         return groups;
+    }
+
+    // «Практики» (#2543) — the studio's own Discover: the practitioners whose practices IT welcomes.
+    // Scoped by the STUDIO's disciplines, not the viewer's: a host looking for a teacher is asking "who
+    // fits my studio", not "who fits me". Same relationship-feed law as the student's Discover — people,
+    // not events; relevance, not the clock.
+    //
+    // A studio that has declared nothing welcomes nothing HERE, deliberately: with no declaration there is
+    // no question to answer, and returning every practitioner on the platform would be a directory, not
+    // discovery. The old page said the same thing in its own way — it refused to search and sent the host
+    // to settings.
+    private async Task<IReadOnlyList<IEventFeedItem>> PractitionersAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to)
+    {
+        var welcomed = await _studio.GetDisciplinesWelcomedAsync(tenantId, CancellationToken.None).ConfigureAwait(false);
+        return await _practitionerDiscovery
+            .GetAsync(welcomed, from, to, CancellationToken.None, studioTenantId: tenantId)
+            .ConfigureAwait(false);
     }
 
     // Discover, projected by PERSON (#2519, page-canon §6c A) — not by slot. A practitioner with five
