@@ -20,7 +20,9 @@ public static class LearningPathsInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'LearningPaths' or fallback 'Platform' is required but not configured.");
 
-        services.AddDbContext<LearningPathsDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<LearningPathsDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<ILearningPathRepository, LearningPathRepository>();
         services.AddScoped<CreateLearningPathHandler>();

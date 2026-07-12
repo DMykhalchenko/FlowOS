@@ -20,7 +20,9 @@ public static class PractitionerInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'Platform' is required but not configured.");
 
-        services.AddDbContext<PractitionerDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<PractitionerDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<IPractitionerProfileRepository, EfPractitionerProfileRepository>();
         services.AddScoped<ITrustLedgerRepository, EfTrustLedgerRepository>();

@@ -18,7 +18,9 @@ public static class MembershipsInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'Memberships' or fallback 'Platform' is required but not configured.");
 
-        services.AddDbContext<MembershipsDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<MembershipsDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<IMembershipRepository, MembershipRepository>();
         services.AddScoped<CreateMembershipHandler>();

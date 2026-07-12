@@ -26,7 +26,8 @@ public static class PlatformInfrastructureExtensions
 
         services.AddDbContext<PlatformDbContext>(options =>
         {
-            options.UseNpgsql(connectionString);
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"));
             options.UseOpenIddict();
         });
 

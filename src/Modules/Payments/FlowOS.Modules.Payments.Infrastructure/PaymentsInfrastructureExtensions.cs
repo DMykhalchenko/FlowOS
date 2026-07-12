@@ -23,7 +23,9 @@ public static class PaymentsInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'Payments' or fallback 'Platform' is required but not configured.");
 
-        services.AddDbContext<PaymentsDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<PaymentsDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddSingleton<ILiqPaySignatureService, LiqPaySignatureService>();
 

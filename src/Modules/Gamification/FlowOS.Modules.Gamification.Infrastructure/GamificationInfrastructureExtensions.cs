@@ -18,7 +18,9 @@ public static class GamificationInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'Gamification' or fallback 'Platform' is required but not configured.");
 
-        services.AddDbContext<GamificationDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<GamificationDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<IAchievementRepository, AchievementRepository>();
         services.AddScoped<UnlockAchievementHandler>();
