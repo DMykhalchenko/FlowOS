@@ -34,12 +34,10 @@ public sealed class GetEventDetailHandler
             instructorName = instructors.Count > 0 ? instructors[0].DisplayName : string.Empty;
         }
 
-        string? hallName = null;
-        if (slot.HallId.HasValue)
-        {
-            var hall = await _halls.FindAsync(slot.HallId.Value, slot.TenantId, cancellationToken).ConfigureAwait(false);
-            hallName = hall?.Name;
-        }
+        // #2534 — every class has a space, so this is a lookup, not a maybe. A null name means the space
+        // row is gone, not that the class was placeless.
+        var hall = await _halls.FindAsync(slot.HallId, slot.TenantId, cancellationToken).ConfigureAwait(false);
+        var hallName = hall?.Name;
 
         return new EventDetailDto(
             slot.Id.Value,

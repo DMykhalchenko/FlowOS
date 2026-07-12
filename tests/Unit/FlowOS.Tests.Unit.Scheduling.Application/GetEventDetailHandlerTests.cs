@@ -11,12 +11,13 @@ public sealed class GetEventDetailHandlerTests
     private static readonly TenantId Studio = TenantId.New();
     private static readonly DateTimeOffset Start = new(2025, 6, 1, 8, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset End = Start.AddHours(1);
+    private static readonly HallId Space = HallId.New();
 
     [Fact]
     public async Task ReturnsDetail_WithInstructorName_ResolvedCrossTenant()
     {
         var instructor = StudioInstructor.Create(Studio, "Olena");
-        var slot = ScheduleSlot.Create(Studio, "Morning Hatha", new TimeRange(Start, End), 8, "Hatha", instructor.Id);
+        var slot = ScheduleSlot.Create(Studio, "Morning Hatha", new TimeRange(Start, End), 8, "Hatha", Space, instructor.Id);
         slot.OpenBooking();
 
         var slots = new FakeScheduleSlotRepository();
@@ -40,8 +41,8 @@ public sealed class GetEventDetailHandlerTests
     [Fact]
     public async Task SurfacesPriceKopecks_FromSlot()
     {
-        var priced = ScheduleSlot.Create(Studio, "Paid Class", new TimeRange(Start, End), 10, "Hatha", instructorId: null, priceKopecks: 25000);
-        var free = ScheduleSlot.Create(Studio, "No Price", new TimeRange(Start, End), 10, "Hatha", null);
+        var priced = ScheduleSlot.Create(Studio, "Paid Class", new TimeRange(Start, End), 10, "Hatha", Space, instructorId: null, priceKopecks: 25000);
+        var free = ScheduleSlot.Create(Studio, "No Price", new TimeRange(Start, End), 10, "Hatha", Space);
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(priced, CancellationToken.None);
@@ -60,8 +61,8 @@ public sealed class GetEventDetailHandlerTests
     [Fact]
     public async Task SurfacesDescription_FromSlot()
     {
-        var described = ScheduleSlot.Create(Studio, "Blurbed Class", new TimeRange(Start, End), 10, "Hatha", instructorId: null, description: "A gentle morning practice.");
-        var undescribed = ScheduleSlot.Create(Studio, "No Blurb", new TimeRange(Start, End), 10, "Hatha", null);
+        var described = ScheduleSlot.Create(Studio, "Blurbed Class", new TimeRange(Start, End), 10, "Hatha", Space, instructorId: null, description: "A gentle morning practice.");
+        var undescribed = ScheduleSlot.Create(Studio, "No Blurb", new TimeRange(Start, End), 10, "Hatha", Space);
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(described, CancellationToken.None);
@@ -88,7 +89,7 @@ public sealed class GetEventDetailHandlerTests
     [Fact]
     public async Task ReturnsEmptyInstructor_WhenSlotHasNone()
     {
-        var slot = ScheduleSlot.Create(Studio, "Open Practice", new TimeRange(Start, End), 10, "Hatha", null);
+        var slot = ScheduleSlot.Create(Studio, "Open Practice", new TimeRange(Start, End), 10, "Hatha", Space);
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(slot, CancellationToken.None);
@@ -100,17 +101,21 @@ public sealed class GetEventDetailHandlerTests
         Assert.Equal(string.Empty, result!.InstructorDisplayName);
     }
 
-    // #2096 — the hall (зал) is resolved from the slot's HallId; null when the slot has no hall.
+    // #2096 → #2534 — the hall (зал) is resolved from the slot's HallId. Every slot now has a hall
+    // (#2534: SPACE is required), so "no hall on the slot" is no longer a reachable state — the only
+    // remaining null-name path is the hall row itself being gone from the repository (deleted after the
+    // slot was created). Repurposed from the old "slot has no hall" case to that still-real path;
+    // reported per task instructions rather than silently forcing the old (now-impossible) scenario.
     [Fact]
     public async Task ResolvesHallName_FromSlotHallId()
     {
         var hall = Hall.Create(Studio, "Зал «Сакура»", 14);
         var withHall = ScheduleSlot.Create(Studio, "In a Hall", new TimeRange(Start, End), 10, "Hatha", instructorId: null, hallId: hall.Id);
-        var noHall = ScheduleSlot.Create(Studio, "No Hall", new TimeRange(Start, End), 10, "Hatha", null);
+        var missingHallRow = ScheduleSlot.Create(Studio, "Hall Row Gone", new TimeRange(Start, End), 10, "Hatha", HallId.New());
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(withHall, CancellationToken.None);
-        await slots.AddAsync(noHall, CancellationToken.None);
+        await slots.AddAsync(missingHallRow, CancellationToken.None);
         var halls = new FakeHallRepository();
         await halls.AddAsync(hall, CancellationToken.None);
 
@@ -119,7 +124,7 @@ public sealed class GetEventDetailHandlerTests
         var hallResult = await handler.HandleAsync(new GetEventDetailQuery(withHall.Id), CancellationToken.None);
         Assert.Equal("Зал «Сакура»", hallResult!.HallName);
 
-        var noHallResult = await handler.HandleAsync(new GetEventDetailQuery(noHall.Id), CancellationToken.None);
-        Assert.Null(noHallResult!.HallName);
+        var missingHallResult = await handler.HandleAsync(new GetEventDetailQuery(missingHallRow.Id), CancellationToken.None);
+        Assert.Null(missingHallResult!.HallName);
     }
 }

@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Scheduling.Application;
@@ -9,6 +10,16 @@ public sealed class GetPractitionerCalendarHandlerTests
 {
     private static readonly TenantId TenantA = TenantId.New();
     private static readonly TenantId TenantB = TenantId.New();
+
+    // #2534 — every class has a space; the handler resolves the studio's default one when the command
+    // names none. Both tenants in this test are real studios, so both have one.
+    private static async Task<FakeHallRepository> SeededSpacesAsync()
+    {
+        var halls = new FakeHallRepository();
+        await halls.AddAsync(Hall.Create(TenantA, "Простір студії", 100), CancellationToken.None);
+        await halls.AddAsync(Hall.Create(TenantB, "Простір студії", 100), CancellationToken.None);
+        return halls;
+    }
     // Anchor to noon UTC so slots placed at +1h and +3h always fall on the same calendar day.
     // Fixed to noon UTC to prevent midnight-boundary flakiness when UtcNow crosses into the next day.
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow.Date.AddHours(12);
@@ -30,7 +41,7 @@ public sealed class GetPractitionerCalendarHandlerTests
     public async Task GetPractitionerCalendar_WithOpenSlots_GroupsByDay()
     {
         var repo = new FakeScheduleSlotRepository();
-        var create = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var create = new CreateScheduleSlotHandler(repo, await SeededSpacesAsync(), new FakeDisciplineTaxonomyReader());
         var open = new OpenSlotForBookingHandler(repo);
 
         var slotA = await create.HandleAsync(
@@ -60,7 +71,7 @@ public sealed class GetPractitionerCalendarHandlerTests
     public async Task GetPractitionerCalendar_DraftSlotsExcluded()
     {
         var repo = new FakeScheduleSlotRepository();
-        var create = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var create = new CreateScheduleSlotHandler(repo, await SeededSpacesAsync(), new FakeDisciplineTaxonomyReader());
 
         await create.HandleAsync(
             new CreateScheduleSlotCommand(TenantA, "Draft Session", Now.AddHours(1), Now.AddHours(2), 5, "Hatha"),
@@ -78,7 +89,7 @@ public sealed class GetPractitionerCalendarHandlerTests
     public async Task GetPractitionerCalendar_OnlyIncludesRequestedTenants()
     {
         var repo = new FakeScheduleSlotRepository();
-        var create = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var create = new CreateScheduleSlotHandler(repo, await SeededSpacesAsync(), new FakeDisciplineTaxonomyReader());
         var open = new OpenSlotForBookingHandler(repo);
 
         var slotA = await create.HandleAsync(

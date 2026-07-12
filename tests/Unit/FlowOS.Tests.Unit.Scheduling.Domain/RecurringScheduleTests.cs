@@ -8,8 +8,10 @@ namespace FlowOS.Tests.Unit.Scheduling.Domain;
 
 public sealed class RecurringScheduleTests
 {
+    private static readonly HallId Space = HallId.New();
+
     private static RecurringSchedule MondayYoga(TenantId tenantId) =>
-        RecurringSchedule.Create(tenantId, "Monday Yoga", "Hatha", 10, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.FromHours(1));
+        RecurringSchedule.Create(tenantId, "Monday Yoga", "Hatha", 10, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.FromHours(1), Space);
 
     // #2507 — the series is where the untagged slots came from: it carried NO discipline field at all,
     // so every occurrence it materialised was invisible to every student under the discovery filter
@@ -20,7 +22,7 @@ public sealed class RecurringScheduleTests
     public void Create_WithoutDiscipline_ThrowsDisciplineRequired(string discipline)
     {
         var ex = Assert.Throws<InvalidOperationException>(() => RecurringSchedule.Create(
-            TenantId.New(), "Monday Yoga", discipline, 10, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.FromHours(1)));
+            TenantId.New(), "Monday Yoga", discipline, 10, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.FromHours(1), Space));
 
         Assert.Equal("schedule.discipline_required", ex.Message);
     }
@@ -42,7 +44,7 @@ public sealed class RecurringScheduleTests
     public void Create_WithEmptyTitle_Throws(string title)
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            RecurringSchedule.Create(TenantId.New(), title, "Hatha", 10, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.FromHours(1)));
+            RecurringSchedule.Create(TenantId.New(), title, "Hatha", 10, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.FromHours(1), Space));
 
         Assert.Equal("scheduling.recurring_title_required", ex.Message);
     }
@@ -51,7 +53,7 @@ public sealed class RecurringScheduleTests
     public void Create_WithZeroCapacity_Throws()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            RecurringSchedule.Create(TenantId.New(), "Yoga", "Hatha", 0, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.FromHours(1)));
+            RecurringSchedule.Create(TenantId.New(), "Yoga", "Hatha", 0, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.FromHours(1), Space));
 
         Assert.Equal("schedule.capacity_invalid", ex.Message);
     }
@@ -60,7 +62,7 @@ public sealed class RecurringScheduleTests
     public void Create_WithZeroDuration_Throws()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            RecurringSchedule.Create(TenantId.New(), "Yoga", "Hatha", 10, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.Zero));
+            RecurringSchedule.Create(TenantId.New(), "Yoga", "Hatha", 10, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.Zero, Space));
 
         Assert.Equal("scheduling.recurring_duration_invalid", ex.Message);
     }
@@ -149,7 +151,7 @@ public sealed class RecurringScheduleTests
     {
         var tenantId = TenantId.New();
         var instructorId = StudioInstructorId.New();
-        var schedule = RecurringSchedule.Create(tenantId, "Pilates", "Hatha", 8, instructorId, DayOfWeek.Wednesday, TimeSpan.FromHours(10), TimeSpan.FromHours(1));
+        var schedule = RecurringSchedule.Create(tenantId, "Pilates", "Hatha", 8, instructorId, DayOfWeek.Wednesday, TimeSpan.FromHours(10), TimeSpan.FromHours(1), Space);
 
         // Wednesday 2026-06-17
         var from = new DateTimeOffset(2026, 6, 17, 0, 0, 0, TimeSpan.Zero);

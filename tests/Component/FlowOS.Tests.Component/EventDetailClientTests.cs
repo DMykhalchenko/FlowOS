@@ -99,7 +99,7 @@ public sealed class EventDetailClientTests
     private static ScheduleSlot SeedSlot(TenantId tenantId, ScheduleSlotId slotId, int capacity = 10)
     {
         var slot = ScheduleSlot.Create(
-            tenantId, "Vinyasa Flow", new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)), capacity, "Vinyasa");
+            tenantId, "Vinyasa Flow", new TimeRange(DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1)), capacity, "Vinyasa", HallId.New());
         SetId(slot, slotId);
         return slot;
     }
@@ -155,9 +155,13 @@ public sealed class EventDetailClientTests
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
 
+    // #2534 — GetEventDetailHandler now unconditionally resolves the slot's (required) hall, so this
+    // double must answer FindAsync rather than throw; this test suite exercises booking/notification
+    // behaviour, not hall resolution, so "hall row not found" (null) is a fine, uninteresting answer.
+    // The remaining members stay throwing — the handler never calls them.
     private sealed class ThrowingHallRepository : IHallRepository
     {
-        public Task<Hall?> FindAsync(HallId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Hall?> FindAsync(HallId id, TenantId tenantId, CancellationToken ct) => Task.FromResult<Hall?>(null);
         public Task<IReadOnlyList<Hall>> GetByTenantAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(Hall hall, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();

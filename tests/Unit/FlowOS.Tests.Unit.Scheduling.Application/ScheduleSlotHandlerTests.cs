@@ -13,6 +13,19 @@ public sealed class ScheduleSlotHandlerTests
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
     private static readonly DateTimeOffset Later = Now.AddHours(1);
     private const string DefaultTitle = "Morning Flow";
+    // Shared placeholder space for tests that exercise a handler with no IHallRepository dependency
+    // (Open/Cancel/GetForEdit/GetTenantSchedule) or that intentionally throw before hall resolution.
+    private static readonly HallId Space = HallId.New();
+
+    // A FakeHallRepository pre-seeded with the tenant's default space, for handlers that resolve
+    // "no HallId given" to the studio's own hall (#2534) — otherwise those calls now throw
+    // schedule.studio_has_no_space before ever reaching the invariant the test means to exercise.
+    private static async Task<FakeHallRepository> SeededHallsAsync()
+    {
+        var halls = new FakeHallRepository();
+        await halls.AddAsync(Hall.Create(Tenant, "Default Studio Space", 100), CancellationToken.None);
+        return halls;
+    }
 
     // ── CreateScheduleSlotHandler ─────────────────────────────────────────
 
@@ -20,7 +33,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSlot_ValidInput_PersistsAndReturnsDto()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
         var dto = await handler.HandleAsync(
             new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, "Hatha"), CancellationToken.None);
@@ -35,7 +48,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSlot_InvalidTimeRange_Throws()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -46,7 +59,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSlot_ZeroCapacity_Throws()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -57,7 +70,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSlot_WithDiscipline_PersistsDisciplineSlug()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
         var dto = await handler.HandleAsync(
             new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, Discipline: "Ashtanga Mysore"),
@@ -87,7 +100,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSlot_WithDescription_PersistsDescription()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
         var dto = await handler.HandleAsync(
             new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, "Hatha", Description: "A gentle morning practice."),
@@ -102,7 +115,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSlot_WithoutDescription_PersistsNull()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
         var dto = await handler.HandleAsync(
             new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, "Hatha"), CancellationToken.None);
@@ -116,7 +129,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSlot_WithPrice_PersistsKopecks()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
         var dto = await handler.HandleAsync(
             new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, "Hatha", PriceKopecks: 25000),
@@ -131,7 +144,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSlot_WithoutPrice_PersistsNull()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
         var dto = await handler.HandleAsync(
             new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, "Hatha"), CancellationToken.None);
@@ -214,7 +227,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_WeeklyByCount_GeneratesNSlotsSharingGroupIdWithAdvancingDates()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
         var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
         var end = start.AddHours(1);
@@ -244,7 +257,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_Monthly_AdvancesByOneMonth()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
         var start = new DateTimeOffset(2026, 1, 15, 18, 0, 0, TimeSpan.Zero);
         var result = await handler.HandleAsync(
@@ -262,7 +275,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_ByUntilDate_BoundsToInclusiveRange()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
         var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
         // Weekly occurrences on Jan 5, 12, 19, 26; until Jan 20 → keeps 5, 12, 19 (26 is past the bound).
@@ -350,7 +363,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSeries_UntilDate_CapsAtMaxOccurrences()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
         var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
         // A weekly series over 5 years would be ~260 occurrences — the hard cap keeps it to 52.
@@ -367,7 +380,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task OpenSlot_ExistingDraftSlot_TransitionsToBookingOpen()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         await repo.AddAsync(slot, CancellationToken.None);
 
         var handler = new OpenSlotForBookingHandler(repo);
@@ -394,7 +407,7 @@ public sealed class ScheduleSlotHandlerTests
     {
         var otherTenant = TenantId.New();
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         await repo.AddAsync(slot, CancellationToken.None);
 
         var handler = new OpenSlotForBookingHandler(repo);
@@ -409,7 +422,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CancelSlot_ExistingSlot_TransitionsToCancelled()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         await repo.AddAsync(slot, CancellationToken.None);
 
         var handler = new CancelSlotHandler(repo);
@@ -425,9 +438,12 @@ public sealed class ScheduleSlotHandlerTests
     public async Task UpdateSlot_ExistingSlot_AppliesTimeAndDetailChanges()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, discipline: "Yin", priceKopecks: 10000);
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        await halls.AddAsync(hall, CancellationToken.None);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, discipline: "Yin", hallId: hall.Id, priceKopecks: 10000);
         await repo.AddAsync(slot, CancellationToken.None);
-        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
 
         var newStart = Now.AddDays(1);
         var newEnd = newStart.AddHours(2);
@@ -453,7 +469,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task UpdateSlot_WithUnknownDiscipline_Throws()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new RejectingDisciplineTaxonomyReader());
 
@@ -484,7 +500,7 @@ public sealed class ScheduleSlotHandlerTests
     {
         var otherTenant = TenantId.New();
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
 
@@ -503,7 +519,7 @@ public sealed class ScheduleSlotHandlerTests
         var halls = new FakeHallRepository();
         var hall = Hall.Create(Tenant, "Studio A", 10);
         await halls.AddAsync(hall, CancellationToken.None);
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
 
@@ -519,7 +535,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task UpdateSlot_UnknownHall_Throws()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
 
@@ -537,7 +553,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task GetSlotForEdit_ExistingSlot_ReturnsEditableFields()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 7, discipline: "Yin", priceKopecks: 15000);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 7, discipline: "Yin", hallId: Space, priceKopecks: 15000);
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new GetSlotForEditHandler(repo);
 
@@ -554,7 +570,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task GetSlotForEdit_WrongTenant_ReturnsNull()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new GetSlotForEditHandler(repo);
 
@@ -570,9 +586,9 @@ public sealed class ScheduleSlotHandlerTests
     {
         var otherTenant = TenantId.New();
         var repo = new FakeScheduleSlotRepository();
-        await repo.AddAsync(ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 3, "Hatha"), CancellationToken.None);
-        await repo.AddAsync(ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddHours(2), Later.AddHours(2)), 4, "Hatha"), CancellationToken.None);
-        await repo.AddAsync(ScheduleSlot.Create(otherTenant, DefaultTitle, new(Now, Later), 2, "Hatha"), CancellationToken.None);
+        await repo.AddAsync(ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 3, "Hatha", Space), CancellationToken.None);
+        await repo.AddAsync(ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddHours(2), Later.AddHours(2)), 4, "Hatha", Space), CancellationToken.None);
+        await repo.AddAsync(ScheduleSlot.Create(otherTenant, DefaultTitle, new(Now, Later), 2, "Hatha", Space), CancellationToken.None);
 
         var handler = new GetTenantScheduleQueryHandler(repo);
         var result = await handler.HandleAsync(new GetTenantScheduleQuery(Tenant, FlowOS.BuildingBlocks.Application.Pagination.PageRequest.Of(1, 100)), CancellationToken.None);

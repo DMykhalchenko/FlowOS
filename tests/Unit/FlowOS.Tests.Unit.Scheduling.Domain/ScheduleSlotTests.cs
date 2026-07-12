@@ -8,6 +8,8 @@ namespace FlowOS.Tests.Unit.Scheduling.Domain;
 
 public sealed class ScheduleSlotTests
 {
+    private static readonly HallId Space = HallId.New();
+
     private static TimeRange ValidRange() =>
         new(DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2));
 
@@ -21,7 +23,7 @@ public sealed class ScheduleSlotTests
     public void Create_WithoutDiscipline_ThrowsDisciplineRequired(string discipline)
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ScheduleSlot.Create(TenantId.New(), "Morning Yoga", ValidRange(), 10, discipline));
+            ScheduleSlot.Create(TenantId.New(), "Morning Yoga", ValidRange(), 10, discipline, Space));
 
         Assert.Equal("schedule.discipline_required", ex.Message);
     }
@@ -31,10 +33,10 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void UpdateDetails_WithoutDiscipline_ThrowsDisciplineRequired()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Morning Yoga", ValidRange(), 10, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Morning Yoga", ValidRange(), 10, "Hatha", Space);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            slot.UpdateDetails("Morning Yoga", "  ", hallId: null, capacity: 10, priceKopecks: null, hallCapacity: null));
+            slot.UpdateDetails("Morning Yoga", "  ", hallId: Space, capacity: 10, priceKopecks: null, hallCapacity: null));
 
         Assert.Equal("schedule.discipline_required", ex.Message);
         Assert.Equal("Hatha", slot.Discipline);
@@ -47,7 +49,7 @@ public sealed class ScheduleSlotTests
         var invalidRange = new TimeRange(DateTimeOffset.UtcNow.AddHours(2), DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ScheduleSlot.Create(tenantId, "Morning Yoga", invalidRange, 10, "Hatha"));
+            ScheduleSlot.Create(tenantId, "Morning Yoga", invalidRange, 10, "Hatha", Space));
 
         Assert.Equal("schedule.slot_invalid_time_range", ex.Message);
     }
@@ -58,7 +60,7 @@ public sealed class ScheduleSlotTests
     public void Create_WithEmptyTitle_ThrowsTitleRequired(string title)
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ScheduleSlot.Create(TenantId.New(), title, ValidRange(), 10, "Hatha"));
+            ScheduleSlot.Create(TenantId.New(), title, ValidRange(), 10, "Hatha", Space));
 
         Assert.Equal("schedule.slot_title_required", ex.Message);
     }
@@ -67,7 +69,7 @@ public sealed class ScheduleSlotTests
     public void Create_WithTitleTooLong_ThrowsTitleTooLong()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ScheduleSlot.Create(TenantId.New(), new string('a', 121), ValidRange(), 10, "Hatha"));
+            ScheduleSlot.Create(TenantId.New(), new string('a', 121), ValidRange(), 10, "Hatha", Space));
 
         Assert.Equal("schedule.slot_title_too_long", ex.Message);
     }
@@ -77,7 +79,7 @@ public sealed class ScheduleSlotTests
     {
         var tenantId = TenantId.New();
 
-        var slot = ScheduleSlot.Create(tenantId, "Morning Vinyasa", ValidRange(), 12, "Vinyasa");
+        var slot = ScheduleSlot.Create(tenantId, "Morning Vinyasa", ValidRange(), 12, "Vinyasa", Space);
 
         var created = Assert.Single(slot.DomainEvents.OfType<ScheduleCreated>());
         Assert.Equal(tenantId, created.TenantId);
@@ -88,7 +90,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void Create_TrimsTitle()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "  Yin Yoga  ", ValidRange(), 8, "Yin");
+        var slot = ScheduleSlot.Create(TenantId.New(), "  Yin Yoga  ", ValidRange(), 8, "Yin", Space);
 
         Assert.Equal("Yin Yoga", slot.Title);
     }
@@ -96,7 +98,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void Create_WithDiscipline_PersistsSlug()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, discipline: "Ashtanga Mysore");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, discipline: "Ashtanga Mysore", hallId: Space);
 
         Assert.Equal("Ashtanga Mysore", slot.Discipline);
     }
@@ -104,7 +106,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void Create_WithDiscipline_TrimsSlug()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, discipline: "  Yin  ");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, discipline: "  Yin  ", hallId: Space);
 
         Assert.Equal("Yin", slot.Discipline);
     }
@@ -112,7 +114,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void Create_WithPrice_PersistsKopecks()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", priceKopecks: 25000);
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space, priceKopecks: 25000);
 
         Assert.Equal(25000, slot.PriceKopecks);
     }
@@ -120,7 +122,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void Create_WithZeroPrice_IsAllowed()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", priceKopecks: 0);
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space, priceKopecks: 0);
 
         Assert.Equal(0, slot.PriceKopecks);
     }
@@ -128,7 +130,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void Create_WithoutPrice_IsNull()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
 
         Assert.Null(slot.PriceKopecks);
     }
@@ -137,7 +139,7 @@ public sealed class ScheduleSlotTests
     public void Create_WithNegativePrice_Throws()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", priceKopecks: -1));
+            ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space, priceKopecks: -1));
 
         Assert.Equal("schedule.price_negative", ex.Message);
     }
@@ -145,7 +147,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void Create_WithDescription_PersistsAndTrims()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", description: "  A gentle morning practice.  ");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space, description: "  A gentle morning practice.  ");
 
         Assert.Equal("A gentle morning practice.", slot.Description);
     }
@@ -156,7 +158,7 @@ public sealed class ScheduleSlotTests
     [InlineData("   ")]
     public void Create_WithoutDescription_IsNull(string? description)
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", description: description);
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space, description: description);
 
         Assert.Null(slot.Description);
     }
@@ -165,7 +167,7 @@ public sealed class ScheduleSlotTests
     public void Create_WithDescriptionTooLong_Throws()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", description: new string('a', 2001)));
+            ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space, description: new string('a', 2001)));
 
         Assert.Equal("schedule.slot_description_too_long", ex.Message);
     }
@@ -176,7 +178,7 @@ public sealed class ScheduleSlotTests
     public void Create_WithDescriptionExactly2000AfterTrim_Succeeds()
     {
         var content = new string('a', 2000);
-        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", description: "  " + content + "  ");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space, description: "  " + content + "  ");
 
         Assert.Equal(content, slot.Description);
     }
@@ -216,7 +218,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void UpdateDetails_ChangesTitleDisciplineHallCapacityAndPrice()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
         var hallId = HallId.New();
 
         slot.UpdateDetails("New Title", "Yin", hallId, 12, 30000, hallCapacity: 20);
@@ -231,9 +233,9 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void UpdateDetails_TrimsTitleAndDiscipline()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
 
-        slot.UpdateDetails("  Flow  ", "  Yin  ", null, 8, null, null);
+        slot.UpdateDetails("  Flow  ", "  Yin  ", Space, 8, null, null);
 
         Assert.Equal("Flow", slot.Title);
         Assert.Equal("Yin", slot.Discipline);
@@ -242,10 +244,10 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void UpdateDetails_EmptyTitle_ThrowsTitleRequired()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            slot.UpdateDetails("   ", "Hatha", null, 8, null, null));
+            slot.UpdateDetails("   ", "Hatha", Space, 8, null, null));
 
         Assert.Equal("schedule.slot_title_required", ex.Message);
     }
@@ -253,10 +255,10 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void UpdateDetails_ZeroCapacity_ThrowsCapacityInvalid()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            slot.UpdateDetails("Flow", "Hatha", null, 0, null, null));
+            slot.UpdateDetails("Flow", "Hatha", Space, 0, null, null));
 
         Assert.Equal("schedule.capacity_invalid", ex.Message);
     }
@@ -264,7 +266,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void UpdateDetails_CapacityExceedsHall_ThrowsInvariantError()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             slot.UpdateDetails("Flow", "Hatha", HallId.New(), 11, null, hallCapacity: 10));
@@ -275,9 +277,9 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void UpdateDetails_ChangesDescription_AndTrims()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
 
-        slot.UpdateDetails("Flow", "Hatha", null, 8, null, null, "  Updated blurb.  ");
+        slot.UpdateDetails("Flow", "Hatha", Space, 8, null, null, "  Updated blurb.  ");
 
         Assert.Equal("Updated blurb.", slot.Description);
     }
@@ -288,9 +290,9 @@ public sealed class ScheduleSlotTests
     [InlineData("   ")]
     public void UpdateDetails_ClearsDescriptionToNull(string? description)
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", description: "Original blurb");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space, description: "Original blurb");
 
-        slot.UpdateDetails("Flow", "Hatha", null, 8, null, null, description);
+        slot.UpdateDetails("Flow", "Hatha", Space, 8, null, null, description);
 
         Assert.Null(slot.Description);
     }
@@ -298,10 +300,10 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void UpdateDetails_DescriptionExactly2000AfterTrim_Succeeds()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
         var content = new string('a', 2000);
 
-        slot.UpdateDetails("Flow", "Hatha", null, 8, null, null, "  " + content + "  ");
+        slot.UpdateDetails("Flow", "Hatha", Space, 8, null, null, "  " + content + "  ");
 
         Assert.Equal(content, slot.Description);
     }
@@ -309,10 +311,10 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void UpdateDetails_DescriptionTooLong_Throws()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            slot.UpdateDetails("Flow", "Hatha", null, 8, null, null, new string('a', 2001)));
+            slot.UpdateDetails("Flow", "Hatha", Space, 8, null, null, new string('a', 2001)));
 
         Assert.Equal("schedule.slot_description_too_long", ex.Message);
     }
@@ -320,10 +322,10 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void UpdateDetails_NegativePrice_ThrowsPriceNegative()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            slot.UpdateDetails("Flow", "Hatha", null, 8, -1, null));
+            slot.UpdateDetails("Flow", "Hatha", Space, 8, -1, null));
 
         Assert.Equal("schedule.price_negative", ex.Message);
     }
@@ -331,11 +333,11 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void UpdateDetails_WhenCancelled_ThrowsCancelledError()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
         slot.Cancel("ops.cancelled");
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            slot.UpdateDetails("Flow", "Hatha", null, 8, null, null));
+            slot.UpdateDetails("Flow", "Hatha", Space, 8, null, null));
 
         Assert.Equal("schedule.class_cancelled", ex.Message);
     }
@@ -343,7 +345,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void UpdateTimeRange_WhenCancelled_ThrowsCancelledError()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
         slot.Cancel("ops.cancelled");
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
@@ -355,7 +357,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void OpenBooking_WhenCancelled_ThrowsCancelledError()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
         slot.Cancel("ops.cancelled");
 
         var ex = Assert.Throws<InvalidOperationException>(() => slot.OpenBooking());
@@ -367,7 +369,7 @@ public sealed class ScheduleSlotTests
     public void OpenBooking_FromDraft_EmitsBookingOpened()
     {
         var tenantId = TenantId.New();
-        var slot = ScheduleSlot.Create(tenantId, "Flow", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(tenantId, "Flow", ValidRange(), 8, "Hatha", Space);
 
         slot.OpenBooking();
 
@@ -379,7 +381,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void ClaimByPractitioner_WhenDraft_ThrowsNotOpenForClaim()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
 
         var ex = Assert.Throws<InvalidOperationException>(() => slot.ClaimByPractitioner(StudioInstructorId.New()));
 
@@ -389,7 +391,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void ClaimByPractitioner_WhenCancelled_ThrowsCancelledError()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
         slot.Cancel("ops.cancelled");
 
         var ex = Assert.Throws<InvalidOperationException>(() => slot.ClaimByPractitioner(StudioInstructorId.New()));
@@ -400,7 +402,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void ClaimByPractitioner_WhenAlreadyAssigned_ThrowsAlreadyClaimed()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
         slot.OpenBooking();
         slot.AssignInstructor(StudioInstructorId.New());
 
@@ -413,7 +415,7 @@ public sealed class ScheduleSlotTests
     public void ClaimByPractitioner_WhenOpenAndUnassigned_AssignsAndEmitsSlotClaimedByPractitioner()
     {
         var tenantId = TenantId.New();
-        var slot = ScheduleSlot.Create(tenantId, "Flow", ValidRange(), 8, "Hatha");
+        var slot = ScheduleSlot.Create(tenantId, "Flow", ValidRange(), 8, "Hatha", Space);
         slot.OpenBooking();
         var instructorId = StudioInstructorId.New();
 

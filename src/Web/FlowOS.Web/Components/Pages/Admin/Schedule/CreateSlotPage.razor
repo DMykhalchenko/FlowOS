@@ -53,7 +53,7 @@
                  ParentHref="/admin/schedule"
                  OnSave="SaveFromDock"
                  SaveLabel="@SaveLabel"
-                 CanSave="@(!_isLoading && !string.IsNullOrWhiteSpace(_selectedDiscipline))"
+                 CanSave="@(!_isLoading && !string.IsNullOrWhiteSpace(_selectedDiscipline) && !string.IsNullOrWhiteSpace(_selectedHallId))"
                  OnDelete="@(IsEdit ? RequestCancelEvent : null)"
                  DeleteLabel="@(IsEdit ? Localizer["EditSlot.CancelEvent"].Value : null)">
 
@@ -118,13 +118,28 @@
                                        @bind-Value="_model.End" />
                 </FlowFieldRow>
 
-                @* Зал — real washi select (#2154) populated from GetHallsAsync; empty value = no hall. *@
+                @* Простір (#2534) — required: a class happens somewhere, and a class nobody can find their
+                   way to is not a class. Every studio has a space by default, so this never dead-ends a
+                   first-run host. *@
                 <FlowSelect Label="@Localizer["CreateSlot.Hall"]"
                             Name="slot-hall"
                             Options="_hallOptions"
                             Placeholder="@Localizer["CreateSlot.HallPlaceholder"]"
                             @bind-Value="_selectedHallId"
                             @bind-Value:after="OnHallChanged" />
+
+                @* The mismatch HINT (page-canon §6c C). The space declares which practices belong in it;
+                   scheduling a different one is allowed and merely SAID — "the system surfaces matches and
+                   mismatches; humans decide". Deliberately the opposite of the student's own hard filter
+                   (§6c A): your own choice filters FOR you; a host's declaration only INFORMS another
+                   human. It is a note, not an error: it never disables save. *@
+                @if (SpaceMismatch is { } mismatch)
+                {
+                    <p class="cs-mismatch">
+                        <FlowIcon Name="info" Size="14" />
+                        @Localizer["CreateSlot.SpaceMismatch", mismatch.Discipline, mismatch.SpaceName]
+                    </p>
+                }
 
                 <FlowFieldRow>
                     <FlowLineField Label="@Localizer["CreateSlot.Capacity"]"
@@ -207,6 +222,21 @@
 
     // Зал (#2154) — loaded once per tenant; empty value = no hall.
     private IReadOnlyList<FlowSelectOption> _hallOptions = [];
+
+    // #2534 — the chosen space does not welcome the chosen practice. A fact worth saying, never a refusal.
+    private (string Discipline, string SpaceName)? SpaceMismatch
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_selectedDiscipline) || !Guid.TryParse(_selectedHallId, out var id))
+                return null;
+
+            var space = _halls.FirstOrDefault(h => h.Id == id);
+            return space is null || space.Welcomes(_selectedDiscipline)
+                ? null
+                : (_selectedDiscipline, space.Name);
+        }
+    }
     private IReadOnlyList<HallDto> _halls = [];
     private string? _selectedHallId;
     private bool _hallsLoaded;
@@ -504,6 +534,16 @@
         {
             _isSuccess = false;
             _message = Localizer["CreateSlot.DisciplineRequired"];
+            return;
+        }
+        // #2534 — a class happens somewhere. The dock's confirm key is already inert without a space, but
+        // the EditForm can be submitted directly (Enter in a field), so the rule is enforced here too — as
+        // a validation message, never a crash. Note this is the REQUIREMENT, not the mismatch hint: a space
+        // that does not welcome the practice still saves (§6c C).
+        if (string.IsNullOrWhiteSpace(_selectedHallId))
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateSlot.SpaceRequired"];
             return;
         }
         // Ціна is a UAH decimal at the boundary; convert to raw kopecks via Money. Empty = no price.

@@ -15,8 +15,11 @@ public sealed record CreateScheduleSlotCommand(
     DateTimeOffset EndUtc,
     int Capacity,
     string Discipline,
-    StudioInstructorId? InstructorId = null,
+    // #2534 — the PLACE. Optional at the boundary, required in the domain: when the caller names none,
+    // the handler resolves the studio's default space (every studio has one — the studio IS a space until
+    // its owner says otherwise), so the rule never blocks a first-run host who has authored no halls yet.
     HallId? HallId = null,
+    StudioInstructorId? InstructorId = null,
     long? PriceKopecks = null,
     string? Description = null);
 
@@ -47,13 +50,7 @@ public sealed class CreateScheduleSlotHandler
         if (!_taxonomy.TryGetElement(command.Discipline, out _))
             throw new InvalidOperationException("schedule.discipline_unknown");
 
-        int? hallCapacity = null;
-        if (command.HallId is not null)
-        {
-            var hall = await _halls.FindAsync(command.HallId.Value, command.TenantId, cancellationToken).ConfigureAwait(false)
-                ?? throw new InvalidOperationException("schedule.hall_not_found");
-            hallCapacity = hall.Capacity;
-        }
+        var hall = await ResolveSpaceAsync(command.TenantId, command.HallId, cancellationToken).ConfigureAwait(false);
 
         var slot = ScheduleSlot.Create(
             command.TenantId,
@@ -61,9 +58,9 @@ public sealed class CreateScheduleSlotHandler
             new TimeRange(command.StartUtc, command.EndUtc),
             command.Capacity,
             command.Discipline,
+            hall.Id,
             command.InstructorId,
-            hallId: command.HallId,
-            hallCapacity: hallCapacity,
+            hallCapacity: hall.Capacity,
             priceKopecks: command.PriceKopecks,
             description: command.Description);
 
@@ -71,5 +68,20 @@ public sealed class CreateScheduleSlotHandler
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return ScheduleSlotDto.From(slot);
+    }
+
+    // The named space, or the studio's own. A studio always has at least one (created with it, #2534) —
+    // if it somehow has none, say so plainly rather than silently creating a class that happens nowhere.
+    private async Task<Domain.Entities.Hall> ResolveSpaceAsync(
+        TenantId tenantId, HallId? hallId, CancellationToken cancellationToken)
+    {
+        if (hallId is { } id)
+            return await _halls.FindAsync(id, tenantId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("schedule.hall_not_found");
+
+        var spaces = await _halls.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        return spaces.Count > 0
+            ? spaces[0]
+            : throw new InvalidOperationException("schedule.studio_has_no_space");
     }
 }

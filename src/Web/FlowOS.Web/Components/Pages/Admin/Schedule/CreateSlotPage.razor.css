@@ -1,0 +1,13 @@
+
+/* #2534 — the space-mismatch note (page-canon §6c C). It INFORMS: a quiet line beside the field, tone of
+   a remark rather than an error. It must not look like a validation failure, because it is not one —
+   the save goes through. */
+.cs-mismatch {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--sumi-3);
+    margin: 6px 2px 0;
+}

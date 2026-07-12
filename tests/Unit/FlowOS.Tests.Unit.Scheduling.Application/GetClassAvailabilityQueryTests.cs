@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Scheduling.Application;
@@ -8,6 +9,16 @@ namespace FlowOS.Tests.Unit.Scheduling.Application;
 public sealed class GetClassAvailabilityQueryTests
 {
     private static readonly TenantId Tenant = TenantId.New();
+
+    // #2534 — every class has a space, so the handler resolves the studio's default one when the command
+    // names none. A studio with no space is a state the app cannot be in (one is created with the studio),
+    // so a fake with an empty hall repository is not a leaner test — it is an impossible one.
+    private static async Task<FakeHallRepository> SeededSpaceAsync(TenantId tenant)
+    {
+        var halls = new FakeHallRepository();
+        await halls.AddAsync(Hall.Create(tenant, "Простір студії", 100), CancellationToken.None);
+        return halls;
+    }
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
     private static readonly DateTimeOffset Later = Now.AddHours(1);
 
@@ -15,7 +26,7 @@ public sealed class GetClassAvailabilityQueryTests
     public async Task ReturnsCorrectRemainingCapacity()
     {
         var repo = new FakeScheduleSlotRepository();
-        var createHandler = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var createHandler = new CreateScheduleSlotHandler(repo, await SeededSpaceAsync(Tenant), new FakeDisciplineTaxonomyReader());
         var dto = await createHandler.HandleAsync(
             new CreateScheduleSlotCommand(Tenant, "Morning Flow", Now, Later, 10, "Hatha"), CancellationToken.None);
 
@@ -35,7 +46,7 @@ public sealed class GetClassAvailabilityQueryTests
     public async Task ReturnsNotOpen_WhenAtCapacity()
     {
         var repo = new FakeScheduleSlotRepository();
-        var createHandler = new CreateScheduleSlotHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
+        var createHandler = new CreateScheduleSlotHandler(repo, await SeededSpaceAsync(Tenant), new FakeDisciplineTaxonomyReader());
         var dto = await createHandler.HandleAsync(
             new CreateScheduleSlotCommand(Tenant, "Morning Flow", Now, Later, 5, "Hatha"), CancellationToken.None);
 
