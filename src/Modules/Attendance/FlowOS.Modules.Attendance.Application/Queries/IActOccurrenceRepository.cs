@@ -7,6 +7,19 @@ namespace FlowOS.Modules.Attendance.Application.Queries;
 public interface IActOccurrenceRepository
 {
     Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId tenantId, CancellationToken cancellationToken);
+
+    // WHICH STUDIO THIS ACT BELONGED TO (#2595). Deliberately NOT tenant-scoped: it is the one question
+    // whose answer IS the tenant, and it exists because a person is not owned by a studio.
+    //
+    // A student is a PLATFORM user and holds no tenant (anti-capture, Article II) — so a surface that
+    // demanded a tenant claim from them demanded the one thing the domain guarantees they will never
+    // have, and the trust-reflection form was unreachable by every person it was written for. The ACT
+    // knows its studio; ask the act.
+    //
+    // This widens nothing: the id is an unguessable GUID, and every reflection still requires the caller
+    // to have been PRESENT in the act (PendingReflectionEdgesFor refuses otherwise). Presence, not
+    // tenancy, is what authorises a reflection.
+    Task<TenantId?> FindTenantOfAsync(ActOccurrenceId id, CancellationToken cancellationToken);
     Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowAsync(TenantId tenantId, TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken);
 

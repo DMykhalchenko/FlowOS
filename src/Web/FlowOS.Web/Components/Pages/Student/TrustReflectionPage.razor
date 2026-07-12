@@ -148,7 +148,6 @@
     private readonly List<EdgeChoice> _choices = [];
 
     private PlatformActorId? _actor;
-    private Guid? _tenantId;
     private bool _busy;
     private string? _notice;
     private string _doneMessage = string.Empty;
@@ -167,8 +166,12 @@
         var user = (await AuthenticationStateTask).User;
         var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         _actor = actor is not null && Guid.TryParse(actor, out var g) ? new PlatformActorId(g) : null;
-        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
-        _tenantId = tenant is not null && Guid.TryParse(tenant, out var tg) ? tg : null;
+
+        // No tenant is read here, deliberately (#2595). This page used to require a tenant claim — and a
+        // student never has one: they are a PLATFORM user, because a person is not owned by a studio
+        // (anti-capture, Article II). So it demanded the one thing the domain guarantees they will never
+        // have, gave up silently, and told every student «Нічого обробляти» about an act they had just
+        // attended. The tenant belongs to the ACT, and the client asks the act.
     }
 
     private async Task LoadAsync()
@@ -178,14 +181,14 @@
         _choices.Clear();
         try
         {
-            if (_actor is null || _tenantId is null)
+            if (_actor is null)
             {
                 _model = null;
                 _state = ViewState.Loaded;
                 return;
             }
 
-            _model = await Client.GetAsync(_tenantId.Value, _actor.Value.Value, OccurrenceId, CancellationToken.None);
+            _model = await Client.GetAsync(_actor.Value.Value, OccurrenceId, CancellationToken.None);
             if (_model is not null)
             {
                 foreach (var edge in _model.Edges)
@@ -217,7 +220,7 @@
 
     private async Task OnSave()
     {
-        if (_model is null || _actor is null || _tenantId is null || !HasAnyChoice) return;
+        if (_model is null || _actor is null || !HasAnyChoice) return;
         _busy = true;
         var written = 0;
         try
@@ -225,7 +228,7 @@
             foreach (var choice in _choices.Where(c => c.Choice is not null))
             {
                 await Client.IssueAsync(
-                    _tenantId.Value, _model.OccurrenceId, _actor.Value.Value,
+                    _model.OccurrenceId, _actor.Value.Value,
                     choice.Edge.Subject, choice.Edge.EdgeKind, choice.Choice!.Value, CancellationToken.None);
                 written++;
             }
