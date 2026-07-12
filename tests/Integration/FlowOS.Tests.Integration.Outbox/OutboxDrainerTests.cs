@@ -2,10 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -14,62 +11,52 @@ namespace FlowOS.Tests.Integration.Outbox;
 // ADR-0015 / #2550 — the drain. Written against OutboxDrainer rather than the BackgroundService that
 // ticks it: a worker you can only observe by waiting for a timer is a worker whose behaviour nobody
 // actually asserts.
-public sealed class OutboxDrainerTests : IDisposable
+[Trait("Category", "RequiresContainer")]
+public sealed class OutboxDrainerTests : IClassFixture<OutboxFixture>
 {
-    private readonly SqliteConnection _connection;
+    private readonly OutboxFixture _db;
     private readonly DomainEventOutboxInterceptor _interceptor = new(TimeProvider.System);
 
-    public OutboxDrainerTests()
-    {
-        _connection = new SqliteConnection("Filename=:memory:");
-        _connection.Open();
+    public OutboxDrainerTests(OutboxFixture db) => _db = db;
 
-        using var owner = new OutboxOwnerContext(new DbContextOptionsBuilder<OutboxOwnerContext>()
-            .UseSqlite(_connection).Options);
-        Create(owner);
-    }
+    private const string ClientCreated = "FlowOS.Modules.CRM.Domain.Events.ClientCreated";
+    private const string ClientInactivated = "FlowOS.Modules.CRM.Domain.Events.ClientInactivated";
 
-    public void Dispose() => _connection.Dispose();
+    private CrmDbContext Crm() => new(new DbContextOptionsBuilder<CrmDbContext>()
+        .UseNpgsql(_db.ConnectionString).AddInterceptors(_interceptor).Options);
 
-    private static void Create(DbContext ctx) =>
-        ctx.Database.GetService<IRelationalDatabaseCreator>().CreateTables();
+    private OutboxDbContext Log() => new(new DbContextOptionsBuilder<OutboxDbContext>()
+        .UseNpgsql(_db.ConnectionString).Options);
 
-    private sealed class OutboxOwnerContext : DbContext
-    {
-        public OutboxOwnerContext(DbContextOptions<OutboxOwnerContext> options) : base(options) { }
-
-        protected override void OnModelCreating(ModelBuilder builder)
-        {
-            base.OnModelCreating(builder);
-            builder.AddOutbox(ownsMigration: true);
-        }
-    }
-
-    private CrmDbContext NewCrm(bool create = false)
-    {
-        var ctx = new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>()
-            .UseSqlite(_connection).AddInterceptors(_interceptor).Options);
-        if (create)
-        {
-            Create(ctx);
-        }
-
-        return ctx;
-    }
-
-    private OutboxDbContext NewLog() =>
-        new(new DbContextOptionsBuilder<OutboxDbContext>().UseSqlite(_connection).Options);
-
-    private OutboxDrainer NewDrainer(OutboxDbContext log, params IOutboxEventHandler[] handlers) =>
+    private OutboxDrainer Drainer(OutboxDbContext log, params IOutboxEventHandler[] handlers) =>
         new(log, handlers, TimeProvider.System, NullLogger<OutboxDrainer>.Instance);
+
+    // Each test owns its own tenant, so the shared container's log can be read without one test seeing
+    // another's events.
+    private async Task<TenantId> SeedClientAsync()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        await using var db = Crm();
+        db.Clients.Add(Client.Create(tenant, "Ніна", $"Д{Guid.NewGuid():N}", $"{Guid.NewGuid():N}@example.com", gdprConsentGiven: true));
+        await db.SaveChangesAsync();
+        return tenant;
+    }
+
+    private async Task<List<OutboxMessage>> EventsForAsync(TenantId tenant)
+    {
+        await using var log = Log();
+        return await log.Messages.Where(m => m.TenantId == tenant).OrderBy(m => m.Sequence).ToListAsync();
+    }
 
     private sealed class RecordingHandler : IOutboxEventHandler
     {
+        private readonly TenantId _only;
         private readonly Func<OutboxMessage, Task>? _onHandle;
 
-        public RecordingHandler(string eventType, Func<OutboxMessage, Task>? onHandle = null)
+        public RecordingHandler(string eventType, TenantId only, Func<OutboxMessage, Task>? onHandle = null)
         {
             EventType = eventType;
+            _only = only;
             _onHandle = onHandle;
         }
 
@@ -78,36 +65,28 @@ public sealed class OutboxDrainerTests : IDisposable
 
         public Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
         {
+            if (message.TenantId != _only)
+            {
+                return Task.CompletedTask;  // another test's event on the shared log
+            }
+
             Seen.Add(message.Sequence);
             return _onHandle?.Invoke(message) ?? Task.CompletedTask;
         }
     }
 
-    private const string ClientCreated = "FlowOS.Modules.CRM.Domain.Events.ClientCreated";
-    private const string ClientInactivated = "FlowOS.Modules.CRM.Domain.Events.ClientInactivated";
-
-    private async Task<Client> SeedClientAsync()
-    {
-        await using var db = NewCrm(create: true);
-        var client = Client.Create(new TenantId(Guid.NewGuid()), "Ніна", "Д", "nina@example.com", gdprConsentGiven: true);
-        db.Clients.Add(client);
-        await db.SaveChangesAsync();
-        return client;
-    }
-
     [Fact]
     public async Task ASubscribedEvent_ReachesItsHandler_AndIsStampedHandled()
     {
-        await SeedClientAsync();
+        var tenant = await SeedClientAsync();
 
-        await using var log = NewLog();
-        var handler = new RecordingHandler(ClientCreated);
+        await using var log = Log();
+        var handler = new RecordingHandler(ClientCreated, tenant);
 
-        var handled = await NewDrainer(log, handler).DrainAsync(100, CancellationToken.None);
+        await Drainer(log, handler).DrainAsync(500, CancellationToken.None);
 
-        Assert.Equal(1, handled);
         Assert.Single(handler.Seen);
-        Assert.All(await log.Messages.ToListAsync(), m => Assert.NotNull(m.HandledAtUtc));
+        Assert.All(await EventsForAsync(tenant), m => Assert.NotNull(m.HandledAtUtc));
     }
 
     // The drain's contract is "what happened, in the order it became true". Two events about one
@@ -116,51 +95,56 @@ public sealed class OutboxDrainerTests : IDisposable
     [Fact]
     public async Task EventsAboutOneAggregate_ReachTheHandlerInCommitOrder()
     {
-        var client = await SeedClientAsync();
+        var tenant = new TenantId(Guid.NewGuid());
 
-        await using (var db = NewCrm())
+        await using (var db = Crm())
         {
-            db.Clients.Attach(client);
+            var client = Client.Create(tenant, "Олег", $"П{Guid.NewGuid():N}", $"{Guid.NewGuid():N}@example.com", gdprConsentGiven: true);
+            db.Clients.Add(client);
+            await db.SaveChangesAsync();
+
             client.Inactivate();
             await db.SaveChangesAsync();
         }
 
-        await using var log = NewLog();
-        var created = new RecordingHandler(ClientCreated);
-        var inactivated = new RecordingHandler(ClientInactivated);
+        await using var log = Log();
+        var created = new RecordingHandler(ClientCreated, tenant);
+        var inactivated = new RecordingHandler(ClientInactivated, tenant);
 
-        await NewDrainer(log, created, inactivated).DrainAsync(100, CancellationToken.None);
+        await Drainer(log, created, inactivated).DrainAsync(500, CancellationToken.None);
 
         Assert.Single(created.Seen);
         Assert.Single(inactivated.Seen);
         Assert.True(created.Seen[0] < inactivated.Seen[0]);
     }
 
-    // Delivery is at-least-once BY CONSTRUCTION — the worker can die after the handler did its work
-    // and before the row is stamped. This is not a flaw to be engineered away; it is the contract, so
-    // the test states it: a replayed event is handed to the handler AGAIN, and the handler is the one
-    // that must be idempotent.
+    // Delivery is at-least-once BY CONSTRUCTION — the worker can die after the handler did its work and
+    // before the row is stamped. This is not a flaw to engineer away; it is the contract, so the test
+    // states it: a replayed event is handed to the handler AGAIN, and the handler must be idempotent.
     [Fact]
     public async Task AnEventHandledButNotStamped_IsHandedToTheHandlerAgain()
     {
-        await SeedClientAsync();
+        var tenant = await SeedClientAsync();
 
-        await using var log = NewLog();
-        var handler = new RecordingHandler(ClientCreated);
-
-        await NewDrainer(log, handler).DrainAsync(100, CancellationToken.None);
-
-        // Simulate the crash: the work was done, the stamp never landed.
-        foreach (var m in await log.Messages.ToListAsync())
+        await using (var log = Log())
         {
-            log.Entry(m).Property(nameof(OutboxMessage.HandledAtUtc)).CurrentValue = null;
+            await Drainer(log, new RecordingHandler(ClientCreated, tenant)).DrainAsync(500, CancellationToken.None);
         }
 
-        await log.SaveChangesAsync();
+        // Simulate the crash: the work was done, the stamp never landed.
+        await using (var log = Log())
+        {
+            foreach (var m in await log.Messages.Where(m => m.TenantId == tenant).ToListAsync())
+            {
+                log.Entry(m).Property(nameof(OutboxMessage.HandledAtUtc)).CurrentValue = null;
+            }
 
-        await using var second = NewLog();
-        var replayed = new RecordingHandler(ClientCreated);
-        await NewDrainer(second, replayed).DrainAsync(100, CancellationToken.None);
+            await log.SaveChangesAsync();
+        }
+
+        await using var second = Log();
+        var replayed = new RecordingHandler(ClientCreated, tenant);
+        await Drainer(second, replayed).DrainAsync(500, CancellationToken.None);
 
         Assert.Single(replayed.Seen);
     }
@@ -171,22 +155,20 @@ public sealed class OutboxDrainerTests : IDisposable
     [Fact]
     public async Task AFailingHandler_StopsRetryingAfterMaxAttempts_AndTheEventIsNeverClaimedDelivered()
     {
-        await SeedClientAsync();
-
-        var boom = new RecordingHandler(ClientCreated, _ => throw new InvalidOperationException("boom"));
+        var tenant = await SeedClientAsync();
+        var boom = new RecordingHandler(ClientCreated, tenant, _ => throw new InvalidOperationException("boom"));
 
         for (var i = 0; i < OutboxDrainer.MaxAttempts + 2; i++)
         {
-            await using var log = NewLog();
-            await NewDrainer(log, boom).DrainAsync(100, CancellationToken.None);
+            await using var log = Log();
+            await Drainer(log, boom).DrainAsync(500, CancellationToken.None);
         }
 
-        await using var final = NewLog();
-        var message = Assert.Single(await final.Messages.ToListAsync());
+        var message = Assert.Single(await EventsForAsync(tenant));
 
-        Assert.Null(message.HandledAtUtc);                        // never claimed as delivered
+        Assert.Null(message.HandledAtUtc);                          // never claimed as delivered
         Assert.Equal(OutboxDrainer.MaxAttempts, message.Attempts);  // and it stopped retrying
-        Assert.Equal("boom", message.LastError);                  // with the reason on the row
+        Assert.Equal("boom", message.LastError);                    // with the reason on the row
         Assert.Equal(OutboxDrainer.MaxAttempts, boom.Seen.Count);
     }
 
@@ -196,21 +178,24 @@ public sealed class OutboxDrainerTests : IDisposable
     [Fact]
     public async Task AnEventNobodySubscribesTo_DoesNotBlockTheOnesSomebodyDoes()
     {
-        var client = await SeedClientAsync();  // ClientCreated — nobody will subscribe to it here
+        var tenant = new TenantId(Guid.NewGuid());
 
-        await using (var db = NewCrm())
+        await using (var db = Crm())
         {
-            db.Clients.Attach(client);
-            client.Inactivate();
+            var client = Client.Create(tenant, "Марія", $"К{Guid.NewGuid():N}", $"{Guid.NewGuid():N}@example.com", gdprConsentGiven: true);
+            db.Clients.Add(client);          // ClientCreated — nobody subscribes to it here
+            await db.SaveChangesAsync();
+
+            client.Inactivate();             // ClientInactivated — this one is wanted
             await db.SaveChangesAsync();
         }
 
-        await using var log = NewLog();
-        var wanted = new RecordingHandler(ClientInactivated);
+        await using var log = Log();
+        var wanted = new RecordingHandler(ClientInactivated, tenant);
 
-        await NewDrainer(log, wanted).DrainAsync(100, CancellationToken.None);
+        await Drainer(log, wanted).DrainAsync(500, CancellationToken.None);
 
         Assert.Single(wanted.Seen);
-        Assert.All(await log.Messages.ToListAsync(), m => Assert.NotNull(m.HandledAtUtc));
+        Assert.All(await EventsForAsync(tenant), m => Assert.NotNull(m.HandledAtUtc));
     }
 }

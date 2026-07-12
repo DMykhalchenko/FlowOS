@@ -124,9 +124,7 @@ public sealed class EventDetailClientTests
         new CreateBookingHandler(bookings),
         new JoinWaitlistHandler(new ThrowingWaitlistRepository(), bookings),
         clients,
-        new CancelBookingHandler(bookings),
-        new RequestNotificationHandler(notifications, new FakeNotificationPreferenceRepository()),
-        NullLogger<EventDetailClient>.Instance);
+        new CancelBookingHandler(bookings));
 
     private sealed class FakeScheduleSlotRepository(ScheduleSlot seeded) : IScheduleSlotRepository
     {
