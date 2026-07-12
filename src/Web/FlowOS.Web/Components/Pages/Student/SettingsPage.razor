@@ -10,7 +10,6 @@
 @using FlowOS.Web.Student
 @inject ShellGateState ShellGate
 @inject IStudentClient StudentClient
-@inject IStudentPaymentMethodsClient PaymentMethodsClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject StudentOnboardingState Gate
 @inject NavigationManager Nav
@@ -47,7 +46,7 @@
                                 Click="SubmitDisciplinesAsync" />
                 </div>
                 break;
-            case "payments" when _hasStoredPaymentMethods:
+            case "payments":
                 <StoredPaymentMethodsBody />
                 break;
             case "notifications":
@@ -66,10 +65,6 @@
 
     private string _active = "security";
     private bool _saving;
-    // #2272 / DEC-067 — gates «Оплата». Resolved via IStudentPaymentMethodsClient (#2296): the
-    // student's own tenant_id + platform_actor_id claims resolve their linked CRM client in that
-    // tenant (single-studio-first), then a real GetStoredPaymentMethodsByClientQuery read.
-    private bool _hasStoredPaymentMethods;
     private string? _error;
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
@@ -99,15 +94,6 @@
                     _selected.Add(d);
         }
 
-        if (actorId is not null && AuthenticationStateTask is not null)
-        {
-            var auth = await AuthenticationStateTask;
-            var tenantIdValue = auth.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
-                ?? auth.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
-            if (Guid.TryParse(tenantIdValue, out var tenantId))
-                _hasStoredPaymentMethods = await PaymentMethodsClient.HasStoredPaymentMethodsAsync(tenantId, actorId.Value.Value, CancellationToken.None);
-        }
-
         _all = TaxonomyReader.GetAll()
             .OrderBy(e => e.Element)
             .ThenBy(e => e.Name)
@@ -119,19 +105,25 @@
     private void RefreshCategories()
     {
         // Ratified student ring (#2132, gate corrected #2377): Безпека · Роль і студії · Дисципліни ·
-        // [Оплата — only if payment methods are stored, #2272/DEC-067] · Сповіщення · Приватність.
-        // (Практика + Контент-хаб are removed — they are practitioner/content surfaces.) The Role tab
-        // is unconditional — same as /practitioner/settings and /admin/settings — because
-        // RolesSettingsBody itself is what a single-facet student needs to discover and activate a
-        // Teacher/Host facet; gating the tab on already being a Teacher made that discovery impossible.
+        // Оплата · Сповіщення · Приватність. (Практика + Контент-хаб are removed — they are
+        // practitioner/content surfaces.)
+        //
+        // EVERY CATEGORY IS UNCONDITIONAL, and «Оплата» is the one that had to learn it twice (#2571).
+        // It used to be listed only when the person ALREADY had a saved card. A card is saved by paying
+        // for a class, and the only screen that shows your cards was behind that tab — so the tab was a
+        // room whose door is inside the room: no live user could ever open it, and none ever did.
+        //
+        // The lesson was already written three lines above this one, for the Role tab: "gating the tab on
+        // already being a Teacher made that discovery impossible". A category that hides until its own
+        // content exists is a category nobody will ever configure. So the tab is always here, and when
+        // there is nothing in it, it SAYS what belongs there (StoredCards.Empty) rather than vanishing.
         var ids = new List<(string Id, string Label)>
         {
             ("security", Localizer["Disciplines.SectionSecurity"]),
             ("role", Localizer["Disciplines.SectionRole"]),
         };
         ids.Add(("disciplines", Localizer["Disciplines.SectionDisciplines"]));
-        if (_hasStoredPaymentMethods)
-            ids.Add(("payments", Localizer["Settings.Section.PaymentMethods"]));
+        ids.Add(("payments", Localizer["Settings.Section.PaymentMethods"]));
         ids.Add(("notifications", Localizer["Settings.Section.Notifications"]));
         ids.Add(("privacy", Localizer["Settings.Section.Privacy"]));
 

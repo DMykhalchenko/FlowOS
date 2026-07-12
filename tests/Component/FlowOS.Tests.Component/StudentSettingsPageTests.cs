@@ -17,19 +17,29 @@ public sealed class StudentSettingsPageTests
         Assert.Contains("Error=\"@_error\"", markup);
     }
 
-    // #2272 / DEC-067 — RequestedActive is a raw query-string parameter (?active=payments) that flows
-    // straight into `_active` with no validation against `_categories`. Without a case guard, the switch
-    // still matches "payments" and renders the «Оплата» panel even though `_hasStoredPaymentMethods` is
-    // false and the category is excluded from the ring — a gate that only filters the category list, not
-    // the render branch, is not actually a gate. Caught by code review (high-effort pass) on the initial
-    // #2272 implementation.
+    // #2571 — «Оплата» IS NOT GATED ON ALREADY HAVING A CARD, and must never be again.
+    //
+    // This test used to assert the OPPOSITE. #2272 gated both the ring entry and the render branch on
+    // `_hasStoredPaymentMethods`, and a code review then added a guard test to make sure the gate was
+    // applied in BOTH places — so the suite pinned the gate in place and called it correctness.
+    //
+    // But a card is saved by PAYING FOR A CLASS, and the only screen that shows your cards lived behind
+    // that very tab. So the tab was a room whose door is inside the room: visible only to someone who
+    // already had a card, and there was nowhere else to get one. No live user could ever open it, and
+    // the guard test made sure it stayed that way. A gate that is airtight is not the same as a gate
+    // that should exist.
+    //
+    // The condition it guarded is gone; this asserts it stays gone, at the source, because that is where
+    // the defect can come back.
     [Fact]
-    public void PaymentsCategory_RenderGuardedByHasStoredPaymentMethods_NotOnlyExcludedFromRing()
+    public void PaymentsCategory_IsNotGatedOnAlreadyHavingACard()
     {
         var markup = File.ReadAllText(Path.Combine(
             FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "SettingsPage.razor"));
 
-        Assert.Contains("case \"payments\" when _hasStoredPaymentMethods:", markup);
+        Assert.DoesNotContain("_hasStoredPaymentMethods", markup);
+        Assert.Contains("case \"payments\":", markup);
+        Assert.Contains("ids.Add((\"payments\"", markup);
     }
 
     private static string FindRepoRoot()

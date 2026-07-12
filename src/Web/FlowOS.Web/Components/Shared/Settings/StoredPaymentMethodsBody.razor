@@ -4,7 +4,13 @@
    revokes only the caller's own cards via IStudentPaymentMethodsClient (client-scoped). Only display
    data ever renders — never ProviderToken or any provider identifier (INV-PAY-006/010); the DTO this
    body reads from carries no such field. Add-a-card is the redirect round-trip tracked as #2307 and is
-   deliberately out of this pass — the empty state here is only reached by revoking the last card. *@
+   deliberately out of this pass.
+
+   THE EMPTY STATE IS THE NORMAL FIRST STATE (#2571), not a rare one. It used to say it was "only
+   reached by revoking the last card", which was true only because the tab hiding it was itself hidden
+   from anyone without a card — so the first thing a real person sees here is emptiness, and it must
+   tell them what belongs here and how a card gets saved (by paying for a class) instead of shrugging
+   «Немає збережених карток» at them. *@
 
 @using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Web.Payments
