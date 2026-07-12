@@ -39,16 +39,11 @@ public sealed class AdminFilterControlsGuardTests
         Assert.DoesNotContain("type=\"checkbox\"", content);
     }
 
-    // Guard for #943: attendance lookup must be client-picker driven, never a raw booking-GUID paste.
-    [Fact]
-    public void Attendance_LookupUsesClientPicker_NotRawBookingGuid()
-    {
-        var content = File.ReadAllText(Path.Combine(FindRepoRoot(),
-            "src/Web/FlowOS.Web/Components/Pages/Admin/Attendance/AttendancePage.razor"));
-
-        Assert.Contains("<FlowClientPicker", content);
-        Assert.DoesNotContain("Paste booking ID", content);
-    }
+    // ── Attendance_LookupUsesClientPicker_NotRawBookingGuid: RETIRED (#2527) ──────────────────────
+    // It guarded /admin/attendance's client-picker lookup. That surface is gone — and NOT folded into a
+    // cell: it wrote the SUPERSEDED AttendanceRecord model, while attendance is marked on the class roster
+    // (ActOccurrence, ADR-0012's "constitutional successor"). There is no lookup left to protect, and a
+    // guard over a deleted page asserts nothing.
 
     // Guard for #983: studio settings OAuth toggles must be interactive (FlowButton), not a native
     // server-side <form method="post"> to the (now removed) /account/*-sign-in-enabled endpoints.
