@@ -28,7 +28,7 @@ description: FlowOS build, test, and coverage commands (./dev.ps1 fast|ci|covera
 
 # Install or update the flowos CLI (global dotnet tool: FlowOS.Ops.CLI)
 # Set FLOWOS_CLI_SOURCE to the private NuGet feed if needed:
-# $env:FLOWOS_CLI_SOURCE = "https://nuget.pkg.github.com/Ligare-Method/index.json"
+# $env:FLOWOS_CLI_SOURCE = "https://nuget.pkg.github.com/DMykhalchenko/index.json"
 ./dev.ps1 tools
 . ./scripts/tooling/activate.ps1   # adds ~/.dotnet/tools to PATH for the session
 ```
