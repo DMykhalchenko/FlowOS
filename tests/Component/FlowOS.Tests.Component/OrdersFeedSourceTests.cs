@@ -1,0 +1,114 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Shop.Application.Commands;
+using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Modules.Shop.Domain.Aggregates;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Localization;
+using FlowOS.Web.Shop;
+using Microsoft.Extensions.Localization;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #2520 — «Замовлення», the folded /admin/shop/orders screen. The first cell with a DESTRUCTIVE next-move.
+public sealed class OrdersFeedSourceTests
+{
+    private static readonly TenantId TenantId = new(Guid.NewGuid());
+    private static readonly DateTimeOffset To = DateTimeOffset.UtcNow;
+    private static readonly DateTimeOffset From = To.AddDays(-90);
+
+    [Fact]
+    public async Task GetAsync_NamesTheClientAndSaysWhatWasOrdered()
+    {
+        var source = Source(Order("Daria Koval", "Pending", ("Yoga mat", 1, 120000)));
+
+        var item = Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None));
+
+        Assert.Equal("Yoga mat ×1", item.Title);       // one item names itself
+        Assert.Contains("Daria Koval", item.StudioName);
+        Assert.Contains("Pending", item.StudioName);
+    }
+
+    // An order row that says only "Client · ₴900" hides what was bought — so several items are COUNTED on
+    // the row, and the sheet carries the full list.
+    [Fact]
+    public async Task GetAsync_SeveralItems_AreCountedOnTheRow()
+    {
+        var source = Source(Order("Daria Koval", "Pending", ("Yoga mat", 1, 120000), ("T-shirt", 2, 90000)));
+
+        Assert.Equal("2 items", Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None)).Title);
+    }
+
+    // ONLY a CONFIRMED order can be cancelled: Order.Cancel() throws "shop.order_not_cancellable" for a
+    // Pending one. The RETIRED PAGE offered its Cancel button on a Pending order anyway (it hid it only for
+    // an already-cancelled one) — a button that could only ever produce an error. The cell asks the domain.
+    [Fact]
+    public async Task GetAsync_OnlyAConfirmedOrder_CanBeCancelled()
+    {
+        var source = Source(
+            Order("Daria Koval", "Pending", ("Yoga mat", 1, 120000)),
+            Order("Oleh P.", "Confirmed", ("T-shirt", 1, 45000)),
+            Order("Iryna L.", "Cancelled", ("Candle", 1, 30000)));
+
+        var items = (await source.GetAsync(TenantId, From, To, CancellationToken.None)).OfType<OrderFeedItem>().ToList();
+
+        Assert.True(items.Single(i => i.Order.Status == "Confirmed").CanCancel);
+        Assert.False(items.Single(i => i.Order.Status == "Pending").CanCancel);   // the domain refuses it
+        Assert.False(items.Single(i => i.Order.Status == "Cancelled").CanCancel);
+    }
+
+    // Status is what places the row on the axis — the source must not filter it away.
+    [Fact]
+    public async Task GetAsync_CarriesEveryStatus_NotJustPending()
+    {
+        var source = Source(
+            Order("A", "Pending", ("Mat", 1, 1000)),
+            Order("B", "Confirmed", ("Mat", 1, 1000)),
+            Order("C", "Cancelled", ("Mat", 1, 1000)));
+
+        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
+
+        Assert.Equal(3, items.Count);
+        Assert.Single(items.OfType<OrderFeedItem>(), i => i.IsPending);
+    }
+
+    [Fact]
+    public async Task GetAsync_EmptyWindow_IsEmpty_NotAnError()
+        => Assert.Empty(await Source().GetAsync(TenantId, From, To, CancellationToken.None));
+
+    private static TenantOrderView Order(string client, string status, params (string Name, int Qty, long Total)[] items) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), client, status,
+            items.Sum(i => i.Total), DateTimeOffset.UtcNow.AddDays(-1),
+            [.. items.Select(i => new OrderLineItemDto(Guid.NewGuid(), i.Name, i.Qty, i.Total / Math.Max(i.Qty, 1), i.Total))]);
+
+    private static OrdersFeedSource Source(params TenantOrderView[] orders) =>
+        new(new FakeShopAdminClient(orders), Localizer());
+
+    private static IStringLocalizer<PublicResource> Localizer()
+    {
+        var factory = new ResourceManagerStringLocalizerFactory(
+            Microsoft.Extensions.Options.Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
+            Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance);
+        return new StringLocalizer<PublicResource>(factory);
+    }
+
+    private sealed class FakeShopAdminClient : IShopAdminClient
+    {
+        private readonly IReadOnlyList<TenantOrderView> _orders;
+        public FakeShopAdminClient(IReadOnlyList<TenantOrderView> orders) => _orders = orders;
+
+        public Task<IReadOnlyList<TenantOrderView>> GetOrdersInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult(_orders);
+
+        public Task<PagedResult<ProductDto>> GetProductsAsync(TenantId tenantId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ProductDto>> GetAllProductsAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ProductDto?> GetProductForEditAsync(TenantId tenantId, Guid productId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ProductDto> CreateProductAsync(TenantId tenantId, string name, string category, long priceKopecks, int stock, bool isAvailable, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ProductDto> UpdateProductAsync(TenantId tenantId, Guid productId, string name, string category, long priceKopecks, int stock, bool isAvailable, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ProductDto> DiscontinueProductAsync(TenantId tenantId, Guid productId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PagedResult<OrderDto>> GetOrdersAsync(TenantId tenantId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
+        public Task<OrderDto> PlaceOrderAsync(TenantId tenantId, Guid clientId, IReadOnlyList<OrderItemRequest> items, CancellationToken ct) => throw new NotSupportedException();
+        public Task<OrderDto> CancelOrderAsync(TenantId tenantId, Guid orderId, CancellationToken ct) => throw new NotSupportedException();
+    }
+}

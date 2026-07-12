@@ -1084,6 +1084,36 @@
   <data name="Waitlist.JoinedAt" xml:space="preserve">
     <value>Став у чергу</value>
   </data>
+  <data name="Feed.GroupOrders" xml:space="preserve">
+    <value>Замовлення</value>
+  </data>
+  <data name="Feed.OrdersEmpty" xml:space="preserve">
+    <value>За цей період замовлень немає.</value>
+  </data>
+  <data name="Feed.OrdersPlace" xml:space="preserve">
+    <value>Нове замовлення</value>
+  </data>
+  <data name="Order.Empty" xml:space="preserve">
+    <value>Порожнє замовлення</value>
+  </data>
+  <data name="Order.ItemCount" xml:space="preserve">
+    <value>{0} позицій</value>
+  </data>
+  <data name="Order.Cancel" xml:space="preserve">
+    <value>Скасувати замовлення</value>
+  </data>
+  <data name="Order.Items" xml:space="preserve">
+    <value>Позиції</value>
+  </data>
+  <data name="OrderStatus.Pending" xml:space="preserve">
+    <value>Очікує</value>
+  </data>
+  <data name="OrderStatus.Confirmed" xml:space="preserve">
+    <value>Підтверджено</value>
+  </data>
+  <data name="OrderStatus.Cancelled" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Невідомий клієнт</value>
   </data>

@@ -19,6 +19,7 @@ public static class FeedGroupPolicy
     public const string ProductsId = "products";
     public const string NotificationsId = "notifications";
     public const string WaitlistId = "waitlist";
+    public const string OrdersId = "orders";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -88,6 +89,10 @@ public static class FeedGroupPolicy
         // form. Both practitioner facets: a teacher running a full class needs to see who is waiting for it.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(WaitlistId, "Feed.GroupWaitlist", AllowsCreate: false, FeedRole.Waitlist));
+
+        // «Замовлення» — the studio's shop orders (#2520), replacing the retired /admin/shop/orders screen.
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(OrdersId, "Feed.GroupOrders", AllowsCreate: false, FeedRole.Orders));
 
         return groups;
     }

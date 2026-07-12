@@ -86,6 +86,14 @@ Teacher and studio see the same shape scoped to *their* role + commitments (#210
 - **The row names people and classes, never ids.** The client's name comes from CRM and the class from Scheduling, composed in the Web layer (#1904) — the Booking module owns neither and must not reach across for them. *A row that reads `client:… waits for slot:…` names nothing.*
 - **Sourced by** `WaitlistFeedSource` → `GetTenantWaitlistInWindowQuery`.
 
+**«Замовлення»** (shipped #2520, epic #2473 — the seventh `/admin/*` fold) — the studio's shop orders, and the **first folded cell whose next-move is DESTRUCTIVE**.
+
+- **Pending above «зараз»** (what the operator has yet to settle), **confirmed and cancelled below**, as history. Status places the row — «Оплати»'s law.
+- **«Скасувати» is a DANGER dock key on `OrderDetail`**, never on the row. A destructive action one careless tap from a scroll gesture is a defect, not a convenience.
+- **It is offered only where the DOMAIN allows it — a CONFIRMED order.** `Order.Cancel()` throws `shop.order_not_cancellable` for a Pending order and no-ops for a cancelled one. **The retired screen got this wrong**: it hid its Cancel button only for an already-cancelled order, so it offered Cancel on a *Pending* one — a button that could only ever produce an error. Caught by driving the action live (#2520). The cell asks the **domain**, not the retired screen. A key that cannot succeed is the same lie as a chevron that opens nothing (#2506).
+- **The line items ARE the order** — a row that says only "Client · ₴900" hides what was bought — so the row names what was ordered (one item names itself; several are counted) and the sheet carries the full list, as the Inspector did.
+- **Sourced by** `OrdersFeedSource` → `GetTenantOrdersInWindowQuery`; the client's name comes from CRM (#1904 composition).
+
 **The old separate «My»-tabs page dissolves into the ring:** Найближчі → the future half of Актуальне; Історія → the scroll-back; Абонемент → the Оплати feed; the «Стрічка» tab → the ring itself (not a peer cell). **Налаштування is _not_ a feed** — it stays the separate settings-drum (a different `FlowRing` instance).
 
 **Resolved (b3):** Актуальне's past window is **7 days**; its content is own bookings (commitments) ∪ tracked. **Open (confirm with smith):** the full per-role cell list + order; whether the tracked open-slots should stay in Актуальне or move wholly to the lens cells (purity follow-up above).

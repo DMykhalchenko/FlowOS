@@ -8,6 +8,11 @@ public interface IOrderRepository
 {
     Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<Order>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken);
+
+    // The «Замовлення» cell's window (#2520): every order PLACED in [from, to], any status, newest first.
+    // Status must not be filtered — it is what places the row on the axis (pending above «зараз», confirmed
+    // and cancelled below).
+    Task<IReadOnlyList<Order>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task AddAsync(Order order, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
