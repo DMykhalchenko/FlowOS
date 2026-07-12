@@ -91,13 +91,32 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Where is your studio?", cut.Markup));
     }
 
-    private static Task<AuthenticationState> BuildAuthState()
+    // #2562 — the wizard used to demand the Teacher role and redirect anyone else to /me/settings, SILENTLY,
+    // while the settings ring offered the «Активувати студію» card to exactly those users. A student clicked
+    // it and landed back where they started, with no word said. That is what the owner saw as "the wizard
+    // broke".
+    //
+    // Every other test in this class signs in as a Teacher — so the suite could only ever watch the wizard
+    // work for the one person able to reach it, and the closed loop was invisible to it. This is the test
+    // that was missing, not a test that was wrong.
+    [Fact]
+    public async Task Student_WithoutTeacherRole_ReachesTheWizard()
+    {
+        var authState = BuildAuthState(FlowOSRoles.Student);
+        var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
+
+        await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
+
+        Assert.Contains("What's your studio called?", cut.Markup);
+    }
+
+    private static Task<AuthenticationState> BuildAuthState(string role = FlowOSRoles.Teacher)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
             new Claim(ClaimTypes.Email, "teacher@flowos.local"),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
+            new Claim(ClaimTypes.Role, role),
         ], "test"));
         return Task.FromResult(new AuthenticationState(user));
     }

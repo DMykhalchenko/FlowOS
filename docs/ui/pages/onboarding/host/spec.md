@@ -13,11 +13,19 @@
 
 ## Purpose
 
-Note this page name is slightly misleading relative to page-canon §5: it is **not** the first-run hard-gate wizard (that lives on the settings surface, discipline-first). This is the multi-step flow that provisions a **new tenant** (studio/place) for a Teacher activating the Host facet — reached from `/activate`'s Studio card (see [`../../activate/spec.md`](../../activate/spec.md)). It is a genuine step-wizard, distinct from the drum/category-based onboarding gate the rest of page-canon §5 describes; treat it as an intentional exception, not evidence the gate pattern was abandoned.
+Note this page name is slightly misleading relative to page-canon §5: it is **not** the first-run hard-gate wizard (that lives on the settings surface, discipline-first). This is the multi-step flow that provisions a **new tenant** (studio/place) for a user activating the Host facet — reached from the settings ring's «Роль і студії» Studio card. It is a genuine step-wizard, distinct from the drum/category-based onboarding gate the rest of page-canon §5 describes; treat it as an intentional exception, not evidence the gate pattern was abandoned.
+
+## The Teacher precondition is retired (#2562, owner ruling 2026-07-12)
+
+The wizard used to demand the **Teacher** role and **silently redirect** anyone else to `/me/settings`. That produced a closed loop: settings offered the «Активувати студію» card to every non-host — deliberately, since #2377 made the Role tab unconditional *precisely so a single-facet student could reach these cards* — and the wizard behind it bounced the student straight back to the page they came from, saying nothing. From the outside it is indistinguishable from a broken wizard, which is how the owner reported it.
+
+The precondition had no domain to stand on. It was asserted on **two doors** (this page's guard and `/account/activate-host`, the latter still redirecting to a `/settings` route that no longer exists) and on **none of the act**: `/account/complete-host-onboarding` provisions a tenant with no role check at all, so the rule guarded the approach and not the deed.
+
+**A host is responsibility for a PLACE (RES-005, page-canon §6c B); teaching is a different responsibility.** A person who owns a space and does not teach in it is an ordinary case, not an anomaly. So the progression student → teacher → host is gone: the Host facet is activated on its own terms, and the Teacher card beside it stays what it always was — an independent facet.
 
 ## Domain grounding
 
-- Gated on the **Teacher** role — `OnInitializedAsync` redirects a non-Teacher to `/me/settings`.
+- **No role precondition.** Any authenticated user without a tenant may open the wizard.
 - Already-provisioned users (a `tenant_id` claim already present) are redirected to `/admin/crm` — this page cannot be revisited to edit an existing tenant.
 - Completion posts to `/account/complete-host-onboarding`, which is the actual tenant-provisioning boundary (server-side, out of this page's scope).
 
@@ -39,7 +47,7 @@ No client-side validation on step 3 requiring at least one discipline — an emp
 
 | State | Handling |
 |---|---|
-| initial loading | Guard redirects (non-Teacher / already-provisioned) run in `OnInitializedAsync` before any step renders — a user who doesn't belong here never sees the wizard flash. |
+| initial loading | The one remaining guard (already-provisioned → `/admin/crm`) runs in `OnInitializedAsync` before any step renders, so a host with a studio never sees the wizard flash. It is a redirect to somewhere the user *wants* to be, which is why it may stay silent — unlike the retired role guard, which returned the user to the page they had just left with no explanation. **A refusal must say why; only a fulfilment may be quiet.** |
 | validation failure | Step 1 has a client-side non-empty gate on Next (disabled button, no message); steps 2–3 have none. |
 | mutation pending | Not implemented — the final "Open my studio" submit has no disabled/loading state during the POST. |
 
