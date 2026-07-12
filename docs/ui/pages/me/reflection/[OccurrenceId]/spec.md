@@ -19,6 +19,16 @@ The post-event trust-signal surface — a faithful implementation of page-canon 
 
 Skeleton loading blocks (`tr-skel--hero`/`tr-skel--row`) · an event recap header + info line-rows (same visual family as `../event/[SlotId]/`'s hero/rows) · a two-step gate (`Ask` → `Answer`) · per-edge direction-only toggle pair (`tr-dk--up`/`tr-dk--dn`) · a contextual dock (`tr-dock`, Пізніше / Зберегти) shown only during the `Answer` step.
 
+## The recap — and where each row's number comes from
+
+Four line-rows: **time** · **teacher** · **studio** · **«Присутні»**. The first three are Scheduling's (`IEventDetailClient`, keyed by the act's `SlotId`) — it owns when the class was, who taught it, and where.
+
+**«Присутні» is the act's own count, never Scheduling's booking count** (#2598). It is the number of participants with `Role == Student` and `Fulfilment == Present` on the `ActOccurrence` itself, carried on `OccurrenceAwaitingReflectionDto.StudentsPresent`.
+
+- A **booking** is an intention someone declared beforehand; a **part** is what actually happened. They are different numbers and only one of them is true about the act. The page originally drew `recap.Booked` and so read **«Присутні ✓ 0»** to a student who had just been in the room — on the one screen whose entire purpose is asking a human for an honest judgement about another human. A screen that opens by telling you it was not paying attention has already answered the question it is asking.
+- The **teacher is not an attendee of this row**: they are named in their own row directly above it, and the row's icon is `spots` (seats). Counting them here would name the same person twice.
+- Someone expected who never arrived (`Fulfilment == NotFulfilled`) is not present and is not counted.
+
 ## Behaviour
 
 - Loads via `ITrustReflectionClient.GetAsync`; a `null` model (already reflected, or the ~24h window closed) shows a plain "nothing to process" message with a link back to Стрічка — **not** an error state.

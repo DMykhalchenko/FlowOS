@@ -24,10 +24,16 @@ public sealed class GetOccurrencesAwaitingReflectionQueryHandler
             if (edges.Count == 0)
                 continue;
 
+            // Students who were actually PRESENT, counted off the act itself. The teacher and the studio
+            // are named in their own rows on the page, so they are not attendees of it (#2598).
+            var studentsPresent = occurrence.Parts.Count(p =>
+                p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present);
+
             inbox.Add(new OccurrenceAwaitingReflectionDto(
                 occurrence.Id.Value,
                 occurrence.SlotId.Value,
                 occurrence.SealedAt!.Value,
+                studentsPresent,
                 edges.Select(e => new ReflectionEdgeDto(e.Subject.Opaque, e.EdgeKind)).ToList()));
         }
 
