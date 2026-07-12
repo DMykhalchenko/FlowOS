@@ -1,0 +1,105 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Localization;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Localization;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #2532 — «Заняття», the folded /admin/schedule list. The cell exists because a DRAFT class is invisible
+// everywhere else: «Студія»/«Розклад» show only booking-open slots that have an instructor.
+public sealed class SlotsFeedSourceTests
+{
+    private static readonly TenantId TenantId = new(Guid.NewGuid());
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    // The whole reason this cell exists.
+    [Fact]
+    public async Task GetAsync_ShowsDraftClasses_WhichAreInvisibleEverywhereElse()
+    {
+        var source = Source(Slot("Ранкова Hatha", "Draft"), Slot("Вечірня Vinyasa", "BookingOpen"));
+
+        var items = (await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None))
+            .OfType<SlotFeedItem>().ToList();
+
+        Assert.Equal(2, items.Count);
+        Assert.Single(items, i => i.IsDraft);
+        Assert.Contains(items, i => i.Slot.Title == "Ранкова Hatha");
+    }
+
+    [Fact]
+    public async Task GetAsync_LocalizesTheStatus_NeverTheRawEnumName()
+    {
+        var source = Source(Slot("Ранкова Hatha", "Draft"));
+
+        Assert.Equal("Draft", Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None)).StudioName);
+    }
+
+    // A class IS an event: its time places it, and status only marks it.
+    [Fact]
+    public async Task GetAsync_TheRowSitsAtTheClassStart()
+    {
+        var start = Now.AddDays(3);
+        var source = Source(Slot("Ранкова Hatha", "BookingOpen", start));
+
+        var item = Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+        Assert.Equal(start, item.FeedTime);
+        Assert.Equal(start, item.StartUtc);
+    }
+
+    [Fact]
+    public async Task GetAsync_CarriesCancelledClassesToo_TheyAreHistory_NotAbsent()
+    {
+        var source = Source(Slot("Скасована", "Cancelled", Now.AddDays(-2)));
+
+        var item = Assert.Single((await source.GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None)).OfType<SlotFeedItem>());
+
+        Assert.True(item.IsCancelled);
+    }
+
+    [Fact]
+    public async Task GetAsync_EmptyWindow_IsEmpty_NotAnError()
+        => Assert.Empty(await Source().GetAsync(TenantId, Now.AddDays(-90), Now.AddDays(90), CancellationToken.None));
+
+    private static ScheduleSlotDto Slot(string title, string status, DateTimeOffset? start = null)
+    {
+        var s = start ?? DateTimeOffset.UtcNow.AddDays(2);
+        return new ScheduleSlotDto(Guid.NewGuid(), title, s, s.AddHours(1), 10, status);
+    }
+
+    private static SlotsFeedSource Source(params ScheduleSlotDto[] slots) =>
+        new(new FakeScheduleAdminClient(slots), Localizer());
+
+    private static IStringLocalizer<PublicResource> Localizer()
+    {
+        var factory = new ResourceManagerStringLocalizerFactory(
+            Microsoft.Extensions.Options.Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
+            Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance);
+        return new StringLocalizer<PublicResource>(factory);
+    }
+
+    private sealed class FakeScheduleAdminClient : IScheduleAdminClient
+    {
+        private readonly IReadOnlyList<ScheduleSlotDto> _slots;
+        public FakeScheduleAdminClient(IReadOnlyList<ScheduleSlotDto> slots) => _slots = slots;
+
+        public Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult(_slots);
+
+        public Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, long? priceKopecks, string? description, CancellationToken ct) => throw new NotSupportedException();
+        public Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, long? priceKopecks, string? description, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, long? priceKopecks, string? description, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken ct) => throw new NotSupportedException();
+    }
+}

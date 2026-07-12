@@ -1,0 +1,37 @@
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Components.Shared;
+
+namespace FlowOS.Web.Scheduling;
+
+// Adapts a schedule slot to IEventFeedItem for FlowCard rendering in the «Заняття» cell (#2532).
+//
+// A class IS an event, so its time is its place: the ordinary «зараз» axis does the work, and STATUS does
+// not move the row — it MARKS it. That matters most for a DRAFT: a draft class has a real time and is
+// invisible in the feed today (the «Студія» cell shows only booking-open slots that have an instructor),
+// so the studio cannot see the classes it has not opened yet. Here it can.
+public sealed record SlotFeedItem(ScheduleSlotDto Slot, string StatusLabel) : IEventFeedItem
+{
+    public bool IsDraft => Slot.Status == nameof(Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Draft);
+    public bool IsCancelled => Slot.Status == nameof(Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.Cancelled);
+
+    Guid IFeedItem.Id => Slot.Id;
+    string IFeedItem.Title => Slot.Title;
+    DateTimeOffset IFeedItem.FeedTime => Slot.StartUtc;
+    string? IFeedItem.AccentElement => null;
+    FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
+
+    DateTimeOffset IEventFeedItem.StartUtc => Slot.StartUtc;
+    DateTimeOffset IEventFeedItem.EndUtc => Slot.EndUtc;
+    string? IEventFeedItem.InstructorName => null;
+    string? IEventFeedItem.InstructorPhotoUrl => null;
+    string? IEventFeedItem.StudioPhotoUrl => null;
+
+    // The context line is the STATE of the class — draft, open, cancelled — which is exactly what the
+    // studio cannot see anywhere else.
+    string IEventFeedItem.StudioName => StatusLabel;
+    string? IEventFeedItem.Location => null;
+
+    int IEventFeedItem.CapacityTotal => Slot.Capacity;
+    int? IEventFeedItem.CapacityBooked => null;
+    Guid? IEventFeedItem.BookingId => null;
+}

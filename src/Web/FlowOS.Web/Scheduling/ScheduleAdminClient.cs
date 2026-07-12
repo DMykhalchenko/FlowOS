@@ -20,11 +20,16 @@ public interface IScheduleAdminClient
     Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
     Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken);
     Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
+
+    // The «Заняття» cell's window (#2532): every slot starting in [from, to], ANY status — drafts included,
+    // which is the point: a draft class is invisible in the feed today.
+    Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 }
 
 public sealed class ScheduleAdminClient : IScheduleAdminClient
 {
     private readonly GetTenantScheduleQueryHandler _getSlots;
+    private readonly GetTenantSlotsInWindowQueryHandler _getSlotsInWindow;
     private readonly GetHallsHandler _getHalls;
     private readonly CreateScheduleSlotHandler _create;
     private readonly CreateSlotSeriesHandler _createSeries;
@@ -37,6 +42,7 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
 
     public ScheduleAdminClient(
         GetTenantScheduleQueryHandler getSlots,
+        GetTenantSlotsInWindowQueryHandler getSlotsInWindow,
         GetHallsHandler getHalls,
         CreateScheduleSlotHandler create,
         CreateSlotSeriesHandler createSeries,
@@ -48,6 +54,7 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         IBookingRepository bookingRepository)
     {
         _getSlots = getSlots;
+        _getSlotsInWindow = getSlotsInWindow;
         _getHalls = getHalls;
         _create = create;
         _createSeries = createSeries;
@@ -76,6 +83,10 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
 
     public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, long? priceKopecks, string? description, CancellationToken cancellationToken)
         => _createSeries.HandleAsync(new CreateSlotSeriesCommand(tenantId, title, startUtc, endUtc, capacity, frequency, discipline, untilUtc, occurrenceCount, HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description), cancellationToken);
+
+    public Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => _getSlotsInWindow.HandleAsync(new GetTenantSlotsInWindowQuery(tenantId, from, to), cancellationToken);
 
     public Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
         => _open.HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotId)), cancellationToken);

@@ -1,0 +1,182 @@
+@* SlotDetail — the «Заняття» detail sheet (#2532). Actions live on the contextual dock (family law,
+   #2416), never on the row.
+   Deliberately NOT EventDetail: that sheet is the CLASS as a student sees it, and it cannot even resolve a
+   Draft slot (GetEventDetail returns nothing for one — verified live: «Подію не знайдено»). Making it
+   resolve drafts would change what a class detail MEANS for every viewer; that is a decision of its own,
+   not a fold PR's.
+     · «Відкрити запис» — Draft only. The domain refuses re-opening an open slot, and a key that cannot
+       succeed is the same lie as a chevron that opens nothing (#2506).
+     · «Скасувати» — a DANGER key with a reason code, and never on an already-cancelled class. Reason
+       first: a cancellation without a reason is not auditable. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Modules.Scheduling.Domain.Entities
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IScheduleAdminClient ScheduleClient
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
+
+<div class="spd-shell">
+    <header class="spd-hero">
+        <div class="spd-hero-ctx">@StatusLabel</div>
+        <h1 class="spd-hero-title">@Slot.Title</h1>
+        <div class="spd-hero-sub">@Slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM")</div>
+    </header>
+
+    <div class="spd-rows">
+        <div class="spd-row">
+            <span class="spd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
+            <span class="spd-row-tx">@Slot.StartUtc.ToLocalTime().ToString("HH:mm")–@Slot.EndUtc.ToLocalTime().ToString("HH:mm")</span>
+        </div>
+        <div class="spd-row">
+            <span class="spd-row-ic"><FlowIcon Name="person" Size="18" /></span>
+            <span class="spd-row-tx">@Localizer["Slot.Capacity"]</span>
+            <span class="spd-row-rt">@Slot.Capacity</span>
+        </div>
+    </div>
+
+    @if (_askingReason)
+    {
+        <div class="spd-rows">
+            <input class="pay-input" type="text" maxlength="120"
+                   placeholder="@Shared["Common.ReasonCode"]"
+                   value="@_reasonCode"
+                   @oninput="@(e => { _reasonCode = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
+        </div>
+    }
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ScheduleSlotDto Slot { get; set; } = default!;
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+    [Parameter, EditorRequired] public string StatusLabel { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool _busy;
+    private bool _askingReason;
+    private string _reasonCode = string.Empty;
+    private string? _notice;
+    private Guid _loadedId;
+
+    private bool IsDraft => Slot.Status == nameof(ScheduleSlotStatus.Draft);
+    private bool IsCancelled => Slot.Status == nameof(ScheduleSlotStatus.Cancelled);
+
+    protected override void OnParametersSet()
+    {
+        if (Slot.Id == _loadedId)
+            return;
+
+        _loadedId = Slot.Id;
+        _notice = null;
+        _busy = false;
+        _askingReason = false;
+        _reasonCode = string.Empty;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+
+        if (IsDraft)
+            keys.Add(new DockKey(Localizer["Slot.OpenForBooking"].Value, "check", OpenForBookingAsync, DockKeyKind.Primary, Enabled: !_busy));
+
+        if (!IsCancelled)
+        {
+            keys.Add(_askingReason
+                ? new DockKey(Shared["Common.Confirm"].Value, "check", CancelAsync, DockKeyKind.Danger,
+                              Enabled: !_busy && !string.IsNullOrWhiteSpace(_reasonCode))
+                : new DockKey(Localizer["Slot.Cancel"].Value, "close", AskReason, DockKeyKind.Danger, Enabled: !_busy));
+        }
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    // Invoked from the DOCK — outside this component's event context — so Blazor does not re-render the
+    // sheet for us. Without StateHasChanged the reason field never appears and the confirm key stays
+    // disabled behind its own gate: the action becomes unreachable (#2529 taught this the hard way).
+    private Task AskReason()
+    {
+        _askingReason = true;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task OpenForBookingAsync()
+    {
+        if (_busy || !IsDraft) return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await ScheduleClient.OpenSlotAsync(new TenantId(TenantId), Slot.Id, CancellationToken.None);
+            _busy = false;
+            await OnChanged.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    private async Task CancelAsync()
+    {
+        if (_busy || IsCancelled || string.IsNullOrWhiteSpace(_reasonCode)) return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await ScheduleClient.CancelSlotAsync(new TenantId(TenantId), Slot.Id, _reasonCode.Trim(), CancellationToken.None);
+            _busy = false;
+            await OnChanged.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit();
+}
