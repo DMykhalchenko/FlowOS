@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Shop.Domain.Aggregates;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Shop.Infrastructure.Persistence;
 
@@ -16,6 +17,8 @@ public sealed class ShopDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.AddOutbox(ownsMigration: false);
 
         builder.Entity<Product>(b =>
         {

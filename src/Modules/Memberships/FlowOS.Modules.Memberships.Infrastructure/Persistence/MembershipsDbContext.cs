@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Memberships.Infrastructure.Persistence;
 
@@ -14,6 +15,8 @@ public sealed class MembershipsDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.AddOutbox(ownsMigration: false);
 
         builder.Entity<Membership>(b =>
         {

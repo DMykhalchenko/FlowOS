@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.ContentHub.Domain.Events;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.ContentHub.Domain.Aggregates;
 
-public sealed class ContentPage : ITenantOwned
+public sealed class ContentPage : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
     private readonly List<ContentBlock> _blocks = [];
@@ -21,6 +22,9 @@ public sealed class ContentPage : ITenantOwned
     public DateTimeOffset UpdatedAt { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _events.Clear();
 
     private ContentPage() { }
 

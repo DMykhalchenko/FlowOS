@@ -25,8 +25,11 @@ using FlowOS.Modules.Payments.Infrastructure;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Notifications.Infrastructure;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Platform.Infrastructure;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using FlowOS.Modules.Scheduling.Infrastructure;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Web.Adapters;
@@ -186,6 +189,13 @@ builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
 builder.Services.AddScoped<IPaymentProviderConnectionsClient, PaymentProviderConnectionsClient>();
 builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestClient, FlowOS.Web.Privacy.PrivacyRequestClient>();
 builder.Services.AddSingleton<IIconRegistry, IconRegistry>();
+
+// The domain-event outbox (ADR-0015, #2549). One open-generic registration attaches the drain
+// interceptor to EVERY DbContext — including ones that do not exist yet — so an aggregate's events
+// are written in the aggregate's own transaction and can no longer be silently discarded.
+builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<DomainEventOutboxInterceptor>();
+builder.Services.AddScoped(typeof(IDbContextOptionsConfiguration<>), typeof(OutboxOptionsConfiguration<>));
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();

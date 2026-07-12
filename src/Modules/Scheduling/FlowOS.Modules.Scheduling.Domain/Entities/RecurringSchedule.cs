@@ -1,12 +1,13 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Events;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Scheduling.Domain.Entities;
 
 // DEC-034: a template that materialises discrete ScheduleSlot instances linked by RecurrenceGroupId.
 // No RRULE exception engine; each occurrence is an ordinary slot — individually bookable and cancellable.
-public sealed class RecurringSchedule : ITenantOwned
+public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -29,6 +30,9 @@ public sealed class RecurringSchedule : ITenantOwned
     public TimeSpan Duration { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     private RecurringSchedule() { }
 

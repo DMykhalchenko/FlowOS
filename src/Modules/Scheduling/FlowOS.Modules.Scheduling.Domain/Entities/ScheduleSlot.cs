@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Events;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Scheduling.Domain.Entities;
 
-public sealed class ScheduleSlot : ITenantOwned
+public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -32,6 +33,9 @@ public sealed class ScheduleSlot : ITenantOwned
     public string? Description { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     // Required by EF Core for materialization.
     private ScheduleSlot() { }

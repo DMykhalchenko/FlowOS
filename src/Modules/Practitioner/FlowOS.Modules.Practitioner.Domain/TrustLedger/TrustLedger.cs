@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Practitioner.Domain.TrustLedger;
 
@@ -11,7 +12,7 @@ namespace FlowOS.Modules.Practitioner.Domain.TrustLedger;
 // §5 Non-negative     — floor is zero; TrustLedgerEntry.EffectiveDelta absorbs negatives.
 // §6 Immutable ledger — entries are append-only; no update or delete path exists.
 // §7 Privacy default  — balance is derivable; raw entry list is not publicly exposed.
-public sealed class TrustLedger : IPlatformOwned
+public sealed class TrustLedger : IPlatformOwned, IHasDomainEvents
 {
     private readonly List<TrustLedgerEntry> _entries = [];
     private readonly List<object> _domainEvents = [];

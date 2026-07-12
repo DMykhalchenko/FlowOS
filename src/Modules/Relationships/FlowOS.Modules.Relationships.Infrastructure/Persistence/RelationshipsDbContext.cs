@@ -1,6 +1,7 @@
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Relationships.Infrastructure.Persistence;
 
@@ -20,6 +21,8 @@ public sealed class RelationshipsDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.AddOutbox(ownsMigration: false);
         builder.ApplyConfiguration(new StudentProfileConfiguration());
         builder.ApplyConfiguration(new TeacherStudentEdgeConfiguration());
         builder.ApplyConfiguration(new StudentStudioEdgeConfiguration());

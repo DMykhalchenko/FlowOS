@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Domain.Events;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.LearningPaths.Domain.Aggregates;
 
-public sealed class Enrollment : ITenantOwned
+public sealed class Enrollment : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
     private readonly List<StepProgress> _progress = [];
@@ -19,6 +20,8 @@ public sealed class Enrollment : ITenantOwned
 
     public IReadOnlyList<StepProgress> Progress => _progress.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+    public void ClearDomainEvents() => _events.Clear();
 
     // Required by EF Core.
     private Enrollment() { }

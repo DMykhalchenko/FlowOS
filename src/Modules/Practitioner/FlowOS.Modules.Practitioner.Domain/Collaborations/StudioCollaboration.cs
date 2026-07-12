@@ -2,10 +2,11 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Domain.Events;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Practitioner.Domain.Collaborations;
 
-public sealed class StudioCollaboration : ITenantOwned
+public sealed class StudioCollaboration : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -17,6 +18,9 @@ public sealed class StudioCollaboration : ITenantOwned
     public bool PorukaGranted { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     // Required by EF Core for materialization.
     private StudioCollaboration() { }

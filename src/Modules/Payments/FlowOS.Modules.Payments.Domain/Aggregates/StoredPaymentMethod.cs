@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Payments.Domain.Aggregates;
 
@@ -8,7 +9,7 @@ namespace FlowOS.Modules.Payments.Domain.Aggregates;
 // masked display), not a transaction. ProviderToken must never be exposed via query, DTO, log, or
 // domain event (INV-PAY-006, mirrors INV-INT-003) — StoredPaymentMethodDto and the events below
 // deliberately carry no ProviderToken field.
-public sealed class StoredPaymentMethod : ITenantOwned
+public sealed class StoredPaymentMethod : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
 
@@ -27,6 +28,9 @@ public sealed class StoredPaymentMethod : ITenantOwned
     public DateTimeOffset? RevokedAt { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _events.Clear();
 
     // Required by EF Core for materialization.
     private StoredPaymentMethod() { }

@@ -3,6 +3,7 @@ using FlowOS.Modules.Notifications.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Notifications.Infrastructure.Persistence;
 
@@ -16,6 +17,8 @@ public sealed class NotificationsDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.AddOutbox(ownsMigration: false);
 
         builder.Entity<NotificationRequest>(b =>
         {

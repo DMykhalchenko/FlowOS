@@ -2,10 +2,11 @@ using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Domain.Events;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Practitioner.Domain.Aggregates;
 
-public sealed class PractitionerProfile : IPlatformOwned
+public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
     private readonly List<PractitionerDiscipline> _disciplines = [];
@@ -32,6 +33,8 @@ public sealed class PractitionerProfile : IPlatformOwned
     public IReadOnlyCollection<PractitionerDiscipline> Disciplines => _disciplines.AsReadOnly();
     public IReadOnlyCollection<MediaRef> Gallery => _gallery.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     // Required by EF Core for materialization.
     private PractitionerProfile() { }

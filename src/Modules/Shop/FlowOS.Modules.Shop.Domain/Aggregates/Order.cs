@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Shop.Domain.Events;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Shop.Domain.Aggregates;
 
-public sealed class Order : ITenantOwned
+public sealed class Order : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
     private readonly List<OrderLineItem> _lineItems = [];
@@ -18,6 +19,8 @@ public sealed class Order : ITenantOwned
     public DateTimeOffset? CancelledAt { get; private set; }
     public IReadOnlyList<OrderLineItem> LineItems => _lineItems.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+    public void ClearDomainEvents() => _events.Clear();
 
     private Order() { }
 

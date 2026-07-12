@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Domain.Events;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Relationships.Domain.Aggregates;
 
@@ -10,7 +11,7 @@ namespace FlowOS.Modules.Relationships.Domain.Aggregates;
 // does NOT implement ITenantOwned (StudioId is a reference, not a tenancy-ownership marker), so it stays
 // out of the tenant global filter and passes the platform-scope guards. Edge ≠ membership/booking:
 // severing carries no history/ledger effect (mirror of StudentTeacherEdge).
-public sealed class StudentStudioEdge : IPlatformOwned
+public sealed class StudentStudioEdge : IPlatformOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -21,6 +22,9 @@ public sealed class StudentStudioEdge : IPlatformOwned
     public DateTimeOffset EstablishedAt { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     private StudentStudioEdge() { }
 

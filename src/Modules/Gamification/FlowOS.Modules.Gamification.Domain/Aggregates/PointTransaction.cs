@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Gamification.Domain.Events;
 using FlowOS.Modules.Gamification.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Gamification.Domain.Aggregates;
 
@@ -8,7 +9,7 @@ namespace FlowOS.Modules.Gamification.Domain.Aggregates;
 /// Append-only points ledger entry. Balance is the sum of a client's deltas.
 /// Idempotency is enforced by a unique (tenant, source) constraint in persistence.
 /// </summary>
-public sealed class PointTransaction : ITenantOwned
+public sealed class PointTransaction : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
 
@@ -21,6 +22,9 @@ public sealed class PointTransaction : ITenantOwned
     public DateTimeOffset OccurredAt { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _events.Clear();
 
     // Required by EF Core for materialization.
     private PointTransaction() { }
