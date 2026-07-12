@@ -189,9 +189,8 @@ AI agents (Claude Code, Codex, future agents) operate within these governance bo
 ## Governance Tooling Reference
 
 Governance automation runs through the `flowos` CLI (daemon-backed), not GitHub Actions —
-deployment and CI are tool-driven per AGENTS.md. `.github/workflows/` holds only
-`bug-severity-label.yml`, `lighthouse-ci.yml`, and `ui-ci.yml`; none of the governance checks
-below run as GitHub Actions.
+deployment and CI are tool-driven per AGENTS.md. `.github/workflows/` is empty; none of the
+governance checks below run as GitHub Actions.
 
 | Command | Domain | Output |
 |---------|--------|--------|

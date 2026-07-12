@@ -75,8 +75,8 @@ Stage-based local entrypoint (`./dev.ps1 <stage>`; PowerShell — install `pwsh`
 staged-file formatting, plus warn-only canon/diagram-drift checks); pre-push skips local CI
 entirely. The real build+test gate runs on push via the `flowos-ops` daemon pipeline, which
 reports a `flowos/ci` status check on the PR — there is no GitHub Actions build/CI workflow in
-this repo (`.github/workflows/` holds only `bug-severity-label.yml`, `lighthouse-ci.yml`, and
-`ui-ci.yml`; deployment and CI are both daemon/CLI-driven, see `docs/adr/0008-cloud-hosting-and-cloudflare-edge.md`).
+this repo (deployment and CI are both daemon/CLI-driven, see
+`docs/adr/0008-cloud-hosting-and-cloudflare-edge.md`).
 Opt in to synchronous local gates with `FLOWOS_HOOK_BUILD=1` (pre-commit runs `fast`) or
 `FLOWOS_HOOK_CI=1` (pre-push runs `ci`). Full detail: the `flowos-build` skill.
 
