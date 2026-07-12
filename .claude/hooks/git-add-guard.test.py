@@ -46,6 +46,21 @@ CASES = [
     ("git commit -m 'git add a.txt b.txt'", False),      # quoted mention, not a real invocation
 ]
 
+# (command, expect_rewrite, unrelated_lines_that_must_survive_verbatim) — multi-line tool calls (#2572)
+MULTILINE_CASES = [
+    (
+        'git add a.txt b.txt\nflowos commit "fix(web): thing (#2454)"',
+        True,
+        ['flowos commit "fix(web): thing (#2454)"'],
+    ),
+    (
+        'echo start\ngit add a.txt b.txt\necho done',
+        True,
+        ['echo start', 'echo done'],
+    ),
+    ('echo hello\necho world', False, []),  # no risky line at all — no rewrite
+]
+
 
 def run_matcher_cases():
     failures = []
@@ -56,6 +71,28 @@ def run_matcher_cases():
         print(f"  {mark} [{verb}] {command}")
         if actual != expected:
             failures.append((command, expected, actual))
+    return failures
+
+
+def run_multiline_cases():
+    """A multi-line tool call must rewrite only the git-add line, leaving every
+    other line — including one carrying its own parentheses/quotes — untouched (#2572)."""
+    failures = []
+    for command, expected, unrelated_lines in MULTILINE_CASES:
+        rewritten = guard.rewritten_command(command)
+        actual = rewritten is not None
+        mark = "✓" if actual == expected else "✗"
+        verb = "REWRITE" if expected else "leave alone"
+        print(f"  {mark} [{verb}, multiline] {command!r}")
+        if actual != expected:
+            failures.append((command, expected, actual))
+            continue
+        if expected:
+            surviving = rewritten.split("\n")
+            for line in unrelated_lines:
+                if line not in surviving:
+                    print(f"  ✗ unrelated line was altered/lost: {line!r} not in {rewritten!r}")
+                    failures.append((command, "unrelated line preserved", "altered"))
     return failures
 
 
@@ -94,8 +131,9 @@ def run_functional_case():
 
 def run():
     failures = run_matcher_cases()
+    failures += run_multiline_cases()
     failures += run_functional_case()
-    total = len(CASES) + 1
+    total = len(CASES) + len(MULTILINE_CASES) + 1
     print(f"\n{total - len(failures)}/{total} passed")
     return 1 if failures else 0
 
