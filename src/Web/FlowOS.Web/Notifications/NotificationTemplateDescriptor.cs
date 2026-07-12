@@ -17,6 +17,7 @@ public static class NotificationTemplates
     [
         new("telegram.booking.confirmed",       "Notifications.Template.BookingConfirmed",     RequiresCorrelationKey: true,  "Notifications.CorrelationKey.BookingRef", "Notifications.CorrelationKey.BookingRefPlaceholder"),
         new("telegram.booking.cancelled",       "Notifications.Template.BookingCancelled",     RequiresCorrelationKey: true,  "Notifications.CorrelationKey.BookingRef", "Notifications.CorrelationKey.BookingRefPlaceholder"),
+        new("telegram.waitlist.promoted",       "Notifications.Template.WaitlistPromoted",     RequiresCorrelationKey: true,  "Notifications.CorrelationKey.WaitlistRef", "Notifications.CorrelationKey.WaitlistRefPlaceholder"),
         new("telegram.booking.upcoming_list",   "Notifications.Template.BookingUpcomingList",  RequiresCorrelationKey: false),
         new("telegram.booking.no_upcoming",     "Notifications.Template.BookingNoUpcoming",    RequiresCorrelationKey: false),
         new("telegram.schedule.upcoming_slots", "Notifications.Template.ScheduleUpcomingSlots", RequiresCorrelationKey: false),

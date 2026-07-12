@@ -89,7 +89,7 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
         Status = BookingStatus.Cancelled;
         CancelledAtUtc = nowUtc;
         CancellationReasonCode = reasonCode;
-        AddEvent(new BookingCancelled(TenantId, Id, nowUtc, reasonCode));
+        AddEvent(new BookingCancelled(TenantId, Id, ClientId, SlotId, nowUtc, reasonCode));
     }
 
     private void AddEvent(object @event)

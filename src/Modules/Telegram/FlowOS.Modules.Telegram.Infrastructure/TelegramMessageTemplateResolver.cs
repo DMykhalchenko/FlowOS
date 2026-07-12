@@ -42,6 +42,14 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Ваше бронювання підтверджено!",
             ["uk-UA"] = "Ваше бронювання підтверджено!",
         },
+        // The seat is NOT held for them (owner ruling 2026-07-12): whoever books first takes it. The
+        // wording says so plainly rather than promising a reservation the domain does not make.
+        [TelegramTemplateKeys.WaitlistPromoted] = new()
+        {
+            ["en"] = "A place has opened up and you are next in the queue — book it before someone else does.",
+            ["uk"] = "Місце звільнилось, і ви наступні в черзі — забронюйте його, поки не зайняв хтось інший.",
+            ["uk-UA"] = "Місце звільнилось, і ви наступні в черзі — забронюйте його, поки не зайняв хтось інший.",
+        },
         [TelegramTemplateKeys.BookingClassFull] = new()
         {
             ["en"] = "This session is full. You can join the waitlist.",
