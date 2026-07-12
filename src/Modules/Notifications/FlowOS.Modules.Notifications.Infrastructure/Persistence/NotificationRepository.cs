@@ -22,6 +22,14 @@ public sealed class NotificationRepository : INotificationRepository
               .ToListAsync(cancellationToken)
               .ContinueWith(t => (IReadOnlyList<NotificationRequest>)t.Result, TaskScheduler.Default);
 
+    public async Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => await _db.Notifications
+            .Where(n => n.TenantId == tenantId && n.RequestedAtUtc >= from && n.RequestedAtUtc <= to)
+            .OrderByDescending(n => n.RequestedAtUtc)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(
         NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken cancellationToken)
         => _db.Notifications

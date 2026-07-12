@@ -1036,6 +1036,24 @@
   <data name="Product.InStock" xml:space="preserve">
     <value>{0} в наявності</value>
   </data>
+  <data name="Feed.GroupNotifications" xml:space="preserve">
+    <value>Сповіщення</value>
+  </data>
+  <data name="Feed.NotificationsEmpty" xml:space="preserve">
+    <value>За цей період сповіщень немає.</value>
+  </data>
+  <data name="Feed.NotificationsSend" xml:space="preserve">
+    <value>Надіслати сповіщення</value>
+  </data>
+  <data name="NotificationStatus.Requested" xml:space="preserve">
+    <value>У черзі</value>
+  </data>
+  <data name="NotificationStatus.Sent" xml:space="preserve">
+    <value>Надіслано</value>
+  </data>
+  <data name="NotificationStatus.Failed" xml:space="preserve">
+    <value>Не вдалося</value>
+  </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Невідомий клієнт</value>
   </data>

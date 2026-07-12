@@ -8,6 +8,13 @@ public interface INotificationRepository
 {
     Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    // The «Сповіщення» cell's window (#2514): every notification REQUESTED in [from, to], any status,
+    // newest first. GetPendingAsync above is unbounded by design (the delivery sweep wants everything
+    // outstanding) — which was fine for a background worker and wrong for a UI read, where it was the one
+    // genuinely unbounded list in the whole /admin/* inventory. The cell reads through this instead.
+    Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     // Background delivery sweep — deliberately tenant-unscoped; each returned row carries its own
     // TenantId, which callers must pass explicitly into every downstream call.
     Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken cancellationToken);

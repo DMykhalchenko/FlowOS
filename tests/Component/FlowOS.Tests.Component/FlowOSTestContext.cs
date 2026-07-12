@@ -55,6 +55,10 @@ public abstract class FlowOSTestContext : BunitContext
         // no-op stub so any test that renders MainLayout doesn't require the full notifications stack.
         Services.AddScoped<IPersonalNotificationsClient, NullPersonalNotificationsClient>();
 
+        // FeedPage injects INotificationsAdminClient for the «Сповіщення» send sheet (#2514); register a
+        // no-op stub so any test rendering FeedPage doesn't need the full Notifications client chain.
+        Services.AddScoped<FlowOS.Web.Notifications.INotificationsAdminClient, NullNotificationsAdminClient>();
+
         // MainLayout injects ShellGateState (drives the dock hard-gate lock). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
         // FlowDock injects ShellDockState (drives the contextual dock). Concrete, no deps.
@@ -82,6 +86,32 @@ public abstract class FlowOSTestContext : BunitContext
             => Task.FromResult(NotificationsAdminResult<int>.Success(0));
         public Task<NotificationsAdminResult<bool>> MarkMyNotificationsReadAsync(Guid tenantId, Guid actorId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<bool>.Success(true));
+    }
+
+    // Renders nothing and sends nothing — a test that exercises the send sheet registers its own.
+    private sealed class NullNotificationsAdminClient : FlowOS.Web.Notifications.INotificationsAdminClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.Notifications.TenantNotificationView>> GetInWindowAsync(
+            Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.TenantNotificationView>>([]);
+
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<IReadOnlyList<FlowOS.Modules.Notifications.Application.Queries.NotificationDto>>> GetPendingAsync(Guid tenantId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.NotificationDto>> RequestAsync(Guid tenantId, FlowOS.Web.Notifications.NotificationRequestInput input, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<IReadOnlyList<FlowOS.Modules.Notifications.Application.Queries.NotificationPreferenceDto>>> GetPreferencesAsync(Guid tenantId, string recipientId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.NotificationPreferenceDto>> SetPreferenceAsync(Guid tenantId, string recipientId, string notificationType, FlowOS.Modules.Notifications.Domain.ValueObjects.NotificationChannel channel, bool isEnabled, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<int>> GetUnreadCountAsync(Guid tenantId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct)
+            => throw new NotSupportedException();
     }
 
     private sealed class NullActiveFeedStore : IActiveFeedStore

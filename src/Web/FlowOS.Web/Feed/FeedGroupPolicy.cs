@@ -17,6 +17,7 @@ public static class FeedGroupPolicy
     public const string AchievementsId = "achievements";
     public const string ContentId = "content";
     public const string ProductsId = "products";
+    public const string NotificationsId = "notifications";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -75,6 +76,12 @@ public static class FeedGroupPolicy
         // the product FORM, not to the CreateMenu's event-creation sheet.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(ProductsId, "Feed.GroupProducts", AllowsCreate: false, FeedRole.Products));
+
+        // «Сповіщення» — the studio's notification requests (#2514). HOST ONLY, unlike the three cells above:
+        // the retired /admin/notifications page gated on FlowOSRoles.Host, and the fold must not quietly
+        // widen who can see (or send) a studio's client notifications.
+        if (roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(NotificationsId, "Feed.GroupNotifications", AllowsCreate: false, FeedRole.Notifications));
 
         return groups;
     }
