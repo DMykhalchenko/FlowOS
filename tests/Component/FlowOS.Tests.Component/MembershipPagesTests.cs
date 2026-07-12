@@ -223,14 +223,6 @@ public sealed class MembershipPagesTests : FlowOSTestContext
     private static ClientDto SeedClient(Guid clientId) =>
         new(clientId, "Marta", "Doroshenko", "marta@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
 
-    // Drive the FlowClientPicker: run a search, then select the (only) returned client.
-    private static void SelectClientViaPicker(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
-    {
-        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
-        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
-        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
-    }
-
     private static ClaimsPrincipal BuildUser(Guid tenantId) =>
         new(new ClaimsIdentity(
         [
