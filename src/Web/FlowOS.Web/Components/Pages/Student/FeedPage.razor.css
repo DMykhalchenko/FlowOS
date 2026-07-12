@@ -346,6 +346,34 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 .fd-pay-record:focus-visible { border-color: var(--take); color: var(--take); outline: none; }
 .fd-pay-record:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
 
+/* «Сторінки» (#2510) — the folded /admin/content index. Same shape as «Оплати»: the drum is plain
+   FlowCard rows, and only the group-level create trigger is new. It reuses the pill treatment rather
+   than inventing a second one — one design, one experience (the whole point of the fold). */
+.fd-ct {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.fd-ct-new {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    padding: 8px 14px;
+    background: none;
+    border: 1.5px solid var(--line-1);
+    border-radius: 100px;
+    font: 600 13px/1 var(--sans);
+    color: var(--sumi-2);
+    text-decoration: none;
+    min-height: 44px;
+}
+
+.fd-ct-new:hover,
+.fd-ct-new:focus-visible { border-color: var(--take); color: var(--take); outline: none; }
+.fd-ct-new:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+
 /* Accept/Record sheets — moved verbatim from the retired PaymentsPage.razor.css (same class names,
    same visual treatment; only the list-specific .pay-shell/.pay-row/etc rules were left behind since
    the list itself is now FlowCard-based, not a bespoke row). */

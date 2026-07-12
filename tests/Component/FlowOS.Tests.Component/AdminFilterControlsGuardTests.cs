@@ -6,21 +6,13 @@ namespace FlowOS.Tests.Component;
 // asserts the .razor source uses the component rather than the native element.
 public sealed class AdminFilterControlsGuardTests
 {
-    // #2479 — /admin/payments left this guard because the SURFACE left: the payments list folded into
-    // the «Оплати» feed cell and the route is now a redirect, so it has no filter to protect. Its status
-    // filter was not re-implemented in the cell — status became the AXIS (pending above «зараз», settled
-    // history below), which is what the filter was really for. As the remaining admin lists fold under
-    // #2473, they leave this guard the same way: it protects admin lists, and admin lists are being
-    // retired. When the last entry goes, so does the guard.
-    [Theory]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Notifications/NotificationsPage.razor")]
-    public void FilterDropdown_UsesFlowSelect_NotRawNativeSelect(string relativePath)
-    {
-        var content = File.ReadAllText(Path.Combine(FindRepoRoot(), relativePath));
-
-        Assert.Contains("<FlowSelect", content);
-        Assert.DoesNotContain("<select", content);
-    }
+    // ── FilterDropdown_UsesFlowSelect_NotRawNativeSelect: RETIRED (#2514) ──────────────────────────
+    // This guard protected the status-filter dropdowns on the admin lists. Its rule was stated here from
+    // the start: "it protects admin lists, and admin lists are being retired. When the last entry goes, so
+    // does the guard." /admin/notifications was the last entry — its list folded into the «Сповіщення»
+    // feed cell (status became the AXIS, which is what a status filter was really for), and no surface it
+    // guarded still exists. A Theory with no data is not a guard, it is a compile error pretending to be
+    // one — so the guard goes, exactly as it said it would.
 
     // Guard for #935 (F6): admin list pages must filter clients via FlowClientPicker (name/email search),
     // never a raw client-GUID input — studio admins are non-technical and must not see or type UUIDs.

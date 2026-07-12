@@ -36,6 +36,10 @@ internal sealed class FakeClientRepository : IClientRepository
         return Task.FromResult<IReadOnlyList<Client>>(q.Skip(skip).Take(take).ToList());
     }
 
+    public Task<IReadOnlyList<Client>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ClientId> ids, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Client>>(
+            _store.Where(c => c.TenantId == tenantId && ids.Contains(c.Id)).ToList());
+
     public Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken ct)
     {
         var q = _store.Where(c => c.TenantId == tenantId);

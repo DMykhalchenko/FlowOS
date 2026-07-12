@@ -36,6 +36,8 @@
 const WS = require('ws');
 const http = require('http');
 const fs = require('fs');
+const path = require('path');
+const { execSync } = require('child_process');
 
 const [port, base, outDir] = process.argv.slice(2);
 if (!port || !base || !outDir) {
@@ -47,6 +49,9 @@ const ACCOUNTS = {
   public: null,
   student: { email: 's2.student@demo.flowos.ua', password: 'Demo!S2#2026' },
   host: { email: 's7.host@demo.flowos.ua', password: 'Demo!S7#2026' },
+  // Added with the profile-nebula claim (#2490): a claim naming an account that does not exist here
+  // logs in nowhere and reports INCONCLUSIVE — honest, but silently blind. Keep this map complete.
+  teacher: { email: 's6.teacher@demo.flowos.ua', password: 'Demo!S6#2026' },
 };
 const VIEWPORTS = { mobile: [390, 844], desktop: [1440, 900] };
 const THEMES = ['light', 'dark'];
@@ -158,6 +163,108 @@ const CLAIMS = [
   // Interaction claim guarding the #2423-class lie a canon sweep can assert without checking:
   // "tapping a feed row opens the detail sheet."
   {
+    // #2494 — the claim that would have caught the original defect. Booking/cancel used to render as
+    // sheets NESTED inside FlowMasterDetail's detail pane (position:fixed; z-index:1 — a new stacking
+    // context), so their z-index was re-based and they landed UNDER the nav-dock: present in the DOM,
+    // visible in a screenshot, and impossible to touch. `exists` would have said PASS. Only a hit-test
+    // sees it.
+    id: 'booking-step-is-reachable-not-buried',
+    kind: 'component',
+    description: 'The booking step opens IN THE BODY and is hit-testable (not buried under the dock)',
+    route: '/me/feed',
+    account: 'student',
+    type: 'single',
+    viewports: ['mobile'],
+    async run(ctx) {
+      if (!await ctx.click('.fc-card--clickable', 0))
+        return { verdict: 'INCONCLUSIVE', evidence: 'No clickable feed row — cannot observe the booking flow.' };
+      if (!await ctx.waitFor(`!!document.querySelector('.ev-shell')`, 4000))
+        return { verdict: 'INCONCLUSIVE', evidence: 'The event detail never opened — cannot reach the booking step.' };
+
+      const pressed = await ctx.evaluate(`(() => {
+        const key = [...document.querySelectorAll('.dk-key')].find(e => /Записатися/i.test(e.textContent || ''));
+        if (!key) return false;
+        key.click();
+        return true;
+      })()`);
+      if (!pressed)
+        return { verdict: 'INCONCLUSIVE', evidence: 'No «Записатися» dock key (slot full, already booked, or not bookable).' };
+
+      await ctx.waitFor(`!!document.querySelector('.ev-step')`, 3000);
+      const nested = await ctx.evaluate(`document.querySelectorAll('.ev-scrim, .ev-sheet').length`);
+      const hit = await ctx.reachable('.ev-step');
+
+      if (!hit.found)
+        return { verdict: 'FAIL', evidence: 'The dock key was pressed but no .ev-step rendered — the input has nowhere to live.' };
+      if (nested > 0)
+        return { verdict: 'FAIL', evidence: `A nested sheet came back: .ev-scrim/.ev-sheet = ${nested} (component-canon §6b forbids a detail sheet opening a sheet).` };
+      return hit.hit
+        ? { verdict: 'PASS', evidence: 'The booking step is a body step, no nested sheet, and hit-testable at its own centre.' }
+        : { verdict: 'FAIL', evidence: `The step renders but is BURIED — elementFromPoint at its centre hits "${hit.topMost}". Present is not reachable.` };
+    },
+  },
+  {
+    // #2490 — an ambient field has no boundary you can point at. Measured, because "looks soft" is not
+    // a verdict: the aura was capped to the content column and faded on one edge only.
+    id: 'profile-nebula-is-full-bleed-and-edge-free',
+    kind: 'component',
+    description: 'The profile nebula spans the window and dissolves on every open edge',
+    route: '/practitioner/profile',
+    account: 'teacher',
+    type: 'single',
+    async run(ctx) {
+      const v = await ctx.evaluate(`(() => {
+        const n = document.querySelector('.pf-nebula');
+        if (!n) return '';
+        const r = n.getBoundingClientRect(), cs = getComputedStyle(n);
+        const mask = (cs.maskImage || cs.webkitMaskImage || '');
+        return JSON.stringify({
+          w: Math.round(r.width), vw: window.innerWidth,
+          gradients: (mask.match(/linear-gradient/g) || []).length,
+        });
+      })()`);
+      if (!v) return { verdict: 'INCONCLUSIVE', evidence: 'No .pf-nebula on this profile — cannot observe.' };
+      const { w, vw, gradients } = JSON.parse(v);
+      const fullBleed = w >= vw - 2;
+      const edgeFree = gradients >= 2; // bottom AND sides
+      return fullBleed && edgeFree
+        ? { verdict: 'PASS', evidence: `Nebula ${w}px of a ${vw}px viewport, ${gradients} mask gradients (bottom + sides).` }
+        : { verdict: 'FAIL', evidence: `Nebula ${w}px of ${vw}px (full-bleed: ${fullBleed}), ${gradients} mask gradient(s) — a field you can see the end of is a box, not an aura.` };
+    },
+  },
+  {
+    // Smith could not find how to create a RECURRING class (#2497). The three event types (Заняття ·
+    // Серія занять · Майстер-клас) live behind the toolbar's «Створити», which opens .ftb-scrim/.ftb-sheet
+    // — ANOTHER sheet nested inside the feed's FlowMasterDetail master, i.e. the same stacking-context
+    // trap #2494 just outlawed. If it is buried under the dock, the series flow is unreachable and the
+    // feature effectively does not exist for the user.
+    id: 'create-menu-types-are-reachable',
+    kind: 'component',
+    description: 'The feed toolbar\'s «Створити» sheet (Заняття · Серія · Майстер-клас) is reachable, not buried',
+    route: '/me/feed',
+    account: 'host',
+    type: 'single',
+    viewports: ['mobile'],
+    async run(ctx) {
+      const pressed = await ctx.evaluate(`(() => {
+        const b = document.querySelector('.ftb-create');
+        if (!b) return false;
+        b.click();
+        return true;
+      })()`);
+      if (!pressed)
+        return { verdict: 'INCONCLUSIVE', evidence: 'No «Створити» in the toolbar — creator feed not active for this account/cell.' };
+
+      await ctx.waitFor(`!!document.querySelector('.ftb-sheet')`, 3000);
+      const hit = await ctx.reachable('.ftb-sheet');
+      if (!hit.found)
+        return { verdict: 'FAIL', evidence: '«Створити» was pressed but no type sheet rendered — the series flow has no entry point at all.' };
+      return hit.hit
+        ? { verdict: 'PASS', evidence: 'The event-type sheet is on top and hit-testable.' }
+        : { verdict: 'FAIL', evidence: `The type sheet renders but is BURIED — elementFromPoint at its centre hits "${hit.topMost}". The «Серія занять» option exists and cannot be reached.` };
+    },
+  },
+  {
     id: 'feed-row-opens-event-detail',
     kind: 'page',
     description: 'Tapping a feed row opens .ev-shell (event detail)',
@@ -177,8 +284,59 @@ const CLAIMS = [
   },
 ];
 
+// ── Preflight: is the server ALIVE, and is it THIS build? ──────────────────────────────────────
+// The single most expensive lie this harness can tell is "your fix did not work" when the server is
+// simply serving an older build. It has happened three times in one session: the process was started
+// before the change, so the CSS bundle (read from disk) was new while the Razor markup (compiled into
+// the loaded DLL) was old — and the run "proved" a defect that had already been fixed. A stale server
+// also produces the opposite lie: a PASS against code that is no longer what you are about to ship.
+//
+// So, before any claim runs: the newest source file must be OLDER than the server process. If it is
+// not, we abort loudly instead of reporting verdicts nobody should trust. Silence is not evidence, and
+// neither is a verdict from the wrong binary.
+function preflightBuildFreshness() {
+  const repoRoot = path.resolve(__dirname, '../../..');
+  const watched = ['src/Web/FlowOS.Web', 'src/Modules', 'src/BuildingBlocks'];
+
+  let newest = 0, newestFile = '';
+  const walk = dir => {
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (e.name === 'obj' || e.name === 'bin' || e.name === 'node_modules') continue;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) { walk(full); continue; }
+      if (!/\.(razor|cs|css|js)$/.test(e.name)) continue;
+      const m = fs.statSync(full).mtimeMs;
+      if (m > newest) { newest = m; newestFile = path.relative(repoRoot, full); }
+    }
+  };
+  for (const w of watched) walk(path.join(repoRoot, w));
+
+  let started = 0, pid = '';
+  try {
+    pid = execSync("pgrep -f 'FlowOS.Web' | head -1", { encoding: 'utf8' }).trim();
+    if (pid) started = fs.statSync(`/proc/${pid}`).mtimeMs; // process start time
+  } catch { /* fall through — reported below */ }
+
+  if (!pid) {
+    console.error('PREFLIGHT FAIL — no FlowOS.Web process is running. Every claim below would be a lie.');
+    process.exit(2);
+  }
+  if (newest > started) {
+    const ageMin = Math.round((newest - started) / 60000);
+    console.error(`PREFLIGHT FAIL — the running server (pid ${pid}) is STALE.`);
+    console.error(`  ${newestFile} was modified ${ageMin} min AFTER the server started.`);
+    console.error('  The CSS bundle is read from disk (so it looks new) while the Razor markup comes from the loaded DLL (old).');
+    console.error('  Restart the dev server and re-run — otherwise this run reports verdicts about code you are not shipping.');
+    process.exit(2);
+  }
+  console.log(`preflight: server pid ${pid} is newer than every source file — verdicts below are about THIS build.\n`);
+}
+
 // ── Runner ─────────────────────────────────────────────────────────────────────────────────────
 async function main() {
+  preflightBuildFreshness();
   fs.mkdirSync(outDir, { recursive: true });
   let list = JSON.parse(await httpGet('/json/list'));
   let page = list.find(t => t.type === 'page');
@@ -262,11 +420,19 @@ async function main() {
   }
 
   async function click(selector, nth = 0) {
+    // scrollIntoView FIRST: a CDP mouse event is dispatched at viewport coordinates, so an element that
+    // is present but scrolled off-screen yields coordinates outside the window and the click lands on
+    // NOTHING — which the harness then reports as "tapped, but nothing happened", i.e. an app defect that
+    // is really a harness defect. (Observed on feed-row-opens-event-detail: the row was found, the click
+    // went nowhere, the claim said FAIL.) A FAIL must be about the app, not about where the page happened
+    // to be scrolled.
     const v = await evaluate(`(() => {
       const els = [...document.querySelectorAll(${JSON.stringify(selector)})].filter(e => e.offsetParent !== null);
       const el = els[${nth}];
       if (!el) return '';
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
       const b = el.getBoundingClientRect();
+      if (b.top < 0 || b.bottom > window.innerHeight) return '';
       return JSON.stringify({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
     })()`);
     if (!v) return false;
@@ -274,6 +440,29 @@ async function main() {
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
     return true;
+  }
+
+  // #2494 — PRESENT is not REACHABLE. A surface buried under another (e.g. a sheet nested inside
+  // FlowMasterDetail's detail pane, whose z-index is re-based by that pane's stacking context, landing
+  // under the nav-dock) still renders in the DOM, still passes a `querySelector` assertion, and still
+  // SCREENSHOTS — the user just cannot touch it. This hit-tests the element's own centre: whatever is
+  // painted on top there must BE the element (or inside it), or the user is clicking something else.
+  async function reachable(selector) {
+    const v = await evaluate(`(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return JSON.stringify({ found: false });
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return JSON.stringify({ found: true, zeroSized: true });
+      const cx = Math.round(r.left + r.width / 2);
+      const cy = Math.round(r.top + Math.min(r.height / 2, 40));
+      const top = document.elementFromPoint(cx, cy);
+      return JSON.stringify({
+        found: true,
+        hit: !!(top && (top === el || el.contains(top) || top.closest(${JSON.stringify(selector)}))),
+        topMost: top ? (top.tagName + '.' + String(top.className).slice(0, 40)) : 'null',
+      });
+    })()`);
+    return JSON.parse(v || '{"found":false}');
   }
 
   async function waitFor(expr, timeoutMs, pollMs = 300) {
@@ -286,7 +475,14 @@ async function main() {
   }
 
   async function screenshot(name) {
-    const shot = await send('Page.captureScreenshot', { format: 'png' });
+    // Evidence capture must never take the run down with it: a screenshot that fails (a dead circuit, a
+    // CDP timeout) previously threw `Cannot read properties of undefined (reading 'data')` and killed
+    // the whole run — losing every verdict already collected, while reporting on a FAILING claim. The
+    // report is the product; the picture is a nicety.
+    let shot;
+    try { shot = await send('Page.captureScreenshot', { format: 'png' }); }
+    catch { return '(evidence screenshot failed — CDP did not answer)'; }
+    if (!shot?.data) return '(evidence screenshot unavailable)';
     const file = `${outDir}/evidence-${slug(name)}.png`;
     fs.writeFileSync(file, Buffer.from(shot.data, 'base64'));
     return file;
@@ -318,7 +514,7 @@ async function main() {
             await setTheme(theme);
             await setViewport(vp);
             await nav(claim.route);
-            const { verdict, evidence } = await claim.run({ evaluate, exists, click, waitFor });
+            const { verdict, evidence } = await claim.run({ evaluate, exists, click, waitFor, reachable });
             await record(claim, vp, theme, verdict, evidence, claim.route);
           } catch (e) {
             await record(claim, vp, theme, 'INCONCLUSIVE', `Harness error: ${e.message}`, claim.route);
@@ -335,7 +531,7 @@ async function main() {
               await setTheme(theme);
               await setViewport(vp);
               await nav(route);
-              const { verdict, evidence } = await claim.run({ evaluate, exists, click, waitFor, route });
+              const { verdict, evidence } = await claim.run({ evaluate, exists, click, waitFor, reachable, route });
               await record(claim, vp, theme, verdict, evidence, route);
             } catch (e) {
               await record(claim, vp, theme, 'INCONCLUSIVE', `Harness error: ${e.message}`, route);
@@ -352,7 +548,7 @@ async function main() {
           for (const theme of THEMES) {
             await setTheme(theme);
             await nav(claim.route);
-            measured[theme] = await claim.measure({ evaluate, exists, click, waitFor });
+            measured[theme] = await claim.measure({ evaluate, exists, click, waitFor, reachable });
           }
           const { verdict, evidence } = claim.compare(measured.light, measured.dark);
           await record(claim, vp, 'light-vs-dark', verdict, evidence, claim.route);

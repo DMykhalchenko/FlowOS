@@ -11,12 +11,19 @@
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Payments
+@using FlowOS.Web.Gamification
+@using FlowOS.Web.ContentHub
+@using FlowOS.Web.Shop
+@using FlowOS.Web.Notifications
+@using FlowOS.Modules.CRM.Application.Queries
+@using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.JSInterop
 @inject IActiveFeedStore FeedStore
 @inject IFeedAssistProvider AssistProvider
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
+@inject INotificationsAdminClient NotificationsClient
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
@@ -57,7 +64,7 @@
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
             <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
         }
-        else if (_items.Count == 0 && _active?.Role != FeedRole.Payments)
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -228,6 +235,139 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.Achievements)
+            {
+                @* «Досягнення» (#2506, epic #2473) — the folded /admin/gamification screen. Rows render
+                   through the same .fd drum + FlowCard as every other group, but carry NO OnOpen: an
+                   unlock is a fact, not a task — there is nothing to accept, cancel or settle, so there is
+                   no detail sheet and no dock key. FlowCard's own provision for this is to render
+                   role="article" instead of role="button" when no OnOpen is supplied; the read-only row is
+                   the component's design, not a workaround.
+                   Its own branch (rather than the generic one below) because the generic drum wires
+                   OpenItem → EventDetail, which would drill into a slot this item does not have. *@
+                @if (_items.Count == 0)
+                {
+                    @* Excluded from the generic empty branch above on purpose: that path offers a
+                       *relevant action* on an empty feed (component-canon §6a), and this cell has no
+                       action to offer — nothing here is something the operator does. An assist barrel
+                       urging them to act would be a lie about what this surface is. *@
+                    <div class="fd-empty">
+                        <p class="fd-empty-msg">@Localizer["Feed.AchievementsEmpty"]</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="fd" role="list" aria-label="@Localizer["Feed.GroupAchievements"]" @ref="_drum">
+                        @foreach (var ach in _items.OfType<AchievementFeedItem>())
+                        {
+                            var item = ach;
+                            <div class="fd-item" role="listitem" data-fd-now="@(item.Achievement.AchievementId == _nowItemId ? "true" : null)">
+                                <FlowCard Item="@item" BeltManaged="true" />
+                            </div>
+                        }
+                    </div>
+                }
+            }
+            else if (_active?.Role == FeedRole.Content)
+            {
+                @* «Сторінки» (#2510, epic #2473) — the folded /admin/content index. Unlike «Досягнення»,
+                   this row DOES open something, so it keeps its chevron and its click — but it NAVIGATES
+                   to the block editor rather than opening a detail sheet: the editor is a create/edit
+                   surface and page-canon §6 keeps those as forms. A sheet here would only repeat the row
+                   and offer a button to leave it.
+                   The create trigger lives above the drum (not an item next-move — no page exists to open
+                   until it is created) and must survive an empty cell, which is why this branch carries
+                   its own empty message instead of falling into the generic assist-barrel path. *@
+                <div class="fd-ct">
+                    <a class="fd-ct-new" href="/admin/content/new">
+                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.ContentCreate"]
+                    </a>
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.ContentEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupContent"]" @ref="_drum">
+                            @foreach (var page in _items.OfType<ContentPageFeedItem>())
+                            {
+                                var item = page;
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Page.Id == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenContentPage(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else if (_active?.Role == FeedRole.Products)
+            {
+                @* «Товари» (#2512, epic #2473) — the folded /admin/shop/products screen. Rows carry NO TIME:
+                   a product has no timestamp anywhere in it, so FlowCard renders no clock (IFeedItem.HasTime
+                   = false). What orders the cell is ATTENTION — out of stock or withdrawn sits above «зараз»,
+                   healthy stock below.
+                   The row's next-move is EDIT — the retired Inspector's only action, now carried by the row
+                   itself. It navigates to the edit FORM (page-canon §6 keeps forms as forms), so no sheet. *@
+                <div class="fd-ct">
+                    <a class="fd-ct-new" href="/admin/shop/products/new">
+                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.ProductsCreate"]
+                    </a>
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.ProductsEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupProducts"]" @ref="_drum">
+                            @foreach (var product in Visible.OfType<ProductFeedItem>())
+                            {
+                                var item = product;
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Product.Id == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenProduct(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else if (_active?.Role == FeedRole.Notifications)
+            {
+                @* «Сповіщення» (#2514, epic #2473) — the folded /admin/notifications screen. A WINDOW over
+                   every status, not a pending-only list: a REQUESTED notification is one the studio still
+                   owes its client, so it sits above «зараз»; sent and failed are history below.
+                   Rows are READ-ONLY (no OnOpen → no chevron): a requested notification is delivered by the
+                   background sweep, not by the operator — there is nothing here to accept or cancel.
+                   The send form has no route of its own, so it becomes a group-level trigger + sheet (the
+                   «Записати» shape) rather than a new route invented inside a fold PR. It must stay
+                   reachable with an empty window. *@
+                <div class="fd-ct">
+                    <button type="button" class="fd-ct-new" @onclick="OpenSendSheet">
+                        <FlowIcon Name="send" Size="17" />@Localizer["Feed.NotificationsSend"]
+                    </button>
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.NotificationsEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupNotifications"]" @ref="_drum">
+                            @foreach (var n in Visible.OfType<NotificationFeedItem>())
+                            {
+                                var item = n;
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Notification.Id == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
             else if (Visible.Count == 0)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
@@ -287,6 +427,54 @@
             }
         </Detail>
     </FlowMasterDetail>
+
+    @* «Надіслати» — the notification send form (#2514). The retired /admin/notifications page carried this
+       form inline; it has no route of its own, and a fold PR is not where a new route gets invented, so it
+       becomes a sheet on the cell — the same shape «Записати» already established. It reuses the `.pay-*`
+       sheet chrome deliberately: one sheet look, not a second one. *@
+    @if (_sendOpen)
+    {
+        <div class="pay-scrim" @onclick="CloseSendSheet"></div>
+        <div class="pay-sheet" role="dialog" aria-label="@Localizer["Feed.NotificationsSend"]">
+            <div class="pay-grip" aria-hidden="true"></div>
+            <div class="pay-sheet-title">@Localizer["Feed.NotificationsSend"]</div>
+
+            <FlowSelect Name="feed-notification-channel" @bind-Value="_sendChannel"
+                        Options="NotificationChannelOptions" Disabled="@_sendSubmitting" />
+            <FlowSelect Name="feed-notification-template" Value="@_sendTemplateKey"
+                        ValueExpression="@(() => _sendTemplateKey)"
+                        ValueChanged="@((string? v) => _sendTemplateKey = v)"
+                        Options="NotificationTemplateOptions" Disabled="@_sendSubmitting" />
+
+            @if (_tenantId is { } sendTenant)
+            {
+                <FlowClientPicker TenantId="@sendTenant"
+                                  Selected="@_sendClient"
+                                  SelectedChanged="@((ClientDto? c) => _sendClient = c)"
+                                  Label="@AdminLocalizer["Notifications.Recipient"]" />
+            }
+
+            @if (SelectedSendTemplate?.RequiresCorrelationKey == true)
+            {
+                <input class="pay-input" type="text" maxlength="200"
+                       placeholder="@AdminLocalizer[SelectedSendTemplate.CorrelationKeyLabelKey]"
+                       value="@_sendCorrelationKey"
+                       @oninput="@(e => _sendCorrelationKey = e.Value?.ToString() ?? string.Empty)" />
+            }
+
+            @if (!string.IsNullOrWhiteSpace(_sendMessage))
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="status">@_sendMessage</p>
+            }
+
+            <div class="pay-sheet-acts">
+                <button type="button" class="pay-ghost" @onclick="CloseSendSheet">@AdminLocalizer["Payments.Close"]</button>
+                <button type="button" class="pay-confirm" disabled="@(!CanSendNotification)" @onclick="SendNotificationAsync">
+                    @Localizer["Feed.NotificationsSend"]
+                </button>
+            </div>
+        </div>
+    }
 
     @* «Записати» (Record) — the group-level trigger's own sheet, the last `.pay-*` surface left after
        #2434 moved Accept onto PaymentDetail's dock. It stays a sheet rather than an item-open drill-in
@@ -380,6 +568,7 @@
     // paging an unbounded table (page-canon §6 date-window law). A payment older than the window is not
     // lost — it is outside the span you asked for, the same way Актуальне's past week is.
     private const int PaymentsWindowDays = 90;
+    private const int AchievementsWindowDays = 90;
 
     // A pending payment is the operator's next move (Accept); anything else has already settled.
     private static bool IsPending(IEventFeedItem item) =>
@@ -501,7 +690,22 @@
 
     // A role switch re-resolves the ring to the active facet's feeds (roles never mix) and resets the
     // active cell to the role's default (Актуальне) — #2061/#2072.
-    private void OnFacetChanged() => _ = ReloadForFacetAsync();
+    // A facet switch WE made ourselves, to honour a ?group= the default facet doesn't own, must not kick a
+    // second reload: the caller resolves the new facet's groups on the very next line. Letting it through
+    // starts a competing ResolveGroupsAndReloadAsync, and the two race on _items — the loser's rows land
+    // under the winner's tab, so the cell renders its own chrome around ANOTHER group's items and the drum
+    // comes up empty. Observed live on «Товари» (deterministically) and as the intermittent empty first
+    // paint of «Досягнення»/«Сторінки» after their redirects (#2512). The bUnit renderer is
+    // single-threaded, so no component test could see it; a DOM probe against the running app could.
+    private void OnFacetChanged()
+    {
+        if (_switchingFacetForRequestedGroup)
+            return;
+
+        _ = ReloadForFacetAsync();
+    }
+
+    private bool _switchingFacetForRequestedGroup;
 
     private async Task ReloadForFacetAsync()
     {
@@ -564,18 +768,25 @@
             // «Оплати» (#2479) is a BACKWARD window: a payment is created and then settled, so its axis
             // runs into the past — pending above «зараз», the settled history below. Актуальне is week ±
             // (page-canon §6); the other cells are forward-only lenses.
+            // «Досягнення» (#2506) is backward too, and MORE so: an unlock has already happened, so unlike
+            // «Оплати» — where a pending row still sits above «зараз» — this cell holds nothing but the
+            // past. A forward window would query a range in which no achievement can ever exist.
             var (from, to) = _active.Id == FeedGroupPolicy.ActualId
                 ? (now.AddDays(-7), now.AddDays(7))
                 : _active.Role == FeedRole.Payments
                     ? (now.AddDays(-PaymentsWindowDays), now)
-                    : (now, now.AddDays(90));
+                    : _active.Role is FeedRole.Achievements or FeedRole.Notifications
+                        ? (now.AddDays(-AchievementsWindowDays), now)
+                        : (now, now.AddDays(90));
             var items = await _active.Loader(from, to);
             // Актуальне is the «зараз» time-axis (#2061): future commitments ABOVE «зараз», the past
             //   week BELOW → the «в календар» terminus (the scroll-back that is «Історія»). Descending
             //   FeedTime lays that out top→bottom; the drum lights whichever row centres as «зараз».
             // NewStudents (relationship): newest joiner first — also descending.
             // Other event feeds are forward-only lenses: nearest upcoming first (ascending).
-            _items = _active.Role == FeedRole.NewStudents || _active.Id == FeedGroupPolicy.ActualId
+            // Achievements: purely historical, newest first — the same descending lay-out, for the simpler
+            // reason that everything in it is already behind «зараз».
+            _items = _active.Role is FeedRole.NewStudents or FeedRole.Achievements || _active.Id == FeedGroupPolicy.ActualId
                 ? [.. items.OrderByDescending(i => i.FeedTime)]
                 : _active.Role == FeedRole.Payments
                     // #2479 — the same «зараз» axis Актуальне carries, with STATUS playing the part
@@ -585,12 +796,37 @@
                     // a payment created last week and still unaccepted is *not* in the past: it is the
                     // thing you have yet to do.
                     ? [.. items.OrderByDescending(i => IsPending(i)).ThenByDescending(i => i.FeedTime)]
-                    : [.. items.OrderBy(i => i.FeedTime)];
+                    // Content (#2510): STATUS plays the part «future» plays in Актуальне, exactly as it does
+                    // for payments — a DRAFT is what the operator has yet to do (publish it), so it sits
+                    // above «зараз»; published and archived pages are the settled half below. Within each
+                    // half, newest-updated first. The row's own time is meaningless as an axis here: a page
+                    // is a document, not an event.
+                    : _active.Role == FeedRole.Content
+                        ? [.. items.OrderByDescending(i => i is ContentPageFeedItem { IsDraft: true }).ThenByDescending(i => i.FeedTime)]
+                    // Products (#2512) have NO time, so nothing can be ordered by it. ATTENTION orders them:
+                    // out-of-stock/withdrawn first (what the operator has yet to deal with), then by name —
+                    // a catalogue you scan alphabetically, not a stream you scroll chronologically.
+                    : _active.Role == FeedRole.Products
+                        ? [.. items.OrderByDescending(i => i is ProductFeedItem { NeedsAttention: true }).ThenBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase)]
+                    // Notifications (#2514): the «Оплати» axis again — a REQUESTED notification is what the
+                    // studio still owes its client (above «зараз»); sent and failed are history below.
+                    : _active.Role == FeedRole.Notifications
+                        ? [.. items.OrderByDescending(i => i is NotificationFeedItem { IsRequested: true }).ThenByDescending(i => i.FeedTime)]
+                        : [.. items.OrderBy(i => i.FeedTime)];
             _nowItemId = _active.Role switch
             {
                 FeedRole.NewStudents => null,
                 // The boundary row: the first SETTLED payment — the top of the history half.
                 FeedRole.Payments => _items.FirstOrDefault(i => !IsPending(i))?.Id,
+                // Everything is in the past, so the newest row IS the one nearest «зараз» — take it
+                // directly rather than let NearestNow scan for a boundary that cannot exist (#2506).
+                FeedRole.Achievements => _items.FirstOrDefault()?.Id,
+                // The boundary row: the first NON-draft page — the top of the settled half (#2510).
+                FeedRole.Content => _items.FirstOrDefault(i => i is not ContentPageFeedItem { IsDraft: true })?.Id,
+                // The boundary row: the first HEALTHY product — the top of the "nothing to do here" half.
+                FeedRole.Products => _items.FirstOrDefault(i => i is not ProductFeedItem { NeedsAttention: true })?.Id,
+                // The boundary row: the first notification already dealt with (sent or failed).
+                FeedRole.Notifications => _items.FirstOrDefault(i => i is not NotificationFeedItem { IsRequested: true })?.Id,
                 _ => NearestNow(_items, now),
             };
             _feedState = FeedState.Loaded;
@@ -658,6 +894,94 @@
     // #2434 — Оплати rows open PaymentDetail (accept).
     private void OpenPayment(PaymentFeedItem item) => _selectedPayment = item;
 
+    // #2510 — Сторінки rows NAVIGATE to the block editor rather than opening a detail sheet: the editor is
+    // a create/edit surface, and page-canon §6 keeps those as forms. A sheet would only repeat the row and
+    // offer a button to leave it.
+    private void OpenContentPage(ContentPageFeedItem item) => Nav.NavigateTo($"/admin/content/{item.Page.Id}");
+
+    // #2512 — Товари rows navigate to the product EDIT form (the retired Inspector's only action).
+    private void OpenProduct(ProductFeedItem item) => Nav.NavigateTo($"/admin/shop/products/{item.Product.Id}/edit");
+
+    // ── «Надіслати» — the notification send sheet (#2514) ────────────────────────────────────────
+    private bool _sendOpen;
+    private bool _sendSubmitting;
+    private string? _sendMessage;
+    private string _sendChannel = NotificationChannel.Telegram.ToString();
+    private string? _sendTemplateKey;
+    private string _sendCorrelationKey = string.Empty;
+    private ClientDto? _sendClient;
+
+    private static readonly IReadOnlyList<FlowSelectOption> NotificationChannelOptions =
+        [.. Enum.GetValues<NotificationChannel>().Select(c => new FlowSelectOption(c.ToString(), c.ToString()))];
+
+    private IReadOnlyList<FlowSelectOption> NotificationTemplateOptions =>
+    [
+        new FlowSelectOption(string.Empty, AdminLocalizer["Notifications.ChooseTemplate"]),
+        .. NotificationTemplates.All.Select(t => new FlowSelectOption(t.Key, AdminLocalizer[t.LabelKey]))
+    ];
+
+    private NotificationTemplateDescriptor? SelectedSendTemplate =>
+        NotificationTemplates.All.FirstOrDefault(t => t.Key == _sendTemplateKey);
+
+    // A correlation key is required only by the templates that declare they need one — the same rule the
+    // retired form enforced. Submitting without it produced a domain ArgumentException, not a message.
+    private bool CanSendNotification =>
+        !_sendSubmitting
+        && _tenantId is not null
+        && _sendClient is not null
+        && !string.IsNullOrWhiteSpace(_sendTemplateKey)
+        && (SelectedSendTemplate?.RequiresCorrelationKey != true || !string.IsNullOrWhiteSpace(_sendCorrelationKey));
+
+    private void OpenSendSheet()
+    {
+        _sendMessage = null;
+        _sendOpen = true;
+    }
+
+    private void CloseSendSheet() => _sendOpen = false;
+
+    private async Task SendNotificationAsync()
+    {
+        if (!CanSendNotification || _tenantId is null || _sendClient is null) return;
+
+        _sendSubmitting = true;
+        _sendMessage = null;
+        try
+        {
+            var input = new NotificationRequestInput(
+                Enum.Parse<NotificationChannel>(_sendChannel),
+                _sendTemplateKey!,
+                // The typed recipient ref the module stores; the cell reads it back and resolves the name.
+                $"client:{_sendClient.Id}",
+                SelectedSendTemplate?.RequiresCorrelationKey == true ? _sendCorrelationKey : string.Empty);
+
+            var result = await NotificationsClient.RequestAsync(_tenantId.Value.Value, input, CancellationToken.None);
+            if (result.Kind != NotificationsAdminResultKind.Success)
+            {
+                _sendMessage = result.Message;
+                return;
+            }
+
+            _sendOpen = false;
+            _sendTemplateKey = null;
+            _sendCorrelationKey = string.Empty;
+            _sendClient = null;
+            await LoadActiveAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _sendMessage = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _sendMessage = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _sendSubmitting = false;
+        }
+    }
+
     private void ClearSelection()
     {
         _selectedSlot = null;
@@ -703,7 +1027,18 @@
             var roles = new List<string> { FlowOSRoles.Student, role };
             if (FeedStore.GetGroups(_actorId.Value, _tenantId, roles).Any(g => g.Id == groupId))
             {
-                Facets.SetFacet(facet);
+                // SetFacet raises Changed synchronously; suppress our own handler for the duration so it
+                // doesn't start a rival reload against the one the caller is already about to do.
+                _switchingFacetForRequestedGroup = true;
+                try
+                {
+                    Facets.SetFacet(facet);
+                }
+                finally
+                {
+                    _switchingFacetForRequestedGroup = false;
+                }
+
                 return;
             }
         }

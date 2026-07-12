@@ -189,6 +189,7 @@ public sealed class EventDetailClientTests
         public Task<Client?> FindByLinkedActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken ct) => Task.FromResult<Client?>(null);
         public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken ct) => Task.FromResult<Client?>(null);
         public Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<CrmClientId> ids, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken ct) => throw new NotSupportedException();
 
         public Task AddAsync(Client client, CancellationToken ct)
@@ -228,6 +229,8 @@ public sealed class EventDetailClientTests
         public List<NotificationRequest> Added { get; } = [];
 
         public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
+
         public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
@@ -249,6 +252,8 @@ public sealed class EventDetailClientTests
     private sealed class ThrowingNotificationRepository : INotificationRepository
     {
         public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
+
         public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();

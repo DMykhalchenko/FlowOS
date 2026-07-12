@@ -973,6 +973,93 @@
   <data name="Feed.GroupPayments" xml:space="preserve">
     <value>Payments</value>
   </data>
+  <data name="Feed.GroupAchievements" xml:space="preserve">
+    <value>Achievements</value>
+  </data>
+  <data name="Feed.AchievementsEmpty" xml:space="preserve">
+    <value>No achievements unlocked in this period yet.</value>
+  </data>
+  <data name="Achievement.FirstBooking" xml:space="preserve">
+    <value>First booking</value>
+  </data>
+  <data name="Achievement.TenBookings" xml:space="preserve">
+    <value>Ten bookings</value>
+  </data>
+  <data name="Achievement.FirstAttendance" xml:space="preserve">
+    <value>First class attended</value>
+  </data>
+  <data name="Achievement.TenAttendances" xml:space="preserve">
+    <value>Ten classes attended</value>
+  </data>
+  <data name="Achievement.FirstPayment" xml:space="preserve">
+    <value>First payment</value>
+  </data>
+  <data name="Achievement.FivePayments" xml:space="preserve">
+    <value>Five payments</value>
+  </data>
+  <data name="Achievement.FirstVisitConsumed" xml:space="preserve">
+    <value>First visit used</value>
+  </data>
+  <data name="Feed.GroupContent" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="Feed.ContentEmpty" xml:space="preserve">
+    <value>No pages yet.</value>
+  </data>
+  <data name="Feed.ContentCreate" xml:space="preserve">
+    <value>Create page</value>
+  </data>
+  <data name="ContentPage.Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="ContentPage.Published" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="ContentPage.Archived" xml:space="preserve">
+    <value>Archived</value>
+  </data>
+  <data name="Feed.GroupProducts" xml:space="preserve">
+    <value>Products</value>
+  </data>
+  <data name="Feed.ProductsEmpty" xml:space="preserve">
+    <value>No products yet.</value>
+  </data>
+  <data name="Feed.ProductsCreate" xml:space="preserve">
+    <value>New product</value>
+  </data>
+  <data name="Product.Unavailable" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
+  <data name="Product.OutOfStock" xml:space="preserve">
+    <value>Out of stock</value>
+  </data>
+  <data name="Product.InStock" xml:space="preserve">
+    <value>{0} in stock</value>
+  </data>
+  <data name="Feed.GroupNotifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Feed.NotificationsEmpty" xml:space="preserve">
+    <value>No notifications in this period.</value>
+  </data>
+  <data name="Feed.NotificationsSend" xml:space="preserve">
+    <value>Send notification</value>
+  </data>
+  <data name="NotificationStatus.Requested" xml:space="preserve">
+    <value>Queued</value>
+  </data>
+  <data name="NotificationStatus.Sent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="NotificationStatus.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Achievement.UnknownClient" xml:space="preserve">
+    <value>Unknown client</value>
+  </data>
+  <data name="Achievement.Unlocked" xml:space="preserve">
+    <value>Unlocked</value>
+  </data>
   <data name="Feed.JoinedOn" xml:space="preserve">
     <value>Joined</value>
   </data>

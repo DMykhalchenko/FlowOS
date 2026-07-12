@@ -84,9 +84,27 @@ The meta slot shows one of three, driven by `CapacityBooked` / `CapacityTotal`:
 
 `default` (receded per depth) · `focus` (Depth 0 — lit bottom border + swelled aura, title ×1.06) · `booked` (`fc-card--booked` + a `--take` check badge on the avatar) · `hover`/`focus-visible` on the open chevron (`--take-lo` / take outline). No card fill, no frame, no drop-shadow in any state — **only the bottom border** expresses the row (canon §0/§6).
 
+### Read-only rows — no `OnOpen`, no chevron (#2506)
+
+A row given **no `OnOpen`** renders `role="article"`, is not focusable, and shows **no chevron**. The chevron is the row's *"this opens something"* affordance, so a row that opens nothing must not display it — a row that advertises a drill-in and does nothing when tapped is the defect users report as *"the app froze"*.
+
+This is a real state, not a theoretical one: a feed cell whose items are **facts rather than tasks** has no next-move to offer. «Досягнення» (an achievement unlock — nothing to accept, cancel or settle) is the first. The chevron used to render unconditionally, which stayed invisible only because every consumer happened to supply an `OnOpen`; live verification of that cell exposed it.
+
+### Some rows have no time at all — and then show none (#2512)
+
+An item may legitimately **have no time**, and the row must then render **no time and no day** — not a fabricated one. `IFeedItem.HasTime` (default **true**) declares it; `FlowCard` renders the `fc-rtime` / `fc-rwhen` block only when it is set.
+
+Every feed the drum carried until now stood on a real instant — a payment's creation, an achievement's unlock, a page's last edit — so the time slot was computed unconditionally from `StartUtc`. A **product catalogue** is the first projection with no clock anywhere in it (`ProductDto` carries name, category, price, stock, availability — and no timestamp). Rendering the slot anyway would print `03:39` on a T-shirt: the same class of quiet lie as a chevron that opens nothing (#2506) or a month-old row that reads as today (#2479). A row that does not know when may not pretend.
+
+A cell whose items have no time also has **no axis of time** — page-canon §6 requires it to say what orders and bounds it instead (for «Товари»: availability above «зараз», the catalogue itself as the bound).
+
+### When — an old row still says *when* (#2506)
+
+The right column's relative day (`fc-rwhen`) covers ±a week in words (today · yesterday · tomorrow · weekday). **Outside that range it falls back to an absolute date (`d MMM`) — never to nothing.** It previously rendered an empty string, which was harmless while every feed was a ±7-day or forward-looking lens, and wrong the moment a cell looked **backward** over 90 days: «Оплати» (#2479) and «Досягнення» (#2506) rendered a row from last month as a bare `03:03`, so three rows from yesterday, nine days ago and a month ago all read as if they happened this morning.
+
 ## Accessibility
 
-- Row is `role="article"`; the open action is a real `<button>` (`fc-open`) with `aria-label` = «Відкрити» + title, hit-area `44px` (canon §1 touch-target guard).
+- An **openable** row is `role="button"`, focusable, `aria-label` = «Відкрити» + title, and the whole row is the hit-area (≥44px, canon §1 touch-target guard) — not just the chevron, which is decorative (`aria-hidden`). A **read-only** row (no `OnOpen`) is `role="article"`, carries no `tabindex` and no chevron: it is content, not a control, and must not be announced as one.
 - Booked badge carries `aria-label`; capacity block carries `aria-label` = «N з M місць».
 - Colour is never the only signal — element aura is decorative; capacity has dots **and** text; booked has a check glyph. Focus-visible = `2px --take` outline.
 - `prefers-reduced-motion` respected (static fade). `prefers-contrast` → deepen tone, never add lines.

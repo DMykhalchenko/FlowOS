@@ -15,6 +15,11 @@ file sealed class FakeAchievementRepository : IAchievementRepository
         => Task.FromResult(_store.FirstOrDefault(a => a.TenantId == tenantId && a.ClientId == clientId && a.Type == type));
     public Task<IReadOnlyList<Achievement>> GetByClientAsync(TenantId tenantId, AchievementClientId clientId, int skip, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Achievement>>(_store.Where(a => a.TenantId == tenantId && a.ClientId == clientId).Skip(skip).Take(take).ToList());
+    public Task<IReadOnlyList<Achievement>> GetUnlockedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Achievement>>(_store
+            .Where(a => a.TenantId == tenantId && a.IsUnlocked && a.UnlockedAt >= from && a.UnlockedAt <= to)
+            .OrderByDescending(a => a.UnlockedAt)
+            .ToList());
     public Task<int> CountByClientAsync(TenantId tenantId, AchievementClientId clientId, CancellationToken ct)
         => Task.FromResult(_store.Count(a => a.TenantId == tenantId && a.ClientId == clientId));
     public Task AddAsync(Achievement a, CancellationToken ct) { _store.Add(a); return Task.CompletedTask; }
@@ -88,4 +93,55 @@ public sealed class GamificationTests
         Assert.Equal(2, result.Items.Count);
         Assert.All(result.Items, dto => Assert.True(dto.IsUnlocked));
     }
+
+    // ── GetTenantAchievementsInWindowQuery (#2506 — the «Досягнення» cell's read) ─────────
+
+    [Fact]
+    public async Task GetTenantAchievementsInWindow_ReturnsEveryClientsUnlocks_NotOneClients()
+    {
+        // The whole point of the fold: the retired screen could only answer "what has THIS client
+        // earned?" — the cell answers "who is progressing?", so a second client's unlock must appear.
+        var otherClient = new AchievementClientId(Guid.NewGuid());
+        var repo = new FakeAchievementRepository();
+        var unlock = new UnlockAchievementHandler(repo);
+        await unlock.HandleAsync(new UnlockAchievementCommand(Tenant, Client, AchievementType.FirstBooking, "b:1"), CancellationToken.None);
+        await unlock.HandleAsync(new UnlockAchievementCommand(Tenant, otherClient, AchievementType.FirstPayment, "p:1"), CancellationToken.None);
+
+        var result = await Window(repo, Now.AddDays(-90), Now.AddMinutes(1));
+
+        Assert.Equal(2, result.Count);
+        Assert.Contains(result, a => a.ClientId == otherClient.Value);
+    }
+
+    [Fact]
+    public async Task GetTenantAchievementsInWindow_IsTenantScoped()
+    {
+        var other = TenantId.New();
+        var repo = new FakeAchievementRepository();
+        var unlock = new UnlockAchievementHandler(repo);
+        await unlock.HandleAsync(new UnlockAchievementCommand(Tenant, Client, AchievementType.FirstBooking, "b:1"), CancellationToken.None);
+        await unlock.HandleAsync(new UnlockAchievementCommand(other, Client, AchievementType.FirstBooking, "b:2"), CancellationToken.None);
+
+        var result = await Window(repo, Now.AddDays(-90), Now.AddMinutes(1));
+
+        Assert.Single(result);
+    }
+
+    [Fact]
+    public async Task GetTenantAchievementsInWindow_ExcludesUnlocksOutsideTheWindow()
+    {
+        // The window is the cell's only bound — a leak past it means the drum silently grows without end,
+        // which is the unbounded table the fold exists to abolish.
+        var repo = new FakeAchievementRepository();
+        await new UnlockAchievementHandler(repo).HandleAsync(
+            new UnlockAchievementCommand(Tenant, Client, AchievementType.FirstBooking, "b:1"), CancellationToken.None);
+
+        var result = await Window(repo, Now.AddDays(-90), Now.AddDays(-1));
+
+        Assert.Empty(result);
+    }
+
+    private static Task<IReadOnlyList<AchievementDto>> Window(IAchievementRepository repo, DateTimeOffset from, DateTimeOffset to) =>
+        new GetTenantAchievementsInWindowQueryHandler(repo)
+            .HandleAsync(new GetTenantAchievementsInWindowQuery(Tenant, from, to), CancellationToken.None);
 }

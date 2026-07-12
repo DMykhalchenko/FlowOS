@@ -1,12 +1,32 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Notifications;
 
+// A row of the «Сповіщення» cell (#2514): a notification request with its recipient already resolved to a
+// human name. The Notifications module knows a RecipientRef ("client:<guid>") and never a name — CRM owns
+// names — so the two reads are composed here, in the Web layer, not joined inside either module (#1904).
+public sealed record TenantNotificationView(
+    Guid Id,
+    string Channel,
+    string TemplateKey,
+    string RecipientRef,
+    string? RecipientDisplayName,
+    string Status,
+    DateTimeOffset RequestedAtUtc);
+
 public interface INotificationsAdminClient
 {
+    // The «Сповіщення» cell's window (#2514): every notification requested in [from, to], ANY status.
+    // Replaces GetPendingAsync as the UI read — that one takes no page arguments at all and was the only
+    // genuinely unbounded list in the /admin/* inventory.
+    Task<IReadOnlyList<TenantNotificationView>> GetInWindowAsync(
+        Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
     Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetPendingAsync(
         Guid tenantId,
         CancellationToken cancellationToken);
@@ -38,38 +58,79 @@ public interface INotificationsAdminClient
         CancellationToken cancellationToken);
 }
 
+// Each operation resolves its handler from a fresh DI child scope instead of constructor-injecting it, so
+// overlapping calls from a page and its children never share (and race on) the one circuit-scoped
+// DbContext — the hazard behind #2453. See ADR-0014, #2454. Migrated as part of the «Сповіщення» fold
+// (#2514): folding this surface puts its read on the same Blazor circuit as the rest of the feed drum.
 public sealed class NotificationsAdminClient : INotificationsAdminClient
 {
-    private readonly GetPendingNotificationsQueryHandler _getPending;
-    private readonly RequestNotificationHandler _requestNotification;
-    private readonly GetNotificationPreferencesQueryHandler _getPreferences;
-    private readonly SetNotificationPreferenceHandler _setPreference;
-    private readonly GetUnreadNotificationCountQueryHandler _getUnreadCount;
-    private readonly MarkNotificationsReadHandler _markRead;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public NotificationsAdminClient(
-        GetPendingNotificationsQueryHandler getPending,
-        RequestNotificationHandler requestNotification,
-        GetNotificationPreferencesQueryHandler getPreferences,
-        SetNotificationPreferenceHandler setPreference,
-        GetUnreadNotificationCountQueryHandler getUnreadCount,
-        MarkNotificationsReadHandler markRead)
+    public NotificationsAdminClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<IReadOnlyList<TenantNotificationView>> GetInWindowAsync(
+        Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        _getPending = getPending;
-        _requestNotification = requestNotification;
-        _getPreferences = getPreferences;
-        _setPreference = setPreference;
-        _getUnreadCount = getUnreadCount;
-        _markRead = markRead;
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var notifications = await scope.ServiceProvider
+            .GetRequiredService<GetTenantNotificationsInWindowQueryHandler>()
+            .HandleAsync(new GetTenantNotificationsInWindowQuery(new TenantId(tenantId), from, to), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (notifications.Count == 0) return [];
+
+        // RecipientRef is a TYPED ref ("client:<guid>"). Resolve the client ones to real names in a single
+        // CRM read — a row that says "client:8f3a…" names nobody. Other prefixes (e.g. "actor:<guid>",
+        // #2325) have no CRM row and keep their raw ref rather than being dropped.
+        var clientIds = notifications
+            .Select(n => ParseClientId(n.RecipientRef))
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
+            .Distinct()
+            .ToList();
+
+        var namesById = new Dictionary<Guid, string>();
+        if (clientIds.Count > 0)
+        {
+            var clients = await scope.ServiceProvider
+                .GetRequiredService<GetClientsByIdsQueryHandler>()
+                .HandleAsync(new GetClientsByIdsQuery(new TenantId(tenantId), clientIds), cancellationToken)
+                .ConfigureAwait(false);
+
+            foreach (var c in clients)
+                namesById[c.Id] = $"{c.FirstName} {c.LastName}".Trim();
+        }
+
+        return notifications
+            .Select(n => new TenantNotificationView(
+                n.Id, n.Channel, n.TemplateKey, n.RecipientRef,
+                ResolveName(n.RecipientRef, namesById),
+                n.Status, n.RequestedAtUtc))
+            .ToList();
+    }
+
+    private static Guid? ParseClientId(string recipientRef) =>
+        recipientRef.StartsWith("client:", StringComparison.Ordinal)
+            && Guid.TryParse(recipientRef["client:".Length..], out var id)
+                ? id
+                : null;
+
+    private static string? ResolveName(string recipientRef, IReadOnlyDictionary<Guid, string> namesById)
+    {
+        var id = ParseClientId(recipientRef);
+        return id.HasValue && namesById.TryGetValue(id.Value, out var name) ? name : null;
     }
 
     public async Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetPendingAsync(
         Guid tenantId,
         CancellationToken cancellationToken)
     {
-        var notifications = await _getPending.HandleAsync(
-            new GetPendingNotificationsQuery(new TenantId(tenantId)),
-            cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var notifications = await scope.ServiceProvider
+            .GetRequiredService<GetPendingNotificationsQueryHandler>()
+            .HandleAsync(new GetPendingNotificationsQuery(new TenantId(tenantId)), cancellationToken)
+            .ConfigureAwait(false);
 
         return NotificationsAdminResult<IReadOnlyList<NotificationDto>>.Success(notifications);
     }
@@ -81,7 +142,10 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
     {
         try
         {
-            var notification = await _requestNotification.HandleAsync(
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var notification = await scope.ServiceProvider
+                .GetRequiredService<RequestNotificationHandler>()
+                .HandleAsync(
                 new RequestNotificationCommand(
                     new TenantId(tenantId),
                     input.Channel,
@@ -114,9 +178,11 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
         string recipientId,
         CancellationToken cancellationToken)
     {
-        var preferences = await _getPreferences.HandleAsync(
-            new GetNotificationPreferencesQuery(new TenantId(tenantId), recipientId),
-            cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var preferences = await scope.ServiceProvider
+            .GetRequiredService<GetNotificationPreferencesQueryHandler>()
+            .HandleAsync(new GetNotificationPreferencesQuery(new TenantId(tenantId), recipientId), cancellationToken)
+            .ConfigureAwait(false);
 
         return NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>.Success(preferences);
     }
@@ -131,7 +197,10 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
     {
         try
         {
-            var preference = await _setPreference.HandleAsync(
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var preference = await scope.ServiceProvider
+                .GetRequiredService<SetNotificationPreferenceHandler>()
+                .HandleAsync(
                 new SetNotificationPreferenceCommand(
                     new TenantId(tenantId), recipientId, notificationType,
                     channel, isEnabled, IsMandatory: false),
@@ -150,9 +219,11 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
         Guid tenantId,
         CancellationToken cancellationToken)
     {
-        var count = await _getUnreadCount.HandleAsync(
-            new GetUnreadNotificationCountQuery(new TenantId(tenantId)),
-            cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var count = await scope.ServiceProvider
+            .GetRequiredService<GetUnreadNotificationCountQueryHandler>()
+            .HandleAsync(new GetUnreadNotificationCountQuery(new TenantId(tenantId)), cancellationToken)
+            .ConfigureAwait(false);
 
         return NotificationsAdminResult<int>.Success(count);
     }
@@ -161,9 +232,11 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
         Guid tenantId,
         CancellationToken cancellationToken)
     {
-        await _markRead.HandleAsync(
-            new MarkNotificationsReadCommand(new TenantId(tenantId), DateTimeOffset.UtcNow),
-            cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider
+            .GetRequiredService<MarkNotificationsReadHandler>()
+            .HandleAsync(new MarkNotificationsReadCommand(new TenantId(tenantId), DateTimeOffset.UtcNow), cancellationToken)
+            .ConfigureAwait(false);
 
         return NotificationsAdminResult<bool>.Success(true);
     }

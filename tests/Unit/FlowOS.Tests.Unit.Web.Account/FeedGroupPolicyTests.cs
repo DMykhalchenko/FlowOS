@@ -27,8 +27,9 @@ public sealed class FeedGroupPolicyTests
     {
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher]);
 
-        // Schedule · Spaces (#2322, unclaimed-slots «Простори») · NewStudents · Payments (#2326, «Оплати»).
-        Assert.Equal(4, groups.Count);
+        // Schedule · Spaces (#2322, unclaimed-slots «Простори») · NewStudents · Payments (#2326, «Оплати»)
+        // · Achievements (#2506, «Досягнення» — the folded /admin/gamification screen).
+        Assert.Equal(7, groups.Count);
         Assert.Equal(FeedGroupPolicy.ScheduleId, groups[0].Id);
         Assert.True(groups[0].AllowsCreate);
         Assert.Equal(FeedGroupPolicy.SpacesId, groups[1].Id);
@@ -37,6 +38,17 @@ public sealed class FeedGroupPolicyTests
         Assert.False(groups[2].AllowsCreate);
         Assert.Equal(FeedGroupPolicy.PaymentsId, groups[3].Id);
         Assert.False(groups[3].AllowsCreate);
+        Assert.Equal(FeedGroupPolicy.AchievementsId, groups[4].Id);
+        Assert.False(groups[4].AllowsCreate);
+        // «Сторінки» (#2510) — AllowsCreate stays false: the cell has its own create trigger to the editor
+        // form, not the CreateMenu's event-creation sheet.
+        Assert.Equal(FeedGroupPolicy.ContentId, groups[5].Id);
+        Assert.False(groups[5].AllowsCreate);
+        Assert.Equal(FeedGroupPolicy.ProductsId, groups[6].Id);
+        Assert.False(groups[6].AllowsCreate);
+        // «Сповіщення» is HOST-only (#2514): the retired page gated on FlowOSRoles.Host, and the fold must
+        // not quietly widen who can see — or send — a studio's client notifications.
+        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.NotificationsId);
     }
 
     [Fact]
@@ -44,12 +56,22 @@ public sealed class FeedGroupPolicyTests
     {
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Host]);
 
-        // Studio · Payments (#2326, «Оплати») — both facets can hold Payments.
-        Assert.Equal(2, groups.Count);
+        // Studio · Payments (#2326, «Оплати») · Achievements (#2506, «Досягнення») — both practitioner
+        // facets can hold the two tenant-scoped cells.
+        Assert.Equal(6, groups.Count);
         Assert.Equal(FeedGroupPolicy.StudioId, groups[0].Id);
         Assert.True(groups[0].AllowsCreate);
         Assert.Equal(FeedGroupPolicy.PaymentsId, groups[1].Id);
         Assert.False(groups[1].AllowsCreate);
+        Assert.Equal(FeedGroupPolicy.AchievementsId, groups[2].Id);
+        Assert.False(groups[2].AllowsCreate);
+        Assert.Equal(FeedGroupPolicy.ContentId, groups[3].Id);
+        Assert.False(groups[3].AllowsCreate);
+        Assert.Equal(FeedGroupPolicy.ProductsId, groups[4].Id);
+        Assert.False(groups[4].AllowsCreate);
+        // «Сповіщення» (#2514) is HOST-ONLY — see the teacher test, which must NOT have it.
+        Assert.Equal(FeedGroupPolicy.NotificationsId, groups[5].Id);
+        Assert.False(groups[5].AllowsCreate);
     }
 
     [Fact]
@@ -62,6 +84,10 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher, FlowOSRoles.Host]);
 
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.PaymentsId);
+        // «Досягнення» is resolved through the same single OR conditional, for the same reason (#2506).
+        Assert.Single(groups, g => g.Id == FeedGroupPolicy.AchievementsId);
+        Assert.Single(groups, g => g.Id == FeedGroupPolicy.ContentId);
+        Assert.Single(groups, g => g.Id == FeedGroupPolicy.ProductsId);
     }
 
     [Fact]
@@ -70,7 +96,7 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
 
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.PaymentsId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.ContentId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.NotificationsId],
             groups.Select(g => g.Id).ToArray());
     }
 

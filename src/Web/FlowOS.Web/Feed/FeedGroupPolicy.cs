@@ -14,6 +14,10 @@ public static class FeedGroupPolicy
     public const string PaymentsId = "payments";
     public const string NewStudentsId = "new-students";
     public const string FavoritesId = "favorites";
+    public const string AchievementsId = "achievements";
+    public const string ContentId = "content";
+    public const string ProductsId = "products";
+    public const string NotificationsId = "notifications";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -52,6 +56,32 @@ public static class FeedGroupPolicy
         // DefaultActiveFeedStore.GetGroups's tenantId guard.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(PaymentsId, "Feed.GroupPayments", AllowsCreate: false, FeedRole.Payments));
+
+        // «Досягнення» — the studio's achievement unlocks (#2506), replacing the retired /admin/gamification
+        // screen. Tenant-scoped like «Оплати», and resolved through the same single OR conditional for the
+        // same reason (a per-facet Add would emit two descriptors when both facets are resolved at once).
+        // Read-only: no create, and no per-item next-move — an unlock is a fact, not a task.
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(AchievementsId, "Feed.GroupAchievements", AllowsCreate: false, FeedRole.Achievements));
+
+        // «Сторінки» — the studio's Content-Hub pages (#2510), replacing the retired /admin/content index.
+        // Tenant-scoped like the two above, and resolved through the same single OR conditional. AllowsCreate
+        // stays FALSE: the cell has its own create trigger routing to the editor FORM, rather than the
+        // CreateMenu's event-creation sheet (page-canon §6 — a create surface is not folded).
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(ContentId, "Feed.GroupContent", AllowsCreate: false, FeedRole.Content));
+
+        // «Товари» — the studio's shop catalogue (#2512), replacing the retired /admin/shop/products screen.
+        // AllowsCreate stays FALSE for the same reason as «Сторінки»: the cell's own create trigger routes to
+        // the product FORM, not to the CreateMenu's event-creation sheet.
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(ProductsId, "Feed.GroupProducts", AllowsCreate: false, FeedRole.Products));
+
+        // «Сповіщення» — the studio's notification requests (#2514). HOST ONLY, unlike the three cells above:
+        // the retired /admin/notifications page gated on FlowOSRoles.Host, and the fold must not quietly
+        // widen who can see (or send) a studio's client notifications.
+        if (roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(NotificationsId, "Feed.GroupNotifications", AllowsCreate: false, FeedRole.Notifications));
 
         return groups;
     }

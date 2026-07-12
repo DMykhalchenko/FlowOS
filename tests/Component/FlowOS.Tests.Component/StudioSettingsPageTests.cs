@@ -230,6 +230,9 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             return Task.CompletedTask;
         }
 
+        public Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult<string?>("demo-studio");
+
+
         public Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<string>>([]);
 

@@ -28,6 +28,7 @@ public static class CrmInfrastructureExtensions
         services.AddScoped<UpdateClientProfileHandler>();
         services.AddScoped<SetClientNoteHandler>();
         services.AddScoped<GetClientQueryHandler>();
+        services.AddScoped<GetClientsByIdsQueryHandler>();
         services.AddScoped<SearchClientsQueryHandler>();
         services.AddScoped<EraseClientDataHandler>();
         services.AddScoped<ResolveOrCreateLinkedClientHandler>();

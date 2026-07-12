@@ -14,6 +14,13 @@ public interface IContentPageRepository
     Task<(IReadOnlyList<ContentPage> Items, int TotalCount)> GetPagedAsync(
         TenantId tenantId, ContentPageStatus? statusFilter, PageRequest page, CancellationToken cancellationToken);
 
+    // Every page of the tenant, unpaged (#2510). The «Сторінки» cell has no date window — a page is a
+    // document, not an event, so a window would hide the studio's About page for being old (page-canon §6
+    // requires a non-time-shaped cell to state what bounds it instead). What bounds this read is the
+    // tenant's page set itself, which is small by nature. Deliberately NOT "paged with a big page size":
+    // a cap that silently drops the 21st page is not a bound, it is a lie.
+    Task<IReadOnlyList<ContentPage>> GetAllByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
+
     Task AddAsync(ContentPage page, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

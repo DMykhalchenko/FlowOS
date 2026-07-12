@@ -33,10 +33,15 @@ of your placement questions before you ask them:
 - **Settings** — a ring of tabs with inline-saving line-rows (`page-canon.md` §5a), no dock at all
   (each row saves itself). Distinct from a form: nothing here is submitted as a batch.
 
-`/admin/*` direct-management screens are the deliberate exception (`page-canon.md` §6 route→flow
-collapse table) — dedicated route screens, not projected into the feed, because they're operational
-management rather than "what's available to me now." That's a conscious carve-out, not a fourth
-archetype to reach for casually.
+**`/admin/*` is NO LONGER an exception** (owner ruling 2026-07-11, #2473 — `page-canon.md` §6). The old
+carve-out this skill used to state — *admin/operational screens stay dedicated route screens, not
+projected into the feed* — is **retired**: it licensed a second design language (a toolbar, a «Load»
+button, a bespoke row, a per-row action button) for anyone doing operational work. The split is by
+**ARCHETYPE, not audience**: a management **list** is a **feed cell** whoever is looking at it (the route
+survives as a redirect), a create/edit surface stays a **form**, settings stay **settings**. The 13 admin
+list routes are being folded one PR at a time. Do not build a new admin table screen. If a surface
+genuinely would be misrepresented as a feed, §6 provides for that — state the reason in its spec rather
+than reviving the exception.
 
 Naming the archetype up front collapses most of Step 1's questions: a feed's primary action is
 usually the row's own next-move, not a page-level button; a form's primary action is always the

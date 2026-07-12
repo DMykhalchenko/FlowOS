@@ -32,6 +32,7 @@ public static class ContentHubInfrastructureExtensions
         services.AddScoped<UnpublishContentPageHandler>();
         services.AddScoped<ArchiveContentPageHandler>();
         services.AddScoped<GetTenantContentPagesQueryHandler>();
+        services.AddScoped<GetAllTenantContentPagesQueryHandler>();
         services.AddScoped<GetContentPageQueryHandler>();
         services.AddScoped<GetPublishedPageBySlugQueryHandler>();
 
