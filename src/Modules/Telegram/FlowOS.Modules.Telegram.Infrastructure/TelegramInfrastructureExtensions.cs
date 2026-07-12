@@ -24,7 +24,8 @@ public static class TelegramInfrastructureExtensions
                 "Connection string 'Telegram' or fallback 'Platform' is required but not configured.");
 
         services.AddDbContext<TelegramDbContext>(options => options
-            .UseNpgsql(connectionString)
+            .UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"))
             .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
 
         services.AddScoped<ITelegramIdentityBindingRepository, TelegramIdentityBindingRepository>();

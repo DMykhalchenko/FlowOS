@@ -18,7 +18,9 @@ public static class BookingInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'Booking' or fallback 'Platform' is required but not configured.");
 
-        services.AddDbContext<BookingDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<BookingDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<IBookingRepository, BookingRepository>();
         services.AddScoped<IWaitlistRepository, WaitlistRepository>();

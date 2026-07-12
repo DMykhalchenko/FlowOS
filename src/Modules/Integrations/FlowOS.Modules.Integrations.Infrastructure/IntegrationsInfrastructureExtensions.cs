@@ -27,7 +27,9 @@ public static class IntegrationsInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'Integrations' or fallback 'Platform' is required but not configured.");
 
-        services.AddDbContext<IntegrationsDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<IntegrationsDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<ITenantIntegrationRepository, TenantIntegrationRepository>();
         services.AddScoped<IExternalAccountRepository, ExternalAccountRepository>();

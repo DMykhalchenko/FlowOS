@@ -20,7 +20,8 @@ public static class SchedulingInfrastructureExtensions
                 "Connection string 'Scheduling' or fallback 'Platform' is required but not configured.");
 
         services.AddDbContext<SchedulingDbContext>(options => options
-            .UseNpgsql(connectionString)
+            .UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public"))
             .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
 
         services.AddScoped<IScheduleSlotRepository, ScheduleSlotRepository>();

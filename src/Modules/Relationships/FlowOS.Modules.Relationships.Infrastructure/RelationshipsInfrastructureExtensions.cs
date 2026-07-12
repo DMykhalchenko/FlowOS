@@ -17,7 +17,9 @@ public static class RelationshipsInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'Platform' is required but not configured.");
 
-        services.AddDbContext<RelationshipsDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<RelationshipsDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddScoped<IStudentProfileRepository, EfStudentProfileRepository>();
         services.AddScoped<IEdgeRepository, EfEdgeRepository>();
