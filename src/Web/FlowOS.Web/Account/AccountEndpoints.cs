@@ -743,10 +743,10 @@ public static class AccountEndpoints
         if (user.TenantId is not null)
             return Results.Redirect(StudioWorkspaceHome);
 
-        // Host activation requires Teacher role first (role progression model).
-        if (!await userManager.IsInRoleAsync(user, FlowOSRoles.Teacher))
-            return Results.Redirect("/settings");
-
+        // No role precondition (#2562). The "role progression model" this used to enforce was asserted on
+        // two doors and on none of the act — complete-host-onboarding provisions a tenant with no role check
+        // at all — and it sent a student back to /settings, a route that stopped existing long before this
+        // line did.
         return Results.Redirect("/onboarding/host");
     }
 
