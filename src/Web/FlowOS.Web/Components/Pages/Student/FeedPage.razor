@@ -108,15 +108,31 @@
         else
         {
             @* Search appears only when the feed has enough items to warrant one (Smith 2026-07-07) — a
-               short feed you can take in at a glance shows no search. Creator feeds always keep the bar
-               (it also carries «Створити»). Gate on the unfiltered count so it never vanishes mid-search. *@
-            @if (_active?.AllowsCreate == true || _items.Count >= SearchItemThreshold)
+               short feed you can take in at a glance shows no search. Gate on the unfiltered count so it
+               never vanishes mid-search.
+
+               The toolbar no longer carries «Створити» (#2497). It used to, and it opened its OWN scrim +
+               sheet inside the feed's FlowMasterDetail master — the same stacking-context trap that buried
+               the booking and cancel sheets under the nav-dock, and the third instance of it in two days
+               (component-canon §6b now forbids it outright: a detail sheet must not open another sheet).
+               There were also TWO create affordances — the toolbar's, and the law-abiding CreateMenu — and
+               the CreateMenu rendered ONLY on an empty feed. So a teacher with any classes at all could
+               reach the type picker only through the broken one, and the owner could not find how to
+               create a recurring class at all. One affordance now, the canon one, on every creator feed. *@
+            @if (_items.Count >= SearchItemThreshold)
             {
-                <FlowFeedToolbar AllowsCreate="@(_active?.AllowsCreate == true)"
-                                 IsHost="@(_active?.Role == FeedRole.Host)"
-                                 SearchText="@_query"
-                                 OnSearch="OnSearch"
-                                 OnCreateType="OnCreateType" />
+                <FlowFeedToolbar SearchText="@_query" OnSearch="OnSearch" />
+            }
+
+            @if (_active?.AllowsCreate == true)
+            {
+                <CreateMenu TriggerTitle="@Localizer["Feed.AddEvent"]"
+                            TriggerIcon="plus"
+                            Hint="@(_active?.Role == FeedRole.Host ? Localizer["Feed.CreateHintHost"] : Localizer["Feed.CreateHintTeacher"])">
+                    <AssistRow Icon="schedule" Title="@Localizer["Feed.EventTypeClass"]" Href="@CreateHref("class")" />
+                    <AssistRow Icon="recurring" Title="@Localizer["Feed.EventTypeSeries"]" Href="@CreateHref("series")" />
+                    <AssistRow Icon="achievement" Title="@Localizer["Feed.EventTypeMasterclass"]" Href="@CreateHref("masterclass")" />
+                </CreateMenu>
             }
 
             @if (_active?.Role == FeedRole.NewStudents)

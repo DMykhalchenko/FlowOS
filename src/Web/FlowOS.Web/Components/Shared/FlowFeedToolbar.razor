@@ -1,7 +1,14 @@
 @* FlowFeedToolbar — sits between the ring and the drum, only when the feed has items (the caller
-   decides). Tonal plate holding: scroll-mode тумблер (canon Switch) · adaptive search · «Створити».
-   Consumer feeds keep the full search and omit «Створити»; creator feeds collapse search to an icon
-   and carry «Створити», which opens a role-specific bottom-sheet of event types (component-canon §6a). *@
+   decides). It is now ONLY search.
+
+   «Створити» is gone from here (#2497). It used to live on this bar and open its OWN scrim + sheet,
+   rendered inside the feed's FlowMasterDetail master — the same stacking-context trap that buried the
+   booking and cancel sheets under the nav-dock, and the third instance of it in two days (component-canon
+   §6b: a detail sheet must not open another sheet). Worse, it was a SECOND create affordance beside the
+   law-abiding CreateMenu — and CreateMenu rendered only on an EMPTY feed, so a creator with any classes
+   at all could reach the event-type picker only through the broken one. The owner could not find how to
+   create a recurring class at all; it was not hidden, it was unreachable. One affordance now, the canon
+   one, owned by FeedPage. *@
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="ftb">
@@ -12,11 +19,8 @@
             <input class="ftb-input" type="search" value="@_query"
                    placeholder="@SearchText2" aria-label="@SearchText2"
                    @oninput="OnInput" />
-            @if (AllowsCreate)
-            {
-                <button type="button" class="ftb-x" @onclick="ResetSearch" aria-label="@ResetText">✕</button>
-                <button type="button" class="ftb-ok" @onclick="ConfirmSearch" aria-label="@ConfirmText">✓</button>
-            }
+            <button type="button" class="ftb-x" @onclick="ResetSearch" aria-label="@ResetText">✕</button>
+            <button type="button" class="ftb-ok" @onclick="ConfirmSearch" aria-label="@ConfirmText">✓</button>
         }
         else
         {
@@ -26,77 +30,39 @@
         }
     </div>
 
-    @if (AllowsCreate)
-    {
-        <button type="button" class="ftb-create" @onclick="ToggleCreate" aria-haspopup="dialog" aria-expanded="@_createOpen">
-            <span class="ftb-plus" aria-hidden="true">+</span>@CreateText
-        </button>
-    }
 </div>
 
-@if (_createOpen)
-{
-    <div class="ftb-scrim" @onclick="CloseCreate"></div>
-    <div class="ftb-sheet" role="dialog" aria-label="@CreateText">
-        <div class="ftb-grip" aria-hidden="true"></div>
-        <div class="ftb-sheet-hint">@(IsHost ? HostHintText : TeacherHintText)</div>
-        @foreach (var t in EventTypes)
-        {
-            var type = t;
-            <button type="button" class="ftb-type" @onclick="() => ChooseType(type.Key)">
-                <span class="ftb-type-label">@type.Label</span>
-                <span class="ftb-type-go" aria-hidden="true">→</span>
-            </button>
-        }
-    </div>
-}
-
 @code {
-    [Parameter] public bool AllowsCreate { get; set; }
-    [Parameter] public bool IsHost { get; set; }
     [Parameter] public string? SearchText { get; set; }
     [Parameter] public EventCallback<string> OnSearch { get; set; }
-    [Parameter] public EventCallback<string> OnCreateType { get; set; }
 
     // Optional label overrides; when null they fall back to the localized defaults (#2016 — the
     // previous hardcoded Ukrainian defaults leaked under the EN locale).
     [Parameter] public string? SearchPlaceholder { get; set; }
-    [Parameter] public string? CreateLabel { get; set; }
     [Parameter] public string? ConfirmLabel { get; set; }
     [Parameter] public string? ResetLabel { get; set; }
-    [Parameter] public string? HostHint { get; set; }
-    [Parameter] public string? TeacherHint { get; set; }
 
     private string SearchText2 => SearchPlaceholder ?? Localizer["Feed.Search"];
-    private string CreateText => CreateLabel ?? Localizer["Feed.Create"];
     private string ConfirmText => ConfirmLabel ?? Localizer["Feed.SearchApply"];
     private string ResetText => ResetLabel ?? Localizer["Feed.SearchReset"];
-    private string HostHintText => HostHint ?? Localizer["Feed.CreateHintHost"];
-    private string TeacherHintText => TeacherHint ?? Localizer["Feed.CreateHintTeacher"];
-
-    private (string Key, string Label)[] EventTypes =>
-    [
-        ("class", Localizer["Feed.EventTypeClass"]),
-        ("series", Localizer["Feed.EventTypeSeries"]),
-        ("masterclass", Localizer["Feed.EventTypeMasterclass"]),
-    ];
 
     private string _query = string.Empty;
     private bool _searchExpanded;
-    private bool _createOpen;
 
-    // Consumer feeds keep search always open; creator feeds collapse it behind the лупа.
-    private bool SearchOpen => !AllowsCreate || _searchExpanded;
+    // The bar is search alone now, so it opens on demand for everyone — there is no «Створити» left to
+    // make room for, and no reason for a consumer feed and a creator feed to behave differently here.
+    private bool SearchOpen => _searchExpanded;
 
     protected override void OnParametersSet() => _query = SearchText ?? _query;
 
     private void ExpandSearch() => _searchExpanded = true;
 
-    private async Task OnInput(ChangeEventArgs e)
+    // Search is live now for every feed: it used to be live only where the bar had no «Створити» to
+    // confirm against, which was an accident of the layout rather than a decision about search.
+    private Task OnInput(ChangeEventArgs e)
     {
         _query = e.Value?.ToString() ?? string.Empty;
-        if (!AllowsCreate)
-            await OnSearch.InvokeAsync(_query);
+        return OnSearch.InvokeAsync(_query);
     }
 
     private Task ConfirmSearch() => OnSearch.InvokeAsync(_query);
@@ -108,12 +74,4 @@
         await OnSearch.InvokeAsync(string.Empty);
     }
 
-    private void ToggleCreate() => _createOpen = !_createOpen;
-    private void CloseCreate() => _createOpen = false;
-
-    private async Task ChooseType(string key)
-    {
-        _createOpen = false;
-        await OnCreateType.InvokeAsync(key);
-    }
 }
