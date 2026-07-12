@@ -24,6 +24,10 @@ public sealed class FakeContentPageRepository : IContentPageRepository
     public Task<bool> SlugExistsAsync(TenantId tenantId, Slug slug, CancellationToken cancellationToken)
         => Task.FromResult(_pages.Any(p => p.TenantId == tenantId && p.Slug == slug));
 
+    public Task<IReadOnlyList<ContentPage>> GetAllByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<ContentPage>>(
+            _pages.Where(p => p.TenantId == tenantId).OrderByDescending(p => p.UpdatedAt).ToList());
+
     public Task<(IReadOnlyList<ContentPage> Items, int TotalCount)> GetPagedAsync(
         TenantId tenantId, ContentPageStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
     {

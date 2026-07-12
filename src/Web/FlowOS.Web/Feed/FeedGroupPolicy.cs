@@ -15,6 +15,7 @@ public static class FeedGroupPolicy
     public const string NewStudentsId = "new-students";
     public const string FavoritesId = "favorites";
     public const string AchievementsId = "achievements";
+    public const string ContentId = "content";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -60,6 +61,13 @@ public static class FeedGroupPolicy
         // Read-only: no create, and no per-item next-move — an unlock is a fact, not a task.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(AchievementsId, "Feed.GroupAchievements", AllowsCreate: false, FeedRole.Achievements));
+
+        // «Сторінки» — the studio's Content-Hub pages (#2510), replacing the retired /admin/content index.
+        // Tenant-scoped like the two above, and resolved through the same single OR conditional. AllowsCreate
+        // stays FALSE: the cell has its own create trigger routing to the editor FORM, rather than the
+        // CreateMenu's event-creation sheet (page-canon §6 — a create surface is not folded).
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(ContentId, "Feed.GroupContent", AllowsCreate: false, FeedRole.Content));
 
         return groups;
     }

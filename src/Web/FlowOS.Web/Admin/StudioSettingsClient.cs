@@ -22,6 +22,10 @@ public interface IStudioSettingsClient
     Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, CancellationToken cancellationToken);
     Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
     Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
+    // The studio's public slug — the first segment of every public URL it owns (#2510). Read through this
+    // already scope-isolated client rather than by injecting ITenantRepository into a feed source, which
+    // would put a circuit-lifetime repository back on the drum's own circuit (ADR-0014).
+    Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken);
 }
@@ -86,6 +90,14 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<SetFacebookSignInEnabledHandler>();
         await handler.HandleAsync(new SetFacebookSignInEnabledCommand(tenantId, actor, enabled), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
+        var tenant = await repository.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        return tenant?.Slug;
     }
 
     public async Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken)
