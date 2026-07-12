@@ -13,5 +13,10 @@ public interface ITelegramLinkCodeRepository
     Task<TelegramLinkCode?> FindRedeemableForClientAsync(
         TenantId tenantId, Guid clientId, DateTimeOffset now, CancellationToken cancellationToken);
     Task AddAsync(TelegramLinkCode linkCode, CancellationToken cancellationToken);
-    Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    // Returns false on a lost optimistic-concurrency race (#2591): two truly simultaneous Consume()
+    // calls both pass the in-memory check, but only one write can match the row's concurrency token.
+    // The caller treats false exactly like "already consumed" — it must never surface as an exception
+    // from a bot webhook that Telegram will happily redeliver.
+    Task<bool> SaveChangesAsync(CancellationToken cancellationToken);
 }

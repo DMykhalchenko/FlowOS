@@ -129,4 +129,26 @@ public sealed class TelegramIdentityBindingTests
 
         Assert.Equal("telegram.binding.already_active", ex.Message);
     }
+
+    // #2591 — GUARD: Reconnect is an ALLOW-LIST, not a deny-list.
+    //
+    // No `Banned` status exists yet — there is no studio-side revoke surface at all. But the trap the
+    // code comments already warn about is that Reconnect must NOT silently admit whatever status shows
+    // up next just because it isn't `Active`. This pins that a status this switch doesn't recognise is
+    // refused by default, using an out-of-range enum value to stand in for "any future status" — the
+    // same guarantee a real `Banned` will get automatically, with zero changes to Reconnect itself.
+    [Fact]
+    public void Reconnect_FromAnUnrecognizedStatus_IsRefusedByDefault_NotSilentlyAdmitted()
+    {
+        var binding = TelegramIdentityBinding.CreatePending(TenantA, UserId, telegramChatId: null, displayName: null, languageCode: null);
+        binding.Activate(Guid.NewGuid());
+        binding.Revoke("placeholder");
+        typeof(TelegramIdentityBinding)
+            .GetProperty(nameof(TelegramIdentityBinding.Status))!
+            .SetValue(binding, (TelegramBindingStatus)99);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => binding.Reconnect(Guid.NewGuid()));
+
+        Assert.Equal("telegram.binding.reconnect_not_allowed", ex.Message);
+    }
 }

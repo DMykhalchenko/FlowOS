@@ -93,10 +93,23 @@ public sealed class TelegramIdentityBinding : ITenantOwned, IHasDomainEvents
     //
     // WHEN A STUDIO-SIDE BAN IS BUILT it must be a DISTINCT status, not this one — reusing Revoked for
     // both "I left" and "you were removed" would make this method quietly re-admit a banned person.
+    //
+    // #2591 — that safety no longer depends on remembering to update this method when Banned is added.
+    // This is an ALLOW-LIST, not a deny-list: only the statuses named below may reconnect, and any status
+    // this switch doesn't recognise — including a future Banned — is refused by the `default` arm, not
+    // silently admitted. See TelegramIdentityBindingTests for the guard that pins this.
     public void Reconnect(Guid clientId)
     {
-        if (Status == TelegramBindingStatus.Active)
-            throw new InvalidOperationException("telegram.binding.already_active");
+        switch (Status)
+        {
+            case TelegramBindingStatus.Pending:
+            case TelegramBindingStatus.Revoked:
+                break;
+            case TelegramBindingStatus.Active:
+                throw new InvalidOperationException("telegram.binding.already_active");
+            default:
+                throw new InvalidOperationException("telegram.binding.reconnect_not_allowed");
+        }
 
         ClientId = clientId;
         Status = TelegramBindingStatus.Active;
