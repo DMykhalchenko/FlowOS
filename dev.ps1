@@ -148,6 +148,26 @@ function Test-PodmanAvailable {
             return $true
         } catch {}
     }
+    # flowos-ops#531: `podman info` succeeds via libpod without DOCKER_HOST or a reachable
+    # docker-compat socket at all — it proves the CLI works, not that Testcontainers (which needs
+    # that socket) can connect. A stale socket file (or a shell with no XDG_RUNTIME_DIR, e.g. a bare
+    # systemd unit) passed this check while every container test then failed in its fixture
+    # constructor. Assert the actual claim: the socket exists AND answers a real connection —
+    # mirroring ContainerRuntime.CanConnect on the flowos-ops side, so the two probes agree.
+    if (-not $IsWindows) {
+        $socket = $null
+        if ($env:XDG_RUNTIME_DIR) {
+            $candidate = Join-Path $env:XDG_RUNTIME_DIR "podman/podman.sock"
+            if (Test-Path $candidate) { $socket = $candidate }
+        }
+        if (-not $socket -and (Test-Path "/run/podman/podman.sock")) { $socket = "/run/podman/podman.sock" }
+        if (-not $socket) { return $false }
+
+        try {
+            $curl = & curl --silent --max-time 2 --unix-socket $socket "http://d/_ping" 2>$null
+            return $LASTEXITCODE -eq 0 -and $curl -match "OK"
+        } catch { return $false }
+    }
     try {
         & podman info *>$null
         return $LASTEXITCODE -eq 0
