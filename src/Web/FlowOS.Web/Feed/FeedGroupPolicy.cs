@@ -18,6 +18,7 @@ public static class FeedGroupPolicy
     public const string ContentId = "content";
     public const string ProductsId = "products";
     public const string NotificationsId = "notifications";
+    public const string WaitlistId = "waitlist";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -82,6 +83,11 @@ public static class FeedGroupPolicy
         // widen who can see (or send) a studio's client notifications.
         if (roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(NotificationsId, "Feed.GroupNotifications", AllowsCreate: false, FeedRole.Notifications));
+
+        // «Черга» — the studio's waitlist (#2517), replacing the retired /admin/bookings/waitlist lookup
+        // form. Both practitioner facets: a teacher running a full class needs to see who is waiting for it.
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(WaitlistId, "Feed.GroupWaitlist", AllowsCreate: false, FeedRole.Waitlist));
 
         return groups;
     }

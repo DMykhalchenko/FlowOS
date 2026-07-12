@@ -25,6 +25,14 @@ public sealed class WaitlistRepository : IWaitlistRepository
                   e.Status == WaitlistStatus.Queued,
               cancellationToken);
 
+    public async Task<IReadOnlyList<WaitlistEntry>> GetInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => await _db.WaitlistEntries
+                    .Where(e => e.TenantId == tenantId && e.JoinedAtUtc >= from && e.JoinedAtUtc <= to)
+                    .OrderBy(e => e.Position)
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<WaitlistEntry>> GetQueuedBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
         => await _db.WaitlistEntries
                     .Where(e => e.TenantId == tenantId && e.SlotId == slotId && e.Status == WaitlistStatus.Queued)

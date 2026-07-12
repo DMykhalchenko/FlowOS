@@ -22,6 +22,18 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
     public async Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken)
         => await _db.ScheduleSlots.Where(s => s.TenantId == tenantId).OrderBy(s => s.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<ScheduleSlot>> GetByIdsAsync(
+        TenantId tenantId, IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken cancellationToken)
+    {
+        // An empty set is a legitimate caller state (an empty feed window), and `WHERE Id IN ()` is not.
+        if (ids.Count == 0) return [];
+
+        return await _db.ScheduleSlots
+            .Where(s => s.TenantId == tenantId && ids.Contains(s.Id))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
         => _db.ScheduleSlots.CountAsync(s => s.TenantId == tenantId, cancellationToken);
 

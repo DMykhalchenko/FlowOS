@@ -16,7 +16,7 @@ public sealed class WebClientScopeIsolationGuardTests
 {
     private static readonly HashSet<string> NotYetMigrated = new(StringComparer.Ordinal)
     {
-        "WaitlistClient", "CrmAdminClient", "ScheduleAdminClient", "StudioInstructorClient",
+        "CrmAdminClient", "ScheduleAdminClient", "StudioInstructorClient",
         "PublicScheduleClient", "StudentBookingClient", "BookingAdminClient", "EventDetailClient",
         "MembershipAdminClient", "StudentMembershipClient", "PaymentAdminClient",
         "StudentPaymentMethodsClient", "StudentClient", "TrustReflectionClient",

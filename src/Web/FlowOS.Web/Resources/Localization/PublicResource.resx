@@ -1054,6 +1054,36 @@
   <data name="NotificationStatus.Failed" xml:space="preserve">
     <value>Failed</value>
   </data>
+  <data name="Feed.GroupWaitlist" xml:space="preserve">
+    <value>Waitlist</value>
+  </data>
+  <data name="Feed.WaitlistEmpty" xml:space="preserve">
+    <value>Nobody is waiting.</value>
+  </data>
+  <data name="Feed.WaitlistJoin" xml:space="preserve">
+    <value>Add to waitlist</value>
+  </data>
+  <data name="Waitlist.Position" xml:space="preserve">
+    <value>#{0} in queue</value>
+  </data>
+  <data name="Waitlist.UnknownClass" xml:space="preserve">
+    <value>Class no longer exists</value>
+  </data>
+  <data name="WaitlistStatus.Queued" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="WaitlistStatus.Promoted" xml:space="preserve">
+    <value>Got a place</value>
+  </data>
+  <data name="WaitlistStatus.Removed" xml:space="preserve">
+    <value>Left the queue</value>
+  </data>
+  <data name="Waitlist.Leave" xml:space="preserve">
+    <value>Remove from queue</value>
+  </data>
+  <data name="Waitlist.JoinedAt" xml:space="preserve">
+    <value>Joined the queue</value>
+  </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Unknown client</value>
   </data>

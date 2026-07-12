@@ -10,6 +10,11 @@ public interface IScheduleSlotRepository
     // Cross-tenant by-id lookup (event detail opened from a platform-scoped feed).
     Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken);
+
+    // Resolve a known SET of slots in one round-trip (#2517). A caller holding N slot ids — a feed cell
+    // projecting another module's rows, which carry a SlotId but never a class title — would otherwise
+    // issue N FindAsync calls on a circuit-scoped DbContext. Mirrors IClientRepository.GetByIdsAsync (#2506).
+    Task<IReadOnlyList<ScheduleSlot>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken cancellationToken);
     Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByTenantIdsAndDateRangeAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);

@@ -29,7 +29,7 @@ public sealed class FeedGroupPolicyTests
 
         // Schedule · Spaces (#2322, unclaimed-slots «Простори») · NewStudents · Payments (#2326, «Оплати»)
         // · Achievements (#2506, «Досягнення» — the folded /admin/gamification screen).
-        Assert.Equal(7, groups.Count);
+        Assert.Equal(8, groups.Count);
         Assert.Equal(FeedGroupPolicy.ScheduleId, groups[0].Id);
         Assert.True(groups[0].AllowsCreate);
         Assert.Equal(FeedGroupPolicy.SpacesId, groups[1].Id);
@@ -49,6 +49,9 @@ public sealed class FeedGroupPolicyTests
         // «Сповіщення» is HOST-only (#2514): the retired page gated on FlowOSRoles.Host, and the fold must
         // not quietly widen who can see — or send — a studio's client notifications.
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.NotificationsId);
+        // «Черга» (#2517) is on BOTH practitioner facets: a teacher running a full class needs to see who
+        // is waiting for it.
+        Assert.Equal(FeedGroupPolicy.WaitlistId, groups[7].Id);
     }
 
     [Fact]
@@ -58,7 +61,7 @@ public sealed class FeedGroupPolicyTests
 
         // Studio · Payments (#2326, «Оплати») · Achievements (#2506, «Досягнення») — both practitioner
         // facets can hold the two tenant-scoped cells.
-        Assert.Equal(6, groups.Count);
+        Assert.Equal(7, groups.Count);
         Assert.Equal(FeedGroupPolicy.StudioId, groups[0].Id);
         Assert.True(groups[0].AllowsCreate);
         Assert.Equal(FeedGroupPolicy.PaymentsId, groups[1].Id);
@@ -72,6 +75,8 @@ public sealed class FeedGroupPolicyTests
         // «Сповіщення» (#2514) is HOST-ONLY — see the teacher test, which must NOT have it.
         Assert.Equal(FeedGroupPolicy.NotificationsId, groups[5].Id);
         Assert.False(groups[5].AllowsCreate);
+        Assert.Equal(FeedGroupPolicy.WaitlistId, groups[6].Id);
+        Assert.False(groups[6].AllowsCreate);
     }
 
     [Fact]
@@ -88,6 +93,7 @@ public sealed class FeedGroupPolicyTests
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.AchievementsId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.ContentId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.ProductsId);
+        Assert.Single(groups, g => g.Id == FeedGroupPolicy.WaitlistId);
     }
 
     [Fact]
@@ -96,7 +102,7 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
 
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.ContentId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.NotificationsId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.ContentId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.WaitlistId],
             groups.Select(g => g.Id).ToArray());
     }
 

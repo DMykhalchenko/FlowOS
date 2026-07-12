@@ -1,0 +1,29 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Scheduling.Application.Queries;
+
+// Resolve a known set of slots in one round-trip (#2517). Feed cells projecting another module's rows hold
+// a SlotId and no class title — the owning module cannot join to Scheduling (a cross-module reference), so
+// the Web layer composes the two reads instead (#1904). Ids not found in this tenant are simply absent;
+// the caller decides what an unresolvable slot looks like.
+public sealed record GetSlotsByIdsQuery(TenantId TenantId, IReadOnlyCollection<Guid> SlotIds);
+
+public sealed class GetSlotsByIdsQueryHandler
+{
+    private readonly IScheduleSlotRepository _repository;
+
+    public GetSlotsByIdsQueryHandler(IScheduleSlotRepository repository) => _repository = repository;
+
+    public async Task<IReadOnlyList<FeedSlotDto>> HandleAsync(GetSlotsByIdsQuery query, CancellationToken cancellationToken)
+    {
+        var ids = query.SlotIds.Distinct().Select(id => new ScheduleSlotId(id)).ToList();
+        var slots = await _repository.GetByIdsAsync(query.TenantId, ids, cancellationToken).ConfigureAwait(false);
+
+        return slots
+            .Select(s => new FeedSlotDto(
+                s.Id.Value, s.Title, s.TimeRange.StartUtc, s.TimeRange.EndUtc, s.TenantId.Value,
+                InstructorDisplayName: string.Empty, s.Capacity))
+            .ToList();
+    }
+}
