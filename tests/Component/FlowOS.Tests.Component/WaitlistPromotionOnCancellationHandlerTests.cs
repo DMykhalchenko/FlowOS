@@ -23,6 +23,9 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
     private readonly TenantId _tenant = TenantId.New();
     private readonly SlotId _slot = SlotId.New();
 
+    // The cancellation under test — the seat being offered, and the promotion's natural key (#2575).
+    private static readonly BookingId CancelledBooking = BookingId.New();
+
     [Fact]
     public async Task CancellingABooking_PromotesTheFirstPersonWaiting()
     {
@@ -32,27 +35,53 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
         await handler.HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(WaitlistStatus.Promoted, waiting.Status);
-        await waitlist.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        Assert.Equal(CancelledBooking, waiting.PromotedForBookingId);
+        await waitlist.Received(1).TrySavePromotionAsync(waiting, Arg.Any<CancellationToken>());
+    }
+
+    // The capacity guard: a cancellation whose seat has ALREADY been taken again (someone rebooked, or
+    // the event is retried late) promotes nobody. This is not covered by the replay test above — there
+    // the seat is still free and the idempotency key is what refuses — and it is the branch that keeps a
+    // student from being told a place opened in a class that is full, then dropped from the queue for it.
+    [Fact]
+    public async Task WhenTheSeatIsAlreadyTakenAgain_PromotesNobody()
+    {
+        var waiting = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1);
+        var handler = Build(capacity: 10, confirmed: 10, queue: [waiting], out var waitlist);
+
+        await handler.HandleAsync(CancellationMessage(), CancellationToken.None);
+
+        Assert.Equal(WaitlistStatus.Queued, waiting.Status);
+        await waitlist.DidNotReceive().TrySavePromotionAsync(Arg.Any<WaitlistEntry>(), Arg.Any<CancellationToken>());
     }
 
     // Delivery is at-least-once: the drain WILL sometimes hand over the same cancellation twice (a crash
     // between the send and the stamp is enough). A replay must not promote a SECOND person off the queue
-    // — one seat, one promotion. Nothing guards that up in the handler, deliberately: `TryPromote` refuses
-    // an entry that is not Queued, so the aggregate itself is what makes the replay harmless. The guard
-    // lives where it can actually be enforced rather than in a check that races with itself.
+    // — one seat, one promotion.
+    //
+    // This test used to assert that by mocking the booking count back up to capacity, commenting "after
+    // the first promotion the seat is taken again". NOTHING TAKES THE SEAT: a promotion creates no
+    // booking, because the seat is not held (owner ruling 2026-07-12). So the mock described a world the
+    // domain does not implement, the test passed, and the replay promoted the second person in real life
+    // — #2575, found by running it against a database instead of against a substitute that agreed with it.
+    //
+    // What actually makes the replay safe is the promotion's natural key: it records WHICH cancellation
+    // it answered, under a unique index. Here the seat is still free (confirmed 9 of 10, exactly as it
+    // stays in production) and the repository reports the seat already answered.
     [Fact]
     public async Task ReplayingTheSameCancellation_PromotesNobodyElse()
     {
         var first = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1);
         var second = WaitlistEntry.Join(_tenant, ClientId.New(), _slot, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 2);
 
-        // After the first promotion the seat is taken again, so the count is back at capacity.
-        var handler = Build(capacity: 10, confirmed: 10, queue: [first, second], out _);
+        first.TryPromote(membershipValid: true, CancelledBooking);
+
+        var handler = Build(capacity: 10, confirmed: 9, queue: [first, second], out var waitlist);
 
         await handler.HandleAsync(CancellationMessage(), CancellationToken.None);
 
-        Assert.Equal(WaitlistStatus.Queued, first.Status);
         Assert.Equal(WaitlistStatus.Queued, second.Status);
+        await waitlist.DidNotReceive().TrySavePromotionAsync(Arg.Any<WaitlistEntry>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -74,7 +103,7 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
         await handler.HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(WaitlistStatus.Queued, waiting.Status);
-        await waitlist.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await waitlist.DidNotReceive().TrySavePromotionAsync(Arg.Any<WaitlistEntry>(), Arg.Any<CancellationToken>());
     }
 
     private WaitlistPromotionOnCancellationHandler Build(
@@ -95,7 +124,19 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
 
         waitlist = Substitute.For<IWaitlistRepository>();
         waitlist.GetQueuedBySlotAsync(Arg.Any<TenantId>(), Arg.Any<SlotId>(), Arg.Any<CancellationToken>())
-                .Returns(queue);
+                .Returns(queue.Where(e => e.Status == WaitlistStatus.Queued).ToList());
+
+        // The lookup ANSWERS FROM THE ENTRIES THEMSELVES — it searches for the one whose recorded
+        // PromotedForBookingId matches the booking asked about, exactly as the unique index does.
+        //
+        // A stub that returned `alreadyPromoted` for Arg.Any<BookingId> would be a tautology: it would
+        // keep saying "already answered" even if TryPromote stopped recording the key at all, or if the
+        // repository queried the wrong column — and the replay test would pass while the fix was gone.
+        // Ask the aggregate what it actually wrote.
+        waitlist.FindPromotedForBookingAsync(Arg.Any<TenantId>(), Arg.Any<BookingId>(), Arg.Any<CancellationToken>())
+                .Returns(call => queue.FirstOrDefault(e => e.PromotedForBookingId == call.ArgAt<BookingId>(1)));
+
+        waitlist.TrySavePromotionAsync(Arg.Any<WaitlistEntry>(), Arg.Any<CancellationToken>()).Returns(true);
 
         return new WaitlistPromotionOnCancellationHandler(
             new PromoteFromWaitlistHandler(waitlist, bookings),
@@ -110,7 +151,7 @@ public sealed class WaitlistPromotionOnCancellationHandlerTests
             JsonSerializer.Serialize(new
             {
                 TenantId = new { Value = _tenant.Value },
-                BookingId = new { Value = Guid.NewGuid() },
+                BookingId = new { Value = CancelledBooking.Value },
                 ClientId = new { Value = Guid.NewGuid() },
                 SlotId = new { Value = _slot.Value },
                 OccurredAtUtc = DateTimeOffset.UtcNow,

@@ -11,6 +11,11 @@
     <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Infrastructure\FlowOS.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\CRM\FlowOS.Modules.CRM.Infrastructure\FlowOS.Modules.CRM.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Relationships\FlowOS.Modules.Relationships.Infrastructure\FlowOS.Modules.Relationships.Infrastructure.csproj" />
+    <!-- The waitlist-promotion test (#2555) drives the REAL reaction, which lives in Web — the
+         composition root, and the only place Booking and Scheduling are allowed to meet (#1904). -->
+    <ProjectReference Include="..\..\..\src\Modules\Booking\FlowOS.Modules.Booking.Infrastructure\FlowOS.Modules.Booking.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Scheduling\FlowOS.Modules.Scheduling.Infrastructure\FlowOS.Modules.Scheduling.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Web\FlowOS.Web\FlowOS.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>

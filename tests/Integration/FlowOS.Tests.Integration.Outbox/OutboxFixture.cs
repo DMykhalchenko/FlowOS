@@ -1,6 +1,8 @@
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
 using Xunit;
@@ -53,9 +55,23 @@ public sealed class OutboxFixture : IAsyncLifetime
             await crm.Database.MigrateAsync();
         }
 
-        await using var relationships = new RelationshipsDbContext(
-            new DbContextOptionsBuilder<RelationshipsDbContext>().UseNpgsql(ConnectionString).Options);
-        await relationships.Database.MigrateAsync();
+        await using (var relationships = new RelationshipsDbContext(
+            new DbContextOptionsBuilder<RelationshipsDbContext>().UseNpgsql(ConnectionString).Options))
+        {
+            await relationships.Database.MigrateAsync();
+        }
+
+        // Booking and Scheduling: the waitlist-promotion test (#2555) needs a real slot, real bookings
+        // and a real queue, because the claim under test is that THE QUEUE MOVES IN THE DATABASE.
+        await using (var booking = new BookingDbContext(
+            new DbContextOptionsBuilder<BookingDbContext>().UseNpgsql(ConnectionString).Options))
+        {
+            await booking.Database.MigrateAsync();
+        }
+
+        await using var scheduling = new SchedulingDbContext(
+            new DbContextOptionsBuilder<SchedulingDbContext>().UseNpgsql(ConnectionString).Options);
+        await scheduling.Database.MigrateAsync();
     }
 
     public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();

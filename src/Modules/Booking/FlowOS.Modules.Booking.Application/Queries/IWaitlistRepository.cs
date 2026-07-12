@@ -10,6 +10,12 @@ public interface IWaitlistRepository
     Task<WaitlistEntry?> FindQueuedAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken);
     Task<IReadOnlyList<WaitlistEntry>> GetQueuedBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
 
+    // The entry already promoted for this cancelled booking, if any — one freed seat is answered once
+    // (#2575). Backed by a unique index, so a concurrent double-promotion is refused by the database
+    // rather than by a check that races with itself.
+    Task<WaitlistEntry?> FindPromotedForBookingAsync(
+        TenantId tenantId, BookingId cancelledBookingId, CancellationToken cancellationToken);
+
     // The «Черга» cell's window (#2517): every waitlist entry joined in [from, to], ANY status, across all
     // clients and all slots. Nothing here answered "who is waiting, and for what?" before — you could find
     // ONE entry if you already knew both the client and the slot, or the queue for a slot you had already
@@ -20,4 +26,16 @@ public interface IWaitlistRepository
     Task<int> GetNextPositionAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
     Task AddAsync(WaitlistEntry entry, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    // Saves a promotion, returning FALSE when the database refused it because that seat was already
+    // answered — the unique index on (TenantId, PromotedForBookingId) doing its job against a racing
+    // drain that passed the same pre-check (#2575).
+    //
+    // It exists as its own method because the losing writer must not poison what comes next: the drain
+    // gives a whole batch of messages ONE DI scope, so a rejected entry left tracked as Modified would
+    // be re-flushed by the next unrelated cancellation's save, and fail it too, and the next — turning
+    // one refused promotion into a batch of events that die unhandled and seats that are never offered
+    // to anyone. The implementation restores the entry to its stored state before returning, so the
+    // shared context is clean. EF's exception types stay in Infrastructure, where they belong.
+    Task<bool> TrySavePromotionAsync(WaitlistEntry entry, CancellationToken cancellationToken);
 }

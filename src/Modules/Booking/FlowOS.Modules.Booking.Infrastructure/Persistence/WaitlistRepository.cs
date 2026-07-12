@@ -3,6 +3,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FlowOS.Modules.Booking.Infrastructure.Persistence;
 
@@ -23,6 +24,14 @@ public sealed class WaitlistRepository : IWaitlistRepository
                   e.ClientId == clientId &&
                   e.SlotId == slotId &&
                   e.Status == WaitlistStatus.Queued,
+              cancellationToken);
+
+    public Task<WaitlistEntry?> FindPromotedForBookingAsync(
+        TenantId tenantId, BookingId cancelledBookingId, CancellationToken cancellationToken)
+        => _db.WaitlistEntries
+              .FirstOrDefaultAsync(e =>
+                  e.TenantId == tenantId &&
+                  e.PromotedForBookingId == cancelledBookingId,
               cancellationToken);
 
     public async Task<IReadOnlyList<WaitlistEntry>> GetInWindowAsync(
@@ -58,4 +67,30 @@ public sealed class WaitlistRepository : IWaitlistRepository
 
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
+
+    // Postgres: unique_violation. The seat was answered by a racing drain between our pre-check and our
+    // write — exactly what the index is for (#2575).
+    private const string UniqueViolation = "23505";
+
+    public async Task<bool> TrySavePromotionAsync(WaitlistEntry entry, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateException ex) when (
+            ex.InnerException is PostgresException { SqlState: UniqueViolation } pg &&
+            pg.ConstraintName == PromotedForBookingIndex)
+        {
+            // Put the entry back the way the database has it. EF leaves a rejected entity tracked as
+            // Modified, and this context is shared by every remaining message in the drain's batch — so
+            // without this the next, unrelated cancellation's SaveChanges would re-send this same failed
+            // UPDATE and die on it too, cascading until the batch is abandoned and its seats go unoffered.
+            await _db.Entry(entry).ReloadAsync(cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+    }
+
+    private const string PromotedForBookingIndex = "ix_waitlist_entries_promoted_for_booking";
 }
