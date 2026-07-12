@@ -43,6 +43,55 @@ check("names the module", "Scheduling" in msg)
 check("names the divergence", "DIVERGE" in msg)
 check("cites the real evidence", "#2507" in msg and "#2530" in msg)
 
+# --- the behaviour half (#2545) -------------------------------------------------------------
+# It fires on the Web surfaces that hang an action on a row or decide what a row can ever show —
+# the edits where a domain rule gets ASSUMED, and where the structural half above stays silent.
+check("detail sheet", dr.web_surface_of(
+    "src/Web/FlowOS.Web/Components/Shared/OrderDetail.razor") == "OrderDetail.razor")
+check("web client", dr.web_surface_of(
+    "src/Web/FlowOS.Web/Booking/BookingAdminClient.cs") == "BookingAdminClient.cs")
+check("feed source", dr.web_surface_of(
+    "src/Web/FlowOS.Web/Feed/DiscoveryFeedSource.cs") == "DiscoveryFeedSource.cs")
+check("windows separators", dr.web_surface_of(
+    r"src\Web\FlowOS.Web\Components\Shared\SlotDetail.razor") == "SlotDetail.razor")
+
+# It stays quiet on Web surfaces that assert no rule — a page that only lists, a stylesheet.
+check("plain page is silent", dr.web_surface_of("src/Web/FlowOS.Web/Components/Pages/Home.razor") is None)
+check("stylesheet is silent", dr.web_surface_of(
+    "src/Web/FlowOS.Web/Components/Shared/OrderDetail.razor.css") is None)
+check("domain is not a web surface", dr.web_surface_of(
+    "src/Modules/Booking/FlowOS.Modules.Booking.Domain/Entities/Booking.cs") is None)
+
+# The two halves never both fire for one edit: a Domain file is never a Web action surface.
+check("halves are disjoint", dr.module_of("src/Web/FlowOS.Web/Booking/BookingAdminClient.cs") is None)
+
+# The behaviour message must carry the scars, not just the rule — a rule with no scar attached is
+# the ritual this hook exists to kill (#2536).
+bmsg = dr.behaviour_message_for("OrderDetail.razor")
+check("behaviour names the surface", "OrderDetail.razor" in bmsg)
+check("behaviour cites the scar", "#2520" in bmsg)
+check("behaviour names the hidden filter", ".Where(" in bmsg)
+check("behaviour demands a live run", "live database" in bmsg)
+check("behaviour rejects the screenshot", "screenshot" in bmsg)
+
+# --- delivery (#2545) ------------------------------------------------------------------------
+# The whole hook was mute: a PostToolUse hook's plain stdout never reaches the agent — the user
+# sees it and it is dropped. Only JSON additionalContext lands. Guard the channel, or a future
+# refactor back to sys.stdout.write() would restore the silence and nothing would notice.
+import io
+import json as _json
+
+buf, real = io.StringIO(), sys.stdout
+sys.stdout = buf
+try:
+    dr.emit("hello")
+finally:
+    sys.stdout = real
+payload = _json.loads(buf.getvalue())
+check("emits json, not bare text", isinstance(payload, dict))
+check("addresses PostToolUse", payload["hookSpecificOutput"]["hookEventName"] == "PostToolUse")
+check("delivers as additionalContext", payload["hookSpecificOutput"]["additionalContext"] == "hello")
+
 if FAILED:
     print("FAILED:", ", ".join(FAILED))
     sys.exit(1)
