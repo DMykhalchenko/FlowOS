@@ -196,6 +196,14 @@ builder.Services.AddSingleton<IIconRegistry, IconRegistry>();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<DomainEventOutboxInterceptor>();
 builder.Services.AddScoped(typeof(IDbContextOptionsConfiguration<>), typeof(OutboxOptionsConfiguration<>));
+
+// The drain (#2550): reads the log and hands each event to whoever subscribes to it.
+builder.Services.AddDbContext<OutboxDbContext>(options => options.UseNpgsql(
+    builder.Configuration.GetConnectionString("Platform")
+    ?? throw new InvalidOperationException("Connection string 'Platform' is required for the outbox drain.")));
+builder.Services.AddScoped<OutboxDrainer>();
+builder.Services.AddHostedService<OutboxDrainWorker>();
+builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHandler>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();

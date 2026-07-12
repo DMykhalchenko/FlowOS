@@ -171,13 +171,9 @@ else
             return;
         }
 
-        // Only Teachers can activate the Host facet.
-        if (!user.IsInRole(FlowOSRoles.Teacher))
-        {
-            Navigation.NavigateTo("/me/settings");
-            return;
-        }
-
+        // No role precondition (#2562). Hosting is responsibility for a PLACE; teaching is a different
+        // responsibility, and the old Teacher gate bounced a student silently back to the very page whose
+        // card had just invited them here.
         _groups = TaxonomyReader.GetAll()
             .GroupBy(e => e.Element)
             .OrderBy(g => g.Key);

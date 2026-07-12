@@ -27,7 +27,7 @@ public sealed class FeedPageTests : FlowOSTestContext
     public FeedPageTests()
     {
         _feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
-        _feedFocus.SetupVoid("centreNow", _ => true);
+        _feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
     }
 
     // #2004 — opening a feed item drills in via FlowMasterDetail (EventDetail in the detail slot), NOT

@@ -24,12 +24,15 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <!-- SQLite, not InMemory. The central claim of ADR-0015 is ATOMICITY — an event exists if and
-         only if the aggregate's transaction committed — and the InMemory provider does not honour
-         transactions at all, so a rollback test written against it would pass while proving nothing.
-         SQLite is a real relational provider with real transactions, runs in-process, and therefore
-         runs in the ordinary CI gate rather than behind the RequiresContainer exclusion. -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <!-- PostgreSQL, the database production actually runs. InMemory was never an option (it ignores
+         transactions, so the rollback test — which carries the whole atomicity claim — would pass
+         while proving nothing), and SQLite was rejected twice over: it drags in a SQLitePCLRaw build
+         with a known high-severity advisory (NU1903) whose fix exists only as a prerelease, and it is
+         not the database — it forced the outbox's key into a shape Postgres did not require and could
+         not create RelationshipsDbContext at all ('[]'::jsonb). The cost is stated, not hidden: these
+         tests carry RequiresContainer and run via ./dev.ps1 integration, not in the fast/ci gate. -->
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
 </Project>

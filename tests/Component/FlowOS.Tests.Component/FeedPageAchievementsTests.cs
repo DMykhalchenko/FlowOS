@@ -28,7 +28,7 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
     public FeedPageAchievementsTests()
     {
         var feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
-        feedFocus.SetupVoid("centreNow", _ => true);
+        feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
     }
 
     [Fact]

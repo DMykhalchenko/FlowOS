@@ -22,9 +22,9 @@ namespace FlowOS.Tests.Integration.Web;
 
 /// <summary>
 /// End-to-end coverage for #1249: POST /account/activate-host now defers studio provisioning
-/// to the wizard. A Teacher-role user is redirected to /onboarding/host (no tenant created).
-/// A user who already has a TenantId is short-circuited to /admin/crm. A non-Teacher is sent
-/// to /settings. PlatformDbContext runs on EF in-memory; no container required.
+/// to the wizard. Any user without a tenant is redirected to /onboarding/host and no tenant is
+/// created there — role plays no part in it (#2562). A user who already has a TenantId is
+/// short-circuited to /admin/crm. PlatformDbContext runs on EF in-memory; no container required.
 /// </summary>
 public sealed class ActivateHostEndpointTests : IDisposable
 {
@@ -65,8 +65,15 @@ public sealed class ActivateHostEndpointTests : IDisposable
         Assert.Equal("/admin/crm", response.Headers.Location?.OriginalString);
     }
 
+    // #2562 — this test used to assert the defect. It pinned the silent bounce as correct behaviour,
+    // and it pinned it to `/settings`, a route that had already stopped existing — so it was green
+    // for a redirect no user could have followed anywhere. A test that describes a bug precisely will
+    // defend that bug precisely, and it will look like coverage while it does.
+    //
+    // There is no Teacher precondition any more: hosting is responsibility for a PLACE, teaching is a
+    // different responsibility, and the rule was enforced on two doors and on none of the act.
     [Fact]
-    public async Task ActivateHost_WithoutTeacherRole_RedirectsToSettings()
+    public async Task ActivateHost_WithoutTeacherRole_ReachesTheWizard()
     {
         var userId = await SeedStudentOnlyUserAsync();
 
@@ -76,7 +83,11 @@ public sealed class ActivateHostEndpointTests : IDisposable
         var response = await PostActivateHostAsync(client, userId);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/settings", response.Headers.Location?.OriginalString);
+        Assert.Equal("/onboarding/host", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(0, await db.Tenants.CountAsync());
     }
 
     private static Task<HttpResponseMessage> PostActivateHostAsync(HttpClient client, Guid userId)

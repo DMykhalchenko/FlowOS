@@ -943,6 +943,15 @@
   <data name="Feed.NavForward" xml:space="preserve">
     <value>Next period</value>
   </data>
+  <data name="Feed.GroupBarAria" xml:space="preserve">
+    <value>Feeds</value>
+  </data>
+  <data name="Feed.GroupBarPrev" xml:space="preserve">
+    <value>Previous feed</value>
+  </data>
+  <data name="Feed.GroupBarNext" xml:space="preserve">
+    <value>Next feed</value>
+  </data>
   <data name="Feed.Error" xml:space="preserve">
     <value>Failed to load events.</value>
   </data>
@@ -1682,6 +1691,123 @@
   <data name="Detail.Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="Detail.Free" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Detail.NoSpotsLeft" xml:space="preserve">
+    <value>No spots left</value>
+  </data>
+  <data name="Detail.SpotsAvailable" xml:space="preserve">
+    <value>{0} of {1} available</value>
+  </data>
+  <data name="Detail.BookingStepAria" xml:space="preserve">
+    <value>Book a class</value>
+  </data>
+  <data name="Detail.CancelStepAria" xml:space="preserve">
+    <value>Cancel booking</value>
+  </data>
+  <data name="Detail.CancelReasonPlaceholder" xml:space="preserve">
+    <value>Cancellation reason</value>
+  </data>
+  <data name="Detail.ConductDialogAria" xml:space="preserve">
+    <value>Class conduct</value>
+  </data>
+  <data name="Detail.PayFromMembership" xml:space="preserve">
+    <value>Visit from membership</value>
+  </data>
+  <data name="Detail.PayNow" xml:space="preserve">
+    <value>Pay now</value>
+  </data>
+  <data name="Detail.PayAfter" xml:space="preserve">
+    <value>Pay after</value>
+  </data>
+  <data name="Detail.LoginRequired" xml:space="preserve">
+    <value>Sign-in required.</value>
+  </data>
+  <data name="Detail.BookingSuccess" xml:space="preserve">
+    <value>Done — you're booked.</value>
+  </data>
+  <data name="Detail.BookingFailed" xml:space="preserve">
+    <value>Couldn't book.</value>
+  </data>
+  <data name="Detail.EventNotFound" xml:space="preserve">
+    <value>Event not found.</value>
+  </data>
+  <data name="Detail.MarkAbsentTooEarly" xml:space="preserve">
+    <value>Too early to mark absent — wait 15 min from class start.</value>
+  </data>
+  <data name="Detail.PendingParticipants" xml:space="preserve">
+    <value>Not all participants are confirmed yet.</value>
+  </data>
+  <data name="Detail.RosterPresent" xml:space="preserve">
+    <value>Present</value>
+  </data>
+  <data name="Detail.RosterAbsent" xml:space="preserve">
+    <value>No-show</value>
+  </data>
+  <data name="Detail.RosterPending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="Detail.WaitlistJoined" xml:space="preserve">
+    <value>You're on the waitlist.</value>
+  </data>
+  <data name="Detail.ActionFailed" xml:space="preserve">
+    <value>Couldn't complete that.</value>
+  </data>
+  <data name="Detail.CancelledNotified" xml:space="preserve">
+    <value>Booking cancelled, the teacher was notified.</value>
+  </data>
+  <data name="Detail.Cancelled" xml:space="preserve">
+    <value>Booking cancelled.</value>
+  </data>
+  <data name="Detail.CancelWindowClosed" xml:space="preserve">
+    <value>The cancellation window is closed.</value>
+  </data>
+  <data name="Detail.CancelFailed" xml:space="preserve">
+    <value>Couldn't cancel.</value>
+  </data>
+  <data name="EventDetail.PageTitle" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Detail.LoadError" xml:space="preserve">
+    <value>Failed to load the event.</value>
+  </data>
+  <data name="Detail.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Detail.Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Detail.YouAreBooked" xml:space="preserve">
+    <value>You're booked</value>
+  </data>
+  <data name="Detail.YouAreRunningThisClass" xml:space="preserve">
+    <value>You're running this class</value>
+  </data>
+  <data name="Detail.BookingNoPaymentHint" xml:space="preserve">
+    <value>Booking requires no payment — presence is the act.</value>
+  </data>
+  <data name="Detail.CancelWarning" xml:space="preserve">
+    <value>Cancelling without a reason may affect trust. Give a reason — the teacher will be notified.</value>
+  </data>
+  <data name="Detail.NotifyTeacher" xml:space="preserve">
+    <value>Notify the teacher</value>
+  </data>
+  <data name="Detail.ClassNotStarted" xml:space="preserve">
+    <value>The class hasn't started yet.</value>
+  </data>
+  <data name="Detail.StartClass" xml:space="preserve">
+    <value>Start the class</value>
+  </data>
+  <data name="Detail.UnlinkedCount" xml:space="preserve">
+    <value>+{0} unregistered in bookings — without an account, marking is unavailable.</value>
+  </data>
+  <data name="Detail.ClassFinished" xml:space="preserve">
+    <value>The class has finished.</value>
+  </data>
+  <data name="Detail.FinishClass" xml:space="preserve">
+    <value>Finish the class</value>
+  </data>
   <data name="Disciplines.Close" xml:space="preserve">
     <value>Close</value>
   </data>
@@ -1702,5 +1828,92 @@
   </data>
   <data name="PublicContent.Home" xml:space="preserve">
     <value>Back to home</value>
+  </data>
+  <data name="Participants.SectionLabel" xml:space="preserve">
+    <value>Participants</value>
+  </data>
+  <data name="Participants.AddLabel" xml:space="preserve">
+    <value>Add a student / client</value>
+  </data>
+  <data name="Participants.RemoveLabel" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="DateTimeField.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="DateTimeField.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="DateTimeField.PrevMonth" xml:space="preserve">
+    <value>Previous month</value>
+  </data>
+  <data name="DateTimeField.NextMonth" xml:space="preserve">
+    <value>Next month</value>
+  </data>
+  <data name="TrustReflection.ActionsAria" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="TrustReflection.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="TrustReflection.NoChangeMessage" xml:space="preserve">
+    <value>No change — nothing recorded.</value>
+  </data>
+  <data name="TrustReflection.SavedMessage" xml:space="preserve">
+    <value>Thank you — your signal was saved ({0}).</value>
+  </data>
+  <data name="TrustReflection.SaveFailed" xml:space="preserve">
+    <value>Couldn't save. Please try again.</value>
+  </data>
+  <data name="TrustReflection.RoleTeacher" xml:space="preserve">
+    <value>teacher</value>
+  </data>
+  <data name="TrustReflection.RoleHost" xml:space="preserve">
+    <value>space</value>
+  </data>
+  <data name="TrustReflection.PageTitle" xml:space="preserve">
+    <value>Trust after the event</value>
+  </data>
+  <data name="TrustReflection.LoadError" xml:space="preserve">
+    <value>Failed to load the event.</value>
+  </data>
+  <data name="TrustReflection.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="TrustReflection.NothingToProcess" xml:space="preserve">
+    <value>Nothing to process here — the event was already reflected on, or the window is closed.</value>
+  </data>
+  <data name="TrustReflection.BackToFeed" xml:space="preserve">
+    <value>Back to the feed</value>
+  </data>
+  <data name="TrustReflection.EventEnded" xml:space="preserve">
+    <value>The event has ended</value>
+  </data>
+  <data name="TrustReflection.Attendees" xml:space="preserve">
+    <value>Attendees</value>
+  </data>
+  <data name="TrustReflection.Question" xml:space="preserve">
+    <value>Did this event change your trust?</value>
+  </data>
+  <data name="TrustReflection.NoChange" xml:space="preserve">
+    <value>No, no change</value>
+  </data>
+  <data name="TrustReflection.Changed" xml:space="preserve">
+    <value>Yes, it changed</value>
+  </data>
+  <data name="TrustReflection.ToWhomQuestion" xml:space="preserve">
+    <value>To whom, and how?</value>
+  </data>
+  <data name="TrustReflection.PrivacyNote" xml:space="preserve">
+    <value>Private — only you see this. No numbers or stars; the recipient won't know. You don't have to change it for everyone.</value>
+  </data>
+  <data name="TrustReflection.Strengthened" xml:space="preserve">
+    <value>Strengthened</value>
+  </data>
+  <data name="TrustReflection.Weakened" xml:space="preserve">
+    <value>Weakened</value>
+  </data>
+  <data name="TrustReflection.Later" xml:space="preserve">
+    <value>Later</value>
   </data>
 </root>

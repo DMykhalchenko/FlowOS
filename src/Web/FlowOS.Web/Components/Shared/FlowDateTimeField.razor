@@ -6,6 +6,7 @@
    exactly like FlowInput (InputBase<string?>). Mobile (≤767px) shows the native picker (good on touch,
    layout-ergonomics canon). Desktop (≥768px) shows a §2 line trigger that opens a washi calendar
    popup (§5 cells) + a time control — the browser's unstyled native popover is never used there. *@
+@inject IStringLocalizer<PublicResource> Localizer
 
 @{
     var messages = HasEditContext ? EditContext!.GetValidationMessages(FieldIdentifier).ToList() : [];
@@ -39,11 +40,11 @@
     {
         <div class="dtf-pop" role="dialog" aria-label="@Label" @onkeydown="OnKeyDown">
             <div class="dtf-cal-head">
-                <button type="button" class="dtf-nav" @onclick="PrevMonth" aria-label="@PrevMonthLabel">
+                <button type="button" class="dtf-nav" @onclick="PrevMonth" aria-label="@EffectivePrevMonthLabel">
                     <FlowIcon Name="chevron-left" Size="16" />
                 </button>
                 <span class="dtf-month">@MonthLabel</span>
-                <button type="button" class="dtf-nav" @onclick="NextMonth" aria-label="@NextMonthLabel">
+                <button type="button" class="dtf-nav" @onclick="NextMonth" aria-label="@EffectiveNextMonthLabel">
                     <FlowIcon Name="chevron-right" Size="16" />
                 </button>
             </div>
@@ -66,10 +67,10 @@
 
             <div class="dtf-foot">
                 <label class="dtf-time">
-                    <span class="dtf-time-lb">@TimeLabel</span>
+                    <span class="dtf-time-lb">@EffectiveTimeLabel</span>
                     <input type="time" class="dtf-time-input" value="@_time" @onchange="OnTimeChanged" />
                 </label>
-                <button type="button" class="dtf-done" @onclick="Close">@DoneLabel</button>
+                <button type="button" class="dtf-done" @onclick="Close">@EffectiveDoneLabel</button>
             </div>
         </div>
     }
@@ -92,11 +93,17 @@
     [Parameter] public bool Prefilled { get; set; }
     [Parameter] public bool Disabled { get; set; }
 
-    // Localised chrome — defaulted so the field works outside a page that passes them.
-    [Parameter] public string TimeLabel { get; set; } = "Час";
-    [Parameter] public string DoneLabel { get; set; } = "Готово";
-    [Parameter] public string PrevMonthLabel { get; set; } = "Попередній місяць";
-    [Parameter] public string NextMonthLabel { get; set; } = "Наступний місяць";
+    // Localised chrome — falls back to the localized default so the field works outside a page that
+    // passes them (#2557 — the previous hardcoded Ukrainian defaults leaked under the EN locale).
+    [Parameter] public string? TimeLabel { get; set; }
+    [Parameter] public string? DoneLabel { get; set; }
+    [Parameter] public string? PrevMonthLabel { get; set; }
+    [Parameter] public string? NextMonthLabel { get; set; }
+
+    private string EffectiveTimeLabel => TimeLabel ?? Localizer["DateTimeField.Time"];
+    private string EffectiveDoneLabel => DoneLabel ?? Localizer["DateTimeField.Done"];
+    private string EffectivePrevMonthLabel => PrevMonthLabel ?? Localizer["DateTimeField.PrevMonth"];
+    private string EffectiveNextMonthLabel => NextMonthLabel ?? Localizer["DateTimeField.NextMonth"];
 
     private static CultureInfo Culture => CultureInfo.CurrentCulture;
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
