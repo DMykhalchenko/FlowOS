@@ -973,6 +973,39 @@
   <data name="Feed.GroupPayments" xml:space="preserve">
     <value>Оплати</value>
   </data>
+  <data name="Feed.GroupAchievements" xml:space="preserve">
+    <value>Досягнення</value>
+  </data>
+  <data name="Feed.AchievementsEmpty" xml:space="preserve">
+    <value>За цей період досягнень ще немає.</value>
+  </data>
+  <data name="Achievement.FirstBooking" xml:space="preserve">
+    <value>Перший запис</value>
+  </data>
+  <data name="Achievement.TenBookings" xml:space="preserve">
+    <value>Десять записів</value>
+  </data>
+  <data name="Achievement.FirstAttendance" xml:space="preserve">
+    <value>Перше відвідування</value>
+  </data>
+  <data name="Achievement.TenAttendances" xml:space="preserve">
+    <value>Десять відвідувань</value>
+  </data>
+  <data name="Achievement.FirstPayment" xml:space="preserve">
+    <value>Перша оплата</value>
+  </data>
+  <data name="Achievement.FivePayments" xml:space="preserve">
+    <value>П'ять оплат</value>
+  </data>
+  <data name="Achievement.FirstVisitConsumed" xml:space="preserve">
+    <value>Перше заняття використано</value>
+  </data>
+  <data name="Achievement.UnknownClient" xml:space="preserve">
+    <value>Невідомий клієнт</value>
+  </data>
+  <data name="Achievement.Unlocked" xml:space="preserve">
+    <value>Відкрито</value>
+  </data>
   <data name="Feed.JoinedOn" xml:space="preserve">
     <value>Приєднався</value>
   </data>

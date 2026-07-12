@@ -39,6 +39,18 @@ public sealed class ClientRepository : IClientRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Client>> GetByIdsAsync(
+        TenantId tenantId, IReadOnlyCollection<ClientId> ids, CancellationToken cancellationToken)
+    {
+        // An empty set is a legitimate caller state (a feed window with no rows in it), and translating
+        // `WHERE Id IN ()` is not — short-circuit rather than round-trip.
+        if (ids.Count == 0) return [];
+
+        return await _db.Clients
+            .Where(c => c.TenantId == tenantId && ids.Contains(c.Id))
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken cancellationToken)
     {
         var query = _db.Clients.Where(c => c.TenantId == tenantId);

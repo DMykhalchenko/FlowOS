@@ -172,7 +172,7 @@ Every `list`/detail route below is `admin-op` per page-canon §6's explicit `/ad
 | `/admin/payments/checkout` | `Admin/Payments/CheckoutPage.razor` | `drill-in` | gate / auth |
 | `/admin/notifications` | `Admin/Notifications/NotificationsPage.razor` | `admin-op` | gate / auth |
 | `/admin/notifications/preferences` | `Admin/Notifications/NotificationPreferencesPage.razor` | `admin-op` | gate / auth |
-| `/admin/gamification` | `Admin/Gamification/GamificationPage.razor` | `admin-op` | gate / auth — ⚠️ verify vs deprecated Щаблі/numeric-leaderboard decisions |
+| `/admin/gamification` | `Admin/Gamification/GamificationPage.razor` | redirect | → `/me/feed?group=achievements` — **folded into the «Досягнення» cell (#2506, epic #2473)**. The ⚠ this row used to carry ("verify vs deprecated Щаблі/numeric-leaderboard decisions") is **resolved**: RES-007 removed the *trust* tiers, not client achievements, and this screen never rendered a leaderboard — see `pages/admin/gamification/spec.md`. |
 | `/admin/shop/products` | `Admin/Shop/ProductListPage.razor` | `admin-op` | gate / auth — ⚠️ DataGrid overflows horizontally at 390px (no scroll wrapper) |
 | `/admin/shop/products/new` | `Admin/Shop/CreateProductPage.razor` | `drill-in` | gate / auth |
 | `/admin/shop/products/{ProductId:guid}/edit` | `Admin/Shop/CreateProductPage.razor` | `drill-in` | gate / auth |

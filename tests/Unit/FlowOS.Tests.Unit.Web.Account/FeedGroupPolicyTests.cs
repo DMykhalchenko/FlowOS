@@ -27,8 +27,9 @@ public sealed class FeedGroupPolicyTests
     {
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher]);
 
-        // Schedule · Spaces (#2322, unclaimed-slots «Простори») · NewStudents · Payments (#2326, «Оплати»).
-        Assert.Equal(4, groups.Count);
+        // Schedule · Spaces (#2322, unclaimed-slots «Простори») · NewStudents · Payments (#2326, «Оплати»)
+        // · Achievements (#2506, «Досягнення» — the folded /admin/gamification screen).
+        Assert.Equal(5, groups.Count);
         Assert.Equal(FeedGroupPolicy.ScheduleId, groups[0].Id);
         Assert.True(groups[0].AllowsCreate);
         Assert.Equal(FeedGroupPolicy.SpacesId, groups[1].Id);
@@ -37,6 +38,8 @@ public sealed class FeedGroupPolicyTests
         Assert.False(groups[2].AllowsCreate);
         Assert.Equal(FeedGroupPolicy.PaymentsId, groups[3].Id);
         Assert.False(groups[3].AllowsCreate);
+        Assert.Equal(FeedGroupPolicy.AchievementsId, groups[4].Id);
+        Assert.False(groups[4].AllowsCreate);
     }
 
     [Fact]
@@ -44,12 +47,15 @@ public sealed class FeedGroupPolicyTests
     {
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Host]);
 
-        // Studio · Payments (#2326, «Оплати») — both facets can hold Payments.
-        Assert.Equal(2, groups.Count);
+        // Studio · Payments (#2326, «Оплати») · Achievements (#2506, «Досягнення») — both practitioner
+        // facets can hold the two tenant-scoped cells.
+        Assert.Equal(3, groups.Count);
         Assert.Equal(FeedGroupPolicy.StudioId, groups[0].Id);
         Assert.True(groups[0].AllowsCreate);
         Assert.Equal(FeedGroupPolicy.PaymentsId, groups[1].Id);
         Assert.False(groups[1].AllowsCreate);
+        Assert.Equal(FeedGroupPolicy.AchievementsId, groups[2].Id);
+        Assert.False(groups[2].AllowsCreate);
     }
 
     [Fact]
@@ -62,6 +68,8 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher, FlowOSRoles.Host]);
 
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.PaymentsId);
+        // «Досягнення» is resolved through the same single OR conditional, for the same reason (#2506).
+        Assert.Single(groups, g => g.Id == FeedGroupPolicy.AchievementsId);
     }
 
     [Fact]
@@ -70,7 +78,7 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
 
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.PaymentsId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.AchievementsId],
             groups.Select(g => g.Id).ToArray());
     }
 

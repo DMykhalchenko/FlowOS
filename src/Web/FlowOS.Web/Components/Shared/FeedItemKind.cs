@@ -23,4 +23,7 @@ public enum FeedItemKind
 
     // A membership record.
     Membership,
+
+    // A client achievement unlock (досягнення) — a fact already in the past, never a commitment.
+    Achievement,
 }

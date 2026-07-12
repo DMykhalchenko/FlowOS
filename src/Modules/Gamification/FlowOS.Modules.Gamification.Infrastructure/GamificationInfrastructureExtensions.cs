@@ -23,6 +23,7 @@ public static class GamificationInfrastructureExtensions
         services.AddScoped<IAchievementRepository, AchievementRepository>();
         services.AddScoped<UnlockAchievementHandler>();
         services.AddScoped<GetClientAchievementsQueryHandler>();
+        services.AddScoped<GetTenantAchievementsInWindowQueryHandler>();
 
         services.AddScoped<IPointTransactionRepository, PointTransactionRepository>();
         services.AddScoped<IRewardRepository, RewardRepository>();

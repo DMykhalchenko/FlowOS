@@ -2,48 +2,40 @@
 
 | field | value |
 |---|---|
-| **Route** | `/admin/gamification` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Gamification/GamificationPage.razor` |
-| **Layout** | AdminDisciplineGateLayout (nests `MainLayout` — see `../notifications/spec.md` Discrepancies) |
-| **Auth** | gate / auth (tenant-resolved; no explicit role restriction in code, unlike `/admin/notifications`) |
-| **Archetype** | Admin — see [`../../../archetypes.md`](../../../archetypes.md) |
-| **Mockup** | `./mockup.html` |
-| **Эталон** | N/A |
-| **Status** | washi-done — this pass, **⚠️ open canon question, see Discrepancies — not resolved here** |
+| **Route** | `/admin/gamification` — **a redirect, not a screen** |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Gamification/GamificationPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=achievements`) |
+| **Layout** | — (nothing renders; the redirect fires on init) |
+| **Auth** | auth (gate) |
+| **Archetype** | none — the surface is a **feed cell**, not a page |
+| **Canon** | [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Досягнення» · page-canon §6 (*route → flow collapse*) |
+| **Status** | **retired as a screen (#2506, epic #2473)** — the second surface folded after the `/admin/*` exception was abolished. |
 
-> ⚠ **This surface is slated to FOLD into the Стрічка ring (#2473, smith 2026-07-11).** The `/admin/*` exception that licensed a dedicated management screen is retired: a management **list** is a **feed cell** (drum + `FlowCard` + item-open, next-move on the dock), and this route survives as a **redirect** — the same resolution `/practitioner/{spaces,payments,trust,calendar}` already took. Bulk operations move to a **selection-mode toggle** on the drum; volume is handled by **narrowing the window** (a date range), not by scaling a client-side filter. See page-canon §6 → *route → flow collapse*.
->
-> **What that means for this spec:** it documents the surface **as it ships today** and stays accurate until the fold lands. Do not invest in it as a long-lived design (no new states, no new chrome) — and when the fold PR lands, rewrite this spec to describe the redirect + the cell, rather than annotating it.
+## What this route is
 
-## ⚠️ Open question (do not resolve here)
+**Nothing renders here.** `/admin/gamification` redirects to the **«Досягнення» cell** of the Стрічка ring, so existing links and bookmarks land on the surface that replaced it.
 
-Per `docs/ui/sitemap.md`'s own flag on this route ("verify vs deprecated Щаблі/numeric-leaderboard decisions"), the team has an unresolved question about whether the achievement-unlock model this page renders (binary `Unlocked`/`UnlockedAt` per achievement `Type`, no numeric score) is the **current** gamification model or a **superseded** one (the "Щаблі" milestone concept referenced in FlowOS's trust-economy domain memory carries the same `domain:trust` — `TrustLedger`/`Щаблі` — namespace, and it isn't clear from this page alone whether they're the same concept, a predecessor, or unrelated). This spec describes **what the code renders today** and does **not** guess which model is authoritative — that's a domain/product decision, not a UI-spec one.
+## Where each capability went
 
-## Purpose
+| The retired screen could… | …and now |
+|---|---|
+| show one client's achievements | the **drum** — every unlock in the studio, all clients, newest first. The cell is the **inverse** of the screen: the screen answered *"what has **this client** earned?"*; the cell answers *"who is progressing?"* — which is the question an operator actually opens the surface with. |
+| **pick a client** (nothing rendered until you did) | gone — the same **«Load» smell** «Оплати» had. A cell loads its own window. |
+| page through results | **a window** — 90 days back, per the date-window law (page-canon §6). |
+| show **«Розблоковано: Так/Ні»** | **gone — the column was dead.** See below. |
 
-Per-client achievement lookup for studio staff: pick a client, see their unlocked/locked achievements in a paginated grid.
+## Dropped, on purpose and on the record
 
-## Component inventory
+- **The per-client achievement history.** The screen's one genuine capability — *"show me everything **this client** has earned"* — has **no home right now**. It belongs on the client's own **CRM card**, and is recorded here to be picked up when `/admin/crm` folds (#2473), rather than quietly lost. What a fold costs is exactly the thing that gets forgotten.
+- **The «Розблоковано» (unlocked yes/no) column.** Not a loss — a **defect removed**. `UnlockAchievementHandler` creates the `Achievement` aggregate and unlocks it in the **same transaction** (`Achievement.Create` → `Unlock` → `SaveChanges`), so a **locked achievement can never be persisted**. The column could only ever read «Так» — every row, every tenant, forever. It is not carried over.
 
-`FlowAppView` (Master-only — no `Detail` slot used) · `FlowClientPicker` · `FlowDataGrid<AchievementDto>` (columns: type, unlocked yes/no, unlocked-at) · `FlowButton` ×2 (prev/next pagination, secondary style).
+## Verified before folding (the sitemap's ⚠, and this spec's own open question — both resolved)
 
-## Behaviour
+This spec previously carried an unresolved question, mirroring `docs/ui/sitemap.md`'s flag on the route: *"verify vs deprecated Щаблі / numeric-leaderboard decisions"* — is the achievement model this page renders current, or superseded? Answered before building, and it does **not** block the fold:
 
-Selecting a client loads page 1 of their achievements (`GetClientAchievementsAsync`, page size 20); prev/next reload the corresponding page. Clearing the client selection clears the grid and resets `_searched` (distinguishing "never searched" from "searched, zero results" for the empty-state).
-
-## Required states (page-canon §8)
-
-| State | Trigger | Behaviour in code |
-|---|---|---|
-| forbidden | Tenant claim doesn't resolve | Nested inside its own `flow-admin-page`/`flow-state-panel[role=alert]` wrapper — the only route in this batch that re-wraps the shell instead of reusing the outer `FlowAppView`. |
-| initial / no selection | No client picked yet | Just the picker; grid area doesn't render at all (not an explicit empty-state, just absent). |
-| loading | `LoadPageAsync` in flight | No visible loading indicator — `_isLoading` only disables the pager buttons; the grid keeps showing the previous page's rows until the new ones arrive. |
-| ready | Client selected, `_achievements.Count > 0` | Grid + pager (pager only if `_totalPages > 1`). |
-| empty | Client selected, searched, zero achievements | `FlowDataGrid`'s own `EmptyText`. |
-| error | `GetClientAchievementsAsync` throws | Domain errors localized via `DomainErrorLocalizer`; unexpected errors fall back to a generic message — both rendered as the same inline error paragraph, no distinct treatment. |
+- **RES-007 («Trust ≠ Mastery») removed Щаблі — the *trust tiers*** — along with the public trust badge (decision-log, M7). That is the **Trust ledger**: a different module, a different concept from a client's studio achievements. The two share no code and no aggregate. Client gamification remains a live, documented framework (`docs/domain/gamification.md`) wired to real triggers (`GamificationTriggerService`, fired from the booking and attendance endpoints) — not a superseded model.
+- **This screen never rendered a leaderboard.** `GetLeaderboardQuery` exists in the module, but its only consumer is an HTTP endpoint (`GamificationPointsEndpoints`). No ranking surface is carried into the feed by this fold.
+- page-canon §6 lists `/admin/gamification` among the 13 list routes to fold (owner ruling, 2026-07-11) — **after** those trust decisions were taken.
 
 ## Discrepancies / backlog
 
-- **No visible loading state** — `_isLoading` exists but only gates the pager buttons; there's no skeleton or spinner while a page loads, so a slow paginated fetch shows stale rows with disabled-looking buttons rather than any loading affordance.
-- Same archetype-vs-code shell drift as the rest of this facet (`archetypes.md`'s sidebar/rail Admin archetype vs the actual `MainLayout`-nested shell) — not repeated per-file beyond this note; see `../notifications/spec.md`.
-- See the ⚠️ open question above — resolving it may reshape this page (numeric vs binary, leaderboard vs milestone) more than a typical spec pass would.
+- None for this route: a redirect has no states, no empty case, no next-move of its own. Anything about the achievements surface belongs in [`pages/me/feed/spec.md`](../../me/feed/spec.md).

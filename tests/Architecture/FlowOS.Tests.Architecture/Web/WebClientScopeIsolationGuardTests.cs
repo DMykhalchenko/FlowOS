@@ -24,7 +24,7 @@ public sealed class WebClientScopeIsolationGuardTests
         "DiscoverClient", "TrustLedgerClient", "CollaborationClient", "PractitionerScheduleClient",
         "AttendanceAdminClient", "NotificationsAdminClient", "PersonalNotificationsClient",
         "ContentAdminClient", "PublicContentClient", "PlatformContentAdminClient",
-        "PublicPlatformContentClient", "ShopAdminClient", "GamificationAdminClient",
+        "PublicPlatformContentClient", "ShopAdminClient",
         "TelegramAdminClient", "PaymentProviderConnectionsClient", "PrivacyRequestClient",
         "FollowClient",
     };
