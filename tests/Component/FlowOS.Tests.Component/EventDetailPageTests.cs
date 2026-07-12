@@ -14,6 +14,12 @@ namespace FlowOS.Tests.Component;
 
 // T1a / #2004 — the event-detail renders the slot view + capacity + person-focus hero; the state-based
 // primary lives on the contextual nav-dock (ShellDockState), not an in-page button row.
+// #2524 — the dock's labels are LOCALIZED now, so under the invariant/EN test culture they render in
+// English. They used to be hardcoded Ukrainian literals — eleven «Закрити» across the detail family, plus
+// «Записатися» · «Скасувати» · «Провести заняття» · «Долучитись» · «Підтвердити» · «Назад» on EventDetail's
+// own dock — and each one's comment justified itself by pointing at the previous one. It stayed invisible
+// while every key beside it happened to be Ukrainian too, and became plainly visible the moment a localized
+// «Follow»/«Invite» landed next to it (#2519/#2543): one dock, two languages.
 public sealed class EventDetailPageTests : FlowOSTestContext
 {
     private static readonly DateTimeOffset Start = new(2025, 6, 1, 8, 0, 0, TimeSpan.Zero);
@@ -50,7 +56,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // «Записатися» is a contextual-dock key, not page markup.
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Записатися");
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book");
     }
 
     // ── #2523 — you cannot attend the thing you are RUNNING ───────────────────────────────────────
@@ -71,9 +77,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Записатися");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book");
         // …and not the waitlist either: queueing for your own class is the same nonsense one step removed.
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Долучитись");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Join the waitlist");
         // The absence is stated, not silent — an unexplained missing action reads as a bug.
         Assert.Contains("Ви проводите це заняття", cut.Markup);
     }
@@ -95,7 +101,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Записатися");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book");
     }
 
     // The gate is OWNERSHIP, not "is a practitioner": a teacher attending someone ELSE's class is a student
@@ -113,7 +119,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Записатися");
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book");
     }
 
     [Fact]
@@ -126,8 +132,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Долучитись");
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Записатися");
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Join the waitlist");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book");
         Assert.Contains("ev-cap-fill--100", cut.Markup);
     }
 
@@ -141,7 +147,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
-        var book = dock.Current!.Keys!.First(k => k.Label == "Записатися");
+        var book = dock.Current!.Keys!.First(k => k.Label == "Book");
         await cut.InvokeAsync(() => book.OnClick());
 
         // #2494 — the pay-timing choice is an INPUT, so it lives in the detail's own body as a step.
@@ -152,11 +158,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // …and the dock morphs to the step: «Назад» leaves without acting, «Записатися» confirms and is
         // disabled until a timing is picked.
         var keys = dock.Current!.Keys!;
-        Assert.Contains(keys, k => k.Label == "Назад");
-        Assert.Contains(keys, k => k.Label == "Записатися" && !k.Enabled);
+        Assert.Contains(keys, k => k.Label == "Back");
+        Assert.Contains(keys, k => k.Label == "Book" && !k.Enabled);
 
         cut.Find(".ev-opt").Click();
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Записатися" && k.Enabled);
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book" && k.Enabled);
     }
 
     [Fact]
@@ -174,7 +180,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
 
-        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Записатися").OnClick());
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
 
         Assert.Empty(cut.FindAll(".ev-scrim"));
         Assert.Empty(cut.FindAll(".ev-sheet"));
@@ -402,7 +408,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.SlotId, id));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Провести заняття"));
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Run the class"));
     }
 
     [Fact]
@@ -415,7 +421,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Провести заняття");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Run the class");
     }
 
     [Fact]
@@ -430,7 +436,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Провести заняття");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Run the class");
     }
 
     private IRenderedComponent<EventDetailPage> OpenConductSheet(Guid id, Guid tenantId)
@@ -440,8 +446,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.SlotId, id));
 
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Провести заняття"));
-        var key = dock.Current!.Keys!.First(k => k.Label == "Провести заняття");
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Run the class"));
+        var key = dock.Current!.Keys!.First(k => k.Label == "Run the class");
         cut.InvokeAsync(() => key.OnClick());
         return cut;
     }
@@ -597,8 +603,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Скасувати");
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Закрити");   // always a way back to the feed
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Cancel");
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Close");   // always a way back to the feed
     }
 
     [Fact]
@@ -611,7 +617,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("не знайдено", cut.Markup);
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Закрити");
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Записатися" or "Скасувати" or "Долучитись");
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Close");
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Book" or "Cancel" or "Join the waitlist");
     }
 }

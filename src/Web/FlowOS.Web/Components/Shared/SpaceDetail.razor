@@ -93,8 +93,7 @@
     // primary key, disabled while a claim is in flight (matching EventDetail's busy handling).
     private void RefreshDock()
     {
-        // "Закрити" is a hardcoded literal to match EventDetail/StudentDetail's dock-key convention.
-        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+        var keys = new List<DockKey> { new(Localizer["Detail.Close"].Value, "close", CloseAsync) };
         if (Slot.StudioTenantId is not null && _actor is not null)
             keys.Add(new DockKey(Localizer["Spaces.Claim"].Value, "check", ClaimAsync, DockKeyKind.Primary, Enabled: !_busy));
 
