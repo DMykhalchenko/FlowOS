@@ -76,7 +76,7 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+        var keys = new List<DockKey> { new(Localizer["Detail.Close"].Value, "close", CloseAsync) };
 
         // Only a QUEUED entry can be removed. A promoted or removed one is history; offering the key would
         // be offering an action that does nothing — the same lie as a chevron that opens nothing (#2506).

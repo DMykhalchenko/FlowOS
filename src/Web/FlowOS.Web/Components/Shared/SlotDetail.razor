@@ -87,7 +87,7 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+        var keys = new List<DockKey> { new(Localizer["Detail.Close"].Value, "close", CloseAsync) };
 
         if (IsDraft)
             keys.Add(new DockKey(Localizer["Slot.OpenForBooking"].Value, "check", OpenForBookingAsync, DockKeyKind.Primary, Enabled: !_busy));

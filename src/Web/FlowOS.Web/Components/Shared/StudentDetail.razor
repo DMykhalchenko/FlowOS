@@ -51,11 +51,7 @@
     // EventDetail's precedent (a key never acts on state that no longer applies).
     private void RefreshDock()
     {
-        // "Закрити" is a hardcoded literal here to match EventDetail.razor's own dock-key convention
-        // (its Close/booking/cancel key labels are all hardcoded Ukrainian, not run through Localizer) —
-        // this is pre-existing scope, not introduced by #2417. «Привітати» reuses the resource key the
-        // old inline button already had, since a working localization is worth keeping.
-        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+        var keys = new List<DockKey> { new(Localizer["Detail.Close"].Value, "close", CloseAsync) };
         if (!IsWelcomed)
             keys.Add(new DockKey(Localizer["NewStudents.Greet"].Value, "check", GreetAsync, DockKeyKind.Primary));
 

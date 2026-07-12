@@ -1661,6 +1661,27 @@
   <data name="Disciplines.GateHint" xml:space="preserve">
     <value>Other sections are locked until disciplines are saved.</value>
   </data>
+  <data name="Detail.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Detail.Book" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="Detail.Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="Detail.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Detail.Conduct" xml:space="preserve">
+    <value>Run the class</value>
+  </data>
+  <data name="Detail.JoinWaitlist" xml:space="preserve">
+    <value>Join the waitlist</value>
+  </data>
+  <data name="Detail.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="Disciplines.Close" xml:space="preserve">
     <value>Close</value>
   </data>

@@ -10,6 +10,7 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Localization
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Scheduling
@@ -17,6 +18,7 @@
 @inject IEventDetailClient Client
 @inject FlowOS.Web.Student.IFollowClient Follow
 @inject FlowOS.Web.Attendance.IAttendanceAdminClient AttendanceClient
+@inject IStringLocalizer<PublicResource> Localizer
 @inject ShellDockState Dock
 @inject NavigationManager Nav
 @implements IDisposable
@@ -404,21 +406,21 @@
     {
         // «Закрити» is present in EVERY event-dock state — including loading/error/not-found and the
         // booked state — so the morphed dock (which replaces Feed·Calendar·Profile) is never a dead end.
-        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+        var keys = new List<DockKey> { new(Localizer["Detail.Close"].Value, "close", CloseAsync) };
 
         // A STEP owns the dock while it is open (#2494): the body carries the input, the dock carries the
         // confirm — and «Назад» leaves the step without acting, rather than a scrim you must find.
         if (_step != Step.None)
         {
-            keys = new List<DockKey> { new("Назад", "close", BackFromStep) };
+            keys = new List<DockKey> { new(Localizer["Detail.Back"].Value, "close", BackFromStep) };
             if (_step == Step.Booking)
             {
-                keys.Add(new DockKey("Записатися", "check", ConfirmBookingAsync, DockKeyKind.Primary,
+                keys.Add(new DockKey(Localizer["Detail.Book"].Value, "check", ConfirmBookingAsync, DockKeyKind.Primary,
                     Enabled: _payTiming is not null && !_busy));
             }
             else
             {
-                keys.Add(new DockKey("Підтвердити", "check", ConfirmCancel, DockKeyKind.Danger,
+                keys.Add(new DockKey(Localizer["Detail.Confirm"].Value, "check", ConfirmCancel, DockKeyKind.Danger,
                     Enabled: !string.IsNullOrWhiteSpace(_cancelReason) && !_busy));
             }
 
@@ -436,11 +438,11 @@
             // one entry point. Host-only, and not on an already-cancelled class.
             if (_canEdit && _model.Status != "Cancelled")
             {
-                keys.Add(new DockKey("Провести заняття", "attendance", OpenConductFromDock, Enabled: !_busy));
+                keys.Add(new DockKey(Localizer["Detail.Conduct"].Value, "attendance", OpenConductFromDock, Enabled: !_busy));
             }
 
             if (_myBookingId is not null)
-                keys.Add(new DockKey("Скасувати", "close", OpenCancelFromDock, DockKeyKind.Danger, Enabled: !_busy));
+                keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "close", OpenCancelFromDock, DockKeyKind.Danger, Enabled: !_busy));
             // #2523 — no booking key on a class the viewer RUNS. Not «Записатися» and not «Долучитись»
             // either: joining the waitlist for your own class is the same nonsense one step removed. The
             // sheet says why (below) rather than silently omitting the key, so the absence reads as a rule
@@ -450,9 +452,9 @@
                 // no booking key
             }
             else if (_model.IsFull)
-                keys.Add(new DockKey("Долучитись", "waitlist", OnWaitlist, DockKeyKind.Primary, Enabled: !_busy));
+                keys.Add(new DockKey(Localizer["Detail.JoinWaitlist"].Value, "waitlist", OnWaitlist, DockKeyKind.Primary, Enabled: !_busy));
             else
-                keys.Add(new DockKey("Записатися", "check", OpenSheetFromDock, DockKeyKind.Primary, Enabled: !_busy));
+                keys.Add(new DockKey(Localizer["Detail.Book"].Value, "check", OpenSheetFromDock, DockKeyKind.Primary, Enabled: !_busy));
         }
 
         Dock.Enter(new DockContext(

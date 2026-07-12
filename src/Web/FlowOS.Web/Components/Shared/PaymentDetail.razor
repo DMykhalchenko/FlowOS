@@ -10,6 +10,7 @@
 @using FlowOS.Web.Practitioner
 @inject IHostPaymentClient PaymentClient
 @inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
 @implements IDisposable
@@ -120,9 +121,7 @@
     // state so the morphed dock is never a dead end.
     private void RefreshDock()
     {
-        // "Закрити" is a hardcoded literal to match EventDetail/StudentDetail/SpaceDetail's dock-key
-        // convention; «Прийняти» reuses the resource key the retired Accept sheet's confirm button had.
-        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+        var keys = new List<DockKey> { new(Localizer["Detail.Close"].Value, "close", CloseAsync) };
 
         if (IsPending)
         {
