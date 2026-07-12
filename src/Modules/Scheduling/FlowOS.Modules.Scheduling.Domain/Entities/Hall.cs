@@ -15,11 +15,25 @@ public sealed class Hall : ITenantOwned
     public string? Equipment { get; private set; }
     public string? PhotoUrl { get; private set; }
 
+    // #2530 (page-canon §6c B, RES-005) — the practices this space welcomes. It is the SPACE's condition,
+    // distinct from the practitioner's discipline (what they teach) and the student's preference (what
+    // they seek). Empty = the host has declared nothing, which means "no opinion", NOT "welcomes nothing":
+    // every existing space starts empty, and reading empty as a prohibition would make them all
+    // unschedulable overnight.
+    //
+    // It never BLOCKS a booking. place-characteristics-schema.md: "matching is a read-model concern…
+    // not a hard constraint" — "the system surfaces matches and mismatches; humans decide". A class
+    // scheduled into a space that does not welcome its practice produces a mismatch HINT, never a refusal.
+    // That is deliberately the opposite of the student's own hard filter (§6c A): your own choice filters
+    // FOR you; a host's declaration only INFORMS another human.
+    public IReadOnlyList<string> DisciplinesWelcomed { get; private set; } = [];
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private Hall() { }
 
-    private Hall(HallId id, TenantId tenantId, string name, int capacity, string? equipment, string? photoUrl)
+    private Hall(HallId id, TenantId tenantId, string name, int capacity, string? equipment, string? photoUrl,
+        IReadOnlyList<string> disciplinesWelcomed)
     {
         Id = id;
         TenantId = tenantId;
@@ -27,9 +41,11 @@ public sealed class Hall : ITenantOwned
         Capacity = capacity;
         Equipment = equipment;
         PhotoUrl = photoUrl;
+        DisciplinesWelcomed = disciplinesWelcomed;
     }
 
-    public static Hall Create(TenantId tenantId, string name, int capacity, string? equipment = null, string? photoUrl = null)
+    public static Hall Create(TenantId tenantId, string name, int capacity, string? equipment = null,
+        string? photoUrl = null, IReadOnlyList<string>? disciplinesWelcomed = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new InvalidOperationException("schedule.hall_name_required");
@@ -38,12 +54,14 @@ public sealed class Hall : ITenantOwned
         if (capacity <= 0)
             throw new InvalidOperationException("schedule.hall_capacity_invalid");
 
-        var hall = new Hall(HallId.New(), tenantId, name.Trim(), capacity, equipment?.Trim(), photoUrl?.Trim());
+        var hall = new Hall(HallId.New(), tenantId, name.Trim(), capacity, equipment?.Trim(), photoUrl?.Trim(),
+            Normalize(disciplinesWelcomed));
         hall._domainEvents.Add(new HallCreated(tenantId, hall.Id, hall.Name, hall.Capacity, DateTimeOffset.UtcNow));
         return hall;
     }
 
-    public void Update(string name, int capacity, string? equipment, string? photoUrl)
+    public void Update(string name, int capacity, string? equipment, string? photoUrl,
+        IReadOnlyList<string>? disciplinesWelcomed = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new InvalidOperationException("schedule.hall_name_required");
@@ -56,6 +74,20 @@ public sealed class Hall : ITenantOwned
         Capacity = capacity;
         Equipment = equipment?.Trim();
         PhotoUrl = photoUrl?.Trim();
+        DisciplinesWelcomed = Normalize(disciplinesWelcomed);
         _domainEvents.Add(new HallUpdated(TenantId, Id, Name, Capacity, DateTimeOffset.UtcNow));
     }
+
+    // Does this space welcome that practice? "Declared nothing" is not a refusal — see DisciplinesWelcomed.
+    public bool Welcomes(string discipline) =>
+        DisciplinesWelcomed.Count == 0
+        || DisciplinesWelcomed.Any(d => string.Equals(d, discipline, StringComparison.OrdinalIgnoreCase));
+
+    private static IReadOnlyList<string> Normalize(IReadOnlyList<string>? disciplines) =>
+        disciplines is null
+            ? []
+            : [.. disciplines
+                .Where(d => !string.IsNullOrWhiteSpace(d))
+                .Select(d => d.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)];
 }

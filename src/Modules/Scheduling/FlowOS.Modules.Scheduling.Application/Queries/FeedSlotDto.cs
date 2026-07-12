@@ -9,4 +9,8 @@ public sealed record FeedSlotDto(
     DateTimeOffset EndUtc,
     Guid TenantId,
     string InstructorDisplayName,
-    int CapacityTotal);
+    int CapacityTotal,
+    // #2530 — where the class happens. Every feed row has a location slot and FlowCard draws a pin for
+    // it; nothing has ever filled it, so every class in every feed happened NOWHERE. The projection
+    // carries the hall so the Web layer can name the place.
+    Guid? HallId = null);

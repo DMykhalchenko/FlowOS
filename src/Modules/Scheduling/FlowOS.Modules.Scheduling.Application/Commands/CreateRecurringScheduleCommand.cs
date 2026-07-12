@@ -15,7 +15,9 @@ public sealed record CreateRecurringScheduleCommand(
     StudioInstructorId? InstructorId,
     DayOfWeek DayOfWeek,
     TimeSpan StartTime,
-    TimeSpan Duration);
+    TimeSpan Duration,
+    // #2530 — the space every occurrence happens in.
+    HallId? HallId = null);
 
 public sealed record CreateRecurringScheduleResult(Guid ScheduleId);
 
@@ -38,7 +40,8 @@ public sealed class CreateRecurringScheduleHandler
             command.InstructorId,
             command.DayOfWeek,
             command.StartTime,
-            command.Duration);
+            command.Duration,
+            command.HallId);
 
         await _repository.AddAsync(schedule, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

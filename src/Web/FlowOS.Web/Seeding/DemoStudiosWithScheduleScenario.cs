@@ -32,6 +32,7 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
     private static readonly StudioSpec[] Studios =
     [
         new("demo-flow-kyiv", "Flow Studio — Київ", "flow.kyiv@demo.flowos.ua", 20260201,
+            "Київ",
             ["Hatha", "Vinyasa"],
             [
                 new(DayOfWeek.Monday, new(8, 0, 0), new(1, 0, 0), "Ранкова Хатха", 14, "Hatha"),
@@ -40,6 +41,7 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
                 new(DayOfWeek.Thursday, new(18, 30, 0), new(1, 15, 0), "Вечірня Виньяса", 16, "Vinyasa"),
             ]),
         new("demo-prana-lviv", "Prana Pilates — Львів", "prana.lviv@demo.flowos.ua", 20260202,
+            "Львів",
             ["Pilates", "Mat Pilates"],
             [
                 new(DayOfWeek.Monday, new(10, 0, 0), new(0, 55, 0), "Mat Pilates", 12, "Mat Pilates"),
@@ -47,6 +49,7 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
                 new(DayOfWeek.Saturday, new(11, 0, 0), new(1, 0, 0), "Pilates — вихідний", 10, "Pilates"),
             ]),
         new("demo-sunrise-odesa", "Sunrise Yoga — Одеса", "sunrise.odesa@demo.flowos.ua", 20260203,
+            "Одеса",
             ["Ashtanga", "Yin"],
             [
                 new(DayOfWeek.Tuesday, new(7, 30, 0), new(1, 30, 0), "Ashtanga Mysore", 18, "Ashtanga"),
@@ -54,6 +57,7 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
                 new(DayOfWeek.Sunday, new(9, 0, 0), new(1, 15, 0), "Yin & Restore", 16, "Yin"),
             ]),
         new("demo-lotus-dnipro", "Lotus Movement — Дніпро", "lotus.dnipro@demo.flowos.ua", 20260204,
+            "Дніпро",
             ["Meditation", "Restorative"],
             [
                 new(DayOfWeek.Wednesday, new(19, 0, 0), new(1, 0, 0), "Вечірня медитація", 20, "Meditation"),
@@ -84,6 +88,15 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
         var tenantId = TenantId.New();
         await tenantRepository.AddAsync(Tenant.Create(tenantId, studio.Name, studio.Slug), cancellationToken).ConfigureAwait(false);
         await tenantRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // #2530 — the studio's city. Every demo tenant carried EMPTY address strings, so even once the
+        // feed projected a class's place there was nothing to project: the row fell back to null and the
+        // class went on happening nowhere.
+        await services.GetRequiredService<UpdateStudioSettingsHandler>()
+            .HandleAsync(new UpdateStudioSettingsCommand(
+                tenantId, Actor: "seed", StreetAddress: null, AddressLocality: studio.City,
+                Telephone: null, GoogleBusinessProfileUrl: null, TimeZoneId: "Europe/Kyiv"), cancellationToken)
+            .ConfigureAwait(false);
 
         var faker = new Faker("uk") { Random = new Randomizer(studio.Seed) };
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
@@ -139,8 +152,11 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
             hallPhoto = (await services.GetRequiredService<MediaUploadService>()
                 .UploadAsync(hallImage, MediaScope.ForTenant(tenantId), cancellationToken).ConfigureAwait(false)).Key;
 
-        await services.GetRequiredService<CreateHallHandler>()
-            .HandleAsync(new CreateHallCommand(tenantId, "Головний зал", 20, Equipment: "Килимки · блоки · ремені", PhotoUrl: hallPhoto), cancellationToken)
+        // #2530 — the space declares the practices it welcomes (the studio's own), and every class it
+        // hosts now happens THERE rather than nowhere.
+        var hallId = await services.GetRequiredService<CreateHallHandler>()
+            .HandleAsync(new CreateHallCommand(tenantId, "Головний зал", 20, Equipment: "Килимки · блоки · ремені",
+                PhotoUrl: hallPhoto, DisciplinesWelcomed: studio.Disciplines), cancellationToken)
             .ConfigureAwait(false);
 
         var instructorDto = await services.GetRequiredService<CreateStudioInstructorHandler>()
@@ -161,7 +177,7 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
             var scheduleResult = await createRecurring
                 .HandleAsync(new CreateRecurringScheduleCommand(
                     tenantId, template.Title, template.Discipline, template.Capacity, instructorId,
-                    template.Day, template.StartTime, template.Duration), cancellationToken)
+                    template.Day, template.StartTime, template.Duration, hallId), cancellationToken)
                 .ConfigureAwait(false);
 
             var materialised = await materialise
@@ -188,6 +204,10 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
         string Name,
         string HostEmail,
         int Seed,
+        // #2530 — the city the studio is in. Tenants carried empty address strings, so every class in
+        // every feed happened NOWHERE: the row's location slot had nothing to show even once the
+        // projection carried it.
+        string City,
         string[] Disciplines,
         ScheduleSpec[] Schedules);
 

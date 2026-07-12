@@ -77,7 +77,8 @@ public sealed class GetPublicOpenSlotsHandler
                     s.Capacity,
                     name,
                     actorId,
-                    s.Discipline);
+                    s.Discipline,
+                    s.HallId?.Value);
             })
             .ToList();
     }
@@ -92,4 +93,6 @@ public sealed record PublicSlotDto(
     int Capacity,
     string? InstructorDisplayName,
     Guid? InstructorActorId,
-    string? Discipline);
+    string? Discipline,
+    // #2530 — where the class happens (see FeedSlotDto.HallId).
+    Guid? HallId = null);

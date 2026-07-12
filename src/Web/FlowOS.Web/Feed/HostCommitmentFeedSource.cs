@@ -12,11 +12,13 @@ internal sealed class HostCommitmentFeedSource
 {
     private readonly GetHostCommitmentsHandler _feed;
     private readonly ITenantRepository _tenants;
+    private readonly IHallRepository _halls;
 
-    public HostCommitmentFeedSource(GetHostCommitmentsHandler feed, ITenantRepository tenants)
+    public HostCommitmentFeedSource(GetHostCommitmentsHandler feed, ITenantRepository tenants, IHallRepository halls)
     {
         _feed = feed;
         _tenants = tenants;
+        _halls = halls;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -25,6 +27,6 @@ internal sealed class HostCommitmentFeedSource
         var slots = await _feed
             .HandleAsync(new GetHostCommitmentsQuery(tenantId, from, to), CancellationToken.None)
             .ConfigureAwait(false);
-        return await FeedSlotMapper.MapAsync(slots, _tenants, CancellationToken.None).ConfigureAwait(false);
+        return await FeedSlotMapper.MapAsync(slots, _tenants, _halls, CancellationToken.None).ConfigureAwait(false);
     }
 }
