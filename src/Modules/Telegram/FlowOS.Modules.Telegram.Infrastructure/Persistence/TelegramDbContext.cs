@@ -3,6 +3,7 @@ using FlowOS.Modules.Telegram.Domain.Entities;
 using FlowOS.Modules.Telegram.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Telegram.Infrastructure.Persistence;
 
@@ -17,6 +18,8 @@ public sealed class TelegramDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.AddOutbox(ownsMigration: false);
 
         builder.Entity<TelegramIdentityBinding>(b =>
         {

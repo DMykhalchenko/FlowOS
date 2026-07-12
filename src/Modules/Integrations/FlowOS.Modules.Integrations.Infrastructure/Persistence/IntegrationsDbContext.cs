@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Domain.Entities;
 using FlowOS.Modules.Integrations.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Integrations.Infrastructure.Persistence;
 
@@ -16,6 +17,8 @@ public sealed class IntegrationsDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.AddOutbox(ownsMigration: false);
 
         builder.Entity<ExternalAccount>(b =>
         {

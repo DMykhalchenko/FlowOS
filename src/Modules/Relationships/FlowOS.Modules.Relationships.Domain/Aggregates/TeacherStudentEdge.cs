@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.Events;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Relationships.Domain.Aggregates;
 
@@ -9,7 +10,7 @@ namespace FlowOS.Modules.Relationships.Domain.Aggregates;
 // channel-right (RelationshipChannelRevoked) — privacy keystone per RES-009.
 // IsTrusted is private teacher-space metadata only; never exposed to the student
 // or tenant scope (DEC-035).
-public sealed class TeacherStudentEdge : IPlatformOwned
+public sealed class TeacherStudentEdge : IPlatformOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -21,6 +22,9 @@ public sealed class TeacherStudentEdge : IPlatformOwned
     public DateTimeOffset EstablishedAt { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     private TeacherStudentEdge() { }
 

@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.Events;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Relationships.Domain.Aggregates;
 
-public sealed class StudentProfile : IPlatformOwned
+public sealed class StudentProfile : IPlatformOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -21,6 +22,8 @@ public sealed class StudentProfile : IPlatformOwned
     public bool OnboardingSkipped { get; private set; }
     public bool IsOnboardingComplete => DisciplinePreferences.Count > 0;
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     // Required by EF Core for materialization.
     private StudentProfile() { }

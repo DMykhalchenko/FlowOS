@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.LearningPaths.Domain.Aggregates;
 using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.LearningPaths.Infrastructure.Persistence;
 
@@ -15,6 +16,8 @@ public sealed class LearningPathsDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.AddOutbox(ownsMigration: false);
 
         builder.Entity<LearningPath>(b =>
         {

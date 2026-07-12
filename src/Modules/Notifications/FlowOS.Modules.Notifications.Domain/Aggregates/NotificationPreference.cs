@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Domain.Events;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Notifications.Domain.Aggregates;
 
-public sealed class NotificationPreference : ITenantOwned
+public sealed class NotificationPreference : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -16,6 +17,9 @@ public sealed class NotificationPreference : ITenantOwned
     public bool IsEnabled { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     // Required by EF Core.
     private NotificationPreference() { }

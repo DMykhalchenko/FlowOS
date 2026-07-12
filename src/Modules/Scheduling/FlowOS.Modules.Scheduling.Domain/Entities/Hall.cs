@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Events;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Scheduling.Domain.Entities;
 
-public sealed class Hall : ITenantOwned
+public sealed class Hall : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -29,6 +30,9 @@ public sealed class Hall : ITenantOwned
     public IReadOnlyList<string> DisciplinesWelcomed { get; private set; } = [];
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     private Hall() { }
 

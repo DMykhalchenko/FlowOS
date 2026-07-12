@@ -3,10 +3,11 @@ using FlowOS.Modules.Integrations.Domain.Enums;
 using FlowOS.Modules.Integrations.Domain.Errors;
 using FlowOS.Modules.Integrations.Domain.Events;
 using FlowOS.Modules.Integrations.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Integrations.Domain.Entities;
 
-public sealed class ExternalAccount : ITenantOwned
+public sealed class ExternalAccount : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -36,6 +37,9 @@ public sealed class ExternalAccount : ITenantOwned
     public DateTimeOffset? RevokedAt { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     private ExternalAccount() { } // for EF Core
 

@@ -1,9 +1,10 @@
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Platform.Domain.Tenants;
 
-public sealed class Tenant
+public sealed class Tenant : IHasDomainEvents
 {
     private readonly List<object> _events = [];
 
@@ -22,6 +23,9 @@ public sealed class Tenant
     public bool IsFacebookSignInEnabled { get; private set; } = true;
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _events.Clear();
 
     private Tenant() { }
 

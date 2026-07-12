@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using System.Text.Json;
 using HallId = FlowOS.Modules.Scheduling.Domain.ValueObjects.HallId;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 
@@ -21,6 +22,8 @@ public sealed class SchedulingDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.AddOutbox(ownsMigration: false);
 
         builder.Entity<ScheduleSlot>(b =>
         {

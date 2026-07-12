@@ -2,10 +2,11 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Events;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Scheduling.Domain.Entities;
 
-public sealed class StudioInstructor : ITenantOwned
+public sealed class StudioInstructor : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -16,6 +17,9 @@ public sealed class StudioInstructor : ITenantOwned
     public PlatformActorId? LinkedActorId { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     private StudioInstructor() { }
 

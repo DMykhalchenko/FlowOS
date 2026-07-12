@@ -3,6 +3,7 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Booking.Infrastructure.Persistence;
 
@@ -16,6 +17,8 @@ public sealed class BookingDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.AddOutbox(ownsMigration: false);
 
         builder.Entity<BookingAggregate>(b =>
         {

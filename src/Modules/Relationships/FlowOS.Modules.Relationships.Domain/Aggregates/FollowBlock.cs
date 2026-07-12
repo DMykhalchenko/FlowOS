@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.Events;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Relationships.Domain.Aggregates;
 
@@ -8,7 +9,7 @@ namespace FlowOS.Modules.Relationships.Domain.Aggregates;
 // the one-sided follow model: the followed actor (blocker) suppresses a follower (blocked) so the
 // follower stops receiving the blocker's Intents. Owned and lifted by the BLOCKER — never a mutation
 // of the follower's FollowEdge, which the blocker does not own. Default is allow (block-to-stop).
-public sealed class FollowBlock : IPlatformOwned
+public sealed class FollowBlock : IPlatformOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -19,6 +20,9 @@ public sealed class FollowBlock : IPlatformOwned
     public DateTimeOffset EstablishedAt { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     private FollowBlock() { }
 

@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Attendance.Domain.Entities;
 
@@ -8,7 +9,7 @@ namespace FlowOS.Modules.Attendance.Domain.Entities;
 // One occurrence per ScheduleSlot; consistency boundary for presence-key assembly and
 // the role-in-act independence invariant (EDGE-001). ITenantOwned — the act physically
 // happens inside a studio and is income-relevant to the Host (DEC-039).
-public sealed class ActOccurrence : ITenantOwned
+public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 {
     // Reflection stays meaningful only while the act is fresh; after this window the inbox
     // closes and no new signal may be issued (T3b).
@@ -36,6 +37,8 @@ public sealed class ActOccurrence : ITenantOwned
     public IReadOnlyList<ParticipantPart> Parts => _parts.AsReadOnly();
     public IReadOnlyList<IssuedTrustSignal> IssuedSignals => _issuedSignals.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     private ActOccurrence() { }
 

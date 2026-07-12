@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.Events;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Booking.Domain.Entities;
 
-public sealed class Booking : ITenantOwned
+public sealed class Booking : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -19,6 +20,9 @@ public sealed class Booking : ITenantOwned
     public string? CancellationReasonCode { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     // Required by EF Core for materialization.
     private Booking() { }

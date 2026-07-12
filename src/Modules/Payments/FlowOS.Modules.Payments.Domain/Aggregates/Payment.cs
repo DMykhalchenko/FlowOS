@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Payments.Domain.Aggregates;
 
-public sealed class Payment : ITenantOwned
+public sealed class Payment : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
 
@@ -28,6 +29,9 @@ public sealed class Payment : ITenantOwned
     public string? RefundReason { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _events.Clear();
 
     // Required by EF Core for materialization.
     private Payment() { }

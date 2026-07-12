@@ -2,10 +2,11 @@ using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Shop.Domain.Events;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Shop.Domain.Aggregates;
 
-public sealed class Product : ITenantOwned
+public sealed class Product : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
 
@@ -25,6 +26,9 @@ public sealed class Product : ITenantOwned
     public MediaRef? Image { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _events.Clear();
 
     private Product() { }
 

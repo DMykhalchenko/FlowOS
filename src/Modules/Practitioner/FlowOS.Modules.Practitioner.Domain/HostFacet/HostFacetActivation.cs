@@ -1,12 +1,13 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Practitioner.Domain.HostFacet;
 
 // RES-005: host facet is ownership-agnostic — activated without a studio (IPlatformOwned, no TenantId).
 // RES-010: mutual confirmation — ≥2 distinct people confirm presence; trust is not inflated.
 // Activation is event-scoped, not permanent: the host opens it, participants confirm it, then it is closed.
-public sealed class HostFacetActivation : IPlatformOwned
+public sealed class HostFacetActivation : IPlatformOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -26,6 +27,9 @@ public sealed class HostFacetActivation : IPlatformOwned
     public HostFacetStatus Status { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     // RES-010: ≥2 distinct people (by construction — HashSet semantics on insertion).
     public bool IsPresenceConfirmed => _confirmerIds.Count >= 2;

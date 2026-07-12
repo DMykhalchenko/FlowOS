@@ -5,10 +5,11 @@ using FlowOS.Modules.CRM.Domain.Events;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 // Aliased: the aggregate exposes a string `Email` property that would shadow the VO type name.
 using ContactEmail = FlowOS.BuildingBlocks.Domain.Contact.Email;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.CRM.Domain.Aggregates;
 
-public sealed class Client : ITenantOwned
+public sealed class Client : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
 
@@ -31,6 +32,9 @@ public sealed class Client : ITenantOwned
     public PlatformActorId? LinkedActorId { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _events.Clear();
 
     // Required by EF Core for materialization.
     private Client() { }

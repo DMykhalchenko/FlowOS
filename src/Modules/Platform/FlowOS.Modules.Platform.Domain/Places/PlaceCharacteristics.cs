@@ -1,8 +1,9 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Platform.Domain.Places;
 
-public sealed class PlaceCharacteristics : ITenantOwned
+public sealed class PlaceCharacteristics : ITenantOwned, IHasDomainEvents
 {
     private readonly List<string> _disciplinesWelcomed = [];
     private readonly List<object> _events = [];
@@ -10,6 +11,8 @@ public sealed class PlaceCharacteristics : ITenantOwned
     public TenantId TenantId { get; private set; }
     public IReadOnlyList<string> DisciplinesWelcomed => _disciplinesWelcomed.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+    public void ClearDomainEvents() => _events.Clear();
 
     private PlaceCharacteristics() { }
 

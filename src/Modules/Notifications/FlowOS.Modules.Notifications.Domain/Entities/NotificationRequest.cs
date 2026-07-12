@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Domain.Events;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Notifications.Domain.Entities;
 
-public sealed class NotificationRequest : ITenantOwned
+public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
     private readonly HashSet<string> _processedAttemptKeys = new(StringComparer.OrdinalIgnoreCase);
@@ -26,6 +27,9 @@ public sealed class NotificationRequest : ITenantOwned
     public DateTimeOffset? ReadAtUtc { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     // Required by EF Core for materialization.
     private NotificationRequest() { }

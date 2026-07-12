@@ -8,6 +8,7 @@ using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Platform.Infrastructure.Persistence;
 
@@ -23,6 +24,8 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.AddOutbox(ownsMigration: true);
 
         builder.UseOpenIddict();
 

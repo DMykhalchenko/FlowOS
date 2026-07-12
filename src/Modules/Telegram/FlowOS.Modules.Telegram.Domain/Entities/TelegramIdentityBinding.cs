@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Domain.Events;
 using FlowOS.Modules.Telegram.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Telegram.Domain.Entities;
 
-public sealed class TelegramIdentityBinding : ITenantOwned
+public sealed class TelegramIdentityBinding : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -23,6 +24,9 @@ public sealed class TelegramIdentityBinding : ITenantOwned
     public DateTimeOffset? LastSeenAtUtc { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     // Required by EF Core for materialization.
     private TelegramIdentityBinding() { }

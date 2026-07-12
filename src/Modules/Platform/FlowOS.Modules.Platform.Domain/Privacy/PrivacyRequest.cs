@@ -1,11 +1,12 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Platform.Domain.Privacy;
 
 // A tracked, auditable record that an authenticated user requested an export or
 // deletion of their own account data (#2144). Platform-scoped, not tenant-owned —
 // the requester's account spans tenants (INV-PRIV-001, structural rule below).
-public sealed class PrivacyRequest : IPlatformOwned
+public sealed class PrivacyRequest : IPlatformOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 

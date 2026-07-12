@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Domain.Events;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Memberships.Domain.Aggregates;
 
-public sealed class Membership : ITenantOwned
+public sealed class Membership : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
     private readonly HashSet<Guid> _consumedAttendances = [];
@@ -27,6 +28,9 @@ public sealed class Membership : ITenantOwned
     public DateTimeOffset ValidUntil { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _events.Clear();
 
     // Required by EF Core for materialization.
     private Membership() { }

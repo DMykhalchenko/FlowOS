@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Domain.Events;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Attendance.Domain.Entities;
 
-public sealed class AttendanceRecord : ITenantOwned
+public sealed class AttendanceRecord : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
 
@@ -14,6 +15,9 @@ public sealed class AttendanceRecord : ITenantOwned
     public AttendanceStatus Status { get; private set; } = AttendanceStatus.Pending;
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _events.Clear();
 
     // Required by EF Core for materialization.
     private AttendanceRecord() { }

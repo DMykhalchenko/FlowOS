@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.Events;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Relationships.Domain.Aggregates;
 
@@ -8,7 +9,7 @@ namespace FlowOS.Modules.Relationships.Domain.Aggregates;
 // The follower is the source actor and owns this edge (only they may sever it).
 // A one-sided visibility subscription to the followed actor's public Intents — it grants
 // no delivery channel and caches no contact data (Article II). Edge ≠ ledger.
-public sealed class FollowEdge : IPlatformOwned
+public sealed class FollowEdge : IPlatformOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
 
@@ -19,6 +20,9 @@ public sealed class FollowEdge : IPlatformOwned
     public DateTimeOffset EstablishedAt { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     private FollowEdge() { }
 

@@ -1,10 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Gamification.Domain.Events;
 using FlowOS.Modules.Gamification.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Gamification.Domain.Aggregates;
 
-public sealed class Achievement : ITenantOwned
+public sealed class Achievement : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
 
@@ -17,6 +18,9 @@ public sealed class Achievement : ITenantOwned
     public string? TriggerRef { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+
+    public void ClearDomainEvents() => _events.Clear();
 
     // Required by EF Core for materialization.
     private Achievement() { }

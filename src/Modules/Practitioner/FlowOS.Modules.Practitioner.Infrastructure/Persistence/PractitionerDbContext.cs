@@ -6,6 +6,7 @@ using FlowOS.Modules.Practitioner.Domain.HostFacet;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 
@@ -25,6 +26,8 @@ public sealed class PractitionerDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.AddOutbox(ownsMigration: false);
         builder.ApplyConfiguration(new PractitionerProfileConfiguration());
         builder.ApplyConfiguration(new TrustLedgerConfiguration());
         builder.ApplyConfiguration(new StudioCollaborationConfiguration());
