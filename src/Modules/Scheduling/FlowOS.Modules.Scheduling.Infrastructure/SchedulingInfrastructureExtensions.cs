@@ -39,6 +39,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<MaterialiseRecurringSlotsHandler>();
         services.AddScoped<GetTenantScheduleQueryHandler>();
         services.AddScoped<GetSlotsByIdsQueryHandler>();
+        services.AddScoped<GetTenantSlotsInWindowQueryHandler>();
         services.AddScoped<GetAvailableSlotsHandler>();
         services.AddScoped<GetCalendarProjectionHandler>();
         services.AddScoped<GetPractitionerCalendarHandler>();
