@@ -20,6 +20,18 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     public DateTimeOffset? RemovedAtUtc { get; private set; }
     public string? RemovalReasonCode { get; private set; }
 
+    // WHICH freed seat this promotion answered (#2575). A promotion is caused by exactly one
+    // cancellation, and a cancellation frees exactly one seat — so this is the promotion's natural
+    // key, and a UNIQUE INDEX on (TenantId, PromotedForBookingId) is what makes a redelivered
+    // `BookingCancelled` promote nobody new.
+    //
+    // The guard cannot live in the capacity count, because a promotion deliberately takes no seat:
+    // the seat is not held (owner ruling 2026-07-12) — whoever books first takes it. So on a replay
+    // the slot still counts as having a free place, and without this key the reaction cheerfully
+    // promotes the NEXT person in line, marking them Promoted for a seat already offered to someone
+    // else and dropping them out of the queue forever.
+    public BookingId? PromotedForBookingId { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
 
@@ -59,7 +71,9 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     }
 
     // Returns false when the entry must be skipped (membership expired/frozen at promotion time).
-    public bool TryPromote(bool membershipValid)
+    //
+    // `promotedForBookingId` is the cancellation this promotion answers — see PromotedForBookingId.
+    public bool TryPromote(bool membershipValid, BookingId promotedForBookingId)
     {
         if (Status != WaitlistStatus.Queued)
             throw new InvalidOperationException("booking.invalid_waitlist_transition");
@@ -69,6 +83,7 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
 
         Status = WaitlistStatus.Promoted;
         PromotedAtUtc = DateTimeOffset.UtcNow;
+        PromotedForBookingId = promotedForBookingId;
         _domainEvents.Add(new WaitlistPromoted(TenantId, Id, ClientId, SlotId, DateTimeOffset.UtcNow));
         return true;
     }

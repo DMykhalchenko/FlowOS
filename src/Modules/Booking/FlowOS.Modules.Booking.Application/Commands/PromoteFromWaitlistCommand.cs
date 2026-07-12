@@ -4,7 +4,10 @@ using FlowOS.Modules.Booking.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Booking.Application.Commands;
 
-public sealed record PromoteFromWaitlistCommand(TenantId TenantId, SlotId SlotId, int SlotCapacity);
+// `CancelledBookingId` is the seat being offered: one cancellation frees one seat and may promote at
+// most one person, however many times the event is delivered (#2575).
+public sealed record PromoteFromWaitlistCommand(
+    TenantId TenantId, SlotId SlotId, int SlotCapacity, BookingId CancelledBookingId);
 
 // Walks the queue in position order, skipping entries whose membership is expired/frozen.
 // Returns the promoted entry dto, or null when the queue is empty or all entries were skipped.
@@ -26,6 +29,20 @@ public sealed class PromoteFromWaitlistHandler
 
     public async Task<WaitlistDto?> HandleAsync(PromoteFromWaitlistCommand command, CancellationToken cancellationToken)
     {
+        // THE SEAT IS ANSWERED ONCE (#2575). Delivery is at-least-once, and a promotion takes no seat
+        // — the seat is not held (owner ruling 2026-07-12), so a replay still sees a free place and,
+        // without this, would promote the NEXT person in line: marking them Promoted for a seat already
+        // offered to someone else, and dropping them out of a queue that only ever reads Queued entries.
+        //
+        // The capacity count cannot carry this guard, and neither can TryPromote's Queued-check: that
+        // one stops the SAME entry being promoted twice and says nothing about the next one.
+        var alreadyAnswered = await _waitlist
+            .FindPromotedForBookingAsync(command.TenantId, command.CancelledBookingId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (alreadyAnswered is not null)
+            return null;
+
         var confirmedCount = await _bookings
             .CountConfirmedForSlotAsync(command.TenantId, command.SlotId, cancellationToken)
             .ConfigureAwait(false);
@@ -43,10 +60,15 @@ public sealed class PromoteFromWaitlistHandler
                 || await _membershipValidation.IsMembershipValidAsync(command.TenantId, entry.ClientId.Value, cancellationToken)
                     .ConfigureAwait(false);
 
-            if (entry.TryPromote(membershipValid))
+            if (entry.TryPromote(membershipValid, command.CancelledBookingId))
             {
-                await _waitlist.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                return WaitlistDto.From(entry);
+                // The pre-check above can be overtaken by a concurrent drain of the same cancellation,
+                // so the DATABASE has the last word: the unique index refuses the second promotion for
+                // one freed seat. A refusal is not an error — it means the seat was already offered, and
+                // the right answer is to offer it to nobody else.
+                return await _waitlist.TrySavePromotionAsync(entry, cancellationToken).ConfigureAwait(false)
+                    ? WaitlistDto.From(entry)
+                    : null;
             }
         }
 

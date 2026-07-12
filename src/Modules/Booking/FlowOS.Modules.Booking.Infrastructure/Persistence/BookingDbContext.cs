@@ -68,8 +68,20 @@ public sealed class BookingDbContext : DbContext
             b.Property(x => x.Position).HasColumnName("position");
             b.Property(x => x.JoinedAtUtc).HasColumnName("joined_at_utc");
             b.Property(x => x.PromotedAtUtc).HasColumnName("promoted_at_utc");
+            b.Property(x => x.PromotedForBookingId)
+             .HasConversion(id => id!.Value.Value, raw => new BookingId(raw))
+             .HasColumnName("promoted_for_booking_id");
             b.Property(x => x.RemovedAtUtc).HasColumnName("removed_at_utc");
             b.Property(x => x.RemovalReasonCode).HasColumnName("removal_reason_code");
+
+            // ONE FREED SEAT IS ANSWERED ONCE (#2575). The database refuses the second promotion for a
+            // cancellation, so a redelivered event cannot promote another person — a check in the
+            // handler alone would race with itself. NULL is not a value in a Postgres unique index, so
+            // the many entries that were never promoted do not collide with each other.
+            b.HasIndex(x => new { x.TenantId, x.PromotedForBookingId })
+             .IsUnique()
+             .HasDatabaseName("ix_waitlist_entries_promoted_for_booking");
+
             b.Ignore(x => x.DomainEvents);
 
             b.HasIndex(nameof(WaitlistEntry.TenantId), nameof(WaitlistEntry.SlotId))

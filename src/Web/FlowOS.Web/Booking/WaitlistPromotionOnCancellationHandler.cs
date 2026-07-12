@@ -71,14 +71,22 @@ public sealed class WaitlistPromotionOnCancellationHandler : IOutboxEventHandler
         if (availability is null)
             return;
 
-        // Delivery is at-least-once, so this WILL sometimes see the same cancellation twice. A replay
-        // is safe without a guard here: the handler re-counts confirmed bookings against capacity and
-        // returns null when the seat is no longer free, and `TryPromote` refuses an entry that is not
-        // Queued. So the second run promotes nobody rather than promoting a second person — the
-        // idempotency lives in the aggregate's own transition, which is where it can actually be
-        // enforced, not in a check up here that races.
+        // Delivery is at-least-once, so this WILL sometimes see the same cancellation twice — and the
+        // seat it frees must still be offered only once. THE BOOKING ID IS WHAT MAKES THAT TRUE (#2575):
+        // the promotion records which cancellation it answered, under a unique index, so a replay finds
+        // the seat already answered and promotes nobody.
+        //
+        // This comment used to claim a replay was harmless because `TryPromote` refuses an entry that is
+        // not Queued. It is not: that guard stops the SAME person being promoted twice and says nothing
+        // about the NEXT one — and since a promotion takes no seat (it is not held), the replay still saw
+        // a free place and promoted the next person in line, marking them Promoted for a seat someone
+        // else had already been offered and dropping them out of the queue for good. Reading the code
+        // said it was safe; running it against a database said otherwise.
         await _promote
-            .HandleAsync(new PromoteFromWaitlistCommand(tenantId, slotId, availability.Capacity), cancellationToken)
+            .HandleAsync(
+                new PromoteFromWaitlistCommand(
+                    tenantId, slotId, availability.Capacity, new BookingId(payload.BookingId.Value)),
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
