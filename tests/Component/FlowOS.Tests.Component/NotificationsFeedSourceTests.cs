@@ -63,7 +63,7 @@ public sealed class NotificationsFeedSourceTests
         var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
 
         Assert.Equal(3, items.Count);
-        Assert.Single(items.OfType<NotificationFeedItem>().Where(i => i.IsRequested));
+        Assert.Single(items.OfType<NotificationFeedItem>(), i => i.IsRequested);
     }
 
     [Fact]
