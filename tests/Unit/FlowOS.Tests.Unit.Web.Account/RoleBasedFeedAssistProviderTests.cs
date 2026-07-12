@@ -70,6 +70,20 @@ public sealed class RoleBasedFeedAssistProviderTests
         Assert.Null(_provider.GetAssist(FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId, FeedAssistContext.EndOfFeed));
     }
 
+    // #2500 — Discover is hard-filtered by the student's disciplines, so an empty Discover has exactly
+    // one cause and one move: the chosen practices are too narrow. It must NOT fall through to the
+    // generic «порожньо» message, which would make a filtered feed look like a broken one — and leave
+    // the student no way to tell the difference.
+    [Fact]
+    public void Discover_Empty_OffersToWidenTheDisciplines()
+    {
+        var set = _provider.GetAssist(FeedRole.Discover, FeedGroupPolicy.DiscoverId, FeedAssistContext.Empty);
+
+        Assert.NotNull(set);
+        var card = Assert.Single(set.Cards);
+        Assert.Equal("/me/settings?active=disciplines", card.NavigateTo);
+    }
+
     [Theory]
     [InlineData(FeedRole.Student, FeedGroupPolicy.ScheduleId)]   // student never owns schedule
     [InlineData(FeedRole.Host, FeedGroupPolicy.ActualId)]        // host actual is undefined here

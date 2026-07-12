@@ -23,13 +23,18 @@ internal sealed class DiscoveryFeedSource
         _profiles = profiles;
     }
 
+    // disciplineFilter is passed ONLY by the Discover cell (page-canon §6c A). The followed-teacher /
+    // followed-studio / tracked-actor cells reuse this source and deliberately pass none: those are
+    // explicit subscriptions, and filtering out someone you chose to follow would be the system
+    // overruling a decision the human already made.
     public async Task<IReadOnlyList<DiscoverySlotFeedItemDto>> GetAsync(
         DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken,
         IReadOnlySet<Guid>? instructorFilter = null,
-        IReadOnlySet<Guid>? studioFilter = null)
+        IReadOnlySet<Guid>? studioFilter = null,
+        IReadOnlyList<string>? disciplineFilter = null)
     {
         var slots = await _handler
-            .HandleAsync(new GetPublicOpenSlotsQuery(from, to), cancellationToken)
+            .HandleAsync(new GetPublicOpenSlotsQuery(from, to, disciplineFilter), cancellationToken)
             .ConfigureAwait(false);
 
         // «Мої вчителі» (#2061b1) / «Мої студії» (#2061b2) reuse this source scoped to followed teachers/studios.

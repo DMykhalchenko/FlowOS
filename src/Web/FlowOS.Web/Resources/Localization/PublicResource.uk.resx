@@ -1186,6 +1186,12 @@
   <data name="FeedAssist.Student.TeachDetail" xml:space="preserve">
     <value>Ділитися практикою — потрібні дисципліни.</value>
   </data>
+  <data name="FeedAssist.Discover.EmptyTitle" xml:space="preserve">
+    <value>Поки нікого з обраних практик</value>
+  </data>
+  <data name="FeedAssist.Discover.EmptyDetail" xml:space="preserve">
+    <value>Стрічка формується за практиками, які ви обрали. Додайте дисципліну, щоб розширити її.</value>
+  </data>
   <data name="FeedAssist.Student.FindTitle" xml:space="preserve">
     <value>Знайти практиків і студії</value>
   </data>

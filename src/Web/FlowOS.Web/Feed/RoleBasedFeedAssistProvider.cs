@@ -39,6 +39,13 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     private static readonly FeedAssistLink ChangeDisciplines = new(
         "FeedAssist.Student.ChangeDisciplines", Routes.StudentDisciplines);
 
+    // #2500 — Discover is now hard-filtered by the student's disciplines (page-canon §6c A), so an empty
+    // Discover has exactly one cause and exactly one move: the chosen practices are too narrow. The card
+    // says both. A hard filter with a silent empty state would be the worst of both worlds — the feed
+    // would look broken rather than filtered, and the student would have no way to tell the difference.
+    private static readonly FeedAssistCard DiscoverWidenDisciplines = new(
+        "search", "FeedAssist.Ctx.Start", "FeedAssist.Discover.EmptyTitle", "FeedAssist.Discover.EmptyDetail", Routes.StudentDisciplines);
+
     public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context) =>
         context == FeedAssistContext.Empty
             ? Empty(role, feedGroupId)
@@ -66,6 +73,12 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         // empty state; #2322).
         (FeedRole.Spaces, FeedGroupPolicy.SpacesId) => new FeedAssistSet(
             [PractitionerJoinStudio]),
+
+        // Discover used to fall through to the generic «порожньо» message — acceptable when the cell was
+        // unfiltered (empty genuinely meant "nobody is teaching anything anywhere"). Under the hard
+        // discipline filter it means something entirely different and far more actionable (#2500).
+        (FeedRole.Discover, FeedGroupPolicy.DiscoverId) => new FeedAssistSet(
+            [DiscoverWidenDisciplines]),
 
         // Secondary feed: a single primary card — the most relevant next action for that feed.
         (FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId) => new FeedAssistSet(
