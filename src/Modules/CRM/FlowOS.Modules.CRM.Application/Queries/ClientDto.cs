@@ -14,8 +14,12 @@ public sealed record ClientDto(
     string? PrivateNote = null,
     // #2278 — the client's platform identity, when linked (register-and-claim). Null = unregistered/
     // walk-in; the roster surface can list them but cannot resolve a TrustSubjectRef until DEC-057 ships.
-    Guid? LinkedActorId = null)
+    Guid? LinkedActorId = null,
+    // #2542 — when this relationship began. The roster had no axis to sort or window on, which is why it
+    // could not become a feed cell (#2540) and why «new student» had to be inferred from other modules'
+    // events instead of read off the person.
+    DateTimeOffset RelationshipStartedAt = default)
 {
     public static ClientDto From(Client c) =>
-        new(c.Id.Value, c.FirstName, c.LastName, c.Email, c.Phone, c.Status.ToString(), c.GdprConsentGiven, c.IsErased, c.PrivateNote, c.LinkedActorId?.Value);
+        new(c.Id.Value, c.FirstName, c.LastName, c.Email, c.Phone, c.Status.ToString(), c.GdprConsentGiven, c.IsErased, c.PrivateNote, c.LinkedActorId?.Value, c.RelationshipStartedAt);
 }

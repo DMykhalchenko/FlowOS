@@ -37,6 +37,12 @@ public sealed class CrmDbContext : DbContext
             b.Property(c => c.Status).HasColumnName("status");
             b.Property(c => c.GdprConsentGiven).HasColumnName("gdpr_consent_given").HasDefaultValue(false);
             b.Property(c => c.GdprConsentAt).HasColumnName("gdpr_consent_at");
+            b.Property(c => c.RelationshipStartedAt).HasColumnName("relationship_started_at");
+
+            // The roster's only honest axis (#2542) — «who joined, and when». Indexed because that is
+            // exactly how it will be read: a tenant's clients, newest first, in a window.
+            b.HasIndex(c => new { c.TenantId, c.RelationshipStartedAt })
+             .HasDatabaseName("ix_clients_tenant_relationship_started");
             b.Property(c => c.IsErased).HasColumnName("is_erased").HasDefaultValue(false);
             b.Property(c => c.LinkedActorId)
              .HasConversion(
