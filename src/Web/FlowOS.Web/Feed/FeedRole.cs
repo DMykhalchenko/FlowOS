@@ -13,4 +13,5 @@ public enum FeedRole
     Payments,
     Achievements,
     Content,
+    Products,
 }

@@ -13,6 +13,9 @@ file sealed class FakeProductRepository : IProductRepository
     private readonly List<Product> _store = [];
     public Task<Product?> FindAsync(ProductId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    public Task<IReadOnlyList<Product>> GetAllByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Product>>(_store.Where(p => p.TenantId == tenantId).OrderBy(p => p.Name).ToList());
+
     public Task<IReadOnlyList<Product>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Product>>(_store.Where(p => p.TenantId == tenantId).Skip(skip).Take(take).ToList());
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
