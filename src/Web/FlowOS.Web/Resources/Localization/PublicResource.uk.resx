@@ -943,6 +943,15 @@
   <data name="Feed.NavForward" xml:space="preserve">
     <value>Наступний період</value>
   </data>
+  <data name="Feed.GroupBarAria" xml:space="preserve">
+    <value>Стрічки</value>
+  </data>
+  <data name="Feed.GroupBarPrev" xml:space="preserve">
+    <value>Попередня стрічка</value>
+  </data>
+  <data name="Feed.GroupBarNext" xml:space="preserve">
+    <value>Наступна стрічка</value>
+  </data>
   <data name="Feed.Error" xml:space="preserve">
     <value>Не вдалося завантажити події.</value>
   </data>
@@ -1682,6 +1691,123 @@
   <data name="Detail.Close" xml:space="preserve">
     <value>Закрити</value>
   </data>
+  <data name="Detail.Free" xml:space="preserve">
+    <value>Безкоштовно</value>
+  </data>
+  <data name="Detail.NoSpotsLeft" xml:space="preserve">
+    <value>Немає вільних місць</value>
+  </data>
+  <data name="Detail.SpotsAvailable" xml:space="preserve">
+    <value>Вільно {0} з {1}</value>
+  </data>
+  <data name="Detail.BookingStepAria" xml:space="preserve">
+    <value>Запис на подію</value>
+  </data>
+  <data name="Detail.CancelStepAria" xml:space="preserve">
+    <value>Скасувати запис</value>
+  </data>
+  <data name="Detail.CancelReasonPlaceholder" xml:space="preserve">
+    <value>Причина скасування</value>
+  </data>
+  <data name="Detail.ConductDialogAria" xml:space="preserve">
+    <value>Проведення заняття</value>
+  </data>
+  <data name="Detail.PayFromMembership" xml:space="preserve">
+    <value>Візит з абонемента</value>
+  </data>
+  <data name="Detail.PayNow" xml:space="preserve">
+    <value>Оплатити зараз</value>
+  </data>
+  <data name="Detail.PayAfter" xml:space="preserve">
+    <value>Оплатити після</value>
+  </data>
+  <data name="Detail.LoginRequired" xml:space="preserve">
+    <value>Потрібен вхід.</value>
+  </data>
+  <data name="Detail.BookingSuccess" xml:space="preserve">
+    <value>Готово — ви записані.</value>
+  </data>
+  <data name="Detail.BookingFailed" xml:space="preserve">
+    <value>Не вдалося записатися.</value>
+  </data>
+  <data name="Detail.EventNotFound" xml:space="preserve">
+    <value>Подію не знайдено.</value>
+  </data>
+  <data name="Detail.MarkAbsentTooEarly" xml:space="preserve">
+    <value>Зарано позначати відсутність — зачекайте 15 хв від початку заняття.</value>
+  </data>
+  <data name="Detail.PendingParticipants" xml:space="preserve">
+    <value>Не всі учасники підтверджені.</value>
+  </data>
+  <data name="Detail.RosterPresent" xml:space="preserve">
+    <value>Присутній</value>
+  </data>
+  <data name="Detail.RosterAbsent" xml:space="preserve">
+    <value>Не з'явився</value>
+  </data>
+  <data name="Detail.RosterPending" xml:space="preserve">
+    <value>Очікується</value>
+  </data>
+  <data name="Detail.WaitlistJoined" xml:space="preserve">
+    <value>Ви у списку очікування.</value>
+  </data>
+  <data name="Detail.ActionFailed" xml:space="preserve">
+    <value>Не вдалося.</value>
+  </data>
+  <data name="Detail.CancelledNotified" xml:space="preserve">
+    <value>Запис скасовано, викладача повідомлено.</value>
+  </data>
+  <data name="Detail.Cancelled" xml:space="preserve">
+    <value>Запис скасовано.</value>
+  </data>
+  <data name="Detail.CancelWindowClosed" xml:space="preserve">
+    <value>Вікно скасування зачинене.</value>
+  </data>
+  <data name="Detail.CancelFailed" xml:space="preserve">
+    <value>Не вдалося скасувати.</value>
+  </data>
+  <data name="EventDetail.PageTitle" xml:space="preserve">
+    <value>Подія</value>
+  </data>
+  <data name="Detail.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити подію.</value>
+  </data>
+  <data name="Detail.Retry" xml:space="preserve">
+    <value>Спробувати знову</value>
+  </data>
+  <data name="Detail.Edit" xml:space="preserve">
+    <value>Редагувати</value>
+  </data>
+  <data name="Detail.YouAreBooked" xml:space="preserve">
+    <value>Ви записані</value>
+  </data>
+  <data name="Detail.YouAreRunningThisClass" xml:space="preserve">
+    <value>Ви проводите це заняття</value>
+  </data>
+  <data name="Detail.BookingNoPaymentHint" xml:space="preserve">
+    <value>Бронь не вимагає оплати — присутність робить акт.</value>
+  </data>
+  <data name="Detail.CancelWarning" xml:space="preserve">
+    <value>Скасування без причини може вплинути на довіру. Вкажіть причину — викладач отримає сповіщення.</value>
+  </data>
+  <data name="Detail.NotifyTeacher" xml:space="preserve">
+    <value>Повідомити викладача</value>
+  </data>
+  <data name="Detail.ClassNotStarted" xml:space="preserve">
+    <value>Заняття ще не розпочато.</value>
+  </data>
+  <data name="Detail.StartClass" xml:space="preserve">
+    <value>Розпочати заняття</value>
+  </data>
+  <data name="Detail.UnlinkedCount" xml:space="preserve">
+    <value>+{0} незареєстрованих у бронях — без облікового запису відмітка недоступна.</value>
+  </data>
+  <data name="Detail.ClassFinished" xml:space="preserve">
+    <value>Заняття завершено.</value>
+  </data>
+  <data name="Detail.FinishClass" xml:space="preserve">
+    <value>Завершити заняття</value>
+  </data>
   <data name="Disciplines.Close" xml:space="preserve">
     <value>Закрити</value>
   </data>
@@ -1702,5 +1828,92 @@
   </data>
   <data name="PublicContent.Home" xml:space="preserve">
     <value>На головну</value>
+  </data>
+  <data name="Participants.SectionLabel" xml:space="preserve">
+    <value>Учасники</value>
+  </data>
+  <data name="Participants.AddLabel" xml:space="preserve">
+    <value>Додати учня / клієнта</value>
+  </data>
+  <data name="Participants.RemoveLabel" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
+  <data name="DateTimeField.Time" xml:space="preserve">
+    <value>Час</value>
+  </data>
+  <data name="DateTimeField.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="DateTimeField.PrevMonth" xml:space="preserve">
+    <value>Попередній місяць</value>
+  </data>
+  <data name="DateTimeField.NextMonth" xml:space="preserve">
+    <value>Наступний місяць</value>
+  </data>
+  <data name="TrustReflection.ActionsAria" xml:space="preserve">
+    <value>Дії</value>
+  </data>
+  <data name="TrustReflection.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="TrustReflection.NoChangeMessage" xml:space="preserve">
+    <value>Без змін — нічого не записано.</value>
+  </data>
+  <data name="TrustReflection.SavedMessage" xml:space="preserve">
+    <value>Дякуємо — ваш сигнал збережено ({0}).</value>
+  </data>
+  <data name="TrustReflection.SaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти. Спробуйте ще раз.</value>
+  </data>
+  <data name="TrustReflection.RoleTeacher" xml:space="preserve">
+    <value>викладач</value>
+  </data>
+  <data name="TrustReflection.RoleHost" xml:space="preserve">
+    <value>простір</value>
+  </data>
+  <data name="TrustReflection.PageTitle" xml:space="preserve">
+    <value>Довіра після події</value>
+  </data>
+  <data name="TrustReflection.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити подію.</value>
+  </data>
+  <data name="TrustReflection.Retry" xml:space="preserve">
+    <value>Спробувати знову</value>
+  </data>
+  <data name="TrustReflection.NothingToProcess" xml:space="preserve">
+    <value>Тут нічого опрацьовувати — подію вже оцінено або вікно зачинене.</value>
+  </data>
+  <data name="TrustReflection.BackToFeed" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="TrustReflection.EventEnded" xml:space="preserve">
+    <value>Подія завершилась</value>
+  </data>
+  <data name="TrustReflection.Attendees" xml:space="preserve">
+    <value>Відвідувачів</value>
+  </data>
+  <data name="TrustReflection.Question" xml:space="preserve">
+    <value>Чи змінила ця подія вашу довіру?</value>
+  </data>
+  <data name="TrustReflection.NoChange" xml:space="preserve">
+    <value>Ні, без змін</value>
+  </data>
+  <data name="TrustReflection.Changed" xml:space="preserve">
+    <value>Так, змінила</value>
+  </data>
+  <data name="TrustReflection.ToWhomQuestion" xml:space="preserve">
+    <value>Кому й куди?</value>
+  </data>
+  <data name="TrustReflection.PrivacyNote" xml:space="preserve">
+    <value>Приватно — тільки ви це бачите. Без чисел і зірок; отримувач не дізнається. Можна змінити не всім.</value>
+  </data>
+  <data name="TrustReflection.Strengthened" xml:space="preserve">
+    <value>Зміцнила</value>
+  </data>
+  <data name="TrustReflection.Weakened" xml:space="preserve">
+    <value>Послабила</value>
+  </data>
+  <data name="TrustReflection.Later" xml:space="preserve">
+    <value>Пізніше</value>
   </data>
 </root>

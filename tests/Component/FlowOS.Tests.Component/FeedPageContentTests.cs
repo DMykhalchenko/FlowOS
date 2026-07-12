@@ -30,7 +30,7 @@ public sealed class FeedPageContentTests : FlowOSTestContext
     public FeedPageContentTests()
     {
         var feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
-        feedFocus.SetupVoid("centreNow", _ => true);
+        feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
     }
 
     // The axis, and the whole reason status is not mere decoration here: a draft is unfinished work, so it

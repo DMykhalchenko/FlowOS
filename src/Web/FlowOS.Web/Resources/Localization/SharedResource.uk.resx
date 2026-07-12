@@ -163,6 +163,9 @@
   <data name="Nav.Profile" xml:space="preserve">
     <value>Профіль</value>
   </data>
+  <data name="Nav.LockedHint" xml:space="preserve">
+    <value>Спочатку завершіть налаштування</value>
+  </data>
   <data name="Header.NoStudio" xml:space="preserve">
     <value>Студію не вибрано</value>
   </data>
@@ -246,6 +249,12 @@
   </data>
   <data name="Common.Password" xml:space="preserve">
     <value>Пароль</value>
+  </data>
+  <data name="Common.ShowPassword" xml:space="preserve">
+    <value>Показати пароль</value>
+  </data>
+  <data name="Common.HidePassword" xml:space="preserve">
+    <value>Сховати пароль</value>
   </data>
   <data name="Common.ConfirmPassword" xml:space="preserve">
     <value>Підтвердьте пароль</value>

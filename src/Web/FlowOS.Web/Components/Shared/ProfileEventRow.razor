@@ -1,6 +1,7 @@
 @* ProfileEventRow — the light static sibling of FlowFeedItem (fc-card), component-canon §6.
    Role-scoped retrospective lists on the Profile hero (§5a): student «Останні заняття»,
    teacher «Де викладала», host «Заняття у студії». No capacity, chevron, or perspective. *@
+@inject IStringLocalizer<PublicResource> Localizer
 
 <div class="per @_focusClass @(Completed ? "per--completed" : "")" role="listitem">
     <span class="per-av @_squircleClass per-av--@_element" aria-hidden="true">@_initial</span>
@@ -17,7 +18,7 @@
     </div>
     @if (Completed)
     {
-        <span class="per-status">@CompletedLabel</span>
+        <span class="per-status">@EffectiveCompletedLabel</span>
     }
     else if (!string.IsNullOrEmpty(Trailing))
     {
@@ -50,7 +51,10 @@
     [Parameter] public bool Completed { get; set; }
 
     /// The «✓ …» marker text shown on the right when Completed (the glyph is added by CSS).
-    [Parameter] public string CompletedLabel { get; set; } = "Відвідано";
+    /// Falls back to the localized default when the caller doesn't override it (#2557).
+    [Parameter] public string? CompletedLabel { get; set; }
+
+    private string EffectiveCompletedLabel => CompletedLabel ?? Localizer["ProfileSocial.AttendedMark"];
 
     private string _element = "neutral";
     private string _initial = "?";

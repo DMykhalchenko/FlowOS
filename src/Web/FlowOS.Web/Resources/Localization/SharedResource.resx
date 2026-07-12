@@ -163,6 +163,9 @@
   <data name="Nav.Profile" xml:space="preserve">
     <value>Profile</value>
   </data>
+  <data name="Nav.LockedHint" xml:space="preserve">
+    <value>Finish setup first</value>
+  </data>
   <data name="Header.NoStudio" xml:space="preserve">
     <value>No studio selected</value>
   </data>
@@ -246,6 +249,12 @@
   </data>
   <data name="Common.Password" xml:space="preserve">
     <value>Password</value>
+  </data>
+  <data name="Common.ShowPassword" xml:space="preserve">
+    <value>Show password</value>
+  </data>
+  <data name="Common.HidePassword" xml:space="preserve">
+    <value>Hide password</value>
   </data>
   <data name="Common.ConfirmPassword" xml:space="preserve">
     <value>Confirm password</value>

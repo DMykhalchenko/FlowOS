@@ -1,22 +1,30 @@
 @* FlowFeedGroupBar — the Стрічка ring of feed groups (component-canon §6a, TRC-FEED-PROJECTION-001).
    A thin adapter over FlowRing: each feed group becomes a ring cell, the active one carrying its
    unread Count badge. Geometry, tone, and behaviour live in FlowRing. *@
+@inject IStringLocalizer<PublicResource> Localizer
 
 <FlowRing Items="_items"
           ActiveId="@ActiveId"
           OnActivate="OnActivate"
-          AriaLabel="@AriaLabel"
+          AriaLabel="@EffectiveAriaLabel"
           Variant="FlowRingVariant.Feed"
-          PrevPeekLabel="@PrevLabel"
-          NextPeekLabel="@NextLabel" />
+          PrevPeekLabel="@EffectivePrevLabel"
+          NextPeekLabel="@EffectiveNextLabel" />
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<FlowFeedTab> Tabs { get; set; } = [];
     [Parameter] public string? ActiveId { get; set; }
     [Parameter] public EventCallback<string> OnActivate { get; set; }
-    [Parameter] public string AriaLabel { get; set; } = "Стрічки";
-    [Parameter] public string PrevLabel { get; set; } = "Попередня стрічка";
-    [Parameter] public string NextLabel { get; set; } = "Наступна стрічка";
+
+    // Optional label overrides; when null they fall back to the localized defaults (#2557 — the
+    // previous hardcoded Ukrainian defaults leaked under the EN locale).
+    [Parameter] public string? AriaLabel { get; set; }
+    [Parameter] public string? PrevLabel { get; set; }
+    [Parameter] public string? NextLabel { get; set; }
+
+    private string EffectiveAriaLabel => AriaLabel ?? Localizer["Feed.GroupBarAria"];
+    private string EffectivePrevLabel => PrevLabel ?? Localizer["Feed.GroupBarPrev"];
+    private string EffectiveNextLabel => NextLabel ?? Localizer["Feed.GroupBarNext"];
 
     private IReadOnlyList<FlowRingItem> _items = [];
 

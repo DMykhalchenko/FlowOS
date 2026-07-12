@@ -36,12 +36,12 @@
     }
     else if (_state == ViewState.Error)
     {
-        <p class="ev-msg" role="alert">Не вдалося завантажити подію.</p>
-        <button type="button" class="ev-retry" @onclick="LoadAsync">Спробувати знову</button>
+        <p class="ev-msg" role="alert">@Localizer["Detail.LoadError"]</p>
+        <button type="button" class="ev-retry" @onclick="LoadAsync">@Localizer["Detail.Retry"]</button>
     }
     else if (_model is null)
     {
-        <p class="ev-msg">Подію не знайдено.</p>
+        <p class="ev-msg">@Localizer["Detail.EventNotFound"]</p>
     }
     else
     {
@@ -55,7 +55,7 @@
                 @if (_actor is not null)
                 {
                     <button type="button" class="flow-btn-link" @onclick="ToggleStudioFollowAsync" aria-pressed="@_isFollowingStudio">
-                        @(_isFollowingStudio ? "Стежу" : "Стежити")
+                        @(_isFollowingStudio ? Localizer["PractitionerPublic.ActionFollowing"].Value : Localizer["PractitionerPublic.ActionFollow"].Value)
                     </button>
                 }
                 @* Host/owner edit affordance (#2173): the studio host managing THIS event's tenant gets a
@@ -63,7 +63,7 @@
                    and hosts of other studios never see it. *@
                 @if (_canEdit)
                 {
-                    <a class="flow-btn-link" href="@($"/admin/schedule/{SlotId}/edit")">Редагувати</a>
+                    <a class="flow-btn-link" href="@($"/admin/schedule/{SlotId}/edit")">@Localizer["Detail.Edit"]</a>
                 }
             </div>
             @* FOCUS = the person (#1987). The teacher's name leads; the class title is the sub-line.
@@ -78,7 +78,7 @@
                     @if (_model.InstructorActorId is { } teacherId && _actor is not null && _actor.Value.Value != teacherId)
                     {
                         <button type="button" class="flow-btn-link" @onclick="ToggleFollowAsync" aria-pressed="@_isFollowing">
-                            @(_isFollowing ? "Стежу" : "Стежити")
+                            @(_isFollowing ? Localizer["PractitionerPublic.ActionFollowing"].Value : Localizer["PractitionerPublic.ActionFollow"].Value)
                         </button>
                     }
                 </div>
@@ -106,7 +106,7 @@
             {
                 <div class="ev-row ev-row--price">
                     <span class="ev-row-ic"><FlowIcon Name="payment" Size="18" /></span>
-                    <span class="ev-row-tx">@(priceKopecks == 0 ? "Безкоштовно" : Money.FromKopecks(priceKopecks).ToDisplay())</span>
+                    <span class="ev-row-tx">@(priceKopecks == 0 ? Localizer["Detail.Free"].Value : Money.FromKopecks(priceKopecks).ToDisplay())</span>
                 </div>
             }
         </div>
@@ -119,7 +119,7 @@
 
         <div class="ev-cap">
             <div class="ev-cap-head">
-                <span class="ev-cap-label">@(_model.IsFull ? "Немає вільних місць" : $"Вільно {_model.Remaining} з {_model.Capacity}")</span>
+                <span class="ev-cap-label">@(_model.IsFull ? Localizer["Detail.NoSpotsLeft"].Value : Localizer["Detail.SpotsAvailable", _model.Remaining, _model.Capacity].Value)</span>
                 <span class="ev-cap-count">@_model.Booked / @_model.Capacity</span>
             </div>
             <div class="ev-cap-track" role="progressbar" aria-valuenow="@_model.Booked" aria-valuemax="@_model.Capacity">
@@ -131,7 +131,7 @@
         {
             <div class="ev-banner" role="status">
                 <FlowIcon Name="check" Size="15" />
-                <span>Ви записані</span>
+                <span>@Localizer["Detail.YouAreBooked"]</span>
             </div>
         }
         else if (_ownsThisClass)
@@ -140,7 +140,7 @@
                action reads as a bug, and the practitioner is left wondering whether the app is broken. *@
             <div class="ev-banner" role="status">
                 <FlowIcon Name="teach" Size="15" />
-                <span>Ви проводите це заняття</span>
+                <span>@Localizer["Detail.YouAreRunningThisClass"]</span>
             </div>
         }
 
@@ -157,8 +157,8 @@
            construction rather than by fighting z-index. *@
         @if (_step == Step.Booking)
         {
-            <div class="ev-step" role="group" aria-label="Запис на подію">
-                <p class="ev-step-hint">Бронь не вимагає оплати — присутність робить акт.</p>
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.BookingStepAria"]">
+                <p class="ev-step-hint">@Localizer["Detail.BookingNoPaymentHint"]</p>
                 @foreach (var (timing, label) in PayTimings)
                 {
                     var choice = timing;
@@ -174,13 +174,13 @@
 
         @if (_step == Step.Cancel)
         {
-            <div class="ev-step" role="group" aria-label="Скасувати запис">
-                <p class="ev-cancel-warn">Скасування без причини може вплинути на довіру. Вкажіть причину — викладач отримає сповіщення.</p>
-                <input class="ev-reason" type="text" maxlength="200" placeholder="Причина скасування"
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.CancelStepAria"]">
+                <p class="ev-cancel-warn">@Localizer["Detail.CancelWarning"]</p>
+                <input class="ev-reason" type="text" maxlength="200" placeholder="@Localizer["Detail.CancelReasonPlaceholder"]"
                        value="@_cancelReason" @oninput="OnReasonInput" />
                 <label class="ev-notify">
                     <input type="checkbox" checked="@_notify" @onchange="@(e => _notify = (bool)(e.Value ?? false))" />
-                    <span>Повідомити викладача</span>
+                    <span>@Localizer["Detail.NotifyTeacher"]</span>
                 </label>
             </div>
         }
@@ -191,7 +191,7 @@
         @if (_conductOpen)
         {
             <div class="ev-scrim" @onclick="CloseConduct"></div>
-            <div class="ev-sheet ev-conduct" role="dialog" aria-label="Проведення заняття">
+            <div class="ev-sheet ev-conduct" role="dialog" aria-label="@Localizer["Detail.ConductDialogAria"]">
                 <div class="ev-grip" aria-hidden="true"></div>
                 @if (_conductLoading)
                 {
@@ -200,8 +200,8 @@
                 }
                 else if (_roster is null || _roster.State == FlowOS.Web.Attendance.RosterStateKind.NotOpen)
                 {
-                    <p class="ev-sheet-hint">Заняття ще не розпочато.</p>
-                    <button type="button" class="ev-cancel-btn ev-conduct-start" disabled="@_conductBusy" @onclick="StartConductAsync">Розпочати заняття</button>
+                    <p class="ev-sheet-hint">@Localizer["Detail.ClassNotStarted"]</p>
+                    <button type="button" class="ev-cancel-btn ev-conduct-start" disabled="@_conductBusy" @onclick="StartConductAsync">@Localizer["Detail.StartClass"]</button>
                 }
                 else
                 {
@@ -214,8 +214,8 @@
                                 @if (row.Fulfilment == FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending && row.Role != FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host)
                                 {
                                     <span class="ev-roster-actions">
-                                        <button type="button" class="ev-roster-btn ev-roster-btn--present" disabled="@_conductBusy" @onclick="@(() => MarkPresentAsync(row))">Присутній</button>
-                                        <button type="button" class="ev-roster-btn ev-roster-btn--absent" disabled="@_conductBusy" @onclick="@(() => MarkAbsentAsync(row))">Не з'явився</button>
+                                        <button type="button" class="ev-roster-btn ev-roster-btn--present" disabled="@_conductBusy" @onclick="@(() => MarkPresentAsync(row))">@Localizer["Detail.RosterPresent"]</button>
+                                        <button type="button" class="ev-roster-btn ev-roster-btn--absent" disabled="@_conductBusy" @onclick="@(() => MarkAbsentAsync(row))">@Localizer["Detail.RosterAbsent"]</button>
                                     </span>
                                 }
                             </li>
@@ -223,15 +223,15 @@
                     </ul>
                     @if (_roster.UnlinkedCount > 0)
                     {
-                        <p class="ev-sheet-hint">+@_roster.UnlinkedCount незареєстрованих у бронях — без облікового запису відмітка недоступна.</p>
+                        <p class="ev-sheet-hint">@Localizer["Detail.UnlinkedCount", _roster.UnlinkedCount]</p>
                     }
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
                     {
-                        <p class="ev-notice" role="status">Заняття завершено.</p>
+                        <p class="ev-notice" role="status">@Localizer["Detail.ClassFinished"]</p>
                     }
                     else
                     {
-                        <button type="button" class="ev-cancel-btn ev-conduct-seal" disabled="@_conductBusy" @onclick="SealFromConductAsync">Завершити заняття</button>
+                        <button type="button" class="ev-cancel-btn ev-conduct-seal" disabled="@_conductBusy" @onclick="SealFromConductAsync">@Localizer["Detail.FinishClass"]</button>
                     }
                 }
             </div>
@@ -278,9 +278,9 @@
 
     private (BookingPayTiming Timing, string Label)[] PayTimings =>
     [
-        (BookingPayTiming.FromMembership, "Візит з абонемента"),
-        (BookingPayTiming.PayNow, "Оплатити зараз"),
-        (BookingPayTiming.PayAfter, "Оплатити після"),
+        (BookingPayTiming.FromMembership, Localizer["Detail.PayFromMembership"].Value),
+        (BookingPayTiming.PayNow, Localizer["Detail.PayNow"].Value),
+        (BookingPayTiming.PayAfter, Localizer["Detail.PayAfter"].Value),
     ];
     private bool _busy;
     private string? _notice;
@@ -509,16 +509,16 @@
     {
         if (_payTiming is not { } timing || _busy) return;
         _step = Step.None;
-        if (_actor is null) { _notice = "Потрібен вхід."; return; }
+        if (_actor is null) { _notice = Localizer["Detail.LoginRequired"]; return; }
         _busy = true;
         RefreshDock(); StateHasChanged(); // disable the dock action key while the request is in flight (#1)
         var outcome = await Client.RegisterAsync(SlotId, _actor.Value, _email, timing, CancellationToken.None);
         _busy = false;
         _notice = outcome switch
         {
-            RegisterOutcome.Booked => "Готово — ви записані.",
-            RegisterOutcome.Failed => "Не вдалося записатися.",
-            _ => "Подію не знайдено.",
+            RegisterOutcome.Booked => Localizer["Detail.BookingSuccess"],
+            RegisterOutcome.Failed => Localizer["Detail.BookingFailed"],
+            _ => Localizer["Detail.EventNotFound"],
         };
         await LoadAsync();
         await OnBookingChanged.InvokeAsync();
@@ -577,7 +577,7 @@
         var result = await AttendanceClient.RecordPartNotFulfilledAsync(_model.TenantId, occurrenceId, row.Role, row.ActorId, _model.StartUtc, CancellationToken.None);
         _conductBusy = false;
         if (!result.IsSuccess && result.ErrorCode == "attendance.window_not_expired")
-            _notice = "Зарано позначати відсутність — зачекайте 15 хв від початку заняття.";
+            _notice = Localizer["Detail.MarkAbsentTooEarly"];
         await LoadRosterAsync();
     }
 
@@ -591,7 +591,7 @@
         var result = await AttendanceClient.SealOccurrenceForSlotAsync(_model.TenantId, SlotId, CancellationToken.None);
         _conductBusy = false;
         if (result.Kind == FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts)
-            _notice = "Не всі учасники підтверджені.";
+            _notice = Localizer["Detail.PendingParticipants"];
         await LoadRosterAsync();
     }
 
@@ -602,22 +602,22 @@
         _ => "pending",
     };
 
-    private static string RosterBadgeLabel(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment fulfilment) => fulfilment switch
+    private string RosterBadgeLabel(FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment fulfilment) => fulfilment switch
     {
-        FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present => "Присутній",
-        FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.NotFulfilled => "Не з'явився",
-        _ => "Очікується",
+        FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present => Localizer["Detail.RosterPresent"],
+        FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.NotFulfilled => Localizer["Detail.RosterAbsent"],
+        _ => Localizer["Detail.RosterPending"],
     };
 
     private async Task OnWaitlist()
     {
         if (_busy) return;
-        if (_actor is null) { _notice = "Потрібен вхід."; return; }
+        if (_actor is null) { _notice = Localizer["Detail.LoginRequired"]; return; }
         _busy = true;
         RefreshDock(); StateHasChanged();
         var outcome = await Client.JoinWaitlistAsync(SlotId, _actor.Value, _email, CancellationToken.None);
         _busy = false;
-        _notice = outcome == RegisterOutcome.Waitlisted ? "Ви у списку очікування." : "Не вдалося.";
+        _notice = outcome == RegisterOutcome.Waitlisted ? Localizer["Detail.WaitlistJoined"] : Localizer["Detail.ActionFailed"];
         await LoadAsync();
         await OnBookingChanged.InvokeAsync();
     }
@@ -632,9 +632,9 @@
         _busy = false;
         _notice = outcome switch
         {
-            CancelOutcome.Cancelled => _notify ? "Запис скасовано, викладача повідомлено." : "Запис скасовано.",
-            CancelOutcome.WindowClosed => "Вікно скасування зачинене.",
-            _ => "Не вдалося скасувати.",
+            CancelOutcome.Cancelled => _notify ? Localizer["Detail.CancelledNotified"].Value : Localizer["Detail.Cancelled"].Value,
+            CancelOutcome.WindowClosed => Localizer["Detail.CancelWindowClosed"].Value,
+            _ => Localizer["Detail.CancelFailed"].Value,
         };
         await LoadAsync();
         await OnBookingChanged.InvokeAsync();

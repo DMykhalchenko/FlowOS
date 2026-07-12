@@ -81,7 +81,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // …and not the waitlist either: queueing for your own class is the same nonsense one step removed.
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Join the waitlist");
         // The absence is stated, not silent — an unexplained missing action reads as a bug.
-        Assert.Contains("Ви проводите це заняття", cut.Markup);
+        // #2557 — this banner is localized now; under the invariant/EN test culture it renders in English.
+        Assert.Contains("You're running this class", cut.Markup);
     }
 
     [Fact]
@@ -152,8 +153,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         // #2494 — the pay-timing choice is an INPUT, so it lives in the detail's own body as a step.
         Assert.Contains("ev-step", cut.Markup);
-        Assert.Contains("Візит з абонемента", cut.Markup);
-        Assert.Contains("Оплатити зараз", cut.Markup);
+        Assert.Contains("Visit from membership", cut.Markup);
+        Assert.Contains("Pay now", cut.Markup);
 
         // …and the dock morphs to the step: «Назад» leaves without acting, «Записатися» confirms and is
         // disabled until a timing is picked.
@@ -196,7 +197,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         Assert.Contains("ev-row--price", cut.Markup);
         Assert.Contains("250.00 UAH", cut.Markup);
-        Assert.DoesNotContain("Безкоштовно", cut.Markup);
+        Assert.DoesNotContain("Free", cut.Markup);
     }
 
     [Fact]
@@ -208,7 +209,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
         Assert.Contains("ev-row--price", cut.Markup);
-        Assert.Contains("Безкоштовно", cut.Markup);
+        Assert.Contains("Free", cut.Markup);
     }
 
     [Fact]
@@ -253,7 +254,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, Guid.NewGuid()));
 
-        Assert.Contains("не знайдено", cut.Markup);
+        // #2557 — this message is localized now; under the invariant/EN test culture it renders in English.
+        Assert.Contains("not found", cut.Markup);
     }
 
     // #2477 — the loading skeleton must reserve a placeholder for .ev-cap, the one content block
@@ -462,8 +464,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = OpenConductSheet(id, tenantId);
 
-        cut.WaitForAssertion(() => Assert.Contains("ще не розпочато", cut.Markup));
-        Assert.Contains("Розпочати заняття", cut.Markup);
+        // #2557 — the conduct sheet's copy is localized now; under the invariant/EN test culture it
+        // renders in English (were hardcoded Ukrainian literals).
+        cut.WaitForAssertion(() => Assert.Contains("hasn't started yet", cut.Markup));
+        Assert.Contains("Start the class", cut.Markup);
     }
 
     [Fact]
@@ -476,9 +480,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.NotOpen, null, []);
 
         var cut = OpenConductSheet(id, tenantId);
-        cut.WaitForAssertion(() => Assert.Contains("Розпочати заняття", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Start the class", cut.Markup));
 
-        var startButton = cut.FindAll("button").First(b => b.TextContent.Contains("Розпочати заняття"));
+        var startButton = cut.FindAll("button").First(b => b.TextContent.Contains("Start the class"));
         await cut.InvokeAsync(() => startButton.Click());
 
         Assert.Equal(1, _attendanceClient.OpenCalls);
@@ -504,8 +508,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
         Assert.Contains("Ви (організатор)", cut.Markup);
         // Present part (Host) gets no action buttons; Pending part (student) gets both.
-        Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Присутній"));
-        Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Не з'явився"));
+        // #2557 — these roster action labels are localized now; English under the invariant test culture.
+        Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Present"));
+        Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("No-show"));
     }
 
     [Fact]
@@ -523,7 +528,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = OpenConductSheet(id, tenantId);
         cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
 
-        var presentButton = cut.FindAll("button").First(b => b.TextContent.Contains("Присутній"));
+        var presentButton = cut.FindAll("button").First(b => b.TextContent.Contains("Present"));
         await cut.InvokeAsync(() => presentButton.Click());
 
         Assert.Equal(1, _attendanceClient.RecordStudentPresentCalls);
@@ -544,7 +549,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = OpenConductSheet(id, tenantId);
         cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
 
-        var absentButton = cut.FindAll("button").First(b => b.TextContent.Contains("Не з'явився") && b.ClassName != null && b.ClassName.Contains("ev-roster-btn"));
+        var absentButton = cut.FindAll("button").First(b => b.TextContent.Contains("No-show") && b.ClassName != null && b.ClassName.Contains("ev-roster-btn"));
         await cut.InvokeAsync(() => absentButton.Click());
 
         Assert.Equal(1, _attendanceClient.RecordPartNotFulfilledCalls);
@@ -560,13 +565,13 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.NextSealResult = FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts;
 
         var cut = OpenConductSheet(id, tenantId);
-        cut.WaitForAssertion(() => Assert.Contains("Завершити заняття", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Finish the class", cut.Markup));
 
-        var sealButton = cut.FindAll("button").First(b => b.TextContent.Contains("Завершити заняття"));
+        var sealButton = cut.FindAll("button").First(b => b.TextContent.Contains("Finish the class"));
         await cut.InvokeAsync(() => sealButton.Click());
 
         Assert.Equal(1, _attendanceClient.SealCalls);
-        Assert.Contains("Не всі учасники підтверджені", cut.Markup);
+        Assert.Contains("Not all participants are confirmed yet", cut.Markup);
     }
 
     [Fact]
@@ -582,8 +587,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = OpenConductSheet(id, tenantId);
 
-        cut.WaitForAssertion(() => Assert.Contains("Заняття завершено", cut.Markup));
-        Assert.DoesNotContain("Завершити заняття", cut.Markup);
+        cut.WaitForAssertion(() => Assert.Contains("The class has finished", cut.Markup));
+        Assert.DoesNotContain("Finish the class", cut.Markup);
     }
 
     // #2004 review — every event-dock state keeps a «Закрити» so the morphed dock is never a dead end.
@@ -614,7 +619,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, Guid.NewGuid()));
 
-        Assert.Contains("не знайдено", cut.Markup);
+        // #2557 — this message is localized now; under the invariant/EN test culture it renders in English.
+        Assert.Contains("not found", cut.Markup);
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Close");
