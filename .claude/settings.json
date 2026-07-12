@@ -199,6 +199,15 @@
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/diagram-remind.sh"
           }
         ]
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/flowos-heartbeat.sh"
+          }
+        ]
       }
     ],
     "Notification": [
