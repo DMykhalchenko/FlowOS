@@ -28,7 +28,7 @@ import shlex
 import sys
 
 _ENV_ASSIGN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
-_OPERATORS = {";", "&", "&&", "|", "||", "(", ")", "<", ">", ">>", "\n"}
+_OPERATORS = {";", "&", "&&", "|", "||", "(", ")", "<", ">", ">>"}
 _NON_REWRITABLE_ARGS = {".", "-A", "--all", "-u", "--update", "-p", "--patch", "-i", "--interactive", "-e", "--edit"}
 
 
@@ -50,10 +50,11 @@ def build_rewrite(paths):
     return "\n".join(lines)
 
 
-def rewritten_command(command):
-    """Return a rewritten command string, or None if this command isn't the risky shape."""
+def _rewritten_statement(statement):
+    """Return a rewritten command string for a single statement (no newlines), or
+    None if this statement isn't the risky shape."""
     try:
-        lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()<>")
+        lexer = shlex.shlex(statement, posix=True, punctuation_chars=";&|()<>")
         lexer.whitespace_split = True
         tokens = list(lexer)
     except ValueError:
@@ -79,6 +80,27 @@ def rewritten_command(command):
         return None  # single path has no partial-failure risk
 
     return build_rewrite(paths)
+
+
+def rewritten_command(command):
+    """Return a rewritten command string, or None if nothing in it is the risky shape.
+
+    A multi-line tool call (e.g. `git add a b c` followed on the next line by an
+    unrelated command) must never be tokenized as one statement — newline is plain
+    shlex whitespace, not a token, so a naive whole-command tokenize silently folds
+    the second line's words into the git-add pathspec list (#2572). Each line is
+    therefore evaluated independently, and only lines matching the risky shape are
+    rewritten; every other line — including the newlines between them — passes
+    through untouched.
+    """
+    if "\n" in command:
+        lines = command.split("\n")
+        rewritten_lines = [_rewritten_statement(line) for line in lines]
+        if not any(r is not None for r in rewritten_lines):
+            return None
+        return "\n".join(r if r is not None else line for r, line in zip(rewritten_lines, lines))
+
+    return _rewritten_statement(command)
 
 
 def main():
