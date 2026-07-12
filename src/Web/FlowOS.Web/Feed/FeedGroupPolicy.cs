@@ -20,6 +20,7 @@ public static class FeedGroupPolicy
     public const string NotificationsId = "notifications";
     public const string WaitlistId = "waitlist";
     public const string OrdersId = "orders";
+    public const string MembershipsId = "memberships";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -93,6 +94,10 @@ public static class FeedGroupPolicy
         // «Замовлення» — the studio's shop orders (#2520), replacing the retired /admin/shop/orders screen.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(OrdersId, "Feed.GroupOrders", AllowsCreate: false, FeedRole.Orders));
+
+        // «Абонементи» — the studio's memberships (#2529), replacing the retired /admin/memberships screen.
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(MembershipsId, "Feed.GroupMemberships", AllowsCreate: false, FeedRole.Memberships));
 
         return groups;
     }

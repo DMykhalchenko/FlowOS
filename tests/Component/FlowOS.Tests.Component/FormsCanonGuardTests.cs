@@ -32,7 +32,6 @@ public sealed class FormsCanonGuardTests
     // §4a form line-field), the same carve-out as ClientListPage's toolbar search above.
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Shop/CreateProductPage.razor")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/CreateMembershipPage.razor")]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/MembershipListPage.razor")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Payments/CheckoutPage.razor")]
     // Slice D (#2196) — Schedule + Bookings event family. CreateSlotPage is the anchor §4a event form
     // (FlowSelect/FlowDateTimeField/FlowSegmented all self-label now). CreateBookingPage is de-boxed but

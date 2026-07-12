@@ -26,6 +26,7 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<SuspendMembershipHandler>();
         services.AddScoped<ConsumeVisitHandler>();
         services.AddScoped<GetClientMembershipsQueryHandler>();
+        services.AddScoped<GetTenantMembershipsInWindowQueryHandler>();
         services.AddScoped<GetMembershipForEditHandler>();
         services.AddScoped<GetActiveMembershipQueryHandler>();
         services.AddScoped<GetClientMembershipsAcrossTenantsQueryHandler>();

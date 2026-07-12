@@ -94,6 +94,13 @@ Teacher and studio see the same shape scoped to *their* role + commitments (#210
 - **The line items ARE the order** — a row that says only "Client · ₴900" hides what was bought — so the row names what was ordered (one item names itself; several are counted) and the sheet carries the full list, as the Inspector did.
 - **Sourced by** `OrdersFeedSource` → `GetTenantOrdersInWindowQuery`; the client's name comes from CRM (#1904 composition).
 
+**«Абонементи»** (shipped #2529, epic #2473 — the ninth `/admin/*` fold) — the studio's memberships. The retired screen showed **nothing** until you picked a client.
+
+- **The axis is not invented; the domain hands it over.** A membership has a `ValidUntil` — a real instant at which it **runs out** — so the row's time *is* that instant, and the cell answers the operator's actual question: **what is running out, and when.** Still-valid memberships sit **above «зараз»** (their expiry is ahead), expired ones **below**, as history. The ordinary «зараз» law does all the work; no new mechanism.
+- **The row says when a membership is SPENT.** `RemainingVisits == 0` on a membership that is still `Active` and still in date **cannot be used** — and *nothing in its status reveals that*. An operator reading only the status would be misled, so the row says «Візитів не лишилось» outright.
+- **«Призупинити»** is a **danger dock key** on `MembershipDetail`, offered **only for an Active** membership, and it asks for the **reason first**: a suspension without a reason is not auditable. **«Редагувати»** navigates to the edit **form**.
+- **Sourced by** `MembershipsFeedSource` → `GetTenantMembershipsInWindowQuery`; the client's name comes from CRM (#1904).
+
 **The old separate «My»-tabs page dissolves into the ring:** Найближчі → the future half of Актуальне; Історія → the scroll-back; Абонемент → the Оплати feed; the «Стрічка» tab → the ring itself (not a peer cell). **Налаштування is _not_ a feed** — it stays the separate settings-drum (a different `FlowRing` instance).
 
 **Resolved (b3):** Актуальне's past window is **7 days**; its content is own bookings (commitments) ∪ tracked. **Open (confirm with smith):** the full per-role cell list + order; whether the tracked open-slots should stay in Актуальне or move wholly to the lens cells (purity follow-up above).

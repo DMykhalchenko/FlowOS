@@ -206,6 +206,7 @@ builder.Services.AddScoped<FlowOS.Web.Feed.ProductsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.NotificationsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.WaitlistFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.OrdersFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.MembershipsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.DefaultActiveFeedStore>();
 builder.Services.AddSingleton<FlowOS.Web.Feed.IFeedAssistProvider, FlowOS.Web.Feed.RoleBasedFeedAssistProvider>();
 builder.Services.AddScoped<FlowOS.Web.Feed.DiscoveryFeedSource>();

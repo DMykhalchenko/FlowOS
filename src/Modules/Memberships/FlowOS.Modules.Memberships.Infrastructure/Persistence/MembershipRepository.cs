@@ -17,6 +17,13 @@ public sealed class MembershipRepository : IMembershipRepository
     public async Task<IReadOnlyList<Membership>> GetByClientAsync(TenantId tenantId, MembershipClientId clientId, int skip, int take, CancellationToken cancellationToken)
         => await _db.Memberships.Where(m => m.TenantId == tenantId && m.ClientId == clientId).OrderBy(m => m.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Membership>> GetExpiringInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => await _db.Memberships
+            .Where(m => m.TenantId == tenantId && m.ValidUntil >= from && m.ValidUntil <= to)
+            .OrderBy(m => m.ValidUntil)
+            .ToListAsync(cancellationToken);
+
     public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken cancellationToken)
         => _db.Memberships.CountAsync(m => m.TenantId == tenantId && m.ClientId == clientId, cancellationToken);
 

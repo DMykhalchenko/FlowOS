@@ -23,6 +23,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly NotificationsFeedSource _notifications;
     private readonly WaitlistFeedSource _waitlist;
     private readonly OrdersFeedSource _orders;
+    private readonly MembershipsFeedSource _memberships;
     private readonly DiscoveryFeedSource _discovery;
     private readonly PractitionerDiscoveryFeedSource _practitionerDiscovery;
     private readonly FlowOS.Web.Student.IStudentClient _students;
@@ -47,6 +48,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         NotificationsFeedSource notifications,
         WaitlistFeedSource waitlist,
         OrdersFeedSource orders,
+        MembershipsFeedSource memberships,
         DiscoveryFeedSource discovery,
         PractitionerDiscoveryFeedSource practitionerDiscovery,
         FlowOS.Web.Student.IStudentClient students,
@@ -70,6 +72,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _notifications = notifications;
         _waitlist = waitlist;
         _orders = orders;
+        _memberships = memberships;
         _discovery = discovery;
         _practitionerDiscovery = practitionerDiscovery;
         _students = students;
@@ -130,7 +133,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             // Payments (a pending payment to collect is not a calendar event at all), and Achievements —
             // an unlock is a fact ABOUT a client, not an event the actor attends or hosts; putting it on
             // the calendar would mean "something is happening at 14:20 on Tuesday" when nothing is (#2506).
-            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.Favorites or FeedRole.Spaces or FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders)
+            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.Favorites or FeedRole.Spaces or FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships)
                 continue;
             // The Student group's ring loader (ActualAsync) folds in tracked (followed) OPEN slots the
             // student hasn't joined — those belong to the feed's «Актуальне», never the personal calendar.
@@ -214,6 +217,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     break;
                 case FeedRole.Orders when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("orders", () => _orders.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
+                    break;
+                case FeedRole.Memberships when tenantId.HasValue:
+                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("memberships", () => _memberships.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
                     break;
                 case FeedRole.NewStudents:
                     // Window params unused — relationship feed is not time-windowed.

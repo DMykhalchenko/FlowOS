@@ -161,7 +161,7 @@ Every `list`/detail route below is `admin-op` per page-canon §6's explicit `/ad
 | `/admin/bookings` | `Admin/Bookings/BookingListPage.razor` | `admin-op` | gate / auth |
 | `/admin/bookings/new` | `Admin/Bookings/CreateBookingPage.razor` | `drill-in` | gate / auth |
 | `/admin/bookings/waitlist` | `Admin/Bookings/WaitlistPage.razor` | `admin-op` | gate / auth |
-| `/admin/attendance` | `Admin/Attendance/AttendancePage.razor` | `admin-op` | gate / auth |
+| `/admin/attendance` | `Admin/Attendance/AttendancePage.razor` | redirect | → `/calendar` — **retired, and NOT folded into a cell (#2527)**: it wrote the superseded `AttendanceRecord` model; attendance is marked on the class roster (ADR-0012's successor model). See `pages/admin/attendance/spec.md`. |
 | `/admin/crm` | `Admin/Crm/ClientListPage.razor` | `admin-op` | gate / auth |
 | `/admin/crm/new` | `Admin/Crm/CreateClientPage.razor` | `drill-in` | gate / auth |
 | `/admin/crm/{ClientId:guid}` | `Admin/Crm/ClientDetailPage.razor` | `redirect` | gate / auth — **resolved (#2424)**: was a near-total duplicate of `/admin/crm`'s `?id=` inspector (FlowOS#1864's flagged alt-nav pair, confirmed still live in the 2026-07-11 audit, #2421). Had zero inbound links anywhere in the app. Now a thin redirect to `/admin/crm?id={ClientId}`, preserving any bookmark/deep-link |

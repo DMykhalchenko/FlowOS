@@ -1,24 +1,37 @@
-using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Web.Memberships;
 
-// Adapts MembershipDto to IEventFeedItem for FlowCard rendering in the admin membership list.
-// StudioName carries the membership status; StartUtc/EndUtc span the validity period.
-public sealed record MembershipFeedItem(MembershipDto Membership) : IEventFeedItem
+// Adapts a membership to IEventFeedItem for FlowCard rendering in the «Абонементи» cell (#2529).
+//
+// The axis is NOT invented here: a membership has a ValidUntil — a real instant at which it runs out — so
+// FeedTime IS that instant, and the cell answers "what is running out, and when". Still-valid memberships
+// sit above «зараз» (their expiry is ahead); expired ones fall below, as history. No new mechanism.
+public sealed record MembershipFeedItem(TenantMembershipView Membership, string ContextLine) : IEventFeedItem
 {
-    Guid IFeedItem.Id => Membership.Id;
+    public bool IsActive => Membership.Status == nameof(Modules.Memberships.Domain.Aggregates.MembershipStatus.Active);
+
+    // A membership with no visits left cannot be used — and nothing in its STATUS says so: it is not
+    // expired (the date has not passed) and not suspended. An operator reading only the status would be
+    // misled, so the row says it (#2529).
+    public bool IsSpent => IsActive && Membership.RemainingVisits <= 0;
+
+    Guid IFeedItem.Id => Membership.MembershipId;
     string IFeedItem.Title => Membership.PlanName;
-    DateTimeOffset IFeedItem.FeedTime => Membership.ValidFrom;
+    DateTimeOffset IFeedItem.FeedTime => Membership.ValidUntil;
     string? IFeedItem.AccentElement => null;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Membership;
-    DateTimeOffset IEventFeedItem.StartUtc => Membership.ValidFrom;
+
+    DateTimeOffset IEventFeedItem.StartUtc => Membership.ValidUntil;
     DateTimeOffset IEventFeedItem.EndUtc => Membership.ValidUntil;
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
     string? IEventFeedItem.StudioPhotoUrl => null;
-    string IEventFeedItem.StudioName => Membership.Status;
+
+    // Context = whose it is and where it stands (status, or "spent"); detail = what is left on it.
+    string IEventFeedItem.StudioName => ContextLine;
     string? IEventFeedItem.Location => null;
+
     int IEventFeedItem.CapacityTotal => 0;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;
