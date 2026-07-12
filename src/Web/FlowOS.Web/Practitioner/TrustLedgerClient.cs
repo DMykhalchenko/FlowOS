@@ -12,34 +12,50 @@ public interface ITrustLedgerClient
     Task<IReadOnlyList<RoleTrustBreakdown>> GetTrustByRoleAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 }
 
+// SCOPE ISOLATION (ADR-0014, #2453). Every operation resolves its handlers from a FRESH DI child scope.
+//
+// Constructor-injected, they came from the CIRCUIT's scope — one DbContext shared by every component on
+// screen — so this client racing any neighbour's query threw «A second operation was started on this
+// context instance», and /practitioner/settings?active=trust rendered the ErrorBoundary instead of the
+// ledger. THE ONLY PLACE A PRACTITIONER CAN SEE THEIR OWN TRUST CRASHED, for every practitioner.
+//
+// Found by the audit that asked to LOOK at the surface (#2489) — the suite was green throughout, because
+// no test renders this body beside its neighbours in one circuit. The allowlist shrinks by one.
 public sealed class TrustLedgerClient : ITrustLedgerClient
 {
-    private readonly GetTrustLedgerHandler _get;
-    private readonly OpenTrustLedgerHandler _open;
-    private readonly GetTrustLedgerEntriesHandler _getEntries;
-    private readonly GetTrustByRoleHandler _getByRole;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public TrustLedgerClient(
-        GetTrustLedgerHandler get,
-        OpenTrustLedgerHandler open,
-        GetTrustLedgerEntriesHandler getEntries,
-        GetTrustByRoleHandler getByRole)
+    public TrustLedgerClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<TrustLedgerSummaryDto?> GetOwnLedgerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
-        _get = get;
-        _open = open;
-        _getEntries = getEntries;
-        _getByRole = getByRole;
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetTrustLedgerHandler>()
+            .HandleAsync(new GetTrustLedgerQuery(actorId), cancellationToken)
+            .ConfigureAwait(false);
     }
 
-    public Task<TrustLedgerSummaryDto?> GetOwnLedgerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-        => _get.HandleAsync(new GetTrustLedgerQuery(actorId), cancellationToken);
+    public async Task<TrustLedgerSummaryDto> OpenLedgerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<OpenTrustLedgerHandler>()
+            .HandleAsync(new OpenTrustLedgerCommand(actorId), cancellationToken)
+            .ConfigureAwait(false);
+    }
 
-    public Task<TrustLedgerSummaryDto> OpenLedgerAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-        => _open.HandleAsync(new OpenTrustLedgerCommand(actorId), cancellationToken);
+    public async Task<IReadOnlyList<TrustLedgerEntryDto>> GetOwnEntriesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetTrustLedgerEntriesHandler>()
+            .HandleAsync(new GetTrustLedgerEntriesQuery(actorId), cancellationToken)
+            .ConfigureAwait(false);
+    }
 
-    public Task<IReadOnlyList<TrustLedgerEntryDto>> GetOwnEntriesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-        => _getEntries.HandleAsync(new GetTrustLedgerEntriesQuery(actorId), cancellationToken);
-
-    public Task<IReadOnlyList<RoleTrustBreakdown>> GetTrustByRoleAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-        => _getByRole.HandleAsync(new GetTrustByRoleQuery(actorId), cancellationToken);
+    public async Task<IReadOnlyList<RoleTrustBreakdown>> GetTrustByRoleAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetTrustByRoleHandler>()
+            .HandleAsync(new GetTrustByRoleQuery(actorId), cancellationToken)
+            .ConfigureAwait(false);
+    }
 }

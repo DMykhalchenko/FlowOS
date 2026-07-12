@@ -26,6 +26,17 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
     // with the caller's own attendance, not total studio throughput. Owned _issuedSignals load
     // automatically; only _parts needs an explicit Include. The window and per-edge eligibility are
     // decided by the aggregate (PendingReflectionEdgesFor).
+    public async Task<TenantId?> FindTenantOfAsync(ActOccurrenceId id, CancellationToken cancellationToken)
+    {
+        var tenantId = await _db.ActOccurrences
+            .Where(o => o.Id == id)
+            .Select(o => (TenantId?)o.TenantId)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return tenantId;
+    }
+
     public async Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowAsync(TenantId tenantId, TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var windowOpensAfter = now - ActOccurrence.ReflectionWindow;

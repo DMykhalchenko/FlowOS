@@ -28,9 +28,9 @@ public interface ITrustReflectionClient
 {
     // Self-only: returns the recap + pending edges for this occurrence, or null when nothing is pending
     // (already appraised, window closed, or the caller was not present).
-    Task<TrustReflectionViewModel?> GetAsync(Guid tenantId, Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken);
+    Task<TrustReflectionViewModel?> GetAsync(Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken);
 
-    Task IssueAsync(Guid tenantId, Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken);
+    Task IssueAsync(Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken);
 }
 
 public sealed class TrustReflectionClient : ITrustReflectionClient
@@ -38,21 +38,43 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
     private readonly GetOccurrencesAwaitingReflectionQueryHandler _inbox;
     private readonly IssueTrustSignalHandler _issue;
     private readonly IEventDetailClient _events;
+    private readonly IActOccurrenceRepository _occurrences;
 
     public TrustReflectionClient(
         GetOccurrencesAwaitingReflectionQueryHandler inbox,
         IssueTrustSignalHandler issue,
-        IEventDetailClient events)
+        IEventDetailClient events,
+        IActOccurrenceRepository occurrences)
     {
         _inbox = inbox;
         _issue = issue;
         _events = events;
+        _occurrences = occurrences;
     }
 
-    public async Task<TrustReflectionViewModel?> GetAsync(Guid tenantId, Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken)
+    // THE TENANT COMES FROM THE ACT, NOT FROM THE PERSON (#2595).
+    //
+    // This used to take a `tenantId` read off the caller's claims — and a student has none. A student is
+    // a PLATFORM user (FlowOSUser.CreatePlatformUser leaves TenantId null) because a person is not owned
+    // by a studio (anti-capture, Article II). So the page demanded, as a precondition, the one thing the
+    // domain guarantees a student will never have: it bailed before calling this client, rendered
+    // «Нічого обробляти», and the only surface where a human enters a trust signal was unreachable by
+    // every human it was written for. It had never been opened.
+    //
+    // Presence, not tenancy, is what authorises a reflection: the aggregate refuses an edge to anyone who
+    // was not PRESENT in the act. That check is untouched.
+    private async Task<TenantId?> TenantOfAsync(Guid occurrenceId, CancellationToken cancellationToken)
+        => await _occurrences
+            .FindTenantOfAsync(new ActOccurrenceId(occurrenceId), cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<TrustReflectionViewModel?> GetAsync(Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken)
     {
+        if (await TenantOfAsync(occurrenceId, cancellationToken).ConfigureAwait(false) is not { } tenant)
+            return null;
+
         var pending = await _inbox.HandleAsync(
-            new GetOccurrencesAwaitingReflectionQuery(new TenantId(tenantId), TrustSubjectRef.From(new PlatformActorId(selfActor)), DateTimeOffset.UtcNow),
+            new GetOccurrencesAwaitingReflectionQuery(tenant, TrustSubjectRef.From(new PlatformActorId(selfActor)), DateTimeOffset.UtcNow),
             cancellationToken).ConfigureAwait(false);
 
         var occurrence = pending.FirstOrDefault(o => o.OccurrenceId == occurrenceId);
@@ -82,14 +104,19 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
             edges);
     }
 
-    public Task IssueAsync(Guid tenantId, Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
-        => _issue.HandleAsync(
+    public async Task IssueAsync(Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
+    {
+        if (await TenantOfAsync(occurrenceId, cancellationToken).ConfigureAwait(false) is not { } tenant)
+            return;
+
+        await _issue.HandleAsync(
             new IssueTrustSignalCommand(
-                new TenantId(tenantId),
+                tenant,
                 new ActOccurrenceId(occurrenceId),
                 TrustSubjectRef.From(new PlatformActorId(selfActor)),
                 TrustSubjectRef.From(new PlatformActorId(subject)),
                 edgeKind,
                 sentiment),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+    }
 }

@@ -85,6 +85,10 @@ public sealed class AttendanceHandlerTests
 internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
 {
     private readonly List<ActOccurrence> _store = [];
+    // #2595 — the act knows its studio, so a person who has no tenant can still reflect on it.
+    public Task<TenantId?> FindTenantOfAsync(ActOccurrenceId id, CancellationToken ct)
+        => Task.FromResult<TenantId?>(_store.FirstOrDefault(o => o.Id == id)?.TenantId);
+
     public Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantId == tenantId));
     public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId tenantId, CancellationToken ct)
