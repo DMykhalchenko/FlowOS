@@ -1661,6 +1661,27 @@
   <data name="Disciplines.GateHint" xml:space="preserve">
     <value>Доки не збережено, інші розділи заблоковані.</value>
   </data>
+  <data name="Detail.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Detail.Book" xml:space="preserve">
+    <value>Записатися</value>
+  </data>
+  <data name="Detail.Confirm" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="Detail.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Detail.Conduct" xml:space="preserve">
+    <value>Провести заняття</value>
+  </data>
+  <data name="Detail.JoinWaitlist" xml:space="preserve">
+    <value>Долучитись</value>
+  </data>
+  <data name="Detail.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
   <data name="Disciplines.Close" xml:space="preserve">
     <value>Закрити</value>
   </data>
