@@ -14,4 +14,5 @@ public enum FeedRole
     Achievements,
     Content,
     Products,
+    Notifications,
 }

@@ -104,6 +104,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         public NotificationChannel LastSetChannel { get; private set; }
         public bool LastSetIsEnabled { get; private set; }
 
+        public Task<IReadOnlyList<TenantNotificationView>> GetInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<TenantNotificationView>>([]);
+
+
         public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetPendingAsync(Guid tenantId, CancellationToken ct)
             => throw new NotSupportedException();
 

@@ -116,6 +116,8 @@ public sealed class TelegramNotificationDispatchWorkerTests
 
         public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct) =>
             Task.FromResult(_store.FirstOrDefault(n => n.Id == id && n.TenantId == tenantId));
+        public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<NotificationRequest>>([]);
+
         public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<NotificationRequest>>([.. _store.Where(n => n.TenantId == tenantId)]);
         public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct) =>

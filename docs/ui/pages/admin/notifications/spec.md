@@ -2,44 +2,39 @@
 
 | field | value |
 |---|---|
-| **Route** | `/admin/notifications` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Notifications/NotificationsPage.razor` |
-| **Layout** | AdminDisciplineGateLayout (nests `MainLayout` — see Discrepancies) |
-| **Auth** | gate / auth — restricted to `FlowOSRoles.Host` (`AllowedRoles` set in code; a non-Host lands on the Forbidden state, not a 403 redirect) |
-| **Archetype** | Admin — see [`../../../archetypes.md`](../../../archetypes.md) (§ discrepancy below) |
-| **Mockup** | `./mockup.html` |
-| **Эталон** | N/A |
-| **Status** | washi-done — this pass |
+| **Route** | `/admin/notifications` — **a redirect, not a screen** |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Notifications/NotificationsPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=notifications`) |
+| **Layout** | — (nothing renders; the redirect fires on init) |
+| **Auth** | auth (gate) — **Host only**, as the screen was |
+| **Archetype** | none — the surface is a **feed cell**, not a page |
+| **Canon** | [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Сповіщення» · page-canon §6 |
+| **Status** | **retired as a screen (#2514, epic #2473)** — the fifth surface folded after the `/admin/*` exception was abolished. |
 
-> ⚠ **This surface is slated to FOLD into the Стрічка ring (#2473, smith 2026-07-11).** The `/admin/*` exception that licensed a dedicated management screen is retired: a management **list** is a **feed cell** (drum + `FlowCard` + item-open, next-move on the dock), and this route survives as a **redirect** — the same resolution `/practitioner/{spaces,payments,trust,calendar}` already took. Bulk operations move to a **selection-mode toggle** on the drum; volume is handled by **narrowing the window** (a date range), not by scaling a client-side filter. See page-canon §6 → *route → flow collapse*.
->
-> **What that means for this spec:** it documents the surface **as it ships today** and stays accurate until the fold lands. Do not invest in it as a long-lived design (no new states, no new chrome) — and when the fold PR lands, rewrite this spec to describe the redirect + the cell, rather than annotating it.
+## What this route is
 
-## Purpose
+**Nothing renders here.** `/admin/notifications` redirects to the **«Сповіщення» cell** of the Стрічка ring — **Host facet only**, as this page was. The fold must not quietly widen who can see, or send, a studio's client notifications.
 
-Manual notification dispatch + a pending-request queue for studio staff (Host). Lets a Host pick a channel + template, target a client (`FlowClientPicker`), optionally supply a correlation key for templates that need one, and send; the page then re-lists pending requests.
+## The read that never had a bound
 
-## Component inventory
+This is the fold that **bounds a query that had no bound at all.** `GetPendingAsync` takes **no page arguments** — every pending notification the tenant has ever accumulated, in one query, into one grid. Every other list in the `/admin/*` inventory was at least offset-paged; this one was not paged in any sense. That is right for the **background delivery sweep** (which wants everything outstanding) and wrong for a **screen**.
 
-`FlowSelect` (channel, template) · `FlowClientPicker` (recipient) · `FlowInput` (correlation key, shown only when the selected template requires one) · `FlowButton` (submit + retry) · `FlowDataGrid` (pending-requests table: template, recipient, channel, correlation, requested-at, status badge) · `flow-status-badge` for both the header count and per-row status.
+The cell reads a **90-day window** instead (`GetTenantNotificationsInWindowQuery`), and the sweep keeps its own unbounded read.
 
-## Behaviour
+## Where each capability went
 
-Primary action: request a notification (channel + template + recipient, conditionally + correlation key) via `RequestNotificationAsync`; on success the form clears and the pending list reloads. The template/channel/recipient/correlation combination gates `CanSubmit` — the button stays disabled until the form is valid. `FormatTemplateKey`/`FormatTypedRef` turn dot-namespaced internal keys (`attendance.present`) and typed refs (`client:<guid>`) into readable labels for the grid, never raw internal identifiers.
+| The retired screen could… | …and now |
+|---|---|
+| list **pending** requests | the **drum**, on the «зараз» axis, with **every status**: **requested above** (what the studio still owes its client), **sent and failed below** as history. Failed is not the same as sent, and the row says which. Status is what *places* the row — so the source must not filter by it. |
+| show a raw recipient ref | **a name.** The grid printed `client:8f3a…`; the cell resolves it through the CRM by-ids read (#2506). *A row that says `client:8f3a…` names nobody.* An unresolvable ref (a deleted client, or a non-client `actor:` ref, #2325) keeps its raw ref rather than going blank — better a technical string than a lie about who was contacted. |
+| show a raw template key + enum status | **localized labels.** The template's own `AdminResource` label key — the one the send form already used — is reused rather than a parallel key set invented. |
+| the **send form** (inline on the page) | a **group-level trigger + sheet** («Надіслати»). The form has no route of its own, and a fold PR is not where a new route gets invented; the sheet is the shape «Записати» established for payments (#2479). It stays reachable with an empty window. |
+| **retry** a failed request | — see *Dropped*, below. |
 
-## Required states (page-canon §8)
+## Dropped, on purpose and on the record
 
-| State | Trigger | Behaviour in code |
-|---|---|---|
-| initial loading | `OnParametersSetAsync` before the tenant/role check resolves | Plain `flow-panel[aria-busy]` + "Loading…" text — no skeleton (same gap as #1872 facet). |
-| forbidden | User isn't in `AllowedRoles` or has no tenant claim | Dedicated `flow-state-panel[role=alert]` — access-unavailable copy, no dock/back-link out. |
-| error | `GetPendingAsync` throws or returns non-success | `flow-state-panel[role=alert]` + retry `FlowButton`. |
-| empty data | `_pending.Count == 0` after a successful load | Dedicated empty-state panel ("no pending requests"), separate from the form above it. |
-| validation failure | `RequestAsync` returns a non-success result | Inline warning message (`flow-inline-message-warning`) under the form; form stays editable, no navigation. |
-| mutation success | `RequestAsync` succeeds | Inline success message naming the recipient; list reloads. |
+- **Per-row retry.** The retired grid rendered a status column with a retry affordance in its template. The cell's rows are **read-only**: a requested notification is delivered by the **background sweep**, not by the operator, and a *failed* one needs a considered answer (does retry mean re-request? re-queue? does it respect `retry_count`?) that belongs to the Notifications domain, not to a fold PR. Recorded here rather than quietly lost — what a fold costs is exactly the thing that gets forgotten.
 
 ## Discrepancies / backlog
 
-- **Archetype drift:** `archetypes.md`'s "Admin" archetype describes a sidebar + topbar + right-rail shell (`[sidebar: paper-deep, brand seal, nav...] [main: topbar + content + rail]`). The actual `AdminDisciplineGateLayout` (`Components/Layout/AdminDisciplineGateLayout.razor`) is a thin gate check that nests **`MainLayout`** — the same top-bar + floating nav-dock shell used everywhere else, no sidebar/rail. This spec documents the shell as built (MainLayout chrome), not the archetype doc's aspirational sidebar. Flag for an archetypes.md reconciliation pass; not fixed here.
-- No skeleton-loading state anywhere in this page (plain text), matching the same gap already flagged across the #1872 facet.
-- The channel `<FlowSelect>` renders `NotificationChannel` enum values directly as option text (`@channel`) — not localized, unlike the rest of the page's copy (all via `Localizer`/`Shared`). Minor i18n gap.
+- The **Email channel has no dispatcher** (#1967), so an Email request rests `Requested` forever and sits above «зараз» indefinitely. That is honest — it *is* undelivered — but once #1967 ships, its rows will settle like Telegram's.
+- Anything else about the notifications surface belongs in [`pages/me/feed/spec.md`](../../me/feed/spec.md).

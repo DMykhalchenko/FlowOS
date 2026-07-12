@@ -67,6 +67,16 @@ Teacher and studio see the same shape scoped to *their* role + commitments (#210
 - **Create survives as a group-level trigger** → `/admin/shop/products/new`.
 - **Sourced by** `ProductsFeedSource` → `GetAllTenantProductsQuery`.
 
+**«Сповіщення»** (shipped #2514, epic #2473 — the fifth `/admin/*` fold, **HOST facet only**) — the studio's notification requests. Notifications *are* time-shaped, so unlike «Товари»/«Сторінки» this cell gets a real axis and a real window — the «Оплати» pattern exactly:
+
+- **Requested above «зараз»** — a notification the studio still owes its client is a thing not yet done. **Sent and failed below**, as history; **failed is not the same as sent**, and the row says which.
+- **The window is 90 days back** (§6's date-window law). This fold is the one that **bounds a read that never had a bound**: `GetPendingAsync` took no page arguments at all — every pending notification the tenant had ever accumulated, in one query, into one grid. Every other folded list was at least offset-paged.
+- **No per-item next-move** — the retired grid had none either. A requested notification is delivered by the background sweep, not by the operator; there is nothing here to accept or cancel, so rows are read-only (no chevron; the *FlowFeedItem* read-only-row law, #2506).
+- **The recipient is a client, named.** The row resolves `RecipientRef` (`client:<guid>`) to the actual client name via the CRM by-ids read (#2506). *A row that says `client:8f3a…` names nobody.* An unresolvable ref reads as the raw ref rather than as an empty line — better a technical string than a lie about who was contacted.
+- **The send form becomes a group-level trigger + sheet** («Надіслати»), the shape «Записати» established for payments: the form has no route of its own, and a fold PR is not where a new route gets invented. It stays reachable with an empty window.
+- **Host only.** The retired page gated on `FlowOSRoles.Host`, and the cell keeps that — unlike «Оплати»/«Товари»/«Сторінки», which both practitioner facets hold.
+- **Sourced by** `NotificationsFeedSource` → `GetTenantNotificationsInWindowQuery`.
+
 **The old separate «My»-tabs page dissolves into the ring:** Найближчі → the future half of Актуальне; Історія → the scroll-back; Абонемент → the Оплати feed; the «Стрічка» tab → the ring itself (not a peer cell). **Налаштування is _not_ a feed** — it stays the separate settings-drum (a different `FlowRing` instance).
 
 **Resolved (b3):** Актуальне's past window is **7 days**; its content is own bookings (commitments) ∪ tracked. **Open (confirm with smith):** the full per-role cell list + order; whether the tracked open-slots should stay in Актуальне or move wholly to the lens cells (purity follow-up above).

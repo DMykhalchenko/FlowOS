@@ -13,7 +13,6 @@ public sealed class AdminFilterControlsGuardTests
     // #2473, they leave this guard the same way: it protects admin lists, and admin lists are being
     // retired. When the last entry goes, so does the guard.
     [Theory]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Notifications/NotificationsPage.razor")]
     public void FilterDropdown_UsesFlowSelect_NotRawNativeSelect(string relativePath)
     {
         var content = File.ReadAllText(Path.Combine(FindRepoRoot(), relativePath));

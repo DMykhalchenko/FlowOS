@@ -13,6 +13,9 @@ internal sealed class FakeNotificationRepository : INotificationRepository
     private readonly List<NotificationRequest> _store = [];
     public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(n => n.Id == id && n.TenantId == tenantId));
+    public Task<IReadOnlyList<NotificationRequest>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<NotificationRequest>>(_store.Where(n => n.TenantId == tenantId && n.RequestedAtUtc >= from && n.RequestedAtUtc <= to).OrderByDescending(n => n.RequestedAtUtc).ToList());
+
     public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<NotificationRequest>>(
             _store.Where(n => n.TenantId == tenantId && n.Status == NotificationDeliveryStatus.Requested).ToList());

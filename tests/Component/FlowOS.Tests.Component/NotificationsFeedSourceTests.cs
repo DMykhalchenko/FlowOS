@@ -1,0 +1,103 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Localization;
+using FlowOS.Web.Notifications;
+using Microsoft.Extensions.Localization;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #2514 — «Сповіщення», the folded /admin/notifications screen. The source must hand the drum rows that
+// name a human, say their delivery state in words, and carry every status (status is what places them).
+public sealed class NotificationsFeedSourceTests
+{
+    private static readonly TenantId TenantId = new(Guid.NewGuid());
+    private static readonly DateTimeOffset To = DateTimeOffset.UtcNow;
+    private static readonly DateTimeOffset From = To.AddDays(-90);
+
+    [Fact]
+    public async Task GetAsync_NamesTheRecipient_NeverARawTypedRef()
+    {
+        var source = Source(View("client:8f3a", "Daria Koval", "Requested"));
+
+        var item = Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None));
+
+        // A row that reads "client:8f3a…" names nobody.
+        Assert.Equal("Daria Koval", item.StudioName);
+        Assert.DoesNotContain("client:", item.StudioName);
+    }
+
+    // An unresolvable recipient (a deleted client, or a non-client ref like "actor:<guid>", #2325) keeps its
+    // raw ref rather than rendering an empty line: better a technical string than a lie about who was sent to.
+    [Fact]
+    public async Task GetAsync_AnUnresolvableRecipient_KeepsItsRawRef_RatherThanGoingBlank()
+    {
+        var source = Source(View("actor:1234", displayName: null, "Requested"));
+
+        Assert.Equal("actor:1234", Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None)).StudioName);
+    }
+
+    [Fact]
+    public async Task GetAsync_LocalizesTheStatus_NeverTheRawEnumName()
+    {
+        var source = Source(View("client:1", "Daria Koval", "Failed"));
+
+        var item = Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None));
+
+        Assert.Contains("Failed", item.Location);  // the localized word, from the real resource set
+        Assert.Contains("Telegram", item.Location); // …and the channel it went out on
+    }
+
+    // Status is not decoration: it is what places the row on the axis. Filtering it out of the source would
+    // throw away the fact the cell is built on — the same reason PaymentsFeedSource must not filter (#2479).
+    [Fact]
+    public async Task GetAsync_CarriesEveryStatus_NotJustRequested()
+    {
+        var source = Source(
+            View("client:1", "Daria Koval", "Requested"),
+            View("client:2", "Oleh P.", "Sent"),
+            View("client:3", "Iryna L.", "Failed"));
+
+        var items = await source.GetAsync(TenantId, From, To, CancellationToken.None);
+
+        Assert.Equal(3, items.Count);
+        Assert.Single(items.OfType<NotificationFeedItem>().Where(i => i.IsRequested));
+    }
+
+    [Fact]
+    public async Task GetAsync_EmptyWindow_IsEmpty_NotAnError()
+        => Assert.Empty(await Source().GetAsync(TenantId, From, To, CancellationToken.None));
+
+    private static TenantNotificationView View(string recipientRef, string? displayName, string status) =>
+        new(Guid.NewGuid(), NotificationChannel.Telegram.ToString(), "telegram.booking.confirmed",
+            recipientRef, displayName, status, DateTimeOffset.UtcNow.AddDays(-1));
+
+    private static NotificationsFeedSource Source(params TenantNotificationView[] views) =>
+        new(new FakeNotificationsAdminClient(views), Localizer<PublicResource>(), Localizer<AdminResource>());
+
+    private static IStringLocalizer<T> Localizer<T>()
+    {
+        var factory = new ResourceManagerStringLocalizerFactory(
+            Microsoft.Extensions.Options.Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
+            Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance);
+        return new StringLocalizer<T>(factory);
+    }
+
+    private sealed class FakeNotificationsAdminClient : INotificationsAdminClient
+    {
+        private readonly IReadOnlyList<TenantNotificationView> _views;
+        public FakeNotificationsAdminClient(IReadOnlyList<TenantNotificationView> views) => _views = views;
+
+        public Task<IReadOnlyList<TenantNotificationView>> GetInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult(_views);
+
+        public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetPendingAsync(Guid tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<NotificationsAdminResult<NotificationDto>> RequestAsync(Guid tenantId, NotificationRequestInput input, CancellationToken ct) => throw new NotSupportedException();
+        public Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPreferencesAsync(Guid tenantId, string recipientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPreferenceAsync(Guid tenantId, string recipientId, string notificationType, NotificationChannel channel, bool isEnabled, CancellationToken ct) => throw new NotSupportedException();
+        public Task<NotificationsAdminResult<int>> GetUnreadCountAsync(Guid tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct) => throw new NotSupportedException();
+    }
+}
