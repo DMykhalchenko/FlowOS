@@ -1264,6 +1264,18 @@
   <data name="FeedAssist.Student.TeachDetail" xml:space="preserve">
     <value>Share your practice — disciplines required.</value>
   </data>
+  <data name="Feed.Practitioner.Follow" xml:space="preserve">
+    <value>Follow</value>
+  </data>
+  <data name="Feed.Practitioner.Unfollow" xml:space="preserve">
+    <value>Following</value>
+  </data>
+  <data name="Feed.Practitioner.Upcoming" xml:space="preserve">
+    <value>Upcoming classes: {0}</value>
+  </data>
+  <data name="Feed.Practitioner.NoClasses" xml:space="preserve">
+    <value>No classes yet</value>
+  </data>
   <data name="FeedAssist.Discover.EmptyTitle" xml:space="preserve">
     <value>No practitioners of your disciplines yet</value>
   </data>

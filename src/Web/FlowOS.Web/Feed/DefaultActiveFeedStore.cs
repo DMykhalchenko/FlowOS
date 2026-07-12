@@ -24,6 +24,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly WaitlistFeedSource _waitlist;
     private readonly OrdersFeedSource _orders;
     private readonly DiscoveryFeedSource _discovery;
+    private readonly PractitionerDiscoveryFeedSource _practitionerDiscovery;
     private readonly FlowOS.Web.Student.IStudentClient _students;
     private readonly FollowedTeachersFeedSource _followedTeachers;
     private readonly FollowedStudiosFeedSource _followedStudios;
@@ -47,6 +48,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         WaitlistFeedSource waitlist,
         OrdersFeedSource orders,
         DiscoveryFeedSource discovery,
+        PractitionerDiscoveryFeedSource practitionerDiscovery,
         FlowOS.Web.Student.IStudentClient students,
         FollowedTeachersFeedSource followedTeachers,
         FollowedStudiosFeedSource followedStudios,
@@ -69,6 +71,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _waitlist = waitlist;
         _orders = orders;
         _discovery = discovery;
+        _practitionerDiscovery = practitionerDiscovery;
         _students = students;
         _followedTeachers = followedTeachers;
         _followedStudios = followedStudios;
@@ -228,19 +231,22 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         return groups;
     }
 
-    // DiscoverySlotFeedItemDto : IEventFeedItem, and IReadOnlyList<out T> is covariant, so the awaited
-    // list converts directly — no per-item projection needed.
+    // Discover, projected by PERSON (#2519, page-canon §6c A) — not by slot. A practitioner with five
+    // open classes was five rows; one with none did not exist at all, however exactly they matched. The
+    // student's disciplines are the HARD filter (#2500): before that, the onboarding gate forced every
+    // student to choose their practices and discovery then ignored the choice entirely.
     //
-    // #2500 — the student's disciplines are a HARD filter here (page-canon §6c A). Before this, the
-    // onboarding gate forced every student to choose their practices and then discovery ignored the
-    // choice entirely: DisciplinePreferences reached no query at all. A practitioner facet has no
-    // student profile, so it filters by nothing and discovery stays platform-wide for them.
+    // A practitioner facet has no student profile and so no disciplines — and an unfiltered person-feed
+    // would be "every practitioner on the platform", which is not discovery, it is a directory. They get
+    // nothing here rather than everything; the cell belongs to the student facet.
     private async Task<IReadOnlyList<IEventFeedItem>> DiscoveryAsync(
         PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to)
     {
         var profile = await _students.GetOwnProfileAsync(actorId, CancellationToken.None).ConfigureAwait(false);
-        return await _discovery
-            .GetAsync(from, to, CancellationToken.None, disciplineFilter: profile?.DisciplinePreferences)
+        if (profile is null) return [];
+
+        return await _practitionerDiscovery
+            .GetAsync(profile.DisciplinePreferences, from, to, CancellationToken.None)
             .ConfigureAwait(false);
     }
 

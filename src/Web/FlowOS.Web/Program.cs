@@ -209,6 +209,7 @@ builder.Services.AddScoped<FlowOS.Web.Feed.OrdersFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.DefaultActiveFeedStore>();
 builder.Services.AddSingleton<FlowOS.Web.Feed.IFeedAssistProvider, FlowOS.Web.Feed.RoleBasedFeedAssistProvider>();
 builder.Services.AddScoped<FlowOS.Web.Feed.DiscoveryFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.PractitionerDiscoveryFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.FollowedTeachersFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.FollowedStudiosFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.FollowedActorsIntentFeedSource>();
