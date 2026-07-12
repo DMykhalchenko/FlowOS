@@ -1,9 +1,11 @@
 using System.Security.Claims;
+using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -46,6 +48,69 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("My Studio", cut.Markup);
         Assert.Contains("ev-cap-fill--50", cut.Markup);   // 4/8 = 50%
         // «Записатися» is a contextual-dock key, not page markup.
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Записатися");
+    }
+
+    // ── #2523 — you cannot attend the thing you are RUNNING ───────────────────────────────────────
+    // The dock used to offer «Записатися» to ANY viewer of a non-full slot, including the studio host of
+    // its tenant and the instructor teaching it: a practitioner could take a seat in their own class, which
+    // is nonsense as a commitment and corrupts the class's capacity and attendance.
+
+    [Fact]
+    public void TheHostOfTheClassesStudio_GetsNoBookingKey()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Записатися");
+        // …and not the waitlist either: queueing for your own class is the same nonsense one step removed.
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Долучитись");
+        // The absence is stated, not silent — an unexplained missing action reads as a bug.
+        Assert.Contains("Ви проводите це заняття", cut.Markup);
+    }
+
+    [Fact]
+    public void TheInstructorTeachingTheClass_GetsNoBookingKey()
+    {
+        var id = Guid.NewGuid();
+        var instructorActorId = Guid.NewGuid();
+        // NOT a host — just the teacher who is running this class.
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", instructorActorId, 8, 4, "BookingOpen", null, null));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, instructorActorId.ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Записатися");
+    }
+
+    // The gate is OWNERSHIP, not "is a practitioner": a teacher attending someone ELSE's class is a student
+    // of that class, and must still be able to book it.
+    [Fact]
+    public void APractitionerViewingSomeoneElsesClass_StillGetsTheBookingKey()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
+
+        // A Host — but of a DIFFERENT tenant than the class's.
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Записатися");

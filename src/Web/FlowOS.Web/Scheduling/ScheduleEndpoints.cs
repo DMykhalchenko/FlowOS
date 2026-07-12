@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.Web.Security;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Commands;
@@ -14,6 +15,15 @@ internal static class ScheduleEndpoints
     internal static IEndpointRouteBuilder MapScheduleEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/schedule").RequireAuthorization();
+
+        // The studio's schedule is MUTATED only by its staff (#2523). The group above requires nothing but
+        // authentication, and the /admin/* page gate is not the gate — it is a curtain in front of an open
+        // door: the pages are Host-gated, the HTTP surface was not, so any authenticated actor with a
+        // resolvable tenant claim could create, open or cancel this studio's classes. Whatever protection
+        // existed rested on a student happening not to carry a tenant claim, which is an accident of claim
+        // issuance, not an authorization decision.
+        // Reads stay on the group's plain authentication: they are what the pickers and calendars use.
+        var staffOnly = new[] { AuthorizationPolicies.StudioStaff };
 
         group.MapGet("/", async (
             [FromQuery] int page,
@@ -41,7 +51,7 @@ internal static class ScheduleEndpoints
             var slot = await handler.HandleAsync(
                 new CreateScheduleSlotCommand(tenantId, request.Title, request.StartUtc, request.EndUtc, request.Capacity, request.Discipline), ct);
             return Results.Created($"/schedule/{slot.Id}", slot);
-        });
+        }).RequireAuthorization(staffOnly);
 
         group.MapPost("/{id:guid}/open", async (
             Guid id,
@@ -55,7 +65,7 @@ internal static class ScheduleEndpoints
             var slot = await handler.HandleAsync(
                 new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(id)), ct);
             return Results.Ok(slot);
-        });
+        }).RequireAuthorization(staffOnly);
 
         group.MapDelete("/{id:guid}", async (
             Guid id,
@@ -70,7 +80,7 @@ internal static class ScheduleEndpoints
             var slot = await handler.HandleAsync(
                 new CancelSlotCommand(tenantId, new ScheduleSlotId(id), request.ReasonCode), ct);
             return Results.Ok(slot);
-        });
+        }).RequireAuthorization(staffOnly);
 
         group.MapGet("/calendar", async (
             [FromQuery] DateTimeOffset from,
