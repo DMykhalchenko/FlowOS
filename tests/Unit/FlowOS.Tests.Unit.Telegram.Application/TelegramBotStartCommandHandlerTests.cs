@@ -18,6 +18,9 @@ public sealed class TelegramBotStartCommandHandlerTests
     private static TelegramUpdate StartUpdate() =>
         new(1, "message", "/start", UserId, ChatId, null, null);
 
+    private static TelegramUpdate DeepLinkUpdate(string payload) =>
+        new(1, "message", $"/start {payload}", UserId, ChatId, null, null);
+
     private static TelegramUpdate NonStartUpdate() =>
         new(1, "message", "/help", UserId, ChatId, null, null);
 
@@ -89,12 +92,111 @@ public sealed class TelegramBotStartCommandHandlerTests
 
     private static TelegramBotStartCommandHandler BuildHandler(
         FakeTelegramBindingRepository repo,
-        INotificationSender? sender = null)
+        INotificationSender? sender = null,
+        ITelegramLinkCodeRepository? codes = null)
     {
         return new TelegramBotStartCommandHandler(
             new BindTelegramIdentityHandler(repo),
             new GetTelegramIdentityBindingHandler(repo),
             new UpdateLastSeenHandler(repo),
+            new ConsumeTelegramLinkCodeHandler(codes ?? new FakeLinkCodeRepository(), TimeProvider.System),
             sender ?? Substitute.For<INotificationSender>());
+    }
+
+    // #2570 — the deep link's one-time code, in memory.
+    private sealed class FakeLinkCodeRepository : ITelegramLinkCodeRepository
+    {
+        private readonly List<TelegramLinkCode> _store = [];
+
+        public void Seed(TelegramLinkCode code) => _store.Add(code);
+
+        public Task<TelegramLinkCode?> FindByCodeAsync(TenantId tenantId, string code, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.Code == code));
+
+        public Task<TelegramLinkCode?> FindRedeemableForClientAsync(
+            TenantId tenantId, Guid clientId, DateTimeOffset now, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(c =>
+                c.TenantId == tenantId && c.ClientId == clientId && c.IsRedeemable(now)));
+
+        public Task AddAsync(TelegramLinkCode linkCode, CancellationToken ct)
+        {
+            _store.Add(linkCode);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+    // #2570 — THE DEEP LINK IS THE ONLY THING THAT SAYS WHO IS CONNECTING.
+    //
+    // Before this, the sole caller that could create a binding passed ClientId: null, so `Activate` was
+    // unreachable, every binding stayed Pending with no client, and `FindActiveByClientIdAsync` returned
+    // null for everyone — meaning EVERY Telegram notification the product raised died as
+    // RecipientNotResolved. These tests pin the payload path that finally produces a real recipient.
+    [Fact]
+    public async Task CanHandle_StartWithPayload_ReturnsTrue()
+    {
+        var handler = BuildHandler(new FakeTelegramBindingRepository());
+
+        // The exact-string match that used to be here meant a Telegram deep link — delivered as
+        // "/start <payload>" — was not handled at all.
+        Assert.True(handler.CanHandle(DeepLinkUpdate("code-abc")));
+    }
+
+    [Fact]
+    public async Task StartWithAValidCode_BindsTheBotToThatPersonAndActivatesIt()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        var codes = new FakeLinkCodeRepository();
+        var clientId = Guid.NewGuid();
+        codes.Seed(TelegramLinkCode.Issue(Tenant, clientId, "code-abc", DateTimeOffset.UtcNow));
+
+        var sender = Substitute.For<INotificationSender>();
+        var handler = BuildHandler(repo, sender, codes);
+
+        await handler.HandleAsync(Tenant, DeepLinkUpdate("code-abc"), CancellationToken.None);
+
+        var binding = await repo.FindAsync(Tenant, UserId, CancellationToken.None);
+        Assert.NotNull(binding);
+        Assert.Equal(TelegramBindingStatus.Active, binding!.Status);
+        Assert.Equal(clientId, binding.ClientId);
+
+        await sender.Received(1).SendAsync(
+            Tenant, ChatId, TelegramTemplateKeys.StartLinked, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    // Telegram redelivers webhooks, and a person can tap their link twice. The code is single-use, so the
+    // second arrival must bind nobody new — and must not blow up inside the webhook either.
+    [Fact]
+    public async Task ReplayingTheSameLink_BindsNobodyNew()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        var codes = new FakeLinkCodeRepository();
+        var clientId = Guid.NewGuid();
+        codes.Seed(TelegramLinkCode.Issue(Tenant, clientId, "code-abc", DateTimeOffset.UtcNow));
+
+        var handler = BuildHandler(repo, codes: codes);
+
+        await handler.HandleAsync(Tenant, DeepLinkUpdate("code-abc"), CancellationToken.None);
+        await handler.HandleAsync(Tenant, DeepLinkUpdate("code-abc"), CancellationToken.None);
+
+        var binding = await repo.FindAsync(Tenant, UserId, CancellationToken.None);
+        Assert.Equal(TelegramBindingStatus.Active, binding!.Status);
+        Assert.Equal(clientId, binding.ClientId);
+    }
+
+    // A stranger typing "/start whatever" into the bot is an ordinary event, not an exception — but a bad
+    // code must NEVER produce a recipient. They are greeted, and bound to nobody.
+    [Fact]
+    public async Task StartWithAnUnknownCode_BindsNobody()
+    {
+        var repo = new FakeTelegramBindingRepository();
+        var handler = BuildHandler(repo, codes: new FakeLinkCodeRepository());
+
+        await handler.HandleAsync(Tenant, DeepLinkUpdate("not-a-real-code"), CancellationToken.None);
+
+        var binding = await repo.FindAsync(Tenant, UserId, CancellationToken.None);
+        Assert.NotNull(binding);
+        Assert.Equal(TelegramBindingStatus.Pending, binding!.Status);
+        Assert.Null(binding.ClientId);
     }
 }

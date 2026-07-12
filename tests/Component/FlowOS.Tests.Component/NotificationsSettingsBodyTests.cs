@@ -27,7 +27,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: true);
 
-        var row = cut.Find(".asr");
+        // The Telegram row (#2570) is the FIRST .asr now, so the preference row is the one that owns the
+        // checkbox — selecting by position would silently assert against the wrong row.
+        var row = cut.FindAll(".asr").Single(r => r.QuerySelector("input[type=checkbox]") is not null);
         Assert.Contains("Collaboration invites", row.TextContent);
         Assert.Contains("Email", row.TextContent);
 
@@ -54,7 +56,12 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: false);
 
-        Assert.Empty(cut.FindAll(".asr"));
+        // The TELEGRAM row is always here now (#2570) — it answers WHERE a notification would go, and it
+        // deliberately does not hide behind the (usually empty) type list, which is how the «Оплата» tab
+        // made itself unreachable in #2571. So "no rows" is no longer the claim: what must be absent is a
+        // configurable TYPE, and its checkbox.
+        Assert.Empty(cut.FindAll("input[type=checkbox]"));
+        Assert.Contains("Telegram", cut.Markup);
         Assert.Contains("No configurable notification types yet.", cut.Markup);
     }
 

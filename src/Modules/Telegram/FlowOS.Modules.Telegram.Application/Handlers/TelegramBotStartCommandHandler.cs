@@ -10,27 +10,63 @@ public sealed class TelegramBotStartCommandHandler : ITelegramUpdateHandler
     private readonly BindTelegramIdentityHandler _bind;
     private readonly GetTelegramIdentityBindingHandler _getBinding;
     private readonly UpdateLastSeenHandler _updateLastSeen;
+    private readonly ConsumeTelegramLinkCodeHandler _consumeLinkCode;
     private readonly INotificationSender _sender;
 
     public TelegramBotStartCommandHandler(
         BindTelegramIdentityHandler bind,
         GetTelegramIdentityBindingHandler getBinding,
         UpdateLastSeenHandler updateLastSeen,
+        ConsumeTelegramLinkCodeHandler consumeLinkCode,
         INotificationSender sender)
     {
         _bind = bind;
         _getBinding = getBinding;
         _updateLastSeen = updateLastSeen;
+        _consumeLinkCode = consumeLinkCode;
         _sender = sender;
     }
 
-    public bool CanHandle(TelegramUpdate update) =>
-        string.Equals(update.MessageText?.Trim(), "/start", StringComparison.OrdinalIgnoreCase);
+    // «/start» AND «/start <payload>» (#2570).
+    //
+    // It used to match the exact string "/start" only — so a Telegram DEEP LINK, which is delivered as
+    // "/start <payload>", was not handled at all. The payload is the whole point: it is the only thing
+    // that says WHICH PERSON is connecting. Without it every binding was created with a null ClientId,
+    // `Activate(clientId)` was never reachable, and therefore no notification could ever be delivered to
+    // anyone — including someone who found the bot on their own.
+    public bool CanHandle(TelegramUpdate update)
+    {
+        var text = update.MessageText?.Trim();
+        if (text is null)
+            return false;
+
+        return text.Equals(StartCommand, StringComparison.OrdinalIgnoreCase)
+            || text.StartsWith(StartCommand + " ", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private const string StartCommand = "/start";
+
+    private static string? PayloadOf(TelegramUpdate update)
+    {
+        var text = update.MessageText?.Trim();
+        if (text is null || text.Length <= StartCommand.Length)
+            return null;
+
+        var payload = text[StartCommand.Length..].Trim();
+        return string.IsNullOrWhiteSpace(payload) ? null : payload;
+    }
 
     public async Task HandleAsync(TenantId tenantId, TelegramUpdate update, CancellationToken cancellationToken)
     {
         if (update.FromUserId is not { } userId || update.ChatId is not { } chatId)
             return;
+
+        // The deep link's one-time code, redeemed here. Null when the person just messaged the bot with a
+        // bare /start, or when the code is unknown / expired / already used — in which case we bind
+        // nobody to them, exactly as before. A bad code must never produce a binding.
+        var clientId = PayloadOf(update) is { } payload
+            ? await _consumeLinkCode.HandleAsync(new ConsumeTelegramLinkCodeCommand(tenantId, payload), cancellationToken)
+            : null;
 
         var existing = await _getBinding.HandleAsync(
             new GetTelegramIdentityBindingQuery(tenantId, userId), cancellationToken);
@@ -41,10 +77,31 @@ public sealed class TelegramBotStartCommandHandler : ITelegramUpdateHandler
         if (existing is null)
         {
             await _bind.HandleAsync(
-                new BindTelegramIdentityCommand(tenantId, userId, chatId, null, null, null),
+                new BindTelegramIdentityCommand(tenantId, userId, chatId, clientId, null, null),
                 cancellationToken);
 
-            templateKey = TelegramTemplateKeys.StartOnboardingPrompt;
+            // With a client the binding is ACTIVE and can actually receive; without one it stays Pending
+            // and is still a recipient of nothing — so the two cases must not say the same thing.
+            templateKey = clientId is null
+                ? TelegramTemplateKeys.StartOnboardingPrompt
+                : TelegramTemplateKeys.StartLinked;
+        }
+        else if (clientId is not null && existing.Status != TelegramBindingStatus.Active)
+        {
+            // They already messaged this bot before (a Pending binding, or one they disconnected), and
+            // have now arrived through a real link. THIS is the path that finally reaches the aggregate's
+            // Activate/Reconnect — the transitions that make a binding able to receive anything at all.
+            //
+            // The Active case is deliberately NOT sent here: `BindTelegramIdentityHandler` throws
+            // «telegram.binding.already_active» on it, and Telegram redelivers webhooks, so tapping a link
+            // twice — or one retry from Telegram's side — would blow up inside the webhook. An already
+            // connected person is greeted, not re-bound.
+            await _bind.HandleAsync(
+                new BindTelegramIdentityCommand(tenantId, userId, chatId, clientId, null, null),
+                cancellationToken);
+
+            userLocale = existing.LanguageCode;
+            templateKey = TelegramTemplateKeys.StartLinked;
         }
         else
         {

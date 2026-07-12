@@ -9,18 +9,58 @@
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Notifications
+@using FlowOS.Web.Telegram
 @inject INotificationsAdminClient NotificationsClient
+@inject ITelegramConnectClient TelegramClient
 @inject IStringLocalizer<SharedResource> Shared
 
 @if (_loading)
 {
     <p class="ns-muted" aria-busy="true">@Shared["Common.Loading"]</p>
 }
-else if (_types.Count == 0)
+else
+{
+    @* #2570 — WHERE a notification goes, above WHICH notifications you get. This row is the only way to
+       connect Telegram from inside the product; until it existed, the delivery path had no recipient and
+       every Telegram notification died as RecipientNotResolved. It renders OUTSIDE the _types check on
+       purpose: the types list is empty for most people today, and hiding the connect row behind it would
+       repeat #2571 — a control nobody can reach because its neighbours have no content yet. *@
+    <div class="ns-list">
+        <AssistRow Icon="bell"
+                   Title="@Shared["Notifications.Telegram.Title"].Value"
+                   Detail="@TelegramDetail">
+            <Trailing>
+                @if (_telegram?.IsConnected == true)
+                {
+                    @if (_disconnecting)
+                    {
+                        <button class="ns-row-action destructive" disabled="@_busy" @onclick="DisconnectAsync">
+                            @Shared["Notifications.Telegram.ConfirmDisconnect"]
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="ns-row-action" @onclick="() => _disconnecting = true">
+                            @Shared["Notifications.Telegram.Disconnect"]
+                        </button>
+                    }
+                }
+                else if (_telegram?.DeepLink is { } link)
+                {
+                    <a class="ns-row-action" href="@link" target="_blank" rel="noopener">
+                        @Shared["Notifications.Telegram.Connect"]
+                    </a>
+                }
+            </Trailing>
+        </AssistRow>
+    </div>
+}
+
+@if (!_loading && _types.Count == 0)
 {
     <p class="ns-empty">@Shared["Notifications.Empty"]</p>
 }
-else
+else if (!_loading)
 {
     @if (!string.IsNullOrWhiteSpace(_message))
     {
@@ -51,7 +91,34 @@ else
     private bool _loading = true;
     private string? _message;
     private Guid _tenantId;
+    private Guid _actorId;
     private string _recipientId = string.Empty;
+
+    private TelegramConnectionDto? _telegram;
+    private bool _disconnecting;
+    private bool _busy;
+
+    // Three honest states, never one hopeful one: connected; connectable; or the studio has no working
+    // bot, in which case there is nothing to connect TO and saying "Connect" would be a lie.
+    private string TelegramDetail => _telegram switch
+    {
+        { IsConnected: true } => Shared["Notifications.Telegram.Connected"].Value,
+        { DeepLink: not null } => Shared["Notifications.Telegram.NotConnected"].Value,
+        _ => Shared["Notifications.Telegram.Unavailable"].Value,
+    };
+
+    private async Task DisconnectAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            await TelegramClient.DisconnectAsync(_tenantId, _actorId, CancellationToken.None);
+            _disconnecting = false;
+            _telegram = await TelegramClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
+        }
+        finally { _busy = false; }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -69,7 +136,11 @@ else
             return;
         }
 
+        _actorId = actorId;
         _recipientId = $"actor:{actorId}";
+
+        // Where a notification would go, resolved before we talk about which ones you want.
+        _telegram = await TelegramClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
 
         if (state.User.IsInRole(FlowOSRoles.Teacher))
             _types.Add(new NotificationTypeOption("collaboration.invited", "Notifications.Type.CollaborationInvited"));

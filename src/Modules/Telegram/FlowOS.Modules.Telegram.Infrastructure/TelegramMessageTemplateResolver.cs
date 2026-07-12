@@ -24,6 +24,14 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Доступ до вашого облікового запису скасовано. Зверніться до студії для допомоги.",
             ["uk-UA"] = "Доступ до вашого облікового запису скасовано. Зверніться до студії для допомоги.",
         },
+        // #2570 — the link worked. Say so plainly: from now on this account actually receives things,
+        // which until now no account ever did.
+        [TelegramTemplateKeys.StartLinked] = new()
+        {
+            ["en"] = "Connected. You'll now get your booking and waitlist updates here.",
+            ["uk"] = "Підключено. Тепер ви отримуватимете тут сповіщення про бронювання та чергу очікування.",
+            ["uk-UA"] = "Підключено. Тепер ви отримуватимете тут сповіщення про бронювання та чергу очікування.",
+        },
         [TelegramTemplateKeys.ScheduleUpcomingSlots] = new()
         {
             ["en"] = "Here are the upcoming available sessions:",

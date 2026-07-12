@@ -529,4 +529,25 @@
   <data name="StoredCards.ExpiryPrefix" xml:space="preserve">
     <value>Until</value>
   </data>
+  <data name="Notifications.Telegram.Title" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="Notifications.Telegram.Connected" xml:space="preserve">
+    <value>Connected — booking and waitlist updates arrive here.</value>
+  </data>
+  <data name="Notifications.Telegram.NotConnected" xml:space="preserve">
+    <value>Not connected. Without it we have nowhere to send your updates.</value>
+  </data>
+  <data name="Notifications.Telegram.Unavailable" xml:space="preserve">
+    <value>This studio has not set up a Telegram bot yet.</value>
+  </data>
+  <data name="Notifications.Telegram.Connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="Notifications.Telegram.Disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="Notifications.Telegram.ConfirmDisconnect" xml:space="preserve">
+    <value>Confirm disconnect</value>
+  </data>
 </root>

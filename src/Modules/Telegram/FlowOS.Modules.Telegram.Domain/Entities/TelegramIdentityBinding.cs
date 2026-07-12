@@ -83,6 +83,30 @@ public sealed class TelegramIdentityBinding : ITenantOwned, IHasDomainEvents
             TenantId, Id, TelegramUserId, clientId, DateTimeOffset.UtcNow));
     }
 
+    // Connecting again after disconnecting (#2570).
+    //
+    // `Activate` REFUSES a revoked binding — and rightly, for a binding the STUDIO cut off. But the only
+    // revocation that exists today is the person disconnecting themselves from their own settings (there
+    // is no studio-side revoke surface at all), and without this transition that control would be a trap:
+    // disconnect once, and you could never receive anything again, because the row is Revoked forever and
+    // `Activate` throws on it. A privacy control you cannot undo is not a control, it is a cliff.
+    //
+    // WHEN A STUDIO-SIDE BAN IS BUILT it must be a DISTINCT status, not this one — reusing Revoked for
+    // both "I left" and "you were removed" would make this method quietly re-admit a banned person.
+    public void Reconnect(Guid clientId)
+    {
+        if (Status == TelegramBindingStatus.Active)
+            throw new InvalidOperationException("telegram.binding.already_active");
+
+        ClientId = clientId;
+        Status = TelegramBindingStatus.Active;
+        ActivatedAtUtc = DateTimeOffset.UtcNow;
+        RevokedAtUtc = null;
+        RevocationReason = null;
+        AddEvent(new TelegramIdentityBindingActivated(
+            TenantId, Id, TelegramUserId, clientId, DateTimeOffset.UtcNow));
+    }
+
     public void Revoke(string reason)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);

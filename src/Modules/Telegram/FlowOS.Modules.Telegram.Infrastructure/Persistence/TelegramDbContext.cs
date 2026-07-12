@@ -13,6 +13,7 @@ public sealed class TelegramDbContext : DbContext
 
     public DbSet<TelegramIdentityBinding> TelegramIdentityBindings => Set<TelegramIdentityBinding>();
     public DbSet<TelegramBotConfig> TelegramBotConfigs => Set<TelegramBotConfig>();
+    public DbSet<TelegramLinkCode> TelegramLinkCodes => Set<TelegramLinkCode>();
     internal DbSet<TelegramProcessedUpdate> TelegramProcessedUpdates => Set<TelegramProcessedUpdate>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -51,6 +52,28 @@ public sealed class TelegramDbContext : DbContext
             b.HasIndex(nameof(TelegramIdentityBinding.TenantId), nameof(TelegramIdentityBinding.TelegramChatId))
              .HasFilter($"status = {(int)TelegramBindingStatus.Active}")
              .HasDatabaseName("IX_telegram_identity_bindings_tenant_chat_active");
+        });
+
+        // #2570 — the one-time code a deep link carries. It is a credential (whoever holds it can point a
+        // Telegram account at that person's notifications), so the CODE ITSELF is uniquely indexed per
+        // tenant: two rows can never claim the same secret, whatever a caller does.
+        builder.Entity<TelegramLinkCode>(b =>
+        {
+            b.ToTable("telegram_link_codes", "telegram");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasColumnName("id");
+            b.Property(x => x.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(x => x.ClientId).HasColumnName("client_id");
+            b.Property(x => x.Code).HasColumnName("code").HasMaxLength(64).IsRequired();
+            b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
+            b.Property(x => x.ConsumedAtUtc).HasColumnName("consumed_at_utc");
+
+            b.HasIndex(nameof(TelegramLinkCode.TenantId), nameof(TelegramLinkCode.Code))
+             .IsUnique()
+             .HasDatabaseName("IX_telegram_link_codes_tenant_code");
         });
 
         builder.Entity<TelegramBotConfig>(b =>
