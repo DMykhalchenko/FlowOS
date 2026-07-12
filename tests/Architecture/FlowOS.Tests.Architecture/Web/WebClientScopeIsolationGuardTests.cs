@@ -23,7 +23,9 @@ public sealed class WebClientScopeIsolationGuardTests
         // /me/settings into the ErrorBoundary the moment the shell's init gained one more await.
         "StudentClient", "TrustReflectionClient",
         "PractitionerClient", "ProfileHeroClient", "HostPaymentClient", "HostCalendarClient",
-        "DiscoverClient", "TrustLedgerClient", "CollaborationClient", "PractitionerScheduleClient",
+        // TrustLedgerClient migrated (#2489): it raced the circuit's DbContext and crashed the ONLY place a
+        // practitioner can see their own trust — found by looking at the surface, not by a test.
+        "DiscoverClient", "CollaborationClient", "PractitionerScheduleClient",
         "AttendanceAdminClient", "PersonalNotificationsClient",
         "PublicContentClient", "PlatformContentAdminClient",
         "PublicPlatformContentClient",
