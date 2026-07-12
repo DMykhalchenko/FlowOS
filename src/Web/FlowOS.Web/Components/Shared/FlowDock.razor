@@ -20,7 +20,7 @@
 <nav class="dock-wrap @(IsLocked ? "is-locked" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)">
     @if (IsLocked)
     {
-        <span class="dock-lock" aria-hidden="true" title="@LockedHint">
+        <span class="dock-lock" aria-hidden="true" title="@EffectiveLockedHint">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
             </svg>
@@ -107,7 +107,10 @@
     // dock dims with a lock glyph until the mandatory gate is satisfied. A contextual (settings) dock
     // is never lock-dimmed — its own Close key carries the gate (disabled during a hard gate).
     [Parameter] public bool Locked { get; set; }
-    [Parameter] public string LockedHint { get; set; } = "Спочатку завершіть налаштування";
+    // Falls back to the localized default when the caller doesn't override it (#2557).
+    [Parameter] public string? LockedHint { get; set; }
+
+    private string EffectiveLockedHint => LockedHint ?? Localizer["Nav.LockedHint"];
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }

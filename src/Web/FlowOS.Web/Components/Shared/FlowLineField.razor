@@ -10,6 +10,8 @@
    round-trips on Blazor Server reset the box to the lagging parent value mid-typing and drop chars. *@
 
 @inherits InputBase<string?>
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 
 @{
     var messages = HasEditContext ? EditContext.GetValidationMessages(FieldIdentifier).ToList() : [];
@@ -34,7 +36,7 @@
     {
         <button type="button"
                 class="lf-eye"
-                aria-label="@(_showPassword ? "Сховати пароль" : "Показати пароль")"
+                aria-label="@(_showPassword ? Shared["Common.HidePassword"] : Shared["Common.ShowPassword"])"
                 @onclick="TogglePassword">
             @if (_showPassword)
             {
@@ -55,7 +57,7 @@
 
 @if (!string.IsNullOrWhiteSpace(ForgotLink))
 {
-    <a href="@ForgotLink" class="lf-forgot">@ForgotLabel</a>
+    <a href="@ForgotLink" class="lf-forgot">@EffectiveForgotLabel</a>
 }
 
 @code {
@@ -66,7 +68,10 @@
     [Parameter] public bool Required { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public string? ForgotLink { get; set; }
-    [Parameter] public string ForgotLabel { get; set; } = "Забули пароль?";
+    // Falls back to the localized default when the caller doesn't override it (#2557).
+    [Parameter] public string? ForgotLabel { get; set; }
+
+    private string EffectiveForgotLabel => ForgotLabel ?? Localizer["SignIn.ForgotPassword"];
 
     /// Legacy standalone change callback (raw ChangeEventArgs) — preserved for the Value/OnValueChange
     /// call sites that predate the EditContext wiring. New forms use @bind-Value + validation instead.

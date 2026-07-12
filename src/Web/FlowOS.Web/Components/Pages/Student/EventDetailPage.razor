@@ -6,8 +6,9 @@
 @using FlowOS.Web.Components.Shared
 @using Microsoft.AspNetCore.Authorization
 @inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>Подія</PageTitle>
+<PageTitle>@Localizer["EventDetail.PageTitle"]</PageTitle>
 
 <EventDetail SlotId="SlotId" OnClose="@(() => Nav.NavigateTo("/me/feed"))" />
 

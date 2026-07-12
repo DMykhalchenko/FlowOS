@@ -46,7 +46,7 @@ public sealed class ProfileEventRowTests : FlowOSTestContext
             .Add(p => p.Trailing, "18:00")); // ignored when Completed
 
         Assert.Contains("per--completed", cut.Find(".per").GetAttribute("class"));
-        Assert.Contains("Відвідано", cut.Find(".per-status").TextContent);
+        Assert.Contains("Attended", cut.Find(".per-status").TextContent);
         Assert.Empty(cut.FindAll(".per-when")); // Trailing suppressed by Completed
     }
 

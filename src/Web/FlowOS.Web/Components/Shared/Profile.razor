@@ -8,6 +8,7 @@
    config lives in settings). Довіра is never rendered here; there are no reviews. *@
 
 @using Microsoft.AspNetCore.Components.Forms
+@inject IStringLocalizer<PublicResource> Localizer
 
 <div class="pf">
     <div class="pf-hero pf-hero--@PrimaryElement">
@@ -18,7 +19,7 @@
 
         @if (OwnEditable && OnAvatarSelected.HasDelegate)
         {
-            <label class="pf-av-edit" title="@AvatarEditLabel" aria-label="@AvatarEditLabel">
+            <label class="pf-av-edit" title="@EffectiveAvatarEditLabel" aria-label="@EffectiveAvatarEditLabel">
                 @AvatarVisual
                 @if (AvatarBusy)
                 {
@@ -57,19 +58,19 @@
             @if (_editingLocation)
             {
                 <div class="pf-loc-edit">
-                    <input class="pf-loc-input" maxlength="120" placeholder="@LocationPlaceholder"
+                    <input class="pf-loc-input" maxlength="120" placeholder="@EffectiveLocationPlaceholder"
                            value="@_locationDraft" @oninput="e => _locationDraft = e.Value?.ToString() ?? string.Empty"
                            @onkeydown="OnLocationKey" />
-                    <button type="button" class="pf-loc-save" disabled="@_locationBusy" @onclick="SaveLocationAsync">@LocationSaveLabel</button>
+                    <button type="button" class="pf-loc-save" disabled="@_locationBusy" @onclick="SaveLocationAsync">@EffectiveLocationSaveLabel</button>
                 </div>
             }
             else if (string.IsNullOrWhiteSpace(Location))
             {
-                <button type="button" class="pf-loc-add" @onclick="StartEditingLocation">＋ @LocationAddLabel</button>
+                <button type="button" class="pf-loc-add" @onclick="StartEditingLocation">＋ @EffectiveLocationAddLabel</button>
             }
             else
             {
-                <button type="button" class="pf-loc-add pf-loc-add--set" @onclick="StartEditingLocation">@LocationEditLabel</button>
+                <button type="button" class="pf-loc-add pf-loc-add--set" @onclick="StartEditingLocation">@EffectiveLocationEditLabel</button>
             }
         }
         </div>
@@ -89,7 +90,7 @@
             @if (OwnEditable && GalleryEditHref is not null)
             {
                 <div class="pf-gallery-head">
-                    <a class="pf-gallery-edit" href="@GalleryEditHref" aria-label="@GalleryEditLabel">@GalleryEditLabel</a>
+                    <a class="pf-gallery-edit" href="@GalleryEditHref" aria-label="@EffectiveGalleryEditLabel">@EffectiveGalleryEditLabel</a>
                 </div>
             }
             @if (GalleryRefs.Count > 0)
@@ -126,7 +127,9 @@
     [Parameter] public string? GalleryAlt { get; set; }
     /// <summary>Own-mode only (#2324): link to the Profile §4a edit-form drum's Галерея category. Null = no edit affordance (e.g. peer view).</summary>
     [Parameter] public string? GalleryEditHref { get; set; }
-    [Parameter] public string GalleryEditLabel { get; set; } = "Редагувати галерею";
+    // Optional label overrides; when null they fall back to the localized defaults (#2557 — the
+    // previous hardcoded Ukrainian defaults leaked under the EN locale).
+    [Parameter] public string? GalleryEditLabel { get; set; }
 
     /// <summary>Role content below the hero, before the gallery — «про себе» text, host halls (#2131 — replaces the retired action row).</summary>
     [Parameter] public RenderFragment? AboutContent { get; set; }
@@ -139,11 +142,18 @@
     [Parameter] public bool AvatarBusy { get; set; }
     [Parameter] public EventCallback<InputFileChangeEventArgs> OnAvatarSelected { get; set; }
     [Parameter] public EventCallback<string> OnLocationSaved { get; set; }
-    [Parameter] public string AvatarEditLabel { get; set; } = "Змінити фото";
-    [Parameter] public string LocationAddLabel { get; set; } = "Додати місто";
-    [Parameter] public string LocationEditLabel { get; set; } = "Змінити місто";
-    [Parameter] public string LocationPlaceholder { get; set; } = "Місто";
-    [Parameter] public string LocationSaveLabel { get; set; } = "Зберегти";
+    [Parameter] public string? AvatarEditLabel { get; set; }
+    [Parameter] public string? LocationAddLabel { get; set; }
+    [Parameter] public string? LocationEditLabel { get; set; }
+    [Parameter] public string? LocationPlaceholder { get; set; }
+    [Parameter] public string? LocationSaveLabel { get; set; }
+
+    private string EffectiveGalleryEditLabel => GalleryEditLabel ?? Localizer["ProfileSocial.EditGallery"];
+    private string EffectiveAvatarEditLabel => AvatarEditLabel ?? Localizer["ProfileSocial.EditAvatar"];
+    private string EffectiveLocationAddLabel => LocationAddLabel ?? Localizer["ProfileSocial.AddLocation"];
+    private string EffectiveLocationEditLabel => LocationEditLabel ?? Localizer["ProfileSocial.EditLocation"];
+    private string EffectiveLocationPlaceholder => LocationPlaceholder ?? Localizer["ProfileSocial.LocationPlaceholder"];
+    private string EffectiveLocationSaveLabel => LocationSaveLabel ?? Localizer["ProfileSocial.LocationSave"];
 
     private bool _editingLocation;
     private bool _locationBusy;
