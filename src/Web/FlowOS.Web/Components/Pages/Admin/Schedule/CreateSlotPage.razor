@@ -41,6 +41,11 @@
    (blueprint) — a failed booking never rolls back the created slot; per-participant failures are
    collected into a short summary. A form-level guard blocks save when participants exceed Місткість. *@
 
+@* #2507 — CanSave below: a class without a practice is nobody's class, since it reaches no student's
+   feed (the discipline hard-filters discovery, #2500). The dock's confirm key stays inert until a
+   discipline is chosen, so the rule is visible while authoring rather than as a server error after.
+   (This comment lives ABOVE the tag on purpose: a Razor comment inside an attribute list is not
+   stripped — the comment text is read as an attribute NAME and the page throws on every render.) *@
 <FlowCreatePanel Title="@PanelTitle"
                  Subtitle="@PanelSubtitle"
                  ContextBadge="@_calendarBadge"
@@ -48,7 +53,7 @@
                  ParentHref="/admin/schedule"
                  OnSave="SaveFromDock"
                  SaveLabel="@SaveLabel"
-                 CanSave="@(!_isLoading)"
+                 CanSave="@(!_isLoading && !string.IsNullOrWhiteSpace(_selectedDiscipline))"
                  OnDelete="@(IsEdit ? RequestCancelEvent : null)"
                  DeleteLabel="@(IsEdit ? Localizer["EditSlot.CancelEvent"].Value : null)">
 
@@ -491,6 +496,16 @@
             _message = Localizer["CreateSlot.TooManyParticipants"];
             return;
         }
+        // #2507 — a class without a practice is nobody's class: it reaches no student's feed (the
+        // discipline hard-filters discovery, #2500). The dock's confirm key is already inert without
+        // one, but the EditForm can be submitted directly (Enter in a field), so the rule is enforced
+        // here too — as a validation message, never a crash.
+        if (string.IsNullOrWhiteSpace(_selectedDiscipline))
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateSlot.DisciplineRequired"];
+            return;
+        }
         // Ціна is a UAH decimal at the boundary; convert to raw kopecks via Money. Empty = no price.
         long? priceKopecks = null;
         if (!string.IsNullOrWhiteSpace(_price))
@@ -511,7 +526,7 @@
         try
         {
             Guid? hallId = Guid.TryParse(_selectedHallId, out var parsed) ? parsed : null;
-            var discipline = string.IsNullOrWhiteSpace(_selectedDiscipline) ? null : _selectedDiscipline;
+            var discipline = _selectedDiscipline.Trim();
             var description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim();
 
             // Edit (#2173): update the existing slot in place and return to the schedule. No participant

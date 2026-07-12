@@ -17,7 +17,7 @@ public sealed class ClaimSlotHandlerTests
 
     private static ScheduleSlot OpenSlot()
     {
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
         slot.OpenBooking();
         return slot;
     }
@@ -114,16 +114,16 @@ public sealed class GetUnclaimedOpenSlotsHandlerTests
     {
         var repo = new FakeScheduleSlotRepository();
 
-        var unclaimed = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
+        var unclaimed = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
         unclaimed.OpenBooking();
         await repo.AddAsync(unclaimed, CancellationToken.None);
 
-        var claimed = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
+        var claimed = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
         claimed.OpenBooking();
         claimed.AssignInstructor(FlowOS.Modules.Scheduling.Domain.ValueObjects.StudioInstructorId.New());
         await repo.AddAsync(claimed, CancellationToken.None);
 
-        var draft = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
+        var draft = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
         await repo.AddAsync(draft, CancellationToken.None);
 
         var handler = new GetUnclaimedOpenSlotsHandler(repo);

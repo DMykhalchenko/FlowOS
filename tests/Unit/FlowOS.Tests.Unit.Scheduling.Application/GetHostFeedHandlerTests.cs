@@ -19,7 +19,7 @@ public sealed class GetHostFeedHandlerTests
     public async Task GetFeed_ReturnsStudioOpenSlotsWithInstructorName()
     {
         var instructor = StudioInstructor.Create(Studio, "Maria");
-        var open = ScheduleSlot.Create(Studio, "Evening Yin", new TimeRange(Now, Later), 12, instructor.Id);
+        var open = ScheduleSlot.Create(Studio, "Evening Yin", new TimeRange(Now, Later), 12, "Yin", instructor.Id);
         open.OpenBooking();
 
         var slots = new FakeScheduleSlotRepository();
@@ -39,7 +39,7 @@ public sealed class GetHostFeedHandlerTests
     [Fact]
     public async Task GetFeed_ExcludesOtherTenantsSlots()
     {
-        var foreign = ScheduleSlot.Create(OtherStudio, "Foreign", new TimeRange(Now, Later), 8, null);
+        var foreign = ScheduleSlot.Create(OtherStudio, "Foreign", new TimeRange(Now, Later), 8, "Hatha", null);
         foreign.OpenBooking();
 
         var slots = new FakeScheduleSlotRepository();

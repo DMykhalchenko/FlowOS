@@ -21,9 +21,9 @@ public sealed class GetTeacherFeedHandlerTests
         var instructor = StudioInstructor.Create(Studio, "Olena");
         instructor.LinkActor(teacher);
 
-        var open = ScheduleSlot.Create(Studio, "Morning Hatha", new TimeRange(Now, Later), 8, instructor.Id);
+        var open = ScheduleSlot.Create(Studio, "Morning Hatha", new TimeRange(Now, Later), 8, "Hatha", instructor.Id);
         open.OpenBooking();
-        var draft = ScheduleSlot.Create(Studio, "Draft", new TimeRange(Later, Later.AddHours(1)), 8, instructor.Id);
+        var draft = ScheduleSlot.Create(Studio, "Draft", new TimeRange(Later, Later.AddHours(1)), 8, "Hatha", instructor.Id);
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(open, CancellationToken.None);
@@ -59,7 +59,7 @@ public sealed class GetTeacherFeedHandlerTests
         mine.LinkActor(teacher);
         var other = StudioInstructor.Create(Studio, "Ihor");
 
-        var otherSlot = ScheduleSlot.Create(Studio, "Not Mine", new TimeRange(Now, Later), 8, other.Id);
+        var otherSlot = ScheduleSlot.Create(Studio, "Not Mine", new TimeRange(Now, Later), 8, "Hatha", other.Id);
         otherSlot.OpenBooking();
 
         var slots = new FakeScheduleSlotRepository();

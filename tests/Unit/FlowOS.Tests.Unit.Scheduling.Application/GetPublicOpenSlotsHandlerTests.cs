@@ -22,7 +22,7 @@ public sealed class GetPublicOpenSlotsHandlerTests
         var instructor = StudioInstructor.Create(Tenant, "Олена");
         instructor.LinkActor(actorId);
 
-        var slot = ScheduleSlot.Create(Tenant, "Ранкова Хатха", new TimeRange(Now, Later), 10, instructor.Id);
+        var slot = ScheduleSlot.Create(Tenant, "Ранкова Хатха", new TimeRange(Now, Later), 10, "Hatha", instructor.Id);
         slot.OpenBooking();
 
         var result = await Handle(instructors: [instructor], slots: [slot]);
@@ -36,7 +36,7 @@ public sealed class GetPublicOpenSlotsHandlerTests
     public async Task InstructorActorId_IsNull_WhenInstructorNotLinked()
     {
         var instructor = StudioInstructor.Create(Tenant, "Staff");
-        var slot = ScheduleSlot.Create(Tenant, "Open Mat", new TimeRange(Now, Later), 10, instructor.Id);
+        var slot = ScheduleSlot.Create(Tenant, "Open Mat", new TimeRange(Now, Later), 10, "Hatha", instructor.Id);
         slot.OpenBooking();
 
         var result = await Handle(instructors: [instructor], slots: [slot]);
@@ -58,20 +58,6 @@ public sealed class GetPublicOpenSlotsHandlerTests
         Assert.Equal("Ранкова Хатха", Assert.Single(result).Title);
     }
 
-    // A slot carrying no discipline matches no chosen discipline, so a hard filter drops it. The
-    // alternative — treating "no discipline" as "matches everything" — would make an un-disciplined
-    // slot quietly universal, which is the same silence the discipline was introduced to end.
-    [Fact]
-    public async Task ASlotWithNoDiscipline_DoesNotSurvive_AHardFilter()
-    {
-        var result = await Handle(
-            instructors: [],
-            slots: [OpenSlot("Open Mat", discipline: null)],
-            disciplines: ["yoga"]);
-
-        Assert.Empty(result);
-    }
-
     // The followed cells («Обране», studios, tracked actors) reuse this handler and pass no discipline —
     // an explicit subscription must not be filtered by the system on the human's behalf.
     [Fact]
@@ -79,7 +65,7 @@ public sealed class GetPublicOpenSlotsHandlerTests
     {
         var result = await Handle(
             instructors: [],
-            slots: [OpenSlot("Roda", discipline: "capoeira"), OpenSlot("Open Mat", discipline: null)],
+            slots: [OpenSlot("Roda", discipline: "capoeira"), OpenSlot("Open Mat", discipline: "Hatha")],
             disciplines: null);
 
         Assert.Equal(2, result.Count);

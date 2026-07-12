@@ -6,15 +6,17 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Commands;
 
+// #2507 — Discipline is required. A class without a practice is nobody's class: since #2500 the
+// student's disciplines hard-filter discovery, so an untagged slot reaches no feed at all.
 public sealed record CreateScheduleSlotCommand(
     TenantId TenantId,
     string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     int Capacity,
+    string Discipline,
     StudioInstructorId? InstructorId = null,
     HallId? HallId = null,
-    string? Discipline = null,
     long? PriceKopecks = null,
     string? Description = null);
 
@@ -35,9 +37,14 @@ public sealed class CreateScheduleSlotHandler
         CreateScheduleSlotCommand command,
         CancellationToken cancellationToken)
     {
-        // #2093: the discipline must belong to the declared taxonomy — previously any string was
-        // accepted (the discipline slug never resolved to an element, silently breaking the aura blend).
-        if (!string.IsNullOrWhiteSpace(command.Discipline) && !_taxonomy.TryGetElement(command.Discipline, out _))
+        // #2507: required — the aggregate enforces it too, but failing here keeps the error at the
+        // boundary the caller can act on. #2093: it must also belong to the declared taxonomy —
+        // previously any string was accepted (the slug never resolved to an element, silently
+        // breaking the aura blend).
+        if (string.IsNullOrWhiteSpace(command.Discipline))
+            throw new InvalidOperationException("schedule.discipline_required");
+
+        if (!_taxonomy.TryGetElement(command.Discipline, out _))
             throw new InvalidOperationException("schedule.discipline_unknown");
 
         int? hallCapacity = null;
@@ -53,10 +60,10 @@ public sealed class CreateScheduleSlotHandler
             command.Title,
             new TimeRange(command.StartUtc, command.EndUtc),
             command.Capacity,
+            command.Discipline,
             command.InstructorId,
             hallId: command.HallId,
             hallCapacity: hallCapacity,
-            discipline: command.Discipline,
             priceKopecks: command.PriceKopecks,
             description: command.Description);
 

@@ -17,7 +17,7 @@ public sealed class GetCommitmentFeedHandlersTests
     private static readonly DateTimeOffset To = Now.AddDays(7);
 
     private static ScheduleSlot Slot(string title, DateTimeOffset start, StudioInstructorId instructorId)
-        => ScheduleSlot.Create(Studio, title, new TimeRange(start, start.AddHours(1)), 10, instructorId);
+        => ScheduleSlot.Create(Studio, title, new TimeRange(start, start.AddHours(1)), 10, "Hatha", instructorId);
 
     [Fact]
     public async Task TeacherCommitments_IncludeNonCancelledPastAndFuture_ExcludeCancelled()

@@ -126,6 +126,7 @@ internal sealed class DemoStudentReturningScenario : ISeedScenario
                 now.AddDays(2),
                 now.AddDays(2).AddHours(1),
                 8,
+                "Yin",
                 InstructorId: new StudioInstructorId(instructorDto.Id)), cancellationToken)
             .ConfigureAwait(false);
 

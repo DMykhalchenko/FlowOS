@@ -17,11 +17,12 @@ public sealed record CreateSlotSeriesCommand(
     DateTimeOffset EndUtc,
     int Capacity,
     RecurrenceFrequency Frequency,
+    // #2507 — required: an untagged class reaches no student's feed (see CreateScheduleSlotCommand).
+    string Discipline,
     DateTimeOffset? UntilUtc = null,
     int? OccurrenceCount = null,
     StudioInstructorId? InstructorId = null,
     HallId? HallId = null,
-    string? Discipline = null,
     long? PriceKopecks = null,
     string? Description = null);
 
@@ -46,7 +47,10 @@ public sealed class CreateSlotSeriesHandler
         CancellationToken cancellationToken)
     {
         // #2093: same taxonomy invariant as the single-slot create path.
-        if (!string.IsNullOrWhiteSpace(command.Discipline) && !_taxonomy.TryGetElement(command.Discipline, out _))
+        if (string.IsNullOrWhiteSpace(command.Discipline))
+            throw new InvalidOperationException("schedule.discipline_required");
+
+        if (!_taxonomy.TryGetElement(command.Discipline, out _))
             throw new InvalidOperationException("schedule.discipline_unknown");
 
         if (!Enum.IsDefined(command.Frequency))
@@ -92,11 +96,11 @@ public sealed class CreateSlotSeriesHandler
                 command.Title,
                 new TimeRange(start, start + duration),
                 command.Capacity,
+                command.Discipline,
                 command.InstructorId,
                 recurrenceGroupId: groupId,
                 hallId: command.HallId,
                 hallCapacity: hallCapacity,
-                discipline: command.Discipline,
                 priceKopecks: command.PriceKopecks,
                 description: command.Description);
             slots.Add(slot);

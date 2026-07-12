@@ -5,9 +5,12 @@ using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Commands;
 
+// #2507 — Discipline is required: the series aggregate carried none at all, so every slot it
+// materialised was untagged and therefore invisible to every student under the discovery filter (#2500).
 public sealed record CreateRecurringScheduleCommand(
     TenantId TenantId,
     string Title,
+    string Discipline,
     int Capacity,
     StudioInstructorId? InstructorId,
     DayOfWeek DayOfWeek,
@@ -30,6 +33,7 @@ public sealed class CreateRecurringScheduleHandler
         var schedule = RecurringSchedule.Create(
             command.TenantId,
             command.Title,
+            command.Discipline,
             command.Capacity,
             command.InstructorId,
             command.DayOfWeek,

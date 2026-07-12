@@ -21,10 +21,10 @@ public sealed class GetStudentFeedHandlerTests
         var instructor = StudioInstructor.Create(Studio, "Yuki Tanaka");
         instructor.LinkActor(teacherActor);
 
-        var openSlot = ScheduleSlot.Create(Studio, "Morning Flow", new TimeRange(Now, Later), 10, instructor.Id);
+        var openSlot = ScheduleSlot.Create(Studio, "Morning Flow", new TimeRange(Now, Later), 10, "Hatha", instructor.Id);
         openSlot.OpenBooking();
 
-        var draftSlot = ScheduleSlot.Create(Studio, "Evening Flow", new TimeRange(Later, Later.AddHours(1)), 10, instructor.Id);
+        var draftSlot = ScheduleSlot.Create(Studio, "Evening Flow", new TimeRange(Later, Later.AddHours(1)), 10, "Hatha", instructor.Id);
 
         var slotRepo = new FakeScheduleSlotRepository();
         await slotRepo.AddAsync(openSlot, CancellationToken.None);
@@ -77,7 +77,7 @@ public sealed class GetStudentFeedHandlerTests
         var instructor = StudioInstructor.Create(Studio, "Kenji");
         instructor.LinkActor(teacherActor);
 
-        var slot = ScheduleSlot.Create(Studio, "Capacity Test", new TimeRange(Now, Later), 12, instructor.Id);
+        var slot = ScheduleSlot.Create(Studio, "Capacity Test", new TimeRange(Now, Later), 12, "Hatha", instructor.Id);
         slot.OpenBooking();
 
         var slotRepo = new FakeScheduleSlotRepository();
@@ -102,7 +102,7 @@ public sealed class GetStudentFeedHandlerTests
         instructor.LinkActor(teacherActor);
 
         var futureStart = WindowEnd.AddDays(1);
-        var outOfWindowSlot = ScheduleSlot.Create(Studio, "Late Class", new TimeRange(futureStart, futureStart.AddHours(1)), 10, instructor.Id);
+        var outOfWindowSlot = ScheduleSlot.Create(Studio, "Late Class", new TimeRange(futureStart, futureStart.AddHours(1)), 10, "Hatha", instructor.Id);
         outOfWindowSlot.OpenBooking();
 
         var slotRepo = new FakeScheduleSlotRepository();

@@ -61,21 +61,31 @@ public sealed class ScheduleSlot : ITenantOwned
         Description = description;
     }
 
+    // #2507 — the discipline is REQUIRED, and it is a domain rule, not form validation: a class without
+    // a practice is nobody's class. Since #2500 the student's disciplines hard-filter discovery, so an
+    // untagged slot appears in no feed at all — it exists for no one, and the teacher who created it is
+    // never told. It was optional until now, and 73 of 76 open slots had no discipline: the defect was
+    // invisible only because discovery ignored disciplines entirely. Required positionally (not by a
+    // guard clause on an optional parameter) so the compiler names every creation path — including the
+    // recurring-series one, which would otherwise keep minting untagged slots and only fail at runtime.
     public static ScheduleSlot Create(
         TenantId tenantId,
         string title,
         TimeRange timeRange,
         int capacity,
+        string discipline,
         StudioInstructorId? instructorId = null,
         Guid? recurrenceGroupId = null,
         HallId? hallId = null,
         int? hallCapacity = null,
-        string? discipline = null,
         long? priceKopecks = null,
         string? description = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
+
+        if (string.IsNullOrWhiteSpace(discipline))
+            throw new InvalidOperationException("schedule.discipline_required");
 
         if (title.Length > 120)
             throw new InvalidOperationException("schedule.slot_title_too_long");
@@ -92,7 +102,7 @@ public sealed class ScheduleSlot : ITenantOwned
         if (priceKopecks < 0)
             throw new InvalidOperationException("schedule.price_negative");
 
-        var normalizedDiscipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
+        var normalizedDiscipline = discipline.Trim();
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
 
         if (normalizedDescription is { Length: > 2000 })
@@ -150,7 +160,7 @@ public sealed class ScheduleSlot : ITenantOwned
     // skips the hall check (no hall, or capacity unknown). Time is edited separately via UpdateTimeRange.
     public void UpdateDetails(
         string title,
-        string? discipline,
+        string discipline,
         HallId? hallId,
         int capacity,
         long? priceKopecks,
@@ -161,6 +171,11 @@ public sealed class ScheduleSlot : ITenantOwned
 
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
+
+        // #2507 — editing must not be a back door out of the rule: clearing the discipline would make
+        // an existing class vanish from every student's feed, silently.
+        if (string.IsNullOrWhiteSpace(discipline))
+            throw new InvalidOperationException("schedule.discipline_required");
 
         if (title.Length > 120)
             throw new InvalidOperationException("schedule.slot_title_too_long");

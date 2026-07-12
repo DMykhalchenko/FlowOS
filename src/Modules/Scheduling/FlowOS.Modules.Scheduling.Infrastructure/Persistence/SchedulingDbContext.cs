@@ -92,6 +92,8 @@ public sealed class SchedulingDbContext : DbContext
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
             b.Property(r => r.Title).HasColumnName("title").HasMaxLength(120);
+            // #2507 — a series must declare its practice; every slot it materialises inherits it.
+            b.Property(r => r.Discipline).HasColumnName("discipline").HasMaxLength(120);
             b.Property(r => r.Capacity).HasColumnName("capacity");
             b.Property(r => r.InstructorId)
              .HasConversion(

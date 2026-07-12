@@ -34,31 +34,31 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
         new("demo-flow-kyiv", "Flow Studio — Київ", "flow.kyiv@demo.flowos.ua", 20260201,
             ["Hatha", "Vinyasa"],
             [
-                new(DayOfWeek.Monday, new(8, 0, 0), new(1, 0, 0), "Ранкова Хатха", 14),
-                new(DayOfWeek.Wednesday, new(8, 0, 0), new(1, 0, 0), "Ранкова Хатха", 14),
-                new(DayOfWeek.Tuesday, new(18, 30, 0), new(1, 15, 0), "Вечірня Виньяса", 16),
-                new(DayOfWeek.Thursday, new(18, 30, 0), new(1, 15, 0), "Вечірня Виньяса", 16),
+                new(DayOfWeek.Monday, new(8, 0, 0), new(1, 0, 0), "Ранкова Хатха", 14, "Hatha"),
+                new(DayOfWeek.Wednesday, new(8, 0, 0), new(1, 0, 0), "Ранкова Хатха", 14, "Hatha"),
+                new(DayOfWeek.Tuesday, new(18, 30, 0), new(1, 15, 0), "Вечірня Виньяса", 16, "Vinyasa"),
+                new(DayOfWeek.Thursday, new(18, 30, 0), new(1, 15, 0), "Вечірня Виньяса", 16, "Vinyasa"),
             ]),
         new("demo-prana-lviv", "Prana Pilates — Львів", "prana.lviv@demo.flowos.ua", 20260202,
             ["Pilates", "Mat Pilates"],
             [
-                new(DayOfWeek.Monday, new(10, 0, 0), new(0, 55, 0), "Mat Pilates", 12),
-                new(DayOfWeek.Wednesday, new(10, 0, 0), new(0, 55, 0), "Mat Pilates", 12),
-                new(DayOfWeek.Saturday, new(11, 0, 0), new(1, 0, 0), "Pilates — вихідний", 10),
+                new(DayOfWeek.Monday, new(10, 0, 0), new(0, 55, 0), "Mat Pilates", 12, "Mat Pilates"),
+                new(DayOfWeek.Wednesday, new(10, 0, 0), new(0, 55, 0), "Mat Pilates", 12, "Mat Pilates"),
+                new(DayOfWeek.Saturday, new(11, 0, 0), new(1, 0, 0), "Pilates — вихідний", 10, "Pilates"),
             ]),
         new("demo-sunrise-odesa", "Sunrise Yoga — Одеса", "sunrise.odesa@demo.flowos.ua", 20260203,
             ["Ashtanga", "Yin"],
             [
-                new(DayOfWeek.Tuesday, new(7, 30, 0), new(1, 30, 0), "Ashtanga Mysore", 18),
-                new(DayOfWeek.Thursday, new(7, 30, 0), new(1, 30, 0), "Ashtanga Mysore", 18),
-                new(DayOfWeek.Sunday, new(9, 0, 0), new(1, 15, 0), "Yin & Restore", 16),
+                new(DayOfWeek.Tuesday, new(7, 30, 0), new(1, 30, 0), "Ashtanga Mysore", 18, "Ashtanga"),
+                new(DayOfWeek.Thursday, new(7, 30, 0), new(1, 30, 0), "Ashtanga Mysore", 18, "Ashtanga"),
+                new(DayOfWeek.Sunday, new(9, 0, 0), new(1, 15, 0), "Yin & Restore", 16, "Yin"),
             ]),
         new("demo-lotus-dnipro", "Lotus Movement — Дніпро", "lotus.dnipro@demo.flowos.ua", 20260204,
             ["Meditation", "Restorative"],
             [
-                new(DayOfWeek.Wednesday, new(19, 0, 0), new(1, 0, 0), "Вечірня медитація", 20),
-                new(DayOfWeek.Friday, new(19, 0, 0), new(1, 0, 0), "Вечірня медитація", 20),
-                new(DayOfWeek.Saturday, new(17, 0, 0), new(1, 15, 0), "Restorative", 14),
+                new(DayOfWeek.Wednesday, new(19, 0, 0), new(1, 0, 0), "Вечірня медитація", 20, "Meditation"),
+                new(DayOfWeek.Friday, new(19, 0, 0), new(1, 0, 0), "Вечірня медитація", 20, "Meditation"),
+                new(DayOfWeek.Saturday, new(17, 0, 0), new(1, 15, 0), "Restorative", 14, "Restorative"),
             ]),
     ];
 
@@ -160,7 +160,7 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
         {
             var scheduleResult = await createRecurring
                 .HandleAsync(new CreateRecurringScheduleCommand(
-                    tenantId, template.Title, template.Capacity, instructorId,
+                    tenantId, template.Title, template.Discipline, template.Capacity, instructorId,
                     template.Day, template.StartTime, template.Duration), cancellationToken)
                 .ConfigureAwait(false);
 
@@ -196,5 +196,9 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
         TimeSpan StartTime,
         TimeSpan Duration,
         string Title,
-        int Capacity);
+        int Capacity,
+        // #2507 — every seeded class declares its practice. The titles always implied one («Ранкова
+        // Хатха», «Mat Pilates»); nothing carried it into the data, so every materialised slot was
+        // untagged and, once discovery began filtering by discipline (#2500), invisible to everyone.
+        string Discipline);
 }

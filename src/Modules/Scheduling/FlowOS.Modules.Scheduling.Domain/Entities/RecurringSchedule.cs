@@ -13,6 +13,10 @@ public sealed class RecurringSchedule : ITenantOwned
     public RecurringScheduleId Id { get; private set; }
     public TenantId TenantId { get; private set; }
     public string Title { get; private set; } = string.Empty;
+    // #2507 — a series carried NO discipline at all, so every slot it materialised was untagged and
+    // therefore invisible to every student once discovery began filtering by discipline (#2500). This
+    // is why 73 of 76 open slots had none: the series path was structurally incapable of tagging them.
+    public string Discipline { get; private set; } = string.Empty;
     public int Capacity { get; private set; }
     public StudioInstructorId? InstructorId { get; private set; }
     public DayOfWeek DayOfWeek { get; private set; }
@@ -28,6 +32,7 @@ public sealed class RecurringSchedule : ITenantOwned
         RecurringScheduleId id,
         TenantId tenantId,
         string title,
+        string discipline,
         int capacity,
         StudioInstructorId? instructorId,
         DayOfWeek dayOfWeek,
@@ -37,6 +42,7 @@ public sealed class RecurringSchedule : ITenantOwned
         Id = id;
         TenantId = tenantId;
         Title = title;
+        Discipline = discipline;
         Capacity = capacity;
         InstructorId = instructorId;
         DayOfWeek = dayOfWeek;
@@ -47,6 +53,7 @@ public sealed class RecurringSchedule : ITenantOwned
     public static RecurringSchedule Create(
         TenantId tenantId,
         string title,
+        string discipline,
         int capacity,
         StudioInstructorId? instructorId,
         DayOfWeek dayOfWeek,
@@ -55,6 +62,9 @@ public sealed class RecurringSchedule : ITenantOwned
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("scheduling.recurring_title_required");
+
+        if (string.IsNullOrWhiteSpace(discipline))
+            throw new InvalidOperationException("schedule.discipline_required");
 
         if (title.Length > 120)
             throw new InvalidOperationException("scheduling.recurring_title_too_long");
@@ -65,7 +75,7 @@ public sealed class RecurringSchedule : ITenantOwned
         if (duration <= TimeSpan.Zero)
             throw new InvalidOperationException("scheduling.recurring_duration_invalid");
 
-        return new RecurringSchedule(RecurringScheduleId.New(), tenantId, title.Trim(), capacity, instructorId, dayOfWeek, startTime, duration);
+        return new RecurringSchedule(RecurringScheduleId.New(), tenantId, title.Trim(), discipline.Trim(), capacity, instructorId, dayOfWeek, startTime, duration);
     }
 
     // Materialises concrete ScheduleSlot instances for each DayOfWeek occurrence in [from, to].
@@ -85,7 +95,7 @@ public sealed class RecurringSchedule : ITenantOwned
             {
                 var startUtc = new DateTimeOffset(current + StartTime, TimeSpan.Zero);
                 var endUtc = startUtc + Duration;
-                slots.Add(ScheduleSlot.Create(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, InstructorId, Id.Value));
+                slots.Add(ScheduleSlot.Create(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, InstructorId, Id.Value));
             }
 
             current = current.AddDays(1);

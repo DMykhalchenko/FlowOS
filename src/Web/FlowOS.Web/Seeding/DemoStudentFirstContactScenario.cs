@@ -92,6 +92,7 @@ internal sealed class DemoStudentFirstContactScenario : ISeedScenario
                 now.AddDays(3),
                 now.AddDays(3).AddHours(1),
                 12,
+                "Hatha",
                 InstructorId: new StudioInstructorId(instructorDto.Id)), cancellationToken)
             .ConfigureAwait(false);
 

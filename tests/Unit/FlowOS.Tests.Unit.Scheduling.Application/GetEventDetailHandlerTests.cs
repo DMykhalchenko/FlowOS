@@ -16,7 +16,7 @@ public sealed class GetEventDetailHandlerTests
     public async Task ReturnsDetail_WithInstructorName_ResolvedCrossTenant()
     {
         var instructor = StudioInstructor.Create(Studio, "Olena");
-        var slot = ScheduleSlot.Create(Studio, "Morning Hatha", new TimeRange(Start, End), 8, instructor.Id);
+        var slot = ScheduleSlot.Create(Studio, "Morning Hatha", new TimeRange(Start, End), 8, "Hatha", instructor.Id);
         slot.OpenBooking();
 
         var slots = new FakeScheduleSlotRepository();
@@ -40,8 +40,8 @@ public sealed class GetEventDetailHandlerTests
     [Fact]
     public async Task SurfacesPriceKopecks_FromSlot()
     {
-        var priced = ScheduleSlot.Create(Studio, "Paid Class", new TimeRange(Start, End), 10, instructorId: null, priceKopecks: 25000);
-        var free = ScheduleSlot.Create(Studio, "No Price", new TimeRange(Start, End), 10, null);
+        var priced = ScheduleSlot.Create(Studio, "Paid Class", new TimeRange(Start, End), 10, "Hatha", instructorId: null, priceKopecks: 25000);
+        var free = ScheduleSlot.Create(Studio, "No Price", new TimeRange(Start, End), 10, "Hatha", null);
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(priced, CancellationToken.None);
@@ -60,8 +60,8 @@ public sealed class GetEventDetailHandlerTests
     [Fact]
     public async Task SurfacesDescription_FromSlot()
     {
-        var described = ScheduleSlot.Create(Studio, "Blurbed Class", new TimeRange(Start, End), 10, instructorId: null, description: "A gentle morning practice.");
-        var undescribed = ScheduleSlot.Create(Studio, "No Blurb", new TimeRange(Start, End), 10, null);
+        var described = ScheduleSlot.Create(Studio, "Blurbed Class", new TimeRange(Start, End), 10, "Hatha", instructorId: null, description: "A gentle morning practice.");
+        var undescribed = ScheduleSlot.Create(Studio, "No Blurb", new TimeRange(Start, End), 10, "Hatha", null);
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(described, CancellationToken.None);
@@ -88,7 +88,7 @@ public sealed class GetEventDetailHandlerTests
     [Fact]
     public async Task ReturnsEmptyInstructor_WhenSlotHasNone()
     {
-        var slot = ScheduleSlot.Create(Studio, "Open Practice", new TimeRange(Start, End), 10, null);
+        var slot = ScheduleSlot.Create(Studio, "Open Practice", new TimeRange(Start, End), 10, "Hatha", null);
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(slot, CancellationToken.None);
@@ -105,8 +105,8 @@ public sealed class GetEventDetailHandlerTests
     public async Task ResolvesHallName_FromSlotHallId()
     {
         var hall = Hall.Create(Studio, "Зал «Сакура»", 14);
-        var withHall = ScheduleSlot.Create(Studio, "In a Hall", new TimeRange(Start, End), 10, instructorId: null, hallId: hall.Id);
-        var noHall = ScheduleSlot.Create(Studio, "No Hall", new TimeRange(Start, End), 10, null);
+        var withHall = ScheduleSlot.Create(Studio, "In a Hall", new TimeRange(Start, End), 10, "Hatha", instructorId: null, hallId: hall.Id);
+        var noHall = ScheduleSlot.Create(Studio, "No Hall", new TimeRange(Start, End), 10, "Hatha", null);
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(withHall, CancellationToken.None);
