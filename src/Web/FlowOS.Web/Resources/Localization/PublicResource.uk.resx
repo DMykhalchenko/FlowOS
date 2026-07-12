@@ -1000,6 +1000,24 @@
   <data name="Achievement.FirstVisitConsumed" xml:space="preserve">
     <value>Перше заняття використано</value>
   </data>
+  <data name="Feed.GroupContent" xml:space="preserve">
+    <value>Сторінки</value>
+  </data>
+  <data name="Feed.ContentEmpty" xml:space="preserve">
+    <value>Сторінок ще немає.</value>
+  </data>
+  <data name="Feed.ContentCreate" xml:space="preserve">
+    <value>Створити сторінку</value>
+  </data>
+  <data name="ContentPage.Draft" xml:space="preserve">
+    <value>Чернетка</value>
+  </data>
+  <data name="ContentPage.Published" xml:space="preserve">
+    <value>Опубліковано</value>
+  </data>
+  <data name="ContentPage.Archived" xml:space="preserve">
+    <value>Архів</value>
+  </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Невідомий клієнт</value>
   </data>

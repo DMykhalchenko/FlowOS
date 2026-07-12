@@ -12,6 +12,7 @@
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Gamification
+@using FlowOS.Web.ContentHub
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.JSInterop
 @inject IActiveFeedStore FeedStore
@@ -58,7 +59,7 @@
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
             <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -261,6 +262,40 @@
                         }
                     </div>
                 }
+            }
+            else if (_active?.Role == FeedRole.Content)
+            {
+                @* «Сторінки» (#2510, epic #2473) — the folded /admin/content index. Unlike «Досягнення»,
+                   this row DOES open something, so it keeps its chevron and its click — but it NAVIGATES
+                   to the block editor rather than opening a detail sheet: the editor is a create/edit
+                   surface and page-canon §6 keeps those as forms. A sheet here would only repeat the row
+                   and offer a button to leave it.
+                   The create trigger lives above the drum (not an item next-move — no page exists to open
+                   until it is created) and must survive an empty cell, which is why this branch carries
+                   its own empty message instead of falling into the generic assist-barrel path. *@
+                <div class="fd-ct">
+                    <a class="fd-ct-new" href="/admin/content/new">
+                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.ContentCreate"]
+                    </a>
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.ContentEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupContent"]" @ref="_drum">
+                            @foreach (var page in _items.OfType<ContentPageFeedItem>())
+                            {
+                                var item = page;
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Page.Id == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenContentPage(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
             }
             else if (Visible.Count == 0)
             {
@@ -627,7 +662,14 @@
                     // a payment created last week and still unaccepted is *not* in the past: it is the
                     // thing you have yet to do.
                     ? [.. items.OrderByDescending(i => IsPending(i)).ThenByDescending(i => i.FeedTime)]
-                    : [.. items.OrderBy(i => i.FeedTime)];
+                    // Content (#2510): STATUS plays the part «future» plays in Актуальне, exactly as it does
+                    // for payments — a DRAFT is what the operator has yet to do (publish it), so it sits
+                    // above «зараз»; published and archived pages are the settled half below. Within each
+                    // half, newest-updated first. The row's own time is meaningless as an axis here: a page
+                    // is a document, not an event.
+                    : _active.Role == FeedRole.Content
+                        ? [.. items.OrderByDescending(i => i is ContentPageFeedItem { IsDraft: true }).ThenByDescending(i => i.FeedTime)]
+                        : [.. items.OrderBy(i => i.FeedTime)];
             _nowItemId = _active.Role switch
             {
                 FeedRole.NewStudents => null,
@@ -636,6 +678,8 @@
                 // Everything is in the past, so the newest row IS the one nearest «зараз» — take it
                 // directly rather than let NearestNow scan for a boundary that cannot exist (#2506).
                 FeedRole.Achievements => _items.FirstOrDefault()?.Id,
+                // The boundary row: the first NON-draft page — the top of the settled half (#2510).
+                FeedRole.Content => _items.FirstOrDefault(i => i is not ContentPageFeedItem { IsDraft: true })?.Id,
                 _ => NearestNow(_items, now),
             };
             _feedState = FeedState.Loaded;
@@ -702,6 +746,11 @@
 
     // #2434 — Оплати rows open PaymentDetail (accept).
     private void OpenPayment(PaymentFeedItem item) => _selectedPayment = item;
+
+    // #2510 — Сторінки rows NAVIGATE to the block editor rather than opening a detail sheet: the editor is
+    // a create/edit surface, and page-canon §6 keeps those as forms. A sheet would only repeat the row and
+    // offer a button to leave it.
+    private void OpenContentPage(ContentPageFeedItem item) => Nav.NavigateTo($"/admin/content/{item.Page.Id}");
 
     private void ClearSelection()
     {

@@ -101,6 +101,9 @@ public sealed class CreateContentPageTests : FlowOSTestContext
     {
         public bool ThrowOnCreate { get; set; }
 
+        public Task<IReadOnlyList<ContentPageListItemDto>> GetAllPagesAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult<IReadOnlyList<ContentPageListItemDto>>([]);
+
+
         public Task<PagedResult<ContentPageListItemDto>> GetPagesAsync(
             TenantId tenantId, ContentPageStatus? status, int page, int pageSize, CancellationToken cancellationToken)
             => Task.FromResult(new PagedResult<ContentPageListItemDto>([], 0, page, pageSize));

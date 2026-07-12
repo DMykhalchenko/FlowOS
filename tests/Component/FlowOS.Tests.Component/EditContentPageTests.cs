@@ -154,6 +154,9 @@ public sealed class EditContentPageTests : FlowOSTestContext
         public bool UnpublishCalled { get; private set; }
         public bool ArchiveCalled { get; private set; }
 
+        public Task<IReadOnlyList<ContentPageListItemDto>> GetAllPagesAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult<IReadOnlyList<ContentPageListItemDto>>([]);
+
+
         public Task<PagedResult<ContentPageListItemDto>> GetPagesAsync(TenantId tenantId, ContentPageStatus? status, int page, int pageSize, CancellationToken ct)
             => throw new NotSupportedException();
 

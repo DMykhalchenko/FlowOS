@@ -1,194 +1,32 @@
 @page "/admin/content"
-@using FlowOS.BuildingBlocks.Application.Errors
-@using FlowOS.BuildingBlocks.Domain.Tenancy
-@using FlowOS.Modules.ContentHub.Application.Queries
-@using FlowOS.Modules.Platform.Application.Tenants
-@using FlowOS.Web.Admin
-@using FlowOS.Web.ContentHub
-@using Microsoft.AspNetCore.Components.Authorization
-@inject IContentAdminClient ContentClient
-@inject ITenantRepository TenantRepository
-@inject NavigationManager Navigation
-@inject IStringLocalizer<SharedResource> Shared
-@inject IStringLocalizer<AdminResource> Localizer
+@using FlowOS.Web.Feed
+@inject NavigationManager Nav
 
-<PageTitle>@Localizer["ContentHub.Title"] - FlowOS</PageTitle>
+@* /admin/content is no longer a screen (#2510, epic #2473 — the /admin/* exception is retired).
+   The studio's pages are a FEED CELL: «Сторінки» in the Стрічка ring. This route survives only as a
+   redirect so existing links and bookmarks land on the cell.
 
-@* Admin Content Hub — flat-canon list (spec: docs/ui/pages/admin/content/spec.md).
-   A thin divided index of the studio's tenant-scoped pages: a whole-row link straight
-   into the block editor. No toolbar / status-filter pills, no FlowCard boxes, no Inspector
-   with lifecycle buttons — the page lifecycle lives inside the editor's dock. Under owner
-   decision #1959 (Q3 = A) desktop navigates away to the editor route, same as mobile.
-   Data-loading (tenant resolution + paged query) is unchanged. *@
+   The EDITOR is untouched (/admin/content/new, /admin/content/{id}). It was always the real destination
+   of this list — the whole page lifecycle (Чернетка → Опубліковано → Архів, slug change, edit-live
+   notice) already lived in the editor's dock, which is exactly why this list had no per-row actions to
+   map. The fold moves the index; it does not touch what the index points at. A create/edit surface is a
+   form, and a form is not folded (page-canon §6).
 
-<section class="ch-list" aria-labelledby="content-region-title">
-    <header class="ch-head">
-        <h1 id="content-region-title" class="ch-title">@Localizer["ContentHub.HubHeading"]</h1>
-        <p class="ch-sub">@SubLine</p>
-    </header>
+   This is the first folded cell whose items are NOT events, and §6 provides for that: a page is a
+   document, so there is no date window — one would hide the studio's own About page for the crime of
+   being old. What bounds the cell is the tenant's page set itself, which is small by nature.
 
-    @if (_state == ContentListState.TenantUnresolved)
-    {
-        <div class="ch-soft" role="status">
-            <p>@Localizer["ContentHub.ForbiddenBody"]</p>
-        </div>
-    }
-    else
-    {
-        @if (!string.IsNullOrWhiteSpace(_listMessage))
-        {
-            <p class="flow-inline-message flow-inline-message-error" role="status">@_listMessage</p>
-        }
-
-        @if (_state == ContentListState.Loading)
-        {
-            <div class="ch-rows" aria-busy="true">
-                @for (var i = 0; i < 4; i++)
-                {
-                    <div class="ch-sk"><i class="ch-sk-a"></i><i class="ch-sk-b"></i></div>
-                }
-            </div>
-        }
-        else if (_pages.Count == 0)
-        {
-            <div class="ch-empty">
-                <p>@Localizer["ContentHub.EmptyBody"]</p>
-                <a class="ch-add" href="/admin/content/new">
-                    <span class="ch-add-plus" aria-hidden="true">+</span>@Localizer["ContentHub.CreatePage"]
-                </a>
-            </div>
-        }
-        else
-        {
-            <ul class="ch-rows" role="list" aria-label="@Localizer["ContentHub.ListAria"]">
-                @foreach (var page in _pages)
-                {
-                    var p = page;
-                    var status = StatusOf(p.Status);
-                    <li class="ch-row-item">
-                        <a class="ch-row" href="/admin/content/@p.Id">
-                            <span class="ch-row-main">
-                                <span class="ch-row-title">@p.Title</span>
-                                <span class="ch-row-url">@RowUrl(p)</span>
-                            </span>
-                            <span class="ch-st ch-st-@status.Key">
-                                <span class="ch-st-dot" aria-hidden="true"></span>@status.Label
-                            </span>
-                            <span class="ch-row-chev" aria-hidden="true">›</span>
-                        </a>
-                    </li>
-                }
-            </ul>
-
-            @if (_hasMore)
-            {
-                <div class="ch-more">
-                    <button type="button" class="ch-more-link" disabled="@_isLoadingMore" @onclick="LoadMoreAsync">
-                        @Localizer["ContentHub.ShowMore"]
-                    </button>
-                </div>
-            }
-            else
-            {
-                <p class="ch-end">@Localizer["ContentHub.ListEnd"]</p>
-            }
-
-            <a class="ch-add" href="/admin/content/new">
-                <span class="ch-add-plus" aria-hidden="true">+</span>@Localizer["ContentHub.CreatePage"]
-            </a>
-        }
-    }
-</section>
+   What the retired screen could do, and where it went:
+     · the list         → the drum, on the «зараз» axis: DRAFTS above (what you have yet to publish),
+                          published/archived below, newest-updated first. Status places the row, the same
+                          way it does in «Оплати».
+     · open the editor  → unchanged — still the row's next-move, so this row keeps its chevron. It
+                          NAVIGATES rather than opening a sheet (see above).
+     · «Show more»      → gone; the cell loads the whole (small) set. No arbitrary page-size cap either:
+                          a cap that silently drops the 21st page is not a bound, it is a lie.
+     · «+ Створити»     → a group-level trigger on the cell → /admin/content/new, the editor form. *@
 
 @code {
-    [CascadingParameter]
-    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-
-    private readonly List<ContentPageListItemDto> _pages = [];
-    private string? _listMessage;
-    private bool _isLoadingMore;
-    private int _page = 1;
-    private int _totalPages;
-    private const int PageSize = 20;
-    private TenantId? _tenantId;
-    private string? _tenantSlug;
-    private ContentListState _state = ContentListState.Loading;
-
-    private bool _hasMore => _state == ContentListState.Ready && _page < _totalPages;
-
-    private string SubLine => string.IsNullOrWhiteSpace(_tenantSlug)
-        ? Localizer["ContentHub.StudioSubLine"]
-        : $"{Localizer["ContentHub.StudioSubLine"]} · /pages/{_tenantSlug}";
-
-    protected override async Task OnInitializedAsync()
-    {
-        _tenantId = await ResolveTenantAsync();
-        if (_tenantId is null)
-        {
-            _state = ContentListState.TenantUnresolved;
-            return;
-        }
-
-        var tenant = await TenantRepository.FindAsync(_tenantId.Value, CancellationToken.None);
-        _tenantSlug = tenant?.Slug;
-
-        await LoadPageAsync();
-    }
-
-    private string RowUrl(ContentPageListItemDto page) => string.IsNullOrWhiteSpace(_tenantSlug)
-        ? page.Slug
-        : $"/pages/{_tenantSlug}/{page.Slug}";
-
-    private (string Key, string Label) StatusOf(string status) => status switch
-    {
-        "Published" => ("pub", Localizer["ContentHub.FilterPublished"]),
-        "Archived"  => ("arch", Localizer["ContentHub.FilterArchived"]),
-        _           => ("draft", Localizer["ContentHub.FilterDraft"]),
-    };
-
-    private async Task LoadPageAsync()
-    {
-        _isLoadingMore = true;
-        _listMessage = null;
-
-        try
-        {
-            var result = await ContentClient.GetPagesAsync(
-                _tenantId!.Value, null, _page, PageSize, CancellationToken.None);
-
-            _pages.AddRange(result.Items);
-            _totalPages = result.TotalPages;
-            _state = ContentListState.Ready;
-        }
-        catch (InvalidOperationException ex)
-        {
-            _listMessage = DomainErrorLocalizer.Localize(ex.Message);
-            _state = ContentListState.Ready;
-        }
-        catch
-        {
-            _listMessage = Shared["Common.UnexpectedError"];
-            _state = ContentListState.Ready;
-        }
-        finally
-        {
-            _isLoadingMore = false;
-        }
-    }
-
-    private async Task LoadMoreAsync()
-    {
-        if (!_hasMore || _isLoadingMore) return;
-        _page++;
-        await LoadPageAsync();
-    }
-
-    private async Task<TenantId?> ResolveTenantAsync()
-    {
-        if (AuthenticationStateTask is null) return null;
-        var state = await AuthenticationStateTask;
-        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
-    }
-
-    private enum ContentListState { Loading, Ready, TenantUnresolved }
+    protected override void OnInitialized() =>
+        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.ContentId}", replace: true);
 }

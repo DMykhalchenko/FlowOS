@@ -12,4 +12,5 @@ public enum FeedRole
     Spaces,
     Payments,
     Achievements,
+    Content,
 }

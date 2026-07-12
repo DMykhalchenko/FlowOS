@@ -1,0 +1,154 @@
+using System.Security.Claims;
+using Bunit;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Web;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.ContentHub;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Student;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #2510 — «Сторінки», the folded /admin/content index. What must hold: a DRAFT sits above «зараз» (it is
+// what the operator has yet to do), the row opens the EDITOR (it navigates — the editor is a form, not a
+// sheet), and the create trigger survives an empty cell.
+public sealed class FeedPageContentTests : FlowOSTestContext
+{
+    private static readonly Guid TenantGuid = Guid.NewGuid();
+
+    public FeedPageContentTests()
+    {
+        var feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
+        feedFocus.SetupVoid("centreNow", _ => true);
+    }
+
+    // The axis, and the whole reason status is not mere decoration here: a draft is unfinished work, so it
+    // leads — even when a published page was updated more recently.
+    [Fact]
+    public void ContentCell_PutsDraftsAboveZaraz_AndPublishedBelow()
+    {
+        var staleDraft = Item("Half-written page", ContentPageStatus.Draft, DateTimeOffset.UtcNow.AddDays(-30));
+        var freshLive = Item("About us", ContentPageStatus.Published, DateTimeOffset.UtcNow.AddDays(-1));
+        var oldLive = Item("Pricing", ContentPageStatus.Published, DateTimeOffset.UtcNow.AddDays(-10));
+
+        var cut = RenderFeed(new ContentOnlyFeedStore([freshLive, oldLive, staleDraft]));
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fd .fd-item").Count));
+        var rows = cut.FindAll(".fd .fd-item");
+
+        Assert.Contains("Half-written page", rows[0].TextContent);
+        Assert.Contains("About us", rows[1].TextContent);
+        Assert.Contains("Pricing", rows[2].TextContent);
+
+        // «зараз» is the boundary: the first non-draft row is the top of the settled half.
+        Assert.Equal("true", rows[1].GetAttribute("data-fd-now"));
+        Assert.Null(rows[0].GetAttribute("data-fd-now"));
+    }
+
+    // Unlike «Досягнення», this row DOES open something, so it keeps the chevron and the click.
+    [Fact]
+    public void ContentCell_RowOpensTheEditor_SoItStaysClickable()
+    {
+        var page = Item("About us", ContentPageStatus.Published, DateTimeOffset.UtcNow.AddDays(-1));
+        var cut = RenderFeed(new ContentOnlyFeedStore([page]));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")));
+        var card = cut.Find(".fc-card");
+        Assert.Equal("button", card.GetAttribute("role"));
+        Assert.Single(cut.FindAll(".fc-open"));
+
+        card.Click();
+
+        // It NAVIGATES to the editor rather than opening a detail sheet — the editor is a form (§6).
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.WaitForAssertion(() => Assert.EndsWith($"/admin/content/{page.Page.Id}", nav.Uri, StringComparison.Ordinal));
+        Assert.Empty(cut.FindAll(".ev-shell"));
+    }
+
+    [Fact]
+    public void ContentCell_CreateTrigger_StaysReachable_WhenThereAreNoPages()
+    {
+        var cut = RenderFeed(new ContentOnlyFeedStore([]));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-ct-new")));
+        Assert.Equal("/admin/content/new", cut.Find(".fd-ct-new").GetAttribute("href"));
+        Assert.Contains("No pages yet", cut.Find(".fd-empty-msg").TextContent);
+        // No assist barrel: this cell offers its own create affordance, not the generic one.
+        Assert.Empty(cut.FindAll(".fd-empty-action"));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(ContentOnlyFeedStore store)
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => store);
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(FlowClaimTypes.TenantIdSnakeCase, TenantGuid.ToString()),
+        ], "test"));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+    }
+
+    private static ContentPageFeedItem Item(string title, ContentPageStatus status, DateTimeOffset updatedAt) =>
+        new(
+            new ContentPageListItemDto(Guid.NewGuid(), title.ToLowerInvariant().Replace(' ', '-'), title,
+                status.ToString(), status == ContentPageStatus.Published ? updatedAt : null, updatedAt),
+            status.ToString(),
+            "/pages/flow-kyiv/x");
+
+    private sealed class ContentOnlyFeedStore(IReadOnlyList<ContentPageFeedItem> items) : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            =>
+            [
+                new(FeedGroupPolicy.ContentId, "Feed.GroupContent", AllowsCreate: false, FeedRole.Content,
+                    (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])),
+            ];
+    }
+
+    private sealed class NullFeedAssistProvider : IFeedAssistProvider
+    {
+        public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context) => null;
+    }
+
+    private sealed class NullStudentClient : IStudentClient
+    {
+        public Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<StudentProfileDto?>(null);
+
+        public Task<StudentProfileDto> SetDisciplinePreferencesAsync(
+            PlatformActorId actorId, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<StudentProfileDto> SetLocationAsync(
+            PlatformActorId actorId, string city, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(
+            PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<StudentFeedItemDto>>([]);
+    }
+}

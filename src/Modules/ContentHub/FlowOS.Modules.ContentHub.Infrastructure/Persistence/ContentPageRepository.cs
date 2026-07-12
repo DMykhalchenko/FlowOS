@@ -39,6 +39,13 @@ public sealed class ContentPageRepository : IContentPageRepository
         return (items, total);
     }
 
+    public async Task<IReadOnlyList<ContentPage>> GetAllByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => await _db.ContentPages
+            .Where(p => p.TenantId == tenantId)
+            .OrderByDescending(p => p.UpdatedAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task AddAsync(ContentPage page, CancellationToken cancellationToken)
     {
         _db.ContentPages.Add(page);
