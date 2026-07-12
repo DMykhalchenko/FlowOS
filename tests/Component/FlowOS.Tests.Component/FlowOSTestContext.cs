@@ -43,6 +43,10 @@ public abstract class FlowOSTestContext : BunitContext
         // components render without requiring the real StudentFeedSource → IStudentClient chain.
         Services.AddScoped<IActiveFeedStore, NullActiveFeedStore>();
 
+        // MainLayout now asks the PERSON which facet they chose (#2583); in a component test nobody has
+        // chosen one, so the shell falls back to the default exactly as it does for a brand-new account.
+        Services.AddScoped<FlowOS.Web.Components.IActiveFacetClient, NullActiveFacetClient>();
+
         // FeedPage injects IPractitionerScheduleClient for the «Простори» claim action (#2322); register
         // a no-op stub so any test rendering FeedPage doesn't need the full Scheduling client chain.
         Services.AddScoped<IPractitionerScheduleClient, NullPractitionerScheduleClient>();
@@ -203,5 +207,13 @@ public abstract class FlowOSTestContext : BunitContext
             object? resource,
             string policyName)
             => Task.FromResult(AuthorizationResult.Success());
+    }
+    private sealed class NullActiveFacetClient : FlowOS.Web.Components.IActiveFacetClient
+    {
+        public Task<FlowOS.Web.Components.AppFacet?> GetAsync(Guid userId, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Web.Components.AppFacet?>(null);
+
+        public Task SetAsync(Guid userId, FlowOS.Web.Components.AppFacet facet, CancellationToken cancellationToken)
+            => Task.CompletedTask;
     }
 }
