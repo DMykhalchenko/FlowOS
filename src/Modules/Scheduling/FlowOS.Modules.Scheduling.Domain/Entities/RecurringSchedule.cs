@@ -17,6 +17,10 @@ public sealed class RecurringSchedule : ITenantOwned
     // therefore invisible to every student once discovery began filtering by discipline (#2500). This
     // is why 73 of 76 open slots had none: the series path was structurally incapable of tagging them.
     public string Discipline { get; private set; } = string.Empty;
+    // #2530 — the space every occurrence happens in. The series had none, so every recurring class was
+    // placeless BY CONSTRUCTION — the same shape as the missing discipline (#2507), and the reason the
+    // feed's location slot has never had anything to show. Nullable while a studio may have no hall yet.
+    public HallId? HallId { get; private set; }
     public int Capacity { get; private set; }
     public StudioInstructorId? InstructorId { get; private set; }
     public DayOfWeek DayOfWeek { get; private set; }
@@ -37,7 +41,8 @@ public sealed class RecurringSchedule : ITenantOwned
         StudioInstructorId? instructorId,
         DayOfWeek dayOfWeek,
         TimeSpan startTime,
-        TimeSpan duration)
+        TimeSpan duration,
+        HallId? hallId)
     {
         Id = id;
         TenantId = tenantId;
@@ -48,6 +53,7 @@ public sealed class RecurringSchedule : ITenantOwned
         DayOfWeek = dayOfWeek;
         StartTime = startTime;
         Duration = duration;
+        HallId = hallId;
     }
 
     public static RecurringSchedule Create(
@@ -58,7 +64,8 @@ public sealed class RecurringSchedule : ITenantOwned
         StudioInstructorId? instructorId,
         DayOfWeek dayOfWeek,
         TimeSpan startTime,
-        TimeSpan duration)
+        TimeSpan duration,
+        HallId? hallId = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("scheduling.recurring_title_required");
@@ -75,7 +82,7 @@ public sealed class RecurringSchedule : ITenantOwned
         if (duration <= TimeSpan.Zero)
             throw new InvalidOperationException("scheduling.recurring_duration_invalid");
 
-        return new RecurringSchedule(RecurringScheduleId.New(), tenantId, title.Trim(), discipline.Trim(), capacity, instructorId, dayOfWeek, startTime, duration);
+        return new RecurringSchedule(RecurringScheduleId.New(), tenantId, title.Trim(), discipline.Trim(), capacity, instructorId, dayOfWeek, startTime, duration, hallId);
     }
 
     // Materialises concrete ScheduleSlot instances for each DayOfWeek occurrence in [from, to].
@@ -95,7 +102,7 @@ public sealed class RecurringSchedule : ITenantOwned
             {
                 var startUtc = new DateTimeOffset(current + StartTime, TimeSpan.Zero);
                 var endUtc = startUtc + Duration;
-                slots.Add(ScheduleSlot.Create(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, InstructorId, Id.Value));
+                slots.Add(ScheduleSlot.Create(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, InstructorId, Id.Value, HallId));
             }
 
             current = current.AddDays(1);

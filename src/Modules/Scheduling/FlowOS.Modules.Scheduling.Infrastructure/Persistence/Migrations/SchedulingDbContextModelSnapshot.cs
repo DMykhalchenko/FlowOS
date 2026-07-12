@@ -33,6 +33,13 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("capacity");
 
+                    b.Property<string>("DisciplinesWelcomed")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("disciplines_welcomed")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
                     b.Property<string>("Equipment")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -84,6 +91,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                     b.Property<TimeSpan>("Duration")
                         .HasColumnType("interval")
                         .HasColumnName("duration");
+
+                    b.Property<Guid?>("HallId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hall_id");
 
                     b.Property<Guid?>("InstructorId")
                         .HasColumnType("uuid")

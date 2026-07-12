@@ -10,11 +10,13 @@ internal sealed class HostFeedSource
 {
     private readonly GetHostFeedHandler _feed;
     private readonly ITenantRepository _tenants;
+    private readonly IHallRepository _halls;
 
-    public HostFeedSource(GetHostFeedHandler feed, ITenantRepository tenants)
+    public HostFeedSource(GetHostFeedHandler feed, ITenantRepository tenants, IHallRepository halls)
     {
         _feed = feed;
         _tenants = tenants;
+        _halls = halls;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -23,6 +25,6 @@ internal sealed class HostFeedSource
         var slots = await _feed
             .HandleAsync(new GetHostFeedQuery(tenantId, from, to), CancellationToken.None)
             .ConfigureAwait(false);
-        return await FeedSlotMapper.MapAsync(slots, _tenants, CancellationToken.None).ConfigureAwait(false);
+        return await FeedSlotMapper.MapAsync(slots, _tenants, _halls, CancellationToken.None).ConfigureAwait(false);
     }
 }
