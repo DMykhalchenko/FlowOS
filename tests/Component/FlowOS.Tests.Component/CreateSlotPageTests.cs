@@ -58,6 +58,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
+        SelectSpace(cut);
         cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
 
         var titleInput = cut.Find("input[name=slot-title]");
@@ -73,6 +74,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
+        SelectSpace(cut);
         cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
 
         var nav = Services.GetRequiredService<NavigationManager>();
@@ -87,6 +89,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
         cut.Find("select[name=slot-discipline]").Change("Ashtanga Mysore");
+        SelectSpace(cut);
         cut.Find("form").Submit();
 
         Assert.Equal("Ashtanga Mysore", _scheduleClient.LastDiscipline);
@@ -117,6 +120,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         cut.Find("textarea[name=slot-description]").Change("A gentle morning practice.");
         SelectDiscipline(cut);
+        SelectSpace(cut);
         cut.Find("form").Submit();
 
         Assert.Equal("A gentle morning practice.", _scheduleClient.LastDescription);
@@ -130,6 +134,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
+        SelectSpace(cut);
         cut.Find("form").Submit();
 
         Assert.Null(_scheduleClient.LastDescription);
@@ -144,6 +149,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         cut.Find("input[name=slot-price]").Change("250.50");
         SelectDiscipline(cut);
+        SelectSpace(cut);
         cut.Find("form").Submit();
 
         Assert.Equal(25050, _scheduleClient.LastPriceKopecks);
@@ -157,6 +163,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
+        SelectSpace(cut);
         cut.Find("form").Submit();
 
         Assert.Null(_scheduleClient.LastPriceKopecks);
@@ -173,6 +180,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         AddParticipantViaPicker(cut, "Marta");
         SelectDiscipline(cut);
+        SelectSpace(cut);
         cut.Find("form").Submit();
 
         var booking = Assert.Single(_bookingClient.Bookings);
@@ -213,6 +221,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         AddParticipantViaPicker(cut, "Marta");
         SelectDiscipline(cut);
+        SelectSpace(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.CreateCalled);
@@ -232,6 +241,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Weekly Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
+        SelectSpace(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.SeriesCreated);
@@ -249,6 +259,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Weekly Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
+        SelectSpace(cut);
         cut.Find("form").Submit();
 
         var nav = Services.GetRequiredService<NavigationManager>();
@@ -272,6 +283,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Deep Practice");
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
+        SelectSpace(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.CreateCalled);
@@ -287,6 +299,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
+        SelectSpace(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.CreateCalled);
@@ -350,6 +363,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Evening Flow");
         cut.Find("input[name=slot-capacity]").Change("8");
         SelectDiscipline(cut);
+        SelectSpace(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.UpdateCalled);
@@ -404,9 +418,52 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
     // #2507 — a discipline is now required to create/edit a class; select one via the real washi
     // select before submitting so the save path runs. Mirrors Should_Pass_Selected_Discipline_Slug_To_CreateSlot.
+    // #2534 — a class happens somewhere. The dock's key is inert without a space, and a direct form
+    // submit is refused with a message rather than a crash. Same shape as the discipline rule (#2507).
+    [Fact]
+    public void Should_Not_Create_When_No_Space_Selected()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
+        cut.Find("form").Submit();
+
+        Assert.False(_scheduleClient.CreateCalled);
+        Assert.Contains("Choose a space", cut.Markup);
+    }
+
+    // page-canon §6c C — the space's declaration INFORMS; it never forbids. Scheduling a practice the
+    // space does not welcome shows a note AND still saves. This is deliberately the opposite of the
+    // student's own hard filter (§6c A): your own choice filters FOR you; a host's declaration only
+    // informs another human. A test that asserted a refusal here would be enforcing the wrong law.
+    [Fact]
+    public void AMismatchedPractice_IsSaidAndStillSaved()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=slot-title]").Change("Roda");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut, "Ashtanga Mysore");
+        SelectSpace(cut, FakeScheduleAdminClient.HathaOnlySpaceId);   // welcomes Hatha only
+
+        Assert.Contains("does not list", cut.Markup);   // it is SAID
+
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.CreateCalled);      // and it is NOT refused
+    }
+
     private static void SelectDiscipline(
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string discipline = "Ashtanga Mysore")
         => cut.Find("select[name=slot-discipline]").Change(discipline);
+
+    // #2534 — a class happens somewhere, so saving needs a space just as it needs a practice.
+    private static void SelectSpace(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, Guid? spaceId = null)
+        => cut.Find("select[name=slot-hall]")
+              .Change((spaceId ?? FakeScheduleAdminClient.DefaultSpaceId).ToString());
 
     // Add a participant through the FlowClientPicker: open the picker via the §4a add-row, run the
     // CRM search, then click the chosen client's Select action. Mirrors GamificationPageTests.
@@ -453,8 +510,18 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
             => Task.FromResult(new PagedResult<ScheduleSlotDto>([], 0, page, pageSize));
 
+        // #2534 — every studio has a space (created with the studio), so an empty list is not a leaner
+        // fixture, it is an impossible one: the form could never satisfy the rule it now enforces.
+        // The second space declares only Hatha, which is what the mismatch hint fires on.
+        public static readonly Guid DefaultSpaceId = Guid.NewGuid();
+        public static readonly Guid HathaOnlySpaceId = Guid.NewGuid();
+
         public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<HallDto>>([]);
+            => Task.FromResult<IReadOnlyList<HallDto>>(
+            [
+                new HallDto(DefaultSpaceId, "Простір студії", 20, null, null, []),
+                new HallDto(HathaOnlySpaceId, "Хатха-зал", 20, null, null, ["Hatha"]),
+            ]);
 
         public string? LastDiscipline { get; private set; }
         public long? LastPriceKopecks { get; private set; }

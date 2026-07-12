@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Commands;
@@ -192,6 +193,7 @@ public static class AccountEndpoints
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
+        CreateHallHandler halls,
         CancellationToken cancellationToken)
     {
         var user = await userManager.GetUserAsync(ctx.User);
@@ -206,7 +208,7 @@ public static class AccountEndpoints
         var displayName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
 
         await ProvisionStudioForUserAsync(
-            user, displayName, email, userManager, roleManager, tenantRepository, cancellationToken);
+            user, displayName, email, userManager, roleManager, tenantRepository, halls, cancellationToken);
 
         // Reissue the auth cookie so the new tenant and role claims take effect immediately.
         await signInManager.RefreshSignInAsync(user);
@@ -214,8 +216,8 @@ public static class AccountEndpoints
     }
 
     // Single provisioning path shared by registration and create-studio: assigns a new
-    // tenant to the user, creates the tenant, grants the Host facet role, and records the
-    // studio_name claim surfaced in the workspace header.
+    // tenant to the user, creates the tenant, gives it its default SPACE, grants the Host facet role,
+    // and records the studio_name claim surfaced in the workspace header.
     private static async Task ProvisionStudioForUserAsync(
         FlowOSUser user,
         string displayName,
@@ -223,6 +225,7 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         RoleManager<FlowOSRole> roleManager,
         ITenantRepository tenantRepository,
+        CreateHallHandler halls,
         CancellationToken cancellationToken)
     {
         var tenantId = TenantId.New();
@@ -234,12 +237,27 @@ public static class AccountEndpoints
         await tenantRepository.AddAsync(Tenant.Create(tenantId, studioName, slug), cancellationToken);
         await tenantRepository.SaveChangesAsync(cancellationToken);
 
+        // #2534 — the studio's default SPACE. A class must have a place (a class nobody can find their
+        // way to is not a class), and requiring one would otherwise lock out the very first thing a new
+        // host does: with no hall authored yet, they could not create a single class. The studio IS a
+        // space until its owner says otherwise — so it gets one, and the rule never blocks a first run.
+        // It declares no disciplines: an empty declaration means "no opinion", never "welcomes nothing"
+        // (#2530).
+        await halls.HandleAsync(
+            new CreateHallCommand(tenantId, DefaultSpaceName, DefaultSpaceCapacity, Equipment: null, PhotoUrl: null),
+            cancellationToken);
+
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Host))
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Host));
 
         await userManager.AddToRoleAsync(user, FlowOSRoles.Host);
         await userManager.AddClaimAsync(user, new Claim(StudioNameClaimType, studioName));
     }
+
+    // The studio's own space, created with it. Named for what it is rather than for a room the host has
+    // not described yet; the capacity is a placeholder the host edits on their first pass through Spaces.
+    internal const string DefaultSpaceName = "Простір студії";
+    internal const int DefaultSpaceCapacity = 20;
 
     internal static string BuildStudioName(string fullName)
     {
@@ -376,6 +394,7 @@ public static class AccountEndpoints
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
+        CreateHallHandler halls,
         string? returnUrl,
         CancellationToken cancellationToken)
     {
@@ -434,7 +453,7 @@ public static class AccountEndpoints
         await userManager.AddLoginAsync(newUser, info);
 
         await ProvisionStudioForUserAsync(
-            newUser, displayName, email, userManager, roleManager, tenantRepository, cancellationToken);
+            newUser, displayName, email, userManager, roleManager, tenantRepository, halls, cancellationToken);
 
         await signInManager.SignInAsync(newUser, isPersistent: false);
         return Results.Redirect(SanitizeReturnUrl(returnUrl));
@@ -496,6 +515,7 @@ public static class AccountEndpoints
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
+        CreateHallHandler halls,
         string? returnUrl,
         CancellationToken cancellationToken)
     {
@@ -554,7 +574,7 @@ public static class AccountEndpoints
 
         await userManager.AddLoginAsync(newUser, info);
         await ProvisionStudioForUserAsync(
-            newUser, displayName, email, userManager, roleManager, tenantRepository, cancellationToken);
+            newUser, displayName, email, userManager, roleManager, tenantRepository, halls, cancellationToken);
 
         await signInManager.SignInAsync(newUser, isPersistent: false);
         return Results.Redirect(SanitizeReturnUrl(returnUrl));
@@ -573,6 +593,7 @@ public static class AccountEndpoints
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
+        CreateHallHandler halls,
         [Microsoft.AspNetCore.Mvc.FromForm] CompleteFacebookSignupRequest request,
         CancellationToken cancellationToken)
     {
@@ -606,7 +627,7 @@ public static class AccountEndpoints
 
         await userManager.AddLoginAsync(newUser, info);
         await ProvisionStudioForUserAsync(
-            newUser, displayName, email, userManager, roleManager, tenantRepository, cancellationToken);
+            newUser, displayName, email, userManager, roleManager, tenantRepository, halls, cancellationToken);
 
         await signInManager.SignInAsync(newUser, isPersistent: false);
         return Results.Redirect(SanitizeReturnUrl(request.ReturnUrl));
@@ -735,6 +756,7 @@ public static class AccountEndpoints
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
+        CreateHallHandler halls,
         SetDisciplinesWelcomedHandler setDisciplinesHandler,
         UpdateStudioSettingsHandler updateSettingsHandler,
         [Microsoft.AspNetCore.Mvc.FromForm] CompleteHostOnboardingRequest request,
@@ -754,7 +776,7 @@ public static class AccountEndpoints
             : request.PlaceName.Trim();
 
         await ProvisionStudioForUserAsync(
-            user, displayName, email, userManager, roleManager, tenantRepository, cancellationToken);
+            user, displayName, email, userManager, roleManager, tenantRepository, halls, cancellationToken);
 
         var tenantId = user.TenantId!.Value;
 

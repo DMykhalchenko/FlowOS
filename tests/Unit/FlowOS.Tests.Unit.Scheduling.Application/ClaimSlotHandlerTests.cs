@@ -14,10 +14,12 @@ public sealed class ClaimSlotHandlerTests
     private static readonly DateTimeOffset Later = Now.AddHours(1);
     private const string DefaultTitle = "Morning Flow";
     private const string PractitionerName = "Olena Kovalenko";
+    private static readonly FlowOS.Modules.Scheduling.Domain.ValueObjects.HallId Space =
+        FlowOS.Modules.Scheduling.Domain.ValueObjects.HallId.New();
 
     private static ScheduleSlot OpenSlot()
     {
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         slot.OpenBooking();
         return slot;
     }
@@ -108,22 +110,24 @@ public sealed class GetUnclaimedOpenSlotsHandlerTests
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
     private static readonly DateTimeOffset Later = Now.AddHours(1);
     private const string DefaultTitle = "Morning Flow";
+    private static readonly FlowOS.Modules.Scheduling.Domain.ValueObjects.HallId Space =
+        FlowOS.Modules.Scheduling.Domain.ValueObjects.HallId.New();
 
     [Fact]
     public async Task ReturnsOnlyBookingOpenSlotsWithNoInstructorAssigned()
     {
         var repo = new FakeScheduleSlotRepository();
 
-        var unclaimed = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
+        var unclaimed = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         unclaimed.OpenBooking();
         await repo.AddAsync(unclaimed, CancellationToken.None);
 
-        var claimed = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
+        var claimed = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         claimed.OpenBooking();
         claimed.AssignInstructor(FlowOS.Modules.Scheduling.Domain.ValueObjects.StudioInstructorId.New());
         await repo.AddAsync(claimed, CancellationToken.None);
 
-        var draft = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha");
+        var draft = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
         await repo.AddAsync(draft, CancellationToken.None);
 
         var handler = new GetUnclaimedOpenSlotsHandler(repo);

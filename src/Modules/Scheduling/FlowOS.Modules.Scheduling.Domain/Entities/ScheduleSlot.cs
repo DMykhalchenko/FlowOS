@@ -18,8 +18,10 @@ public sealed class ScheduleSlot : ITenantOwned
     public StudioInstructorId? InstructorId { get; private set; }
     // DEC-034: links this slot to a RecurringSchedule materialisation group; null = standalone slot.
     public Guid? RecurrenceGroupId { get; private set; }
-    // Hall this slot is held in; null = no specific hall. When set, Capacity ≤ hall.Capacity (INV-SCH-HALL-001).
-    public HallId? HallId { get; private set; }
+    // #2534 — the SPACE this class is held in. Required: a class nobody can find their way to is not a
+    // class, and the feed's location slot had nothing to show for as long as this was optional (#2530).
+    // Capacity ≤ hall.Capacity (INV-SCH-HALL-001).
+    public HallId HallId { get; private set; }
     // Discipline taxonomy key (a plain slug carried from the Practitioner taxonomy by the Web host);
     // null = no discipline. Scheduling stores only the string — it never references Practitioner types.
     public string? Discipline { get; private set; }
@@ -42,7 +44,7 @@ public sealed class ScheduleSlot : ITenantOwned
         int capacity,
         StudioInstructorId? instructorId,
         Guid? recurrenceGroupId,
-        HallId? hallId,
+        HallId hallId,
         string? discipline,
         long? priceKopecks,
         string? description)
@@ -68,15 +70,18 @@ public sealed class ScheduleSlot : ITenantOwned
     // invisible only because discovery ignored disciplines entirely. Required positionally (not by a
     // guard clause on an optional parameter) so the compiler names every creation path — including the
     // recurring-series one, which would otherwise keep minting untagged slots and only fail at runtime.
+    // #2534 — the class also has a PLACE, and it is required for the same reason the discipline is: a
+    // class nobody can find their way to is not a class. Every studio has a space by default (the studio
+    // IS a space until its owner says otherwise), so the rule never locks out a first-run host.
     public static ScheduleSlot Create(
         TenantId tenantId,
         string title,
         TimeRange timeRange,
         int capacity,
         string discipline,
+        HallId hallId,
         StudioInstructorId? instructorId = null,
         Guid? recurrenceGroupId = null,
-        HallId? hallId = null,
         int? hallCapacity = null,
         long? priceKopecks = null,
         string? description = null)
@@ -96,7 +101,7 @@ public sealed class ScheduleSlot : ITenantOwned
         if (capacity <= 0)
             throw new InvalidOperationException("schedule.capacity_invalid");
 
-        if (hallId.HasValue && hallCapacity.HasValue && capacity > hallCapacity.Value)
+        if (hallCapacity.HasValue && capacity > hallCapacity.Value)
             throw new InvalidOperationException("schedule.slot_capacity_exceeds_hall");
 
         if (priceKopecks < 0)
@@ -161,7 +166,7 @@ public sealed class ScheduleSlot : ITenantOwned
     public void UpdateDetails(
         string title,
         string discipline,
-        HallId? hallId,
+        HallId hallId,
         int capacity,
         long? priceKopecks,
         int? hallCapacity,
@@ -183,7 +188,7 @@ public sealed class ScheduleSlot : ITenantOwned
         if (capacity <= 0)
             throw new InvalidOperationException("schedule.capacity_invalid");
 
-        if (hallId.HasValue && hallCapacity.HasValue && capacity > hallCapacity.Value)
+        if (hallCapacity.HasValue && capacity > hallCapacity.Value)
             throw new InvalidOperationException("schedule.slot_capacity_exceeds_hall");
 
         if (priceKopecks < 0)

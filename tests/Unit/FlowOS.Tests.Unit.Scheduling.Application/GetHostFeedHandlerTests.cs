@@ -14,12 +14,13 @@ public sealed class GetHostFeedHandlerTests
     private static readonly DateTimeOffset Now = new(2025, 6, 1, 10, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Later = Now.AddHours(1);
     private static readonly DateTimeOffset WindowEnd = Now.AddDays(30);
+    private static readonly HallId Space = HallId.New();
 
     [Fact]
     public async Task GetFeed_ReturnsStudioOpenSlotsWithInstructorName()
     {
         var instructor = StudioInstructor.Create(Studio, "Maria");
-        var open = ScheduleSlot.Create(Studio, "Evening Yin", new TimeRange(Now, Later), 12, "Yin", instructor.Id);
+        var open = ScheduleSlot.Create(Studio, "Evening Yin", new TimeRange(Now, Later), 12, "Yin", Space, instructor.Id);
         open.OpenBooking();
 
         var slots = new FakeScheduleSlotRepository();
@@ -39,7 +40,7 @@ public sealed class GetHostFeedHandlerTests
     [Fact]
     public async Task GetFeed_ExcludesOtherTenantsSlots()
     {
-        var foreign = ScheduleSlot.Create(OtherStudio, "Foreign", new TimeRange(Now, Later), 8, "Hatha", null);
+        var foreign = ScheduleSlot.Create(OtherStudio, "Foreign", new TimeRange(Now, Later), 8, "Hatha", Space);
         foreign.OpenBooking();
 
         var slots = new FakeScheduleSlotRepository();

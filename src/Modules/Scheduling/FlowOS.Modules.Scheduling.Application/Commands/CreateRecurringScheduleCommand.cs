@@ -16,7 +16,7 @@ public sealed record CreateRecurringScheduleCommand(
     DayOfWeek DayOfWeek,
     TimeSpan StartTime,
     TimeSpan Duration,
-    // #2530 — the space every occurrence happens in.
+    // #2530/#2534 — the space every occurrence happens in. Null resolves to the studio's default space.
     HallId? HallId = null);
 
 public sealed record CreateRecurringScheduleResult(Guid ScheduleId);
@@ -24,14 +24,28 @@ public sealed record CreateRecurringScheduleResult(Guid ScheduleId);
 public sealed class CreateRecurringScheduleHandler
 {
     private readonly IRecurringScheduleRepository _repository;
+    private readonly IHallRepository _halls;
 
-    public CreateRecurringScheduleHandler(IRecurringScheduleRepository repository)
-        => _repository = repository;
+    public CreateRecurringScheduleHandler(IRecurringScheduleRepository repository, IHallRepository halls)
+    {
+        _repository = repository;
+        _halls = halls;
+    }
 
     public async Task<CreateRecurringScheduleResult> HandleAsync(
         CreateRecurringScheduleCommand command,
         CancellationToken cancellationToken)
     {
+        // #2534 — every occurrence has a place: the named space, or the studio's own.
+        var hallId = command.HallId;
+        if (hallId is null)
+        {
+            var spaces = await _halls.GetByTenantAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
+            hallId = spaces.Count > 0
+                ? spaces[0].Id
+                : throw new InvalidOperationException("schedule.studio_has_no_space");
+        }
+
         var schedule = RecurringSchedule.Create(
             command.TenantId,
             command.Title,
@@ -41,7 +55,7 @@ public sealed class CreateRecurringScheduleHandler
             command.DayOfWeek,
             command.StartTime,
             command.Duration,
-            command.HallId);
+            hallId.Value);
 
         await _repository.AddAsync(schedule, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

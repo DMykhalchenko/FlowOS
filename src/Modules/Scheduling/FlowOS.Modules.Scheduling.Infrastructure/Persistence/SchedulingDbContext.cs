@@ -41,10 +41,9 @@ public sealed class SchedulingDbContext : DbContext
                  raw => raw.HasValue ? new StudioInstructorId(raw.Value) : (StudioInstructorId?)null)
              .HasColumnName("instructor_id");
             b.Property(s => s.RecurrenceGroupId).HasColumnName("recurrence_group_id");
+            // #2534 — every class has a space; the column is no longer nullable.
             b.Property(s => s.HallId)
-             .HasConversion(
-                 id => id.HasValue ? id.Value.Value : (Guid?)null,
-                 raw => raw.HasValue ? new HallId(raw.Value) : (HallId?)null)
+             .HasConversion(id => id.Value, raw => new HallId(raw))
              .HasColumnName("hall_id");
             b.Property(s => s.Discipline).HasColumnName("discipline").HasMaxLength(120);
             b.Property(s => s.PriceKopecks).HasColumnName("price_kopecks");
@@ -102,11 +101,9 @@ public sealed class SchedulingDbContext : DbContext
                  id => id.HasValue ? id.Value.Value : (Guid?)null,
                  raw => raw.HasValue ? new StudioInstructorId(raw.Value) : (StudioInstructorId?)null)
              .HasColumnName("instructor_id");
-            // #2530 — the space every occurrence happens in.
+            // #2530/#2534 — the space every occurrence happens in; required.
             b.Property(r => r.HallId)
-             .HasConversion(
-                 id => id.HasValue ? id.Value.Value : (Guid?)null,
-                 raw => raw.HasValue ? new HallId(raw.Value) : (HallId?)null)
+             .HasConversion(id => id.Value, raw => new HallId(raw))
              .HasColumnName("hall_id");
             b.Property(r => r.DayOfWeek).HasColumnName("day_of_week");
             b.Property(r => r.StartTime).HasColumnName("start_time");

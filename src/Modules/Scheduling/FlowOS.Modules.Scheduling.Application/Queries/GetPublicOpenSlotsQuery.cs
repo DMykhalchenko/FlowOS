@@ -78,7 +78,7 @@ public sealed class GetPublicOpenSlotsHandler
                     name,
                     actorId,
                     s.Discipline,
-                    s.HallId?.Value);
+                    s.HallId.Value);
             })
             .ToList();
     }

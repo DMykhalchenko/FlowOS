@@ -22,6 +22,7 @@ public sealed record CreateSlotSeriesCommand(
     DateTimeOffset? UntilUtc = null,
     int? OccurrenceCount = null,
     StudioInstructorId? InstructorId = null,
+    // #2534 — the PLACE. Null resolves to the studio's default space (see CreateScheduleSlotCommand).
     HallId? HallId = null,
     long? PriceKopecks = null,
     string? Description = null);
@@ -71,12 +72,17 @@ public sealed class CreateSlotSeriesHandler
         if (command.OccurrenceCount is null && command.UntilUtc is DateTimeOffset until && until < command.StartUtc)
             throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart);
 
-        int? hallCapacity = null;
-        if (command.HallId is not null)
+        // #2534 — the space, named or the studio's own. Every occurrence is held in it.
+        Domain.Entities.Hall hall;
+        if (command.HallId is { } namedHall)
         {
-            var hall = await _halls.FindAsync(command.HallId.Value, command.TenantId, cancellationToken).ConfigureAwait(false)
+            hall = await _halls.FindAsync(namedHall, command.TenantId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("schedule.hall_not_found");
-            hallCapacity = hall.Capacity;
+        }
+        else
+        {
+            var spaces = await _halls.GetByTenantAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
+            hall = spaces.Count > 0 ? spaces[0] : throw new InvalidOperationException("schedule.studio_has_no_space");
         }
 
         var groupId = Guid.NewGuid();
@@ -97,10 +103,10 @@ public sealed class CreateSlotSeriesHandler
                 new TimeRange(start, start + duration),
                 command.Capacity,
                 command.Discipline,
+                hall.Id,
                 command.InstructorId,
                 recurrenceGroupId: groupId,
-                hallId: command.HallId,
-                hallCapacity: hallCapacity,
+                hallCapacity: hall.Capacity,
                 priceKopecks: command.PriceKopecks,
                 description: command.Description);
             slots.Add(slot);

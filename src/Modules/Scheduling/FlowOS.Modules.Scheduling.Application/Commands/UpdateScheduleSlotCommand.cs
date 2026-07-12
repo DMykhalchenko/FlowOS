@@ -15,6 +15,8 @@ public sealed record UpdateScheduleSlotCommand(
     // #2507 — required on edit too: clearing a class's discipline would silently remove it from every
     // student's feed. Editing must not be a back door out of the create rule.
     string Discipline,
+    // #2534 — the same for the PLACE: an edit that cleared it would put the class back to happening
+    // nowhere. Null here means "keep resolving the studio's own space", not "no space".
     HallId? HallId = null,
     long? PriceKopecks = null,
     string? Description = null);
@@ -46,18 +48,14 @@ public sealed class UpdateScheduleSlotHandler
         var slot = await _repository.FindAsync(command.SlotId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("schedule.slot_not_found");
 
-        // Load the target hall's capacity exactly like the create handler so UpdateDetails can re-run the
-        // hall-capacity invariant (INV-SCH-HALL-001) against the edited capacity/hall pair.
-        int? hallCapacity = null;
-        if (command.HallId is not null)
-        {
-            var hall = await _halls.FindAsync(command.HallId.Value, command.TenantId, cancellationToken).ConfigureAwait(false)
-                ?? throw new InvalidOperationException("schedule.hall_not_found");
-            hallCapacity = hall.Capacity;
-        }
+        // The target space: the one named, or the class's current one. An edit must never be able to
+        // leave a class placeless (#2534) — the same reason it cannot clear the discipline (#2507).
+        var hallId = command.HallId ?? slot.HallId;
+        var hall = await _halls.FindAsync(hallId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("schedule.hall_not_found");
 
         slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc));
-        slot.UpdateDetails(command.Title, command.Discipline, command.HallId, command.Capacity, command.PriceKopecks, hallCapacity, command.Description);
+        slot.UpdateDetails(command.Title, command.Discipline, hall.Id, command.Capacity, command.PriceKopecks, hall.Capacity, command.Description);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

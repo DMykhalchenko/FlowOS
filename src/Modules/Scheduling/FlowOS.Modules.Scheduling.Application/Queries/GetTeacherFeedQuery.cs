@@ -48,7 +48,7 @@ public sealed class GetTeacherFeedHandler
                 s.TenantId.Value,
                 s.InstructorId.HasValue && instructorMap.TryGetValue(s.InstructorId.Value, out var inst) ? inst.DisplayName : string.Empty,
                 s.Capacity,
-                s.HallId?.Value))
+                s.HallId.Value))
             .OrderBy(s => s.StartUtc)
             .ToList();
     }

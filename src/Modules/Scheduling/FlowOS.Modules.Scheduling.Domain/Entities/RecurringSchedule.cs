@@ -20,7 +20,7 @@ public sealed class RecurringSchedule : ITenantOwned
     // #2530 — the space every occurrence happens in. The series had none, so every recurring class was
     // placeless BY CONSTRUCTION — the same shape as the missing discipline (#2507), and the reason the
     // feed's location slot has never had anything to show. Nullable while a studio may have no hall yet.
-    public HallId? HallId { get; private set; }
+    public HallId HallId { get; private set; }
     public int Capacity { get; private set; }
     public StudioInstructorId? InstructorId { get; private set; }
     public DayOfWeek DayOfWeek { get; private set; }
@@ -42,7 +42,7 @@ public sealed class RecurringSchedule : ITenantOwned
         DayOfWeek dayOfWeek,
         TimeSpan startTime,
         TimeSpan duration,
-        HallId? hallId)
+        HallId hallId)
     {
         Id = id;
         TenantId = tenantId;
@@ -65,7 +65,7 @@ public sealed class RecurringSchedule : ITenantOwned
         DayOfWeek dayOfWeek,
         TimeSpan startTime,
         TimeSpan duration,
-        HallId? hallId = null)
+        HallId hallId)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("scheduling.recurring_title_required");
@@ -102,7 +102,7 @@ public sealed class RecurringSchedule : ITenantOwned
             {
                 var startUtc = new DateTimeOffset(current + StartTime, TimeSpan.Zero);
                 var endUtc = startUtc + Duration;
-                slots.Add(ScheduleSlot.Create(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, InstructorId, Id.Value, HallId));
+                slots.Add(ScheduleSlot.Create(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, HallId, InstructorId, Id.Value));
             }
 
             current = current.AddDays(1);

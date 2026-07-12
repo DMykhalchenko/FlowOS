@@ -541,6 +541,12 @@
   <data name="CreateSlot.InvalidCapacity" xml:space="preserve">
     <value>Місткість повинна бути позитивним цілим числом.</value>
   </data>
+  <data name="CreateSlot.SpaceRequired" xml:space="preserve">
+    <value>Оберіть простір — заняття, до якого ніхто не дійде, це не заняття.</value>
+  </data>
+  <data name="CreateSlot.SpaceMismatch" xml:space="preserve">
+    <value>«{1}» не вказує {0} серед практик, які вітає. Ви все одно можете запланувати — заявлене господарем інформує, а не забороняє.</value>
+  </data>
   <data name="CreateSlot.DisciplineRequired" xml:space="preserve">
     <value>Оберіть дисципліну — заняття без практики не побачить ніхто.</value>
   </data>
@@ -560,10 +566,10 @@
     <value>Оберіть дисципліну</value>
   </data>
   <data name="CreateSlot.Hall" xml:space="preserve">
-    <value>Зал</value>
+    <value>Простір</value>
   </data>
   <data name="CreateSlot.HallPlaceholder" xml:space="preserve">
-    <value>Оберіть зал</value>
+    <value>Оберіть простір</value>
   </data>
   <data name="CreateSlot.Price" xml:space="preserve">
     <value>Ціна</value>

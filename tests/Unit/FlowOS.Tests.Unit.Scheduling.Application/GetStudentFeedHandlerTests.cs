@@ -13,6 +13,7 @@ public sealed class GetStudentFeedHandlerTests
     private static readonly DateTimeOffset Now = new(2025, 6, 1, 10, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Later = Now.AddHours(1);
     private static readonly DateTimeOffset WindowEnd = Now.AddDays(30);
+    private static readonly HallId Space = HallId.New();
 
     [Fact]
     public async Task GetFeed_TeachersWithLinkedInstructors_ReturnsMatchingOpenSlots()
@@ -21,10 +22,10 @@ public sealed class GetStudentFeedHandlerTests
         var instructor = StudioInstructor.Create(Studio, "Yuki Tanaka");
         instructor.LinkActor(teacherActor);
 
-        var openSlot = ScheduleSlot.Create(Studio, "Morning Flow", new TimeRange(Now, Later), 10, "Hatha", instructor.Id);
+        var openSlot = ScheduleSlot.Create(Studio, "Morning Flow", new TimeRange(Now, Later), 10, "Hatha", Space, instructor.Id);
         openSlot.OpenBooking();
 
-        var draftSlot = ScheduleSlot.Create(Studio, "Evening Flow", new TimeRange(Later, Later.AddHours(1)), 10, "Hatha", instructor.Id);
+        var draftSlot = ScheduleSlot.Create(Studio, "Evening Flow", new TimeRange(Later, Later.AddHours(1)), 10, "Hatha", Space, instructor.Id);
 
         var slotRepo = new FakeScheduleSlotRepository();
         await slotRepo.AddAsync(openSlot, CancellationToken.None);
@@ -77,7 +78,7 @@ public sealed class GetStudentFeedHandlerTests
         var instructor = StudioInstructor.Create(Studio, "Kenji");
         instructor.LinkActor(teacherActor);
 
-        var slot = ScheduleSlot.Create(Studio, "Capacity Test", new TimeRange(Now, Later), 12, "Hatha", instructor.Id);
+        var slot = ScheduleSlot.Create(Studio, "Capacity Test", new TimeRange(Now, Later), 12, "Hatha", Space, instructor.Id);
         slot.OpenBooking();
 
         var slotRepo = new FakeScheduleSlotRepository();
@@ -102,7 +103,7 @@ public sealed class GetStudentFeedHandlerTests
         instructor.LinkActor(teacherActor);
 
         var futureStart = WindowEnd.AddDays(1);
-        var outOfWindowSlot = ScheduleSlot.Create(Studio, "Late Class", new TimeRange(futureStart, futureStart.AddHours(1)), 10, "Hatha", instructor.Id);
+        var outOfWindowSlot = ScheduleSlot.Create(Studio, "Late Class", new TimeRange(futureStart, futureStart.AddHours(1)), 10, "Hatha", Space, instructor.Id);
         outOfWindowSlot.OpenBooking();
 
         var slotRepo = new FakeScheduleSlotRepository();
