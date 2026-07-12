@@ -17,6 +17,13 @@ public sealed class OrderRepository : IOrderRepository
     public async Task<IReadOnlyList<Order>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct)
         => await _db.Orders.Include(o => o.LineItems).Where(o => o.TenantId == tenantId).OrderBy(o => o.Id).Skip(skip).Take(take).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Order>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => await _db.Orders
+            .Include(o => o.LineItems)
+            .Where(o => o.TenantId == tenantId && o.PlacedAt >= from && o.PlacedAt <= to)
+            .OrderByDescending(o => o.PlacedAt)
+            .ToListAsync(ct);
+
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
         => _db.Orders.CountAsync(o => o.TenantId == tenantId, ct);
 

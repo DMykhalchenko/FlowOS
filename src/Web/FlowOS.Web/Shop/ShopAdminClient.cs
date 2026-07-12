@@ -4,13 +4,30 @@ using FlowOS.Modules.Shop.Application.Commands;
 using FlowOS.Modules.Shop.Application.Queries;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
 
+using FlowOS.Modules.CRM.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Shop;
 
+// A row of the «Замовлення» cell (#2520): an order with its client named and its line items intact — the
+// line items ARE the order, and a row that says only "Client · ₴900" hides what was actually bought.
+public sealed record TenantOrderView(
+    Guid OrderId,
+    Guid ClientId,
+    string? ClientDisplayName,
+    string Status,
+    long TotalKopecks,
+    DateTimeOffset PlacedAt,
+    IReadOnlyList<OrderLineItemDto> LineItems);
+
 public interface IShopAdminClient
 {
     Task<PagedResult<ProductDto>> GetProductsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken);
+
+    // The «Замовлення» cell's read (#2520): every order placed in [from, to], any status, with the client
+    // NAMED. Shop owns a ClientId and never a name — CRM owns names — so the two reads are composed in the
+    // Web layer, not joined inside either module (#1904).
+    Task<IReadOnlyList<TenantOrderView>> GetOrdersInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
     // The «Товари» cell's read (#2512): the tenant's whole catalogue, unpaged. A product has no timestamp,
     // so there is no window to bound the cell — the catalogue itself is the bound (page-canon §6).
@@ -48,6 +65,33 @@ public sealed class ShopAdminClient : IShopAdminClient
     public Task<IReadOnlyList<ProductDto>> GetAllProductsAsync(TenantId tenantId, CancellationToken cancellationToken)
         => InScopeAsync<GetAllTenantProductsQueryHandler, IReadOnlyList<ProductDto>>(
             h => h.HandleAsync(new GetAllTenantProductsQuery(tenantId), cancellationToken));
+
+    public async Task<IReadOnlyList<TenantOrderView>> GetOrdersInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var orders = await scope.ServiceProvider
+            .GetRequiredService<GetTenantOrdersInWindowQueryHandler>()
+            .HandleAsync(new GetTenantOrdersInWindowQuery(tenantId, from, to), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (orders.Count == 0) return [];
+
+        // One CRM read for the whole window — never one per row.
+        var clients = await scope.ServiceProvider
+            .GetRequiredService<GetClientsByIdsQueryHandler>()
+            .HandleAsync(new GetClientsByIdsQuery(tenantId, [.. orders.Select(o => o.ClientId).Distinct()]), cancellationToken)
+            .ConfigureAwait(false);
+
+        var namesById = clients.ToDictionary(c => c.Id, c => $"{c.FirstName} {c.LastName}".Trim());
+
+        return orders
+            .Select(o => new TenantOrderView(
+                o.Id, o.ClientId, namesById.GetValueOrDefault(o.ClientId),
+                o.Status, o.TotalKopecks, o.PlacedAt, o.LineItems))
+            .ToList();
+    }
 
     public Task<ProductDto?> GetProductForEditAsync(TenantId tenantId, Guid productId, CancellationToken cancellationToken)
         => InScopeAsync<GetProductForEditHandler, ProductDto?>(

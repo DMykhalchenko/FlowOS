@@ -2,42 +2,40 @@
 
 | field | value |
 |---|---|
-| **Route** | `/admin/shop/orders` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Shop/OrderListPage.razor` |
-| **Layout** | AdminDisciplineGateLayout |
+| **Route** | `/admin/shop/orders` — **a redirect, not a screen**. The place-order form (`/admin/shop/orders/new`) is **unchanged** (page-canon §6: a create surface is a form). |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Shop/OrderListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=orders`) |
+| **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
-| **Archetype** | Admin (master-detail list) |
-| **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | page-canon §8 (Admin archetype) — no dedicated TRC for Shop |
-| **Status** | scaffolded — spec pending → this pass |
+| **Archetype** | none — the surface is a **feed cell**, not a page |
+| **Canon** | [`../../../me/feed/spec.md`](../../../me/feed/spec.md) → «Замовлення» · page-canon §6 |
+| **Status** | **retired as a screen (#2520, epic #2473)** — the seventh surface folded. |
 
-> ⚠ **This surface is slated to FOLD into the Стрічка ring (#2473, smith 2026-07-11).** The `/admin/*` exception that licensed a dedicated management screen is retired: a management **list** is a **feed cell** (drum + `FlowCard` + item-open, next-move on the dock), and this route survives as a **redirect** — the same resolution `/practitioner/{spaces,payments,trust,calendar}` already took. Bulk operations move to a **selection-mode toggle** on the drum; volume is handled by **narrowing the window** (a date range), not by scaling a client-side filter. See page-canon §6 → *route → flow collapse*.
->
-> **What that means for this spec:** it documents the surface **as it ships today** and stays accurate until the fold lands. Do not invest in it as a long-lived design (no new states, no new chrome) — and when the fold PR lands, rewrite this spec to describe the redirect + the cell, rather than annotating it.
+## The first destructive next-move
 
-## Purpose
+Every folded action so far was accept, edit, remove-from-queue or nothing. **Cancelling an order is not undoable**, so the mapping has to make it hard to do by accident and impossible to do meaninglessly:
 
-The studio's shop order ledger — paginated `FlowDataGrid` (total, status, placed-at), opening a detail with line items and a **Cancel** action (unless already cancelled). Entry point to `/admin/shop/orders/new`.
+- It lives on **`OrderDetail`'s dock as a DANGER key** (family law, #2416) — **never on the row**. A destructive action one careless tap away from a scroll gesture is a defect, not a convenience.
+- It is offered **only where the domain allows it**: a **Confirmed** order. `Order.Cancel()` throws `shop.order_not_cancellable` for a Pending order and no-ops for a cancelled one.
 
-## Component inventory
+### A defect the retired screen shipped
 
-`FlowAppView` (master/inspector split) · `FlowDataGrid<OrderDto>` · line-item rows in the inspector · `FlowButton` (new order, cancel, pagination).
+The screen hid its Cancel button **only for an already-cancelled order** — so it **offered Cancel on a Pending order**, where the domain refuses. That button could only ever produce an error. It was found by **driving the action live** during this fold (#2520); no unit test caught it, because the test would have asserted the page's own (wrong) rule. **The cell asks the domain, not the retired screen.**
 
-## Behaviour
+## Where each capability went
 
-Auto-loads on mount like `/admin/shop/products`. Two independent inline-message slots — one for the list (load failures) and one scoped to the inspector (cancel outcome) — so a failed cancel doesn't clobber the list's own status message. Cancel is hidden once an order's status is `"Cancelled"`.
-
-## Required states (page-canon §8)
-
-| State | Handling |
+| The retired screen could… | …and now |
 |---|---|
-| initial loading / empty / partial failure | Same pattern as `/admin/shop/products` (`EmptyText`, list-scoped inline error) |
-| forbidden | Dedicated `flow-state-panel` (no tenant resolved) |
-| mutation (cancel) success | Inspector-scoped success message; row updates in place in both the list and inspector |
-| mutation (cancel) failure | Inspector-scoped error message; list is unaffected |
-| DataGrid at 390px | The grid scrolls internally rather than pushing the page wide — `.flow-data-grid.rz-data-grid { max-width: 100%; overflow-x: auto }` (`app.css:1404-1407`, #897) |
+| list orders (paged grid) | the **drum** — pending above «зараз», confirmed and cancelled below. Status places the row. |
+| the **Inspector** (total · status · placed · line items · Cancel) | **`OrderDetail`**. It carries the **line items** — *the line items are the order*; a row that says only "Client · ₴900" hides what was actually bought. |
+| **Cancel** | a **danger dock key**, only on a **Confirmed** order (see above). |
+| **«Place order»** | a **group-level trigger** → `/admin/shop/orders/new` (the form). |
+
+## Dropped, on purpose and on the record
+
+- **Nothing** — and one defect **removed** (the impossible Cancel on a Pending order).
+- **#2469:** this page was a **`FlowDataGrid`** consumer; the fold decrements that count toward its retirement.
 
 ## Discrepancies / backlog
 
-- ~~Same DataGrid horizontal-overflow gap at 390px as `/admin/shop/products` (sitemap.md-flagged, not yet fixed in code) — this mockup shows the corrected scrollable version.~~ **RESOLVED (#897)** — the grid CSS gained a scoped `overflow-x: auto` (`src/Web/FlowOS.Web/wwwroot/css/app.css:1404-1407`), so the `FlowDataGrid` this page still uses scrolls inside its own box and the page no longer overflows horizontally (canon-rot sweep #2449).
-- Cancelling an order has no confirmation step (destructive action fires immediately on click) — page-canon doesn't mandate a confirm dialog universally, but a destructive, non-undoable action like this is a reasonable candidate; flag for product review rather than assume.
+- **A Pending order has no next-move at all** in the cell, because the domain gives it none: it is confirmed elsewhere (or by another flow), not from here. If confirming from this surface is wanted, that is a domain question (a `Confirm` command exists?) and its own issue — not something a fold PR invents.
+- Anything else belongs in [`pages/me/feed/spec.md`](../../../me/feed/spec.md).

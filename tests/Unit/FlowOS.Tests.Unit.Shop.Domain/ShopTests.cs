@@ -29,6 +29,9 @@ file sealed class FakeOrderRepository : IOrderRepository
     private readonly List<Order> _store = [];
     public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantId == tenantId));
+    public Task<IReadOnlyList<Order>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.TenantId == tenantId && o.PlacedAt >= from && o.PlacedAt <= to).OrderByDescending(o => o.PlacedAt).ToList());
+
     public Task<IReadOnlyList<Order>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.TenantId == tenantId).Skip(skip).Take(take).ToList());
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)

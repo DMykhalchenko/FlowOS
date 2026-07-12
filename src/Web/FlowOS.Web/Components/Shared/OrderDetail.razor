@@ -1,0 +1,122 @@
+@* OrderDetail — the «Замовлення» detail sheet (#2520), mirroring SpaceDetail/WaitlistDetail: the action
+   lives on the always-present contextual dock (ShellDockState), never on the row.
+   «Скасувати» is the first genuinely DESTRUCTIVE next-move in a folded cell, so two things hold:
+     · it is a DANGER key (DockKeyKind.Danger) — it must not read like an ordinary confirm;
+     · it is offered ONLY while the order can still be cancelled. The retired page already hid the button
+       for a cancelled order; a key that does nothing is the same lie as a chevron that opens nothing
+       (#2506).
+   The LINE ITEMS are the order — a row that says only "Client · ₴900" hides what was bought — so the sheet
+   carries them, as the retired Inspector did. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Shop
+@inject IShopAdminClient ShopClient
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
+
+<div class="spd-shell">
+    <header class="spd-hero">
+        <div class="spd-hero-ctx">@ClientName</div>
+        <h1 class="spd-hero-title">@Money.FromKopecks(Order.TotalKopecks).ToDisplay()</h1>
+        <div class="spd-hero-sub">@StatusLabel</div>
+    </header>
+
+    <div class="spd-rows">
+        <div class="spd-row">
+            <span class="spd-row-ic"><FlowIcon Name="clock" Size="18" /></span>
+            <span class="spd-row-tx">@Order.PlacedAt.ToLocalTime().ToString("dddd, d MMMM")</span>
+            <span class="spd-row-rt">@Order.PlacedAt.ToLocalTime().ToString("HH:mm")</span>
+        </div>
+
+        @foreach (var item in Order.LineItems)
+        {
+            <div class="spd-row">
+                <span class="spd-row-ic"><FlowIcon Name="cart" Size="18" /></span>
+                <span class="spd-row-tx">@item.ProductName ×@item.Quantity</span>
+                <span class="spd-row-rt">@Money.FromKopecks(item.LineTotalKopecks).ToDisplay()</span>
+            </div>
+        }
+    </div>
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TenantOrderView Order { get; set; } = default!;
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+    [Parameter, EditorRequired] public string ClientName { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string StatusLabel { get; set; } = string.Empty;
+    [Parameter] public bool CanCancel { get; set; }
+
+    [Parameter] public EventCallback OnCancelled { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool _busy;
+    private string? _notice;
+    private Guid _loadedOrderId;
+
+    protected override void OnParametersSet()
+    {
+        if (Order.OrderId == _loadedOrderId)
+            return;
+
+        _loadedOrderId = Order.OrderId;
+        _notice = null;
+        _busy = false;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+
+        if (CanCancel)
+            keys.Add(new DockKey(Localizer["Order.Cancel"].Value, "cancel", CancelAsync, DockKeyKind.Danger, Enabled: !_busy));
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task CancelAsync()
+    {
+        if (_busy || !CanCancel)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await ShopClient.CancelOrderAsync(new TenantId(TenantId), Order.OrderId, CancellationToken.None);
+            _busy = false;
+            await OnCancelled.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit();
+}

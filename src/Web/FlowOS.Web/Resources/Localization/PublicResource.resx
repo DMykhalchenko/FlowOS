@@ -1084,6 +1084,36 @@
   <data name="Waitlist.JoinedAt" xml:space="preserve">
     <value>Joined the queue</value>
   </data>
+  <data name="Feed.GroupOrders" xml:space="preserve">
+    <value>Orders</value>
+  </data>
+  <data name="Feed.OrdersEmpty" xml:space="preserve">
+    <value>No orders in this period.</value>
+  </data>
+  <data name="Feed.OrdersPlace" xml:space="preserve">
+    <value>Place order</value>
+  </data>
+  <data name="Order.Empty" xml:space="preserve">
+    <value>Empty order</value>
+  </data>
+  <data name="Order.ItemCount" xml:space="preserve">
+    <value>{0} items</value>
+  </data>
+  <data name="Order.Cancel" xml:space="preserve">
+    <value>Cancel order</value>
+  </data>
+  <data name="Order.Items" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="OrderStatus.Pending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="OrderStatus.Confirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="OrderStatus.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Unknown client</value>
   </data>

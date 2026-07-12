@@ -1,0 +1,42 @@
+using FlowOS.BuildingBlocks.Domain.Monetary;
+using FlowOS.Web.Components.Shared;
+
+namespace FlowOS.Web.Shop;
+
+// Adapts an order to IEventFeedItem for FlowCard rendering in the «Замовлення» cell (#2520).
+//
+// An order IS an event (it was placed at an instant), so it keeps its clock. STATUS places it on the axis
+// — a PENDING order is what the operator has yet to settle (above «зараз»); confirmed and cancelled are
+// history below. Same law «Оплати» carries.
+public sealed record OrderFeedItem(TenantOrderView Order, string Summary, string StatusLabel, string ClientName) : IEventFeedItem
+{
+    public bool IsPending => Order.Status == nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Pending);
+
+    // ONLY a CONFIRMED order can be cancelled — Order.Cancel() throws "shop.order_not_cancellable" for a
+    // Pending one and no-ops for an already-cancelled one. The RETIRED PAGE GOT THIS WRONG: it hid the
+    // button only for a Cancelled order, so it offered «Скасувати» on a Pending order where the domain
+    // refuses — a button that could only ever produce an error. Found by driving the action live (#2520);
+    // no unit test asserted it, because the page's own rule was the thing being asserted.
+    // The cell asks the DOMAIN, not the retired screen.
+    public bool CanCancel => Order.Status == nameof(Modules.Shop.Domain.Aggregates.OrderStatus.Confirmed);
+
+    Guid IFeedItem.Id => Order.OrderId;
+    string IFeedItem.Title => Summary;
+    DateTimeOffset IFeedItem.FeedTime => Order.PlacedAt;
+    string? IFeedItem.AccentElement => null;
+    FeedItemKind IFeedItem.Kind => FeedItemKind.Other;
+
+    DateTimeOffset IEventFeedItem.StartUtc => Order.PlacedAt;
+    DateTimeOffset IEventFeedItem.EndUtc => Order.PlacedAt;
+    string? IEventFeedItem.InstructorName => null;
+    string? IEventFeedItem.InstructorPhotoUrl => null;
+    string? IEventFeedItem.StudioPhotoUrl => null;
+
+    // Context = who ordered and where the order stands; detail = what it came to.
+    string IEventFeedItem.StudioName => $"{ClientName} · {StatusLabel}";
+    string? IEventFeedItem.Location => Money.FromKopecks(Order.TotalKopecks).ToDisplay();
+
+    int IEventFeedItem.CapacityTotal => 0;
+    int? IEventFeedItem.CapacityBooked => null;
+    Guid? IEventFeedItem.BookingId => null;
+}

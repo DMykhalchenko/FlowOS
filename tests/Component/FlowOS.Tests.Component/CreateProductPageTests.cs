@@ -216,6 +216,10 @@ public sealed class CreateProductPageTests : FlowOSTestContext
         public Task<IReadOnlyList<ProductDto>> GetAllProductsAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult<IReadOnlyList<ProductDto>>([]);
 
 
+        public Task<IReadOnlyList<TenantOrderView>> GetOrdersInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<TenantOrderView>>([]);
+
+
+
         public Task<PagedResult<ProductDto>> GetProductsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
             => Task.FromResult(new PagedResult<ProductDto>([], 0, page, pageSize));
 

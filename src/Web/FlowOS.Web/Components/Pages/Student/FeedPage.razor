@@ -41,7 +41,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -67,7 +67,7 @@
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
             <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -404,6 +404,38 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.Orders)
+            {
+                @* «Замовлення» (#2520, epic #2473) — the folded /admin/shop/orders screen, and the first
+                   folded cell whose next-move is DESTRUCTIVE. «Скасувати» therefore lives on OrderDetail's
+                   dock as a DANGER key (never on the row — a destructive action one careless tap from a
+                   scroll gesture is a defect, not a convenience), and only while the order can still be
+                   cancelled. PENDING orders sit above «зараз» (what the operator has yet to settle);
+                   confirmed and cancelled are history below. *@
+                <div class="fd-ct">
+                    <a class="fd-ct-new" href="/admin/shop/orders/new">
+                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.OrdersPlace"]
+                    </a>
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.OrdersEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupOrders"]" @ref="_drum">
+                            @foreach (var o in Visible.OfType<OrderFeedItem>())
+                            {
+                                var item = o;
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Order.OrderId == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenOrder(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
             else if (Visible.Count == 0)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
@@ -465,6 +497,13 @@
             {
                 <WaitlistDetail Entry="waitlistEntry" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                 OnRemoved="WaitlistEntryRemoved" OnClose="ClearSelection" />
+            }
+            else if (_selectedOrder is { } orderItem)
+            {
+                <OrderDetail Order="orderItem.Order" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                             ClientName="@orderItem.ClientName" StatusLabel="@orderItem.StatusLabel"
+                             CanCancel="@orderItem.CanCancel"
+                             OnCancelled="OrderCancelled" OnClose="ClearSelection" />
             }
         </Detail>
     </FlowMasterDetail>
@@ -854,7 +893,7 @@
                     // operator can still act on (#2517).
                     : _active.Role == FeedRole.Waitlist
                         ? (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays))
-                    : _active.Role is FeedRole.Achievements or FeedRole.Notifications
+                    : _active.Role is FeedRole.Achievements or FeedRole.Notifications or FeedRole.Orders
                         ? (now.AddDays(-AchievementsWindowDays), now)
                         : (now, now.AddDays(90));
             var items = await _active.Loader(from, to);
@@ -898,6 +937,10 @@
                         ? [.. items.OrderByDescending(i => i is WaitlistFeedItem { IsQueued: true })
                                    .ThenBy(i => i is WaitlistFeedItem { IsQueued: true } q ? q.Entry.Position : int.MaxValue)
                                    .ThenByDescending(i => i.FeedTime)]
+                    // Orders (#2520): «Оплати»'s law again — a PENDING order is what the operator has yet to
+                    // settle, so it sits above «зараз»; confirmed and cancelled are history below.
+                    : _active.Role == FeedRole.Orders
+                        ? [.. items.OrderByDescending(i => i is OrderFeedItem { IsPending: true }).ThenByDescending(i => i.FeedTime)]
                         : [.. items.OrderBy(i => i.FeedTime)];
             _nowItemId = _active.Role switch
             {
@@ -915,6 +958,8 @@
                 FeedRole.Notifications => _items.FirstOrDefault(i => i is not NotificationFeedItem { IsRequested: true })?.Id,
                 // The boundary row: the first entry no longer waiting (promoted or removed).
                 FeedRole.Waitlist => _items.FirstOrDefault(i => i is not WaitlistFeedItem { IsQueued: true })?.Id,
+                // The boundary row: the first order already settled (confirmed or cancelled).
+                FeedRole.Orders => _items.FirstOrDefault(i => i is not OrderFeedItem { IsPending: true })?.Id,
                 _ => NearestNow(_items, now),
             };
             _feedState = FeedState.Loaded;
@@ -989,6 +1034,17 @@
 
     // #2512 — Товари rows navigate to the product EDIT form (the retired Inspector's only action).
     private void OpenProduct(ProductFeedItem item) => Nav.NavigateTo($"/admin/shop/products/{item.Product.Id}/edit");
+
+    // #2520 — Замовлення rows open OrderDetail; «Скасувати» is a DANGER dock key there, never a row button.
+    private OrderFeedItem? _selectedOrder;
+
+    private void OpenOrder(OrderFeedItem item) => _selectedOrder = item;
+
+    private async Task OrderCancelled()
+    {
+        _selectedOrder = null;
+        await LoadActiveAsync();
+    }
 
     // #2517 — Черга rows open WaitlistDetail; «Прибрати» is a dock key there, not a per-row button.
     private WaitlistRowView? _selectedWaitlist;
@@ -1137,6 +1193,7 @@
 
     private void ClearSelection()
     {
+        _selectedOrder = null;
         _selectedWaitlist = null;
         _selectedSlot = null;
         _selectedNewStudent = null;
