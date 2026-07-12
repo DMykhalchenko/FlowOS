@@ -16,12 +16,6 @@ public sealed class DockKeyLocalizationGuardTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
 
-    // A DockKey's first argument is its LABEL. A bare string literal there is user-visible copy that no
-    // translator will ever see.
-    private static readonly Regex LiteralLabel = new(
-        @"new\s+DockKey\s*\(\s*""|new\s*\(\s*""(?!\s*\))",
-        RegexOptions.Compiled);
-
     [Fact]
     public void NoDockKeyCarriesAHardcodedLabel()
     {
