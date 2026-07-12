@@ -70,9 +70,16 @@
             <span class="fc-booked-label">@Localizer["Feed.Booked"]</span>
         }
     </div>
-    <span class="fc-open" aria-hidden="true">
-        <FlowIcon Name="chevron-right" Size="20" />
-    </span>
+    @* The chevron is the row's "this opens something" affordance, so it must not appear on a row that
+       opens nothing. Rendering it unconditionally was invisible while every consumer supplied an OnOpen;
+       the first read-only cell («Досягнення», #2506) exposed it — a row that advertises a drill-in and
+       does nothing when tapped is a lie, and the one users report as "the app froze". *@
+    @if (_clickable)
+    {
+        <span class="fc-open" aria-hidden="true">
+            <FlowIcon Name="chevron-right" Size="20" />
+        </span>
+    }
 </div>
 
 @code {
@@ -160,6 +167,12 @@
 
     // Localized relative day (#2016 — was hardcoded Ukrainian, leaked under the EN locale). The weekday
     // name uses the current UI culture rather than a fixed uk-UA.
+    // Outside the ±week the relative words cover, fall back to an ABSOLUTE date — never to nothing.
+    // This returned string.Empty for anything older than yesterday, which was invisible while every feed
+    // was a ±7-day or forward-looking lens. The 90-day BACKWARD cells broke it: «Оплати» (#2479) and
+    // «Досягнення» (#2506) render rows a month old as a bare "03:03" with no day at all — three unlocks
+    // from yesterday, nine days ago and a month ago all read as if they happened this morning. Caught by
+    // live verification (#2506); a unit test asserting "a row renders" could not see it.
     private string RelativeDay(DateTime date)
     {
         var diff = (date - DateTime.Today).Days;
@@ -169,7 +182,7 @@
              0 => Localizer["Feed.RelToday"].Value,
              1 => Localizer["Feed.RelTomorrow"].Value,
             >= 2 and <= 6 => date.ToString("ddd", System.Globalization.CultureInfo.CurrentUICulture),
-            _ => string.Empty,
+            _ => date.ToString("d MMM", System.Globalization.CultureInfo.CurrentUICulture),
         };
     }
 

@@ -11,6 +11,7 @@
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Payments
+@using FlowOS.Web.Gamification
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.JSInterop
 @inject IActiveFeedStore FeedStore
@@ -57,7 +58,7 @@
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
             <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
         }
-        else if (_items.Count == 0 && _active?.Role != FeedRole.Payments)
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -228,6 +229,39 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.Achievements)
+            {
+                @* «Досягнення» (#2506, epic #2473) — the folded /admin/gamification screen. Rows render
+                   through the same .fd drum + FlowCard as every other group, but carry NO OnOpen: an
+                   unlock is a fact, not a task — there is nothing to accept, cancel or settle, so there is
+                   no detail sheet and no dock key. FlowCard's own provision for this is to render
+                   role="article" instead of role="button" when no OnOpen is supplied; the read-only row is
+                   the component's design, not a workaround.
+                   Its own branch (rather than the generic one below) because the generic drum wires
+                   OpenItem → EventDetail, which would drill into a slot this item does not have. *@
+                @if (_items.Count == 0)
+                {
+                    @* Excluded from the generic empty branch above on purpose: that path offers a
+                       *relevant action* on an empty feed (component-canon §6a), and this cell has no
+                       action to offer — nothing here is something the operator does. An assist barrel
+                       urging them to act would be a lie about what this surface is. *@
+                    <div class="fd-empty">
+                        <p class="fd-empty-msg">@Localizer["Feed.AchievementsEmpty"]</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="fd" role="list" aria-label="@Localizer["Feed.GroupAchievements"]" @ref="_drum">
+                        @foreach (var ach in _items.OfType<AchievementFeedItem>())
+                        {
+                            var item = ach;
+                            <div class="fd-item" role="listitem" data-fd-now="@(item.Achievement.AchievementId == _nowItemId ? "true" : null)">
+                                <FlowCard Item="@item" BeltManaged="true" />
+                            </div>
+                        }
+                    </div>
+                }
+            }
             else if (Visible.Count == 0)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
@@ -380,6 +414,7 @@
     // paging an unbounded table (page-canon §6 date-window law). A payment older than the window is not
     // lost — it is outside the span you asked for, the same way Актуальне's past week is.
     private const int PaymentsWindowDays = 90;
+    private const int AchievementsWindowDays = 90;
 
     // A pending payment is the operator's next move (Accept); anything else has already settled.
     private static bool IsPending(IEventFeedItem item) =>
@@ -564,18 +599,25 @@
             // «Оплати» (#2479) is a BACKWARD window: a payment is created and then settled, so its axis
             // runs into the past — pending above «зараз», the settled history below. Актуальне is week ±
             // (page-canon §6); the other cells are forward-only lenses.
+            // «Досягнення» (#2506) is backward too, and MORE so: an unlock has already happened, so unlike
+            // «Оплати» — where a pending row still sits above «зараз» — this cell holds nothing but the
+            // past. A forward window would query a range in which no achievement can ever exist.
             var (from, to) = _active.Id == FeedGroupPolicy.ActualId
                 ? (now.AddDays(-7), now.AddDays(7))
                 : _active.Role == FeedRole.Payments
                     ? (now.AddDays(-PaymentsWindowDays), now)
-                    : (now, now.AddDays(90));
+                    : _active.Role == FeedRole.Achievements
+                        ? (now.AddDays(-AchievementsWindowDays), now)
+                        : (now, now.AddDays(90));
             var items = await _active.Loader(from, to);
             // Актуальне is the «зараз» time-axis (#2061): future commitments ABOVE «зараз», the past
             //   week BELOW → the «в календар» terminus (the scroll-back that is «Історія»). Descending
             //   FeedTime lays that out top→bottom; the drum lights whichever row centres as «зараз».
             // NewStudents (relationship): newest joiner first — also descending.
             // Other event feeds are forward-only lenses: nearest upcoming first (ascending).
-            _items = _active.Role == FeedRole.NewStudents || _active.Id == FeedGroupPolicy.ActualId
+            // Achievements: purely historical, newest first — the same descending lay-out, for the simpler
+            // reason that everything in it is already behind «зараз».
+            _items = _active.Role is FeedRole.NewStudents or FeedRole.Achievements || _active.Id == FeedGroupPolicy.ActualId
                 ? [.. items.OrderByDescending(i => i.FeedTime)]
                 : _active.Role == FeedRole.Payments
                     // #2479 — the same «зараз» axis Актуальне carries, with STATUS playing the part
@@ -591,6 +633,9 @@
                 FeedRole.NewStudents => null,
                 // The boundary row: the first SETTLED payment — the top of the history half.
                 FeedRole.Payments => _items.FirstOrDefault(i => !IsPending(i))?.Id,
+                // Everything is in the past, so the newest row IS the one nearest «зараз» — take it
+                // directly rather than let NearestNow scan for a boundary that cannot exist (#2506).
+                FeedRole.Achievements => _items.FirstOrDefault()?.Id,
                 _ => NearestNow(_items, now),
             };
             _feedState = FeedState.Loaded;

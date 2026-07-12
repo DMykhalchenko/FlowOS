@@ -14,6 +14,7 @@ public static class FeedGroupPolicy
     public const string PaymentsId = "payments";
     public const string NewStudentsId = "new-students";
     public const string FavoritesId = "favorites";
+    public const string AchievementsId = "achievements";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -52,6 +53,13 @@ public static class FeedGroupPolicy
         // DefaultActiveFeedStore.GetGroups's tenantId guard.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(PaymentsId, "Feed.GroupPayments", AllowsCreate: false, FeedRole.Payments));
+
+        // «Досягнення» — the studio's achievement unlocks (#2506), replacing the retired /admin/gamification
+        // screen. Tenant-scoped like «Оплати», and resolved through the same single OR conditional for the
+        // same reason (a per-facet Add would emit two descriptors when both facets are resolved at once).
+        // Read-only: no create, and no per-item next-move — an unlock is a fact, not a task.
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(AchievementsId, "Feed.GroupAchievements", AllowsCreate: false, FeedRole.Achievements));
 
         return groups;
     }

@@ -187,10 +187,49 @@ public sealed class FlowCardTests : FlowOSTestContext
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
+    // ── Read-only rows and old rows (#2506, both caught by live verification) ────────────────
+
+    // The chevron is the row's "this opens something" affordance. It used to render unconditionally,
+    // which was invisible while every feed supplied an OnOpen — the first read-only cell («Досягнення»)
+    // showed rows advertising a drill-in that did nothing when tapped.
+    [Fact]
+    public void FlowCard_WithNoOnOpen_ShowsNoChevron_BecauseItOpensNothing()
+    {
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem()));
+
+        Assert.Empty(cut.FindAll(".fc-open"));
+        Assert.Equal("article", cut.Find(".fc-card").GetAttribute("role"));
+    }
+
+    [Fact]
+    public void FlowCard_WithOnOpen_KeepsTheChevron()
+    {
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, MakeItem())
+            .Add(c => c.OnOpen, EventCallback.Factory.Create(this, () => { })));
+
+        Assert.Single(cut.FindAll(".fc-open"));
+        Assert.Equal("button", cut.Find(".fc-card").GetAttribute("role"));
+    }
+
+    // Outside the ±week of relative words, the day used to render as NOTHING — so in the 90-day backward
+    // cells («Оплати» #2479, «Досягнення» #2506) a row from last month showed a bare "03:03" and read as
+    // if it happened today. The fallback must be an absolute date, never an empty string.
+    [Fact]
+    public void FlowCard_AnOldRow_StillSaysWhen_RatherThanShowingATimeWithNoDay()
+    {
+        var lastMonth = DateTimeOffset.UtcNow.AddDays(-30);
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem(startUtc: lastMonth)));
+
+        var when = cut.Find(".fc-rwhen").TextContent.Trim();
+        Assert.NotEmpty(when);
+        Assert.Equal(lastMonth.ToLocalTime().DateTime.ToString("d MMM", System.Globalization.CultureInfo.CurrentUICulture), when);
+    }
+
     private static TestEventItem MakeItem(
-        string? element = null, Guid? bookingId = null, string? photoRef = null) =>
-        new(Guid.NewGuid(), "Yoga Flow", DateTimeOffset.UtcNow.AddHours(1),
-            DateTimeOffset.UtcNow.AddHours(2), "My Studio", element, 6, 2, bookingId, "Олена", photoRef);
+        string? element = null, Guid? bookingId = null, string? photoRef = null, DateTimeOffset? startUtc = null) =>
+        new(Guid.NewGuid(), "Yoga Flow", startUtc ?? DateTimeOffset.UtcNow.AddHours(1),
+            (startUtc ?? DateTimeOffset.UtcNow.AddHours(1)).AddHours(1), "My Studio", element, 6, 2, bookingId, "Олена", photoRef);
 
     private sealed record TestEventItem(
         Guid Id, string Title,

@@ -200,6 +200,7 @@ builder.Services.AddScoped<FlowOS.Web.Feed.HostFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.NewStudentsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.SpacesFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.PaymentsFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.AchievementsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.DefaultActiveFeedStore>();
 builder.Services.AddSingleton<FlowOS.Web.Feed.IFeedAssistProvider, FlowOS.Web.Feed.RoleBasedFeedAssistProvider>();
 builder.Services.AddScoped<FlowOS.Web.Feed.DiscoveryFeedSource>();

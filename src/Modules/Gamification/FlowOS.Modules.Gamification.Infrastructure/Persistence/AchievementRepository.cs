@@ -17,6 +17,21 @@ public sealed class AchievementRepository : IAchievementRepository
     public async Task<IReadOnlyList<Achievement>> GetByClientAsync(TenantId tenantId, AchievementClientId clientId, int skip, int take, CancellationToken cancellationToken)
         => await _db.Achievements.Where(a => a.TenantId == tenantId && a.ClientId == clientId).OrderBy(a => a.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
 
+    // IsUnlocked is filtered on rather than assumed: today an Achievement is created and unlocked in the
+    // same transaction (UnlockAchievementHandler), so every persisted row is unlocked and the predicate is
+    // a no-op — but the aggregate permits a locked instance (Achievement.Create leaves it locked), and a
+    // future "seed the locked set" policy would silently flood this cell with rows that have no UnlockedAt
+    // and therefore no place on a time axis. The filter costs nothing and keeps the cell's premise true.
+    public async Task<IReadOnlyList<Achievement>> GetUnlockedInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => await _db.Achievements
+            .Where(a => a.TenantId == tenantId
+                && a.IsUnlocked
+                && a.UnlockedAt >= from
+                && a.UnlockedAt <= to)
+            .OrderByDescending(a => a.UnlockedAt)
+            .ToListAsync(cancellationToken);
+
     public Task<int> CountByClientAsync(TenantId tenantId, AchievementClientId clientId, CancellationToken cancellationToken)
         => _db.Achievements.CountAsync(a => a.TenantId == tenantId && a.ClientId == clientId, cancellationToken);
 

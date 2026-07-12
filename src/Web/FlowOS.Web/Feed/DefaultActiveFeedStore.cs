@@ -17,6 +17,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly NewStudentsFeedSource _newStudents;
     private readonly SpacesFeedSource _spaces;
     private readonly PaymentsFeedSource _payments;
+    private readonly AchievementsFeedSource _achievements;
     private readonly DiscoveryFeedSource _discovery;
     private readonly FollowedTeachersFeedSource _followedTeachers;
     private readonly FollowedStudiosFeedSource _followedStudios;
@@ -33,6 +34,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         NewStudentsFeedSource newStudents,
         SpacesFeedSource spaces,
         PaymentsFeedSource payments,
+        AchievementsFeedSource achievements,
         DiscoveryFeedSource discovery,
         FollowedTeachersFeedSource followedTeachers,
         FollowedStudiosFeedSource followedStudios,
@@ -48,6 +50,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _newStudents = newStudents;
         _spaces = spaces;
         _payments = payments;
+        _achievements = achievements;
         _discovery = discovery;
         _followedTeachers = followedTeachers;
         _followedStudios = followedStudios;
@@ -103,8 +106,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             // The calendar shows the actor's OWN events. Excluded: NewStudents (a relationship feed, not
             // time-axis), Discover (public open slots the actor hasn't joined — not their own events),
             // Spaces (unclaimed slots with no instructor at all — not yet the actor's own event either),
-            // and Payments (a pending payment to collect is not a calendar event at all).
-            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.Favorites or FeedRole.Spaces or FeedRole.Payments)
+            // Payments (a pending payment to collect is not a calendar event at all), and Achievements —
+            // an unlock is a fact ABOUT a client, not an event the actor attends or hosts; putting it on
+            // the calendar would mean "something is happening at 14:20 on Tuesday" when nothing is (#2506).
+            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.Favorites or FeedRole.Spaces or FeedRole.Payments or FeedRole.Achievements)
                 continue;
             // The Student group's ring loader (ActualAsync) folds in tracked (followed) OPEN slots the
             // student hasn't joined — those belong to the feed's «Актуальне», never the personal calendar.
@@ -162,6 +167,11 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     // as an unbounded table (page-canon §6, the date-window law). It used to ignore the
                     // window because the source returned pending payments only.
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("payments", () => _payments.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
+                    break;
+                // Tenant-scoped, same guard as Payments above: no tenant → the descriptor gets no bound
+                // group and the cell simply doesn't appear (#2506).
+                case FeedRole.Achievements when tenantId.HasValue:
+                    groups.Add(Bind(d, (from, to) => SafeLoadAsync("achievements", () => _achievements.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
                     break;
                 case FeedRole.NewStudents:
                     // Window params unused — relationship feed is not time-windowed.
