@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.Events;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -26,15 +27,30 @@ using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
 
 namespace FlowOS.Tests.Component;
 
-// #1965 — a confirmed booking raises a NotificationRequest (Telegram channel, "client:<guid>"
-// RecipientRef — the twin of CollaborationClient.InviteAsync/#2325, but the real Telegram-routable
-// shape rather than #2325's Email fallback, since a booking's client IS a real CRM client). A real
-// RequestNotificationHandler is wired here (not a double) so assertions exercise the actual command
-// shape it persists, matching CollaborationClientTests' convention.
+// A confirmed booking creates the booking and RAISES BookingCreated — it no longer sends the
+// notification itself (ADR-0015, #2550). The notification rides the outbox: the event is committed in
+// the booking's own transaction and BookingConfirmedNotificationHandler sends it off the log, so the
+// message cannot be lost by a crash between the commit and a follow-up call, as it could under #1965.
+//
+// The notification repository is still wired here — as a WITNESS, not a collaborator: these tests now
+// assert that nothing is written to it from this layer at all.
 public sealed class EventDetailClientTests
 {
+    // These two tests used to assert that RegisterAsync ITSELF requested the booking.confirmed
+    // notification, and that a failure of that request did not roll the booking back (#1965).
+    //
+    // Both are obsolete, and deleting them silently would hide what changed. The notification is no
+    // longer sent from here at all: Booking.Create raises BookingCreated, the outbox records it in the
+    // booking's own transaction, and BookingConfirmedNotificationHandler sends it off the log
+    // (ADR-0015, #2550). The old try/catch could lose the message with no trace — a crash between the
+    // booking's commit and that line left the student booked and never told, with nothing recording
+    // that anything was owed. So the second test's question ("does a failed notification break the
+    // booking?") no longer has a subject: there is no notification call here to fail.
+    //
+    // What must be true HERE now is narrower and stronger: the booking is created, and it carries the
+    // event that owes the student a message.
     [Fact]
-    public async Task RegisterAsync_Confirmed_RaisesBookingConfirmedNotification_TelegramChannelClientRef()
+    public async Task RegisterAsync_Confirmed_CreatesTheBooking_CarryingTheEventThatOwesTheStudentAMessage()
     {
         var actorId = new PlatformActorId(Guid.NewGuid());
         var tenantId = TenantId.New();
@@ -49,33 +65,17 @@ public sealed class EventDetailClientTests
         var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
 
         Assert.Equal(RegisterOutcome.Booked, outcome);
-        var request = Assert.Single(notifications.Added);
-        Assert.Equal(tenantId, request.TenantId);
-        Assert.Equal(NotificationChannel.Telegram, request.Channel);
-        Assert.Equal("booking.confirmed", request.TemplateKey);
-        var resolvedClient = Assert.Single(clients.Added);
-        Assert.Equal($"client:{resolvedClient.Id.Value}", request.RecipientRef);
+
         var booking = Assert.Single(bookings.Added);
-        Assert.Equal(booking.Id.Value.ToString(), request.CorrelationKey);
-    }
+        var resolvedClient = Assert.Single(clients.Added);
 
-    // The booking itself is the valuable primary action; a notification-request failure (e.g. the
-    // Notifications module's own dependencies misbehaving) must never break or roll it back.
-    [Fact]
-    public async Task RegisterAsync_NotificationRequestThrows_BookingStillSucceeds()
-    {
-        var actorId = new PlatformActorId(Guid.NewGuid());
-        var tenantId = TenantId.New();
-        var slotId = ScheduleSlotId.New();
-        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
-        var bookings = new FakeBookingRepository();
+        var created = Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
+        Assert.Equal(tenantId, created.TenantId);
+        Assert.Equal(booking.Id, created.BookingId);
+        Assert.Equal(resolvedClient.Id.Value, created.ClientId.Value);
 
-        var client = BuildClient(slots, new FakeClientRepository(), bookings, new ThrowingNotificationRepository());
-
-        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
-
-        Assert.Equal(RegisterOutcome.Booked, outcome);
-        Assert.Single(bookings.Added);
+        // And nothing is sent from the Web client any more — the log is the only path.
+        Assert.Empty(notifications.Added);
     }
 
     [Fact]
