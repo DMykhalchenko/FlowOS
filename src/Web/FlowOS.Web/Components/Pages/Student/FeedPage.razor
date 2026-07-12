@@ -24,6 +24,7 @@
 @using Microsoft.JSInterop
 @inject IActiveFeedStore FeedStore
 @inject IFeedAssistProvider AssistProvider
+@inject ILogger<FeedPage> Logger
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
 @inject INotificationsAdminClient NotificationsClient
@@ -42,7 +43,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedPractitioner is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -171,6 +172,24 @@
                         </div>
                     </details>
                 }
+            }
+            else if (_active?.Role == FeedRole.Discover)
+            {
+                @* Discover (#2519, page-canon §6c A) — rows are PEOPLE, not slots. Same .fd drum and the
+                   same FlowCard as every other group (the card is already person-focused, #1987), but no
+                   data-fd-now marker: a person is not an event in time, so this cell has no «зараз» and
+                   no history below it. Its own branch (rather than the generic one) because a tap opens
+                   PractitionerDetail — the generic drum wires OpenItem → EventDetail, which would drill
+                   into a slot this row does not have. *@
+                <div class="fd" role="list" aria-label="@Localizer["Feed.GroupDiscover"]" @ref="_drum">
+                    @foreach (var pr in _items.OfType<PractitionerFeedItemDto>())
+                    {
+                        var item = pr;
+                        <div class="fd-item" role="listitem">
+                            <FlowCard Item="@item" OnOpen="@(() => OpenPractitioner(item))" BeltManaged="true" />
+                        </div>
+                    }
+                </div>
             }
             else if (_active?.Role == FeedRole.Spaces)
             {
@@ -517,6 +536,10 @@
                 <StudentDetail Student="ns" IsWelcomed="@_welcomed.Contains(ns.StudentId)"
                                OnGreet="@(() => WelcomeStudent(ns.StudentId))" OnClose="ClearSelection" />
             }
+            else if (_selectedPractitioner is { } practitioner)
+            {
+                <PractitionerDetail Practitioner="practitioner" OnClose="ClearSelection" />
+            }
             else if (_selectedSpace is { } space)
             {
                 <SpaceDetail Slot="space" OnClaimed="@(() => SlotClaimed(space))" OnClose="ClearSelection" />
@@ -701,6 +724,8 @@
     // #2429 — «Простори» rows carry the full item for the same reason (SpaceDetail shows only what the
     // loaded row already has, and the claim call needs the row's own StudioTenantId).
     private FeedEventItemDto? _selectedSpace;
+    // #2519 — Discover's rows are people; the open row is a practitioner, not a slot.
+    private PractitionerFeedItemDto? _selectedPractitioner;
     // #2434 — «Оплати» rows likewise carry the full item; PaymentDetail shows only what the loaded row
     // already has, and the accept call needs nothing the row doesn't carry.
     private PaymentFeedItem? _selectedPayment;
@@ -865,8 +890,12 @@
         {
             await ResolveGroupsAndReloadAsync(honorRequestedGroup: false);
         }
-        catch
+        catch (Exception ex)
         {
+            // A bare catch left the feed's error state with no trace anywhere: a cell could fail on every
+            // load and the logs would be silent, so "Failed to load events" was all anyone — user or
+            // maintainer — ever got. Log what broke (#2519).
+            Logger.LogError(ex, "Feed load failed for group {Group}", _active?.Id);
             _feedState = FeedState.Error;
         }
         await InvokeAsync(StateHasChanged);
@@ -990,10 +1019,20 @@
                     // EXPIRED ones on top, which inverts the cell's whole promise (caught live).
                     : _active.Role == FeedRole.Memberships
                         ? [.. items.OrderByDescending(i => i.FeedTime)]
+                    // Discover (#2519) is a RELATIONSHIP feed now, not a time axis: its rows are people,
+                    // and a person is not an event. A practitioner of your practice with an empty schedule
+                    // must still reach you — they are precisely the one you have not met yet — and they
+                    // have no time to be placed at. So: whoever has a class coming soonest first, then the
+                    // unscheduled, never omitted. Relevance, not the clock (page-canon §6c A).
+                    : _active.Role == FeedRole.Discover
+                        ? [.. items.OrderByDescending(i => i is PractitionerFeedItemDto { HasUpcoming: true }).ThenBy(i => i.FeedTime)]
                         : [.. items.OrderBy(i => i.FeedTime)];
             _nowItemId = _active.Role switch
             {
                 FeedRole.NewStudents => null,
+                // Discover (#2519): a relationship feed of PEOPLE. There is no «зараз» for a person —
+                // the row is not an event in time — so no row is marked, exactly as for «Нові учні».
+                FeedRole.Discover => null,
                 // The boundary row: the first SETTLED payment — the top of the history half.
                 FeedRole.Payments => _items.FirstOrDefault(i => !IsPending(i))?.Id,
                 // Everything is in the past, so the newest row IS the one nearest «зараз» — take it
@@ -1015,8 +1054,12 @@
             };
             _feedState = FeedState.Loaded;
         }
-        catch
+        catch (Exception ex)
         {
+            // A bare catch left the feed's error state with no trace anywhere: a cell could fail on every
+            // load and the logs would be silent, so "Failed to load events" was all anyone — user or
+            // maintainer — ever got. Log what broke (#2519).
+            Logger.LogError(ex, "Feed load failed for group {Group}", _active?.Id);
             _feedState = FeedState.Error;
         }
         StateHasChanged();
@@ -1074,6 +1117,9 @@
 
     // #2429 — Простори rows open SpaceDetail (claim), not EventDetail (booking).
     private void OpenSpace(FeedEventItemDto item) => _selectedSpace = item;
+
+    // #2519 — Discover's item-open is the PERSON's detail (§6b: one detail per feed-item kind).
+    private void OpenPractitioner(PractitionerFeedItemDto item) => _selectedPractitioner = item;
 
     // #2434 — Оплати rows open PaymentDetail (accept).
     private void OpenPayment(PaymentFeedItem item) => _selectedPayment = item;
@@ -1261,6 +1307,7 @@
         _selectedSlot = null;
         _selectedNewStudent = null;
         _selectedSpace = null;
+        _selectedPractitioner = null;
         _selectedPayment = null;
     }
 

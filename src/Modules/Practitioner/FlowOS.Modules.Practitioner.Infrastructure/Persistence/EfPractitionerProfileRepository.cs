@@ -21,15 +21,24 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
     public Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken cancellationToken)
         => _db.PractitionerProfiles.FirstOrDefaultAsync(p => p.Slug == PractitionerSlug.From(slug), cancellationToken);
 
+    // Disciplines is stored as JSONB, and EF Core cannot translate a predicate over a JSONB-owned
+    // collection — exactly the limitation SearchAsync below already documents and works around. This
+    // method did NOT, so it threw "The LINQ expression 'd => d.Name == @disciplineName' could not be
+    // translated" on every call. It had one caller, an HTTP endpoint nothing in the UI reached, so the
+    // query had never actually run against a database: the first surface to use it (#2519's Discover)
+    // is what surfaced it. Same fix as SearchAsync — filter in memory, after the DB does what it can.
     public async Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(
         string disciplineName, int skip, int take, CancellationToken cancellationToken)
     {
-        return await _db.PractitionerProfiles
-            .Where(p => p.Disciplines.Any(d => d.Name == disciplineName))
+        var profiles = await _db.PractitionerProfiles
             .OrderBy(p => p.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return [.. profiles
+            .Where(p => p.Disciplines.Any(d => d.Name == disciplineName))
             .Skip(skip)
-            .Take(take)
-            .ToListAsync(cancellationToken);
+            .Take(take)];
     }
 
     public async Task<IReadOnlyList<PractitionerProfile>> SearchAsync(

@@ -1294,6 +1294,18 @@
   <data name="FeedAssist.Student.TeachDetail" xml:space="preserve">
     <value>Ділитися практикою — потрібні дисципліни.</value>
   </data>
+  <data name="Feed.Practitioner.Follow" xml:space="preserve">
+    <value>Стежити</value>
+  </data>
+  <data name="Feed.Practitioner.Unfollow" xml:space="preserve">
+    <value>Ви стежите</value>
+  </data>
+  <data name="Feed.Practitioner.Upcoming" xml:space="preserve">
+    <value>Найближчих занять: {0}</value>
+  </data>
+  <data name="Feed.Practitioner.NoClasses" xml:space="preserve">
+    <value>Поки без занять</value>
+  </data>
   <data name="FeedAssist.Discover.EmptyTitle" xml:space="preserve">
     <value>Поки нікого з обраних практик</value>
   </data>

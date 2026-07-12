@@ -202,7 +202,11 @@ public sealed class FeedPageTests : FlowOSTestContext
     [Fact]
     public void Feed_ReCentresOnGroupSwitch()
     {
-        Services.AddScoped<IActiveFeedStore>(_ => new TwoGroupFeedStore());
+        // Two TIME-AXIS cells on purpose (#2519): Discover is now a relationship feed of people and has
+        // no «зараз» to centre on — a person is not an event in time — so switching INTO it correctly
+        // centres nothing. Re-centring is a property of the time axis, and the test must exercise it on
+        // cells that have one, or it asserts a behaviour the canon does not claim.
+        Services.AddScoped<IActiveFeedStore>(_ => new TwoTimeAxisFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
 
@@ -217,7 +221,7 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         cut.Find("button.fr-next").Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("Discover Item", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Favorites Item", cut.Markup));
         cut.WaitForAssertion(() => Assert.Equal(2, _feedFocus.Invocations["centreNow"].Count));
     }
 
@@ -402,6 +406,33 @@ public sealed class FeedPageTests : FlowOSTestContext
 
     // Two student groups — Актуальне (index 0) + Discover — with distinguishable items, so a test can
     // tell which group is active by which item title rendered (#1986 ring + ?group= pre-activation).
+    // Two cells that BOTH carry a time axis, so switching between them re-centres «зараз» (#2519 —
+    // TwoGroupFeedStore's second cell is Discover, which no longer has one).
+    private sealed class TwoTimeAxisFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Items("Actual Item"));
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public IReadOnlyList<FeedGroup> GetGroups(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
+        [
+            new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
+                (_, _) => Task.FromResult(Items("Actual Item"))),
+            new FeedGroup(FeedGroupPolicy.FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites,
+                (_, _) => Task.FromResult(Items("Favorites Item"))),
+        ];
+
+        private static IReadOnlyList<IEventFeedItem> Items(string title) =>
+        [
+            new TestEventItem(Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
+                "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null),
+        ];
+    }
+
     private sealed class TwoGroupFeedStore : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
@@ -416,8 +447,18 @@ public sealed class FeedPageTests : FlowOSTestContext
         [
             new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                 (_, _) => Task.FromResult(Items("Actual Item"))),
+            // #2519 — Discover projects PEOPLE, not slots: the cell renders PractitionerFeedItemDto rows,
+            // so a slot item here would render nothing at all. The row's essence line is the person's
+            // name, which is what the test asserts on.
             new FeedGroup(FeedGroupPolicy.DiscoverId, "Feed.GroupDiscover", AllowsCreate: false, FeedRole.Discover,
-                (_, _) => Task.FromResult(Items("Discover Item"))),
+                (_, _) => Task.FromResult(Practitioners("Discover Item"))),
+        ];
+
+        private static IReadOnlyList<IEventFeedItem> Practitioners(string name) =>
+        [
+            new PractitionerFeedItemDto(
+                Guid.NewGuid(), name, AvatarRef: null, Disciplines: ["Hatha"], Element: null, City: "Київ",
+                Classes: [], ProfileCreatedUtc: DateTimeOffset.UtcNow, SubLine: "Поки без занять"),
         ];
 
         private static IReadOnlyList<IEventFeedItem> Items(string title) =>
