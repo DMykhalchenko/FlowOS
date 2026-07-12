@@ -16,7 +16,8 @@
     <ProjectReference Include="..\..\..\src\Modules\Booking\FlowOS.Modules.Booking.Infrastructure\FlowOS.Modules.Booking.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Scheduling\FlowOS.Modules.Scheduling.Infrastructure\FlowOS.Modules.Scheduling.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Web\FlowOS.Web\FlowOS.Web.csproj" />
-  </ItemGroup>
+      <ProjectReference Include="..\..\FlowOS.Tests.TestKit\FlowOS.Tests.TestKit.csproj" />
+</ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

@@ -9,12 +9,17 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Domain\FlowOS.BuildingBlocks.Domain.csproj" />
+    <!-- OutboxSchema: every DbContext write raises events into the outbox now (#2550), so a fixture
+         that stands up a database must stand up that table too (#2579). -->
+    <ProjectReference Include="..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Infrastructure\FlowOS.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\ContentHub\FlowOS.Modules.ContentHub.Domain\FlowOS.Modules.ContentHub.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\ContentHub\FlowOS.Modules.ContentHub.Application\FlowOS.Modules.ContentHub.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Bogus" />
     <PackageReference Include="Npgsql" />
+    <!-- OutboxSchema stands up the outbox table through its real EF model, not hand-written DDL (#2579). -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Respawn" />
   </ItemGroup>
 </Project>

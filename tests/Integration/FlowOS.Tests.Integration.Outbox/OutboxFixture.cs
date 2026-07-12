@@ -1,5 +1,5 @@
-using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
+using FlowOS.Tests.TestKit;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
@@ -43,11 +43,11 @@ public sealed class OutboxFixture : IAsyncLifetime
         // the migration; every other context maps the same table with ExcludeFromMigrations so that 16
         // contexts do not each try to create it). Standing up the owner rather than hand-writing the
         // DDL keeps the test honest about the table production actually builds.
-        await using (var owner = new OutboxOwnerContext(new DbContextOptionsBuilder<OutboxOwnerContext>()
-            .UseNpgsql(ConnectionString).Options))
-        {
-            await owner.Database.EnsureCreatedAsync();
-        }
+        //
+        // FIRST, before any migration below: EnsureCreated does nothing once the database has a schema.
+        // Shared with every other fixture (#2579) — a payments fixture that lacked this table failed four
+        // tests with a 42P01 and turned main red, blamed on webhook idempotency it had never touched.
+        await OutboxSchema.EnsureCreatedAsync(ConnectionString);
 
         await using (var crm = new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>()
             .UseNpgsql(ConnectionString).Options))
@@ -76,14 +76,4 @@ public sealed class OutboxFixture : IAsyncLifetime
 
     public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
 
-    private sealed class OutboxOwnerContext : DbContext
-    {
-        public OutboxOwnerContext(DbContextOptions<OutboxOwnerContext> options) : base(options) { }
-
-        protected override void OnModelCreating(ModelBuilder builder)
-        {
-            base.OnModelCreating(builder);
-            builder.AddOutbox(ownsMigration: true);
-        }
-    }
 }

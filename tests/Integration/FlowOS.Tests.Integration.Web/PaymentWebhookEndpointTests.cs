@@ -7,6 +7,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
+using FlowOS.Tests.TestKit;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -50,6 +51,16 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
+
+        // A Payment raises domain events, and since #2550 the outbox interceptor writes them into
+        // flowos.outbox_messages inside the SAME SaveChanges — so a database with the payments schema
+        // and no outbox table cannot persist a payment at all (#2579). Production has the table because
+        // PlatformDbContext's migration owns it; migrating one module's context builds half of that.
+        //
+        // FIRST, before any migration: EnsureCreated does nothing at all once the database has a schema,
+        // so run after the payments migration and it silently no-ops — leaving exactly the broken state
+        // it was added to prevent.
+        await OutboxSchema.EnsureCreatedAsync(_postgres.GetConnectionString());
 
         var options = new DbContextOptionsBuilder<PaymentsDbContext>()
             .UseNpgsql(_postgres.GetConnectionString()).Options;
