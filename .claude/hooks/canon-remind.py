@@ -84,7 +84,14 @@ def main():
     except Exception:
         pass
 
-    sys.stdout.write(message + "\n")
+    # A PostToolUse hook's plain stdout does NOT reach the agent — it is shown to the user and
+    # dropped (proved live, #2545: the hook printed correctly by hand and the agent received
+    # nothing on the matching edit). The reminder only lands as JSON additionalContext.
+    json.dump(
+        {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": message}},
+        sys.stdout,
+    )
+    sys.stdout.write("\n")
     return 0
 
 

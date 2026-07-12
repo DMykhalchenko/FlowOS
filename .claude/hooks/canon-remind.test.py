@@ -48,7 +48,31 @@ def run():
         check("page with no @page → best-effort pointer, not crash",
               cr.resolve_canon(root, page.replace("CalPage", "Missing")) is not None)
 
-    print(f"\n{6 - len(failures)}/6 passed")
+        # DELIVERY (#2545). Every test above asserted what the hook SAYS; none asserted that anyone
+        # HEARS it — and so this suite stayed green through the whole period the hook was mute. A
+        # PostToolUse hook's plain stdout never reaches the agent: the user sees it and it is
+        # dropped (proved live — the hook printed correctly by hand, and the matching edit delivered
+        # nothing). Only JSON additionalContext lands. Guard the channel, not just the words.
+        import io
+        import json
+        import sys as _sys
+
+        payload = {"session_id": "delivery-probe", "tool_input": {"file_path": comp}}
+        buf, real_out, real_in = io.StringIO(), _sys.stdout, _sys.stdin
+        _sys.stdout, _sys.stdin = buf, io.StringIO(json.dumps(payload))
+        try:
+            os.environ["CLAUDE_PROJECT_DIR"] = root
+            cr.main()
+        finally:
+            _sys.stdout, _sys.stdin = real_out, real_in
+
+        emitted = json.loads(buf.getvalue())
+        check("emits JSON, not bare stdout text",
+              emitted.get("hookSpecificOutput", {}).get("hookEventName") == "PostToolUse")
+        check("delivers the canon as additionalContext",
+              "FlowThing" in emitted["hookSpecificOutput"]["additionalContext"])
+
+    print(f"\n{8 - len(failures)}/8 passed")
     return 1 if failures else 0
 
 
