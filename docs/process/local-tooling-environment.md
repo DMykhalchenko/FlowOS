@@ -19,7 +19,7 @@ development workflow tool. It runs as a containerised gRPC daemon backed by a lo
 ```powershell
 # 1. Install the flowos CLI as a global dotnet tool
 #    Set FLOWOS_CLI_SOURCE to the private NuGet feed if not on NuGet.org yet:
-#    $env:FLOWOS_CLI_SOURCE = "https://nuget.pkg.github.com/Ligare-Method/index.json"
+#    $env:FLOWOS_CLI_SOURCE = "https://nuget.pkg.github.com/DMykhalchenko/index.json"
 . ./scripts/tooling/activate.ps1   # installs if missing, adds to PATH
 
 # 2. Provision host directories and default config
@@ -114,7 +114,7 @@ flowos events subscribe
   columns are missing from the `slices` table. Apply manually:
   `ALTER TABLE slices ADD COLUMN "Capacity" integer NOT NULL DEFAULT 0`
   `ALTER TABLE slices ADD COLUMN "ProcessPct" integer NOT NULL DEFAULT 20`
-  A proper EF Core migration is tracked in Ligare-Method/flowos-ops.
+  A proper EF Core migration is tracked in DMykhalchenko/flowos-ops.
 
 ---
 
