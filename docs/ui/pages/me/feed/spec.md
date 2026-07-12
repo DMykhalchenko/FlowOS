@@ -58,6 +58,15 @@ Teacher and studio see the same shape scoped to *their* role + commitments (#210
 - **Create survives as a group-level trigger** («+ Створити сторінку» → `/admin/content/new`, the form), above the drum and reachable with zero pages — the same shape as «Оплати»'s «Новий чек».
 - **Sourced by** `ContentPagesFeedSource` → `GetAllTenantContentPagesQuery`.
 
+**«Товари»** (shipped #2512, epic #2473 — the fourth `/admin/*` fold) — the studio's shop catalogue. Where «Сторінки» is a cell whose items are not *events*, this is the cell whose items have **no time at all**:
+
+- **A product has no clock.** `ProductDto` carries a name, a category, a price, a stock count and an availability flag — and **not one timestamp**. So this cell has no time axis, and its rows show **no time**: `IFeedItem.HasTime` is false and `FlowCard` renders no `fc-rtime`/`fc-rwhen` (component-canon → *FlowFeedItem*). Printing `03:39` on a T-shirt because the row law expected an instant would be a fabrication, not a formatting detail.
+- **What orders it instead: availability.** A product that is **out of stock or unavailable** is the thing the operator has yet to deal with, so it sits **above «зараз»**; healthy stock sits **below**. That is «Оплати»'s law with stock playing the part status plays there — not a new mechanism.
+- **What bounds it: the catalogue itself.** There is no clock to window by, so the cell loads the tenant's **whole** product set. The feed's client-side search then filters that set — which is honest **precisely because the whole set is loaded**; the dishonesty page-canon §6 warns about is a search over a *partial* window. Should a studio's catalogue ever grow past what one drum can carry, the answer is a real bound stated here (a category lens), **not** a silent page-size cap.
+- **The row's next-move is «edit»** — the retired screen's Inspector had exactly one action, and it was this. The row now carries it directly (it navigates to the edit **form**, which stays a form; §6), so the Inspector is gone rather than reproduced.
+- **Create survives as a group-level trigger** → `/admin/shop/products/new`.
+- **Sourced by** `ProductsFeedSource` → `GetAllTenantProductsQuery`.
+
 **The old separate «My»-tabs page dissolves into the ring:** Найближчі → the future half of Актуальне; Історія → the scroll-back; Абонемент → the Оплати feed; the «Стрічка» tab → the ring itself (not a peer cell). **Налаштування is _not_ a feed** — it stays the separate settings-drum (a different `FlowRing` instance).
 
 **Resolved (b3):** Актуальне's past window is **7 days**; its content is own bookings (commitments) ∪ tracked. **Open (confirm with smith):** the full per-role cell list + order; whether the tracked open-slots should stay in Актуальне or move wholly to the lens cells (purity follow-up above).

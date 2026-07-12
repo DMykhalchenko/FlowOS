@@ -17,6 +17,9 @@ public sealed class ProductRepository : IProductRepository
     public async Task<IReadOnlyList<Product>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct)
         => await _db.Products.Where(p => p.TenantId == tenantId).OrderBy(p => p.Id).Skip(skip).Take(take).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Product>> GetAllByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => await _db.Products.Where(p => p.TenantId == tenantId).OrderBy(p => p.Name).ToListAsync(ct);
+
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
         => _db.Products.CountAsync(p => p.TenantId == tenantId, ct);
 

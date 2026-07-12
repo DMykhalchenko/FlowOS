@@ -1018,6 +1018,24 @@
   <data name="ContentPage.Archived" xml:space="preserve">
     <value>Архів</value>
   </data>
+  <data name="Feed.GroupProducts" xml:space="preserve">
+    <value>Товари</value>
+  </data>
+  <data name="Feed.ProductsEmpty" xml:space="preserve">
+    <value>Товарів ще немає.</value>
+  </data>
+  <data name="Feed.ProductsCreate" xml:space="preserve">
+    <value>Новий товар</value>
+  </data>
+  <data name="Product.Unavailable" xml:space="preserve">
+    <value>Знято з продажу</value>
+  </data>
+  <data name="Product.OutOfStock" xml:space="preserve">
+    <value>Немає в наявності</value>
+  </data>
+  <data name="Product.InStock" xml:space="preserve">
+    <value>{0} в наявності</value>
+  </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Невідомий клієнт</value>
   </data>

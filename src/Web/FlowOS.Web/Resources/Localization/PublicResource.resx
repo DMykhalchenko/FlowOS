@@ -1018,6 +1018,24 @@
   <data name="ContentPage.Archived" xml:space="preserve">
     <value>Archived</value>
   </data>
+  <data name="Feed.GroupProducts" xml:space="preserve">
+    <value>Products</value>
+  </data>
+  <data name="Feed.ProductsEmpty" xml:space="preserve">
+    <value>No products yet.</value>
+  </data>
+  <data name="Feed.ProductsCreate" xml:space="preserve">
+    <value>New product</value>
+  </data>
+  <data name="Product.Unavailable" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
+  <data name="Product.OutOfStock" xml:space="preserve">
+    <value>Out of stock</value>
+  </data>
+  <data name="Product.InStock" xml:space="preserve">
+    <value>{0} in stock</value>
+  </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Unknown client</value>
   </data>

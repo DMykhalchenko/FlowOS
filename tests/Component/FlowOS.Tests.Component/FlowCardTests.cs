@@ -226,6 +226,46 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Equal(lastMonth.ToLocalTime().DateTime.ToString("d MMM", System.Globalization.CultureInfo.CurrentUICulture), when);
     }
 
+    // #2512 — an item may legitimately have NO time (a product carries no timestamp anywhere), and the row
+    // must then show none rather than a fabricated clock. "03:39" on a T-shirt is a lie, not a format.
+    [Fact]
+    public void FlowCard_AnItemWithNoTime_RendersNoTimeAndNoDay()
+    {
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, new TimelessItem()));
+
+        Assert.Empty(cut.FindAll(".fc-rtime"));
+        Assert.Empty(cut.FindAll(".fc-rwhen"));
+        Assert.Contains("Studio T-shirt", cut.Markup);
+    }
+
+    [Fact]
+    public void FlowCard_AnItemWithATime_StillRendersIt()
+    {
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem()));
+
+        Assert.Single(cut.FindAll(".fc-rtime"));
+    }
+
+    private sealed record TimelessItem : IEventFeedItem
+    {
+        Guid IFeedItem.Id { get; } = Guid.NewGuid();
+        string IFeedItem.Title => "Studio T-shirt";
+        DateTimeOffset IFeedItem.FeedTime => DateTimeOffset.UnixEpoch;
+        string? IFeedItem.AccentElement => null;
+        FeedItemKind IFeedItem.Kind => FeedItemKind.Other;
+        bool IFeedItem.HasTime => false;
+        DateTimeOffset IEventFeedItem.StartUtc => DateTimeOffset.UnixEpoch;
+        DateTimeOffset IEventFeedItem.EndUtc => DateTimeOffset.UnixEpoch;
+        string? IEventFeedItem.InstructorName => null;
+        string? IEventFeedItem.InstructorPhotoUrl => null;
+        string? IEventFeedItem.StudioPhotoUrl => null;
+        string IEventFeedItem.StudioName => "Merch";
+        string? IEventFeedItem.Location => "₴300 · 5 in stock";
+        int IEventFeedItem.CapacityTotal => 0;
+        int? IEventFeedItem.CapacityBooked => null;
+        Guid? IEventFeedItem.BookingId => null;
+    }
+
     private static TestEventItem MakeItem(
         string? element = null, Guid? bookingId = null, string? photoRef = null, DateTimeOffset? startUtc = null) =>
         new(Guid.NewGuid(), "Yoga Flow", startUtc ?? DateTimeOffset.UtcNow.AddHours(1),

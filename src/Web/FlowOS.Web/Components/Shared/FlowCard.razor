@@ -39,10 +39,16 @@
         }
     </div>
     <div class="fc-right">
-        <span class="fc-rtime">@_startTime</span>
-        @if (!string.IsNullOrEmpty(_relativeDay))
+        @* A row whose item has no time shows none — it does not invent one (#2512). The shop catalogue is
+           the first such projection: a product carries no timestamp at all, and "03:39" on a T-shirt is a
+           fabrication, not a formatting detail. *@
+        @if (Item.HasTime)
         {
-            <span class="fc-rwhen">@_relativeDay</span>
+            <span class="fc-rtime">@_startTime</span>
+            @if (!string.IsNullOrEmpty(_relativeDay))
+            {
+                <span class="fc-rwhen">@_relativeDay</span>
+            }
         }
         <div class="fc-cap" aria-label="@_capAriaLabel">
             @if (Item.CapacityTotal > 0 && Item.CapacityBooked.HasValue)
@@ -138,9 +144,17 @@
         _elementClass = $"fc-card--{element}";
         _avElement    = element;
 
-        var s = Item.StartUtc.ToLocalTime();
-        _startTime = s.ToString("HH:mm");
-        _relativeDay = RelativeDay(s.Date);
+        if (Item.HasTime)
+        {
+            var s = Item.StartUtc.ToLocalTime();
+            _startTime = s.ToString("HH:mm");
+            _relativeDay = RelativeDay(s.Date);
+        }
+        else
+        {
+            _startTime = string.Empty;
+            _relativeDay = string.Empty;
+        }
 
         if (Item.CapacityBooked.HasValue && Item.CapacityTotal > 0)
         {

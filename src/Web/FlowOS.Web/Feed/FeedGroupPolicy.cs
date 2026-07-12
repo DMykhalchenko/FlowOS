@@ -16,6 +16,7 @@ public static class FeedGroupPolicy
     public const string FavoritesId = "favorites";
     public const string AchievementsId = "achievements";
     public const string ContentId = "content";
+    public const string ProductsId = "products";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -68,6 +69,12 @@ public static class FeedGroupPolicy
         // CreateMenu's event-creation sheet (page-canon §6 — a create surface is not folded).
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(ContentId, "Feed.GroupContent", AllowsCreate: false, FeedRole.Content));
+
+        // «Товари» — the studio's shop catalogue (#2512), replacing the retired /admin/shop/products screen.
+        // AllowsCreate stays FALSE for the same reason as «Сторінки»: the cell's own create trigger routes to
+        // the product FORM, not to the CreateMenu's event-creation sheet.
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(ProductsId, "Feed.GroupProducts", AllowsCreate: false, FeedRole.Products));
 
         return groups;
     }

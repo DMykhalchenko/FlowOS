@@ -13,6 +13,7 @@
 @using FlowOS.Web.Payments
 @using FlowOS.Web.Gamification
 @using FlowOS.Web.ContentHub
+@using FlowOS.Web.Shop
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.JSInterop
 @inject IActiveFeedStore FeedStore
@@ -59,7 +60,7 @@
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
             <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -291,6 +292,38 @@
                                 var item = page;
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Page.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenContentPage(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else if (_active?.Role == FeedRole.Products)
+            {
+                @* «Товари» (#2512, epic #2473) — the folded /admin/shop/products screen. Rows carry NO TIME:
+                   a product has no timestamp anywhere in it, so FlowCard renders no clock (IFeedItem.HasTime
+                   = false). What orders the cell is ATTENTION — out of stock or withdrawn sits above «зараз»,
+                   healthy stock below.
+                   The row's next-move is EDIT — the retired Inspector's only action, now carried by the row
+                   itself. It navigates to the edit FORM (page-canon §6 keeps forms as forms), so no sheet. *@
+                <div class="fd-ct">
+                    <a class="fd-ct-new" href="/admin/shop/products/new">
+                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.ProductsCreate"]
+                    </a>
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.ProductsEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupProducts"]" @ref="_drum">
+                            @foreach (var product in Visible.OfType<ProductFeedItem>())
+                            {
+                                var item = product;
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Product.Id == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenProduct(item))" BeltManaged="true" />
                                 </div>
                             }
                         </div>
@@ -571,7 +604,22 @@
 
     // A role switch re-resolves the ring to the active facet's feeds (roles never mix) and resets the
     // active cell to the role's default (Актуальне) — #2061/#2072.
-    private void OnFacetChanged() => _ = ReloadForFacetAsync();
+    // A facet switch WE made ourselves, to honour a ?group= the default facet doesn't own, must not kick a
+    // second reload: the caller resolves the new facet's groups on the very next line. Letting it through
+    // starts a competing ResolveGroupsAndReloadAsync, and the two race on _items — the loser's rows land
+    // under the winner's tab, so the cell renders its own chrome around ANOTHER group's items and the drum
+    // comes up empty. Observed live on «Товари» (deterministically) and as the intermittent empty first
+    // paint of «Досягнення»/«Сторінки» after their redirects (#2512). The bUnit renderer is
+    // single-threaded, so no component test could see it; a DOM probe against the running app could.
+    private void OnFacetChanged()
+    {
+        if (_switchingFacetForRequestedGroup)
+            return;
+
+        _ = ReloadForFacetAsync();
+    }
+
+    private bool _switchingFacetForRequestedGroup;
 
     private async Task ReloadForFacetAsync()
     {
@@ -669,6 +717,11 @@
                     // is a document, not an event.
                     : _active.Role == FeedRole.Content
                         ? [.. items.OrderByDescending(i => i is ContentPageFeedItem { IsDraft: true }).ThenByDescending(i => i.FeedTime)]
+                    // Products (#2512) have NO time, so nothing can be ordered by it. ATTENTION orders them:
+                    // out-of-stock/withdrawn first (what the operator has yet to deal with), then by name —
+                    // a catalogue you scan alphabetically, not a stream you scroll chronologically.
+                    : _active.Role == FeedRole.Products
+                        ? [.. items.OrderByDescending(i => i is ProductFeedItem { NeedsAttention: true }).ThenBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase)]
                         : [.. items.OrderBy(i => i.FeedTime)];
             _nowItemId = _active.Role switch
             {
@@ -680,6 +733,8 @@
                 FeedRole.Achievements => _items.FirstOrDefault()?.Id,
                 // The boundary row: the first NON-draft page — the top of the settled half (#2510).
                 FeedRole.Content => _items.FirstOrDefault(i => i is not ContentPageFeedItem { IsDraft: true })?.Id,
+                // The boundary row: the first HEALTHY product — the top of the "nothing to do here" half.
+                FeedRole.Products => _items.FirstOrDefault(i => i is not ProductFeedItem { NeedsAttention: true })?.Id,
                 _ => NearestNow(_items, now),
             };
             _feedState = FeedState.Loaded;
@@ -752,6 +807,9 @@
     // offer a button to leave it.
     private void OpenContentPage(ContentPageFeedItem item) => Nav.NavigateTo($"/admin/content/{item.Page.Id}");
 
+    // #2512 — Товари rows navigate to the product EDIT form (the retired Inspector's only action).
+    private void OpenProduct(ProductFeedItem item) => Nav.NavigateTo($"/admin/shop/products/{item.Product.Id}/edit");
+
     private void ClearSelection()
     {
         _selectedSlot = null;
@@ -797,7 +855,18 @@
             var roles = new List<string> { FlowOSRoles.Student, role };
             if (FeedStore.GetGroups(_actorId.Value, _tenantId, roles).Any(g => g.Id == groupId))
             {
-                Facets.SetFacet(facet);
+                // SetFacet raises Changed synchronously; suppress our own handler for the duration so it
+                // doesn't start a rival reload against the one the caller is already about to do.
+                _switchingFacetForRequestedGroup = true;
+                try
+                {
+                    Facets.SetFacet(facet);
+                }
+                finally
+                {
+                    _switchingFacetForRequestedGroup = false;
+                }
+
                 return;
             }
         }
