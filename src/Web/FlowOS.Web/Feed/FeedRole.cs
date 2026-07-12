@@ -15,4 +15,5 @@ public enum FeedRole
     Content,
     Products,
     Notifications,
+    Waitlist,
 }

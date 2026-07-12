@@ -77,6 +77,15 @@ Teacher and studio see the same shape scoped to *their* role + commitments (#210
 - **Host only.** The retired page gated on `FlowOSRoles.Host`, and the cell keeps that — unlike «Оплати»/«Товари»/«Сторінки», which both practitioner facets hold.
 - **Sourced by** `NotificationsFeedSource` → `GetTenantNotificationsInWindowQuery`.
 
+**«Черга»** (shipped #2517, epic #2473 — the sixth `/admin/*` fold) — the studio's waitlist. This is the fold where the *first* question was not how to project the surface but **whether it could be projected at all**, because `/admin/bookings/waitlist` **was not a list**: it was a lookup form. You picked a client *and* a slot, and only then did it show you one entry.
+
+- **It could be projected — and the domain already held the list.** `WaitlistEntry` carries a client, a slot, a **position**, a joined-at and a status. What was missing was only a **read**: nothing answered the operator's actual question — *who is waiting, and for what?* You had to already know the answer to ask it. That is the «Load» smell at its most extreme: a screen that shows nothing until you tell it what to show.
+- **Queued above «зараз»** — someone is still waiting, and that is the operator's open matter — **ordered by POSITION**, because a queue *is* an order and must read as one. **Promoted and removed below**, as history, newest first.
+- **Next-move: «Прибрати»** — the retired page's one real action, now a **dock key on an item-open detail sheet** (`WaitlistDetail`), per the family law (#2416): tap the row, act from the dock, never a per-row button.
+- **Join stays a form** — a group-level trigger + sheet, the «Записати» shape, since it has no route of its own.
+- **The row names people and classes, never ids.** The client's name comes from CRM and the class from Scheduling, composed in the Web layer (#1904) — the Booking module owns neither and must not reach across for them. *A row that reads `client:… waits for slot:…` names nothing.*
+- **Sourced by** `WaitlistFeedSource` → `GetTenantWaitlistInWindowQuery`.
+
 **The old separate «My»-tabs page dissolves into the ring:** Найближчі → the future half of Актуальне; Історія → the scroll-back; Абонемент → the Оплати feed; the «Стрічка» tab → the ring itself (not a peer cell). **Налаштування is _not_ a feed** — it stays the separate settings-drum (a different `FlowRing` instance).
 
 **Resolved (b3):** Актуальне's past window is **7 days**; its content is own bookings (commitments) ∪ tracked. **Open (confirm with smith):** the full per-role cell list + order; whether the tracked open-slots should stay in Актуальне or move wholly to the lens cells (purity follow-up above).

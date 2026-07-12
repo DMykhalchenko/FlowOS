@@ -15,6 +15,11 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
     public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken cancellationToken)
         => Task.FromResult(_store.FirstOrDefault(s => s.Id == id));
 
+    public Task<IReadOnlyList<ScheduleSlot>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken ct)
+
+        => Task.FromResult<IReadOnlyList<ScheduleSlot>>(_store.Where(s => s.TenantId == tenantId && ids.Contains(s.Id)).ToList());
+
+
     public Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<ScheduleSlot>>(_store.Where(s => s.TenantId == tenantId).Skip(skip).Take(take).ToList());
 

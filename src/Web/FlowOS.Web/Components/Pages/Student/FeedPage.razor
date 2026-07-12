@@ -15,6 +15,8 @@
 @using FlowOS.Web.ContentHub
 @using FlowOS.Web.Shop
 @using FlowOS.Web.Notifications
+@using FlowOS.Web.Booking
+@using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using Microsoft.AspNetCore.Authorization
@@ -24,6 +26,7 @@
 @inject IPractitionerScheduleClient ScheduleClient
 @inject IHostPaymentClient PaymentClient
 @inject INotificationsAdminClient NotificationsClient
+@inject IWaitlistClient WaitlistClient
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
@@ -38,7 +41,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -64,7 +67,7 @@
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
             <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -368,6 +371,39 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.Waitlist)
+            {
+                @* «Черга» (#2517, epic #2473) — the folded /admin/bookings/waitlist screen, which was not a
+                   list at all: it was a lookup form that showed nothing until you named both the client and
+                   the slot. The cell answers the question that could not be asked before — who is waiting,
+                   and for what.
+                   QUEUED rows sit above «зараз», ordered by POSITION (a queue is an order and must read as
+                   one); promoted and removed ones are history below. Tap a row → WaitlistDetail, where
+                   «Прибрати» is a dock key (family law, #2416), never a per-row button. *@
+                <div class="fd-ct">
+                    <button type="button" class="fd-ct-new" @onclick="OpenWaitlistJoin">
+                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.WaitlistJoin"]
+                    </button>
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.WaitlistEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupWaitlist"]" @ref="_drum">
+                            @foreach (var w in Visible.OfType<WaitlistFeedItem>())
+                            {
+                                var item = w;
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Entry.EntryId == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenWaitlistEntry(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
             else if (Visible.Count == 0)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
@@ -425,8 +461,45 @@
                 <PaymentDetail Payment="payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                OnAccepted="@(() => PaymentAccepted(payment))" OnClose="ClearSelection" />
             }
+            else if (_selectedWaitlist is { } waitlistEntry)
+            {
+                <WaitlistDetail Entry="waitlistEntry" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                                OnRemoved="WaitlistEntryRemoved" OnClose="ClearSelection" />
+            }
         </Detail>
     </FlowMasterDetail>
+
+    @* «Записати в чергу» — the waitlist join form (#2517), moved off the retired page intact. Same sheet
+       chrome as «Записати»/«Надіслати»: one sheet look across the folded cells, not a third one. *@
+    @if (_wlJoinOpen && _tenantId is { } wlTenant)
+    {
+        <div class="pay-scrim" @onclick="CloseWaitlistJoin"></div>
+        <div class="pay-sheet" role="dialog" aria-label="@Localizer["Feed.WaitlistJoin"]">
+            <div class="pay-grip" aria-hidden="true"></div>
+            <div class="pay-sheet-title">@Localizer["Feed.WaitlistJoin"]</div>
+
+            <FlowClientPicker TenantId="@wlTenant"
+                              Selected="@_wlJoinClient"
+                              SelectedChanged="@((ClientDto? c) => _wlJoinClient = c)"
+                              Label="@AdminLocalizer["Waitlist.Client"]" />
+            <FlowSlotPicker TenantId="@wlTenant"
+                            Selected="@_wlJoinSlot"
+                            SelectedChanged="@((ScheduleSlotDto? sl) => _wlJoinSlot = sl)"
+                            Label="@AdminLocalizer["Waitlist.Slot"]" />
+
+            @if (!string.IsNullOrWhiteSpace(_wlJoinMessage))
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="status">@_wlJoinMessage</p>
+            }
+
+            <div class="pay-sheet-acts">
+                <button type="button" class="pay-ghost" @onclick="CloseWaitlistJoin">@AdminLocalizer["Payments.Close"]</button>
+                <button type="button" class="pay-confirm" disabled="@(!CanJoinWaitlist)" @onclick="JoinWaitlistAsync">
+                    @Localizer["Feed.WaitlistJoin"]
+                </button>
+            </div>
+        </div>
+    }
 
     @* «Надіслати» — the notification send form (#2514). The retired /admin/notifications page carried this
        form inline; it has no route of its own, and a fold PR is not where a new route gets invented, so it
@@ -569,6 +642,7 @@
     // lost — it is outside the span you asked for, the same way Актуальне's past week is.
     private const int PaymentsWindowDays = 90;
     private const int AchievementsWindowDays = 90;
+    private const int WaitlistWindowDays = 90;
 
     // A pending payment is the operator's next move (Accept); anything else has already settled.
     private static bool IsPending(IEventFeedItem item) =>
@@ -775,6 +849,11 @@
                 ? (now.AddDays(-7), now.AddDays(7))
                 : _active.Role == FeedRole.Payments
                     ? (now.AddDays(-PaymentsWindowDays), now)
+                    // «Черга» spans both halves: people queue for classes that have NOT happened yet, and the
+                    // history of who waited is behind. A backward-only window would hide the very rows the
+                    // operator can still act on (#2517).
+                    : _active.Role == FeedRole.Waitlist
+                        ? (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays))
                     : _active.Role is FeedRole.Achievements or FeedRole.Notifications
                         ? (now.AddDays(-AchievementsWindowDays), now)
                         : (now, now.AddDays(90));
@@ -812,6 +891,13 @@
                     // studio still owes its client (above «зараз»); sent and failed are history below.
                     : _active.Role == FeedRole.Notifications
                         ? [.. items.OrderByDescending(i => i is NotificationFeedItem { IsRequested: true }).ThenByDescending(i => i.FeedTime)]
+                    // Waitlist (#2517): queued above «зараз» — someone is still waiting, and that is the
+                    // operator's open matter — ordered by POSITION, because a queue IS an order and must read
+                    // as one. Promoted/removed below, newest first.
+                    : _active.Role == FeedRole.Waitlist
+                        ? [.. items.OrderByDescending(i => i is WaitlistFeedItem { IsQueued: true })
+                                   .ThenBy(i => i is WaitlistFeedItem { IsQueued: true } q ? q.Entry.Position : int.MaxValue)
+                                   .ThenByDescending(i => i.FeedTime)]
                         : [.. items.OrderBy(i => i.FeedTime)];
             _nowItemId = _active.Role switch
             {
@@ -827,6 +913,8 @@
                 FeedRole.Products => _items.FirstOrDefault(i => i is not ProductFeedItem { NeedsAttention: true })?.Id,
                 // The boundary row: the first notification already dealt with (sent or failed).
                 FeedRole.Notifications => _items.FirstOrDefault(i => i is not NotificationFeedItem { IsRequested: true })?.Id,
+                // The boundary row: the first entry no longer waiting (promoted or removed).
+                FeedRole.Waitlist => _items.FirstOrDefault(i => i is not WaitlistFeedItem { IsQueued: true })?.Id,
                 _ => NearestNow(_items, now),
             };
             _feedState = FeedState.Loaded;
@@ -901,6 +989,71 @@
 
     // #2512 — Товари rows navigate to the product EDIT form (the retired Inspector's only action).
     private void OpenProduct(ProductFeedItem item) => Nav.NavigateTo($"/admin/shop/products/{item.Product.Id}/edit");
+
+    // #2517 — Черга rows open WaitlistDetail; «Прибрати» is a dock key there, not a per-row button.
+    private WaitlistRowView? _selectedWaitlist;
+
+    private void OpenWaitlistEntry(WaitlistFeedItem item) => _selectedWaitlist = item.Entry;
+
+    private async Task WaitlistEntryRemoved()
+    {
+        _selectedWaitlist = null;
+        await LoadActiveAsync();
+    }
+
+    // ── «Записати в чергу» — the join form, as a group-level trigger + sheet (#2517) ─────────────
+    // NOT a redirect to /admin/bookings/new: that form creates a BOOKING, which is a different act — you
+    // join a waitlist precisely because a booking is impossible (the class is full). The retired page's own
+    // join form (client picker + slot picker) moves here intact, in the «Записати» sheet shape.
+    private bool _wlJoinOpen;
+    private bool _wlJoinBusy;
+    private string? _wlJoinMessage;
+    private ClientDto? _wlJoinClient;
+    private ScheduleSlotDto? _wlJoinSlot;
+
+    private bool CanJoinWaitlist => !_wlJoinBusy && _tenantId is not null && _wlJoinClient is not null && _wlJoinSlot is not null;
+
+    private void OpenWaitlistJoin()
+    {
+        _wlJoinMessage = null;
+        _wlJoinOpen = true;
+    }
+
+    private void CloseWaitlistJoin() => _wlJoinOpen = false;
+
+    private async Task JoinWaitlistAsync()
+    {
+        if (!CanJoinWaitlist || _tenantId is null || _wlJoinClient is null || _wlJoinSlot is null) return;
+
+        _wlJoinBusy = true;
+        _wlJoinMessage = null;
+        try
+        {
+            await WaitlistClient.JoinAsync(
+                _tenantId.Value,
+                new FlowOS.Modules.Booking.Domain.ValueObjects.ClientId(_wlJoinClient.Id),
+                new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(_wlJoinSlot.Id),
+                _wlJoinSlot.Capacity,
+                CancellationToken.None);
+
+            _wlJoinOpen = false;
+            _wlJoinClient = null;
+            _wlJoinSlot = null;
+            await LoadActiveAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _wlJoinMessage = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _wlJoinMessage = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _wlJoinBusy = false;
+        }
+    }
 
     // ── «Надіслати» — the notification send sheet (#2514) ────────────────────────────────────────
     private bool _sendOpen;
@@ -984,6 +1137,7 @@
 
     private void ClearSelection()
     {
+        _selectedWaitlist = null;
         _selectedSlot = null;
         _selectedNewStudent = null;
         _selectedSpace = null;

@@ -3,37 +3,109 @@ using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace FlowOS.Web.Booking;
+
+// A row of the «Черга» cell (#2517): a waitlist entry with the client NAMED and the class they wait for
+// resolved. The Booking module owns neither a client's name (CRM) nor a class title (Scheduling), so the
+// three reads are composed here, in the Web layer, rather than joined inside any module (#1904).
+// A row that reads "client:… waits for slot:…" names nothing and is useless to an operator.
+public sealed record WaitlistRowView(
+    Guid EntryId,
+    Guid ClientId,
+    Guid SlotId,
+    string? ClientName,
+    string? ClassTitle,
+    DateTimeOffset? ClassStartUtc,
+    string Status,
+    int Position,
+    DateTimeOffset JoinedAtUtc);
 
 public interface IWaitlistClient
 {
     Task<WaitlistDto> JoinAsync(TenantId tenantId, ClientId clientId, SlotId slotId, int slotCapacity, CancellationToken cancellationToken);
     Task<WaitlistDto?> GetEntryAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken);
     Task LeaveAsync(TenantId tenantId, WaitlistEntryId entryId, CancellationToken cancellationToken);
+
+    // The «Черга» cell's window (#2517): every waitlist entry joined in [from, to], any status, across all
+    // clients and all slots — the question the retired lookup screen could not ask.
+    Task<IReadOnlyList<WaitlistRowView>> GetInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 }
 
+// Each operation resolves its handler from a fresh DI child scope instead of constructor-injecting it, so
+// overlapping calls from a page and its children never share (and race on) the one circuit-scoped
+// DbContext — the hazard behind #2453. See ADR-0014, #2454. Migrated as part of the «Черга» fold (#2517).
 public sealed class WaitlistClient : IWaitlistClient
 {
-    private readonly JoinWaitlistHandler _join;
-    private readonly GetClientWaitlistEntryHandler _getEntry;
-    private readonly LeaveWaitlistHandler _leave;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public WaitlistClient(
-        JoinWaitlistHandler join,
-        GetClientWaitlistEntryHandler getEntry,
-        LeaveWaitlistHandler leave)
+    public WaitlistClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<WaitlistDto> JoinAsync(TenantId tenantId, ClientId clientId, SlotId slotId, int slotCapacity, CancellationToken cancellationToken)
     {
-        _join = join;
-        _getEntry = getEntry;
-        _leave = leave;
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<JoinWaitlistHandler>()
+            .HandleAsync(new JoinWaitlistCommand(tenantId, clientId, slotId, slotCapacity), cancellationToken)
+            .ConfigureAwait(false);
     }
 
-    public Task<WaitlistDto> JoinAsync(TenantId tenantId, ClientId clientId, SlotId slotId, int slotCapacity, CancellationToken cancellationToken)
-        => _join.HandleAsync(new JoinWaitlistCommand(tenantId, clientId, slotId, slotCapacity), cancellationToken);
+    public async Task<WaitlistDto?> GetEntryAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetClientWaitlistEntryHandler>()
+            .HandleAsync(new GetClientWaitlistEntryQuery(tenantId, clientId, slotId), cancellationToken)
+            .ConfigureAwait(false);
+    }
 
-    public Task<WaitlistDto?> GetEntryAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken)
-        => _getEntry.HandleAsync(new GetClientWaitlistEntryQuery(tenantId, clientId, slotId), cancellationToken);
+    public async Task LeaveAsync(TenantId tenantId, WaitlistEntryId entryId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<LeaveWaitlistHandler>()
+            .HandleAsync(new LeaveWaitlistCommand(tenantId, entryId), cancellationToken)
+            .ConfigureAwait(false);
+    }
 
-    public Task LeaveAsync(TenantId tenantId, WaitlistEntryId entryId, CancellationToken cancellationToken)
-        => _leave.HandleAsync(new LeaveWaitlistCommand(tenantId, entryId), cancellationToken);
+    public async Task<IReadOnlyList<WaitlistRowView>> GetInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var entries = await scope.ServiceProvider
+            .GetRequiredService<GetTenantWaitlistInWindowQueryHandler>()
+            .HandleAsync(new GetTenantWaitlistInWindowQuery(tenantId, from, to), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (entries.Count == 0) return [];
+
+        // One read per foreign module for the whole window — never one per row.
+        var clients = await scope.ServiceProvider
+            .GetRequiredService<GetClientsByIdsQueryHandler>()
+            .HandleAsync(new GetClientsByIdsQuery(tenantId, [.. entries.Select(e => e.ClientId).Distinct()]), cancellationToken)
+            .ConfigureAwait(false);
+
+        var slots = await scope.ServiceProvider
+            .GetRequiredService<GetSlotsByIdsQueryHandler>()
+            .HandleAsync(new GetSlotsByIdsQuery(tenantId, [.. entries.Select(e => e.SlotId).Distinct()]), cancellationToken)
+            .ConfigureAwait(false);
+
+        var namesById = clients.ToDictionary(c => c.Id, c => $"{c.FirstName} {c.LastName}".Trim());
+        var slotsById = slots.ToDictionary(s => s.Id);
+
+        return entries
+            .Select(e =>
+            {
+                slotsById.TryGetValue(e.SlotId, out var slot);
+                return new WaitlistRowView(
+                    e.Id, e.ClientId, e.SlotId,
+                    namesById.GetValueOrDefault(e.ClientId),
+                    slot?.Title,
+                    slot?.StartUtc,
+                    e.Status, e.Position, e.JoinedAtUtc);
+            })
+            .ToList();
+    }
 }

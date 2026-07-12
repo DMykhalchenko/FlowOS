@@ -59,6 +59,9 @@ public abstract class FlowOSTestContext : BunitContext
         // no-op stub so any test rendering FeedPage doesn't need the full Notifications client chain.
         Services.AddScoped<FlowOS.Web.Notifications.INotificationsAdminClient, NullNotificationsAdminClient>();
 
+        // FeedPage injects IWaitlistClient for the «Черга» join sheet (#2517); same reason.
+        Services.AddScoped<FlowOS.Web.Booking.IWaitlistClient, NullWaitlistClient>();
+
         // MainLayout injects ShellGateState (drives the dock hard-gate lock). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
         // FlowDock injects ShellDockState (drives the contextual dock). Concrete, no deps.
@@ -111,6 +114,28 @@ public abstract class FlowOSTestContext : BunitContext
             => throw new NotSupportedException();
 
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class NullWaitlistClient : FlowOS.Web.Booking.IWaitlistClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.Booking.WaitlistRowView>> GetInWindowAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Booking.WaitlistRowView>>([]);
+
+        public Task<FlowOS.Modules.Booking.Application.Queries.WaitlistDto> JoinAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId clientId,
+            FlowOS.Modules.Booking.Domain.ValueObjects.SlotId slotId, int slotCapacity, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<FlowOS.Modules.Booking.Application.Queries.WaitlistDto?> GetEntryAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, FlowOS.Modules.Booking.Domain.ValueObjects.ClientId clientId,
+            FlowOS.Modules.Booking.Domain.ValueObjects.SlotId slotId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task LeaveAsync(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId,
+            FlowOS.Modules.Booking.Domain.ValueObjects.WaitlistEntryId entryId, CancellationToken ct)
             => throw new NotSupportedException();
     }
 

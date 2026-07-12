@@ -1054,6 +1054,36 @@
   <data name="NotificationStatus.Failed" xml:space="preserve">
     <value>Не вдалося</value>
   </data>
+  <data name="Feed.GroupWaitlist" xml:space="preserve">
+    <value>Черга</value>
+  </data>
+  <data name="Feed.WaitlistEmpty" xml:space="preserve">
+    <value>Ніхто не чекає.</value>
+  </data>
+  <data name="Feed.WaitlistJoin" xml:space="preserve">
+    <value>Записати в чергу</value>
+  </data>
+  <data name="Waitlist.Position" xml:space="preserve">
+    <value>№{0} у черзі</value>
+  </data>
+  <data name="Waitlist.UnknownClass" xml:space="preserve">
+    <value>Заняття більше не існує</value>
+  </data>
+  <data name="WaitlistStatus.Queued" xml:space="preserve">
+    <value>Очікує</value>
+  </data>
+  <data name="WaitlistStatus.Promoted" xml:space="preserve">
+    <value>Отримав місце</value>
+  </data>
+  <data name="WaitlistStatus.Removed" xml:space="preserve">
+    <value>Вийшов з черги</value>
+  </data>
+  <data name="Waitlist.Leave" xml:space="preserve">
+    <value>Прибрати з черги</value>
+  </data>
+  <data name="Waitlist.JoinedAt" xml:space="preserve">
+    <value>Став у чергу</value>
+  </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Невідомий клієнт</value>
   </data>

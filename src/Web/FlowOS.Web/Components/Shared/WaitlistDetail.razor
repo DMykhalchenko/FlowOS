@@ -1,0 +1,126 @@
+@* WaitlistDetail — the «Черга» detail sheet (#2517), mirroring SpaceDetail's structure: no per-row button,
+   «Прибрати»/«Закрити» live on the always-present contextual dock (ShellDockState), per the family law
+   (#2416: tap the row, act from the dock).
+   The entry is fully known from the already-loaded feed row (WaitlistRowView carries everything shown
+   here) — no separate fetch, no loading state. «Прибрати» is offered only for a QUEUED entry: a promoted
+   or removed one is history, and removing it again means nothing. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Booking.Domain.Entities
+@using FlowOS.Modules.Booking.Domain.ValueObjects
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Localization
+@inject IWaitlistClient WaitlistClient
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
+
+<div class="spd-shell">
+    <header class="spd-hero">
+        <div class="spd-hero-ctx">@(Entry.ClientName ?? Localizer["Achievement.UnknownClient"])</div>
+        <h1 class="spd-hero-title">@(Entry.ClassTitle ?? Localizer["Waitlist.UnknownClass"])</h1>
+        <div class="spd-hero-sub">
+            @(IsQueued ? Localizer["Waitlist.Position", Entry.Position] : Localizer[$"WaitlistStatus.{Entry.Status}"])
+        </div>
+    </header>
+
+    <div class="spd-rows">
+        @if (Entry.ClassStartUtc is { } start)
+        {
+            <div class="spd-row">
+                <span class="spd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
+                <span class="spd-row-tx">@start.ToLocalTime().ToString("dddd, d MMMM")</span>
+                <span class="spd-row-rt">@start.ToLocalTime().ToString("HH:mm")</span>
+            </div>
+        }
+        <div class="spd-row">
+            <span class="spd-row-ic"><FlowIcon Name="clock" Size="18" /></span>
+            <span class="spd-row-tx">@Localizer["Waitlist.JoinedAt"]</span>
+            <span class="spd-row-rt">@Entry.JoinedAtUtc.ToLocalTime().ToString("d MMM, HH:mm")</span>
+        </div>
+    </div>
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public WaitlistRowView Entry { get; set; } = default!;
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    // Raised after a successful removal — the feed reloads (the entry is no longer queued).
+    [Parameter] public EventCallback OnRemoved { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool _busy;
+    private string? _notice;
+    private Guid _loadedEntryId;
+
+    private bool IsQueued => Entry.Status == nameof(WaitlistStatus.Queued);
+
+    protected override void OnParametersSet()
+    {
+        // Same "only refresh on a real selection change" guard as SpaceDetail — a FeedPage re-render must
+        // not re-enter the dock or clear a live notice.
+        if (Entry.EntryId == _loadedEntryId)
+            return;
+
+        _loadedEntryId = Entry.EntryId;
+        _notice = null;
+        _busy = false;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
+
+        // Only a QUEUED entry can be removed. A promoted or removed one is history; offering the key would
+        // be offering an action that does nothing — the same lie as a chevron that opens nothing (#2506).
+        if (IsQueued)
+            keys.Add(new DockKey(Localizer["Waitlist.Leave"].Value, "close", RemoveAsync, DockKeyKind.Primary, Enabled: !_busy));
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task RemoveAsync()
+    {
+        if (_busy || !IsQueued)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await WaitlistClient.LeaveAsync(
+                new TenantId(TenantId), new WaitlistEntryId(Entry.EntryId), CancellationToken.None);
+            _busy = false;
+            await OnRemoved.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit();
+}

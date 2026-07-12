@@ -2,44 +2,37 @@
 
 | field | value |
 |---|---|
-| **Route** | `/admin/bookings/waitlist` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Bookings/WaitlistPage.razor` |
-| **Layout** | AdminDisciplineGateLayout |
+| **Route** | `/admin/bookings/waitlist` — **a redirect, not a screen** |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Bookings/WaitlistPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=waitlist`) |
+| **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
-| **Archetype** | Admin |
-| **Mockup** | `./mockup.html` |
-| **Эталон** | TRC-SHELL-001 |
-| **Status** | scaffolded — spec pending → this pass |
+| **Archetype** | none — the surface is a **feed cell**, not a page |
+| **Canon** | [`../../../me/feed/spec.md`](../../../me/feed/spec.md) → «Черга» · page-canon §6 |
+| **Status** | **retired as a screen (#2517, epic #2473)** — the sixth surface folded. |
 
-> ⚠ **This surface is slated to FOLD into the Стрічка ring (#2473, smith 2026-07-11).** The `/admin/*` exception that licensed a dedicated management screen is retired: a management **list** is a **feed cell** (drum + `FlowCard` + item-open, next-move on the dock), and this route survives as a **redirect** — the same resolution `/practitioner/{spaces,payments,trust,calendar}` already took. Bulk operations move to a **selection-mode toggle** on the drum; volume is handled by **narrowing the window** (a date range), not by scaling a client-side filter. See page-canon §6 → *route → flow collapse*.
->
-> **What that means for this spec:** it documents the surface **as it ships today** and stays accurate until the fold lands. Do not invest in it as a long-lived design (no new states, no new chrome) — and when the fold PR lands, rewrite this spec to describe the redirect + the cell, rather than annotating it.
+## The one that wasn't a list
 
-## Purpose
+`/admin/bookings/waitlist` **was not a list.** It was a **lookup form**: pick a client *and* pick a slot, and only then does one entry appear, with «Leave waitlist» on it. So the first question was not *how* to fold it but **whether it could be projected at all** — page-canon §6 explicitly allows *"anything a feed would misrepresent stays as it is, with the reason stated"*.
 
-A two-in-one waitlist tool: look up a specific client+slot entry (to inspect status or remove it), and separately add a client+slot pair to a slot's waitlist. Not a browsable waitlist list — every action starts from an explicit client+slot pair chosen via the pickers, there is no "show me the whole waitlist for this slot" view on this page.
+It could. **The domain already held the list**: `WaitlistEntry` carries a client, a slot, a **position**, a joined-at and a status. What was missing was only a **read**. Nothing answered the operator's real question — *who is waiting, and for what?* — because **you had to already know the answer to ask it**. That is the «Load» smell at its most extreme: a screen that shows nothing until you tell it what to show.
 
-## Component inventory
+## Where each capability went
 
-`FlowAppView` (`Master`-only — no `Inspector` slot; both forms live in the master column) · `FlowClientPicker` × 2 (independent lookup and join forms) · `FlowSlotPicker` × 2 · `FlowForm` · `FlowButton` (look up / leave / join) · status badge on the looked-up entry.
-
-## Behaviour
-
-- **Lookup section**: pick client + slot → fetch the waitlist entry (if any) for that pair. Shows status, queue position, joined/promoted/removed timestamps and (if removed) the removal reason code. A `Queued` entry can be left via a dedicated action.
-- **Join section**: an entirely separate client + slot pair → adds them to that slot's waitlist, reporting the resulting queue position on success.
-- The two forms share no state — picking a client in "join" does not affect "lookup" and vice versa.
-
-## Required states (page-canon §8)
-
-| State | Handling |
+| The retired screen could… | …and now |
 |---|---|
-| empty data (no entry found) | Lookup surfaces "no entry found" as an inline message, not a separate empty-state panel — since the lookup section always renders its own form regardless. |
-| forbidden | Full swap to `flow-state-panel[role=alert]`. |
-| validation failure | Both "look up" and "join" buttons stay disabled until their respective client+slot pair is fully selected. |
-| mutation pending | "Looking up…"/"Saving…" label swaps; button disables. |
-| mutation success | Join reports the assigned queue position inline; Leave clears the looked-up entry and confirms via inline message. |
+| look up **one** entry (client + slot) | the **drum** — every entry, all clients, all slots. **Queued above «зараз», ordered by POSITION** (a queue *is* an order and must read as one); **promoted and removed below**, as history. |
+| **«Leave waitlist»** | the row's next-move, on `WaitlistDetail`'s **dock** (family law, #2416: tap the row, act from the dock, never a per-row button) — and offered **only for a queued entry**: removing a promoted or removed one means nothing, and a key that does nothing is the same lie as a chevron that opens nothing (#2506). |
+| the **join form** | a **group-level trigger + sheet** on the cell, carrying the same client + slot pickers. **Deliberately not a redirect to `/admin/bookings/new`**: that form creates a **booking**, and you join a waitlist *precisely because a booking is impossible* (the class is full). |
+
+## Dropped, on purpose and on the record
+
+- **Nothing.** Both capabilities (leave, join) survive, and the lookup itself is replaced by something strictly better: the list it could never show. Recorded rather than assumed.
+
+## The row names people and classes
+
+The Booking module owns a `ClientId` and a `SlotId` and **neither a name nor a class title** — CRM owns one, Scheduling the other. Both are composed in the **Web layer** (#1904), one read per module for the whole window. *A row that reads `client:… waits for slot:…` names nothing and is useless to an operator.* An unresolvable slot says **«Заняття більше не існує»** rather than rendering a blank title.
 
 ## Discrepancies / backlog
 
-- **No browsable list**: unlike the other Bookings-facet pages, this route offers no way to see the *entire* waitlist for a slot at a glance — only single client+slot lookups. If studio staff need to triage a slot's whole queue (e.g. to decide who to promote when a spot opens), this page doesn't support that workflow; may be an intentional scope boundary (promotion likely automatic server-side) or a genuine gap — flag for the Booking module owner rather than assume either way.
-- The two independent forms (lookup vs. join) sharing one page without any visual separation beyond section headings could read as one form at a glance — worth a clearer divider/grouping treatment when this gets its washi pass, though that's a canon/visual note, not a functional one.
+- The cell's window spans **±90 days**: people queue for classes that have **not happened yet**, so a backward-only window (the shape «Оплати»/«Сповіщення» use) would hide the very rows an operator can still act on.
+- Anything else about the waitlist surface belongs in [`pages/me/feed/spec.md`](../../../me/feed/spec.md).
