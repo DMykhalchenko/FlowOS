@@ -21,6 +21,22 @@ namespace FlowOS.Tests.Component;
 // Сповіщення). Covers category rendering/switching and the retired sub-route redirects.
 public sealed class AdminSettingsPageTests : FlowOSTestContext
 {
+    // A LIVENESS BOUND, NOT A PERFORMANCE ASSERTION (#2588).
+    //
+    // These tests assert an ORDER — the shell must not mount while the gate query is in flight, and the
+    // body's query must start only after it resolves. How LONG the render takes is not the claim, so the
+    // timeout exists only so a hung render fails instead of hanging forever.
+    //
+    // bUnit's default is 1 second. That is a bet on the machine being idle, and the daemon's CI runner is
+    // not: it runs this assembly beside integration suites that are simultaneously starting Testcontainers
+    // PostgreSQL containers. A 10s bound was already tried here and main still went red three times in one
+    // evening — the test needed 13 seconds and was called broken for being slow, which is a lie that costs
+    // the whole team, because a red main nobody believes is a red main nobody reads.
+    //
+    // Raising this weakens NOTHING: every assertion below still fails if the shell never renders, if the
+    // body's query fires early, or if it fires twice.
+    private static readonly TimeSpan Liveness = TimeSpan.FromSeconds(30);
+
     private readonly TenantId _tenantId = TenantId.New();
 
     public AdminSettingsPageTests()
@@ -41,7 +57,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
 
         // #2064 — the redundant «Вигляд» (theme+language) category was removed (those controls live in
         // the header), so the drum defaults to studio and no appearance body renders.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), Liveness);
         Assert.Contains("fr-active-label", cut.Markup);
         Assert.DoesNotContain("appearance-settings-body", cut.Markup);
     }
@@ -52,14 +68,14 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         // Deep-link to the Telegram category (the ring only renders the active + its neighbours, so a
         // far category isn't clickable directly) and assert its body renders.
         var cut = RenderPage(activeQuery: "telegram");
-        cut.WaitForAssertion(() => Assert.Contains("BotFather", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("BotFather", cut.Markup), Liveness);
     }
 
     [Fact]
     public void DeepLink_ActiveStudio_OpensStudioCategory()
     {
         var cut = RenderPage(activeQuery: "studio");
-        cut.WaitForAssertion(() => Assert.Contains("Business", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Business", cut.Markup), Liveness);
     }
 
     [Fact]
@@ -69,7 +85,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         // its OWN category drum + dock), inside the settings drum's OWN ring — two tab strips
         // stacked. The disciplines body must own only the picker (DisciplineChips), not a second drum.
         var cut = RenderPage(activeQuery: "disciplines");
-        cut.WaitForAssertion(() => Assert.Contains("fr-active-label", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("fr-active-label", cut.Markup), Liveness);
 
         Assert.Single(cut.FindAll("[role=tablist]"));
         Assert.Empty(cut.FindAll(".disc-gate"));
@@ -84,7 +100,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
             .Add(p => p.Value, MakeAuthState())
             .AddChildContent<StudioSettingsPage>());
 
-        cut.WaitForAssertion(() => Assert.EndsWith("/admin/settings?active=studio", nav.Uri));
+        cut.WaitForAssertion(() => Assert.EndsWith("/admin/settings?active=studio", nav.Uri), Liveness);
     }
 
     [Fact]
@@ -95,7 +111,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
             .Add(p => p.Value, MakeAuthState())
             .AddChildContent<TelegramSettingsPage>());
 
-        cut.WaitForAssertion(() => Assert.EndsWith("/admin/settings?active=telegram", nav.Uri));
+        cut.WaitForAssertion(() => Assert.EndsWith("/admin/settings?active=telegram", nav.Uri), Liveness);
     }
 
     // #2453 — the crash this guards: the page resolves the discipline hard-gate in OnInitializedAsync via
@@ -116,7 +132,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
 
         // Gate query is awaiting: the shell (and with it every body) must not be on screen yet, and the
         // body's own GetAsync must not have been called — that call IS the concurrent operation.
-        cut.WaitForAssertion(() => Assert.Equal(1, gate.DisciplinesCalls));
+        cut.WaitForAssertion(() => Assert.Equal(1, gate.DisciplinesCalls), Liveness);
         Assert.Empty(cut.FindAll("[role=tablist]"));
         Assert.Equal(0, gate.GetCalls);
 
@@ -127,11 +143,8 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         await cut.InvokeAsync(gate.ReleaseGate);
 
         // Once the gate has resolved, the shell renders and the studio body loads — sequentially.
-        // Explicit timeouts: bUnit's default is 1s, which a Release run with the whole assembly in
-        // parallel can blow through on a loaded machine — the assertion would then report "no shell"
-        // when the truth is "not yet".
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), TimeSpan.FromSeconds(10));
-        cut.WaitForAssertion(() => Assert.Equal(1, gate.GetCalls), TimeSpan.FromSeconds(10));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), Liveness);
+        cut.WaitForAssertion(() => Assert.Equal(1, gate.GetCalls), Liveness);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? activeQuery = null)
