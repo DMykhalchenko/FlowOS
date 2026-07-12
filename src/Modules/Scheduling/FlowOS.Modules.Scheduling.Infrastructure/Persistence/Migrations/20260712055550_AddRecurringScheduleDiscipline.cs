@@ -38,10 +38,24 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
             // into the schema. So we delete only the untagged slots nobody joined; anything with a booking
             // is left intact and visible rather than half-removed. (All 73 untagged slots on the demo data
             // had zero bookings, so this drops nothing there today.)
+            // The booking table may not exist yet: on a FRESH database every module's migrations run in
+            // sequence, and Scheduling's run before Booking's — so a bare reference to booking.bookings
+            // aborts the whole migration with 42P01 and the app never starts. (That is not hypothetical:
+            // it is exactly how this was found, on the first fresh database after the change merged.)
+            // Where the table is absent there are no bookings either — and no slots at all — so the
+            // unguarded delete is both safe and a no-op.
             migrationBuilder.Sql("""
-                DELETE FROM scheduling.schedule_slots s
-                WHERE (s.discipline IS NULL OR s.discipline = '')
-                  AND NOT EXISTS (SELECT 1 FROM booking.bookings b WHERE b.slot_id = s.id);
+                DO $$
+                BEGIN
+                    IF to_regclass('booking.bookings') IS NOT NULL THEN
+                        DELETE FROM scheduling.schedule_slots s
+                        WHERE (s.discipline IS NULL OR s.discipline = '')
+                          AND NOT EXISTS (SELECT 1 FROM booking.bookings b WHERE b.slot_id = s.id);
+                    ELSE
+                        DELETE FROM scheduling.schedule_slots s
+                        WHERE (s.discipline IS NULL OR s.discipline = '');
+                    END IF;
+                END $$;
                 """);
         }
 

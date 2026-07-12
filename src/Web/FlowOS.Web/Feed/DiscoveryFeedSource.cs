@@ -11,15 +11,18 @@ internal sealed class DiscoveryFeedSource
 {
     private readonly GetPublicOpenSlotsHandler _handler;
     private readonly ITenantRepository _tenants;
+    private readonly IHallRepository _halls;
     private readonly GetOwnPractitionerProfileHandler _profiles;
 
     public DiscoveryFeedSource(
         GetPublicOpenSlotsHandler handler,
         ITenantRepository tenants,
+        IHallRepository halls,
         GetOwnPractitionerProfileHandler profiles)
     {
         _handler = handler;
         _tenants = tenants;
+        _halls = halls;
         _profiles = profiles;
     }
 
@@ -45,12 +48,22 @@ internal sealed class DiscoveryFeedSource
 
         if (slots.Count == 0) return [];
 
-        var tenantInfo = new Dictionary<Guid, (string Name, string Slug)>();
+        var tenantInfo = new Dictionary<Guid, (string Name, string Slug, string? City)>();
         foreach (var tenantId in slots.Select(s => s.TenantId).Distinct())
         {
             var tenant = await _tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
             if (tenant is not null)
-                tenantInfo[tenantId] = (tenant.Name, tenant.Slug);
+                tenantInfo[tenantId] = (tenant.Name, tenant.Slug, tenant.AddressLocality);
+        }
+
+        // #2530 — where the class happens. Location was hardcoded null here, so every discovered class
+        // happened NOWHERE — and in a feed of studios you have never visited, the place is half the
+        // decision.
+        var hallNames = new Dictionary<Guid, string>();
+        foreach (var tenantId in slots.Where(s => s.HallId.HasValue).Select(s => s.TenantId).Distinct())
+        {
+            foreach (var hall in await _halls.GetByTenantAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false))
+                hallNames[hall.Id.Value] = hall.Name;
         }
 
         // The Discover feed-item focuses the teacher: resolve each linked practitioner's primary
@@ -69,7 +82,7 @@ internal sealed class DiscoveryFeedSource
         return slots
             .Select(s =>
             {
-                var (name, slug) = tenantInfo.GetValueOrDefault(s.TenantId, (string.Empty, string.Empty));
+                var (name, slug, city) = tenantInfo.GetValueOrDefault(s.TenantId, (string.Empty, string.Empty, null));
                 var (element, avatarRef) = s.InstructorActorId is { } aid
                     ? teacherInfo.GetValueOrDefault(aid)
                     : default;
@@ -83,7 +96,8 @@ internal sealed class DiscoveryFeedSource
                     s.InstructorDisplayName,
                     s.Capacity,
                     element,
-                    avatarRef);
+                    avatarRef,
+                    FeedSlotMapper.Place(s.HallId, hallNames, city));
             })
             .ToList();
     }
@@ -99,7 +113,8 @@ public sealed record DiscoverySlotFeedItemDto(
     string? InstructorDisplayName,
     int CapacityTotal,
     string? InstructorElement,
-    string? InstructorAvatarRef) : IEventFeedItem
+    string? InstructorAvatarRef,
+    string? Place = null) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
@@ -110,7 +125,7 @@ public sealed record DiscoverySlotFeedItemDto(
     // Raw avatar ref (like NewStudentFeedItem); FlowCard builds the /media/{ref} URL.
     string? IEventFeedItem.InstructorPhotoUrl => InstructorAvatarRef;
     string? IEventFeedItem.StudioPhotoUrl => null;
-    string? IEventFeedItem.Location => null;
+    string? IEventFeedItem.Location => Place;
     int? IEventFeedItem.CapacityBooked => null;
     Guid? IEventFeedItem.BookingId => null;
 }

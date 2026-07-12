@@ -50,7 +50,8 @@ public sealed class GetHostFeedHandler
                 s.TimeRange.EndUtc,
                 s.TenantId.Value,
                 s.InstructorId.HasValue && instructorMap.TryGetValue(s.InstructorId.Value, out var inst) ? inst.DisplayName : string.Empty,
-                s.Capacity))
+                s.Capacity,
+                s.HallId?.Value))
             .OrderBy(s => s.StartUtc)
             .ToList();
     }

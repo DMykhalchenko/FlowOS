@@ -3,6 +3,8 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using System.Text.Json;
 using HallId = FlowOS.Modules.Scheduling.Domain.ValueObjects.HallId;
 
 namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence;
@@ -100,6 +102,12 @@ public sealed class SchedulingDbContext : DbContext
                  id => id.HasValue ? id.Value.Value : (Guid?)null,
                  raw => raw.HasValue ? new StudioInstructorId(raw.Value) : (StudioInstructorId?)null)
              .HasColumnName("instructor_id");
+            // #2530 — the space every occurrence happens in.
+            b.Property(r => r.HallId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new HallId(raw.Value) : (HallId?)null)
+             .HasColumnName("hall_id");
             b.Property(r => r.DayOfWeek).HasColumnName("day_of_week");
             b.Property(r => r.StartTime).HasColumnName("start_time");
             b.Property(r => r.Duration).HasColumnName("duration");
@@ -124,9 +132,27 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(h => h.Equipment).HasColumnName("equipment").HasMaxLength(500);
             b.Property(h => h.PhotoUrl).HasColumnName("photo_url").HasMaxLength(2048);
 
+            // #2530 — the practices this space welcomes. jsonb + a value comparer, mirroring
+            // StudentProfile.DisciplinePreferences: a converted collection without a comparer is compared
+            // by reference, so element-level edits are silently missed on save.
+            var welcomed = b.Property(h => h.DisciplinesWelcomed)
+             .HasColumnName("disciplines_welcomed")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 list => JsonSerializer.Serialize(list, (JsonSerializerOptions?)null),
+                 json => DeserializeDisciplines(json))
+             .HasDefaultValueSql("'[]'::jsonb");
+            welcomed.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<string>>(
+                (a, c) => a != null && c != null && a.SequenceEqual(c),
+                v => v.Aggregate(0, (h2, s2) => HashCode.Combine(h2, s2.GetHashCode())),
+                v => (IReadOnlyList<string>)v.ToList()));
+
             b.Ignore(h => h.DomainEvents);
 
             b.HasIndex(nameof(Hall.TenantId)).HasDatabaseName("ix_halls_tenant_id");
         });
     }
+
+    private static IReadOnlyList<string> DeserializeDisciplines(string json)
+        => JsonSerializer.Deserialize<string[]>(json, (JsonSerializerOptions?)null) ?? [];
 }
