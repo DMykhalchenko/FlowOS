@@ -23,11 +23,19 @@ namespace FlowOS.Tests.Component;
 // a tap opens SpaceDetail, whose dock «Зайняти» key claims the slot and drops the row in place.
 public sealed class FeedPageSpacesTests : FlowOSTestContext
 {
-    // bUnit's default WaitForAssertion timeout is 1 second, which is enough on an idle machine and not
-    // enough on a loaded one: this file's claim test failed roughly every other full-solution run in CI
-    // (Release, all projects in parallel) while passing every time it ran alone. A timing-sensitive test
-    // that only fails under load is worse than a failing one — it reads as a real defect, and gets
-    // retried until green. Wait long enough that only a genuine hang can trip it.
+    // #2557 — the REAL cause of this file's flake, found after my first fix was wrong.
+    //
+    // I raised these waits to 10s believing the test was timeout-sensitive under CI load. It went green,
+    // CI went green, and I said it was de-flaked. It was not: main went red again on the same test, and
+    // the .trx finally named the cause — bUnit's `SetupVoid("centreNow", …)` only PLANS the invocation.
+    // Until `SetVoidResult()` completes it, the call HANGS FOREVER (JSRuntimeInvocationNotSetException),
+    // and FeedPage awaits it in OnAfterRenderAsync. The longer wait merely widened the window in which
+    // the render happened to finish first.
+    //
+    // So the timeout was never the defect — it was the thing that hid it. A fix that makes the symptom
+    // go away without naming the cause is how a flake survives being "fixed". The waits stay generous
+    // (they cost nothing and a genuine hang should still trip them), but the invocation is now completed,
+    // which is what actually makes the test deterministic.
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
 
     private static readonly TenantId TenantIdValue = new(Guid.NewGuid());
@@ -36,7 +44,7 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
     public FeedPageSpacesTests()
     {
         _feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
-        _feedFocus.SetupVoid("centreNow", _ => true);
+        _feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(

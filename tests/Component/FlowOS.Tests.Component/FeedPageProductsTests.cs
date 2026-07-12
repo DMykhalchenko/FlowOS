@@ -28,7 +28,7 @@ public sealed class FeedPageProductsTests : FlowOSTestContext
     public FeedPageProductsTests()
     {
         var feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
-        feedFocus.SetupVoid("centreNow", _ => true);
+        feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
     }
 
     // The heart of this fold: a product has no timestamp, so the row must not print one.

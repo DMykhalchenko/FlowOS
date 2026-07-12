@@ -9,8 +9,9 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject ITrustReflectionClient Client
 @inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>Довіра після події</PageTitle>
+<PageTitle>@Localizer["TrustReflection.PageTitle"]</PageTitle>
 
 <div class="tr-shell">
     @if (_state == ViewState.Loading)
@@ -21,26 +22,26 @@
     }
     else if (_state == ViewState.Error)
     {
-        <p class="tr-msg" role="alert">Не вдалося завантажити подію.</p>
-        <button type="button" class="tr-link" @onclick="LoadAsync">Спробувати знову</button>
+        <p class="tr-msg" role="alert">@Localizer["TrustReflection.LoadError"]</p>
+        <button type="button" class="tr-link" @onclick="LoadAsync">@Localizer["TrustReflection.Retry"]</button>
     }
     else if (_model is null)
     {
-        <p class="tr-msg">Тут нічого опрацьовувати — подію вже оцінено або вікно зачинене.</p>
-        <button type="button" class="tr-link" @onclick="GoBack">До стрічки</button>
+        <p class="tr-msg">@Localizer["TrustReflection.NothingToProcess"]</p>
+        <button type="button" class="tr-link" @onclick="GoBack">@Localizer["TrustReflection.BackToFeed"]</button>
     }
     else if (_step == Step.Done)
     {
         <div class="tr-done">
             <span class="tr-done-ic"><FlowIcon Name="check" Size="22" /></span>
             <p class="tr-done-tx">@_doneMessage</p>
-            <button type="button" class="tr-link" @onclick="GoBack">До стрічки</button>
+            <button type="button" class="tr-link" @onclick="GoBack">@Localizer["TrustReflection.BackToFeed"]</button>
         </div>
     }
     else
     {
         <header class="tr-hero">
-            <div class="tr-hero-ctx">Подія завершилась</div>
+            <div class="tr-hero-ctx">@Localizer["TrustReflection.EventEnded"]</div>
             <h1 class="tr-hero-title">@_model.Discipline</h1>
             @if (!string.IsNullOrEmpty(_model.TeacherName))
             {
@@ -59,7 +60,7 @@
                 <div class="tr-row">
                     <span class="tr-row-ic"><FlowIcon Name="teacher-profile" Size="18" /></span>
                     <span class="tr-row-tx">@_model.TeacherName</span>
-                    <span class="tr-row-rt">викладач</span>
+                    <span class="tr-row-rt">@Localizer["TrustReflection.RoleTeacher"]</span>
                 </div>
             }
             @if (!string.IsNullOrEmpty(_model.StudioName))
@@ -71,7 +72,7 @@
             }
             <div class="tr-row">
                 <span class="tr-row-ic"><FlowIcon Name="spots" Size="18" /></span>
-                <span class="tr-row-tx">Відвідувачів</span>
+                <span class="tr-row-tx">@Localizer["TrustReflection.Attendees"]</span>
                 <span class="tr-row-rt tr-row-rt--ok"><FlowIcon Name="check" Size="13" />@_model.Attendees</span>
             </div>
         </div>
@@ -79,19 +80,19 @@
         @if (_step == Step.Ask)
         {
             <div class="tr-ask">
-                <p class="tr-question">Чи змінила ця подія вашу довіру?</p>
+                <p class="tr-question">@Localizer["TrustReflection.Question"]</p>
                 <div class="tr-ask-acts">
-                    <button type="button" class="tr-na" @onclick="OnNoChange">Ні, без змін</button>
-                    <button type="button" class="tr-ya" @onclick="OnChanged">Так, змінила</button>
+                    <button type="button" class="tr-na" @onclick="OnNoChange">@Localizer["TrustReflection.NoChange"]</button>
+                    <button type="button" class="tr-ya" @onclick="OnChanged">@Localizer["TrustReflection.Changed"]</button>
                 </div>
             </div>
         }
         else
         {
-            <p class="tr-q2">Кому й куди?</p>
+            <p class="tr-q2">@Localizer["TrustReflection.ToWhomQuestion"]</p>
             <div class="tr-note">
                 <span class="tr-note-ic"><FlowIcon Name="trust" Size="16" /></span>
-                <span class="tr-note-tx">Приватно — тільки ви це бачите. Без чисел і зірок; отримувач не дізнається. Можна змінити не всім.</span>
+                <span class="tr-note-tx">@Localizer["TrustReflection.PrivacyNote"]</span>
             </div>
 
             @foreach (var choice in _choices)
@@ -104,11 +105,11 @@
                     <div class="tr-duo">
                         <button type="button" class="tr-dk tr-dk--up @(choice.Choice == TrustSentiment.Strengthened ? "tr-dk--on" : "")"
                                 @onclick="@(() => Pick(choice, TrustSentiment.Strengthened))">
-                            <FlowIcon Name="chevron-up" Size="18" />Зміцнила
+                            <FlowIcon Name="chevron-up" Size="18" />@Localizer["TrustReflection.Strengthened"]
                         </button>
                         <button type="button" class="tr-dk tr-dk--dn @(choice.Choice == TrustSentiment.Weakened ? "tr-dk--on" : "")"
                                 @onclick="@(() => Pick(choice, TrustSentiment.Weakened))">
-                            <FlowIcon Name="chevron-down" Size="18" />Послабила
+                            <FlowIcon Name="chevron-down" Size="18" />@Localizer["TrustReflection.Weakened"]
                         </button>
                     </div>
                 </div>
@@ -120,12 +121,12 @@
             }
 
             <div class="tr-dock-fade" aria-hidden="true"></div>
-            <div class="tr-dock" role="toolbar" aria-label="Дії">
+            <div class="tr-dock" role="toolbar" aria-label="@Localizer["TrustReflection.ActionsAria"]">
                 <button type="button" class="tr-dk" @onclick="GoBack">
-                    <FlowIcon Name="close" Size="19" /><span>Пізніше</span>
+                    <FlowIcon Name="close" Size="19" /><span>@Localizer["TrustReflection.Later"]</span>
                 </button>
                 <button type="button" class="tr-dk tr-dk-prim" disabled="@(_busy || !HasAnyChoice)" @onclick="OnSave">
-                    <FlowIcon Name="check" Size="19" /><span>@(_busy ? "…" : "Зберегти")</span>
+                    <FlowIcon Name="check" Size="19" /><span>@(_busy ? "…" : Localizer["TrustReflection.Save"].Value)</span>
                 </button>
             </div>
         }
@@ -203,7 +204,7 @@
     private void OnNoChange()
     {
         // Neutral is the absence of a signal — nothing is written.
-        _doneMessage = "Без змін — нічого не записано.";
+        _doneMessage = Localizer["TrustReflection.NoChangeMessage"];
         _step = Step.Done;
     }
 
@@ -228,12 +229,12 @@
                     choice.Edge.Subject, choice.Edge.EdgeKind, choice.Choice!.Value, CancellationToken.None);
                 written++;
             }
-            _doneMessage = $"Дякуємо — ваш сигнал збережено ({written}).";
+            _doneMessage = Localizer["TrustReflection.SavedMessage", written];
             _step = Step.Done;
         }
         catch
         {
-            _notice = "Не вдалося зберегти. Спробуйте ще раз.";
+            _notice = Localizer["TrustReflection.SaveFailed"];
         }
         finally
         {
@@ -243,10 +244,10 @@
 
     private void GoBack() => Nav.NavigateTo("/me/feed");
 
-    private static string RoleLabel(ActRole role) => role switch
+    private string RoleLabel(ActRole role) => role switch
     {
-        ActRole.Teacher => "викладач",
-        ActRole.Host => "простір",
+        ActRole.Teacher => Localizer["TrustReflection.RoleTeacher"],
+        ActRole.Host => Localizer["TrustReflection.RoleHost"],
         _ => string.Empty,
     };
 

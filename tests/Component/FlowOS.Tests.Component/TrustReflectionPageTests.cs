@@ -49,12 +49,14 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
         {
             Assert.Contains("Ранкова практика", cut.Markup);
             Assert.Contains("Олена Кравець", cut.Markup);
-            Assert.Contains("Чи змінила ця подія вашу довіру?", cut.Markup);
-            Assert.Contains("Так, змінила", cut.Markup);
-            Assert.Contains("Ні, без змін", cut.Markup);
+            // #2557 — TrustReflectionPage's prompts are localized now; under the invariant/EN test
+            // culture they render in English (were hardcoded Ukrainian literals).
+            Assert.Contains("Did this event change your trust?", cut.Markup);
+            Assert.Contains("Yes, it changed", cut.Markup);
+            Assert.Contains("No, no change", cut.Markup);
         });
-        // Direction choices are hidden until the student says "Так".
-        Assert.DoesNotContain("Зміцнила", cut.Markup);
+        // Direction choices are hidden until the student says "Yes".
+        Assert.DoesNotContain("Strengthened", cut.Markup);
     }
 
     [Fact]
@@ -64,14 +66,14 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
         SeedTwoEdges(occurrenceId);
         var cut = RenderPage(occurrenceId);
 
-        ClickText(cut, "Так, змінила");
+        ClickText(cut, "Yes, it changed");
 
         cut.WaitForAssertion(() =>
         {
             // One row per pending edge (teacher + host), each with both directions.
             Assert.Equal(2, cut.FindAll(".tr-edge").Count);
-            Assert.Contains("Зміцнила", cut.Markup);
-            Assert.Contains("Послабила", cut.Markup);
+            Assert.Contains("Strengthened", cut.Markup);
+            Assert.Contains("Weakened", cut.Markup);
         });
     }
 
@@ -82,10 +84,11 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
         SeedTwoEdges(occurrenceId);
         var cut = RenderPage(occurrenceId);
 
-        ClickText(cut, "Так, змінила");
-        // First "Зміцнила" belongs to the teacher row (rendered first).
-        cut.FindAll("button").First(b => b.TextContent.Contains("Зміцнила", StringComparison.Ordinal)).Click();
-        ClickText(cut, "Зберегти");
+        ClickText(cut, "Yes, it changed");
+        // First "Strengthened" belongs to the teacher row (rendered first).
+        cut.FindAll("button").First(b => b.TextContent.Contains("Strengthened", StringComparison.Ordinal)).Click();
+        // #2557 — the Save dock label is localized now; under the invariant/EN test culture it renders "Save".
+        ClickText(cut, "Save");
 
         cut.WaitForAssertion(() =>
         {
@@ -93,7 +96,7 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
             Assert.Equal(TeacherSubject, issued.Subject);
             Assert.Equal(ActRole.Teacher, issued.EdgeKind);
             Assert.Equal(TrustSentiment.Strengthened, issued.Sentiment);
-            Assert.Contains("збережено", cut.Markup);
+            Assert.Contains("was saved", cut.Markup);
         });
     }
 
@@ -104,9 +107,9 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
         SeedTwoEdges(occurrenceId);
         var cut = RenderPage(occurrenceId);
 
-        ClickText(cut, "Ні, без змін");
+        ClickText(cut, "No, no change");
 
-        cut.WaitForAssertion(() => Assert.Contains("нічого не записано", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("nothing recorded", cut.Markup));
         Assert.Empty(_client.Issued);
     }
 
@@ -117,7 +120,7 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
 
         var cut = RenderPage(Guid.NewGuid());
 
-        cut.WaitForAssertion(() => Assert.Contains("вже оцінено або вікно зачинене", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("already reflected on, or the window is closed", cut.Markup));
     }
 
     private static void ClickText(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string text)

@@ -3,9 +3,10 @@
    a «Додати учня / клієнта» add-row (take-outlined ＋ avatar + take label). Empty → «Учасники · 0» and
    only the add-row. Lines not boxes: rows are hairline-separated, the avatar tint is a soft element
    aura (§7), never a filled disc. *@
+@inject IStringLocalizer<PublicResource> Localizer
 
 <div class="fp">
-    <div class="fp-sec">@SectionLabel · @Participants.Count</div>
+    <div class="fp-sec">@EffectiveSectionLabel · @Participants.Count</div>
 
     @foreach (var p in Participants)
     {
@@ -16,7 +17,7 @@
                 <span class="fp-name">@participant.Name</span>
                 <span class="fp-detail">@participant.Detail</span>
             </span>
-            <button type="button" class="fp-remove" aria-label="@RemoveLabel"
+            <button type="button" class="fp-remove" aria-label="@EffectiveRemoveLabel"
                     @onclick="@(() => OnRemove.InvokeAsync(participant))">
                 <FlowIcon Name="close" Size="18" />
             </button>
@@ -25,21 +26,25 @@
 
     <button type="button" class="fp-add" @onclick="@(() => OnAdd.InvokeAsync())">
         <span class="fp-add-av" aria-hidden="true"><FlowIcon Name="plus" Size="16" /></span>
-        <span class="fp-add-label">@AddLabel</span>
+        <span class="fp-add-label">@EffectiveAddLabel</span>
     </button>
 </div>
 
 @code {
     [Parameter] public IReadOnlyList<FlowParticipant> Participants { get; set; } = [];
 
-    /// <summary>Section label, defaults to «Учасники». The count is appended.</summary>
-    [Parameter] public string SectionLabel { get; set; } = "Учасники";
+    /// <summary>Section label, defaults to «Учасники» (localized). The count is appended.</summary>
+    [Parameter] public string? SectionLabel { get; set; }
 
-    [Parameter] public string AddLabel { get; set; } = "Додати учня / клієнта";
+    [Parameter] public string? AddLabel { get; set; }
 
-    [Parameter] public string RemoveLabel { get; set; } = "Прибрати";
+    [Parameter] public string? RemoveLabel { get; set; }
 
     [Parameter] public EventCallback OnAdd { get; set; }
+
+    private string EffectiveSectionLabel => SectionLabel ?? Localizer["Participants.SectionLabel"];
+    private string EffectiveAddLabel => AddLabel ?? Localizer["Participants.AddLabel"];
+    private string EffectiveRemoveLabel => RemoveLabel ?? Localizer["Participants.RemoveLabel"];
 
     [Parameter] public EventCallback<FlowParticipant> OnRemove { get; set; }
 

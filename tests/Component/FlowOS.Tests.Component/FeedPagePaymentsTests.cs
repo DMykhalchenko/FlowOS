@@ -30,7 +30,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     public FeedPagePaymentsTests()
     {
         _feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
-        _feedFocus.SetupVoid("centreNow", _ => true);
+        _feedFocus.SetupVoid("centreNow", _ => true).SetVoidResult();
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(
