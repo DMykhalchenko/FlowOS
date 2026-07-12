@@ -5,6 +5,8 @@
 @inject IPersonalNotificationsClient NotificationsClient
 @inject FlowOS.Web.Components.ShellGateState ShellGate
 @inject FlowOS.Web.Components.ActiveFacetState ActiveFacet
+@inject FlowOS.Web.Components.IActiveFacetClient FacetPreference
+@using System.Security.Claims
 @using FlowOS.Web.Components
 @using FlowOS.Web.Notifications
 @using FlowOS.Modules.Platform.Domain.Identity
@@ -103,7 +105,7 @@
         ActiveFacet.Changed += OnActiveFacetChanged;
 
         var user = await GetUserAsync();
-        BuildFacets(user);
+        await BuildFacetsAsync(user);
         // A deep link can land directly on a facet-owned route (e.g. a bookmark to
         // /practitioner/schedule) before any explicit facet switch — reconcile against the
         // route actually being viewed, not just the sticky default (#1928 follow-up).
@@ -244,15 +246,43 @@
         }
     }
 
-    private void BuildFacets(ClaimsPrincipal user)
+    private async Task BuildFacetsAsync(ClaimsPrincipal user)
     {
         var held = new List<FacetOption> { new(AppFacet.Student, Localizer["Facet.Student"]) };
         if (user.IsInRole(FlowOSRoles.Teacher)) held.Add(new(AppFacet.Teacher, Localizer["Facet.Teacher"]));
         if (user.IsInRole(FlowOSRoles.Host)) held.Add(new(AppFacet.Host, Localizer["Facet.Host"]));
         _facets = held;
-        _activeFacet = ActiveFacet.Active ?? held[0].Facet;
-        if (ActiveFacet.Active is null)
-            ActiveFacet.SetFacet(_activeFacet);
+
+        if (ActiveFacet.Active is { } live)
+        {
+            _activeFacet = live;
+            return;
+        }
+
+        // A FRESH CIRCUIT IS NOT A FRESH PERSON (#2583). ActiveFacetState is Scoped, so every full page
+        // load hands us a new empty one — and this line used to fall straight through to held[0], which
+        // is always Student. A teacher was made a student again by pressing F5, forever, and the ruling
+        // that "the selected role persists until the next EXPLICIT switch" (2026-07-08, below) was true
+        // only until the page reloaded. Ask the PERSON what they chose.
+        //
+        // The client re-checks the role is still theirs, and `held` is checked again here: a facet the
+        // shell cannot offer must never be activated, or the switcher would show a hat that is not in
+        // the wardrobe.
+        var stored = TryGetUserId(user, out var userId)
+            ? await FacetPreference.GetAsync(userId, CancellationToken.None)
+            : null;
+
+        _activeFacet = stored is { } chosen && held.Any(o => o.Facet == chosen)
+            ? chosen
+            : held[0].Facet;
+
+        ActiveFacet.SetFacet(_activeFacet);
+    }
+
+    private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
+    {
+        var value = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return Guid.TryParse(value, out userId);
     }
 
     public async ValueTask DisposeAsync()

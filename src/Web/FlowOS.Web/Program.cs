@@ -211,6 +211,8 @@ builder.Services.AddScoped<IOutboxEventHandler, WaitlistPromotedNotificationHand
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
+// The chosen facet lives on the PERSON, not the circuit (#2583) — a fresh circuit is not a fresh person.
+builder.Services.AddScoped<FlowOS.Web.Components.IActiveFacetClient, FlowOS.Web.Components.ActiveFacetClient>();
 // Serializes concurrent entity-picker loads on the per-circuit DbContext (#2015).
 builder.Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();
 builder.Services.AddScoped<FlowOS.Web.Feed.StudentFeedSource>();

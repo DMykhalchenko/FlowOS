@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -111,11 +112,22 @@ public sealed class StudentPaymentMethodsClientTests
         return new FakeClientRepository(linked, new PlatformActorId(actorId));
     }
 
-    private static StudentPaymentMethodsClient ClientFor(FakeStoredPaymentMethodRepository repo, FakeClientRepository clients) =>
-        new(new GetHasActiveStoredPaymentMethodQueryHandler(repo),
-            new GetStoredPaymentMethodsByClientQueryHandler(repo),
-            new RevokeStoredPaymentMethodHandler(repo),
-            clients);
+    // The client resolves its handlers per-operation from a child scope now (ADR-0014, #2583) — so the
+    // test hands it a real container rather than the handlers themselves, and thereby exercises the very
+    // resolution path production uses. Constructor-injected, these came from the CIRCUIT's scope and the
+    // shared DbContext behind them was one overlapping call away from "A second operation was started".
+    private static StudentPaymentMethodsClient ClientFor(FakeStoredPaymentMethodRepository repo, FakeClientRepository clients)
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IStoredPaymentMethodRepository>(_ => repo);
+        services.AddScoped<IClientRepository>(_ => clients);
+        services.AddScoped<GetHasActiveStoredPaymentMethodQueryHandler>();
+        services.AddScoped<GetStoredPaymentMethodsByClientQueryHandler>();
+        services.AddScoped<RevokeStoredPaymentMethodHandler>();
+
+        var provider = services.BuildServiceProvider();
+        return new StudentPaymentMethodsClient(provider.GetRequiredService<IServiceScopeFactory>());
+    }
 
     private sealed class FakeStoredPaymentMethodRepository : IStoredPaymentMethodRepository
     {

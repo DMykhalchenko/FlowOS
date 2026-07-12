@@ -19,7 +19,9 @@ public sealed class WebClientScopeIsolationGuardTests
         "CrmAdminClient", "ScheduleAdminClient", "StudioInstructorClient",
         "PublicScheduleClient", "StudentBookingClient", "BookingAdminClient", "EventDetailClient",
         "StudentMembershipClient", "PaymentAdminClient",
-        "StudentPaymentMethodsClient", "StudentClient", "TrustReflectionClient",
+        // StudentPaymentMethodsClient migrated (#2583): it raced the circuit's CrmDbContext and crashed
+        // /me/settings into the ErrorBoundary the moment the shell's init gained one more await.
+        "StudentClient", "TrustReflectionClient",
         "PractitionerClient", "ProfileHeroClient", "HostPaymentClient", "HostCalendarClient",
         "DiscoverClient", "TrustLedgerClient", "CollaborationClient", "PractitionerScheduleClient",
         "AttendanceAdminClient", "PersonalNotificationsClient",

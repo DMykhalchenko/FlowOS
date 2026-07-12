@@ -31,43 +31,47 @@ public interface IStudentPaymentMethodsClient
 // #2364 — adds the list + revoke entry points the «Оплата» panel needs. Every operation first resolves
 // the caller's own PaymentClientId, so a student can only see and revoke their own cards, never another
 // client's in the same tenant (the revoke handler is scoped by tenant, not by client).
+// SCOPE ISOLATION (ADR-0014, #2453/#2454). Every operation resolves its handlers and repository from a
+// FRESH DI child scope instead of constructor-injecting them. Constructor-injected, they came from the
+// CIRCUIT's scope — one DbContext shared by every component on screen — so this client racing any other
+// component's query threw "A second operation was started on this context instance" and the settings
+// page rendered the ErrorBoundary instead of itself.
+//
+// That was not hypothetical, and it was not pre-existing: it was found by #2583 adding a single await to
+// the shell's initialisation, which was enough to change the interleaving and make SettingsPage's own
+// payments read overlap with its neighbour's. The bug was already loaded; the new await pulled the
+// trigger. A latent race is a race, so this client is migrated rather than the await backed out — and
+// the guard-test allowlist shrinks by one.
 public sealed class StudentPaymentMethodsClient : IStudentPaymentMethodsClient
 {
-    private readonly GetHasActiveStoredPaymentMethodQueryHandler _hasActiveMethod;
-    private readonly GetStoredPaymentMethodsByClientQueryHandler _methodsByClient;
-    private readonly RevokeStoredPaymentMethodHandler _revoke;
-    private readonly IClientRepository _clients;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public StudentPaymentMethodsClient(
-        GetHasActiveStoredPaymentMethodQueryHandler hasActiveMethod,
-        GetStoredPaymentMethodsByClientQueryHandler methodsByClient,
-        RevokeStoredPaymentMethodHandler revoke,
-        IClientRepository clients)
-    {
-        _hasActiveMethod = hasActiveMethod;
-        _methodsByClient = methodsByClient;
-        _revoke = revoke;
-        _clients = clients;
-    }
+    public StudentPaymentMethodsClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<bool> HasStoredPaymentMethodsAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken)
     {
-        var (tenant, clientId) = await ResolveClientAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var (tenant, clientId) = await ResolveClientAsync(scope, tenantId, actorId, cancellationToken).ConfigureAwait(false);
         if (clientId is null)
             return false;
 
-        return await _hasActiveMethod.HandleAsync(
+        var hasActiveMethod = scope.ServiceProvider.GetRequiredService<GetHasActiveStoredPaymentMethodQueryHandler>();
+        return await hasActiveMethod.HandleAsync(
             new GetHasActiveStoredPaymentMethodQuery(tenant, clientId.Value),
             cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<StoredPaymentMethodDto>> GetStoredMethodsAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken)
     {
-        var (tenant, clientId) = await ResolveClientAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var (tenant, clientId) = await ResolveClientAsync(scope, tenantId, actorId, cancellationToken).ConfigureAwait(false);
         if (clientId is null)
             return [];
 
-        var methods = await _methodsByClient.HandleAsync(
+        var methodsByClient = scope.ServiceProvider.GetRequiredService<GetStoredPaymentMethodsByClientQueryHandler>();
+        var methods = await methodsByClient.HandleAsync(
             new GetStoredPaymentMethodsByClientQuery(tenant, clientId.Value),
             cancellationToken).ConfigureAwait(false);
 
@@ -78,13 +82,16 @@ public sealed class StudentPaymentMethodsClient : IStudentPaymentMethodsClient
 
     public async Task<bool> RevokeStoredMethodAsync(Guid tenantId, Guid actorId, Guid methodId, CancellationToken cancellationToken)
     {
-        var (tenant, clientId) = await ResolveClientAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var (tenant, clientId) = await ResolveClientAsync(scope, tenantId, actorId, cancellationToken).ConfigureAwait(false);
         if (clientId is null)
             return false;
 
         try
         {
-            await _revoke.HandleAsync(
+            var revoke = scope.ServiceProvider.GetRequiredService<RevokeStoredPaymentMethodHandler>();
+            await revoke.HandleAsync(
                 new RevokeStoredPaymentMethodCommand(new StoredPaymentMethodId(methodId), tenant, clientId.Value),
                 cancellationToken).ConfigureAwait(false);
             return true;
@@ -97,11 +104,12 @@ public sealed class StudentPaymentMethodsClient : IStudentPaymentMethodsClient
         }
     }
 
-    private async Task<(TenantId Tenant, PaymentClientId? ClientId)> ResolveClientAsync(
-        Guid tenantId, Guid actorId, CancellationToken cancellationToken)
+    private static async Task<(TenantId Tenant, PaymentClientId? ClientId)> ResolveClientAsync(
+        AsyncServiceScope scope, Guid tenantId, Guid actorId, CancellationToken cancellationToken)
     {
+        var clients = scope.ServiceProvider.GetRequiredService<IClientRepository>();
         var tenant = new TenantId(tenantId);
-        var linkedClient = await _clients.FindByLinkedActorAsync(tenant, new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false);
+        var linkedClient = await clients.FindByLinkedActorAsync(tenant, new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false);
         return (tenant, linkedClient is null ? null : new PaymentClientId(linkedClient.Id.Value));
     }
 }

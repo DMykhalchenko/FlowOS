@@ -3,9 +3,11 @@
    reads role membership from AuthState. *@
 
 @using FlowOS.Modules.Platform.Domain.Identity
+@using System.Security.Claims
 @using FlowOS.Web.Components
 @inject IStringLocalizer<SharedResource> Localizer
 @inject ActiveFacetState ActiveFacet
+@inject IActiveFacetClient FacetPreference
 @inject NavigationManager Nav
 
 <div class="activate-facet-page">
@@ -38,7 +40,7 @@
                     {
                         <AssistRow Icon="@FacetIcon(facet.Facet)"
                                    Title="@facet.Label"
-                                   OnClick="@(() => SwitchTo(facet.Facet))" />
+                                   OnClick="@(() => SwitchToAsync(facet.Facet))" />
                     }
                 }
             </div>
@@ -120,9 +122,22 @@
         _activeFacet = ActiveFacet.Active ?? _heldFacets[0].Facet;
     }
 
-    private void SwitchTo(AppFacet facet)
+    // The EXPLICIT switch (owner ruling 2026-07-08 — the choice stands until the next one). It is written
+    // to the person, not just to the circuit, or it would be forgotten by the very navigation on the next
+    // line: NavigateTo does a full page load, which tears the circuit down and takes ActiveFacetState with
+    // it (#2583). Persist BEFORE navigating, so the shell that comes back reads the choice we just made.
+    private async Task SwitchToAsync(AppFacet facet)
     {
         ActiveFacet.SetFacet(facet);
+
+        if (AuthState is not null)
+        {
+            var auth = await AuthState;
+            var value = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (Guid.TryParse(value, out var userId))
+                await FacetPreference.SetAsync(userId, facet, CancellationToken.None);
+        }
+
         Nav.NavigateTo(FacetRoutes.Home(facet));
     }
 
