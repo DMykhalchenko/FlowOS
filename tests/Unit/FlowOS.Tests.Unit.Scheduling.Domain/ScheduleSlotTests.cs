@@ -245,7 +245,7 @@ public sealed class ScheduleSlotTests
         var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha");
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            slot.UpdateDetails("   ", null, null, 8, null, null));
+            slot.UpdateDetails("   ", "Hatha", null, 8, null, null));
 
         Assert.Equal("schedule.slot_title_required", ex.Message);
     }
@@ -335,7 +335,7 @@ public sealed class ScheduleSlotTests
         slot.Cancel("ops.cancelled");
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            slot.UpdateDetails("Flow", null, null, 8, null, null));
+            slot.UpdateDetails("Flow", "Hatha", null, 8, null, null));
 
         Assert.Equal("schedule.class_cancelled", ex.Message);
     }

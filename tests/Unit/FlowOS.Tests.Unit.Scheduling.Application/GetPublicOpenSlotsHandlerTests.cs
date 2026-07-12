@@ -82,7 +82,7 @@ public sealed class GetPublicOpenSlotsHandlerTests
         Assert.Single(result);
     }
 
-    private static ScheduleSlot OpenSlot(string title, string? discipline)
+    private static ScheduleSlot OpenSlot(string title, string discipline)
     {
         var slot = ScheduleSlot.Create(Tenant, title, new TimeRange(Now, Later), 10, discipline: discipline);
         slot.OpenBooking();
