@@ -32,6 +32,16 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState` 
 - **Booked banner** — «Ви записані» when the actor already holds a confirmed booking.
 - **Booking step** and **Cancel step** (#2494) — **not sheets.** The pay-timing choice (з абонемента / оплатити зараз / оплатити після) and the cancel reason + notify-teacher toggle are **inputs**, so they render as a **step in this component's own body**, and the **dock confirms** («Назад» leaves without acting). They used to be nested `.ev-scrim`/`.ev-sheet` surfaces — a sheet inside a sheet — which `FlowMasterDetail`'s detail pane (`position: fixed; z-index: 1`, a new stacking context) buried **under the nav-dock**: visible, dimmed, unreachable. Raising `z-index` would not have fixed it and portaling would have preserved the violation; the law now forbids a detail sheet opening a sheet (component-canon §6b), and moving the input into the body removes the third layer by construction. **Class-conduct sheet** *(#2278)* — the host roster confirm, see States below. All three are self-owned bottom-sheets over a scrim (never a fourth top-level component — this is EventDetail's own third sheet, the same pattern as booking/cancel).
 
+## You cannot attend the thing you are running (#2523)
+
+The dock offers **no booking key** — neither «Записатися» nor «Долучитись» — on a class the viewer **owns**: the **host of the class's tenant**, or its **instructor**. A practitioner taking a seat in their own class is nonsense as a commitment (you do not commit to attend the thing you are running) and it corrupts the class's capacity and attendance. Queueing for your own class is the same nonsense one step removed, so the waitlist key is withheld too.
+
+The sheet **says why** — «Ви проводите це заняття» — rather than silently omitting the action. An unexplained missing key reads as a bug, and would send a practitioner hunting for one.
+
+**The gate is OWNERSHIP, not "is a practitioner".** A teacher attending someone *else's* class is a student of that class and books it like anyone else.
+
+Before this, the dock added «Записатися» to **any** viewer of a non-full slot, with no ownership check at all.
+
 ## States
 
 `Loading` (hero + 2 row + capacity skeletons, `aria-busy`; the capacity placeholder was added in #2477 — `.ev-cap` is the one content block that's unconditional in every loaded state, so its prior absence from the skeleton was the single guaranteed-present source of a height jump/jerk on resolve) · `Error` («Не вдалося завантажити подію» + «Спробувати знову» retry) · `NotFound` («Подію не знайдено») · `Loaded`. The dock always carries «Закрити» (never a dead end); the state action appears only when `Loaded` (Записатися / Долучитись when full / Скасувати when booked), disabled while a request is in flight.
