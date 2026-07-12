@@ -18,6 +18,13 @@ public sealed class BookingRepository : IBookingRepository
     public async Task<IReadOnlyList<BookingAggregate>> GetByClientAsync(TenantId tenantId, ClientId clientId, int skip, int take, CancellationToken cancellationToken)
         => await _db.Bookings.Where(b => b.TenantId == tenantId && b.ClientId == clientId).OrderBy(b => b.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<BookingAggregate>> GetInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => await _db.Bookings
+            .Where(b => b.TenantId == tenantId && b.RequestedAtUtc >= from && b.RequestedAtUtc <= to)
+            .OrderByDescending(b => b.RequestedAtUtc)
+            .ToListAsync(cancellationToken);
+
     public Task<int> CountByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
         => _db.Bookings.CountAsync(b => b.TenantId == tenantId && b.ClientId == clientId, cancellationToken);
 

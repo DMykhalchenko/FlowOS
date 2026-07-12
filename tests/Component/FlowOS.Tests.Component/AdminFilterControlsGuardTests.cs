@@ -16,15 +16,11 @@ public sealed class AdminFilterControlsGuardTests
 
     // Guard for #935 (F6): admin list pages must filter clients via FlowClientPicker (name/email search),
     // never a raw client-GUID input — studio admins are non-technical and must not see or type UUIDs.
-    [Theory]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Bookings/BookingListPage.razor")]
-    public void ClientFilter_UsesFlowClientPicker_NotRawGuidInput(string relativePath)
-    {
-        var content = File.ReadAllText(Path.Combine(FindRepoRoot(), relativePath));
-
-        Assert.Contains("<FlowClientPicker", content);
-        Assert.DoesNotContain("Client GUID", content);
-    }
+    // ── ClientFilter_UsesFlowClientPicker_NotRawGuidInput: RETIRED (#2536) ────────────────────────
+    // It guarded the client-picker on the admin lists that were gated behind picking a client. Every one of
+    // them has folded into a feed cell, where the «Load» smell itself is gone: the cell shows the studio's
+    // rows without asking who to look at first. /admin/bookings was the last entry, and a Theory with no
+    // data is a compile error pretending to be a guard.
 
     // Guard for #939: the notification-preferences matrix must use the washi FlowCheckbox, not a raw
     // <input type="checkbox"> (inconsistent, unstyled control).

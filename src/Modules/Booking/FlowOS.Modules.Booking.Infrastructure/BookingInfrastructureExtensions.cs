@@ -26,6 +26,7 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<CancelBookingHandler>();
         services.AddScoped<GetClientBookingsQueryHandler>();
         services.AddScoped<GetTenantWaitlistInWindowQueryHandler>();
+        services.AddScoped<GetTenantBookingsInWindowQueryHandler>();
         services.AddScoped<GetClientBookingsAcrossTenantsQueryHandler>();
         services.AddScoped<GetClientBookingCountsQueryHandler>();
         services.AddScoped<JoinWaitlistHandler>();

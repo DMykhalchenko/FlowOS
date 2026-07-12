@@ -19,4 +19,5 @@ public enum FeedRole
     Orders,
     Memberships,
     Slots,
+    Bookings,
 }

@@ -1171,6 +1171,27 @@
   <data name="Slot.Capacity" xml:space="preserve">
     <value>Місць</value>
   </data>
+  <data name="Feed.GroupBookings" xml:space="preserve">
+    <value>Бронювання</value>
+  </data>
+  <data name="Feed.BookingsEmpty" xml:space="preserve">
+    <value>За цей період бронювань немає.</value>
+  </data>
+  <data name="Feed.BookingsNew" xml:space="preserve">
+    <value>Нове бронювання</value>
+  </data>
+  <data name="Booking.Cancel" xml:space="preserve">
+    <value>Скасувати бронювання</value>
+  </data>
+  <data name="BookingStatus.Requested" xml:space="preserve">
+    <value>Запитано</value>
+  </data>
+  <data name="BookingStatus.Confirmed" xml:space="preserve">
+    <value>Підтверджено</value>
+  </data>
+  <data name="BookingStatus.Cancelled" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Невідомий клієнт</value>
   </data>

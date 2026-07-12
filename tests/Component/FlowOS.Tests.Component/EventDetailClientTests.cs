@@ -206,6 +206,9 @@ public sealed class EventDetailClientTests
 
     private sealed class FakeBookingRepository : IBookingRepository
     {
+        public Task<IReadOnlyList<Booking>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<Booking>>([]);
+
         public List<Booking> Added { get; } = [];
         public int ConfirmedCountForSlot { get; set; }
 
