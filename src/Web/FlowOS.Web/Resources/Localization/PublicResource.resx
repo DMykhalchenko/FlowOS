@@ -1144,6 +1144,33 @@
   <data name="MembershipStatus.Expired" xml:space="preserve">
     <value>Expired</value>
   </data>
+  <data name="Feed.GroupSlots" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="Feed.SlotsEmpty" xml:space="preserve">
+    <value>No classes in this period.</value>
+  </data>
+  <data name="Feed.SlotsNew" xml:space="preserve">
+    <value>New class</value>
+  </data>
+  <data name="SlotStatus.Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="SlotStatus.BookingOpen" xml:space="preserve">
+    <value>Open for booking</value>
+  </data>
+  <data name="SlotStatus.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Slot.OpenForBooking" xml:space="preserve">
+    <value>Open for booking</value>
+  </data>
+  <data name="Slot.Cancel" xml:space="preserve">
+    <value>Cancel class</value>
+  </data>
+  <data name="Slot.Capacity" xml:space="preserve">
+    <value>Capacity</value>
+  </data>
   <data name="Achievement.UnknownClient" xml:space="preserve">
     <value>Unknown client</value>
   </data>

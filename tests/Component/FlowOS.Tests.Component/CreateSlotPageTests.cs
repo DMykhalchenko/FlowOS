@@ -449,6 +449,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         public bool ThrowOnCreate { get; set; }
 
+        public Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([]);
+
+
         public Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(
             TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
             => Task.FromResult(new PagedResult<ScheduleSlotDto>([], 0, page, pageSize));

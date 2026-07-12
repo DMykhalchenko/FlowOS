@@ -29,7 +29,7 @@ public sealed class FeedGroupPolicyTests
 
         // Schedule · Spaces (#2322, unclaimed-slots «Простори») · NewStudents · Payments (#2326, «Оплати»)
         // · Achievements (#2506, «Досягнення» — the folded /admin/gamification screen).
-        Assert.Equal(10, groups.Count);
+        Assert.Equal(11, groups.Count);
         Assert.Equal(FeedGroupPolicy.ScheduleId, groups[0].Id);
         Assert.True(groups[0].AllowsCreate);
         Assert.Equal(FeedGroupPolicy.SpacesId, groups[1].Id);
@@ -54,6 +54,7 @@ public sealed class FeedGroupPolicyTests
         Assert.Equal(FeedGroupPolicy.WaitlistId, groups[7].Id);
         Assert.Equal(FeedGroupPolicy.OrdersId, groups[8].Id);
         Assert.Equal(FeedGroupPolicy.MembershipsId, groups[9].Id);
+        Assert.Equal(FeedGroupPolicy.SlotsId, groups[10].Id);
     }
 
     [Fact]
@@ -63,7 +64,7 @@ public sealed class FeedGroupPolicyTests
 
         // Studio · Payments (#2326, «Оплати») · Achievements (#2506, «Досягнення») — both practitioner
         // facets can hold the two tenant-scoped cells.
-        Assert.Equal(9, groups.Count);
+        Assert.Equal(10, groups.Count);
         Assert.Equal(FeedGroupPolicy.StudioId, groups[0].Id);
         Assert.True(groups[0].AllowsCreate);
         Assert.Equal(FeedGroupPolicy.PaymentsId, groups[1].Id);
@@ -83,6 +84,8 @@ public sealed class FeedGroupPolicyTests
         Assert.False(groups[7].AllowsCreate);
         Assert.Equal(FeedGroupPolicy.MembershipsId, groups[8].Id);
         Assert.False(groups[8].AllowsCreate);
+        Assert.Equal(FeedGroupPolicy.SlotsId, groups[9].Id);
+        Assert.False(groups[9].AllowsCreate);
     }
 
     [Fact]
@@ -102,6 +105,7 @@ public sealed class FeedGroupPolicyTests
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.WaitlistId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.OrdersId);
         Assert.Single(groups, g => g.Id == FeedGroupPolicy.MembershipsId);
+        Assert.Single(groups, g => g.Id == FeedGroupPolicy.SlotsId);
     }
 
     [Fact]
@@ -110,7 +114,7 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
 
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.ContentId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.WaitlistId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.MembershipsId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.ContentId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.WaitlistId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.SlotsId],
             groups.Select(g => g.Id).ToArray());
     }
 

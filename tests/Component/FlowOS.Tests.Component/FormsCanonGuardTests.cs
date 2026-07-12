@@ -38,7 +38,6 @@ public sealed class FormsCanonGuardTests
     // NOT guarded: it is pickers-only (FlowClientPicker/FlowSlotPicker) + a read-only availability
     // line-row — no line-field to assert.
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Schedule/CreateSlotPage.razor")]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Schedule/ScheduleListPage.razor")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Bookings/BookingListPage.razor")]
     public void MigratedForm_UsesFlowLineField_NotBoxedFlowFieldOrInput(string relativePath)
     {
