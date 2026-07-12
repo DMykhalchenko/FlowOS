@@ -1,0 +1,201 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.CRM.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Outbox;
+
+// ADR-0015 / #2550 — the drain. Written against OutboxDrainer rather than the BackgroundService that
+// ticks it: a worker you can only observe by waiting for a timer is a worker whose behaviour nobody
+// actually asserts.
+[Trait("Category", "RequiresContainer")]
+public sealed class OutboxDrainerTests : IClassFixture<OutboxFixture>
+{
+    private readonly OutboxFixture _db;
+    private readonly DomainEventOutboxInterceptor _interceptor = new(TimeProvider.System);
+
+    public OutboxDrainerTests(OutboxFixture db) => _db = db;
+
+    private const string ClientCreated = "FlowOS.Modules.CRM.Domain.Events.ClientCreated";
+    private const string ClientInactivated = "FlowOS.Modules.CRM.Domain.Events.ClientInactivated";
+
+    private CrmDbContext Crm() => new(new DbContextOptionsBuilder<CrmDbContext>()
+        .UseNpgsql(_db.ConnectionString).AddInterceptors(_interceptor).Options);
+
+    private OutboxDbContext Log() => new(new DbContextOptionsBuilder<OutboxDbContext>()
+        .UseNpgsql(_db.ConnectionString).Options);
+
+    private OutboxDrainer Drainer(OutboxDbContext log, params IOutboxEventHandler[] handlers) =>
+        new(log, handlers, TimeProvider.System, NullLogger<OutboxDrainer>.Instance);
+
+    // Each test owns its own tenant, so the shared container's log can be read without one test seeing
+    // another's events.
+    private async Task<TenantId> SeedClientAsync()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+        await using var db = Crm();
+        db.Clients.Add(Client.Create(tenant, "Ніна", $"Д{Guid.NewGuid():N}", $"{Guid.NewGuid():N}@example.com", gdprConsentGiven: true));
+        await db.SaveChangesAsync();
+        return tenant;
+    }
+
+    private async Task<List<OutboxMessage>> EventsForAsync(TenantId tenant)
+    {
+        await using var log = Log();
+        return await log.Messages.Where(m => m.TenantId == tenant).OrderBy(m => m.Sequence).ToListAsync();
+    }
+
+    private sealed class RecordingHandler : IOutboxEventHandler
+    {
+        private readonly TenantId _only;
+        private readonly Func<OutboxMessage, Task>? _onHandle;
+
+        public RecordingHandler(string eventType, TenantId only, Func<OutboxMessage, Task>? onHandle = null)
+        {
+            EventType = eventType;
+            _only = only;
+            _onHandle = onHandle;
+        }
+
+        public string EventType { get; }
+        public List<long> Seen { get; } = [];
+
+        public Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+        {
+            if (message.TenantId != _only)
+            {
+                return Task.CompletedTask;  // another test's event on the shared log
+            }
+
+            Seen.Add(message.Sequence);
+            return _onHandle?.Invoke(message) ?? Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task ASubscribedEvent_ReachesItsHandler_AndIsStampedHandled()
+    {
+        var tenant = await SeedClientAsync();
+
+        await using var log = Log();
+        var handler = new RecordingHandler(ClientCreated, tenant);
+
+        await Drainer(log, handler).DrainAsync(500, CancellationToken.None);
+
+        Assert.Single(handler.Seen);
+        Assert.All(await EventsForAsync(tenant), m => Assert.NotNull(m.HandledAtUtc));
+    }
+
+    // The drain's contract is "what happened, in the order it became true". Two events about one
+    // aggregate reaching a handler backwards would let a projection apply an inactivation before the
+    // creation it belongs to.
+    [Fact]
+    public async Task EventsAboutOneAggregate_ReachTheHandlerInCommitOrder()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+
+        await using (var db = Crm())
+        {
+            var client = Client.Create(tenant, "Олег", $"П{Guid.NewGuid():N}", $"{Guid.NewGuid():N}@example.com", gdprConsentGiven: true);
+            db.Clients.Add(client);
+            await db.SaveChangesAsync();
+
+            client.Inactivate();
+            await db.SaveChangesAsync();
+        }
+
+        await using var log = Log();
+        var created = new RecordingHandler(ClientCreated, tenant);
+        var inactivated = new RecordingHandler(ClientInactivated, tenant);
+
+        await Drainer(log, created, inactivated).DrainAsync(500, CancellationToken.None);
+
+        Assert.Single(created.Seen);
+        Assert.Single(inactivated.Seen);
+        Assert.True(created.Seen[0] < inactivated.Seen[0]);
+    }
+
+    // Delivery is at-least-once BY CONSTRUCTION — the worker can die after the handler did its work and
+    // before the row is stamped. This is not a flaw to engineer away; it is the contract, so the test
+    // states it: a replayed event is handed to the handler AGAIN, and the handler must be idempotent.
+    [Fact]
+    public async Task AnEventHandledButNotStamped_IsHandedToTheHandlerAgain()
+    {
+        var tenant = await SeedClientAsync();
+
+        await using (var log = Log())
+        {
+            await Drainer(log, new RecordingHandler(ClientCreated, tenant)).DrainAsync(500, CancellationToken.None);
+        }
+
+        // Simulate the crash: the work was done, the stamp never landed.
+        await using (var log = Log())
+        {
+            foreach (var m in await log.Messages.Where(m => m.TenantId == tenant).ToListAsync())
+            {
+                log.Entry(m).Property(nameof(OutboxMessage.HandledAtUtc)).CurrentValue = null;
+            }
+
+            await log.SaveChangesAsync();
+        }
+
+        await using var second = Log();
+        var replayed = new RecordingHandler(ClientCreated, tenant);
+        await Drainer(second, replayed).DrainAsync(500, CancellationToken.None);
+
+        Assert.Single(replayed.Seen);
+    }
+
+    // A handler that keeps throwing must not stall the log, and must not be quietly forgotten either.
+    // "Marked handled" would be the worst outcome: the system would believe a message was delivered
+    // that never was — the exact lie ADR-0015 exists to end.
+    [Fact]
+    public async Task AFailingHandler_StopsRetryingAfterMaxAttempts_AndTheEventIsNeverClaimedDelivered()
+    {
+        var tenant = await SeedClientAsync();
+        var boom = new RecordingHandler(ClientCreated, tenant, _ => throw new InvalidOperationException("boom"));
+
+        for (var i = 0; i < OutboxDrainer.MaxAttempts + 2; i++)
+        {
+            await using var log = Log();
+            await Drainer(log, boom).DrainAsync(500, CancellationToken.None);
+        }
+
+        var message = Assert.Single(await EventsForAsync(tenant));
+
+        Assert.Null(message.HandledAtUtc);                          // never claimed as delivered
+        Assert.Equal(OutboxDrainer.MaxAttempts, message.Attempts);  // and it stopped retrying
+        Assert.Equal("boom", message.LastError);                    // with the reason on the row
+        Assert.Equal(OutboxDrainer.MaxAttempts, boom.Seen.Count);
+    }
+
+    // Most of the 108 event types have no subscriber today. Such a row must not wedge the drain: it is
+    // read in commit order, so unsubscribed events left unhandled would refill every batch forever and
+    // the drain would never reach a row anyone wants.
+    [Fact]
+    public async Task AnEventNobodySubscribesTo_DoesNotBlockTheOnesSomebodyDoes()
+    {
+        var tenant = new TenantId(Guid.NewGuid());
+
+        await using (var db = Crm())
+        {
+            var client = Client.Create(tenant, "Марія", $"К{Guid.NewGuid():N}", $"{Guid.NewGuid():N}@example.com", gdprConsentGiven: true);
+            db.Clients.Add(client);          // ClientCreated — nobody subscribes to it here
+            await db.SaveChangesAsync();
+
+            client.Inactivate();             // ClientInactivated — this one is wanted
+            await db.SaveChangesAsync();
+        }
+
+        await using var log = Log();
+        var wanted = new RecordingHandler(ClientInactivated, tenant);
+
+        await Drainer(log, wanted).DrainAsync(500, CancellationToken.None);
+
+        Assert.Single(wanted.Seen);
+        Assert.All(await EventsForAsync(tenant), m => Assert.NotNull(m.HandledAtUtc));
+    }
+}
