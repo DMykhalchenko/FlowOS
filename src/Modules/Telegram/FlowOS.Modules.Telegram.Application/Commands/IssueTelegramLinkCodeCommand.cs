@@ -28,6 +28,16 @@ public sealed class IssueTelegramLinkCodeHandler
 
     public async Task<string> HandleAsync(IssueTelegramLinkCodeCommand command, CancellationToken cancellationToken)
     {
+        // Hand back the live one if they already have it. Every render of the settings page used to mint
+        // a fresh credential, so a person who opened it ten times had ten valid links in the wild — each
+        // single-use, but ten separate chances to leak. One at a time.
+        var existing = await _codes
+            .FindRedeemableForClientAsync(command.TenantId, command.ClientId, _clock.GetUtcNow(), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (existing is not null)
+            return existing.Code;
+
         var code = Base64Url(RandomNumberGenerator.GetBytes(CodeBytes));
 
         var linkCode = TelegramLinkCode.Issue(command.TenantId, command.ClientId, code, _clock.GetUtcNow());

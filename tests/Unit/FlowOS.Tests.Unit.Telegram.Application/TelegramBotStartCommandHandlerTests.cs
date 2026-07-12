@@ -113,6 +113,11 @@ public sealed class TelegramBotStartCommandHandlerTests
         public Task<TelegramLinkCode?> FindByCodeAsync(TenantId tenantId, string code, CancellationToken ct)
             => Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.Code == code));
 
+        public Task<TelegramLinkCode?> FindRedeemableForClientAsync(
+            TenantId tenantId, Guid clientId, DateTimeOffset now, CancellationToken ct)
+            => Task.FromResult(_store.FirstOrDefault(c =>
+                c.TenantId == tenantId && c.ClientId == clientId && c.IsRedeemable(now)));
+
         public Task AddAsync(TelegramLinkCode linkCode, CancellationToken ct)
         {
             _store.Add(linkCode);

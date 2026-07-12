@@ -16,6 +16,16 @@ internal sealed class TelegramLinkCodeRepository : ITelegramLinkCodeRepository
         _context.TelegramLinkCodes
             .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Code == code, cancellationToken);
 
+    public Task<TelegramLinkCode?> FindRedeemableForClientAsync(
+        TenantId tenantId, Guid clientId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        _context.TelegramLinkCodes
+            .Where(c => c.TenantId == tenantId
+                && c.ClientId == clientId
+                && c.ConsumedAtUtc == null
+                && c.ExpiresAtUtc > now)
+            .OrderByDescending(c => c.CreatedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task AddAsync(TelegramLinkCode linkCode, CancellationToken cancellationToken) =>
         await _context.TelegramLinkCodes.AddAsync(linkCode, cancellationToken).ConfigureAwait(false);
 
