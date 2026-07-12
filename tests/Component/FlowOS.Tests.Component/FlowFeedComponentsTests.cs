@@ -55,42 +55,40 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
         Assert.Equal("Розклад", cut.Find(".fr-active-label").TextContent);
     }
 
+    // #2497 — the toolbar is SEARCH ONLY now. «Створити» used to live here and open its own scrim +
+    // sheet, rendered inside the feed's FlowMasterDetail master: a new stacking context, so the sheet sat
+    // UNDER the nav-dock whatever z-index it declared (component-canon §6b now forbids it — a detail sheet
+    // must not open another sheet; the third instance of that trap in two days). It was also a SECOND
+    // create affordance beside the law-abiding CreateMenu, which rendered only on an EMPTY feed — so a
+    // creator with any classes at all could reach the event-type picker only through the broken one, and
+    // the owner could not find how to create a recurring class at all.
+    //
+    // The tests this replaces asserted the retired sheet's chrome. Keeping them would have kept the trap
+    // alive in the suite alone.
     [Fact]
-    public void Toolbar_ConsumerFeed_KeepsFullSearch_AndOmitsCreate()
+    public void Toolbar_IsSearchOnly_AndCarriesNoCreate()
     {
-        var cut = Render<FlowFeedToolbar>(ps => ps.Add(p => p.AllowsCreate, false));
+        var cut = Render<FlowFeedToolbar>();
 
-        Assert.Contains("type=\"search\"", cut.Markup);  // search always open for consumers
+        Assert.DoesNotContain("ftb-create", cut.Markup);
+        Assert.DoesNotContain("ftb-sheet", cut.Markup);
+        Assert.DoesNotContain("ftb-scrim", cut.Markup);
+        Assert.DoesNotContain("Create", cut.Markup);
         Assert.DoesNotContain("Створити", cut.Markup);
     }
 
     [Fact]
-    public void Toolbar_CreatorFeed_CollapsesSearch_AndCarriesCreate()
+    public void Toolbar_SearchOpensOnDemand_ForEveryFeed()
     {
-        var cut = Render<FlowFeedToolbar>(ps => ps.Add(p => p.AllowsCreate, true));
+        var cut = Render<FlowFeedToolbar>();
 
-        // Labels are localized (#2016): under the invariant/EN test culture they render in English,
-        // never the previously-hardcoded Ukrainian.
-        Assert.Contains("Create", cut.Markup);
-        Assert.DoesNotContain("Створити", cut.Markup);
-        Assert.DoesNotContain("type=\"search\"", cut.Markup);  // collapsed behind the лупа until expanded
+        // Collapsed behind the лупа until asked for — the same for a consumer and a creator now, because
+        // there is no «Створити» left for the bar to make room for.
+        Assert.DoesNotContain("type=\"search\"", cut.Markup);
         Assert.Contains("ftb-icon", cut.Markup);
-    }
 
-    [Fact]
-    public void Toolbar_CreatorCreate_OpensRoleSheetOfEventTypes()
-    {
-        var cut = Render<FlowFeedToolbar>(ps => ps
-            .Add(p => p.AllowsCreate, true)
-            .Add(p => p.IsHost, true));
+        cut.Find(".ftb-icon").Click();
 
-        cut.Find(".ftb-create").Click();
-
-        // Event types + host hint are localized (#2016) — English under the test culture.
-        Assert.Contains("ftb-sheet", cut.Markup);
-        Assert.Contains("Class", cut.Markup);
-        Assert.Contains("Masterclass", cut.Markup);
-        Assert.Contains("Space", cut.Markup);            // host-specific hint ("Space & instructor…")
-        Assert.DoesNotContain("Заняття", cut.Markup);
+        Assert.Contains("type=\"search\"", cut.Markup);
     }
 }

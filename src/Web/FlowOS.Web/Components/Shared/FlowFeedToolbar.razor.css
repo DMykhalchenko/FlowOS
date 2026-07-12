@@ -1,3 +1,11 @@
+/* FlowFeedToolbar — search only (#2497).
+
+   The «Створити» button and its bespoke scrim + sheet are GONE, and their CSS with them. They rendered
+   inside the feed's FlowMasterDetail master — a new stacking context — so the sheet sat UNDER the
+   nav-dock no matter what z-index it declared: the third instance of that trap in two days, and the one
+   component-canon §6b now forbids outright. Deleting the styles rather than keeping them "in case" is
+   the point: a second surface that renders the same thing is exactly how the divergence comes back. */
+
 /* Feed toolbar — tonal plate between the ring and the drum. Lines/tone, no fills; «Створити» is the
    one lit key (take + glow). */
 .ftb {
@@ -69,109 +77,6 @@
 }
 
 .ftb-ok { color: var(--take); text-shadow: 0 0 7px var(--take-glow); }
+
 .ftb-x { color: var(--sumi-4); }
 
-/* «Створити» — the lit key (no fill; text-glow) */
-.ftb-create {
-    flex: 0 0 auto;
-    appearance: none;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 12px;
-    border-radius: 11px;
-    font: inherit;
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--take);
-    text-shadow: 0 0 7px var(--take-glow);
-}
-
-.ftb-create:hover,
-.ftb-create:focus-visible { background: var(--take-lo); outline: none; }
-
-.ftb-plus { font-size: 16px; line-height: 1; filter: drop-shadow(0 0 5px var(--take-glow)); }
-
-/* create bottom-sheet — role-specific event types */
-.ftb-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 40;
-    background: rgba(var(--paper-rgb), .35);
-}
-
-.ftb-sheet {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 41;
-    background: var(--paper);
-    border-radius: 18px 18px 0 0;
-    padding: 8px 18px max(18px, env(safe-area-inset-bottom));
-    box-shadow: 0 -10px 28px -16px rgba(0, 0, 0, .45);
-}
-
-.ftb-grip {
-    width: 36px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--line-1);
-    margin: 4px auto 12px;
-}
-
-.ftb-sheet-hint {
-    font-size: 11.5px;
-    color: var(--sumi-3);
-    text-align: center;
-    margin-bottom: 10px;
-}
-
-.ftb-type {
-    width: 100%;
-    appearance: none;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 4px;
-    font: inherit;
-    position: relative;
-}
-
-.ftb-type::after {
-    content: '';
-    position: absolute;
-    left: 4px;
-    right: 4px;
-    bottom: 0;
-    height: 1px;
-    background: var(--line);
-}
-
-.ftb-type:last-of-type::after { display: none; }
-
-.ftb-type-label {
-    font-family: 'Zen Old Mincho', serif;
-    font-size: 15px;
-    color: var(--sumi);
-}
-
-.ftb-type-go { color: var(--sumi-3); }
-
-@media (min-width: 720px) {
-    /* wide: anchor the sheet as a centred panel rather than edge-to-edge */
-    .ftb-sheet {
-        left: 50%;
-        right: auto;
-        bottom: 24px;
-        width: 420px;
-        transform: translateX(-50%);
-        border-radius: 18px;
-    }
-}
