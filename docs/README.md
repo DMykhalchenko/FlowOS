@@ -190,8 +190,8 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 
 - `process/project-management/github-project-management.md` — GitHub project workflow, hierarchy, and operating model
 - `process/project-management/collaboration-workflow.md` — status and ownership flow
-- `process/project-management/delivery-lifecycle.md` — canonical delivery lifecycle: planning, refinement, implementation, closeout
-- `process/project-management/planning-cadence.md` — planning cadence and review rhythm
+- `process/project-management/delivery-lifecycle.md` — the delivery lifecycle **as actually run**: where work comes from (backlog *and* live product runs), design, implementation, PR review, milestone closeout. The four calendar ceremonies it used to prescribe never happened once and were removed (#2629)
+- `process/project-management/planning-cadence.md` — the real rhythm: pull-based flow, one weekly scheduled report with no human owner, and why the calendar ceremonies are gone (#2629)
 - `process/project-management/milestone-closure-runbook.md` — milestone closure checklist and runbook
 - `process/project-management/label-taxonomy.md` — label system for type/priority/domain/severity
 - `process/project-management/issue-traceability-rules.md` — how issues/PRs must reference domain Trace IDs

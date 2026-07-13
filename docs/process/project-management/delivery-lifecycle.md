@@ -2,143 +2,52 @@
 
 Trace ID: TRC-PROC-DELIVERY-001
 
-
 ## Purpose
 
-Define the canonical FlowOS delivery lifecycle so planning, refinement, implementation, and closeout follow repeatable governance with explicit outputs.
+Define the FlowOS delivery lifecycle **as it is actually run** — so that an agent reading this does the real thing, and does not go looking for a ceremony that has never taken place.
 
-## Phase 1: Quarterly Planning
+## What this document used to describe, and why it no longer does
 
-Purpose:
-- select milestone/quarter outcomes
-- identify epics and feature chains
-- decide M0/M1/M2 priority
-- define quarter-level risks and gates
+It described **eight phases**, four of which were calendar ceremonies of a human team: *Quarterly Planning*, *Monthly Refinement*, *Iteration Planning* and *Iteration Closeout*, each with a prescribed cadence and a required output.
 
-Required outputs:
-- milestone scope
-- epic list
-- target domains
-- risk list
-- gate list
-- candidate monthly refinement backlog
+**None of the four ever happened, not once.** The reports they were supposed to produce sat unchanged at 2026-06-10, announcing "M0 Quality Gates" while the project was on M5 — which is how we know. They are removed rather than rescheduled: **a plan nobody executes is not a plan, it is a lie with a heading**, and a document that prescribes a ritual nobody performs does not merely fail to help — it reassures, which is worse. See `planning-cadence.md` for the rhythm that *is* real (a pull-based flow and one weekly scheduled report with no human owner).
 
-## Phase 2: Monthly Refinement
+What remains below is what actually happens, every time.
 
-Purpose:
-- decompose epics into features/tasks
-- resolve design gaps
-- ensure traceability
-- identify blockers before iteration planning
+---
 
-Required outputs:
-- refined feature/task backlog
-- design-needed items
-- implementation candidates
-- dependencies
-- owner role
-- no-milestone/no-iteration justification where applicable
+## 0. Where the work comes from
 
-## Phase 3: Iteration Planning
+**Two streams, and only one of them is a backlog.**
 
-Purpose:
-- select Ready work for the active 2-week iteration
-- assign Status, Readiness, Iteration, Priority, Size, Risk, Owner Role
-- verify relations and dependencies
+- **Planned** — features, epics, debt. Pulled with `flowos plan next --agent <session-name>`, which atomically claims the issue so two agents cannot take the same one (flowos-ops#552).
+- **Discovered by running the product** — and this is where the most valuable work has come from. A broken demo seed, a trust form with no inbound link, a weekly-red `main`, a GDPR erasure that kept the card token, a fold that nearly deleted the client card: **every one of them invisible to a green build, a green suite, a diagram and a screenshot.** No refinement would have found them, because they did not exist as thoughts until someone ran the app and pressed a key.
 
-Required outputs:
-- iteration backlog
-- committed implementation tasks
-- explicit blocked/deferred items
-- health-check report
+  When you find one: **file it and fix it.** Do not park it for a triage that will not come. `flowos issue create` then `flowos issue start` in the same session is the correct shape for this stream — it is not a process failure, it is the process working.
 
-## Phase 4: Design
+## 1. Design
 
-Purpose:
-- define bounded context, workflow, aggregate, entities/value objects, events, commands/queries, typed errors, tenant rules
-- update docs before implementation starts
+Before any non-trivial domain work: bounded context → workflow → aggregate → entities/value objects → commands/queries → domain events → invariants and typed errors → tenant rules. **Only then** persistence, API, UI.
 
-Rules:
-- separate design work from implementation when domain/architecture is unstable
-- design tasks may be children of a Feature or Epic
-- do not start from database tables, CRUD pages, EF migrations, or UI-first assumptions
+- Read the module's class diagram before proposing the model; name it in `Diagrams reviewed:` (AGENTS.md → *Architecture Rules*). What it is uniquely good for: showing **where sibling aggregates diverge** — a field one carries and its neighbour does not, which the code hides because you read one file at a time.
+- Do **not** start from database tables, EF migrations, CRUD pages, DTOs or UI forms.
+- For UI: the docs/ui canon check is a **hard gate before code**, not a review afterthought (`/frontend-ux` Step 2).
+- Separate design from implementation when the domain is unstable; a design task may be a child of a Feature or Epic.
 
-## Phase 5: Implementation
+## 2. Implementation
 
-Purpose:
-- implement only Ready/In Progress issues
-- keep PRs linked to exact implementation issues
-- preserve traceability and test expectations
+- `flowos issue start <N>` — branch, work-context, status.
+- Implement only `Ready` / `In Progress` issues. Keep the PR linked to the exact implementation issue.
+- **Verify against a live database, with the actual action taken** — a real click, a real API call. This is a Definition-of-Done requirement, not a nicety: *a screenshot shows a key that exists; it never shows a key that works.* Every defect listed in §0 survived a green test suite and was caught only here.
 
-## Phase 6: PR Review
+## 3. PR review
 
-Purpose:
-- validate PR metadata
-- validate exact closing issue
-- validate tests and docs
-- validate tenant/security/privacy impact
-- validate project health feedback
+- `flowos issue finish <N>` / `flowos pr open` — never `gh pr create`.
+- `flowos pr validate <N>` — PR body completeness and exact issue traceability (also runs in CI).
+- Merge with **`flowos pr merge <N>`** — the only path that gates on CI. It refuses a head with no conclusive run, refuses a failed one, and pins the verified head sha.
+- Reviewer auto-assignment already works; leave it alone.
 
-## Phase 7: Iteration Closeout
-
-Purpose:
-- close completed work
-- move unfinished work deliberately
-- record blockers
-- update project health dashboard
-- prepare next refinement input
-
-## Required Automation Per Phase
-
-> **Tooling update:** the phase-scoped `--phase <Name>` commands originally planned here were never implemented as such, but `flowos preplan` (governance drift, metrics, TODO markers, CI health) and `flowos audit <N>` (per-issue governance/readiness check) now cover this ground without phase-parameterization. Where neither gives a direct signal for a phase below, apply the manual fallback procedure and mark the output `Manual Verification Required`.
-
-### Quarterly Planning
-
-- CLI command: `flowos preplan --milestone "<milestone>"`
-- expected output: quarter planning report with milestone scope, risks, and candidate refinement backlog
-- mutation: read-only
-- fallback: manually review open issues in the milestone; record findings; mark output `Manual Verification Required`
-
-### Monthly Refinement
-
-- CLI command: `flowos preplan --milestone "<milestone>"`
-- expected output: monthly refinement report with decomposition, readiness gaps, and dependency notes
-- mutation: read-only
-- fallback: manually review issue readiness gaps; mark result `Manual Verification Required`
-
-### Iteration Planning
-
-- CLI command: `flowos audit <N>` per candidate issue (no iteration-wide batch form yet)
-- expected output: governance pass/fail per issue and blockers
-- mutation: read-only
-- fallback: manually verify each candidate issue against DoR; list manual checks performed
-
-### Design
-
-- CLI command: `flowos audit <issue>`
-- expected output: governance pass/fail design-readiness result for the issue
-- mutation: read-only
-- fallback: manually verify design readiness; mark as `Manual Verification Required`
-
-### Implementation
-
-- CLI command: `flowos audit <issue>` (governance) and `flowos issue validate <issue>` (DoR check, posts context)
-- expected output: implementation readiness result including missing PM metadata
-- fallback: use `flowos issue validate` output; treat warnings as non-blocking for M0 unless hard blockers are present
-
-### PR Review
-
-- CLI command: `flowos pr validate <N>` — blocking PR body completeness check (runs in CI)
-- expected output: PR review readiness with exact issue-traceability checks
-- fallback: rely on `flowos pr validate` output and manual verification before merge
-
-### Iteration Closeout
-
-- CLI command: `flowos preplan --milestone "<milestone>"` (closest current equivalent; not iteration-scoped)
-- expected output: closeout report listing completed items, carry-over, blockers, and follow-up actions
-- fallback: manually review iteration items; produce closeout evidence; mark `Manual Verification Required`
-
-## Phase 8: Milestone Closeout
+## 4. Milestone closeout
 
 Purpose:
 - confirm release tag exists and follows SemVer policy
