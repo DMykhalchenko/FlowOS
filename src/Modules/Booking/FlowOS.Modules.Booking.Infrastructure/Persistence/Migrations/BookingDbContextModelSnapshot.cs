@@ -87,6 +87,10 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Attribution")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("attribution");
+
                     b.Property<string>("CancellationReasonCode")
                         .HasColumnType("text")
                         .HasColumnName("cancellation_reason_code");

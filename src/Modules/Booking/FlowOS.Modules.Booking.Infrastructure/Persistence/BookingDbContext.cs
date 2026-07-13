@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -41,6 +42,12 @@ public sealed class BookingDbContext : DbContext
             b.Property(x => x.ConfirmedAtUtc).HasColumnName("confirmed_at_utc");
             b.Property(x => x.CancelledAtUtc).HasColumnName("cancelled_at_utc");
             b.Property(x => x.CancellationReasonCode).HasColumnName("cancellation_reason_code");
+            b.Property(x => x.Attribution)
+             .HasColumnName("attribution")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                 v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
             b.Ignore(x => x.DomainEvents);
 
             b.HasIndex(nameof(BookingAggregate.TenantId)).HasDatabaseName("ix_bookings_tenant_id");

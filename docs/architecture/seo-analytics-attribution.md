@@ -62,7 +62,7 @@ A small, stable set of named conversion events measured consistently across prop
 | NAP consistency and GBP deep-link integration | ✅ Done (#741) |
 | Consent-gated GTM/GA4 tag layer with Consent Mode | ⏳ Pending |
 | Shared conversion-event taxonomy and funnel emission | ⏳ Pending |
-| UTM/referrer attribution persisted to converting records | ⏳ Pending |
+| UTM/referrer attribution persisted to converting records | ✅ Done (#2634) — first-touch only; last-touch and the GTM/GA4 tag layer remain pending (#1314 siblings) |
 | Search Console / Bing verification + sitemap submission | ⏳ Pending |
 
 See `docs/architecture/seo-geo-local-discovery-guide.md` for the SEO/structured-data implementation details.

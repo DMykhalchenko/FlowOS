@@ -166,7 +166,7 @@ public static class AccountEndpoints
             return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email));
         }
 
-        var user = FlowOSUser.CreatePlatformUser(request.Email.Trim());
+        var user = FlowOSUser.CreatePlatformUser(request.Email.Trim(), AttributionCookie.Resolve(ctx));
         var result = await userManager.CreateAsync(user, request.Password);
 
         if (!result.Succeeded)
@@ -464,7 +464,7 @@ public static class AccountEndpoints
 
         // New account via Google — provision user + studio.
         var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email;
-        var newUser = FlowOSUser.CreatePlatformUser(email);
+        var newUser = FlowOSUser.CreatePlatformUser(email, AttributionCookie.Resolve(ctx));
         newUser.EmailConfirmed = true;
 
         var createResult = await userManager.CreateAsync(newUser);
@@ -586,7 +586,7 @@ public static class AccountEndpoints
         }
 
         var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email;
-        var newUser = FlowOSUser.CreatePlatformUser(email);
+        var newUser = FlowOSUser.CreatePlatformUser(email, AttributionCookie.Resolve(ctx));
         newUser.EmailConfirmed = true;
 
         var createResult = await userManager.CreateAsync(newUser);
@@ -639,7 +639,7 @@ public static class AccountEndpoints
         }
 
         var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email;
-        var newUser = FlowOSUser.CreatePlatformUser(email);
+        var newUser = FlowOSUser.CreatePlatformUser(email, AttributionCookie.Resolve(ctx));
         newUser.EmailConfirmed = true;
 
         var createResult = await userManager.CreateAsync(newUser);

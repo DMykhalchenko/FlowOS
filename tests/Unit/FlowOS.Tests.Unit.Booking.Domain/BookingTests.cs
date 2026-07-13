@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.Events;
@@ -16,6 +17,42 @@ public sealed class BookingTests
             BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: true));
 
         Assert.Equal("tenant.suspended", ex.Message);
+    }
+
+    [Fact]
+    public void Create_WithNoAttribution_LeavesAttributionNull()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false);
+
+        Assert.Null(booking.Attribution);
+    }
+
+    [Fact]
+    public void Create_WithAttribution_AttachesItToTheBooking()
+    {
+        var attribution = AttributionInfo.Capture("google", "cpc", "spring-sale", null, null, null);
+
+        var booking = BookingAggregate.Create(
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, attribution: attribution);
+
+        Assert.Equal(attribution, booking.Attribution);
+    }
+
+    // First-touch is captured once client-side (wwwroot/js/attribution.js) and, from that point on,
+    // travels with the record unmodified — there is no method on Booking that can change it after
+    // Create, so a later lifecycle transition (Confirm/Cancel) can never overwrite the first-touch
+    // value with anything from a later visit.
+    [Fact]
+    public void Attribution_IsUnaffectedByLaterLifecycleTransitions()
+    {
+        var attribution = AttributionInfo.Capture("google", "cpc", "spring-sale", null, null, null);
+        var booking = BookingAggregate.Create(
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, attribution: attribution);
+
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        booking.Cancel(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(2), TimeSpan.FromMinutes(30), "client.cancel");
+
+        Assert.Equal(attribution, booking.Attribution);
     }
 
     [Fact]
