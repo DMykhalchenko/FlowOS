@@ -5,8 +5,10 @@
      symmetric padding, side-fade, full-width on desktop), not a flat tab strip. Active group's content is
      line-rows (title · subtitle · inline action), no full-width buttons, no dock. Practitioner tab set:
      Безпека · Роль і студії · Дисципліни · Практика · Платіжна система *(independent practitioner)* ·
-     Підписка *(independent practitioner)* · Сповіщення · Приватність. Вигляд + Вийти live in the header
-     (page-canon §1). Wide (≥880px): master-detail (FlowMasterDetail, component-canon §6b). «Платіжна
+     Підписка *(independent practitioner)* · Сповіщення · Вигляд · Приватність. «Вигляд» returned #2609
+     (reverses this same #2132's "moves out of settings entirely, into the header" — header is now bell
+     + one account-menu trigger, page-canon §1); Вийти stays in the header's account menu, not settings.
+     Wide (≥880px): master-detail (FlowMasterDetail, component-canon §6b). «Платіжна
      система» (#2141/#2347) shipped live — PaymentsSettingsBody, one tonal-hairline group per provider
      (Monobank/LiqPay), the twin of TelegramSettingsBody's connect/disconnect shape — shared with
      /admin/settings, gated on ICollaborationClient.IsIndependentAsync (#2184). «Підписка» (#2142)
@@ -105,6 +107,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Платіжна система</div>
       <div class="rtab">Підписка</div>
       <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
     </div>
     <div class="row"><div class="row-body"><div class="row-title">Роки практики</div><div class="row-sub">4 роки</div></div><button class="row-action">Змінити</button></div>
@@ -122,6 +125,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Платіжна система</div>
       <div class="rtab">Підписка</div>
       <div class="rtab" aria-selected="true">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
     </div>
     <div class="row">
@@ -142,6 +146,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab" aria-selected="true">Платіжна система</div>
       <div class="rtab">Підписка</div>
       <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
     </div>
 
@@ -182,6 +187,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Платіжна система</div>
       <div class="rtab" aria-selected="true">Підписка</div>
       <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
     </div>
     <div class="stub">Платні плани ще не запущено — функціонал студії поки безкоштовний. Тарифи й оплата зʼявляться тут, коли власний білінг FlowOS буде готовий.</div>
@@ -198,6 +204,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Платіжна система</div>
       <div class="rtab">Підписка</div>
       <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
       <div class="rtab" aria-selected="true">Приватність</div>
     </div>
     <div class="row">
