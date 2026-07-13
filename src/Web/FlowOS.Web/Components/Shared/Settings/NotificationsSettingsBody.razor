@@ -12,6 +12,7 @@
 @using FlowOS.Web.Telegram
 @inject INotificationsAdminClient NotificationsClient
 @inject ITelegramConnectClient TelegramClient
+@inject FlowOS.Web.CRM.ICrmAdminClient Crm
 @inject IStringLocalizer<SharedResource> Shared
 
 @if (_loading)
@@ -71,6 +72,15 @@ else
     {
         <p class="flow-inline-message flow-inline-message-error" role="status">@_message</p>
     }
+    @if (_types.Count == 0)
+    {
+        @* #2659 — say WHY there is nothing, rather than showing a bare surface or a switch that does nothing.
+           A teacher or a host cannot be reached by any channel today: Telegram delivery resolves a recipient
+           through a binding keyed to a CRM ClientId (they are not clients of the studio), and Email — the only
+           channel that would accept their actor ref — has no sender at all (#1967). *@
+        <p class="ns-note" role="status">@Shared["Notifications.NoChannelForYou"]</p>
+    }
+
     <div class="ns-list">
         @foreach (var type in _types)
         {
@@ -134,21 +144,59 @@ else
             ?? state.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
         var actorValue = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
 
-        if (tenantValue is null || !Guid.TryParse(tenantValue, out _tenantId)
-            || actorValue is null || !Guid.TryParse(actorValue, out var actorId))
+        // #2659 — A STUDENT HOLDS NO TENANT CLAIM, and the page used to return here because of it.
+        //
+        // That is why it was empty for exactly the people who can actually receive a notification: a student
+        // does not BELONG to a studio, they are a CLIENT of one (or several). Notifications are tenant-scoped
+        // and addressed `client:<id>`, so the studio has to be found from their client rows — never from a
+        // claim they do not have. Staff (teacher/host) carry the claim; students never will.
+        if (actorValue is null || !Guid.TryParse(actorValue, out var actorId))
         {
             _loading = false;
             return;
         }
 
+        _ = Guid.TryParse(tenantValue, out _tenantId);
+
         _actorId = actorId;
-        _recipientId = $"actor:{actorId}";
 
         // Where a notification would go, resolved before we talk about which ones you want.
         _telegram = await TelegramClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
 
-        if (state.User.IsInRole(FlowOSRoles.Teacher))
-            _types.Add(new NotificationTypeOption("collaboration.invited", "Notifications.Type.CollaborationInvited"));
+        // #2659 — THE TYPES ARE THE ONES THAT ARE ACTUALLY DELIVERED, ON THE CHANNEL THAT ACTUALLY DELIVERS.
+        //
+        // What this page used to offer: `collaboration.invited`, teacher-only, on EMAIL. Every part of that was
+        // disconnected from reality:
+        //   · Email has NO SENDER (#1967) — the request is created and dies in the queue. The toggle
+        //     faithfully controlled a letter nobody could post.
+        //   · The two notifications a person actually RECEIVES — «бронювання підтверджено» and «вас
+        //     просунуто з черги» — had no preference at all. They are requested on TELEGRAM, addressed
+        //     `client:<id>`, and `RequestNotificationHandler` does consult a preference before sending
+        //     (`preference is null || preference.IsEnabled`). It simply never found one, because the page
+        //     wrote `actor:<id>` / Email / a different template key. Not one of the three fields matched.
+        //
+        // So: offer the delivered set, keyed exactly as the sender addresses it — the same tenant, the same
+        // recipient ref, the same channel — or the toggle is decoration again.
+        //
+        // A TEACHER OR HOST GETS NOTHING HERE, AND THAT IS THE TRUTH, NOT AN OMISSION. Telegram delivery
+        // resolves a recipient through `TelegramIdentityBinding`, which is keyed to a CRM **ClientId** — a
+        // teacher is not a client of the studio, so no binding can exist for them. Email would accept their
+        // actor ref and has no sender. There is, today, no channel that can reach a teacher or a host at all.
+        // Saying so is more honest than offering them a switch that does nothing (#2659 tracks the fix).
+        var studios = await Crm.GetStudiosWhereActorIsClientAsync(_actorId, CancellationToken.None);
+
+        // One studio for now — the surface is a single list, and a person who practises at several would need
+        // the list grouped by studio (their preferences are per studio, because the notification is). Named
+        // rather than silently collapsed: picking the first of several would quietly hide the rest.
+        if (studios.Count > 0)
+        {
+            var (tenant, clientId) = studios[0];
+            _tenantId = tenant.Value;
+            _recipientId = $"client:{clientId}";
+
+            _types.Add(new NotificationTypeOption("booking.confirmed", "Notifications.Type.BookingConfirmed"));
+            _types.Add(new NotificationTypeOption("telegram.waitlist.promoted", "Notifications.Type.WaitlistPromoted"));
+        }
 
         if (_types.Count > 0)
         {
@@ -156,7 +204,7 @@ else
             if (result.Kind == NotificationsAdminResultKind.Success)
             {
                 foreach (var pref in result.Value!)
-                    if (Enum.TryParse<NotificationChannel>(pref.Channel, out var channel) && channel == NotificationChannel.Email)
+                    if (Enum.TryParse<NotificationChannel>(pref.Channel, out var channel) && channel == NotificationChannel.Telegram)
                         _enabled[pref.NotificationType] = pref.IsEnabled;
             }
         }
@@ -176,7 +224,7 @@ else
         try
         {
             var result = await NotificationsClient.SetPreferenceAsync(
-                _tenantId, _recipientId, type, NotificationChannel.Email, isEnabled, CancellationToken.None);
+                _tenantId, _recipientId, type, NotificationChannel.Telegram, isEnabled, CancellationToken.None);
 
             if (result.Kind == NotificationsAdminResultKind.Success)
                 _enabled[type] = isEnabled;

@@ -9,6 +9,12 @@ public interface IClientRepository
 {
     Task<Client?> FindAsync(ClientId id, TenantId tenantId, CancellationToken cancellationToken);
     Task<Client?> FindByLinkedActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken);
+
+    // #2659 — every studio this person is a client OF. A student holds no tenant claim (they belong to no
+    // studio; they are a CLIENT of one or more), and notifications are tenant-scoped — so the studios have to
+    // come from their client rows, not from a claim they do not have. Without this the notification settings
+    // page is empty for exactly the people who can actually receive notifications.
+    Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken cancellationToken);
     Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken cancellationToken);
 
