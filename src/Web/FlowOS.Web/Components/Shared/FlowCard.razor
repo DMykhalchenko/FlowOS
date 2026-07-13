@@ -75,6 +75,17 @@
         {
             <span class="fc-booked-label">@Localizer["Feed.Booked"]</span>
         }
+        @* A pending trust reflection is the one row in the feed that ASKS something rather than telling
+           you something, so it has to read as a question — otherwise it is indistinguishable from the
+           class row it replaces, and the door stays as hidden as it was when nothing linked to it at all
+           (#2601). Icon + text, never the tint alone (a11y: status is never carried by colour). *@
+        @if (Item.Kind == FeedItemKind.Trust)
+        {
+            <span class="fc-trust-label">
+                <FlowIcon Name="trust" Size="13" />
+                @Localizer["Feed.TrustPending"]
+            </span>
+        }
     </div>
     @* The chevron is the row's "this opens something" affordance, so it must not appear on a row that
        opens nothing. Rendering it unconditionally was invisible while every consumer supplied an OnOpen;

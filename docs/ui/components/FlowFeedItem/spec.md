@@ -84,6 +84,17 @@ The meta slot shows one of three, driven by `CapacityBooked` / `CapacityTotal`:
 
 `default` (receded per depth) · `focus` (Depth 0 — lit bottom border + swelled aura, title ×1.06) · `booked` (`fc-card--booked` + a `--take` check badge on the avatar) · `hover`/`focus-visible` on the open chevron (`--take-lo` / take outline). No card fill, no frame, no drop-shadow in any state — **only the bottom border** expresses the row (canon §0/§6).
 
+### The one row that ASKS instead of telling — pending trust reflection (#2601)
+
+A row of kind `Trust` is a sealed act you were present at whose **24h reflection window is still open**. It carries a right-column label — `fc-trust-label`: the `trust` icon + «Чи змінила довіру?», `--take`, the same weight as the booked label — and its next-move **navigates** to `/me/reflection/{OccurrenceId}` rather than opening a detail sheet in place (§6b: one detail per feed-item kind; the choice «Сторінки» made in #2510).
+
+It needs the label because **every other row in the feed tells you something and this one asks you something**, and without it the row is visually indistinguishable from the ordinary class row it stands in for — which would leave the trust form as hidden as it was when nothing in the app linked to it at all. Icon **and** text, never the tint alone (status is never carried by colour).
+
+Two rules the row depends on, both enforced upstream rather than here:
+
+- **It supersedes the attended-booking row for the same class** (`DefaultActiveFeedStore.MergeReflections`, keyed on slot) — one class shows once. When the window closes or the reflection is given, the act stops being pending, the row is simply not returned, and the ordinary history row takes its place back. Nothing has to remember to clear it.
+- **It is the person's question, not a studio's** — the read behind it is deliberately cross-tenant, because a person is not owned by a studio and the classes they attended this week may be at three of them.
+
 ### Read-only rows — no `OnOpen`, no chevron (#2506)
 
 A row given **no `OnOpen`** renders `role="article"`, is not focusable, and shows **no chevron**. The chevron is the row's *"this opens something"* affordance, so a row that opens nothing must not display it — a row that advertises a drill-in and does nothing when tapped is the defect users report as *"the app froze"*.

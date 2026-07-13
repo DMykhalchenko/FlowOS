@@ -74,6 +74,17 @@
     white-space: nowrap;
 }
 
+/* The pending-reflection row's own label (#2601) — the only row that asks instead of tells. Same
+   typographic weight as the booked label: it is a state, not a shout. */
+.fc-trust-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font: 600 var(--text-xs)/1 var(--sans);
+    color: var(--take);
+    white-space: nowrap;
+}
+
 /* ── Body ────────────────────────────────────────────────────────────────── */
 
 .fc-body {

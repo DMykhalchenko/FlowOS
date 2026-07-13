@@ -1230,7 +1230,20 @@
 
     // #2004 — opening an item drills in via FlowMasterDetail (no full-page nav); the slot id IS the
     // feed item id. Closing (dock «Закрити») or switching group/role clears the selection.
-    private void OpenItem(IEventFeedItem item) => _selectedSlot = item.Id;
+    // #2004 — the ordinary row drills into EventDetail in place; the slot id IS the feed item id.
+    // #2601 — a pending-reflection row does NOT: its id is the ACT, not the slot, so handing it to the
+    // slot-detail sheet would ask for an event that does not exist. It navigates to the trust form —
+    // §6b (one detail per feed-item kind), the same choice «Сторінки» made in #2510.
+    private void OpenItem(IEventFeedItem item)
+    {
+        if (item is TrustReflectionFeedItem reflection)
+        {
+            Nav.NavigateTo($"/me/reflection/{reflection.OccurrenceId}");
+            return;
+        }
+
+        _selectedSlot = item.Id;
+    }
 
     // #2417 — NewStudents rows carry the full item (see _selectedNewStudent), not just an id.
     private void OpenStudent(NewStudentFeedItem item) => _selectedNewStudent = item;

@@ -50,6 +50,21 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .ConfigureAwait(false);
     }
 
+    // Cross-tenant by design (#2601), like the tallies below: the person's own question, asked of every
+    // studio they were present in. IssuedSignals needs no Include — it is an owned collection (OwnsMany),
+    // which EF loads with the aggregate; the pending-edge check reads it to drop acts already answered.
+    public async Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowForSubjectAsync(TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var windowOpensAfter = now - ActOccurrence.ReflectionWindow;
+        return await _db.ActOccurrences
+            .Include(o => o.Parts)
+            .Where(o => o.Status == OccurrenceStatus.Sealed
+                && o.SealedAt >= windowOpensAfter
+                && o.Parts.Any(p => p.Fulfilment == PartFulfilment.Present && p.Subject == self))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     // Cross-tenant by design (#1753): the tally belongs to the subject, not the studio — no TenantId
     // filter. Each occurrence is counted at most once (Parts.Any), and only sealed acts with a present
     // Teacher/Host part for this subject qualify.
