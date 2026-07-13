@@ -1,17 +1,23 @@
 @page "/admin/crm/{ClientId:guid}"
+@using FlowOS.Web.Feed
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize]
 @inject NavigationManager Nav
 
-@* This route used to be a near-total duplicate of /admin/crm's ?id= inspector — same CrmClientDetail,
-   same inline edit form, same inactivate-confirm flow, same membership hand-off (FlowOS#1864, confirmed
-   still live during the 2026-07-11 canon/sitemap audit, #2421/#2424). It had zero inbound links anywhere
-   in the app — reachable only by typing the URL. Reconciled to a thin redirect into the one remaining
-   implementation, same deep-link-fallback pattern as DiscoverPage/SpacesPage. *@
+@* The client card now has a home of its own — a SHEET in the «Клієнти» cell (#2613) — so this route is a
+   redirect INTO it, carrying the client it names.
+
+   It never was a page. It used to redirect into `/admin/crm?id={id}` — the inspector on the list screen —
+   which is precisely why #2540 could ship the cell but not retire the screen: removing the list would not
+   have moved the card, it would have deleted it. That was found by opening a row against a live database,
+   with every test green.
+
+   The `?client=` parameter is not decoration: dropping it would silently break every bookmark and link
+   that names one client, which is the same quiet loss a fold exists to prevent. *@
 
 @code {
     [Parameter] public Guid ClientId { get; set; }
 
     protected override void OnInitialized() =>
-        Nav.NavigateTo($"/admin/crm?id={ClientId}", replace: true);
+        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.ClientsId}&client={ClientId}", replace: true);
 }

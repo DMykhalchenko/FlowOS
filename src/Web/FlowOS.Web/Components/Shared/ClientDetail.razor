@@ -1,0 +1,254 @@
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.CRM
+@using FlowOS.Web.Localization
+@inject ICrmAdminClient Crm
+@inject ShellDockState Dock
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> Admin
+@inject IStringLocalizer<SharedResource> Shared
+
+@* THE CLIENT CARD'S OWN HOME (#2613, completing the fold begun in #2540).
+   Until this component the card had none: /admin/crm/{id} was a REDIRECT into /admin/crm?id={id} — the
+   inspector on the list screen — so retiring the list would not have moved the card, it would have
+   DELETED it. That is why #2540 shipped the «Клієнти» cell and deliberately kept the screen. The card
+   lives here now, so the screen can go.
+   Everything the inspector could do comes with it: the private note, edit, inactivate, and the membership
+   hand-off. Nothing is dropped in silence — a fold that quietly loses a capability is not a fold. *@
+
+<div class="cd-shell">
+    @if (_loading)
+    {
+        <div class="cd-skel" aria-busy="true"></div>
+        <div class="cd-skel cd-skel--row"></div>
+    }
+    else if (_card is null)
+    {
+        <p class="cd-msg" role="alert">@Admin["ClientDetail.NotFoundBody"]</p>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_notice))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="status">@_notice</p>
+        }
+
+        <CrmClientDetail Card="@_card"
+                         OnEditClick="@(EventCallback.Factory.Create(this, ToggleEdit))"
+                         OnInactivateClick="@(EventCallback.Factory.Create(this, AskInactivate))"
+                         OnMembershipClick="@(EventCallback.Factory.Create(this, OpenMembership))"
+                         SaveNote="@SaveNoteAsync" />
+
+        @if (_askingInactivate && _card.Status == "Active")
+        {
+            <section class="cd-confirm" role="alert" aria-label="@Admin["ClientDetail.ConfirmInactivationAria"]">
+                <p class="cd-confirm-tx">@Admin["ClientDetail.ConfirmInactivationBody"]</p>
+            </section>
+        }
+
+        @if (_editing)
+        {
+            <section class="cd-edit" aria-label="@Admin["ClientDetail.EditAria"]">
+                <h2 class="cd-edit-title">@Admin["ClientDetail.EditProfile"]</h2>
+                <div class="flow-form-col">
+                    <FlowLineField Label="@Admin["ClientDetail.FirstName"]" Name="cd-first" @bind-Value="_firstName" />
+                    <FlowLineField Label="@Admin["ClientDetail.LastName"]" Name="cd-last" @bind-Value="_lastName" />
+                    <FlowLineField Label="@Shared["Table.Email"]" Name="cd-email" Type="email" @bind-Value="_email" />
+                    <FlowLineField Label="@Admin["ClientDetail.Phone"]" Name="cd-phone" Type="tel" @bind-Value="_phone" />
+                </div>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid ClientId { get; set; }
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ClientCardModel? _card;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _editing;
+    private bool _askingInactivate;
+    private string? _notice;
+    private Guid _loadedId;
+
+    private string _firstName = string.Empty;
+    private string _lastName = string.Empty;
+    private string _email = string.Empty;
+    private string _phone = string.Empty;
+
+    private bool CanSaveEdit =>
+        !string.IsNullOrWhiteSpace(_firstName) &&
+        !string.IsNullOrWhiteSpace(_lastName) &&
+        !string.IsNullOrWhiteSpace(_email);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ClientId == _loadedId)
+            return;
+
+        _loadedId = ClientId;
+        _editing = false;
+        _askingInactivate = false;
+        _notice = null;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        RefreshDock();
+        try
+        {
+            _card = await Crm.GetClientCardAsync(new TenantId(TenantId), ClientId, CancellationToken.None);
+        }
+        catch
+        {
+            _card = null;
+            _notice = Admin["ClientDetail.LoadErrorBody"];
+        }
+        _loading = false;
+        RefreshDock();
+    }
+
+    // THE KEYS ARE THE AGGREGATE'S RULES, NOT THE OLD SCREEN'S. Read from `Client`'s own guards rather
+    // than copied from the inspector (the #2520 mistake — a row offering an action the domain refuses):
+    //   · `UpdateProfile` and `SetNote` THROW on an erased client (`crm.client_erased`) → no edit key, and
+    //     `CrmClientDetail` hides the note editor for the same reason.
+    //   · `Inactivate` THROWS on a BLOCKED client (`crm.client_blocked`) and is a silent no-op on one that
+    //     is already inactive → the key appears only while the client is Active. Blocked is a real status
+    //     (`Client.Block()`), so "not Active" is not the same as "Inactive", and offering the key on a
+    //     blocked client would be offering a refusal.
+    // «Закрити» never sits next to a destructive key wearing the same glyph (#2491): deactivation is a
+    // Danger key with its own icon and asks for confirmation before it fires.
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { new(Localizer["Detail.Close"].Value, "close", CloseAsync) };
+
+        if (_card is { IsErased: false })
+        {
+            keys.Add(_editing
+                ? new DockKey(Admin["ClientDetail.SaveChanges"].Value, "save", SaveEditAsync,
+                              Enabled: CanSaveEdit && !_busy)
+                : new DockKey(Admin["ClientDetail.Edit"].Value, "edit", ToggleEdit, Enabled: !_busy));
+
+            if (_card.Status == "Active")
+            {
+                keys.Add(_askingInactivate
+                    ? new DockKey(Shared["Common.Confirm"].Value, "check", InactivateAsync, DockKeyKind.Danger, Enabled: !_busy)
+                    : new DockKey(Admin["ClientDetail.Inactivate"].Value, "archive", AskInactivate, DockKeyKind.Danger, Enabled: !_busy));
+            }
+        }
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    // Dock keys fire OUTSIDE this component's event context, so the explicit StateHasChanged is what makes
+    // the edit fields (and the confirmation) actually appear (#2529, same as BookingDetail).
+    private Task ToggleEdit()
+    {
+        _editing = !_editing;
+        _askingInactivate = false;
+        if (_editing && _card is not null)
+        {
+            _firstName = _card.FirstName;
+            _lastName = _card.LastName;
+            _email = _card.Email;
+            _phone = _card.Phone ?? string.Empty;
+        }
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task AskInactivate()
+    {
+        _askingInactivate = true;
+        _editing = false;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task SaveEditAsync()
+    {
+        if (_busy || _card is null || !CanSaveEdit)
+            return;
+
+        _busy = true;
+        RefreshDock();
+        try
+        {
+            await Crm.UpdateClientAsync(
+                new TenantId(TenantId), ClientId, _firstName.Trim(), _lastName.Trim(), _email.Trim(),
+                string.IsNullOrWhiteSpace(_phone) ? null : _phone.Trim(), CancellationToken.None);
+            _editing = false;
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+        }
+        catch
+        {
+            _notice = Admin["ClientDetail.SaveErrorBody"];
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+            StateHasChanged();
+        }
+    }
+
+    private async Task InactivateAsync()
+    {
+        if (_busy || _card is null)
+            return;
+
+        _busy = true;
+        RefreshDock();
+        try
+        {
+            await Crm.InactivateClientAsync(new TenantId(TenantId), ClientId, CancellationToken.None);
+            _askingInactivate = false;
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+        }
+        catch
+        {
+            _notice = Admin["ClientDetail.InactivateErrorBody"];
+        }
+        finally
+        {
+            _busy = false;
+            RefreshDock();
+            StateHasChanged();
+        }
+    }
+
+    // The membership hand-off the inspector had: a membership is a FORM, and a form is its own surface
+    // (component-canon §4a) — so this navigates rather than growing a second form inside the sheet.
+    private void OpenMembership() => Nav.NavigateTo($"/admin/memberships/new?clientId={ClientId}");
+
+    private async Task<string?> SaveNoteAsync(string? note)
+    {
+        try
+        {
+            await Crm.SetClientNoteAsync(new TenantId(TenantId), ClientId, note, CancellationToken.None);
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+            return null;
+        }
+        catch
+        {
+            return Admin["ClientDetail.NoteErrorBody"];
+        }
+    }
+}
