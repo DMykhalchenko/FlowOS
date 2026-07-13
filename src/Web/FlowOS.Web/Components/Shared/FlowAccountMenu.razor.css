@@ -48,10 +48,6 @@
     font-weight: 600;
 }
 
-.s-crest--lg {
-    color: var(--take);
-}
-
 .fam-catch {
     position: fixed;
     inset: 0;

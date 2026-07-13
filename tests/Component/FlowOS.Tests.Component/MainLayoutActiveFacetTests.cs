@@ -111,12 +111,13 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ExplicitFacetSwitch_WithoutNavigation_UpdatesRenderedAccountMenuCurrentRow()
+    public void ExplicitFacetSwitch_WithoutNavigation_UpdatesRenderedAccountMenuHeader()
     {
         // #1994 — the facet switch (now inside FlowAccountMenu, #2611) can be driven directly via
         // ActiveFacetState.SetFacet(), with no route navigation. MainLayout/FlowAccountMenu must
-        // resync the rendered current-facet row from that event alone, not only from the next
-        // Nav.LocationChanged (#1937's fix, covered by the tests above).
+        // resync the rendered active-facet header from that event alone, not only from the next
+        // Nav.LocationChanged (#1937's fix, covered by the tests above). The active facet renders
+        // as the popover's identity header now (#2691), not a .fam-item--current row.
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("me/feed");
 
@@ -124,11 +125,11 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
         Assert.Equal(AppFacet.Student, Services.GetRequiredService<ActiveFacetState>().Active);
 
         cut.Find(".fam-trigger").Click();
-        Assert.Contains("Student", cut.Find(".fam-item--current").TextContent);
+        Assert.Contains("Student", cut.Find(".fam-header").TextContent);
 
         Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
 
-        Assert.Contains("Teacher", cut.Find(".fam-item--current").TextContent);
+        Assert.Contains("Teacher", cut.Find(".fam-header").TextContent);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(string role)
