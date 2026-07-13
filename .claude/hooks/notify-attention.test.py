@@ -70,7 +70,9 @@ def run_functional_case():
     """repeated identical notifications within a blocked state -> one send;
     a state change -> a new send. Drives main() end to end with a fake sender."""
     sent = []
+    heartbeats = []
     hook.send_telegram = lambda text: (sent.append(text), True)[1]
+    hook.send_blocked_heartbeat = lambda: heartbeats.append(1)
 
     with tempfile.TemporaryDirectory() as tmp:
         os.environ["TMPDIR"] = tmp
@@ -96,6 +98,15 @@ def run_functional_case():
         else:
             print("  ✓ [functional] 3 identical notifications in a row -> 1 send")
 
+        # flowos-ops#554: the blocked-status heartbeat must NOT be gated by the chat
+        # backoff — the session is genuinely blocked on all 3 calls, even though only 1
+        # produced a Telegram send.
+        if len(heartbeats) != 3:
+            print(f"  ✗ expected a blocked heartbeat on all 3 notifications (independent of chat backoff), got {len(heartbeats)}")
+            ok = False
+        else:
+            print("  ✓ [functional] blocked heartbeat fires on every notification, independent of chat backoff")
+
         invoke("Claude is waiting for your input")
 
         if len(sent) != 2:
@@ -111,7 +122,7 @@ def run():
     failures = run_should_send_cases()
     failures += run_extract_cases()
     failures += run_functional_case()
-    total = len(CASES) + 4 + 2
+    total = len(CASES) + 4 + 3
     print(f"\n{total - len(failures)}/{total} passed")
     return 1 if failures else 0
 

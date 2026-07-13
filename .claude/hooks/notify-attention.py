@@ -121,6 +121,27 @@ def send_telegram(text: str) -> bool:
         return False
 
 
+def send_blocked_heartbeat() -> None:
+    """flowos-ops#554: a permission-prompt wait is the agent deliberately blocked on a
+    human, not stuck — mark it in the daemon's agent registry so StuckAgentDetector (which
+    only alerts on Status == "working") doesn't fire a false "⚡ підхопи" during a slow
+    approval. The next ordinary tool-call heartbeat (flowos-heartbeat.py, PostToolUse)
+    flips it back to "working" once the session resumes. Called on every notification
+    event, independent of the Telegram send's own backoff — a suppressed chat ping must
+    not also suppress the registry update, since the session is still genuinely blocked.
+    Fail-open: never lets a heartbeat failure affect the notifier's own exit path.
+    """
+    try:
+        subprocess.run(
+            ["flowos", "agents", "heartbeat", "--status", "blocked"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=15,
+        )
+    except Exception:
+        pass
+
+
 def main() -> int:
     payload = sys.stdin.read()
     msg = extract_message(payload)
@@ -129,6 +150,8 @@ def main() -> int:
     # The coordination chat is a shared team feed; say "Team" rather than the product name
     # in the forwarded notification ("Claude is waiting for your input" -> "Team is waiting …") (#2268).
     msg = msg.replace("Claude", "Team")
+
+    send_blocked_heartbeat()
 
     session_id = extract_session_id(payload)
     label = session_label(session_id)
