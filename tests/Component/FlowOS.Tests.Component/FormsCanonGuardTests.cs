@@ -12,7 +12,8 @@ public sealed class FormsCanonGuardTests
     // Slice B (#2194) — Practitioner create trio.
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateHallPage.razor")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateStudioInstructorPage.razor")]
-    [InlineData("src/Web/FlowOS.Web/Components/Pages/Practitioner/InviteCollaborationPage.razor")]
+    // InviteCollaborationPage was reconciled to a thin redirect (#2552) — the invite lives on the
+    // «Практики» feed cell's dock now; no form left to guard, dropped from this list.
     // Slice C (#2195) — CRM create + detail. ClientListPage keeps its compact toolbar-search FlowInput
     // (a filter surface, deprioritised by the audit), so it is intentionally not guarded here.
     // ClientDetailPage was reconciled to a thin redirect (#2424) — no form left to guard, dropped from

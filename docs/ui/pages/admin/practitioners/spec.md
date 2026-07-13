@@ -55,4 +55,4 @@ So the possibility existed, the intent existed, and there was no road between th
 
 ## Discrepancies / backlog
 
-- **`/practitioner/collaborations/new` is still an orphan route.** The fold gives the invite a home on the dock, so the standalone form has no inbound link and no caller. It should be retired as a deep-link fallback (a redirect into the cell) — filed separately rather than folded in silently here.
+- ~~**`/practitioner/collaborations/new` is still an orphan route.**~~ **RESOLVED (#2552).** Retired as a deep-link fallback — a redirect into the cell, mirroring this route's own resolution. Correction while resolving it: this route's claimed "zero inbound links" was never quite true — `CollaborationsPage.razor` had linked to it since #2180, a link this fold's own grep review missed. That link now points straight at the cell too, so the redirect is no longer routed through internally, only reachable by an old bookmark/deep link.
