@@ -19,6 +19,10 @@ public interface IEdgeRepository
 
     // Follow (TRC-FOLLOW-001) — type-agnostic follower → followed edge.
     Task<FollowEdge?> FindFollowAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken);
+    // Who this actor follows AND who has not blocked them back (#2643). The block is subtracted HERE, not by
+    // the caller: every consumer of this list is a feed projection, and the one that forgot to subtract it
+    // showed a blocked follower the blocker's classes. There is deliberately no unfiltered variant — the
+    // safety valve must not be something a new projection can fail to remember (TRC-FOLLOW-001 §4).
     Task<IReadOnlyList<PlatformActorId>> GetFollowedActorsAsync(PlatformActorId followerId, CancellationToken cancellationToken);
     Task<bool> IsFollowingAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken);
     Task AddFollowAsync(FollowEdge edge, CancellationToken cancellationToken);

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.Relationships.Infrastructure.Persistence;
 
-internal sealed class EfEdgeRepository : IEdgeRepository
+public sealed class EfEdgeRepository : IEdgeRepository
 {
     private readonly RelationshipsDbContext _db;
 
@@ -77,10 +77,19 @@ internal sealed class EfEdgeRepository : IEdgeRepository
     public Task<FollowEdge?> FindFollowAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken)
         => _db.FollowEdges.FirstOrDefaultAsync(e => e.FollowerId == follower && e.FollowedId == followed, cancellationToken);
 
+    // #2643 — THE BLOCK IS SUBTRACTED HERE, once, in the only place that can answer the question.
+    //
+    // This used to return the raw follow set and leave every caller to remember to subtract the blockers.
+    // Three callers, one remembered. So a person a practitioner had BLOCKED still saw that practitioner's
+    // classes in «Актуальне» and «Улюблені» — the safety valve was fitted and the pipe went round it.
+    //
+    // A rule that must be re-applied by hand at every projection is not a rule, it is a reminder. The fix is
+    // not to add the filter twice more; it is to make the unfiltered answer UNAVAILABLE.
     public async Task<IReadOnlyList<PlatformActorId>> GetFollowedActorsAsync(PlatformActorId followerId, CancellationToken cancellationToken)
     {
         var ids = await _db.FollowEdges
             .Where(e => e.FollowerId == followerId)
+            .Where(e => !_db.FollowBlocks.Any(b => b.BlockedId == followerId && b.BlockerId == e.FollowedId))
             .Select(e => e.FollowedId.Value)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
