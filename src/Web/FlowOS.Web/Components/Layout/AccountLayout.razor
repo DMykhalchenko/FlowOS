@@ -46,9 +46,20 @@
     private string _publicTheme = FlowOS.Web.ThemeCookie.Light;
     private PersistingComponentStateSubscription _persistSubscription;
 
+    private const string SignInPagePersistenceKey = "AccountLayout.IsSignInPage";
+
     protected override async Task OnInitializedAsync()
     {
-        _isSignInPage = HttpContext?.Request.Path.StartsWithSegments("/account/sign-in") ?? false;
+        // #2674 — HttpContext is only available while prerendering; once the interactive Server
+        // circuit connects it cascades as null, which silently flipped this back to false and
+        // un-suppressed the toggle (two toggles rendering on real deployed staging, live-caught
+        // post-circuit-connect — a screenshot taken immediately on navigation, still mid-prerender,
+        // did not show it). Same fix shape as _publicTheme just below: resolve once from HttpContext
+        // while it is actually available, then persist across the render-mode transition instead of
+        // re-resolving from a source that goes away (#2398 established this exact pattern first).
+        _isSignInPage = ComponentState.TryTakeFromJson<bool>(SignInPagePersistenceKey, out var persistedIsSignIn)
+            ? persistedIsSignIn
+            : HttpContext?.Request.Path.StartsWithSegments("/account/sign-in") ?? false;
 
         if (AuthenticationStateTask is not null)
         {
@@ -67,6 +78,7 @@
         _persistSubscription = ComponentState.RegisterOnPersisting(() =>
         {
             ComponentState.PersistAsJson(FlowOS.Web.ThemeCookie.PersistenceKey, _publicTheme);
+            ComponentState.PersistAsJson(SignInPagePersistenceKey, _isSignInPage);
             return Task.CompletedTask;
         });
     }
