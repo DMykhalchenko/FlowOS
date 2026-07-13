@@ -23,8 +23,15 @@ public sealed class LandingPageTests : FlowOSTestContext
             .Select(a => a.GetAttribute("href"))
             .ToList();
 
-        Assert.Contains("/account/register", hrefs);
+        // #2655 — the register CTA used to link to /account/register, whose only job is an
+        // OnInitialized-time Nav.NavigateTo redirect to /account/sign-in?mode=register. On this
+        // static-SSR page that redirect is a real HTTP round trip — a genuine full-page reload on
+        // every click of the app's highest-traffic CTA. The landing page now links straight to the
+        // destination instead; /account/register itself stays as a compat redirect, just no longer
+        // has a caller from this page.
+        Assert.Contains("/account/sign-in?mode=register", hrefs);
         Assert.Contains("/account/sign-in", hrefs);
+        Assert.DoesNotContain("/account/register", hrefs);
         Assert.DoesNotContain(hrefs, h => string.IsNullOrWhiteSpace(h) || h == "#");
     }
 
