@@ -19,11 +19,6 @@
                 <a class="flow-brand" href="/calendar">
                     <FlowWordmark Size="FlowWordmarkSize.Nav" />
                 </a>
-                <AuthorizeView>
-                    <Authorized>
-                        <RoleFacetMenu Items="_facets" Active="_activeFacet" />
-                    </Authorized>
-                </AuthorizeView>
             </div>
             <div class="flow-header-actions">
                 <AuthorizeView>
@@ -49,7 +44,9 @@
                         <FlowAccountMenu FirstLetter="@_accountFirstLetter"
                                          AriaLabel="@Localizer["Header.Account"]"
                                          SettingsLabel="@Localizer["Nav.Settings"]"
-                                         SignOutLabel="@Localizer["Header.SignOut"]" />
+                                         SignOutLabel="@Localizer["Header.SignOut"]"
+                                         HeldFacets="_facets"
+                                         ActiveFacetValue="_activeFacet" />
                     </Authorized>
                 </AuthorizeView>
             </div>

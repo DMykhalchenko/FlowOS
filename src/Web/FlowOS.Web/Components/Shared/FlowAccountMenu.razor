@@ -1,9 +1,15 @@
 @* FlowAccountMenu — the header's single account trigger (#2609; page-canon §1 — supersedes the
    flat logout/language/gear/theme row #2132 put here). `FlowAvatar` (neutral, no aura — page-canon
-   §5a "the account header is the human, neutral avatar") opens a compact popover: Налаштування,
-   a hairline, then Вийти at the bottom. No JS interop, same idiom as `CreateMenu`'s own toggle
-   (component-canon §6b): a bool flips on trigger click. Closing: the trigger again, an item,
-   Escape, or an invisible full-viewport catch-click behind the panel. *@
+   §5a "the account header is the human, neutral avatar") opens a compact popover: the role switch
+   (multi-facet users only, moved here from the top-bar's display-only label — #2611), a hairline,
+   Налаштування, a hairline, then Вийти at the bottom. No JS interop, same idiom as `CreateMenu`'s
+   own toggle (component-canon §6b): a bool flips on trigger click. Closing: the trigger again, an
+   item, Escape, or an invisible full-viewport catch-click behind the panel. *@
+@using FlowOS.Web.Components
+@using System.Security.Claims
+@inject ActiveFacetState ActiveFacet
+@inject IActiveFacetClient FacetPreference
+@inject NavigationManager Nav
 
 <div class="fam">
     <button type="button" class="fam-trigger" aria-haspopup="menu"
@@ -15,6 +21,32 @@
     {
         <div class="fam-catch" @onclick="Close" aria-hidden="true"></div>
         <div class="fam-panel" role="menu" aria-label="@AriaLabel" @onkeydown="OnKeyDown">
+            @if (HeldFacets.Count > 1)
+            {
+                @* The active facet is an indicator, not an action (#2057's rule, followed here): you
+                   can't "switch to" the role you're already in — only the OTHER rows are clickable. *@
+                @foreach (var option in HeldFacets)
+                {
+                    var facet = option;
+                    @if (facet.Facet == ActiveFacetValue)
+                    {
+                        <span class="fam-item fam-item--current" aria-current="true">
+                            <span class="s-crest"><FlowIcon Name="@FacetIcon(facet.Facet)" Size="18" /></span>
+                            <span>@facet.Label</span>
+                            <FlowIcon Name="check" Size="16" />
+                        </span>
+                    }
+                    else
+                    {
+                        <button type="button" class="fam-item" role="menuitem"
+                                @onclick="@(() => SwitchToAsync(facet.Facet))">
+                            <span class="s-crest"><FlowIcon Name="@FacetIcon(facet.Facet)" Size="18" /></span>
+                            <span>@facet.Label</span>
+                        </button>
+                    }
+                }
+                <span class="fam-sep" aria-hidden="true"></span>
+            }
             <a class="fam-item" role="menuitem" href="/me/settings" @onclick="Close">
                 <span class="s-crest"><FlowIcon Name="settings" Size="18" /></span>
                 <span>@SettingsLabel</span>
@@ -31,10 +63,15 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
     [Parameter, EditorRequired] public string FirstLetter { get; set; } = "?";
     [Parameter, EditorRequired] public string AriaLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SettingsLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SignOutLabel { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public IReadOnlyList<FacetOption> HeldFacets { get; set; } = [];
+    [Parameter] public AppFacet ActiveFacetValue { get; set; }
 
     private bool _open;
 
@@ -46,4 +83,30 @@
         if (e.Key == "Escape")
             Close();
     }
+
+    // Moved verbatim from RolesSettingsBody's own switch (#2611) — the explicit switch (owner ruling
+    // 2026-07-08, the choice stands until the next one). Persist BEFORE navigating: Nav.NavigateTo
+    // does a full page load, which tears the circuit down and takes ActiveFacetState with it (#2583).
+    private async Task SwitchToAsync(AppFacet facet)
+    {
+        ActiveFacet.SetFacet(facet);
+        Close();
+
+        if (AuthState is not null)
+        {
+            var auth = await AuthState;
+            var value = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (Guid.TryParse(value, out var userId))
+                await FacetPreference.SetAsync(userId, facet, CancellationToken.None);
+        }
+
+        Nav.NavigateTo(FacetRoutes.Home(facet));
+    }
+
+    private static string FacetIcon(AppFacet facet) => facet switch
+    {
+        AppFacet.Teacher => "teacher-profile",
+        AppFacet.Host => "studio-collaboration",
+        _ => "profile"
+    };
 }

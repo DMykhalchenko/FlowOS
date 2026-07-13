@@ -69,6 +69,14 @@
     background: var(--key-press);
 }
 
+/* The current facet is an indicator, not an action (#2057) — no hover/cursor affordance, and the
+   trailing check pinned to the right edge instead of sitting after the label like the other rows. */
+.fam-item--current {
+    justify-content: space-between;
+    color: var(--take);
+    cursor: default;
+}
+
 .fam-signout-form {
     margin: 0;
     display: contents;

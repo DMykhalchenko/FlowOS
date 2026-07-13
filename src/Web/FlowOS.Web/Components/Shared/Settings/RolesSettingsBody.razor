@@ -1,52 +1,13 @@
-@* Role category body (page-canon §1, §5a): the active-role switch (multi-facet users only) plus the
-   facet activation cards — activate teacher (native POST) and the host onboarding link. Self-contained,
-   reads role membership from AuthState. *@
+@* Role category body (page-canon §1, §5a): the facet activation cards — activate teacher (native
+   POST) and the host onboarding link. Self-contained, reads role membership from AuthState.
+   The active-role SWITCH (multi-facet users only) moved to the header's FlowAccountMenu (#2611) —
+   it is a quick-access action, not a setting, and duplicating it here would be exactly the
+   two-canonical-surfaces problem #2132 already ruled against for Вигляд. *@
 
 @using FlowOS.Modules.Platform.Domain.Identity
-@using System.Security.Claims
-@using FlowOS.Web.Components
 @inject IStringLocalizer<SharedResource> Localizer
-@inject ActiveFacetState ActiveFacet
-@inject IActiveFacetClient FacetPreference
-@inject NavigationManager Nav
 
 <div class="activate-facet-page">
-    @if (_heldFacets.Count > 1)
-    {
-        <section class="active-role-switch" aria-label="@Localizer["Roles.ActiveRole.Title"]">
-            <div class="active-role-head">
-                <span class="lbl">@Localizer["Roles.ActiveRole.Title"]</span>
-                <span class="rule" aria-hidden="true"></span>
-            </div>
-            <div class="active-role-rows">
-                @foreach (var option in _heldFacets)
-                {
-                    var facet = option;
-                    @if (facet.Facet == _activeFacet)
-                    {
-                        @* Current role — an indicator, not an action (#2057): you can't "switch to" the
-                           role you're already in. A static AssistRow with a check as the trailing
-                           affordance (component-canon §6a) marks the held state; only the OTHER roles are
-                           actionable rows. *@
-                        <AssistRow Icon="@FacetIcon(facet.Facet)" Title="@facet.Label">
-                            <Trailing>
-                                <span class="active-role-current" aria-current="true">
-                                    <FlowIcon Name="check" Size="16" />
-                                </span>
-                            </Trailing>
-                        </AssistRow>
-                    }
-                    else
-                    {
-                        <AssistRow Icon="@FacetIcon(facet.Facet)"
-                                   Title="@facet.Label"
-                                   OnClick="@(() => SwitchToAsync(facet.Facet))" />
-                    }
-                }
-            </div>
-        </section>
-    }
-
     @* Collaborations link (#2325) — a teacher's invite lifecycle (pending/active/paused, grant Poruka)
        stays its own dedicated route (not folded into this ring or the feed — #2315), but was a genuinely
        orphaned route with zero inbound links; this is that documented link. Gated on _hasTeacher (already
@@ -64,8 +25,8 @@
     }
 
     @* Activation block — only the roles the user does NOT yet hold. Once a role is active its card
-       drops out (the active-role switch above covers navigation to held facets); when all roles are
-       active the whole block disappears, leaving just the switch (#2232). *@
+       drops out; switching between already-held facets now happens via the header's FlowAccountMenu
+       (#2611), not here. When all roles are active the whole block disappears (#2232). *@
     @if (!_hasTeacher || !_hasHost)
     {
         <h1 class="activate-title">@Localizer["Activate.Title"]</h1>
@@ -101,8 +62,6 @@
 
     private bool _hasTeacher;
     private bool _hasHost;
-    private AppFacet _activeFacet;
-    private List<FacetOption> _heldFacets = [];
 
     protected override async Task OnParametersSetAsync()
     {
@@ -112,39 +71,5 @@
             _hasTeacher = auth.User.IsInRole(FlowOSRoles.Teacher);
             _hasHost = auth.User.IsInRole(FlowOSRoles.Host);
         }
-
-        // Student is always held; Teacher/Host appear once activated. The switch shows only when the
-        // user holds more than one facet (nothing to switch between otherwise — page-canon §5a).
-        _heldFacets = [new(AppFacet.Student, Localizer["Facet.Student"])];
-        if (_hasTeacher) _heldFacets.Add(new(AppFacet.Teacher, Localizer["Facet.Teacher"]));
-        if (_hasHost) _heldFacets.Add(new(AppFacet.Host, Localizer["Facet.Host"]));
-
-        _activeFacet = ActiveFacet.Active ?? _heldFacets[0].Facet;
     }
-
-    // The EXPLICIT switch (owner ruling 2026-07-08 — the choice stands until the next one). It is written
-    // to the person, not just to the circuit, or it would be forgotten by the very navigation on the next
-    // line: NavigateTo does a full page load, which tears the circuit down and takes ActiveFacetState with
-    // it (#2583). Persist BEFORE navigating, so the shell that comes back reads the choice we just made.
-    private async Task SwitchToAsync(AppFacet facet)
-    {
-        ActiveFacet.SetFacet(facet);
-
-        if (AuthState is not null)
-        {
-            var auth = await AuthState;
-            var value = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (Guid.TryParse(value, out var userId))
-                await FacetPreference.SetAsync(userId, facet, CancellationToken.None);
-        }
-
-        Nav.NavigateTo(FacetRoutes.Home(facet));
-    }
-
-    private static string FacetIcon(AppFacet facet) => facet switch
-    {
-        AppFacet.Teacher => "teacher-profile",
-        AppFacet.Host => "studio-collaboration",
-        _ => "profile"
-    };
 }
