@@ -907,6 +907,12 @@
   <data name="Settings.Row.SignOut" xml:space="preserve">
     <value>Sign Out</value>
   </data>
+  <data name="AppearanceSettings.Theme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="AppearanceSettings.Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
   <data name="Feed.PageTitle" xml:space="preserve">
     <value>Feed — FlowOS</value>
   </data>

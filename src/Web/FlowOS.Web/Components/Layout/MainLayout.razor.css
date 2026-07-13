@@ -76,25 +76,9 @@
     background: var(--key-press);
 }
 
-/* Hairline vertical separator between actions */
-.flow-hact-sep {
-    display: block;
-    width: 1px;
-    height: 22px;
-    flex-shrink: 0;
-    background: linear-gradient(to bottom, transparent, var(--line-1), transparent);
-}
-
-/* Logout form transparent to flex */
-.flow-logout-form {
-    display: inline-flex;
-    margin: 0;
-}
-
-/* Icon-only action cluster at every width — page-canon §1 lists this cluster as bell/gear/logout
-   icons (no label text), matching the mobile-only treatment this rule already had; applying it
-   uniformly instead of only below 640px (#1973). The compact OS-style toggles (one ~40px language
-   label + 32px theme key) stay in the header, unaffected. */
+/* Icon-only bell at every width (no label text), matching the mobile-only treatment this rule
+   already had; applying it uniformly instead of only below 640px (#1973). Only the bell uses
+   `.flow-hact` now — everything else moved into FlowAccountMenu's own popover (#2609). */
 .flow-hact-lb {
     display: none;
 }

@@ -63,6 +63,9 @@ else
         case "notifications":
             <NotificationsSettingsBody />
             break;
+        case "appearance":
+            <AppearanceSettingsBody />
+            break;
         case "privacy":
             <PrivacySettingsBody />
             break;
@@ -102,6 +105,7 @@ else
             ("payments", Common["Settings.Section.Payments"]),
             ("subscription", Common["Settings.Section.Subscription"]),
             ("notifications", Common["Settings.Section.Notifications"]),
+            ("appearance", Common["Settings.Row.Appearance"]),
             ("privacy", Common["Settings.Section.Privacy"]),
         };
 

@@ -66,6 +66,9 @@
             case "notifications":
                 <NotificationsSettingsBody />
                 break;
+            case "appearance":
+                <AppearanceSettingsBody />
+                break;
             case "privacy":
                 <PrivacySettingsBody />
                 break;
@@ -136,6 +139,7 @@
             ids.Add(("subscription", Localizer["Settings.Section.Subscription"]));
         }
         ids.Add(("notifications", Localizer["Settings.Section.Notifications"]));
+        ids.Add(("appearance", Localizer["Settings.Row.Appearance"]));
         ids.Add(("privacy", Localizer["Settings.Section.Privacy"]));
 
         _categories = ids

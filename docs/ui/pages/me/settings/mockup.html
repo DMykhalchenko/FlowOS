@@ -4,14 +4,18 @@
      the group RING follows the feed ring's own law (component-canon §6a: flush + symmetric under the
      header, side-fade, full-width on desktop) — not a plain flat tab strip. The active group's content
      renders BELOW as line-rows (title · subtitle · inline action), tone separation, no full-width
-     buttons, NO Save/Guide/Close dock. Вигляд + Вийти move to the header (page-canon §1); Контент-хаб is
+     buttons, NO Save/Guide/Close dock. «Вигляд» is back as a ring category (#2609 — reverses this
+     same #2132's "moves out of settings entirely, into the header"; header is now bell + one
+     account-menu trigger, so a header quick-toggle would itself be the second control surface #2132
+     argued against). Вийти stays out of settings, in the header account menu. Контент-хаб is
      removed (it's a content destination, not a setting). Wide (≥880px) = master-detail: full-width
      ring above, group list | detail pane below (reuses FlowMasterDetail, component-canon §6b).
      Illustrates: ready (Security active), hard gate (Disciplines locked-siblings), «Сповіщення» (#2143 —
      shipped live as NotificationsSettingsBody; empty here since no notification type addresses the
      Student facet today, opt-out toggles arrive per type as #1964/#1965/#1967 land), «Оплата» target
      design (#2296/#2304, not yet built), «Приватність» (#2144 — shipped live as PrivacySettingsBody,
-     minimal GDPR self-service MVP), wide master-detail. -->
+     minimal GDPR self-service MVP), «Вигляд» (#2609 — AppearanceSettingsBody, theme+language line-rows),
+     wide master-detail. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -116,6 +120,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Роль і студії</div>
       <div class="rtab filled">Дисципліни</div>
       <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
     </div>
     <div class="row"><div class="row-body"><div class="row-title">Email</div><div class="row-sub">student@studio.com</div></div><button class="row-action">Змінити</button></div>
@@ -130,6 +135,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab" aria-selected="false"><span>Роль і студії</span><span class="lock">🔒</span></div>
       <div class="rtab" aria-selected="true">Дисципліни</div>
       <div class="rtab" aria-selected="false"><span>Сповіщення</span><span class="lock">🔒</span></div>
+      <div class="rtab" aria-selected="false"><span>Вигляд</span><span class="lock">🔒</span></div>
       <div class="rtab" aria-selected="false"><span>Приватність</span><span class="lock">🔒</span></div>
     </div>
     <div class="guide"><strong>Guide.</strong> Оберіть дисципліни, щоб сформувати вашу стрічку.</div>
@@ -150,6 +156,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Роль і студії</div>
       <div class="rtab filled">Дисципліни</div>
       <div class="rtab" aria-selected="true">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
     </div>
     <div class="empty-note">Поки немає налаштувань сповіщень.</div>
@@ -163,6 +170,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab filled">Дисципліни</div>
       <div class="rtab" aria-selected="true">Оплата</div>
       <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
     </div>
     <div class="pay-empty">
@@ -180,6 +188,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab filled">Дисципліни</div>
       <div class="rtab" aria-selected="true">Оплата</div>
       <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
     </div>
     <div class="row">
@@ -205,6 +214,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab filled">Дисципліни</div>
       <div class="rtab" aria-selected="true">Оплата</div>
       <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
     </div>
     <div class="pay-empty">
@@ -233,6 +243,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab filled">Дисципліни</div>
       <div class="rtab" aria-selected="true">Оплата</div>
       <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
     </div>
     <div class="row">
@@ -267,6 +278,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab filled">Дисципліни</div>
       <div class="rtab">Оплата</div>
       <div class="rtab">Сповіщення</div>
+      <div class="rtab">Вигляд</div>
       <div class="rtab" aria-selected="true">Приватність</div>
     </div>
     <div class="row">
@@ -297,6 +309,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
         <div class="rtab">Роль і студії</div>
         <div class="rtab filled">Дисципліни</div>
         <div class="rtab">Сповіщення</div>
+        <div class="rtab">Вигляд</div>
         <div class="rtab">Приватність</div>
       </div>
     </div>

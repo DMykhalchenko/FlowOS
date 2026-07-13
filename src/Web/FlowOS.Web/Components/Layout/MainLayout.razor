@@ -28,26 +28,10 @@
             <div class="flow-header-actions">
                 <AuthorizeView>
                     <Authorized>
-                        <form method="post" action="/account/logout" class="flow-logout-form">
-                            <button type="submit"
-                                    class="flow-hact"
-                                    aria-label="@Localizer["Header.SignOut"]">
-                                <span class="s-crest"><FlowIcon Name="exit_to_app" Size="24" /></span>
-                                <span class="flow-hact-lb">@Localizer["Header.SignOut"]</span>
-                            </button>
-                        </form>
-                        <span class="flow-hact-sep" aria-hidden="true"></span>
-                        <FlowLanguageSwitcher />
-                        <span class="flow-hact-sep" aria-hidden="true"></span>
-                        <a href="/me/settings"
-                           class="flow-hact"
-                           aria-label="@Localizer["Nav.Settings"]">
-                            <span class="s-crest"><FlowIcon Name="settings" Size="24" /></span>
-                            <span class="flow-hact-lb">@Localizer["Nav.Settings"]</span>
-                        </a>
-                        <span class="flow-hact-sep" aria-hidden="true"></span>
-                        <FlowThemeSwitch />
-                        <span class="flow-hact-sep" aria-hidden="true"></span>
+                        @* #2609 — only two things sit in the bar now: the bell (glanceable, badge-counted —
+                           the one signal worth seeing without opening anything) and one account-menu trigger.
+                           Everything the flat logout/language/gear/theme row used to hold standalone is one
+                           tap inside FlowAccountMenu (page-canon §1). *@
                         <span class="flow-header-badge-wrap">
                             <a href="/me/notifications"
                                class="flow-hact"
@@ -62,6 +46,10 @@
                                 </span>
                             }
                         </span>
+                        <FlowAccountMenu FirstLetter="@_accountFirstLetter"
+                                         AriaLabel="@Localizer["Header.Account"]"
+                                         SettingsLabel="@Localizer["Nav.Settings"]"
+                                         SignOutLabel="@Localizer["Header.SignOut"]" />
                     </Authorized>
                 </AuthorizeView>
             </div>
@@ -97,6 +85,7 @@
 
     private List<FacetOption> _facets = [];
     private AppFacet _activeFacet;
+    private string _accountFirstLetter = "?";
 
     protected override async Task OnInitializedAsync()
     {
@@ -105,6 +94,10 @@
         ActiveFacet.Changed += OnActiveFacetChanged;
 
         var user = await GetUserAsync();
+        // #2609 — FlowAccountMenu's trigger (neutral avatar, no aura per page-canon §5a): the login
+        // name is the identity's email (ASP.NET Identity's default claim), so its first character is
+        // the same fallback initial every no-photo avatar elsewhere in the app already falls back to.
+        _accountFirstLetter = FirstLetterOf(user.Identity?.Name);
         await BuildFacetsAsync(user);
         // A deep link can land directly on a facet-owned route (e.g. a bookmark to
         // /practitioner/schedule) before any explicit facet switch — reconcile against the
@@ -278,6 +271,9 @@
 
         ActiveFacet.SetFacet(_activeFacet);
     }
+
+    private static string FirstLetterOf(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
 
     private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
     {

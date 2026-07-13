@@ -35,14 +35,18 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.Contains("dock-wrap", cut.Markup);
     }
 
+    // page-canon §1 (#2609): the top-bar right cluster is bell + one account-menu trigger now —
+    // language/theme/sign-out/settings are no longer standalone header icons.
     [Fact]
-    public void Header_Renders_Language_And_Theme_Toggles()
+    public void Header_Renders_Bell_And_AccountMenu_Only()
     {
-        // page-canon §1: the top-bar right cluster carries the language + theme toggles (#1829).
         var cut = RenderShell();
 
-        Assert.NotNull(cut.Find("form.flow-lang-switch"));
-        Assert.NotNull(cut.Find("button.flow-theme-switch"));
+        Assert.NotNull(cut.Find("a.flow-hact")); // the bell
+        Assert.NotNull(cut.Find("button.fam-trigger")); // FlowAccountMenu's avatar trigger
+        Assert.Empty(cut.FindAll("form.flow-lang-switch"));
+        Assert.Empty(cut.FindAll("button.flow-theme-switch"));
+        Assert.Empty(cut.FindAll("form.flow-logout-form"));
     }
 
     [Fact]
