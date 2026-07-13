@@ -1,7 +1,7 @@
 # ADR-0016: What can be followed — the studio-follow leg, and whether a studio is an actor
 
 Trace ID: TRC-FOLLOW-001
-Status: **Proposed — needs an owner decision (one question decides it; see "The question")**
+Status: **Accepted** — owner decision, 2026-07-13: *«актор — человек: учитель, ученик, хост. учитель может временно брать роль хоста»*
 Related: #2387, #2191 (student→teacher convergence), #2190 (the block valve), #2643 (the block valve is bypassed today), ADR-0013 (ContentHub faced this same fork), ADR-0015 / #2544 (the outbox — this must land *before* it)
 
 ## Context
@@ -119,7 +119,32 @@ Three smaller questions the code also cannot answer:
 
 ## Decision
 
-**Pending.** Recorded rather than guessed. When question 1 is answered, this ADR is completed in place.
+**An actor is a HUMAN — teacher, student, host; a teacher may temporarily take the host role** (owner,
+2026-07-13). A studio is **not** an actor. It is a place where people practise.
+
+That answers question 1, and question 1 decided the ADR:
+
+- **(a) studio-as-actor is dead.** It would have put a *place* into the keyspace reserved for *people* —
+  and because `PlatformActorId` is an unvalidated Guid, every consumer that assumes an actor is a person
+  would have silently accepted a studio, including the trust ledger. The trust spec's defence ("the bond
+  lives outside any studio, because no studio stores it") would have been inverted by a type, with no
+  test going red.
+- **(c) is adopted:** one `FollowEdge`, whose followed party is a scope-polymorphic `FollowedRef`
+  (`Actor | Studio`), modelled on `MediaScope`. A studio can be *followed* — it is a thing you can point
+  at — without being an *actor*: it never follows, never blocks, never holds trust, never authors an
+  Intent. Followable ≠ actor, and this ADR is the place that says so.
+
+The corollary the owner's sentence also settles: **the host is a FACET of a human, not an entity.** "A
+teacher may temporarily take the host role" is exactly the facet-identity model (TRC-HUMAN-FIRST-SPEC-001)
+— which is another reason a studio cannot be the actor: the actor is the *person* holding the host facet.
+
+Consequences for questions 3 and 4:
+
+- **(3) Follow-a-person and follow-a-studio are one gesture** — one list, one count. They differ only in
+  what is pointed at.
+- **(4) A studio cannot block.** It has no will; only a person does. A studio-kind followee therefore has
+  no block, and that is not a gap — it is the model. If a *practitioner* wants to stop someone seeing
+  their classes, they block as themselves, and #2643's repository-level subtraction already carries it.
 
 ## Consequences
 
