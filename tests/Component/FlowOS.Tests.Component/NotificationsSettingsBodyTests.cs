@@ -1,3 +1,6 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
 using System.Security.Claims;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
@@ -23,75 +26,61 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void TeacherFacetHeld_NoExistingPreference_ShowsCollaborationInvitedRow_DefaultEnabled()
+    // #2659 — the types offered are the ones ACTUALLY DELIVERED, keyed exactly as the sender addresses them.
+    //
+    // The old tests asserted the disconnection itself: an actor-scoped recipient on the EMAIL channel, for
+    // `collaboration.invited`. Every field was wrong. `RequestNotificationHandler` DOES consult a preference
+    // before sending (`preference is null || preference.IsEnabled`) — it just never found the one this page
+    // wrote, because the sender uses `client:<id>` / Telegram / `booking.confirmed`. A test that demands the
+    // mismatch is a test that defends it.
+    public void AClientOfTheStudio_IsOfferedTheNotificationsThatAreActuallyDelivered()
     {
-        var cut = RenderFor(teacher: true);
+        var cut = RenderFor(teacher: false, isClient: true);
 
-        // The Telegram row (#2570) is the FIRST .asr now, so the preference row is the one that owns the
-        // checkbox — selecting by position would silently assert against the wrong row.
-        var row = cut.FindAll(".asr").Single(r => r.QuerySelector("input[type=checkbox]") is not null);
-        Assert.Contains("Collaboration invites", row.TextContent);
-        Assert.Contains("Email", row.TextContent);
-
-        var checkbox = cut.Find("input[type=checkbox]");
-        Assert.True(checkbox.HasAttribute("checked"));
+        var labels = cut.Markup;
+        Assert.Contains("Booking confirmed", labels);
+        Assert.Contains("A seat freed up for you", labels);
+        Assert.Equal(2, cut.FindAll("input[type=checkbox]").Count);
     }
 
     [Fact]
-    public void TeacherFacetHeld_ExistingDisabledPreference_RendersUnchecked()
+    // A teacher or a host cannot be reached by ANY channel today: Telegram resolves a recipient through a
+    // binding keyed to a CRM ClientId (they are not clients of the studio), and Email — the only channel that
+    // would take their actor ref — has no sender at all (#1967). Saying so is more honest than a switch that
+    // does nothing.
+    public void SomeoneWhoIsNotAClient_IsToldNoChannelCanReachThem_NotOfferedADeadSwitch()
     {
-        _client.Preferences =
-        [
-            new NotificationPreferenceDto(Guid.NewGuid(), "actor:ignored", "collaboration.invited", "Email", false),
-        ];
-
-        var cut = RenderFor(teacher: true);
-
-        var checkbox = cut.Find("input[type=checkbox]");
-        Assert.False(checkbox.HasAttribute("checked"));
-    }
-
-    // #2658 — this test used to assert the CONTRADICTION, and that is why it survived: it demanded that the
-    // page print «Поки немає налаштувань сповіщень» while the Telegram row was rendered directly above it.
-    // An empty state under content is not an empty state; it is the page lying about itself, and a test that
-    // requires the lie is worse than no test, because it defends it.
-    //
-    // The Telegram row is the surface's content (#2570 — WHERE a notification would go). So the surface is not
-    // empty, and there is nothing to declare empty. What must still be absent for a non-teacher is a
-    // configurable TYPE and its checkbox — which is the real claim, and the one kept here.
-    //
-    // (That the type list is empty for almost everyone is a genuine defect — exactly one preference exists,
-    // teacher-only, on a channel with no sender. Filed as #2659; not papered over with a message.)
-    [Fact]
-    public void NonTeacherFacet_HasNoConfigurableType_AndDoesNotClaimThePageIsEmpty()
-    {
-        var cut = RenderFor(teacher: false);
+        var cut = RenderFor(teacher: true, isClient: false);
 
         Assert.Empty(cut.FindAll("input[type=checkbox]"));
-        Assert.Contains("Telegram", cut.Markup);
-        Assert.DoesNotContain("No configurable notification types yet.", cut.Markup);
+        Assert.Contains("No channel can reach you yet", cut.Markup);
     }
 
     [Fact]
-    public void TogglingCheckbox_CallsSetPreferenceAsync_WithActorScopedRecipientAndEmailChannel()
+    public void TogglingAPreference_WritesItWhereTheSenderWillLookForIt()
     {
         var actorId = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
-        var cut = RenderFor(teacher: true, actorId: actorId, tenantId: tenantId);
 
-        var checkbox = cut.Find("input[type=checkbox]");
-        checkbox.Change(false);
+        var cut = RenderFor(teacher: false, isClient: true, actorId: actorId, tenantId: tenantId);
+        cut.FindAll("input[type=checkbox]")[0].Change(false);
 
-        Assert.Equal(tenantId, _client.LastSetTenantId);
-        Assert.Equal($"actor:{actorId}", _client.LastSetRecipientId);
-        Assert.Equal("collaboration.invited", _client.LastSetNotificationType);
-        Assert.Equal(NotificationChannel.Email, _client.LastSetChannel);
+        // The tenant comes from the CLIENT ROW, not from a claim — a student has no tenant claim at all, which
+        // is why this page used to be empty for them (#2659).
+        Assert.Equal(FakeCrm.TenantIdValue, _client.LastSetTenantId);
+        Assert.Equal($"client:{ClientId}", _client.LastSetRecipientId);   // NOT actor:
+        Assert.Equal("booking.confirmed", _client.LastSetNotificationType);
+        Assert.Equal(NotificationChannel.Telegram, _client.LastSetChannel); // NOT Email
         Assert.False(_client.LastSetIsEnabled);
     }
 
+    private static readonly Guid ClientId = Guid.NewGuid();
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(
-        bool teacher, Guid? actorId = null, Guid? tenantId = null)
+        bool teacher, bool isClient = false, Guid? actorId = null, Guid? tenantId = null)
     {
+        Services.AddSingleton<FlowOS.Web.CRM.ICrmAdminClient>(new FakeCrm(isClient ? ClientId : null));
+
         var claims = new List<Claim>
         {
             new(ClaimTypes.Name, "Someone"),
@@ -149,5 +138,34 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         public Task<NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct)
             => throw new NotSupportedException();
+    }
+
+    // #2659 — the settings page must address the recipient the SENDER uses: a studio-local CRM client.
+    private sealed class FakeCrm : FlowOS.Web.CRM.ICrmAdminClient
+    {
+        internal static Guid TenantIdValue = Guid.NewGuid();
+        private readonly Guid? _clientId;
+
+        public FakeCrm(Guid? clientId) => _clientId = clientId;
+
+        public Task<IReadOnlyList<(TenantId TenantId, Guid ClientId)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<(TenantId, Guid)>>(_clientId is null
+                ? []
+                : [(new TenantId(TenantIdValue), _clientId.Value)]);
+
+        public Task<ClientDto?> GetClientByActorAsync(TenantId tenantId, Guid actorId, CancellationToken ct)
+            => Task.FromResult(_clientId is null
+                ? null
+                : new ClientDto(_clientId.Value, "A", "B", "a@b.c", null, "Active", true, false, null, null, DateTimeOffset.UtcNow));
+
+        public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId t, string? s, int p, int ps, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ClientDto>> GetJoinedInWindowAsync(TenantId t, DateTimeOffset f, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClientDto?> GetClientAsync(TenantId t, Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<FlowOS.Web.CRM.ClientCardModel?> GetClientCardAsync(TenantId t, Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClientDto> CreateClientAsync(TenantId t, string f, string l, string e, string? p, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClientDto> UpdateClientAsync(TenantId t, Guid id, string f, string l, string e, string? p, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClientDto> InactivateClientAsync(TenantId t, Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClientDto> SetClientNoteAsync(TenantId t, Guid id, string? n, CancellationToken ct) => throw new NotSupportedException();
+        public Task<string> InviteClientAsStudentAsync(TenantId t, Guid id, CancellationToken ct) => throw new NotSupportedException();
     }
 }

@@ -553,4 +553,16 @@
   <data name="Notifications.Telegram.ConfirmDisconnect" xml:space="preserve">
     <value>Confirm disconnect</value>
   </data>
+  <data name="Notifications.Type.BookingConfirmed" xml:space="preserve">
+    <value>Booking confirmed</value>
+  </data>
+  <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
+    <value>A seat freed up for you</value>
+  </data>
+  <data name="Notifications.Channel.Telegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="Notifications.NoChannelForYou" xml:space="preserve">
+    <value>No channel can reach you yet. Notifications are delivered over Telegram, and the link is created when a studio adds you as a client.</value>
+  </data>
 </root>

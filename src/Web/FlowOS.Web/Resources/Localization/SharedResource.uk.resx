@@ -553,4 +553,16 @@
   <data name="Notifications.Telegram.ConfirmDisconnect" xml:space="preserve">
     <value>Підтвердити відключення</value>
   </data>
+  <data name="Notifications.Type.BookingConfirmed" xml:space="preserve">
+    <value>Бронювання підтверджено</value>
+  </data>
+  <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
+    <value>Для вас звільнилося місце</value>
+  </data>
+  <data name="Notifications.Channel.Telegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="Notifications.NoChannelForYou" xml:space="preserve">
+    <value>Поки жоден канал не може вас сповістити. Сповіщення доставляються через Telegram, і зв'язок створюється, коли студія додає вас як клієнта.</value>
+  </data>
 </root>

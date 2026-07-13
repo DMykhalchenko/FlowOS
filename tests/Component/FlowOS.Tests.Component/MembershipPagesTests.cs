@@ -372,5 +372,11 @@ public sealed class MembershipPagesTests : FlowOSTestContext
 
         public Task<string> InviteClientAsStudentAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public Task<ClientDto?> GetClientByActorAsync(TenantId tenantId, Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult<ClientDto?>(null);
+
+        public Task<IReadOnlyList<(TenantId TenantId, Guid ClientId)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<(TenantId, Guid)>>([]);
     }
 }

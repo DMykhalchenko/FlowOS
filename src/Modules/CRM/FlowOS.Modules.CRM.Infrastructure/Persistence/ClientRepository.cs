@@ -19,6 +19,15 @@ public sealed class ClientRepository : IClientRepository
     public Task<Client?> FindByLinkedActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
         => _db.Clients.FirstOrDefaultAsync(c => c.TenantId == tenantId && c.LinkedActorId == actorId, cancellationToken);
 
+    // #2659 — cross-tenant on purpose, and the ONE query in CRM that is. It answers "which studios is this
+    // person a client of", which is a question about a PERSON, not about a studio — and the asker is that
+    // person, about themselves.
+    public async Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => await _db.Clients
+            .Where(c => c.LinkedActorId == actorId && !c.IsErased)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken cancellationToken)
         => _db.Clients.FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Email == email, cancellationToken);
 

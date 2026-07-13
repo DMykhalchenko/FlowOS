@@ -28,6 +28,14 @@ public interface ICrmAdminClient
     // #2168 — issues (or re-returns) the invitation token for a client with no account. The Web layer turns
     // it into a link; the domain refuses an erased, blocked, or already-linked client.
     Task<string> InviteClientAsStudentAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
+
+    // #2659 — the studio-local client a platform actor IS, if any. Notification delivery is keyed to this
+    // (`client:<id>`), not to the actor, so a preference written against the actor could never be found.
+    Task<ClientDto?> GetClientByActorAsync(TenantId tenantId, Guid actorId, CancellationToken cancellationToken);
+
+    // #2659 — every studio this person is a client of, with the client id each studio knows them by. A student
+    // holds no tenant claim, so this is the only way to find the studios whose notifications concern them.
+    Task<IReadOnlyList<(TenantId TenantId, Guid ClientId)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken);
 }
 
 // SCOPE-ISOLATED (ADR-0014, #2454) — and this one was not a precaution, it was a live defect.
@@ -182,6 +190,30 @@ public sealed class CrmAdminClient : ICrmAdminClient
             .ConfigureAwait(false);
 
         return token.Value;
+    }
+
+    public async Task<ClientDto?> GetClientByActorAsync(TenantId tenantId, Guid actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var clients = scope.ServiceProvider.GetRequiredService<IClientRepository>();
+
+        var client = await clients
+            .FindByLinkedActorAsync(tenantId, new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(actorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return client is null ? null : ClientDto.From(client);
+    }
+
+    public async Task<IReadOnlyList<(TenantId TenantId, Guid ClientId)>> GetStudiosWhereActorIsClientAsync(Guid actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var clients = scope.ServiceProvider.GetRequiredService<IClientRepository>();
+
+        var rows = await clients
+            .GetByLinkedActorAcrossTenantsAsync(new FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId(actorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.Select(c => (c.TenantId, c.Id.Value)).ToList();
     }
 
     public async Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)

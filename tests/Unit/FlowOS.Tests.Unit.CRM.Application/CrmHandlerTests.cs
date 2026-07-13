@@ -64,6 +64,9 @@ internal sealed class FakeClientRepository : IClientRepository
 
     public Task AddAsync(Client client, CancellationToken ct) { _store.Add(client); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+
+    public Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<Client>>([]);
 }
 
 public sealed class CrmHandlerTests
