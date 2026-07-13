@@ -286,6 +286,31 @@ public sealed class GetOccurrencesAwaitingReflectionQueryHandlerTests
         Assert.Contains(item.PendingEdges, e => e.Subject == host.Opaque && e.EdgeKind == ActRole.Host);
     }
 
+    // #2598 — the recap row counted BOOKINGS (out of Scheduling) and so read «Присутні ✓ 0» to a student
+    // standing in the act it was asking them to reflect on. The act counts its own present students.
+    [Fact]
+    public async Task Inbox_CountsStudentsPresentInTheAct_NotTheTeacherAndNotTheAbsent()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var host = ASubject();
+        var teacher = ASubject();
+        var student = ASubject();
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), host);
+        occ.RecordTeacherPresent(teacher, host);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.RecordStudentPresent(ASubject(), host, CommitKind.Booked);
+        occ.RecordStudentPresent(ASubject(), host, CommitKind.Booked);
+        // Someone who was expected and never arrived is not an attendee.
+        occ.RecordPartNotFulfilled(ActRole.Student, ASubject());
+        occ.Seal(AlwaysAssembled);
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        var inbox = await new GetOccurrencesAwaitingReflectionQueryHandler(repo).HandleAsync(
+            new GetOccurrencesAwaitingReflectionQuery(Tenant, student, occ.SealedAt!.Value), CancellationToken.None);
+
+        Assert.Equal(3, Assert.Single(inbox).StudentsPresent);
+    }
+
     [Fact]
     public async Task Inbox_OtherTenant_SeesNothing()
     {

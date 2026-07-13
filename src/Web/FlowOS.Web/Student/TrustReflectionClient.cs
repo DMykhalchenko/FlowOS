@@ -93,6 +93,12 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
                 : new ReflectionEdgeView(e.Subject, e.EdgeKind, studioName, "умови й безпека"))
             .ToList();
 
+        // THE ACT ANSWERS FOR ITSELF (#2598). This number used to be `recap.Booked` — the slot's BOOKING
+        // count, out of Scheduling. A booking is an intention someone declared beforehand; a part is what
+        // actually happened, and the act records exactly who was Present. Reading the wrong one told a
+        // student who had just been in the room that «Присутні ✓ 0», on the single screen that exists to
+        // ask them for an honest judgement about another person. The recap is still Scheduling's for the
+        // things Scheduling owns — time, discipline, teacher, studio — and no longer for this.
         return new TrustReflectionViewModel(
             occurrence.OccurrenceId,
             recap?.Title ?? string.Empty,
@@ -100,7 +106,7 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
             recap?.EndUtc ?? occurrence.SealedAt,
             studioName,
             teacherName,
-            recap?.Booked ?? 0,
+            occurrence.StudentsPresent,
             edges);
     }
 

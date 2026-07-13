@@ -5,6 +5,7 @@ using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Web.Studios;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Seeding;
@@ -27,8 +28,10 @@ internal sealed class ContentHubShowcaseScenario : ISeedScenario
             return; // already seeded
 
         var tenantId = TenantId.New();
-        await tenantRepository.AddAsync(Tenant.Create(tenantId, "Demo Studio", DemoTenantSlug), cancellationToken).ConfigureAwait(false);
-        await tenantRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        // The studio and its default SPACE, together — a studio with no space can hold no class
+        // (#2603): every slot below would throw `schedule.studio_has_no_space`.
+        await StudioProvisioning.CreateStudioAsync(
+            services, tenantId, "Demo Studio", DemoTenantSlug, cancellationToken).ConfigureAwait(false);
 
         var faker = new Faker("en") { Random = new Randomizer(20260101) };
         var now = DateTimeOffset.UtcNow;
