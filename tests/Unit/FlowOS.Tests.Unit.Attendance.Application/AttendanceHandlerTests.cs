@@ -101,6 +101,15 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
                 && o.SealedAt.Value >= now - ActOccurrence.ReflectionWindow
                 && o.Parts.Any(p => p.Fulfilment == PartFulfilment.Present && p.Subject == self))
             .ToList());
+    // #2601 — the same window, across every studio: the person's question has no tenant.
+    public Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowForSubjectAsync(TrustSubjectRef self, DateTimeOffset now, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<ActOccurrence>>(_store
+            .Where(o => o.Status == OccurrenceStatus.Sealed
+                && o.SealedAt is not null
+                && o.SealedAt.Value >= now - ActOccurrence.ReflectionWindow
+                && o.Parts.Any(p => p.Fulfilment == PartFulfilment.Present && p.Subject == self))
+            .ToList());
+
     // Cross-tenant by design (#1753): no TenantId filter — the tally belongs to the subject.
     public Task<int> CountConductedBySubjectAsync(TrustSubjectRef subject, CancellationToken ct)
         => Task.FromResult(_store.Count(o => o.Status == OccurrenceStatus.Sealed
@@ -705,5 +714,92 @@ public sealed class FindOpenPastGraceAsyncTests
     private sealed class NeverAssembledStub : IPresenceProof
     {
         public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.NotFulfilled([ActRole.Student]);
+    }
+}
+
+// #2601 — the feed's door to the trust form. The student's own question ("what still wants an answer
+// from me?") is asked of every studio at once, because a person is not owned by one.
+public sealed class GetPendingReflectionsForSubjectQueryHandlerTests
+{
+    private static TrustSubjectRef ASubject()
+        => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    private static readonly IPresenceProof Assembled = new AlwaysAssembledStub();
+
+    private static ActOccurrence SealedActAt(TenantId tenant, TrustSubjectRef student, out TrustSubjectRef teacher)
+    {
+        var host = ASubject();
+        teacher = ASubject();
+        var occ = ActOccurrence.Open(tenant, SlotId.New(), host, "Pilates");
+        occ.RecordTeacherPresent(teacher, host);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.Seal(Assembled);
+        return occ;
+    }
+
+    [Fact]
+    public async Task Pending_SpansEveryStudioThePersonPractisesIn()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var student = ASubject();
+        await repo.AddAsync(SealedActAt(TenantId.New(), student, out _), CancellationToken.None);
+        await repo.AddAsync(SealedActAt(TenantId.New(), student, out _), CancellationToken.None);
+
+        var pending = await new GetPendingReflectionsForSubjectQueryHandler(repo).HandleAsync(
+            new GetPendingReflectionsForSubjectQuery(student, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.Equal(2, pending.Count);
+        Assert.Equal(2, pending.Select(p => p.TenantId).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Pending_DropsAnActTheStudentHasAlreadyAnswered()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var student = ASubject();
+        var now = DateTimeOffset.UtcNow;
+        var occ = SealedActAt(TenantId.New(), student, out var teacher);
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        var handler = new GetPendingReflectionsForSubjectQueryHandler(repo);
+        Assert.Single(await handler.HandleAsync(new GetPendingReflectionsForSubjectQuery(student, now), CancellationToken.None));
+
+        // Answer BOTH edges — the act has nothing left to ask, so it must stop asking.
+        occ.IssueTrustSignal(student, teacher, ActRole.Teacher, TrustSentiment.Strengthened, now);
+        var hostSubject = occ.Parts.First(p => p.Role == ActRole.Host).Subject!.Value;
+        occ.IssueTrustSignal(student, hostSubject, ActRole.Host, TrustSentiment.Strengthened, now);
+
+        Assert.Empty(await handler.HandleAsync(new GetPendingReflectionsForSubjectQuery(student, now), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Pending_DropsAnActWhoseReflectionWindowHasClosed()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var student = ASubject();
+        await repo.AddAsync(SealedActAt(TenantId.New(), student, out _), CancellationToken.None);
+
+        var afterTheWindow = DateTimeOffset.UtcNow + ActOccurrence.ReflectionWindow + TimeSpan.FromMinutes(1);
+        var pending = await new GetPendingReflectionsForSubjectQueryHandler(repo).HandleAsync(
+            new GetPendingReflectionsForSubjectQuery(student, afterTheWindow), CancellationToken.None);
+
+        Assert.Empty(pending);
+    }
+
+    [Fact]
+    public async Task Pending_IsSelfOnly_SomeoneWhoWasNotThereIsAskedNothing()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        await repo.AddAsync(SealedActAt(TenantId.New(), ASubject(), out _), CancellationToken.None);
+
+        var pending = await new GetPendingReflectionsForSubjectQueryHandler(repo).HandleAsync(
+            new GetPendingReflectionsForSubjectQuery(ASubject(), DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.Empty(pending);
+    }
+
+    private sealed class AlwaysAssembledStub : IPresenceProof
+    {
+        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
     }
 }

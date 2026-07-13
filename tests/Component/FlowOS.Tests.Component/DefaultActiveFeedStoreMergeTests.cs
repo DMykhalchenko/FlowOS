@@ -10,6 +10,52 @@ namespace FlowOS.Tests.Component;
 // its rich projection AND gains the booked badge.
 public sealed class DefaultActiveFeedStoreMergeTests
 {
+
+    // #2601 — the door to the trust form. While a class you attended still wants your reflection, the
+    // reflection row IS that class in the feed: it replaces the plain attended-booking row rather than
+    // sitting beside it, so one class never shows twice saying two different things.
+    [Fact]
+    public void PendingReflection_SupersedesTheAttendedBookingRowForTheSameClass()
+    {
+        var slotId = Guid.NewGuid();
+        var attended = Item(slotId, "Pilates", Now.AddHours(-2), instructor: "Olena", capacity: 10, bookingId: Guid.NewGuid());
+        var reflection = new TrustReflectionFeedItem(
+            OccurrenceId: Guid.NewGuid(), SlotId: slotId, ClassTitle: "Pilates",
+            StudioName: "Demo S5", SealedAt: Now.AddHours(-1));
+
+        var merged = DefaultActiveFeedStore.MergeReflections([attended], [reflection]);
+
+        var item = Assert.Single(merged);
+        Assert.Equal(FeedItemKind.Trust, item.Kind);
+        Assert.Equal(reflection.OccurrenceId, item.Id);
+    }
+
+    // A class with nothing pending is ordinary history again — the row comes straight back.
+    [Fact]
+    public void NoPendingReflection_LeavesTheAttendedRowAlone()
+    {
+        var slotId = Guid.NewGuid();
+        var attended = Item(slotId, "Pilates", Now.AddHours(-2), instructor: "Olena", capacity: 10, bookingId: Guid.NewGuid());
+
+        var merged = DefaultActiveFeedStore.MergeReflections([attended], []);
+
+        Assert.Equal(slotId, Assert.Single(merged).Id);
+    }
+
+    // A reflection for a class the feed doesn't carry (its booking fell outside the window) still shows:
+    // the question does not depend on the answer row being there.
+    [Fact]
+    public void PendingReflection_WithNoMatchingRow_StillAppears()
+    {
+        var reflection = new TrustReflectionFeedItem(
+            OccurrenceId: Guid.NewGuid(), SlotId: Guid.NewGuid(), ClassTitle: "Pilates",
+            StudioName: "Demo S5", SealedAt: Now.AddHours(-1));
+
+        var merged = DefaultActiveFeedStore.MergeReflections([], [reflection]);
+
+        Assert.Equal(reflection.OccurrenceId, Assert.Single(merged).Id);
+    }
+
     private static readonly DateTimeOffset Now = new(2026, 7, 6, 12, 0, 0, TimeSpan.Zero);
 
     // #2100 — «Актуальне» is role-scoped by the active facet: teacher → own led classes, host → own

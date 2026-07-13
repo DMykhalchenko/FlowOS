@@ -23,6 +23,13 @@ public interface IActOccurrenceRepository
     Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowAsync(TenantId tenantId, TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken);
 
+    // The same window, across EVERY studio the person practises in (#2601) — no TenantId filter, for the
+    // same reason the tallies above have none: a person is not owned by a studio, and the classes they
+    // attend this week may be at three of them. The tenant-scoped read above answers "for THIS studio",
+    // which is a question only a studio ever asks; the feed asks the person's own question — "what still
+    // wants an answer from me?" — and that question has no tenant.
+    Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowForSubjectAsync(TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken);
+
     // Cross-tenant counts partitioned strictly by subject (#1753) — no TenantId filter.
     Task<int> CountConductedBySubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
     Task<int> CountAttendedBySubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken);

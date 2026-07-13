@@ -10,6 +10,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
 {
     private readonly StudentFeedSource _student;
     private readonly StudentCommitmentFeedSource _commitments;
+    private readonly TrustReflectionFeedSource _reflections;
     private readonly TeacherCommitmentFeedSource _teacherCommitments;
     private readonly HostCommitmentFeedSource _hostCommitments;
     private readonly TeacherFeedSource _teacher;
@@ -38,6 +39,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     public DefaultActiveFeedStore(
         StudentFeedSource student,
         StudentCommitmentFeedSource commitments,
+        TrustReflectionFeedSource reflections,
         TeacherCommitmentFeedSource teacherCommitments,
         HostCommitmentFeedSource hostCommitments,
         TeacherFeedSource teacher,
@@ -65,6 +67,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     {
         _student = student;
         _commitments = commitments;
+        _reflections = reflections;
         _teacherCommitments = teacherCommitments;
         _hostCommitments = hostCommitments;
         _teacher = teacher;
@@ -350,7 +353,25 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // Generalized actor-follow leg (#2188, FollowEdge) — additive to the student→teacher/studio legs
         // above; MergeActual dedups by slot so a followee reachable via both edges never double-renders.
         var trackedFollowed = await SafeLoadAsync("actual:followed-actors", () => FollowedActorsIntentAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
-        return MergeActual(commitments, [.. trackedTeachers, .. trackedStudios, .. trackedFollowed]);
+        var merged = MergeActual(commitments, [.. trackedTeachers, .. trackedStudios, .. trackedFollowed]);
+
+        // The door to the trust form (#2601). Guarded like every other leg: if the reflection read fails,
+        // the feed still renders — a missing question is better than a blank feed.
+        var reflections = await SafeLoadAsync("actual:reflections", () => _reflections.GetAsync(actorId, from, to)).ConfigureAwait(false);
+        return MergeReflections(merged, reflections);
+    }
+
+    // A class you attended shows ONCE. While its act still wants your reflection, the row for that class
+    // IS the question — it supersedes the plain attended-booking row rather than sitting next to it, so
+    // the feed never shows the same class twice with two different things to say about it. When the 24h
+    // window closes (or you answer), the reflection row is simply not returned and the ordinary history
+    // row takes its place back. Keyed on SLOT, deliberately: the reflection item's own Id is the
+    // occurrence, and the booking row's is the slot — the same class, named by two different aggregates.
+    internal static IReadOnlyList<IEventFeedItem> MergeReflections(
+        IReadOnlyList<IEventFeedItem> feed, IReadOnlyList<IEventFeedItem> reflections)
+    {
+        var supersededSlots = reflections.OfType<TrustReflectionFeedItem>().Select(r => r.SlotId).ToHashSet();
+        return [.. feed.Where(i => !supersededSlots.Contains(i.Id)), .. reflections];
     }
 
     // Pure merge of own commitments with tracked open slots (extracted for direct test). A tracked slot

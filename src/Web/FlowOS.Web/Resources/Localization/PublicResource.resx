@@ -1258,6 +1258,9 @@
   <data name="Feed.Booked" xml:space="preserve">
     <value>You have a booking</value>
   </data>
+  <data name="Feed.TrustPending" xml:space="preserve">
+    <value>Did it change your trust?</value>
+  </data>
   <data name="Feed.Full" xml:space="preserve">
     <value>Full</value>
   </data>

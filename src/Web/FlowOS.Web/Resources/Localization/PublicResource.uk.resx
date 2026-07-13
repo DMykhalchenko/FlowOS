@@ -1258,6 +1258,9 @@
   <data name="Feed.Booked" xml:space="preserve">
     <value>У вас є запис</value>
   </data>
+  <data name="Feed.TrustPending" xml:space="preserve">
+    <value>Чи змінила довіру?</value>
+  </data>
   <data name="Feed.Full" xml:space="preserve">
     <value>Заповнено</value>
   </data>
