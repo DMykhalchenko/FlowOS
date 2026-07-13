@@ -16,7 +16,10 @@ public sealed class WebClientScopeIsolationGuardTests
 {
     private static readonly HashSet<string> NotYetMigrated = new(StringComparer.Ordinal)
     {
-        "CrmAdminClient", "ScheduleAdminClient", "StudioInstructorClient",
+        // CrmAdminClient migrated (#2168): it raced the circuit's CrmDbContext and the «Клієнти» cell's own
+        // SafeLoadAsync swallowed the crash — so a studio with seven clients was told "Nobody joined in this
+        // period." A degraded cell is worse than a broken one: it is calm, wrong, and believable.
+        "ScheduleAdminClient", "StudioInstructorClient",
         "PublicScheduleClient", "StudentBookingClient", "BookingAdminClient", "EventDetailClient",
         "StudentMembershipClient", "PaymentAdminClient",
         // StudentPaymentMethodsClient migrated (#2583): it raced the circuit's CrmDbContext and crashed

@@ -39,6 +39,18 @@
                          OnMembershipClick="@(EventCallback.Factory.Create(this, OpenMembership))"
                          SaveNote="@SaveNoteAsync" />
 
+        @if (!string.IsNullOrWhiteSpace(_inviteLink))
+        {
+            @* #2168 — the invitation is a LINK, because there is no sender to hand it to: no email channel
+               exists in this codebase (#1967). So the practitioner sends it through whatever they already
+               use to reach this person. Shown, selectable, and not hidden behind a copy button that may or
+               may not have worked. *@
+            <section class="cd-invite" aria-label="@Admin["ClientDetail.Invite"]">
+                <p class="cd-invite-hint">@Admin["ClientDetail.InviteHint"]</p>
+                <input class="cd-invite-link" type="text" readonly value="@_inviteLink" />
+            </section>
+        }
+
         @if (_askingInactivate && _card.Status == "Active")
         {
             <section class="cd-confirm" role="alert" aria-label="@Admin["ClientDetail.ConfirmInactivationAria"]">
@@ -73,6 +85,7 @@
     private bool _editing;
     private bool _askingInactivate;
     private string? _notice;
+    private string? _inviteLink;
     private Guid _loadedId;
 
     private string _firstName = string.Empty;
@@ -135,6 +148,15 @@
                               Enabled: CanSaveEdit && !_busy)
                 : new DockKey(Admin["ClientDetail.Edit"].Value, "edit", ToggleEdit, Enabled: !_busy));
 
+            // #2168 — «Запросити як учня» exists only where the domain would ACCEPT it. InviteClientAsStudentHandler
+            // throws on an erased client, on a BLOCKED one, and on one already linked to an account — so the key is
+            // absent in exactly those three cases, and present for an Active or Inactive client with no account.
+            // Read from the handler's guards, not from what looked reasonable (the #2520 lesson).
+            if (!_card.IsLinked && _card.Status != "Blocked")
+            {
+                keys.Add(new DockKey(Admin["ClientDetail.Invite"].Value, "share", InviteAsync, Enabled: !_busy));
+            }
+
             if (_card.Status == "Active")
             {
                 keys.Add(_askingInactivate
@@ -146,6 +168,26 @@
         Dock.Enter(new DockContext(
             OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
             OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private async Task InviteAsync()
+    {
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+        try
+        {
+            var token = await Crm.InviteClientAsStudentAsync(new TenantId(TenantId), ClientId, CancellationToken.None);
+            _inviteLink = Nav.ToAbsoluteUri($"/invite/{token}").ToString();
+        }
+        catch (InvalidOperationException)
+        {
+            _notice = Admin["ClientDetail.InviteErrorBody"];
+        }
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();

@@ -57,3 +57,27 @@
     color: var(--sumi);
     margin: 0 0 10px;
 }
+
+/* #2168 — the issued invitation link. Shown in full and selectable rather than hidden behind a copy
+   button: the practitioner is about to paste it into a chat they choose, and a button that silently
+   failed to reach the clipboard would leave them sending nothing. */
+.cd-invite {
+    border-top: 1px solid var(--line-1);
+    padding-top: 12px;
+}
+
+.cd-invite-hint {
+    font: var(--text-sm)/1.5 var(--sans);
+    color: var(--sumi-2);
+    margin: 0 0 8px;
+}
+
+.cd-invite-link {
+    width: 100%;
+    padding: 8px 10px;
+    font: var(--text-sm)/1.4 var(--font-family-mono);
+    color: var(--sumi);
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    border-radius: 6px;
+}

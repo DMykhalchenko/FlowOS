@@ -20,8 +20,21 @@
         <div class="auth-error" role="alert">@ErrorMessage</div>
     }
 
+    @if (_mode == AuthMode.Register && !string.IsNullOrWhiteSpace(Invite))
+    {
+        @* #2168 — a person arriving from an invite link is not registering into nothing: they are joining a
+           studio that already knows their name. Saying so is what makes the next field feel like an answer. *@
+        <p class="auth-invite" role="status">
+            @Localizer["Auth.InvitedBy", Studio ?? string.Empty, Invited ?? string.Empty]
+        </p>
+    }
+
     <form id="af" method="post" action="@FormAction" class="auth-fields">
         <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+        @if (_mode == AuthMode.Register && !string.IsNullOrWhiteSpace(Invite))
+        {
+            <input type="hidden" name="Invite" value="@Invite" />
+        }
 
         <FlowLineField Label="@Shared["Common.Email"]"
                        Name="Email"
@@ -157,6 +170,17 @@
     [SupplyParameterFromQuery(Name = "fullname")]
     public string? PrefilledFullName { get; set; }
 
+    // #2168 — the invitation travels with the person all the way through registration; the token is spent
+    // on the far side, by /account/register, the moment the account exists.
+    [SupplyParameterFromQuery(Name = "invite")]
+    public string? Invite { get; set; }
+
+    [SupplyParameterFromQuery(Name = "invited")]
+    public string? Invited { get; set; }
+
+    [SupplyParameterFromQuery(Name = "studio")]
+    public string? Studio { get; set; }
+
     private AuthMode _mode = AuthMode.SignIn;
     private bool _sheetOpen;
     private bool _googleConfigured;
@@ -220,6 +244,13 @@
         "facebook_link_failed"     => Localizer["SignIn.Error.FacebookLinkFailed"].Value,
         "facebook_create_failed"   => Localizer["SignIn.Error.FacebookCreateFailed"].Value,
         "facebook_session_expired" => Localizer["SignIn.Error.FacebookSessionExpired"].Value,
+        // #2168 — an invite link that no longer works must say WHICH way it failed. "This link doesn't work"
+        // sends the person to ask the practitioner a question the practitioner also cannot answer.
+        "invite_unknown"                 => Localizer["Auth.Invite.Unknown"].Value,
+        "crm.invitation_expired"         => Localizer["Auth.Invite.Expired"].Value,
+        "crm.invitation_already_accepted"=> Localizer["Auth.Invite.AlreadyAccepted"].Value,
+        "crm.invitation_revoked"         => Localizer["Auth.Invite.Revoked"].Value,
+        "crm.client_already_linked_to_different_actor" => Localizer["Auth.Invite.LinkedElsewhere"].Value,
         not null                   => Error,
         _                          => null,
     };

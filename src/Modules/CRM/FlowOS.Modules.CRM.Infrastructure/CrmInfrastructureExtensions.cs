@@ -23,6 +23,10 @@ public static class CrmInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "crm")));
 
         services.AddScoped<IClientRepository, ClientRepository>();
+        services.AddScoped<IClientInvitationRepository, ClientInvitationRepository>();
+        services.AddScoped<InviteClientAsStudentHandler>();
+        services.AddScoped<AcceptClientInvitationHandler>();
+        services.AddScoped<GetInvitationByTokenQuery>();
         services.AddScoped<CreateClientHandler>();
         services.AddScoped<InactivateClientHandler>();
         services.AddScoped<UpdateClientProfileHandler>();

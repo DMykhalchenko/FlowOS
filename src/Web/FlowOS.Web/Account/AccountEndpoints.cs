@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -143,6 +144,7 @@ public static class AccountEndpoints
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         ActivateStudentFacetHandler activateStudent,
+        AcceptClientInvitationHandler acceptInvitation,
         [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request,
         CancellationToken ct)
     {
@@ -184,6 +186,22 @@ public static class AccountEndpoints
         var actorId = PlatformActorId.From(user.Id);
         var displayName = request.FullName.Trim();
         await activateStudent.HandleAsync(new ActivateStudentFacetCommand(actorId, displayName), ct);
+
+        // #2168 — the invitation is spent HERE, the moment the account exists, and not a screen later. A
+        // person who registered from an invite link and then closed the tab at the disciplines gate would
+        // otherwise be a student of nobody, holding a token they have already visibly "used".
+        if (!string.IsNullOrWhiteSpace(request.Invite))
+        {
+            try
+            {
+                await acceptInvitation.HandleAsync(new AcceptClientInvitationCommand(request.Invite, actorId), ct);
+            }
+            catch (InvalidOperationException)
+            {
+                // The account is real and the person is signed in; an invitation that expired between the
+                // click and the submit must not undo that. They are a student — just not yet this studio's.
+            }
+        }
 
         return Results.Redirect("/me/settings/disciplines");
     }
@@ -849,7 +867,7 @@ public static class AccountEndpoints
 }
 
 internal sealed record LoginRequest(string? Email, string? Password, string? ReturnUrl);
-internal sealed record RegisterRequest(string? FullName, string? Email, string? Password, string? ConfirmPassword);
+internal sealed record RegisterRequest(string? FullName, string? Email, string? Password, string? ConfirmPassword, string? Invite = null);
 internal sealed record ForgotPasswordRequest(string? Email);
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
 internal sealed record CompleteFacebookSignupRequest(string? Email, string? ReturnUrl);

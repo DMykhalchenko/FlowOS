@@ -369,5 +369,8 @@ public sealed class MembershipPagesTests : FlowOSTestContext
 
         public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
             => throw new NotSupportedException("Note mutation is not used by this test.");
+
+        public Task<string> InviteClientAsStudentAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 }

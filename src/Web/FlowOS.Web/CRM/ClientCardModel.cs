@@ -11,6 +11,9 @@ public sealed record ClientCardModel(
     string? Phone,
     string Status,
     bool IsErased,
+    // #2168 — the one fact the «Запросити як учня» key hangs on: a client with an account is already a
+    // student here, and inviting them again is offering a door they are standing inside.
+    bool IsLinked,
     string? PrivateNote,
     int TotalBookings,
     int ConfirmedBookings,
