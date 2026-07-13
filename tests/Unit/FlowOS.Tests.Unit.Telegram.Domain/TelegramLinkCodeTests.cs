@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Domain.Entities;
 using Xunit;
@@ -14,23 +15,23 @@ public sealed class TelegramLinkCodeTests
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly DateTimeOffset Now = new(2026, 7, 13, 10, 0, 0, TimeSpan.Zero);
 
-    private static TelegramLinkCode Issue(Guid clientId) =>
-        TelegramLinkCode.Issue(Tenant, clientId, "code-abc", Now);
+    private static TelegramLinkCode Issue(PlatformActorId actorId) =>
+        TelegramLinkCode.Issue(Tenant, actorId, "code-abc", Now);
 
     [Fact]
     public void Consume_AnswersTheClientTheCodeWasIssuedFor()
     {
-        var clientId = Guid.NewGuid();
-        var code = Issue(clientId);
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var code = Issue(actorId);
 
-        Assert.Equal(clientId, code.Consume(Now));
+        Assert.Equal(actorId, code.Consume(Now));
     }
 
     // THE point of choosing storage over a signed token. A link that leaks after it was used is inert.
     [Fact]
     public void Consume_Twice_IsRefused()
     {
-        var code = Issue(Guid.NewGuid());
+        var code = Issue(new PlatformActorId(Guid.NewGuid()));
         code.Consume(Now);
 
         var ex = Assert.Throws<InvalidOperationException>(() => code.Consume(Now));
@@ -43,7 +44,7 @@ public sealed class TelegramLinkCodeTests
     [Fact]
     public void AlreadyConsumed_IsNotRedeemable()
     {
-        var code = Issue(Guid.NewGuid());
+        var code = Issue(new PlatformActorId(Guid.NewGuid()));
         code.Consume(Now);
 
         Assert.False(code.IsRedeemable(Now));
@@ -52,7 +53,7 @@ public sealed class TelegramLinkCodeTests
     [Fact]
     public void Consume_AfterItExpires_IsRefused()
     {
-        var code = Issue(Guid.NewGuid());
+        var code = Issue(new PlatformActorId(Guid.NewGuid()));
         var tooLate = Now.Add(TelegramLinkCode.Lifetime).AddSeconds(1);
 
         var ex = Assert.Throws<InvalidOperationException>(() => code.Consume(tooLate));
@@ -64,7 +65,7 @@ public sealed class TelegramLinkCodeTests
     [Fact]
     public void WithinItsLifetime_ItIsRedeemable()
     {
-        var code = Issue(Guid.NewGuid());
+        var code = Issue(new PlatformActorId(Guid.NewGuid()));
 
         Assert.True(code.IsRedeemable(Now.Add(TelegramLinkCode.Lifetime).AddSeconds(-1)));
     }

@@ -1,6 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
-using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Queries;
@@ -27,9 +26,17 @@ public interface ITelegramConnectClient
 // run, because the sole code path that created a binding passed `ClientId: null`. So every Telegram
 // notification the product has ever raised failed with `RecipientNotResolved`.
 //
-// A person is not a Telegram concept on its own: they are reachable only via the CRM client they are
-// linked to in this tenant (single-studio-first), which is why every operation here starts by resolving
-// that client — the same composition PersonalNotificationsClient and StudentPaymentMethodsClient make.
+// It used to say, here: «a person is not a Telegram concept on its own: they are reachable only via the
+// CRM client they are linked to in this tenant» — and every operation began by resolving that client.
+//
+// That sentence was the bug (#2671). A CRM client is the identity a studio holds for its CUSTOMERS, so a
+// teacher or a host — who is nobody's customer — resolved to null here, and this screen told them «not
+// connected» while offering no link to connect WITH: the one branch that mints a deep link was below the
+// null-check they could never get past. Not «they had no preferences»: they could not be reached at all,
+// by design, by this method.
+//
+// A person is now addressed as a person (ADR-0016). The actor is what the caller already had — so the
+// CRM hop, and the studio-customer assumption baked into it, are simply gone.
 //
 // Each operation resolves its handlers from a FRESH DI child scope (ADR-0014): constructor-injected they
 // would come from the CIRCUIT's scope and race the shared DbContext with whatever else the page is
@@ -47,13 +54,11 @@ public sealed class TelegramConnectClient : ITelegramConnectClient
         await using var scope = _scopeFactory.CreateAsyncScope();
 
         var tenant = new TenantId(tenantId);
-        var clientId = await ResolveClientAsync(scope, tenant, actorId, cancellationToken).ConfigureAwait(false);
-        if (clientId is null)
-            return new TelegramConnectionDto(false, null);
+        var actor = new PlatformActorId(actorId);
 
         var bindings = scope.ServiceProvider.GetRequiredService<ITelegramIdentityBindingRepository>();
         var active = await bindings
-            .FindActiveByClientIdAsync(tenant, clientId.Value, cancellationToken)
+            .FindActiveByActorIdAsync(tenant, actor, cancellationToken)
             .ConfigureAwait(false);
 
         if (active is not null)
@@ -68,7 +73,7 @@ public sealed class TelegramConnectClient : ITelegramConnectClient
 
         var issue = scope.ServiceProvider.GetRequiredService<IssueTelegramLinkCodeHandler>();
         var code = await issue
-            .HandleAsync(new IssueTelegramLinkCodeCommand(tenant, clientId.Value), cancellationToken)
+            .HandleAsync(new IssueTelegramLinkCodeCommand(tenant, actor), cancellationToken)
             .ConfigureAwait(false);
 
         return new TelegramConnectionDto(false, $"https://t.me/{botUsername}?start={code}");
@@ -79,36 +84,22 @@ public sealed class TelegramConnectClient : ITelegramConnectClient
         await using var scope = _scopeFactory.CreateAsyncScope();
 
         var tenant = new TenantId(tenantId);
-        var clientId = await ResolveClientAsync(scope, tenant, actorId, cancellationToken).ConfigureAwait(false);
-        if (clientId is null)
-            return false;
 
         var bindings = scope.ServiceProvider.GetRequiredService<ITelegramIdentityBindingRepository>();
         var active = await bindings
-            .FindActiveByClientIdAsync(tenant, clientId.Value, cancellationToken)
+            .FindActiveByActorIdAsync(tenant, new PlatformActorId(actorId), cancellationToken)
             .ConfigureAwait(false);
 
         if (active is null)
             return false;
 
-        // The revoke handler, reached at last. Scoped by the caller's OWN client, so a person can only
-        // disconnect their own Telegram — never another client's in the same studio.
+        // The revoke handler, reached at last. Scoped by the caller's OWN actor, so a person can only
+        // disconnect their own Telegram — never another person's in the same studio.
         var revoke = scope.ServiceProvider.GetRequiredService<RevokeTelegramBindingHandler>();
         await revoke
             .HandleAsync(new RevokeTelegramBindingCommand(tenant, active.TelegramUserId, RevokedByOwner), cancellationToken)
             .ConfigureAwait(false);
 
         return true;
-    }
-
-    private static async Task<Guid?> ResolveClientAsync(
-        AsyncServiceScope scope, TenantId tenant, Guid actorId, CancellationToken cancellationToken)
-    {
-        var clients = scope.ServiceProvider.GetRequiredService<IClientRepository>();
-        var linked = await clients
-            .FindByLinkedActorAsync(tenant, new PlatformActorId(actorId), cancellationToken)
-            .ConfigureAwait(false);
-
-        return linked?.Id.Value;
     }
 }

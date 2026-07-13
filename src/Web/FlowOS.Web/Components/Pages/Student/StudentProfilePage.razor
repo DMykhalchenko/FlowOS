@@ -2,6 +2,8 @@
 @attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Localization
@@ -9,6 +11,7 @@
 @using FlowOS.Web.Student
 @inject IProfileHeroClient HeroClient
 @inject IStudentClient StudentClient
+@inject IPersonAvatarClient PersonAvatar
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 
@@ -32,6 +35,20 @@ else if (_hero is null)
 }
 else
 {
+    @* #2666 — an avatar the domain rejects must SAY SO. The practitioner page learned this at #2492: a
+       silent catch left the old face in place with no explanation, which reads exactly like a dead button. *@
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="@MessageClass" role="alert">@_message</p>
+    }
+
+    @* #2666 — `OnAvatarSelected` below is THE PARAMETER THAT WAS NEVER PASSED, and it is the whole bug.
+       Profile gates the avatar control on `OwnEditable && OnAvatarSelected.HasDelegate`, so omitting it did
+       not disable the control — it did not RENDER it. No button, nothing to press, on a page that otherwise
+       looks fully in edit mode.
+       This comment sits ABOVE the tag on purpose: a Razor comment placed among a component's ATTRIBUTES is
+       not a comment at all — Razor reads it as a parameter NAME, compiles clean, and throws at render.
+       Guarded now by RazorStringParameterLiteralGuardTests. *@
     <Profile DisplayName="@_hero.DisplayName"
              RoleLabel="@Shared["Facet.Student"].Value"
              Disciplines="@DisciplineLine"
@@ -45,6 +62,8 @@ else
              OwnEditable="true"
              Location="@_hero.Location"
              OnLocationSaved="HandleLocationSavedAsync"
+             OnAvatarSelected="HandleAvatarSelectedAsync"
+             AvatarEditLabel="@Localizer["ProfileSocial.EditAvatar"].Value"
              LocationAddLabel="@Localizer["ProfileSocial.AddLocation"].Value"
              LocationEditLabel="@Localizer["ProfileSocial.EditLocation"].Value"
              LocationPlaceholder="@Localizer["ProfileSocial.LocationPlaceholder"].Value"
@@ -85,6 +104,13 @@ else
     private ProfileHeroDto? _hero;
     private PlatformActorId? _actorId;
     private bool _loading = true;
+    private bool _avatarBusy;
+    private string? _message;
+    private MessageKind _messageKind;
+
+    private enum MessageKind { ClientRejection, ServerFailure }
+
+    private const long MaxAvatarBytes = 5 * 1024 * 1024;
     private IReadOnlyList<string> _metaPrimary = [];
     private string? _metaSecondary;
 
@@ -138,4 +164,49 @@ else
         await StudentClient.SetLocationAsync(_actorId.Value, city, CancellationToken.None);
         await ReloadHeroAsync();
     }
+
+    // #2666 — mirrors the practitioner's handler, including every failure it learned the hard way (#2492):
+    // an oversized file is REJECTED VISIBLY (a bare `return` is indistinguishable from a dead button), the
+    // domain's own rejection is shown in the user's words rather than swallowed, and an unexpected exception
+    // is contained instead of taking the circuit down with it (#2453).
+    private async Task HandleAvatarSelectedAsync(InputFileChangeEventArgs e)
+    {
+        if (_actorId is null || _avatarBusy) return;
+
+        if (e.File.Size > MaxAvatarBytes)
+        {
+            ShowMessage(Localizer["ProfileSocial.AvatarTooLarge"], MessageKind.ClientRejection);
+            return;
+        }
+
+        _avatarBusy = true;
+        ClearMessage();
+        try
+        {
+            await using var stream = e.File.OpenReadStream(MaxAvatarBytes);
+            await PersonAvatar.SetAsync(_actorId.Value, e.File.ContentType, stream, CancellationToken.None);
+            await ReloadHeroAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowMessage(DomainErrorLocalizer.Localize(ex.Message), MessageKind.ClientRejection);
+        }
+        catch
+        {
+            ShowMessage(Shared["Common.UnexpectedError"], MessageKind.ServerFailure);
+        }
+        finally { _avatarBusy = false; }
+    }
+
+    private void ClearMessage() => _message = null;
+
+    private void ShowMessage(string message, MessageKind kind)
+    {
+        _message = message;
+        _messageKind = kind;
+    }
+
+    private string MessageClass => _messageKind == MessageKind.ClientRejection
+        ? "flow-inline-message flow-inline-message-warn"
+        : "flow-inline-message flow-inline-message-error";
 }

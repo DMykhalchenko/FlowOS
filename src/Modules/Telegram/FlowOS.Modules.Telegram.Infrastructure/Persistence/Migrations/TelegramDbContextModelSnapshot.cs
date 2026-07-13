@@ -156,9 +156,9 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("activated_at_utc");
 
-                    b.Property<Guid?>("ClientId")
+                    b.Property<Guid?>("ActorId")
                         .HasColumnType("uuid")
-                        .HasColumnName("client_id");
+                        .HasColumnName("actor_id");
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -202,6 +202,10 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TenantId", "ActorId")
+                        .HasDatabaseName("IX_telegram_identity_bindings_tenant_actor_active")
+                        .HasFilter("actor_id IS NOT NULL AND status = 1");
+
                     b.HasIndex("TenantId", "TelegramChatId")
                         .HasDatabaseName("IX_telegram_identity_bindings_tenant_chat_active")
                         .HasFilter("status = 1");
@@ -220,9 +224,9 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("ClientId")
+                    b.Property<Guid>("ActorId")
                         .HasColumnType("uuid")
-                        .HasColumnName("client_id");
+                        .HasColumnName("actor_id");
 
                     b.Property<string>("Code")
                         .IsRequired()

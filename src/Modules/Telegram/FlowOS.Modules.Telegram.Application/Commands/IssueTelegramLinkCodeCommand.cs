@@ -1,11 +1,12 @@
 using System.Security.Cryptography;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Domain.Entities;
 
 namespace FlowOS.Modules.Telegram.Application.Commands;
 
-public sealed record IssueTelegramLinkCodeCommand(TenantId TenantId, Guid ClientId);
+public sealed record IssueTelegramLinkCodeCommand(TenantId TenantId, PlatformActorId ActorId);
 
 // Mints the one-time code a Telegram deep link carries (#2570).
 //
@@ -32,7 +33,7 @@ public sealed class IssueTelegramLinkCodeHandler
         // a fresh credential, so a person who opened it ten times had ten valid links in the wild — each
         // single-use, but ten separate chances to leak. One at a time.
         var existing = await _codes
-            .FindRedeemableForClientAsync(command.TenantId, command.ClientId, _clock.GetUtcNow(), cancellationToken)
+            .FindRedeemableForActorAsync(command.TenantId, command.ActorId, _clock.GetUtcNow(), cancellationToken)
             .ConfigureAwait(false);
 
         if (existing is not null)
@@ -40,7 +41,7 @@ public sealed class IssueTelegramLinkCodeHandler
 
         var code = Base64Url(RandomNumberGenerator.GetBytes(CodeBytes));
 
-        var linkCode = TelegramLinkCode.Issue(command.TenantId, command.ClientId, code, _clock.GetUtcNow());
+        var linkCode = TelegramLinkCode.Issue(command.TenantId, command.ActorId, code, _clock.GetUtcNow());
 
         await _codes.AddAsync(linkCode, cancellationToken).ConfigureAwait(false);
         await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

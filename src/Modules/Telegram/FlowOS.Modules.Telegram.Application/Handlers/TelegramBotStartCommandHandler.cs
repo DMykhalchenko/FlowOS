@@ -64,7 +64,7 @@ public sealed class TelegramBotStartCommandHandler : ITelegramUpdateHandler
         // The deep link's one-time code, redeemed here. Null when the person just messaged the bot with a
         // bare /start, or when the code is unknown / expired / already used — in which case we bind
         // nobody to them, exactly as before. A bad code must never produce a binding.
-        var clientId = PayloadOf(update) is { } payload
+        var actorId = PayloadOf(update) is { } payload
             ? await _consumeLinkCode.HandleAsync(new ConsumeTelegramLinkCodeCommand(tenantId, payload), cancellationToken)
             : null;
 
@@ -77,16 +77,16 @@ public sealed class TelegramBotStartCommandHandler : ITelegramUpdateHandler
         if (existing is null)
         {
             await _bind.HandleAsync(
-                new BindTelegramIdentityCommand(tenantId, userId, chatId, clientId, null, null),
+                new BindTelegramIdentityCommand(tenantId, userId, chatId, actorId, null, null),
                 cancellationToken);
 
-            // With a client the binding is ACTIVE and can actually receive; without one it stays Pending
-            // and is still a recipient of nothing — so the two cases must not say the same thing.
-            templateKey = clientId is null
+            // With a person behind it the binding is ACTIVE and can actually receive; without one it stays
+            // Pending and is still a recipient of nothing — so the two cases must not say the same thing.
+            templateKey = actorId is null
                 ? TelegramTemplateKeys.StartOnboardingPrompt
                 : TelegramTemplateKeys.StartLinked;
         }
-        else if (clientId is not null && existing.Status != TelegramBindingStatus.Active)
+        else if (actorId is not null && existing.Status != TelegramBindingStatus.Active)
         {
             // They already messaged this bot before (a Pending binding, or one they disconnected), and
             // have now arrived through a real link. THIS is the path that finally reaches the aggregate's
@@ -97,7 +97,7 @@ public sealed class TelegramBotStartCommandHandler : ITelegramUpdateHandler
             // twice — or one retry from Telegram's side — would blow up inside the webhook. An already
             // connected person is greeted, not re-bound.
             await _bind.HandleAsync(
-                new BindTelegramIdentityCommand(tenantId, userId, chatId, clientId, null, null),
+                new BindTelegramIdentityCommand(tenantId, userId, chatId, actorId, null, null),
                 cancellationToken);
 
             userLocale = existing.LanguageCode;

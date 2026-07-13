@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Commands;
@@ -61,7 +62,7 @@ public sealed class TelegramBotStartCommandHandlerTests
     {
         var repo = new FakeTelegramBindingRepository();
         var bind = new BindTelegramIdentityHandler(repo);
-        await bind.HandleAsync(new BindTelegramIdentityCommand(Tenant, UserId, ChatId, Guid.NewGuid(), null, null), CancellationToken.None);
+        await bind.HandleAsync(new BindTelegramIdentityCommand(Tenant, UserId, ChatId, new PlatformActorId(Guid.NewGuid()), null, null), CancellationToken.None);
 
         var sender = Substitute.For<INotificationSender>();
         var handler = BuildHandler(repo, sender);
@@ -113,10 +114,10 @@ public sealed class TelegramBotStartCommandHandlerTests
         public Task<TelegramLinkCode?> FindByCodeAsync(TenantId tenantId, string code, CancellationToken ct)
             => Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.Code == code));
 
-        public Task<TelegramLinkCode?> FindRedeemableForClientAsync(
-            TenantId tenantId, Guid clientId, DateTimeOffset now, CancellationToken ct)
+        public Task<TelegramLinkCode?> FindRedeemableForActorAsync(
+            TenantId tenantId, PlatformActorId actorId, DateTimeOffset now, CancellationToken ct)
             => Task.FromResult(_store.FirstOrDefault(c =>
-                c.TenantId == tenantId && c.ClientId == clientId && c.IsRedeemable(now)));
+                c.TenantId == tenantId && c.ActorId == actorId && c.IsRedeemable(now)));
 
         public Task AddAsync(TelegramLinkCode linkCode, CancellationToken ct)
         {
@@ -128,8 +129,8 @@ public sealed class TelegramBotStartCommandHandlerTests
     }
     // #2570 — THE DEEP LINK IS THE ONLY THING THAT SAYS WHO IS CONNECTING.
     //
-    // Before this, the sole caller that could create a binding passed ClientId: null, so `Activate` was
-    // unreachable, every binding stayed Pending with no client, and `FindActiveByClientIdAsync` returned
+    // Before this, the sole caller that could create a binding passed ActorId: null, so `Activate` was
+    // unreachable, every binding stayed Pending with no client, and `FindActiveByActorIdAsync` returned
     // null for everyone — meaning EVERY Telegram notification the product raised died as
     // RecipientNotResolved. These tests pin the payload path that finally produces a real recipient.
     [Fact]
@@ -147,8 +148,8 @@ public sealed class TelegramBotStartCommandHandlerTests
     {
         var repo = new FakeTelegramBindingRepository();
         var codes = new FakeLinkCodeRepository();
-        var clientId = Guid.NewGuid();
-        codes.Seed(TelegramLinkCode.Issue(Tenant, clientId, "code-abc", DateTimeOffset.UtcNow));
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        codes.Seed(TelegramLinkCode.Issue(Tenant, actorId, "code-abc", DateTimeOffset.UtcNow));
 
         var sender = Substitute.For<INotificationSender>();
         var handler = BuildHandler(repo, sender, codes);
@@ -158,7 +159,7 @@ public sealed class TelegramBotStartCommandHandlerTests
         var binding = await repo.FindAsync(Tenant, UserId, CancellationToken.None);
         Assert.NotNull(binding);
         Assert.Equal(TelegramBindingStatus.Active, binding!.Status);
-        Assert.Equal(clientId, binding.ClientId);
+        Assert.Equal(actorId, binding.ActorId);
 
         await sender.Received(1).SendAsync(
             Tenant, ChatId, TelegramTemplateKeys.StartLinked, Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -171,8 +172,8 @@ public sealed class TelegramBotStartCommandHandlerTests
     {
         var repo = new FakeTelegramBindingRepository();
         var codes = new FakeLinkCodeRepository();
-        var clientId = Guid.NewGuid();
-        codes.Seed(TelegramLinkCode.Issue(Tenant, clientId, "code-abc", DateTimeOffset.UtcNow));
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        codes.Seed(TelegramLinkCode.Issue(Tenant, actorId, "code-abc", DateTimeOffset.UtcNow));
 
         var handler = BuildHandler(repo, codes: codes);
 
@@ -181,7 +182,7 @@ public sealed class TelegramBotStartCommandHandlerTests
 
         var binding = await repo.FindAsync(Tenant, UserId, CancellationToken.None);
         Assert.Equal(TelegramBindingStatus.Active, binding!.Status);
-        Assert.Equal(clientId, binding.ClientId);
+        Assert.Equal(actorId, binding.ActorId);
     }
 
     // A stranger typing "/start whatever" into the bot is an ordinary event, not an exception — but a bad
@@ -197,6 +198,6 @@ public sealed class TelegramBotStartCommandHandlerTests
         var binding = await repo.FindAsync(Tenant, UserId, CancellationToken.None);
         Assert.NotNull(binding);
         Assert.Equal(TelegramBindingStatus.Pending, binding!.Status);
-        Assert.Null(binding.ClientId);
+        Assert.Null(binding.ActorId);
     }
 }

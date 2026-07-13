@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Domain.Entities;
@@ -15,10 +16,10 @@ internal sealed class TelegramIdentityBindingRepository : ITelegramIdentityBindi
         _context.TelegramIdentityBindings
             .FirstOrDefaultAsync(b => b.TenantId == tenantId && b.TelegramUserId == telegramUserId, cancellationToken);
 
-    public Task<TelegramIdentityBinding?> FindActiveByClientIdAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken) =>
+    public Task<TelegramIdentityBinding?> FindActiveByActorIdAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken) =>
         _context.TelegramIdentityBindings
             .FirstOrDefaultAsync(b => b.TenantId == tenantId
-                && b.ClientId == clientId
+                && b.ActorId == actorId
                 && b.Status == TelegramBindingStatus.Active, cancellationToken);
 
     public async Task AddAsync(TelegramIdentityBinding binding, CancellationToken cancellationToken) =>

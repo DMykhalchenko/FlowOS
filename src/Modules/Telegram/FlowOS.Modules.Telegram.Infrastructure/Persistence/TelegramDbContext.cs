@@ -1,8 +1,10 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Domain.Entities;
 using FlowOS.Modules.Telegram.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Telegram.Infrastructure.Persistence;
@@ -34,7 +36,13 @@ public sealed class TelegramDbContext : DbContext
              .HasColumnName("tenant_id");
             b.Property(x => x.TelegramUserId).HasColumnName("telegram_user_id");
             b.Property(x => x.TelegramChatId).HasColumnName("telegram_chat_id");
-            b.Property(x => x.ClientId).HasColumnName("client_id");
+            b.Property(x => x.ActorId)
+             .HasConversion(
+                 new ValueConverter<PlatformActorId?, Guid?>(
+                     id => id.HasValue ? id.Value.Value : default(Guid?),
+                     raw => raw.HasValue ? new PlatformActorId(raw.Value) : default(PlatformActorId?)))
+             .HasColumnName("actor_id")
+             .IsRequired(false);
             b.Property(x => x.DisplayName).HasColumnName("display_name");
             b.Property(x => x.LanguageCode).HasColumnName("language_code");
             b.Property(x => x.Status).HasColumnName("status");
@@ -52,6 +60,19 @@ public sealed class TelegramDbContext : DbContext
             b.HasIndex(nameof(TelegramIdentityBinding.TenantId), nameof(TelegramIdentityBinding.TelegramChatId))
              .HasFilter($"status = {(int)TelegramBindingStatus.Active}")
              .HasDatabaseName("IX_telegram_identity_bindings_tenant_chat_active");
+
+            // The lookup EVERY dispatch performs — find the active binding for this person — had no index
+            // at all while it was keyed on client_id: a sequential scan on the send path.
+            //
+            // Deliberately NOT unique, though "one active binding per person per tenant" ought to hold.
+            // Nothing enforces that invariant in the handler today: a second Telegram ACCOUNT gets its own
+            // row (the natural key is telegram_user_id), so a unique index here would turn that case into a
+            // constraint violation thrown inside a bot webhook — which Telegram retries forever. The
+            // invariant needs a decision first (revoke the previous binding, or refuse the new one); making
+            // the database assert it before the code can honour it would just relocate the bug. See #2671.
+            b.HasIndex(nameof(TelegramIdentityBinding.TenantId), nameof(TelegramIdentityBinding.ActorId))
+             .HasFilter($"actor_id IS NOT NULL AND status = {(int)TelegramBindingStatus.Active}")
+             .HasDatabaseName("IX_telegram_identity_bindings_tenant_actor_active");
         });
 
         // #2570 — the one-time code a deep link carries. It is a credential (whoever holds it can point a
@@ -65,7 +86,9 @@ public sealed class TelegramDbContext : DbContext
             b.Property(x => x.TenantId)
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
-            b.Property(x => x.ClientId).HasColumnName("client_id");
+            b.Property(x => x.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
             b.Property(x => x.Code).HasColumnName("code").HasMaxLength(64).IsRequired();
             b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
             b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");

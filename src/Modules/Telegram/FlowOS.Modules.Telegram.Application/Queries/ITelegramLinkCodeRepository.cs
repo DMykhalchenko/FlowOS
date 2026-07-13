@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Domain.Entities;
 
@@ -10,8 +11,8 @@ public interface ITelegramLinkCodeRepository
     // A code this person already has, still unused and still in date. Reused rather than minting another
     // on every render of the settings page — a live credential per page view is a pile of live
     // credentials, and each one is another chance to leak (#2570).
-    Task<TelegramLinkCode?> FindRedeemableForClientAsync(
-        TenantId tenantId, Guid clientId, DateTimeOffset now, CancellationToken cancellationToken);
+    Task<TelegramLinkCode?> FindRedeemableForActorAsync(
+        TenantId tenantId, PlatformActorId actorId, DateTimeOffset now, CancellationToken cancellationToken);
     Task AddAsync(TelegramLinkCode linkCode, CancellationToken cancellationToken);
 
     // Returns false on a lost optimistic-concurrency race (#2591): two truly simultaneous Consume()

@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Domain.Events;
 using FlowOS.Modules.Telegram.Domain.ValueObjects;
@@ -5,6 +6,17 @@ using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Telegram.Domain.Entities;
 
+// A Telegram binding points at a PERSON (#2671).
+//
+// It used to point at a CRM client, and that one field was the whole of the bug: a client is the identity
+// a STUDIO holds for its customers, so a teacher or a host — who is nobody's customer — could not have a
+// binding, could not connect Telegram at all, and could be reached by no channel that resolved one.
+// Reachability was, literally, *defined* as being someone's client.
+//
+// ADR-0016 settles what this field should have been all along: an actor is a HUMAN — teacher, student,
+// host. A person exists without a studio; their relationship to one is a separate fact. So the binding is
+// keyed on the person, and the studio-local client row is derived from them where it is needed — never
+// the other way round, which is the direction that cannot be inverted.
 public sealed class TelegramIdentityBinding : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _domainEvents = [];
@@ -13,7 +25,7 @@ public sealed class TelegramIdentityBinding : ITenantOwned, IHasDomainEvents
     public TenantId TenantId { get; private set; }
     public long TelegramUserId { get; private set; }
     public long? TelegramChatId { get; private set; }
-    public Guid? ClientId { get; private set; }
+    public PlatformActorId? ActorId { get; private set; }
     public string? DisplayName { get; private set; }
     public string? LanguageCode { get; private set; }
     public TelegramBindingStatus Status { get; private set; }
@@ -36,7 +48,7 @@ public sealed class TelegramIdentityBinding : ITenantOwned, IHasDomainEvents
         TenantId tenantId,
         long telegramUserId,
         long? telegramChatId,
-        Guid? clientId,
+        PlatformActorId? actorId,
         string? displayName,
         string? languageCode,
         DateTimeOffset createdAtUtc)
@@ -45,11 +57,11 @@ public sealed class TelegramIdentityBinding : ITenantOwned, IHasDomainEvents
         TenantId = tenantId;
         TelegramUserId = telegramUserId;
         TelegramChatId = telegramChatId;
-        ClientId = clientId;
+        ActorId = actorId;
         DisplayName = displayName;
         LanguageCode = languageCode;
         CreatedAtUtc = createdAtUtc;
-        Status = clientId.HasValue ? TelegramBindingStatus.Active : TelegramBindingStatus.Pending;
+        Status = actorId.HasValue ? TelegramBindingStatus.Active : TelegramBindingStatus.Pending;
     }
 
     public static TelegramIdentityBinding CreatePending(
@@ -61,14 +73,14 @@ public sealed class TelegramIdentityBinding : ITenantOwned, IHasDomainEvents
     {
         var binding = new TelegramIdentityBinding(
             TelegramBindingId.New(), tenantId, telegramUserId,
-            telegramChatId, clientId: null, displayName, languageCode, DateTimeOffset.UtcNow);
+            telegramChatId, actorId: null, displayName, languageCode, DateTimeOffset.UtcNow);
 
         binding.AddEvent(new TelegramIdentityBindingCreated(
             tenantId, binding.Id, telegramUserId, DateTimeOffset.UtcNow));
         return binding;
     }
 
-    public void Activate(Guid clientId)
+    public void Activate(PlatformActorId actorId)
     {
         if (Status == TelegramBindingStatus.Active)
             throw new InvalidOperationException("telegram.binding.already_active");
@@ -76,11 +88,11 @@ public sealed class TelegramIdentityBinding : ITenantOwned, IHasDomainEvents
         if (Status == TelegramBindingStatus.Revoked)
             throw new InvalidOperationException("telegram.binding.revoked");
 
-        ClientId = clientId;
+        ActorId = actorId;
         Status = TelegramBindingStatus.Active;
         ActivatedAtUtc = DateTimeOffset.UtcNow;
         AddEvent(new TelegramIdentityBindingActivated(
-            TenantId, Id, TelegramUserId, clientId, DateTimeOffset.UtcNow));
+            TenantId, Id, TelegramUserId, actorId, DateTimeOffset.UtcNow));
     }
 
     // Connecting again after disconnecting (#2570).
@@ -98,7 +110,7 @@ public sealed class TelegramIdentityBinding : ITenantOwned, IHasDomainEvents
     // This is an ALLOW-LIST, not a deny-list: only the statuses named below may reconnect, and any status
     // this switch doesn't recognise — including a future Banned — is refused by the `default` arm, not
     // silently admitted. See TelegramIdentityBindingTests for the guard that pins this.
-    public void Reconnect(Guid clientId)
+    public void Reconnect(PlatformActorId actorId)
     {
         switch (Status)
         {
@@ -111,13 +123,13 @@ public sealed class TelegramIdentityBinding : ITenantOwned, IHasDomainEvents
                 throw new InvalidOperationException("telegram.binding.reconnect_not_allowed");
         }
 
-        ClientId = clientId;
+        ActorId = actorId;
         Status = TelegramBindingStatus.Active;
         ActivatedAtUtc = DateTimeOffset.UtcNow;
         RevokedAtUtc = null;
         RevocationReason = null;
         AddEvent(new TelegramIdentityBindingActivated(
-            TenantId, Id, TelegramUserId, clientId, DateTimeOffset.UtcNow));
+            TenantId, Id, TelegramUserId, actorId, DateTimeOffset.UtcNow));
     }
 
     public void Revoke(string reason)

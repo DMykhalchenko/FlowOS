@@ -1,5 +1,8 @@
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
@@ -21,7 +24,6 @@ internal sealed class TelegramNotificationDispatchWorker : BackgroundService
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
     private const int MaxRetryCount = 3;
     private const int BatchSize = 25;
-    private const string RecipientTypeClient = "client";
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<TelegramNotificationDispatchWorker> _logger;
@@ -66,6 +68,7 @@ internal sealed class TelegramNotificationDispatchWorker : BackgroundService
         if (due.Count == 0) return;
 
         var bindings = scope.ServiceProvider.GetRequiredService<ITelegramIdentityBindingRepository>();
+        var clients = scope.ServiceProvider.GetRequiredService<IClientRepository>();
         var sender = scope.ServiceProvider.GetRequiredService<INotificationSender>();
         var markSent = scope.ServiceProvider.GetRequiredService<MarkNotificationSentHandler>();
         var markFailed = scope.ServiceProvider.GetRequiredService<MarkNotificationFailedHandler>();
@@ -77,7 +80,7 @@ internal sealed class TelegramNotificationDispatchWorker : BackgroundService
         {
             try
             {
-                var outcome = await ProcessOneAsync(notification, bindings, sender, markSent, markFailed, cancellationToken);
+                var outcome = await ProcessOneAsync(notification, bindings, clients, sender, markSent, markFailed, cancellationToken);
                 if (outcome) sentCount++; else failedCount++;
             }
             catch (Exception ex)
@@ -101,6 +104,7 @@ internal sealed class TelegramNotificationDispatchWorker : BackgroundService
     internal static async Task<bool> ProcessOneAsync(
         NotificationRequest notification,
         ITelegramIdentityBindingRepository bindings,
+        IClientRepository clients,
         INotificationSender sender,
         MarkNotificationSentHandler markSent,
         MarkNotificationFailedHandler markFailed,
@@ -109,7 +113,8 @@ internal sealed class TelegramNotificationDispatchWorker : BackgroundService
         var attemptKey = $"{notification.Id}:{notification.RetryCount + 1}";
         var willRetryOnPermanentFailure = notification.RetryCount + 1 < MaxRetryCount;
 
-        if (!TryParseClientRef(notification.RecipientRef, out var clientId))
+        var actor = await ResolveActorAsync(notification, clients, cancellationToken).ConfigureAwait(false);
+        if (actor is null)
         {
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
                 notification.Id, notification.TenantId, attemptKey,
@@ -118,7 +123,7 @@ internal sealed class TelegramNotificationDispatchWorker : BackgroundService
             return false;
         }
 
-        var binding = await bindings.FindActiveByClientIdAsync(notification.TenantId, clientId, cancellationToken);
+        var binding = await bindings.FindActiveByActorIdAsync(notification.TenantId, actor.Value, cancellationToken);
         if (binding?.TelegramChatId is not { } chatId)
         {
             await markFailed.HandleAsync(new MarkNotificationFailedCommand(
@@ -147,12 +152,27 @@ internal sealed class TelegramNotificationDispatchWorker : BackgroundService
         return false;
     }
 
-    private static bool TryParseClientRef(string recipientRef, out Guid clientId)
+    // Both kinds of recipient reach the SAME binding, because a binding names a person (#2671).
+    //
+    // `actor:<guid>` IS the person — the only form a teacher or a host can be addressed by, since they
+    // hold no CRM client. `client:<guid>` is the studio's own row for one of its customers, so it is
+    // resolved THROUGH to the person behind it. That direction is the one that works: a client always has
+    // an actor to point at, while an actor need not have a client — which is precisely what the old
+    // client-only lookup got backwards.
+    private static async Task<PlatformActorId?> ResolveActorAsync(
+        NotificationRequest notification, IClientRepository clients, CancellationToken cancellationToken)
     {
-        clientId = default;
-        var parts = recipientRef.Split(':', 2);
-        return parts.Length == 2
-            && string.Equals(parts[0], RecipientTypeClient, StringComparison.OrdinalIgnoreCase)
-            && Guid.TryParse(parts[1], out clientId);
+        if (!RecipientRef.TryParse(notification.RecipientRef, out var recipient))
+            return null;
+
+        if (recipient.IsActor)
+            return new PlatformActorId(recipient.Id);
+
+        var client = await clients
+            .FindAsync(new ClientId(recipient.Id), notification.TenantId, cancellationToken)
+            .ConfigureAwait(false);
+
+        // An erased client has no person to deliver to any more, and that is the point of erasing them (#2369).
+        return client is null || client.IsErased ? null : client.LinkedActorId;
     }
 }
