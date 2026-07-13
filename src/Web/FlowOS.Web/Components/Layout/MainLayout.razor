@@ -42,8 +42,7 @@
                                 </span>
                             }
                         </span>
-                        <FlowAccountMenu FirstLetter="@_accountFirstLetter"
-                                         AriaLabel="@Localizer["Header.Account"]"
+                        <FlowAccountMenu AriaLabel="@Localizer["Header.Account"]"
                                          SettingsLabel="@Localizer["Nav.Settings"]"
                                          SignOutLabel="@Localizer["Header.SignOut"]"
                                          HeldFacets="_facets"
@@ -82,7 +81,6 @@
 
     private List<FacetOption> _facets = [];
     private AppFacet _activeFacet;
-    private string _accountFirstLetter = "?";
 
     protected override async Task OnInitializedAsync()
     {
@@ -91,10 +89,6 @@
         ActiveFacet.Changed += OnActiveFacetChanged;
 
         var user = await GetUserAsync();
-        // #2609 — FlowAccountMenu's trigger (neutral avatar, no aura per page-canon §5a): the login
-        // name is the identity's email (ASP.NET Identity's default claim), so its first character is
-        // the same fallback initial every no-photo avatar elsewhere in the app already falls back to.
-        _accountFirstLetter = FirstLetterOf(user.Identity?.Name);
         await BuildFacetsAsync(user);
         // A deep link can land directly on a facet-owned route (e.g. a bookmark to
         // /practitioner/schedule) before any explicit facet switch — reconcile against the
@@ -277,9 +271,6 @@
 
         ActiveFacet.SetFacet(_activeFacet);
     }
-
-    private static string FirstLetterOf(string? name) =>
-        string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
 
     private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
     {

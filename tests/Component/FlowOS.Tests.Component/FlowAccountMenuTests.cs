@@ -19,7 +19,6 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
         if (!withAuthState)
         {
             return Render<FlowAccountMenu>(p => p
-                .Add(c => c.FirstLetter, "D")
                 .Add(c => c.AriaLabel, "Account")
                 .Add(c => c.SettingsLabel, "Settings")
                 .Add(c => c.SignOutLabel, "Sign out")
@@ -34,7 +33,6 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
         return Render<CascadingValue<Task<AuthenticationState>>>(p => p
             .Add(c => c.Value, authState)
             .AddChildContent<FlowAccountMenu>(m => m
-                .Add(c => c.FirstLetter, "D")
                 .Add(c => c.AriaLabel, "Account")
                 .Add(c => c.SettingsLabel, "Settings")
                 .Add(c => c.SignOutLabel, "Sign out")
@@ -88,14 +86,28 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fam-panel"));
     }
 
+    // #2691 — the trigger renders the active facet's role icon, not a neutral FlowAvatar.
     [Fact]
-    public void TriggerRendersAvatarWithGivenInitial()
+    public void TriggerRendersTheActiveFacetIcon()
     {
-        var cut = RenderMenu();
+        var cut = RenderMenu(heldFacets: [new(AppFacet.Teacher, "Teacher")], activeFacet: AppFacet.Teacher);
 
-        var avatar = cut.FindComponent<FlowAvatar>();
-        Assert.Equal("D", avatar.Instance.FirstLetter);
-        Assert.Empty(avatar.Instance.Disciplines); // neutral, no aura — page-canon §5a
+        var icon = cut.Find(".fam-trigger-crest svg");
+        Assert.Equal("role-teacher", icon.GetAttribute("aria-label"));
+    }
+
+    // #2691 — the popover opens with a non-interactive identity header (icon + active facet
+    // label) instead of burying the active facet as one indicator row among the switchable ones.
+    [Fact]
+    public void PanelOpens_WithTheActiveFacetAsAHeader()
+    {
+        var cut = RenderMenu(heldFacets: [new(AppFacet.Teacher, "Teacher")], activeFacet: AppFacet.Teacher);
+
+        cut.Find(".fam-trigger").Click();
+
+        var header = cut.Find(".fam-header");
+        Assert.Contains("Teacher", header.TextContent);
+        Assert.Equal("role-teacher", header.QuerySelector("svg")!.GetAttribute("aria-label"));
     }
 
     // #2611 — the facet switch moved here from the top-bar's display-only label and from
@@ -107,11 +119,13 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
 
         cut.Find(".fam-trigger").Click();
 
-        Assert.Empty(cut.FindAll(".fam-item--current"));
+        // button.fam-item also matches the Sign-out form's submit button — the switch section
+        // itself renders none.
+        Assert.DoesNotContain(cut.FindAll("button.fam-item"), b => !b.ClassList.Contains("fam-item--form"));
     }
 
     [Fact]
-    public void MultiFacetUser_CurrentFacetIsAStaticIndicator_OthersAreClickable()
+    public void MultiFacetUser_OnlyTheOtherFacetIsAClickableRow()
     {
         var held = new List<FacetOption>
         {
@@ -122,14 +136,12 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
 
         cut.Find(".fam-trigger").Click();
 
-        // The active facet is an indicator, not an action (#2057) — a <span>, not a <button>.
-        var current = cut.Find(".fam-item--current");
-        Assert.Equal("Student", current.TextContent.Trim());
-        Assert.Equal("SPAN", current.TagName);
-        Assert.Equal("true", current.GetAttribute("aria-current"));
-
-        var otherRow = cut.FindAll("button.fam-item").Single(b => b.TextContent.Contains("Teacher"));
-        Assert.NotNull(otherRow);
+        // The active facet is the header now (#2691), not a row — only the OTHER facet renders
+        // as a switchable button.
+        Assert.Contains("Student", cut.Find(".fam-header").TextContent);
+        var rows = cut.FindAll("button.fam-item").Where(b => !b.ClassList.Contains("fam-item--form")).ToList();
+        Assert.Single(rows);
+        Assert.Contains("Teacher", rows[0].TextContent);
     }
 
     // #2653 — each facet row carries a role-specific icon (shared lightbulb motif), not a

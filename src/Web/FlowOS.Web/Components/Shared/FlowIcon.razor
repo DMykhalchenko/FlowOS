@@ -29,40 +29,50 @@ else
      pointer-events="none">
     @switch (Name)
     {
-        // ── Role icons (#2653) — one family, three containers ───────────────
-        // A shared glowing-lightbulb glyph (bulb + base + rays) sits in a container that names the
-        // role: an open palm (Teacher), a person's bust (Student, the "idea!" reading), a building
-        // (Host). The rays render at every tier — unlike most icons here, where detail is sm/md/lg
-        // graded — because the glow is the one feature that ties the three together at a glance;
-        // dropping it at the smallest size would make the family unrecognizable as a family.
+        // ── Role icons (#2653, reworked #2691/#2692) — an outlined flame (teardrop contour + one
+        // inner curl stroke) is the shared motif for the two person facets: role-teacher cups it in
+        // an open palm, role-student carries it near the head. role-host is deliberately its own
+        // glyph, a lighthouse — Host is responsibility for a PLACE (page-canon §6c B), not a person
+        // carrying a light. Every role icon renders full detail at every optical tier — unlike most
+        // icons here (sm/md/lg graded) — because the light is the one feature meant to tie the
+        // person-facet pair together at a glance; dropping it at the smallest size would make it
+        // unrecognizable.
 
         case "role-teacher":
+            @* #2691/#2692 (owner reference) — a lit lamp cupped in the palm: a shallow bowl + a
+               rising flame, outlined in the same thin mono-line as every other icon here (not a
+               solid-filled glyph) — an outer flame contour plus one inner curl stroke, closer to
+               the everyday image of "carrying a light for someone" than a plain bulb-and-rays. *@
             <path d="M4,20 C4,20 6,17 9,17.5 C10.5,17.7 11,18.5 12,18.5 C13,18.5 13.5,17.7 15,17.5 C18,17 20,20 20,20" fill="none"/>
-            <circle cx="12" cy="9" r="4"/>
-            <line x1="10" y1="13" x2="14" y2="13"/>
-            <line x1="10.5" y1="15" x2="13.5" y2="15"/>
-            <line x1="12" y1="2" x2="12" y2="4"/>
-            <line x1="6" y1="4" x2="7.3" y2="5.3"/>
-            <line x1="18" y1="4" x2="16.7" y2="5.3"/>
+            <path d="M7.5,12.5 Q12,15.5 16.5,12.5" fill="none"/>
+            <path d="M12,2 C9.3,5.8 8.3,8.5 9.7,10.7 C11,12.8 13.5,12.6 14.3,10.5 C14.9,8.8 14,7.6 13.6,9.2 C13.2,10.5 11.7,10.6 11,9.3 C10.2,7.8 10.8,5.8 12,2 Z" fill="none"/>
+            <path d="M11.6,6 C11,7.6 11.4,9.2 12.6,9.8" fill="none"/>
             break;
 
         case "role-student":
+            @* #2692 (owner reference) — the same outlined flame accent role-teacher carries (not
+               the retired filled bulb-and-rays), near the head — an "idea!" reading, matching the
+               family's now-shared flame motif. *@
             <path d="M4,20 C4,16.5 6.7,14 10,14 C11.3,14 12.5,14.4 13.5,15" fill="none"/>
             <circle cx="10" cy="8" r="3.5"/>
-            <circle cx="17" cy="6.3" r="2.3"/>
-            <line x1="16" y1="9.4" x2="18" y2="9.4"/>
-            <line x1="17" y1="1.8" x2="17" y2="3"/>
-            <line x1="13.3" y1="4.3" x2="14.2" y2="5.2"/>
-            <line x1="20.7" y1="4.3" x2="19.8" y2="5.2"/>
+            <path d="M17,1.5 C14.8,4.7 14,6.8 15.1,8.6 C16.1,10.2 18.1,10 18.7,8.3 C19.2,6.9 18.5,5.9 18.1,7.2 C17.8,8.2 16.6,8.3 16.1,7.3 C15.5,6.1 16,4.5 17,1.5 Z" fill="none"/>
+            <path d="M16.7,5 C16.2,6.3 16.5,7.5 17.5,8" fill="none"/>
             break;
 
         case "role-host":
-            <path d="M4,21 L4,10 L12,4 L20,10 L20,21 Z" fill="none"/>
-            <circle cx="12" cy="14" r="3"/>
-            <line x1="10.5" y1="17.5" x2="13.5" y2="17.5"/>
-            <line x1="12" y1="8.8" x2="12" y2="10.2"/>
-            <line x1="9" y1="11.2" x2="9.9" y2="12.1"/>
-            <line x1="15" y1="11.2" x2="14.1" y2="12.1"/>
+            @* #2692 (owner reference) — a lighthouse: lamp room + light rays on top of a tapered
+               tower, standing over the water, in place of the earlier building-with-bulb-inside. A
+               host is responsibility for a PLACE (page-canon §6c B) — the lighthouse reads as
+               "a place that watches over/guides others" more directly than a generic building did. *@
+            <rect x="9" y="6.5" width="6" height="3.5" fill="none"/>
+            <path d="M8.5,6.5 L12,3 L15.5,6.5 Z" fill="none"/>
+            <line x1="12" y1="0.6" x2="12" y2="2"/>
+            <line x1="7" y1="2" x2="8.3" y2="3.3"/>
+            <line x1="17" y1="2" x2="15.7" y2="3.3"/>
+            <path d="M9,10 L7.5,19 L16.5,19 L15,10 Z" fill="none"/>
+            <line x1="8.2" y1="13" x2="15.8" y2="13"/>
+            <line x1="7.8" y1="16" x2="16.2" y2="16"/>
+            <path d="M3,21 Q6,19.3 9,21 T15,21 T21,21" fill="none"/>
             break;
 
         // ── Shell / navigation ─────────────────────────────────────────────
