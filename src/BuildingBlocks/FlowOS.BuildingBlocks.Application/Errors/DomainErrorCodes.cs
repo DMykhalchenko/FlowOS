@@ -125,6 +125,13 @@ public static class DomainErrorCodes
         public const string CannotRemoveLastDisciplineWhileActive = "practitioner.cannot_remove_last_discipline_while_active";
     }
 
+    public static class Media
+    {
+        public const string UploadEmpty = "media.upload_empty";
+        public const string UploadTooLarge = "media.upload_too_large";
+        public const string ContentTypeNotAllowed = "media.content_type_not_allowed";
+    }
+
     public static class Trust
     {
         public const string LedgerAlreadyExists = "trust.ledger_already_exists";

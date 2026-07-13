@@ -128,7 +128,7 @@
                         <FlowIcon Name="image" Size="14" />
                         @(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)
                     </label>
-                    <InputFile id="cs-cover-input" class="cs-cover-input" accept="image/*" OnChange="HandleCoverImageFileAsync" />
+                    <InputFile id="cs-cover-input" class="cs-cover-input" accept="image/jpeg,image/png,image/webp" OnChange="HandleCoverImageFileAsync" />
                     @if (!string.IsNullOrWhiteSpace(_coverImageNotice))
                     {
                         <p class="flow-inline-message flow-inline-message-error" role="alert">@_coverImageNotice</p>
