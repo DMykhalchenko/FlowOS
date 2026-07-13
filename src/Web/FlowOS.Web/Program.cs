@@ -106,6 +106,9 @@ builder.Services.AddScoped<ITelegramBookingPort, TelegramBookingAdapter>();
 builder.Services.AddScoped<IJwtTokenService, TelegramJwtService>();
 builder.Services.AddScoped<IssueTelegramMiniAppTokenHandler>();
 builder.Services.AddHostedService<TelegramNotificationDispatchWorker>();
+// #2602 — the clock behind the waitlist: a promotion that lapses must free its seat for the next person,
+// and nobody opening a page is what makes that happen.
+builder.Services.AddHostedService<FlowOS.Web.Booking.WaitlistPromotionExpiryWorker>();
 builder.Services.AddContentHubInfrastructure(builder.Configuration);
 builder.Services.AddLearningPathsInfrastructure(builder.Configuration);
 builder.Services.AddMediaCapability(builder.Configuration);

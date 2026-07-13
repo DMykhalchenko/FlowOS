@@ -25,6 +25,12 @@ public interface IWaitlistRepository
     Task<int> CountQueuedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
     Task<int> GetNextPositionAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
     Task AddAsync(WaitlistEntry entry, CancellationToken cancellationToken);
+    // Every promotion whose two-hour window has run out, across all tenants (#2602). Cross-tenant on
+    // purpose: the caller is a background job, which belongs to no tenant and must not be given one — a
+    // job that had to be told which studio to look at would be a job that silently skips the studios
+    // nobody remembered to list.
+    Task<IReadOnlyList<WaitlistEntry>> GetExpiredPromotionsAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 
     // Saves a promotion, returning FALSE when the database refused it because that seat was already

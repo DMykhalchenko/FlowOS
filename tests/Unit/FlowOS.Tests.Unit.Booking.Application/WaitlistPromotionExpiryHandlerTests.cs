@@ -1,0 +1,132 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Booking.Application;
+
+// #2602 — the two things the application layer must get right, and neither is about expiring anything.
+//
+//   1. The freed seat must be handed to the NEXT person, not back to the one who just let it lapse — or the
+//      job would re-offer it to them every two hours, forever, and the queue behind them would never move.
+//   2. The lapsed entry must have RELEASED its (TenantId, PromotedForBookingId) key before that happens, or
+//      the unique index (#2575) would refuse the new promotion for the same seat.
+public sealed class WaitlistPromotionExpiryHandlerTests
+{
+    private static readonly TenantId Tenant = new(Guid.NewGuid());
+    private static readonly SlotId Slot = new(Guid.NewGuid());
+    private static readonly BookingId FreedSeat = new(Guid.NewGuid());
+    [Fact]
+    public async Task Expiring_ReturnsTheFreedSeat_AndReleasesItsKey()
+    {
+        var lapsed = Entry(position: 1);
+        lapsed.TryPromote(membershipValid: true, FreedSeat);
+
+        var repo = new FakeWaitlist([lapsed]);
+        var handler = new ExpireWaitlistPromotionsHandler(repo);
+
+        var freed = await handler.HandleAsync(
+            new ExpireWaitlistPromotionsCommand(lapsed.PromotionExpiresAtUtc!.Value), CancellationToken.None);
+
+        var seat = Assert.Single(freed);
+        Assert.Equal(FreedSeat, seat.CancelledBookingId);
+        Assert.Equal(lapsed.Id, seat.LapsedEntryId);
+        Assert.Null(lapsed.PromotedForBookingId);          // the key is free for the next promotion
+        Assert.Equal(WaitlistStatus.Queued, lapsed.Status);
+        Assert.True(repo.Saved);                            // saved BEFORE anyone else is promoted
+    }
+
+    [Fact]
+    public async Task ALiveOffer_IsNotExpired()
+    {
+        var live = Entry(position: 1);
+        live.TryPromote(membershipValid: true, FreedSeat);
+
+        var handler = new ExpireWaitlistPromotionsHandler(new FakeWaitlist([live]));
+
+        var freed = await handler.HandleAsync(
+            new ExpireWaitlistPromotionsCommand(live.PromotionExpiresAtUtc!.Value.AddMinutes(-1)),
+            CancellationToken.None);
+
+        Assert.Empty(freed);
+        Assert.Equal(WaitlistStatus.Promoted, live.Status);
+    }
+
+    // THE LOOP GUARD. The lapsed person is back in the queue at position 1 — so a naive re-offer walks the
+    // queue in position order and hands them the very seat they just let go. Every two hours. Forever.
+    [Fact]
+    public async Task TheFreedSeat_GoesToTheNextPerson_NotBackToTheOneWhoLetItLapse()
+    {
+        var lapsed = Entry(position: 1);
+        lapsed.TryPromote(membershipValid: true, FreedSeat);
+        lapsed.ExpirePromotion(lapsed.PromotionExpiresAtUtc!.Value);   // back in the queue, position 1
+
+        var next = Entry(position: 2);
+
+        var repo = new FakeWaitlist([lapsed, next]);
+        var promote = new PromoteFromWaitlistHandler(repo, new FakeBookingRepository());
+
+        var result = await promote.HandleAsync(
+            new PromoteFromWaitlistCommand(Tenant, Slot, SlotCapacity: 1, FreedSeat, ExcludeEntryId: lapsed.Id),
+            CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(next.ClientId.Value, result!.ClientId);
+        Assert.Equal(WaitlistStatus.Promoted, next.Status);
+        Assert.Equal(WaitlistStatus.Queued, lapsed.Status);   // still waiting — for the NEXT seat, not this one
+    }
+
+    private static WaitlistEntry Entry(int position) => WaitlistEntry.Join(
+        Tenant, new ClientId(Guid.NewGuid()), Slot,
+        slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: position);
+
+    private sealed class FakeWaitlist : IWaitlistRepository
+    {
+        private readonly List<WaitlistEntry> _entries;
+
+        public FakeWaitlist(List<WaitlistEntry> entries) => _entries = entries;
+
+        public bool Saved { get; private set; }
+
+        public Task<IReadOnlyList<WaitlistEntry>> GetExpiredPromotionsAsync(DateTimeOffset now, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<WaitlistEntry>>(_entries.Where(e => e.IsPromotionExpired(now)).ToList());
+
+        public Task<IReadOnlyList<WaitlistEntry>> GetQueuedBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<WaitlistEntry>>(
+                _entries.Where(e => e.Status == WaitlistStatus.Queued).OrderBy(e => e.Position).ToList());
+
+        public Task<WaitlistEntry?> FindPromotedForBookingAsync(TenantId tenantId, BookingId cancelledBookingId, CancellationToken ct)
+            => Task.FromResult(_entries.FirstOrDefault(e => e.PromotedForBookingId == cancelledBookingId));
+
+        public Task<bool> TrySavePromotionAsync(WaitlistEntry entry, CancellationToken ct)
+        {
+            Saved = true;
+            return Task.FromResult(true);
+        }
+
+        public Task SaveChangesAsync(CancellationToken ct)
+        {
+            Saved = true;
+            return Task.CompletedTask;
+        }
+
+        public Task<WaitlistEntry?> FindAsync(WaitlistEntryId id, TenantId tenantId, CancellationToken ct)
+            => Task.FromResult(_entries.FirstOrDefault(e => e.Id == id));
+
+        public Task<WaitlistEntry?> FindQueuedAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<WaitlistEntry>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<int> CountQueuedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<int> GetNextPositionAsync(TenantId tenantId, SlotId slotId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task AddAsync(WaitlistEntry entry, CancellationToken ct) => throw new NotSupportedException();
+    }
+}

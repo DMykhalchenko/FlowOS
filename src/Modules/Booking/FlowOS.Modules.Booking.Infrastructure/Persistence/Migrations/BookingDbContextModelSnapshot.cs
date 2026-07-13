@@ -156,6 +156,10 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("promoted_for_booking_id");
 
+                    b.Property<DateTimeOffset?>("PromotionExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("promotion_expires_at_utc");
+
                     b.Property<string>("RemovalReasonCode")
                         .HasColumnType("text")
                         .HasColumnName("removal_reason_code");
