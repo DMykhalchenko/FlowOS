@@ -7,7 +7,12 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4 — Loading (spinner) |
 | **Vocabulary** | *(feedback primitive)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done |
+| **Status** | **retired (#2469)** — **deleted**: zero call sites. Waiting is expressed by skeletons that reserve the final layout (the loading spec's 150ms rule), never by a spinner. |
+
+> ⚠ **This component no longer exists.** The file was deleted in #2469 — dead UI code with a live spec is
+> **bait**: a future implementer reuses it, and the spec is what tells them it is real. This page is kept as the
+> historical record of what the component was and why it went, not as a description of anything in the tree.
+
 
 Inline activity spinner — a **take ring** for async work (§4).
 

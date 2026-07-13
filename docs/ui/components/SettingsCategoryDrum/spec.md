@@ -4,7 +4,12 @@
 |---|---|
 | **Type** | `SettingsCategoryDrum` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/SettingsCategoryDrum.razor` |
-| **Status** | **folded (behaviour) — but the file still exists, dead**: a ~20-line `FlowRing` adapter with **no call site** left in the tree. The retirement was decided, not executed. |
+| **Status** | **retired (#2469)** — **deleted**: the fold into `FlowRing` had already happened; the retirement never did, leaving a ~20-line adapter with no call site. Decided is not done. |
+
+> ⚠ **This component no longer exists.** The file was deleted in #2469 — dead UI code with a live spec is
+> **bait**: a future implementer reuses it, and the spec is what tells them it is real. This page is kept as the
+> historical record of what the component was and why it went, not as a description of anything in the tree.
+
 
 The settings category drum → FlowRing (cell=filled/lock).
 
