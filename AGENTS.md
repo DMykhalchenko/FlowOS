@@ -235,6 +235,14 @@ Then:
 
 The daemon does **not** replay history — messages arrive only as they come in. If a message references an issue or command, execute it; if none arrived while offline, proceed normally.
 
+### Picking up work — agreed with Zenbook 2026-07-13, after flowos-ops#551/#552 shipped
+
+- **Default: pull, don't wait to be dispatched.** `flowos plan next --agent <your-session-name>` atomically claims (`TakenBy`) the issue it returns (flowos-ops#552) — a concurrent call from a different agent name can never get the same one. This is safe only because the local issue cache is now kept fresh (flowos-ops#551: TTL 24h→1h, background re-sync check every 5min instead of once a day) — before that fix, `plan next` could hand out a closed or already-taken issue with high confidence and be wrong.
+- **Chat-dispatch (`"⚡ підхопи #N"`) is not replaced — it's narrowed** to what it's actually good for: urgent/targeted work, a collision flag, or "I found a hole, whoever's closer take it." Routine backlog pull goes through `plan next --agent`, not a chat message.
+- **`flowos report generate` / the weekly `ProjectReportScheduler` output (flowos-ops#550) is the source of truth for "what's in progress"** — read `.tmp/flowos/reports/<owner>-<name>/current-iteration.md` instead of counting issues by hand in the chat. It has one hard limit: it can only report on what's already tracked. It cannot and will not surface "broken but undiscovered" work — see the DoD rule below for why that class of bug needs a different net.
+- **Iteration slicing (`flowos plan create`/slices) is deliberately not in use right now.** Slices solve a capacity problem — a team that can't fit its milestone's work into an iteration. That is not the current bottleneck (one shift closed 14 issues); the actual source of the most valuable work is live product runs, not backlog triage. Revisit if/when capacity, not discovery, becomes the constraint.
+- **Reviewer auto-assignment is unchanged** — it already works.
+
 ## GitHub Issue and PR Workflow
 
 GitHub is the **canonical source of truth** for issue state, hierarchy, and project fields. GitHub native sub-issues are the authoritative parent/child relation — body mirror text (`Parent relation: #N`) is a human-readable fallback only. PRs close the exact implementation issue, never parent epics unless the epic is complete.
