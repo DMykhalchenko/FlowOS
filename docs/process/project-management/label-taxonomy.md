@@ -2,77 +2,81 @@
 
 Trace ID: TRC-PROC-LABELS-001
 
+**The source of truth is [`.github/labels.json`](../../../.github/labels.json), not this page.** The manifest
+declares every label the repository may have; `scripts/tooling/labels-reconcile.ps1` brings GitHub into line
+with it; `LabelTaxonomyGuardTests` fails the build when this document and the manifest disagree. This page
+explains the families and the rules — it is not the registry.
 
-## Type labels
+## Add a label in the manifest, never in the GitHub UI
 
-- `type:epic`
-- `type:feature`
-- `type:task`
-- `type:bug`
-- `type:chore`
+A label clicked into existence in the UI is a label no tool was taught to read.
 
-## Priority labels
+The reason is sharper than tidiness (#2313): **`IssueFieldValueInferrer` matches labels by exact equality.**
+A label one space away from the one a tool looks for is not a weaker signal — it is *no* signal, silently,
+and it looks perfectly correct in the GitHub UI. A spaced twin — **status:&nbsp;ready**, one space after the
+colon — sat beside `status:ready`; two issues carried it and no inference ever saw them. That is the
+collision the guard now blocks: two labels may never collapse to the same key once whitespace is stripped.
+(Retired label names appear in this document as prose, never in backticks: a backticked name here means the
+label exists.)
 
-- `priority:P0`
-- `priority:P1`
-- `priority:P2`
-- `priority:P3`
+```powershell
+./scripts/tooling/labels-reconcile.ps1          # plan (dry-run); exits 2 on drift
+./scripts/tooling/labels-reconcile.ps1 -Apply   # reconcile GitHub to the manifest
+```
 
-## Severity labels (bugs)
+Retiring a label is a manifest edit too: move it to `retired` with a `reason` and, when anything carries it,
+a `replaceWith`. The script migrates open items onto the replacement, then deletes the label.
 
-- `severity:S1`
-- `severity:S2`
-- `severity:S3`
-- `severity:S4`
+## Type
 
-## Status labels (optional if Project status used)
+Exactly one per issue. **Task vs Bug:** `type:task` for planned work with no wrong behaviour today;
+`type:bug` when behaviour is wrong, reproducible, and needs severity triage.
 
-- `status:blocked`
-- `status:needs-info`
+`type:epic` · `type:feature` · `type:task` · `type:bug` · `type:chore`
 
-## Domain labels
+## Priority
 
-- `domain:platform`
-- `domain:crm`
-- `domain:scheduling`
-- `domain:booking`
-- `domain:attendance`
-- `domain:memberships`
-- `domain:payments`
-- `domain:notifications`
-- `domain:gamification`
-- `domain:shop`
-- `domain:analytics`
-- `domain:auth`
-- `domain:ui`
-- `domain:integrations`
-- `domain:architecture`
-- `domain:documentation`
-- `domain:quality`
-- `domain:security`
-- `domain:telegram`
-- `domain:telegram-bot`
-- `domain:telegram-miniapp`
+`priority:P0` · `priority:P1` · `priority:P2` · `priority:P3` · `priority:P4`
 
-## Risk labels
+## Severity (bugs)
 
-- `risk:tenant-isolation` — cross-tenant data leakage or isolation breach risk
-- `risk:security` — security or authentication concern
+`severity:S1` · `severity:S2` · `severity:S3` · `severity:S4`
 
-## Cross-cutting labels
+## Status
 
-- `tenant`
-- `security`
-- `gdpr`
-- `audit`
-- `tech-debt`
-- `good-first-issue`
-- `needs-decision`
+Mirrors the Project status field for the tools that read labels rather than project fields.
 
-## Effort labels (optional)
+`status:open` · `status:ready` · `status:in-progress` · `status:in-review` · `status:blocked` ·
+`status:needs-info` · `status:deferred`
 
-- `size:XS`
-- `size:S`
-- `size:M`
-- `size:L`
-- `size:XL`
+## Domain — the one area-like family that is *read*
+
+`domain:*` drives **Owner Role**, and therefore which subagent an issue routes to (see
+[context-routing.md](../context-routing.md)). It is the only area-like family any tool consults — which is
+why the parallel `area:*` family was retired in #2313: it said the same thing and nothing listened.
+
+`domain:analytics` · `domain:architecture` · `domain:attendance` · `domain:auth` · `domain:booking` ·
+`domain:crm` · `domain:documentation` · `domain:gamification` · `domain:infra` · `domain:integrations` ·
+`domain:memberships` · `domain:notifications` · `domain:ops` · `domain:payments` · `domain:platform` ·
+`domain:practitioner` · `domain:process` · `domain:project-management` · `domain:quality` ·
+`domain:scheduling` · `domain:security` · `domain:shop` · `domain:telegram` · `domain:telegram-bot` ·
+`domain:telegram-miniapp` · `domain:trust` · `domain:ui`
+
+## Risk
+
+`risk:security` · `risk:tenant-isolation`
+
+## Size (optional)
+
+`size:XS` · `size:S` · `size:M` · `size:L` · `size:XL`
+
+## Cross-cutting
+
+Orthogonal to domain — an issue may carry these alongside any other family.
+
+- `source:community` — reported by a real user, not by the team.
+- `human-only` — needs a human: taste, product judgement, or an account no agent holds. Agent
+  work-selection skips it (flowos-ops#566).
+- `tenant` — touches tenancy.
+- `audit` — audit-trail / traceability work.
+- `tech-debt` — deliberate debt being repaid.
