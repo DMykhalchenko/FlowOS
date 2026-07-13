@@ -145,6 +145,7 @@ public static class AccountEndpoints
         SignInManager<FlowOSUser> signInManager,
         ActivateStudentFacetHandler activateStudent,
         AcceptClientInvitationHandler acceptInvitation,
+        HttpContext ctx,
         [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request,
         CancellationToken ct)
     {
@@ -190,11 +191,18 @@ public static class AccountEndpoints
         // #2168 — the invitation is spent HERE, the moment the account exists, and not a screen later. A
         // person who registered from an invite link and then closed the tab at the disciplines gate would
         // otherwise be a student of nobody, holding a token they have already visibly "used".
-        if (!string.IsNullOrWhiteSpace(request.Invite))
+        // Read straight from the form, NOT as a constructor parameter of RegisterRequest (#2168). The form
+        // mapper does not honour a C# optional-parameter default: adding `string? Invite = null` to the record
+        // made the field MANDATORY, and every ordinary registration — the front door of the product — answered
+        // 400 «Missing required value for constructor parameter 'Invite'». Caught by the integration suite,
+        // never by me: every live run I made happened to carry a token.
+        var inviteToken = ctx.Request.HasFormContentType ? ctx.Request.Form["Invite"].ToString() : string.Empty;
+
+        if (!string.IsNullOrWhiteSpace(inviteToken))
         {
             try
             {
-                await acceptInvitation.HandleAsync(new AcceptClientInvitationCommand(request.Invite, actorId), ct);
+                await acceptInvitation.HandleAsync(new AcceptClientInvitationCommand(inviteToken, actorId), ct);
             }
             catch (InvalidOperationException)
             {
@@ -867,7 +875,7 @@ public static class AccountEndpoints
 }
 
 internal sealed record LoginRequest(string? Email, string? Password, string? ReturnUrl);
-internal sealed record RegisterRequest(string? FullName, string? Email, string? Password, string? ConfirmPassword, string? Invite = null);
+internal sealed record RegisterRequest(string? FullName, string? Email, string? Password, string? ConfirmPassword);
 internal sealed record ForgotPasswordRequest(string? Email);
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
 internal sealed record CompleteFacebookSignupRequest(string? Email, string? ReturnUrl);
