@@ -20,11 +20,6 @@ public interface IPersonAvatarClient
     Task<string?> GetAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 
     /// Faces for many people at once. The feeds render a row per teacher and a row per new student —
-    /// one round-trip per row would be a query per row (#2681).
-    Task<IReadOnlyDictionary<Guid, string>> GetManyAsync(
-        IReadOnlyCollection<PlatformActorId> actorIds, CancellationToken cancellationToken);
-
-    /// Faces for many people at once. The feeds render a row per teacher and a row per new student —
     /// resolving each face with its own round-trip would be one query per row (#2681).
     Task<IReadOnlyDictionary<Guid, string>> GetManyAsync(
         IReadOnlyCollection<PlatformActorId> actorIds, CancellationToken cancellationToken);
@@ -50,26 +45,6 @@ public sealed class PersonAvatarClient : IPersonAvatarClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var user = await FindAsync(scope.ServiceProvider, actorId).ConfigureAwait(false);
         return user?.AvatarRef;
-    }
-
-    public async Task<IReadOnlyDictionary<Guid, string>> GetManyAsync(
-        IReadOnlyCollection<PlatformActorId> actorIds, CancellationToken cancellationToken)
-    {
-        if (actorIds.Count == 0)
-            return new Dictionary<Guid, string>();
-
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
-
-        var ids = actorIds.Select(a => a.Value).Distinct().ToArray();
-
-        // Only the people who HAVE a face come back. A missing key means «no photo», which every caller
-        // already renders as the initial-letter fallback — so an absent row is not an error to invent one for.
-        return await users.Users
-            .Where(u => ids.Contains(u.Id) && u.AvatarRef != null)
-            .Select(u => new { u.Id, u.AvatarRef })
-            .ToDictionaryAsync(u => u.Id, u => u.AvatarRef!, cancellationToken)
-            .ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetManyAsync(

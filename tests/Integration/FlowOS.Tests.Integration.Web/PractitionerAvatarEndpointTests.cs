@@ -133,6 +133,12 @@ internal sealed class PractitionerAvatarWebFactory : WebApplicationFactory<Progr
     private readonly string _practitionerDbName = "practitioner-" + Guid.NewGuid().ToString("N");
     private readonly string _platformDbName = "platform-" + Guid.NewGuid().ToString("N");
 
+    private readonly IServiceProvider _practitionerEfProvider = NewInMemoryProvider();
+    private readonly IServiceProvider _platformEfProvider = NewInMemoryProvider();
+
+    private static IServiceProvider NewInMemoryProvider() =>
+        new ServiceCollection().AddEntityFrameworkInMemoryDatabase().BuildServiceProvider();
+
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
     {
         ["ConnectionStrings:Platform"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
@@ -186,15 +192,17 @@ internal sealed class PractitionerAvatarWebFactory : WebApplicationFactory<Progr
             foreach (var descriptor in descriptors)
                 services.Remove(descriptor);
 
-            var inMemoryProvider = new ServiceCollection()
-                .AddEntityFrameworkInMemoryDatabase()
-                .BuildServiceProvider();
+            // One internal provider EACH, and each built exactly ONCE (these are fields, not calls inside
+            // the lambda — the options lambda runs per DbContext instance, so building a provider in it
+            // would hand every context a fresh, empty in-memory store and silently lose the seed).
+            // Separate providers because the two contexts configure warnings differently, and EF refuses a
+            // setting that "must be constant within a service provider" when two contexts disagree.
             services.AddDbContext<PractitionerDbContext>(options => options
                 .UseInMemoryDatabase(_practitionerDbName)
-                .UseInternalServiceProvider(inMemoryProvider));
+                .UseInternalServiceProvider(_practitionerEfProvider));
             services.AddDbContext<PlatformDbContext>(options => options
                 .UseInMemoryDatabase(_platformDbName)
-                .UseInternalServiceProvider(inMemoryProvider));
+                .UseInternalServiceProvider(_platformEfProvider));
 
             // Authenticate as the platform actor named in a request header (emits the
             // platform_actor_id claim the practitioner endpoints read).
