@@ -2,7 +2,7 @@
 
 | field | value |
 |---|---|
-| **Route** | `/account/settings` (conceptual — see Purpose; the only literal route under this path is `/account/settings/security`, a deep-link fallback) |
+| **Route** | none — conceptual path only, see Purpose; the one literal route under this path is `/account/settings/security` (a deep-link fallback) |
 | **Page file** | none — there is no `@page "/account/settings"` in the codebase |
 | **Layout** | N/A |
 | **Auth** | auth |
