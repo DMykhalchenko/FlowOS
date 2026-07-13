@@ -1,11 +1,16 @@
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Modules.Telegram.Application.Ports;
+using Microsoft.AspNetCore.Identity;
 
 namespace FlowOS.Web.Telegram;
 
@@ -18,32 +23,51 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
     private readonly GetClientBookingsQueryHandler _getClientBookings;
     private readonly IBookingRepository _bookingRepository;
     private readonly IScheduleSlotRepository _slotRepository;
+    private readonly IClientRepository _clients;
+    private readonly ResolveOrCreateLinkedClientHandler _resolveClient;
+    private readonly UserManager<FlowOSUser> _users;
 
     public TelegramBookingAdapter(
         CreateBookingHandler createBooking,
         CancelBookingHandler cancelBooking,
         GetClientBookingsQueryHandler getClientBookings,
         IBookingRepository bookingRepository,
-        IScheduleSlotRepository slotRepository)
+        IScheduleSlotRepository slotRepository,
+        IClientRepository clients,
+        ResolveOrCreateLinkedClientHandler resolveClient,
+        UserManager<FlowOSUser> users)
     {
         _createBooking = createBooking;
         _cancelBooking = cancelBooking;
         _getClientBookings = getClientBookings;
         _bookingRepository = bookingRepository;
         _slotRepository = slotRepository;
+        _clients = clients;
+        _resolveClient = resolveClient;
+        _users = users;
     }
 
     public async Task<TelegramBookingResult> RequestBookingAsync(
-        TenantId tenantId, Guid clientId, Guid slotId, CancellationToken cancellationToken)
+        TenantId tenantId, PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken)
     {
         var slot = await _slotRepository.FindAsync(new ScheduleSlotId(slotId), tenantId, cancellationToken);
         if (slot is null)
             return new TelegramBookingResult(TelegramBookingOutcome.NotFound);
 
+        // Resolve-or-CREATE, the same three-step the web booking path takes (EventDetailClient, DEC-032).
+        //
+        // Not a nicety: anyone may now connect Telegram, not only a studio's existing customers (#2671).
+        // A teacher who connects the bot and taps «book» has no CRM client in this studio yet — and if we
+        // merely looked one up, the bot would answer «account not linked», a dead end this change would
+        // itself have created. Booking through the bot is booking; it mints the client just as the web does.
+        var client = await ResolveOrCreateClientAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
+        if (client is null)
+            return new TelegramBookingResult(TelegramBookingOutcome.NotFound);
+
         try
         {
             var dto = await _createBooking.HandleAsync(
-                new CreateBookingCommand(tenantId, new ClientId(clientId), new SlotId(slotId), slot.Capacity, TenantSuspended: false),
+                new CreateBookingCommand(tenantId, new ClientId(client.Value), new SlotId(slotId), slot.Capacity, TenantSuspended: false),
                 cancellationToken);
             return new TelegramBookingResult(TelegramBookingOutcome.Confirmed, dto.Id);
         }
@@ -81,10 +105,16 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
     }
 
     public async Task<IReadOnlyList<TelegramBookingDto>> GetUpcomingBookingsAsync(
-        TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+        TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
     {
+        // A READ, so it never creates: someone with no client in this studio has booked nothing here, and
+        // that is an empty list, not an error.
+        var linked = await _clients.FindByLinkedActorAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
+        if (linked is null || linked.IsErased)
+            return [];
+
         var result = await _getClientBookings.HandleAsync(
-            new GetClientBookingsQuery(tenantId, new ClientId(clientId), new PageRequest(0, 20)),
+            new GetClientBookingsQuery(tenantId, new ClientId(linked.Id.Value), new PageRequest(0, 20)),
             cancellationToken);
 
         var now = DateTimeOffset.UtcNow;
@@ -108,5 +138,25 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         }
 
         return enriched;
+    }
+
+    // Null only when the person has no email on their account — `Client.CreateLinked` derives the client's
+    // name from it and refuses a blank, so there is nothing to create and nothing to book with.
+    private async Task<Guid?> ResolveOrCreateClientAsync(
+        TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        var existing = await _clients.FindByLinkedActorAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
+        if (existing is not null)
+            return existing.Id.Value;
+
+        var user = await _users.FindByIdAsync(actorId.Value.ToString()).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(user?.Email))
+            return null;
+
+        var created = await _resolveClient
+            .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actorId, user.Email), cancellationToken)
+            .ConfigureAwait(false);
+
+        return created.Value;
     }
 }

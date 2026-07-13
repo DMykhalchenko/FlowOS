@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Commands;
@@ -103,12 +104,12 @@ public sealed class TelegramScheduleAndBookingHandlerTests
     {
         var repo = new FakeTelegramBindingRepository();
         var bind = new BindTelegramIdentityHandler(repo);
-        var clientId = Guid.NewGuid();
-        await bind.HandleAsync(new BindTelegramIdentityCommand(Tenant, UserId, ChatId, clientId, null, null), CancellationToken.None);
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        await bind.HandleAsync(new BindTelegramIdentityCommand(Tenant, UserId, ChatId, actorId, null, null), CancellationToken.None);
 
         var slotId = Guid.NewGuid();
         var bookingPort = Substitute.For<ITelegramBookingPort>();
-        bookingPort.RequestBookingAsync(Tenant, clientId, slotId, Arg.Any<CancellationToken>())
+        bookingPort.RequestBookingAsync(Tenant, actorId, slotId, Arg.Any<CancellationToken>())
             .Returns(new TelegramBookingResult(TelegramBookingOutcome.Confirmed, Guid.NewGuid()));
 
         var sender = Substitute.For<INotificationSender>();
@@ -126,12 +127,12 @@ public sealed class TelegramScheduleAndBookingHandlerTests
     {
         var repo = new FakeTelegramBindingRepository();
         var bind = new BindTelegramIdentityHandler(repo);
-        var clientId = Guid.NewGuid();
-        await bind.HandleAsync(new BindTelegramIdentityCommand(Tenant, UserId, ChatId, clientId, null, null), CancellationToken.None);
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        await bind.HandleAsync(new BindTelegramIdentityCommand(Tenant, UserId, ChatId, actorId, null, null), CancellationToken.None);
 
         var slotId = Guid.NewGuid();
         var bookingPort = Substitute.For<ITelegramBookingPort>();
-        bookingPort.RequestBookingAsync(Tenant, clientId, slotId, Arg.Any<CancellationToken>())
+        bookingPort.RequestBookingAsync(Tenant, actorId, slotId, Arg.Any<CancellationToken>())
             .Returns(new TelegramBookingResult(TelegramBookingOutcome.ClassFull));
 
         var sender = Substitute.For<INotificationSender>();
@@ -149,8 +150,8 @@ public sealed class TelegramScheduleAndBookingHandlerTests
     {
         var repo = new FakeTelegramBindingRepository();
         var bind = new BindTelegramIdentityHandler(repo);
-        var clientId = Guid.NewGuid();
-        await bind.HandleAsync(new BindTelegramIdentityCommand(Tenant, UserId, ChatId, clientId, null, null), CancellationToken.None);
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        await bind.HandleAsync(new BindTelegramIdentityCommand(Tenant, UserId, ChatId, actorId, null, null), CancellationToken.None);
 
         var bookingId = Guid.NewGuid();
         var bookingPort = Substitute.For<ITelegramBookingPort>();

@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Telegram.Domain.Entities;
 
 namespace FlowOS.Modules.Telegram.Application.Queries;
@@ -7,7 +8,7 @@ public sealed record TelegramBindingDto(
     Guid TenantId,
     long TelegramUserId,
     long? TelegramChatId,
-    Guid? ClientId,
+    PlatformActorId? ActorId,
     string? DisplayName,
     string? LanguageCode,
     TelegramBindingStatus Status,
@@ -19,7 +20,7 @@ public sealed record TelegramBindingDto(
         b.TenantId.Value,
         b.TelegramUserId,
         b.TelegramChatId,
-        b.ClientId,
+        b.ActorId,
         b.DisplayName,
         b.LanguageCode,
         b.Status,

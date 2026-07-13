@@ -49,7 +49,7 @@ public sealed class TelegramCancelBookingHandler : ITelegramUpdateHandler
             return;
         }
 
-        if (binding.ClientId is null)
+        if (binding.ActorId is null)
         {
             await _sender.SendAsync(tenantId, chatId, TelegramTemplateKeys.ErrorAccountNotLinked, locale, cancellationToken);
             return;

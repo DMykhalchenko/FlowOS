@@ -1,12 +1,17 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Modules.Telegram.Application.Ports;
 
+// Takes the PERSON, not their CRM client (#2671). Booking is still client-scoped — that has not changed —
+// but resolving the person to a client is the ADAPTER's job, on the Web side where CRM may be referenced.
+// A person is the thing this module actually has; a client is a fact about one studio's relationship with
+// them, and demanding it up front is what made a teacher unbindable in the first place.
 public interface ITelegramBookingPort
 {
-    Task<TelegramBookingResult> RequestBookingAsync(TenantId tenantId, Guid clientId, Guid slotId, CancellationToken cancellationToken);
+    Task<TelegramBookingResult> RequestBookingAsync(TenantId tenantId, PlatformActorId actorId, Guid slotId, CancellationToken cancellationToken);
     Task<TelegramBookingResult> CancelBookingAsync(TenantId tenantId, Guid bookingId, CancellationToken cancellationToken);
-    Task<IReadOnlyList<TelegramBookingDto>> GetUpcomingBookingsAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<TelegramBookingDto>> GetUpcomingBookingsAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken);
 }
 
 public enum TelegramBookingOutcome

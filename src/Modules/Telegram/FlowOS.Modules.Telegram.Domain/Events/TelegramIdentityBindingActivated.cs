@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Domain.ValueObjects;
 
@@ -7,5 +8,5 @@ public sealed record TelegramIdentityBindingActivated(
     TenantId TenantId,
     TelegramBindingId BindingId,
     long TelegramUserId,
-    Guid ClientId,
+    PlatformActorId ActorId,
     DateTimeOffset OccurredAtUtc);

@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application.Queries;
 
@@ -22,7 +23,7 @@ public sealed class ConsumeTelegramLinkCodeHandler
         _clock = clock;
     }
 
-    public async Task<Guid?> HandleAsync(ConsumeTelegramLinkCodeCommand command, CancellationToken cancellationToken)
+    public async Task<PlatformActorId?> HandleAsync(ConsumeTelegramLinkCodeCommand command, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(command.Code))
             return null;
@@ -38,7 +39,7 @@ public sealed class ConsumeTelegramLinkCodeHandler
 
         // The aggregate is what enforces single-use. Telegram redelivers webhooks, so this exact call
         // WILL happen twice for one tap — and the second one must bind nobody new.
-        var clientId = linkCode.Consume(_clock.GetUtcNow());
+        var actorId = linkCode.Consume(_clock.GetUtcNow());
 
         // #2591 — a lost concurrency race means a truly simultaneous redemption won it first. Same
         // outcome as "already consumed": bind nobody here.
@@ -46,6 +47,6 @@ public sealed class ConsumeTelegramLinkCodeHandler
         if (!saved)
             return null;
 
-        return clientId;
+        return actorId;
     }
 }

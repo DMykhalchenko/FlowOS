@@ -26,9 +26,15 @@ public sealed class RequestNotificationHandler
 
     public async Task<NotificationDto> HandleAsync(RequestNotificationCommand command, CancellationToken cancellationToken)
     {
-        // Telegram delivery resolves RecipientRef via a "client:<guid>" lookup — reject an unroutable
-        // ref immediately rather than letting it silently fail in the background dispatcher after retries.
-        if (command.Channel == NotificationChannel.Telegram && !IsValidClientRef(command.RecipientRef))
+        // Reject an unroutable ref here rather than letting it fail silently in the background dispatcher
+        // after five retries.
+        //
+        // This guard used to demand a "client:<guid>" on Telegram and nothing else — which is how it came
+        // to REFUSE a teacher outright (#2671): staff are nobody's client, so no ref they could be given
+        // was acceptable, and the check that existed to catch typos was quietly enforcing "you must be a
+        // customer to be reachable". Both kinds route now, on every channel, so the rule is what it always
+        // claimed to be: the ref must NAME somebody.
+        if (!RecipientRef.TryParse(command.RecipientRef, out _))
             throw new InvalidOperationException(DomainErrorCodes.Notification.InvalidRecipientRef);
 
         // ChannelConfigured / DuplicateRequest used to be caller-supplied and every caller hardcoded
@@ -73,11 +79,5 @@ public sealed class RequestNotificationHandler
             command.TenantId, command.RecipientRef, command.TemplateKey, command.Channel, cancellationToken)
             .ConfigureAwait(false);
         return preference is null || preference.IsEnabled;
-    }
-
-    private static bool IsValidClientRef(string recipientRef)
-    {
-        var parts = recipientRef.Split(':', 2);
-        return parts.Length == 2 && parts[0] == "client" && Guid.TryParse(parts[1], out _);
     }
 }

@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Queries;
@@ -19,26 +20,26 @@ public sealed class TelegramBindingCommandsTests
         var handler = new BindTelegramIdentityHandler(repo);
 
         var result = await handler.HandleAsync(
-            new BindTelegramIdentityCommand(TenantA, UserId, TelegramChatId: null, ClientId: null, DisplayName: null, LanguageCode: null),
+            new BindTelegramIdentityCommand(TenantA, UserId, TelegramChatId: null, ActorId: null, DisplayName: null, LanguageCode: null),
             CancellationToken.None);
 
         Assert.Equal(TelegramBindingStatus.Pending, result.Status);
-        Assert.Null(result.ClientId);
+        Assert.Null(result.ActorId);
     }
 
     [Fact]
-    public async Task Bind_WithClientId_CreatesActiveBinding()
+    public async Task Bind_WithActorId_CreatesActiveBinding()
     {
         var repo = new FakeTelegramBindingRepository();
         var handler = new BindTelegramIdentityHandler(repo);
-        var clientId = Guid.NewGuid();
+        var actorId = new PlatformActorId(Guid.NewGuid());
 
         var result = await handler.HandleAsync(
-            new BindTelegramIdentityCommand(TenantA, UserId, TelegramChatId: null, ClientId: clientId, DisplayName: null, LanguageCode: null),
+            new BindTelegramIdentityCommand(TenantA, UserId, TelegramChatId: null, ActorId: actorId, DisplayName: null, LanguageCode: null),
             CancellationToken.None);
 
         Assert.Equal(TelegramBindingStatus.Active, result.Status);
-        Assert.Equal(clientId, result.ClientId);
+        Assert.Equal(actorId, result.ActorId);
     }
 
     [Fact]
@@ -47,11 +48,11 @@ public sealed class TelegramBindingCommandsTests
         var repo = new FakeTelegramBindingRepository();
         var handler = new BindTelegramIdentityHandler(repo);
         await handler.HandleAsync(
-            new BindTelegramIdentityCommand(TenantA, UserId, null, Guid.NewGuid(), null, null),
+            new BindTelegramIdentityCommand(TenantA, UserId, null, new PlatformActorId(Guid.NewGuid()), null, null),
             CancellationToken.None);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new BindTelegramIdentityCommand(TenantA, UserId, null, Guid.NewGuid(), null, null),
+            new BindTelegramIdentityCommand(TenantA, UserId, null, new PlatformActorId(Guid.NewGuid()), null, null),
             CancellationToken.None));
     }
 
