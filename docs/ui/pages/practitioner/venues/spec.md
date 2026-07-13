@@ -21,6 +21,8 @@ The welcomed-discipline list **conditions** the space; it does not police it. A 
 
 **Rename in flight:** canon retires the words *зал* / *venue* in favour of one word — **простір / space** (§6c B). The route, the page file and the code below still say `venues`/`Hall`; that is divergence, not law. Tracked in #2498.
 
+**Entry point moved (#2564).** The calendar's `cal-nav-link` pill used to be the only in-app link to this route; it is retired (`docs/ui/pages/calendar/spec.md` — a category error, space authoring is not a scheduling question). The Settings ring's **«Простори»** category (`docs/ui/pages/admin/settings/spec.md`, page-canon §5a) is the new, documented entry point — the same "settings category as a link out to a dedicated management route" shape as «Роль і студії»'s Collaborations link (#2325). This page's own route, layout, and behaviour are unchanged; only who links to it changed.
+
 ## Component inventory
 
 `FlowIcon` (add/settings/remove/image/save/close) · `FlowPlate` (wraps the create/edit sheet's Close/Save dock — the **only** place in this facet batch that already uses `FlowPlate`) · plain `<div class="ven-card">` cards (not `FlowFeedItem`) · native `<input type="range">` capacity slider · native `<InputFile>` photo uploader.

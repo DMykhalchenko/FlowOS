@@ -1783,6 +1783,12 @@
   <data name="Settings.StudioDesc" xml:space="preserve">
     <value>Studio profile, contact details, and public presence</value>
   </data>
+  <data name="Settings.SpacesLabel" xml:space="preserve">
+    <value>Spaces</value>
+  </data>
+  <data name="Settings.SpacesLinkDetail" xml:space="preserve">
+    <value>Add, rename, and set capacity, equipment, and welcomed disciplines</value>
+  </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram Bot</value>
   </data>

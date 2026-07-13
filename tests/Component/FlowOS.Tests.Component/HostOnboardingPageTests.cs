@@ -53,7 +53,7 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task Step3_RendersForm_WithHiddenInputsAndDisciplineCheckboxes()
+    public async Task Step3_RendersDisciplineCheckboxes_NoFormYet()
     {
         var authState = BuildAuthState();
         var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
@@ -66,10 +66,57 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         cut.Find("button.adk-confirm").Click();
         await cut.WaitForStateAsync(() => cut.Markup.Contains("What disciplines"));
 
-        Assert.Contains("action=\"/account/complete-host-onboarding\"", cut.Markup);
-        Assert.Contains("input[type=checkbox]", cut.FindAll("input[type=checkbox]").Count > 0 ? "input[type=checkbox]" : "");
+        // #2564 — disciplines is no longer the terminal step; the submitting form lives on step 4.
+        Assert.DoesNotContain("action=\"/account/complete-host-onboarding\"", cut.Markup);
         Assert.Equal(3, cut.FindAll("input[type=checkbox]").Count);
+        Assert.Contains("Next", cut.Markup);
+    }
+
+    // #2564 — the wizard's new terminal step: the host names their first space instead of discovering
+    // a hardcoded default afterward. The form (and its hidden PlaceName/StreetAddress/Disciplines
+    // inputs carried from earlier steps) only appears here now.
+    [Fact]
+    public async Task Step4_RendersSpaceForm_WithAllHiddenInputsAndSubmit()
+    {
+        var authState = BuildAuthState();
+        var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
+
+        await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
+        cut.Find("input[type=text]").Input("Serene Flow Studio");
+        cut.Find("button.adk-confirm").Click();
+        await cut.WaitForStateAsync(() => cut.Markup.Contains("Where is your studio?"));
+        cut.Find("button.adk-confirm").Click();
+        await cut.WaitForStateAsync(() => cut.Markup.Contains("What disciplines"));
+        cut.Find("button.adk-confirm").Click();
+        await cut.WaitForStateAsync(() => cut.Markup.Contains("Name your first space"));
+
+        Assert.Contains("action=\"/account/complete-host-onboarding\"", cut.Markup);
+        var form = cut.Find("form");
+        Assert.NotNull(form.QuerySelector("input[name=PlaceName]"));
+        Assert.NotNull(form.QuerySelector("input[name=StreetAddress]"));
+        Assert.NotNull(form.QuerySelector("input[name=AddressLocality]"));
+        Assert.NotNull(form.QuerySelector("input[name=SpaceName]"));
+        Assert.NotNull(form.QuerySelector("input[name=SpaceCapacity]"));
         Assert.Contains("Open my studio", cut.Markup);
+    }
+
+    [Fact]
+    public async Task Step4_SpaceNameInput_DefaultsToPlaceholderOfStudioName_WhenLeftBlank()
+    {
+        var authState = BuildAuthState();
+        var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
+
+        await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
+        cut.Find("input[type=text]").Input("Serene Flow Studio");
+        cut.Find("button.adk-confirm").Click();
+        await cut.WaitForStateAsync(() => cut.Markup.Contains("Where is your studio?"));
+        cut.Find("button.adk-confirm").Click();
+        await cut.WaitForStateAsync(() => cut.Markup.Contains("What disciplines"));
+        cut.Find("button.adk-confirm").Click();
+        await cut.WaitForStateAsync(() => cut.Markup.Contains("Name your first space"));
+
+        var hiddenSpaceName = cut.Find("form").QuerySelector("input[name=SpaceName]");
+        Assert.Equal("Serene Flow Studio", hiddenSpaceName!.GetAttribute("value"));
     }
 
     [Fact]

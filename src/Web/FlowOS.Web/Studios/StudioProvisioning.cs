@@ -32,19 +32,29 @@ internal static class StudioProvisioning
     internal const string DefaultSpaceName = "Простір студії";
     internal const int DefaultSpaceCapacity = 20;
 
+    // spaceName/spaceCapacity default to the anonymous space every other door still gets (registration,
+    // Google/Facebook sign-up, the demo seed). Only the host onboarding wizard (#2564) passes the real
+    // values the host typed for their first space, instead of them discovering "Простір студії" later.
     internal static async Task CreateStudioAsync(
         ITenantRepository tenants,
         CreateHallHandler halls,
         TenantId tenantId,
         string studioName,
         string slug,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? spaceName = null,
+        int? spaceCapacity = null)
     {
         await tenants.AddAsync(Tenant.Create(tenantId, studioName, slug), cancellationToken).ConfigureAwait(false);
         await tenants.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         await halls.HandleAsync(
-            new CreateHallCommand(tenantId, DefaultSpaceName, DefaultSpaceCapacity, Equipment: null, PhotoUrl: null),
+            new CreateHallCommand(
+                tenantId,
+                string.IsNullOrWhiteSpace(spaceName) ? DefaultSpaceName : spaceName.Trim(),
+                spaceCapacity is > 0 ? spaceCapacity.Value : DefaultSpaceCapacity,
+                Equipment: null,
+                PhotoUrl: null),
             cancellationToken).ConfigureAwait(false);
     }
 

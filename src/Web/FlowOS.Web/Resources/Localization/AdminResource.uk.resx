@@ -1783,6 +1783,12 @@
   <data name="Settings.StudioDesc" xml:space="preserve">
     <value>Профіль студії, контактні дані та публічна присутність</value>
   </data>
+  <data name="Settings.SpacesLabel" xml:space="preserve">
+    <value>Простори</value>
+  </data>
+  <data name="Settings.SpacesLinkDetail" xml:space="preserve">
+    <value>Додавайте, перейменовуйте, задавайте місткість, обладнання та дисципліни, яким тут раді</value>
+  </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram-бот</value>
   </data>

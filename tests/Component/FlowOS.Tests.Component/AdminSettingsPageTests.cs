@@ -78,6 +78,17 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Business", cut.Markup), Liveness);
     }
 
+    // #2564 — space authoring moved out of the calendar into settings + the host wizard. This category
+    // is a documented AssistRow link to /practitioner/venues (not an inline list — component-canon §6a).
+    [Fact]
+    public void DeepLink_ActiveSpaces_RendersLinkToVenues()
+    {
+        var cut = RenderPage(activeQuery: "spaces");
+        cut.WaitForAssertion(
+            () => Assert.Contains(cut.FindAll("a"), a => a.GetAttribute("href") == "/practitioner/venues"),
+            Liveness);
+    }
+
     [Fact]
     public void DeepLink_ActiveDisciplines_RendersOnlyOneCategoryStrip_NotTheStandaloneDisciplineGateDrum()
     {

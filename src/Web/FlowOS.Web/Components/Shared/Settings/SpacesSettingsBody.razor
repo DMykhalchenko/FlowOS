@@ -1,0 +1,15 @@
+@* Spaces category body (page-canon §5a; #2564). A single AssistRow linking to /practitioner/venues —
+   the same "settings category as a documented entry point to a dedicated management route" shape as
+   RolesSettingsBody's Collaborations link (#2325). Not an inline list: a hall's edit sheet (photo
+   upload, capacity slider, equipment tags) doesn't fit the ring's flat line-row law (component-canon
+   §6a), so this stays its own route rather than being folded in. This body replaces the calendar's
+   retired cal-nav-link (docs/ui/pages/calendar/spec.md) as the in-app entry point to hall authoring. *@
+
+@inject IStringLocalizer<AdminResource> Localizer
+
+<div class="spaces-settings-body">
+    <AssistRow Icon="location-pin"
+               Title="@Localizer["Settings.SpacesLabel"]"
+               Detail="@Localizer["Settings.SpacesLinkDetail"]"
+               Href="/practitioner/venues" />
+</div>
