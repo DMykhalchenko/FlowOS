@@ -7,6 +7,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> Admin
 @inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
 
 @* THE CLIENT CARD'S OWN HOME (#2613, completing the fold begun in #2540).
    Until this component the card had none: /admin/crm/{id} was a REDIRECT into /admin/crm?id={id} — the
@@ -293,4 +294,8 @@
             return Admin["ClientDetail.NoteErrorBody"];
         }
     }
+
+    // #2654 — the dock belongs to this sheet while it is open; when it goes, the dock goes with it.
+    // (MainLayout also drops the context on navigation — that is the floor, this is the sheet's own duty.)
+    public void Dispose() => Dock.Exit();
 }
