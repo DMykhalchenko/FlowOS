@@ -2722,4 +2722,16 @@
   <data name="Practitioners.ForbiddenBody" xml:space="preserve">
     <value>This studio workspace isn't available for your account.</value>
   </data>
+  <data name="ClientDetail.Invite" xml:space="preserve">
+    <value>Invite as student</value>
+  </data>
+  <data name="ClientDetail.InviteCopied" xml:space="preserve">
+    <value>Invitation link copied — send it to the client</value>
+  </data>
+  <data name="ClientDetail.InviteErrorBody" xml:space="preserve">
+    <value>Could not create the invitation.</value>
+  </data>
+  <data name="ClientDetail.InviteHint" xml:space="preserve">
+    <value>Send this link to the client. It is valid for 14 days.</value>
+  </data>
 </root>

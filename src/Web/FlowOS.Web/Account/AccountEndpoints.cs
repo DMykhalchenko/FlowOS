@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -143,6 +144,8 @@ public static class AccountEndpoints
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         ActivateStudentFacetHandler activateStudent,
+        AcceptClientInvitationHandler acceptInvitation,
+        HttpContext ctx,
         [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request,
         CancellationToken ct)
     {
@@ -184,6 +187,29 @@ public static class AccountEndpoints
         var actorId = PlatformActorId.From(user.Id);
         var displayName = request.FullName.Trim();
         await activateStudent.HandleAsync(new ActivateStudentFacetCommand(actorId, displayName), ct);
+
+        // #2168 — the invitation is spent HERE, the moment the account exists, and not a screen later. A
+        // person who registered from an invite link and then closed the tab at the disciplines gate would
+        // otherwise be a student of nobody, holding a token they have already visibly "used".
+        // Read straight from the form, NOT as a constructor parameter of RegisterRequest (#2168). The form
+        // mapper does not honour a C# optional-parameter default: adding `string? Invite = null` to the record
+        // made the field MANDATORY, and every ordinary registration — the front door of the product — answered
+        // 400 «Missing required value for constructor parameter 'Invite'». Caught by the integration suite,
+        // never by me: every live run I made happened to carry a token.
+        var inviteToken = ctx.Request.HasFormContentType ? ctx.Request.Form["Invite"].ToString() : string.Empty;
+
+        if (!string.IsNullOrWhiteSpace(inviteToken))
+        {
+            try
+            {
+                await acceptInvitation.HandleAsync(new AcceptClientInvitationCommand(inviteToken, actorId), ct);
+            }
+            catch (InvalidOperationException)
+            {
+                // The account is real and the person is signed in; an invitation that expired between the
+                // click and the submit must not undo that. They are a student — just not yet this studio's.
+            }
+        }
 
         return Results.Redirect("/me/settings/disciplines");
     }

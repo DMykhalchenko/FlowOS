@@ -6,6 +6,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 
 namespace FlowOS.Web.CRM;
@@ -23,63 +24,82 @@ public interface ICrmAdminClient
     Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken);
     Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
     Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken);
+
+    // #2168 — issues (or re-returns) the invitation token for a client with no account. The Web layer turns
+    // it into a link; the domain refuses an erased, blocked, or already-linked client.
+    Task<string> InviteClientAsStudentAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
 }
 
+// SCOPE-ISOLATED (ADR-0014, #2454) — and this one was not a precaution, it was a live defect.
+//
+// This client used to constructor-inject its handlers, which binds them to the CIRCUIT's DbContext: in Blazor
+// Server one DI scope IS the circuit, so every feed cell on screen shared one CrmDbContext. Two cells loading
+// at once raced on it, EF threw "a second operation was started on this context instance", and the feed's own
+// SafeLoadAsync caught it and DEGRADED THE CELL TO EMPTY.
+//
+// The visible result, on a live studio with seven clients in the table: «Клієнти» said "Nobody joined in this
+// period." Not an error, not a retry — a calm, wrong, believable answer. The roster was gone from the
+// application and the only trace was one line in a server log nobody was reading. Found by opening the cell
+// (#2168's own verification needed the card behind it), never by a test, and never by a screenshot — a
+// screenshot of an empty roster looks exactly like a studio with no clients.
+//
+// So: one fresh DI child scope per operation. Overlapping calls now own their own DbContext and cannot race.
 public sealed class CrmAdminClient : ICrmAdminClient
 {
-    private readonly SearchClientsQueryHandler _search;
-    private readonly GetClientQueryHandler _get;
-    private readonly GetTenantClientsInWindowQueryHandler _joinedInWindow;
-    private readonly CreateClientHandler _create;
-    private readonly UpdateClientProfileHandler _update;
-    private readonly InactivateClientHandler _inactivate;
-    private readonly SetClientNoteHandler _setNote;
-    private readonly GetClientMembershipsQueryHandler _memberships;
-    private readonly GetClientBookingCountsQueryHandler _bookingCounts;
-    private readonly GetClientBookingsQueryHandler _recentBookings;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public CrmAdminClient(
-        SearchClientsQueryHandler search,
-        GetClientQueryHandler get,
-        GetTenantClientsInWindowQueryHandler joinedInWindow,
-        CreateClientHandler create,
-        UpdateClientProfileHandler update,
-        InactivateClientHandler inactivate,
-        SetClientNoteHandler setNote,
-        GetClientMembershipsQueryHandler memberships,
-        GetClientBookingCountsQueryHandler bookingCounts,
-        GetClientBookingsQueryHandler recentBookings)
+    public CrmAdminClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<PagedResult<ClientDto>> SearchClientsAsync(
+        TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
     {
-        _search = search;
-        _get = get;
-        _joinedInWindow = joinedInWindow;
-        _create = create;
-        _update = update;
-        _inactivate = inactivate;
-        _setNote = setNote;
-        _memberships = memberships;
-        _bookingCounts = bookingCounts;
-        _recentBookings = recentBookings;
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var search = scope.ServiceProvider.GetRequiredService<SearchClientsQueryHandler>();
+
+        return await search
+            .HandleAsync(new SearchClientsQuery(tenantId, searchTerm, PageRequest.Of(page, pageSize)), cancellationToken)
+            .ConfigureAwait(false);
     }
 
-    public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
-        => _search.HandleAsync(new SearchClientsQuery(tenantId, searchTerm, PageRequest.Of(page, pageSize)), cancellationToken);
-
-    public Task<IReadOnlyList<ClientDto>> GetJoinedInWindowAsync(
+    public async Task<IReadOnlyList<ClientDto>> GetJoinedInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-        => _joinedInWindow.HandleAsync(new GetTenantClientsInWindowQuery(tenantId, from, to), cancellationToken);
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var joined = scope.ServiceProvider.GetRequiredService<GetTenantClientsInWindowQueryHandler>();
 
-    public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
-        => _get.HandleAsync(new GetClientQuery(tenantId, new ClientId(clientId)), cancellationToken);
+        return await joined
+            .HandleAsync(new GetTenantClientsInWindowQuery(tenantId, from, to), cancellationToken)
+            .ConfigureAwait(false);
+    }
 
+    public async Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var get = scope.ServiceProvider.GetRequiredService<GetClientQueryHandler>();
+
+        return await get
+            .HandleAsync(new GetClientQuery(tenantId, new ClientId(clientId)), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // The card's four reads run inside ONE scope, sequentially — they are one logical read, and a single
+    // scope is what keeps them off the circuit's context, not what makes them concurrent.
     public async Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
     {
-        var client = await _get.HandleAsync(new GetClientQuery(tenantId, new ClientId(clientId)), cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var client = await sp.GetRequiredService<GetClientQueryHandler>()
+            .HandleAsync(new GetClientQuery(tenantId, new ClientId(clientId)), cancellationToken)
+            .ConfigureAwait(false);
+
         if (client is null) return null;
 
-        var membershipsPage = await _memberships.HandleAsync(
-            new GetClientMembershipsQuery(tenantId, new MembershipClientId(clientId), PageRequest.Of(1, 10)),
-            cancellationToken).ConfigureAwait(false);
+        var membershipsPage = await sp.GetRequiredService<GetClientMembershipsQueryHandler>()
+            .HandleAsync(
+                new GetClientMembershipsQuery(tenantId, new MembershipClientId(clientId), PageRequest.Of(1, 10)),
+                cancellationToken)
+            .ConfigureAwait(false);
 
         var activeMembership = membershipsPage.Items
             .Where(m => m.Status == "Active")
@@ -89,13 +109,15 @@ public sealed class CrmAdminClient : ICrmAdminClient
                 .OrderByDescending(m => m.ValidUntil)
                 .FirstOrDefault();
 
-        var counts = await _bookingCounts.HandleAsync(
-            new GetClientBookingCountsQuery(tenantId, new BookingClientId(clientId)),
-            cancellationToken).ConfigureAwait(false);
+        var counts = await sp.GetRequiredService<GetClientBookingCountsQueryHandler>()
+            .HandleAsync(new GetClientBookingCountsQuery(tenantId, new BookingClientId(clientId)), cancellationToken)
+            .ConfigureAwait(false);
 
-        var recentPage = await _recentBookings.HandleAsync(
-            new GetClientBookingsQuery(tenantId, new BookingClientId(clientId), PageRequest.Of(1, 5)),
-            cancellationToken).ConfigureAwait(false);
+        var recentPage = await sp.GetRequiredService<GetClientBookingsQueryHandler>()
+            .HandleAsync(
+                new GetClientBookingsQuery(tenantId, new BookingClientId(clientId), PageRequest.Of(1, 5)),
+                cancellationToken)
+            .ConfigureAwait(false);
 
         DateTimeOffset? lastSeen = recentPage.Items.Count > 0
             ? recentPage.Items.Max(b => b.ConfirmedAtUtc ?? b.RequestedAtUtc)
@@ -109,6 +131,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
             client.Phone,
             client.Status,
             client.IsErased,
+            client.LinkedActorId is not null,
             client.PrivateNote,
             counts.Total,
             counts.Confirmed,
@@ -117,15 +140,57 @@ public sealed class CrmAdminClient : ICrmAdminClient
             recentPage.Items);
     }
 
-    public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
-        => _create.HandleAsync(new CreateClientCommand(tenantId, firstName, lastName, email, phone, GdprConsentGiven: true), cancellationToken);
+    public async Task<ClientDto> CreateClientAsync(
+        TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var create = scope.ServiceProvider.GetRequiredService<CreateClientHandler>();
 
-    public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
-        => _update.HandleAsync(new UpdateClientProfileCommand(tenantId, new ClientId(clientId), firstName, lastName, email, phone), cancellationToken);
+        return await create
+            .HandleAsync(new CreateClientCommand(tenantId, firstName, lastName, email, phone, GdprConsentGiven: true), cancellationToken)
+            .ConfigureAwait(false);
+    }
 
-    public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
-        => _inactivate.HandleAsync(new InactivateClientCommand(tenantId, new ClientId(clientId)), cancellationToken);
+    public async Task<ClientDto> UpdateClientAsync(
+        TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var update = scope.ServiceProvider.GetRequiredService<UpdateClientProfileHandler>();
 
-    public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
-        => _setNote.HandleAsync(new SetClientNoteCommand(tenantId, new ClientId(clientId), note), cancellationToken);
+        return await update
+            .HandleAsync(new UpdateClientProfileCommand(tenantId, new ClientId(clientId), firstName, lastName, email, phone), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var inactivate = scope.ServiceProvider.GetRequiredService<InactivateClientHandler>();
+
+        return await inactivate
+            .HandleAsync(new InactivateClientCommand(tenantId, new ClientId(clientId)), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<string> InviteClientAsStudentAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var invite = scope.ServiceProvider.GetRequiredService<InviteClientAsStudentHandler>();
+
+        var token = await invite
+            .HandleAsync(new InviteClientAsStudentCommand(tenantId, new ClientId(clientId)), cancellationToken)
+            .ConfigureAwait(false);
+
+        return token.Value;
+    }
+
+    public async Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var setNote = scope.ServiceProvider.GetRequiredService<SetClientNoteHandler>();
+
+        return await setNote
+            .HandleAsync(new SetClientNoteCommand(tenantId, new ClientId(clientId), note), cancellationToken)
+            .ConfigureAwait(false);
+    }
 }

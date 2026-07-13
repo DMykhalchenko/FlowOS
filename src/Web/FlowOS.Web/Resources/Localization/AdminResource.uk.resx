@@ -2722,4 +2722,16 @@
   <data name="Practitioners.ForbiddenBody" xml:space="preserve">
     <value>Робочий простір цієї студії недоступний для вашого облікового запису.</value>
   </data>
+  <data name="ClientDetail.Invite" xml:space="preserve">
+    <value>Запросити як учня</value>
+  </data>
+  <data name="ClientDetail.InviteCopied" xml:space="preserve">
+    <value>Посилання скопійовано — надішліть його клієнту</value>
+  </data>
+  <data name="ClientDetail.InviteErrorBody" xml:space="preserve">
+    <value>Не вдалося створити запрошення.</value>
+  </data>
+  <data name="ClientDetail.InviteHint" xml:space="preserve">
+    <value>Надішліть це посилання клієнту. Воно дійсне 14 днів.</value>
+  </data>
 </root>

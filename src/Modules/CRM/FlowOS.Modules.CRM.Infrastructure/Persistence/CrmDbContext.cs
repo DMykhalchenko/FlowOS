@@ -13,6 +13,7 @@ public sealed class CrmDbContext : DbContext
     public CrmDbContext(DbContextOptions<CrmDbContext> options) : base(options) { }
 
     public DbSet<Client> Clients => Set<Client>();
+    public DbSet<ClientInvitation> ClientInvitations => Set<ClientInvitation>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -62,6 +63,45 @@ public sealed class CrmDbContext : DbContext
              .IsUnique()
              .HasFilter("\"linked_actor_id\" IS NOT NULL")
              .HasDatabaseName("uq_clients_tenant_linked_actor");
+        });
+
+        builder.Entity<ClientInvitation>(b =>
+        {
+            b.ToTable("client_invitations", "crm");
+            b.HasKey(i => i.Id);
+            b.Property(i => i.Id)
+             .HasConversion(id => id.Value, raw => new ClientInvitationId(raw))
+             .HasColumnName("id");
+            b.Property(i => i.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(i => i.ClientId)
+             .HasConversion(id => id.Value, raw => new ClientId(raw))
+             .HasColumnName("client_id");
+            b.Property(i => i.Token)
+             .HasConversion(t => t.Value, raw => new InvitationToken(raw))
+             .HasColumnName("token")
+             .HasMaxLength(64);
+            b.Property(i => i.Status).HasColumnName("status");
+            b.Property(i => i.CreatedAt).HasColumnName("created_at");
+            b.Property(i => i.ExpiresAt).HasColumnName("expires_at");
+            b.Property(i => i.AcceptedAt).HasColumnName("accepted_at");
+            b.Property(i => i.AcceptedBy)
+             .HasConversion(
+                 new ValueConverter<PlatformActorId?, Guid?>(
+                     id => id.HasValue ? id.Value.Value : default(Guid?),
+                     raw => raw.HasValue ? new PlatformActorId(raw.Value) : default(PlatformActorId?)))
+             .HasColumnName("accepted_by")
+             .IsRequired(false);
+            b.Ignore(i => i.DomainEvents);
+
+            // Globally unique, and looked up WITHOUT a tenant: the person holding the token has no session,
+            // so the token is what resolves the tenant — not the other way round (IClientInvitationRepository).
+            b.HasIndex(nameof(ClientInvitation.Token))
+             .IsUnique()
+             .HasDatabaseName("uq_client_invitations_token");
+            b.HasIndex(nameof(ClientInvitation.TenantId), nameof(ClientInvitation.ClientId))
+             .HasDatabaseName("ix_client_invitations_tenant_client");
         });
     }
 }

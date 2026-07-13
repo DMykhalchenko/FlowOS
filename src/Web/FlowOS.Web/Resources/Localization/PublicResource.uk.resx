@@ -1943,4 +1943,22 @@
   <data name="TrustReflection.Later" xml:space="preserve">
     <value>Пізніше</value>
   </data>
+  <data name="Auth.InvitedBy" xml:space="preserve">
+    <value>{0} запрошує вас приєднатися як {1}</value>
+  </data>
+  <data name="Auth.Invite.Unknown" xml:space="preserve">
+    <value>Це посилання-запрошення недійсне. Попросіть у студії нове.</value>
+  </data>
+  <data name="Auth.Invite.Expired" xml:space="preserve">
+    <value>Термін дії запрошення минув. Попросіть у студії нове посилання.</value>
+  </data>
+  <data name="Auth.Invite.AlreadyAccepted" xml:space="preserve">
+    <value>Це запрошення вже використано.</value>
+  </data>
+  <data name="Auth.Invite.Revoked" xml:space="preserve">
+    <value>Студія відкликала це запрошення.</value>
+  </data>
+  <data name="Auth.Invite.LinkedElsewhere" xml:space="preserve">
+    <value>Запис цієї студії вже пов'язаний з іншим акаунтом.</value>
+  </data>
 </root>

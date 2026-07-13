@@ -1943,4 +1943,22 @@
   <data name="TrustReflection.Later" xml:space="preserve">
     <value>Later</value>
   </data>
+  <data name="Auth.InvitedBy" xml:space="preserve">
+    <value>{0} invites you to join as {1}</value>
+  </data>
+  <data name="Auth.Invite.Unknown" xml:space="preserve">
+    <value>This invitation link is not valid. Ask the studio for a new one.</value>
+  </data>
+  <data name="Auth.Invite.Expired" xml:space="preserve">
+    <value>This invitation has expired. Ask the studio for a new link.</value>
+  </data>
+  <data name="Auth.Invite.AlreadyAccepted" xml:space="preserve">
+    <value>This invitation has already been used.</value>
+  </data>
+  <data name="Auth.Invite.Revoked" xml:space="preserve">
+    <value>This invitation was withdrawn by the studio.</value>
+  </data>
+  <data name="Auth.Invite.LinkedElsewhere" xml:space="preserve">
+    <value>This studio's record is already linked to another account.</value>
+  </data>
 </root>

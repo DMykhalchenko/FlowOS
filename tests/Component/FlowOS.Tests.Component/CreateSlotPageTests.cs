@@ -694,6 +694,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             => throw new NotSupportedException();
         public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public Task<string> InviteClientAsStudentAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private static ClientDto SeedClient(Guid id, string firstName, string lastName) =>
