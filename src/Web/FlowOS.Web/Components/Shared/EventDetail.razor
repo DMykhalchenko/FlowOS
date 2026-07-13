@@ -185,23 +185,27 @@
             </div>
         }
 
-        @* #2278 — ClassConductSheet: the host's day-of-class roster confirm, replacing #2276/#2277's two
-           blind dock keys with one sheet that shows who's expected and lets the host resolve each part
-           before sealing. See EventDetail spec.md "Class conduct" for the full state table. *@
-        @if (_conductOpen)
+        @* #2278/#2488 — the host's roster confirm. It used to be a nested .ev-scrim/.ev-sheet — a sheet
+           inside a sheet — which FlowMasterDetail's detail pane (position:fixed; z-index:1, a NEW STACKING
+           CONTEXT) buried under the nav-dock: its own z-index:41 meant "41 within a layer that is itself
+           below the dock", so no number could have saved it. It is now a STEP IN THIS BODY, like the
+           booking and cancel steps (#2494) — the third layer is gone by construction, not by fighting a
+           number (component-canon §6b).
+
+           And there is no «Розпочати заняття» any more (#2488). A class that was not cancelled has already
+           happened — asking the host to confirm what the system knows is a ceremony, not a decision. The
+           occurrence opens IMPLICITLY when the roster is opened. *@
+        @if (_step == Step.Conduct)
         {
-            <div class="ev-scrim" @onclick="CloseConduct"></div>
-            <div class="ev-sheet ev-conduct" role="dialog" aria-label="@Localizer["Detail.ConductDialogAria"]">
-                <div class="ev-grip" aria-hidden="true"></div>
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.ConductDialogAria"]">
                 @if (_conductLoading)
                 {
                     <div class="ev-skel ev-skel--row" aria-busy="true"></div>
                     <div class="ev-skel ev-skel--row"></div>
                 }
-                else if (_roster is null || _roster.State == FlowOS.Web.Attendance.RosterStateKind.NotOpen)
+                else if (_roster is null)
                 {
-                    <p class="ev-sheet-hint">@Localizer["Detail.ClassNotStarted"]</p>
-                    <button type="button" class="ev-cancel-btn ev-conduct-start" disabled="@_conductBusy" @onclick="StartConductAsync">@Localizer["Detail.StartClass"]</button>
+                    <p class="ev-step-hint">@Localizer["Detail.RosterUnavailable"]</p>
                 }
                 else
                 {
@@ -223,15 +227,11 @@
                     </ul>
                     @if (_roster.UnlinkedCount > 0)
                     {
-                        <p class="ev-sheet-hint">@Localizer["Detail.UnlinkedCount", _roster.UnlinkedCount]</p>
+                        <p class="ev-step-hint">@Localizer["Detail.UnlinkedCount", _roster.UnlinkedCount]</p>
                     }
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
                     {
                         <p class="ev-notice" role="status">@Localizer["Detail.ClassFinished"]</p>
-                    }
-                    else
-                    {
-                        <button type="button" class="ev-cancel-btn ev-conduct-seal" disabled="@_conductBusy" @onclick="SealFromConductAsync">@Localizer["Detail.FinishClass"]</button>
                     }
                 }
             </div>
@@ -272,7 +272,7 @@
     private bool _ownsThisClass;
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Booking, Cancel }
+    private enum Step { None, Booking, Cancel, Conduct }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -290,7 +290,6 @@
     private bool _notify = true;
 
     // #2278 — class-conduct roster sheet state.
-    private bool _conductOpen;
     private bool _conductLoading;
     private bool _conductBusy;
     private FlowOS.Web.Attendance.RosterDto? _roster;
@@ -418,6 +417,18 @@
                 keys.Add(new DockKey(Localizer["Detail.Book"].Value, "check", ConfirmBookingAsync, DockKeyKind.Primary,
                     Enabled: _payTiming is not null && !_busy));
             }
+            else if (_step == Step.Conduct)
+            {
+                // #2488 — sealing is the roster step's confirm, on the DOCK like every other step's. It is
+                // not disabled client-side when parts are still pending: the domain owns that rule and says
+                // so in its own words (`Не всі учасники підтверджені`), which is the #2277 friendly-notice
+                // pattern. A sealed act has nothing left to confirm, so the key goes.
+                if (_roster is not null && _roster.State != FlowOS.Web.Attendance.RosterStateKind.Sealed)
+                {
+                    keys.Add(new DockKey(Localizer["Detail.FinishClass"].Value, "check", SealFromConductAsync,
+                        DockKeyKind.Primary, Enabled: !_conductBusy));
+                }
+            }
             else
             {
                 keys.Add(new DockKey(Localizer["Detail.Confirm"].Value, "check", ConfirmCancel, DockKeyKind.Danger,
@@ -434,9 +445,13 @@
         // is close-only (no booking key that would act on stale/unknown slot state).
         if (_state == ViewState.Loaded && _model is not null)
         {
-            // #2278 — the class-conduct roster sheet, replacing #2276/#2277's two blind dock keys with
-            // one entry point. Host-only, and not on an already-cancelled class.
-            if (_canEdit && _model.Status != "Cancelled")
+            // #2278/#2488 — the host's roster. Host-only, never on a cancelled class, and NEVER BEFORE THE
+            // CLASS HAS BEGUN: there is nothing to record about a class that has not happened, and asking
+            // beforehand is the ceremony this issue removes. It stays available while the class RUNS (the
+            // host marks people as they walk in) and afterwards (a finished class carries its unfinished
+            // business) — «not before», which is what the owner's ruling actually says; «only after it
+            // ends» would have quietly taken the in-room check-in away.
+            if (_canEdit && _model.Status != "Cancelled" && DateTimeOffset.UtcNow >= _model.StartUtc)
             {
                 keys.Add(new DockKey(Localizer["Detail.Conduct"].Value, "attendance", OpenConductFromDock, Enabled: !_busy));
             }
@@ -527,16 +542,30 @@
         await OnBookingChanged.InvokeAsync();
     }
 
-    // #2278 — opens the class-conduct roster sheet (dock-key entrypoint, mirrors OpenSheetFromDock).
-    private Task OpenConductFromDock()
+    // #2278/#2488 — opens the roster STEP. The occurrence opens itself: a class that was not cancelled has
+    // already happened, so there is nothing for the host to confirm about it (owner ruling). What used to be
+    // a «Розпочати заняття» button is now simply what opening the roster means.
+    private async Task OpenConductFromDock()
     {
-        if (_busy) return Task.CompletedTask;
-        _conductOpen = true;
-        StateHasChanged();
-        return LoadRosterAsync();
-    }
+        if (_busy || _model is null || _actor is null) return;
 
-    private void CloseConduct() => _conductOpen = false;
+        _step = Step.Conduct;
+        _notice = null;
+        _conductLoading = true;
+        RefreshDock();
+        StateHasChanged();
+
+        await LoadRosterAsync();
+
+        if (_roster is null || _roster.State == FlowOS.Web.Attendance.RosterStateKind.NotOpen)
+        {
+            await AttendanceClient.OpenOccurrenceForSlotAsync(_model.TenantId, SlotId, _actor.Value.Value, CancellationToken.None);
+            await LoadRosterAsync();
+        }
+
+        RefreshDock();
+        StateHasChanged();
+    }
 
     private async Task LoadRosterAsync()
     {
@@ -545,19 +574,10 @@
         StateHasChanged();
         _roster = await AttendanceClient.GetRosterForSlotAsync(_model.TenantId, SlotId, CancellationToken.None);
         _conductLoading = false;
+        // The dock carries the seal key, and a sealed act has nothing left to confirm — so the dock must be
+        // rebuilt whenever the roster changes, or «Завершити» would linger after the act was closed.
+        RefreshDock();
         StateHasChanged();
-    }
-
-    // #2276's Open trigger, now the roster sheet's own "start" action — pre-populates the roster
-    // (teacher + confirmed, platform-linked students) as Pending parts, per #2278.
-    private async Task StartConductAsync()
-    {
-        if (_model is null || _actor is null || _conductBusy) return;
-        _conductBusy = true;
-        StateHasChanged();
-        await AttendanceClient.OpenOccurrenceForSlotAsync(_model.TenantId, SlotId, _actor.Value.Value, CancellationToken.None);
-        _conductBusy = false;
-        await LoadRosterAsync();
     }
 
     private async Task MarkPresentAsync(FlowOS.Web.Attendance.RosterRowDto row)

@@ -222,12 +222,10 @@
     box-shadow: 0 0 5px var(--take-glow);
 }
 
-/* #2278 — class-conduct roster sheet */
-.ev-conduct-start, .ev-conduct-seal {
-    background: var(--take-lo); color: var(--take); box-shadow: inset 0 -2px 0 -1px var(--take);
-}
-.ev-conduct-start:hover, .ev-conduct-start:focus-visible,
-.ev-conduct-seal:hover, .ev-conduct-seal:focus-visible { box-shadow: inset 0 -2px 0 0 var(--take); }
+/* #2278/#2488 — the roster. Its two buttons are gone with the sheet that held them: «Розпочати заняття»
+   was a ceremony (a class that was not cancelled has already happened) and «Завершити» is now the step's
+   dock confirm, like every other step's. Deleted rather than left behind — commented-out or unreachable
+   CSS is the same lie as unreachable code. */
 
 .ev-roster { list-style: none; margin: 0 0 12px; padding: 0; max-height: 50vh; overflow-y: auto; }
 
