@@ -23,16 +23,13 @@ internal sealed class FollowedActorsIntentFeedSource
     public async Task<IReadOnlyList<DiscoverySlotFeedItemDto>> GetAsync(
         PlatformActorId followerId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
+        // Safety valve (#2190 §4, #2643): `GetFollowedActorsAsync` now subtracts the blockers itself — this
+        // source used to do it by hand, and the two projections that did NOT copy the hand-written subtraction
+        // showed a blocked follower the blocker's classes. One place, one answer.
         var followed = await _edges.GetFollowedActorsAsync(followerId, cancellationToken).ConfigureAwait(false);
         if (followed.Count == 0) return [];
 
-        // Safety valve (#2190, §4): a followed actor who has blocked this follower is suppressed —
-        // their Intents no longer surface in the follower's feed. Block is owned by the blocker.
-        var blockers = await _edges.GetActorsBlockingAsync(followerId, cancellationToken).ConfigureAwait(false);
-        var blockedBy = blockers.Select(a => a.Value).ToHashSet();
-
-        var followedSet = followed.Select(a => a.Value).Where(id => !blockedBy.Contains(id)).ToHashSet();
-        if (followedSet.Count == 0) return [];
+        var followedSet = followed.Select(a => a.Value).ToHashSet();
 
         return await _discovery.GetAsync(from, to, cancellationToken, followedSet).ConfigureAwait(false);
     }
