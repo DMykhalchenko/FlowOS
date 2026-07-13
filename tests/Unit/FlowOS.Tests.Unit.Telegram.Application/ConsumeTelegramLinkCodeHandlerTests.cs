@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Queries;
@@ -19,20 +20,20 @@ public sealed class ConsumeTelegramLinkCodeHandlerTests
     [Fact]
     public async Task Handle_ValidCode_ReturnsTheClientAndSaves()
     {
-        var clientId = Guid.NewGuid();
-        var code = TelegramLinkCode.Issue(Tenant, clientId, "code-abc", Now);
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var code = TelegramLinkCode.Issue(Tenant, actorId, "code-abc", Now);
         var repository = new FakeLinkCodeRepository(code) { SaveSucceeds = true };
         var handler = new ConsumeTelegramLinkCodeHandler(repository, new FakeTimeProvider(Now));
 
         var result = await handler.HandleAsync(new ConsumeTelegramLinkCodeCommand(Tenant, "code-abc"), CancellationToken.None);
 
-        Assert.Equal(clientId, result);
+        Assert.Equal(actorId, result);
     }
 
     [Fact]
     public async Task Handle_LostConcurrencyRace_ReturnsNull_BindsNobody()
     {
-        var code = TelegramLinkCode.Issue(Tenant, Guid.NewGuid(), "code-abc", Now);
+        var code = TelegramLinkCode.Issue(Tenant, new PlatformActorId(Guid.NewGuid()), "code-abc", Now);
         var repository = new FakeLinkCodeRepository(code) { SaveSucceeds = false };
         var handler = new ConsumeTelegramLinkCodeHandler(repository, new FakeTimeProvider(Now));
 
@@ -48,8 +49,8 @@ public sealed class ConsumeTelegramLinkCodeHandlerTests
         public Task<TelegramLinkCode?> FindByCodeAsync(TenantId tenantId, string code, CancellationToken cancellationToken) =>
             Task.FromResult(seeded is not null && seeded.TenantId == tenantId && seeded.Code == code ? seeded : null);
 
-        public Task<TelegramLinkCode?> FindRedeemableForClientAsync(
-            TenantId tenantId, Guid clientId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        public Task<TelegramLinkCode?> FindRedeemableForActorAsync(
+            TenantId tenantId, PlatformActorId actorId, DateTimeOffset now, CancellationToken cancellationToken) =>
             Task.FromResult<TelegramLinkCode?>(null);
 
         public Task AddAsync(TelegramLinkCode linkCode, CancellationToken cancellationToken) => Task.CompletedTask;

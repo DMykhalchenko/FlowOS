@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
@@ -17,9 +18,10 @@ namespace FlowOS.Web.Notifications;
 // notification ever requested on it was queued, retried, and delivered to nobody — including
 // `collaboration.invited`, the only notification the product has ever addressed to a teacher.
 //
-// This is not "one more channel". Telegram delivery REFUSES any recipient that is not a `client:<guid>`, and
-// a teacher is not a client of the studio — so Telegram cannot reach a practitioner at all (#2671). Email
-// takes a person's own address. **This is the first channel that can reach a teacher or a host.**
+// This was not "one more channel". When it landed it was the FIRST channel that could reach a teacher or a
+// host at all: Telegram refused any recipient that was not a `client:<guid>`, and staff are nobody's client.
+// Telegram now addresses a person too (#2671), so email is no longer the only door — but it is still the one
+// that needs no app and no connecting step, and the only one that works before a person has linked anything.
 //
 // Mirrors TelegramNotificationDispatchWorker deliberately: same due-batch, same attempt key, same
 // mark-sent/mark-failed, same "one poisoned item must not starve the batch". Two workers, one shape.
@@ -171,38 +173,30 @@ internal sealed class EmailNotificationDispatchWorker : BackgroundService
     }
 
     // `actor:<guid>` → the PERSON's own account address. `client:<guid>` → the address the studio holds for
-    // them. Telegram can only do the second, which is exactly why it cannot reach a teacher (#2671).
+    // them. Both parsed by the shared RecipientRef (#2671) — this method and the Telegram worker's twin
+    // used to hand-roll the split, and disagreed even on case sensitivity, which is how one channel could
+    // accept a ref the other silently refused.
     private static async Task<string?> ResolveAddressAsync(
         NotificationRequest notification, IServiceProvider sp, CancellationToken cancellationToken)
     {
-        var parts = notification.RecipientRef.Split(':', 2);
-        if (parts.Length != 2 || !Guid.TryParse(parts[1], out var id))
+        if (!RecipientRef.TryParse(notification.RecipientRef, out var recipient))
             return null;
 
-        switch (parts[0])
+        if (recipient.IsActor)
         {
-            case "actor":
-                {
-                    var users = sp.GetRequiredService<UserManager<FlowOSUser>>();
-                    var user = await users.FindByIdAsync(id.ToString()).ConfigureAwait(false);
-                    return string.IsNullOrWhiteSpace(user?.Email) ? null : user.Email;
-                }
-
-            case "client":
-                {
-                    var clients = sp.GetRequiredService<IClientRepository>();
-                    var client = await clients
-                        .FindAsync(new FlowOS.Modules.CRM.Domain.ValueObjects.ClientId(id), notification.TenantId, cancellationToken)
-                        .ConfigureAwait(false);
-
-                    // An erased client has no address to write to, and that is the point of erasing them (#2369).
-                    return client is null || client.IsErased || string.IsNullOrWhiteSpace(client.Email)
-                        ? null
-                        : client.Email;
-                }
-
-            default:
-                return null;
+            var users = sp.GetRequiredService<UserManager<FlowOSUser>>();
+            var user = await users.FindByIdAsync(recipient.Id.ToString()).ConfigureAwait(false);
+            return string.IsNullOrWhiteSpace(user?.Email) ? null : user.Email;
         }
+
+        var clients = sp.GetRequiredService<IClientRepository>();
+        var client = await clients
+            .FindAsync(new ClientId(recipient.Id), notification.TenantId, cancellationToken)
+            .ConfigureAwait(false);
+
+        // An erased client has no address to write to, and that is the point of erasing them (#2369).
+        return client is null || client.IsErased || string.IsNullOrWhiteSpace(client.Email)
+            ? null
+            : client.Email;
     }
 }

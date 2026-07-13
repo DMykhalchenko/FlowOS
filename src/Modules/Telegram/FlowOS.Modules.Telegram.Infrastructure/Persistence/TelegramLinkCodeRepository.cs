@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Domain.Entities;
@@ -16,11 +17,11 @@ internal sealed class TelegramLinkCodeRepository : ITelegramLinkCodeRepository
         _context.TelegramLinkCodes
             .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Code == code, cancellationToken);
 
-    public Task<TelegramLinkCode?> FindRedeemableForClientAsync(
-        TenantId tenantId, Guid clientId, DateTimeOffset now, CancellationToken cancellationToken) =>
+    public Task<TelegramLinkCode?> FindRedeemableForActorAsync(
+        TenantId tenantId, PlatformActorId actorId, DateTimeOffset now, CancellationToken cancellationToken) =>
         _context.TelegramLinkCodes
             .Where(c => c.TenantId == tenantId
-                && c.ClientId == clientId
+                && c.ActorId == actorId
                 && c.ConsumedAtUtc == null
                 && c.ExpiresAtUtc > now)
             .OrderByDescending(c => c.CreatedAtUtc)

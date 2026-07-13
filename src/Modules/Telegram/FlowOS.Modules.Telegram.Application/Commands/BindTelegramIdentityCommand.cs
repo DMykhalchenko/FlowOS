@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Domain.Entities;
@@ -8,7 +9,7 @@ public sealed record BindTelegramIdentityCommand(
     TenantId TenantId,
     long TelegramUserId,
     long? TelegramChatId,
-    Guid? ClientId,
+    PlatformActorId? ActorId,
     string? DisplayName,
     string? LanguageCode);
 
@@ -30,14 +31,14 @@ public sealed class BindTelegramIdentityHandler
             if (existing.Status == TelegramBindingStatus.Active)
                 throw new InvalidOperationException("telegram.binding.already_active");
 
-            if (command.ClientId.HasValue && existing.Status == TelegramBindingStatus.Pending)
-                existing.Activate(command.ClientId.Value);
+            if (command.ActorId.HasValue && existing.Status == TelegramBindingStatus.Pending)
+                existing.Activate(command.ActorId.Value);
 
             // Connecting again after disconnecting (#2570). Without this the person's own «Disconnect»
             // would be a cliff: the row stays Revoked forever and `Activate` refuses it, so they could
             // never receive anything again. See TelegramIdentityBinding.Reconnect.
-            if (command.ClientId.HasValue && existing.Status == TelegramBindingStatus.Revoked)
-                existing.Reconnect(command.ClientId.Value);
+            if (command.ActorId.HasValue && existing.Status == TelegramBindingStatus.Revoked)
+                existing.Reconnect(command.ActorId.Value);
 
             await _repository.SaveChangesAsync(cancellationToken);
             return TelegramBindingDto.From(existing);
@@ -50,8 +51,8 @@ public sealed class BindTelegramIdentityHandler
             command.DisplayName,
             command.LanguageCode);
 
-        if (command.ClientId.HasValue)
-            binding.Activate(command.ClientId.Value);
+        if (command.ActorId.HasValue)
+            binding.Activate(command.ActorId.Value);
 
         await _repository.AddAsync(binding, cancellationToken);
         await _repository.SaveChangesAsync(cancellationToken);

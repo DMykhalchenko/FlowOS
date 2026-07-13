@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Modules.Telegram.Domain.Entities;
@@ -23,8 +24,9 @@ public sealed class TelegramLinkCode : ITenantOwned
     public Guid Id { get; private set; }
     public TenantId TenantId { get; private set; }
 
-    // The CRM client the code speaks for — the person whose notifications this binding will receive.
-    public Guid ClientId { get; private set; }
+    // The PERSON the code speaks for — whoever redeems it will receive that person's notifications.
+    // It named their CRM client until #2671, which is why a teacher, having none, could not connect at all.
+    public PlatformActorId ActorId { get; private set; }
 
     public string Code { get; private set; } = string.Empty;
     public DateTimeOffset CreatedAtUtc { get; private set; }
@@ -33,7 +35,7 @@ public sealed class TelegramLinkCode : ITenantOwned
 
     private TelegramLinkCode() { }
 
-    public static TelegramLinkCode Issue(TenantId tenantId, Guid clientId, string code, DateTimeOffset now)
+    public static TelegramLinkCode Issue(TenantId tenantId, PlatformActorId actorId, string code, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
 
@@ -41,7 +43,7 @@ public sealed class TelegramLinkCode : ITenantOwned
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
-            ClientId = clientId,
+            ActorId = actorId,
             Code = code,
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(Lifetime),
@@ -50,7 +52,7 @@ public sealed class TelegramLinkCode : ITenantOwned
 
     // Redeem it, exactly once. A second attempt is refused by the AGGREGATE, not by a check in the
     // caller — the caller is a bot webhook that Telegram will happily deliver twice.
-    public Guid Consume(DateTimeOffset now)
+    public PlatformActorId Consume(DateTimeOffset now)
     {
         if (ConsumedAtUtc is not null)
             throw new InvalidOperationException("telegram.link_code_already_used");
@@ -59,7 +61,7 @@ public sealed class TelegramLinkCode : ITenantOwned
             throw new InvalidOperationException("telegram.link_code_expired");
 
         ConsumedAtUtc = now;
-        return ClientId;
+        return ActorId;
     }
 
     public bool IsRedeemable(DateTimeOffset now) => ConsumedAtUtc is null && now <= ExpiresAtUtc;

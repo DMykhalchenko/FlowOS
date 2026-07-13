@@ -35,7 +35,7 @@ public sealed class IssueTelegramMiniAppTokenHandler
             new GetTelegramIdentityBindingQuery(command.TenantId, user.TelegramUserId),
             cancellationToken);
 
-        var isLinked = binding is { Status: TelegramBindingStatus.Active, ClientId: not null };
+        var isLinked = binding is { Status: TelegramBindingStatus.Active, ActorId: not null };
 
         var token = _jwtService.IssueMiniAppToken(
             command.TenantId,
