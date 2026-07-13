@@ -30,11 +30,59 @@
    naturally sits left via space-between. */
 .auth-util {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
     /* 16px above (view-gap) — a touch tighter than the 18px field rhythm, per Smith. */
     margin-top: 0;
+}
+
+/* #2656 — language switcher + theme toggle stacked, toggle 6px under the switcher (owner ruling,
+   live on staging 2026-07-13). Was two separate controls in two different components/positions
+   (theme toggle top-right of the card via AccountLayout); now both live here as one unit. */
+.auth-lang-theme {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.auth-theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--sumi, #2a2620);
+    cursor: pointer;
+    border-radius: 999px;
+}
+
+.auth-theme-toggle:hover {
+    background: var(--paper-2, #f0ede8);
+}
+
+/* Blazor CSS isolation is per-component — AccountLayout.razor.css's .att-to-dark/.att-to-light
+   show/hide rules don't reach a button rendered by this page, so they're duplicated here. The
+   ancestor .account-shell[data-theme] condition still matches correctly across the component
+   boundary — Blazor's scope attribute is only appended to the rightmost selector in each rule. */
+.att-to-light {
+    display: none;
+}
+
+.att-to-dark {
+    display: inline-flex;
+}
+
+.account-shell[data-theme="dark"] .att-to-dark {
+    display: none;
+}
+
+.account-shell[data-theme="dark"] .att-to-light {
+    display: inline-flex;
 }
 
 .auth-forgot {

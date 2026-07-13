@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FlowOS.Web.Components.Layout;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Http;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -40,16 +41,40 @@ public sealed class AccountLayoutTests : FlowOSTestContext
         Assert.True(toggle.HasAttribute("data-theme-toggle"));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderLayout(bool authenticated)
+    // #2656 — the theme toggle moves to sit under the language switcher specifically on
+    // /account/sign-in (SignInPage.razor renders its own copy there); AccountLayout's shared
+    // card-top copy must not double up on that one page.
+    [Fact]
+    public void SuppressesOwnThemeToggle_OnSignInRoute()
+    {
+        var cut = RenderLayout(authenticated: false, path: "/account/sign-in");
+
+        Assert.Empty(cut.FindAll(".account-theme-toggle"));
+    }
+
+    [Fact]
+    public void RendersThemeToggle_OnOtherAccountRoutes()
+    {
+        var cut = RenderLayout(authenticated: false, path: "/account/forgot-password");
+
+        Assert.NotEmpty(cut.FindAll(".account-theme-toggle"));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderLayout(
+        bool authenticated, string path = "/account/forgot-password")
     {
         var identity = authenticated
             ? new ClaimsIdentity([new Claim(ClaimTypes.Name, "Test user")], "test")
             : new ClaimsIdentity();
         var authState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Path = path;
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<AccountLayout>(layout => layout
-                .Add(p => p.Body, (RenderFragment)(builder => builder.AddContent(0, "Page body")))));
+            .AddChildContent<CascadingValue<HttpContext>>(cascade => cascade
+                .Add(p => p.Value, httpContext)
+                .AddChildContent<AccountLayout>(layout => layout
+                    .Add(p => p.Body, (RenderFragment)(builder => builder.AddContent(0, "Page body"))))));
     }
 }

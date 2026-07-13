@@ -15,12 +15,19 @@
             </a>
             @* Static-SSR page: the toggle is wired via a delegated listener in app.js (flowosTheme),
                not a Blazor circuit. It stores an explicit theme choice which the public surface then
-               honors, overriding the anon default-light (#2234). *@
-            <button type="button" class="account-theme-toggle" data-theme-toggle
-                    aria-label="Toggle theme" title="Toggle theme">
-                <span class="att-to-dark"><FlowIcon Name="moon" Size="20" /></span>
-                <span class="att-to-light"><FlowIcon Name="theme-toggle" Size="20" /></span>
-            </button>
+               honors, overriding the anon default-light (#2234).
+               #2656 — on /account/sign-in the toggle moves to sit under the language switcher
+               (SignInPage.razor's .auth-util), so the shared card-top copy is suppressed there to
+               avoid two toggles on one page (both wired via the same data-theme-toggle delegated
+               listener, so a duplicate would be functional but visually redundant). *@
+            @if (!_isSignInPage)
+            {
+                <button type="button" class="account-theme-toggle" data-theme-toggle
+                        aria-label="Toggle theme" title="Toggle theme">
+                    <span class="att-to-dark"><FlowIcon Name="moon" Size="20" /></span>
+                    <span class="att-to-light"><FlowIcon Name="theme-toggle" Size="20" /></span>
+                </button>
+            }
         </div>
 
         <div class="account-card-body">
@@ -35,11 +42,14 @@
     [Inject] private PersistentComponentState ComponentState { get; set; } = default!;
 
     private bool _authenticated;
+    private bool _isSignInPage;
     private string _publicTheme = FlowOS.Web.ThemeCookie.Light;
     private PersistingComponentStateSubscription _persistSubscription;
 
     protected override async Task OnInitializedAsync()
     {
+        _isSignInPage = HttpContext?.Request.Path.StartsWithSegments("/account/sign-in") ?? false;
+
         if (AuthenticationStateTask is not null)
         {
             var state = await AuthenticationStateTask;
