@@ -24,12 +24,16 @@
    safe-area bottom padding ≈ 80px), not just its decorative 300px .dock-fade gradient — 96px left
    the disciplines Save button and the Role-activation cards sitting directly under the dock's real
    hit-testing area, unclickable on mobile (#2404). 180px gives every last-row action real room to
-   scroll clear, independent of the fade's own (larger, purely visual) extent. */
+   scroll clear, independent of the fade's own (larger, purely visual) extent.
+   The 3-value shorthand this override replaced (`14px 0 180px`) zeroed left AND right along with it —
+   SettingsShell.razor.css's own `.ss-body` rule supplies the side inset (var(--space-4)) that this page
+   override was meant to keep, not cancel; every control on every settings page sat edge-to-edge on
+   mobile as a result (#2707). */
 .settings-surface ::deep .ss-body {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 14px 0 180px;
+    padding: 14px var(--space-4) 180px;
     scrollbar-width: thin;
     scrollbar-color: var(--take-lo) transparent;
 }
