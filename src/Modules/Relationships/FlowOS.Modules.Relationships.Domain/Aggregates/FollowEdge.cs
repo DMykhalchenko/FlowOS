@@ -1,7 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.Events;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
-using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Events;
 
 namespace FlowOS.Modules.Relationships.Domain.Aggregates;
