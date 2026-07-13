@@ -4,7 +4,22 @@ Trace ID: TRC-PRODUCT-GROWTH-001
 
 
 Trace Scope: TRC-GROWTH-001, TRC-INTEGRATIONS-001, TRC-SEO-001
-Related: #329
+Related: #329, #1410
+
+> **Status: superseded-in-part (#1410).** This blueprint was written when the **studio was
+> the customer**. The practitioner-first pivot changed who the network starts with, and
+> therefore what growth *is*: the entry actor is a **practitioner**, not a studio, and the
+> thing that must not churn is a **teacher**, not a subscription.
+>
+> The provider/integration half of this document (Google, Meta, channels, consent, audit,
+> observability) is **unaffected** — an OAuth adapter does not care who the customer is.
+> What is superseded is the **growth model** in §3–5 and everything downstream that treats
+> tenant sign-up as the conversion and repeat booking as retention.
+>
+> Canon, where they conflict: `target-audience.md` §Acquisition (practitioner-first, local
+> density, teacher retention as the single north-star) and `licensing-and-monetization.md`
+> §16 (practitioner-first freemium) / §18 (free/Pro boundary — the free "right to gather"
+> is what brings hosts in, so a host is not *persuaded*, they are *relieved*).
 
 ## Purpose
 
@@ -25,6 +40,12 @@ This document is a product and architecture blueprint. It does not implement pro
 
 ## Growth Funnel Architecture
 
+> **Note (superseded-in-part, #1410):** the funnel below is a **tenant funnel** — it ends at a
+> studio signing up and calls "repeat booking / membership renewal" retention. Both are
+> derivative under the practitioner-first model. The realignment is stated immediately after
+> the table; the table is retained because it remains correct **for tenant marketing**, which
+> is a real but secondary motion.
+
 | Stage | User intent | FlowOS surface | Primary conversion |
 |---|---|---|---|
 | Discover | Find FlowOS or a tenant studio through search, social, referral, or AI answer surfaces. | Public website, tenant public site, indexed public pages. | Landing page visit or tenant site visit. |
@@ -33,14 +54,51 @@ This document is a product and architecture blueprint. It does not implement pro
 | Onboard | Complete account/tenant setup or client account setup. | Web account flow, tenant admin onboarding, Telegram linking where relevant. | Account activated or tenant configured. |
 | Retain | Continue using FlowOS/studio services. | Notifications, Telegram, gamification, memberships, analytics-informed outreach. | Repeat booking, membership renewal, re-engagement. |
 
+### The practitioner-first funnel (canonical — #1410)
+
+The stages above are not wrong; the **actor** is. Read the funnel with a practitioner at its
+head and it inverts:
+
+| Stage | Who moves | What actually converts |
+|---|---|---|
+| Discover | A **practitioner** — through a peer, a locale, a person they already teach. Not through wide SEO. | They look at FlowOS at all. |
+| Understand | The practitioner, evaluating whether their **relationship with their students survives the platform** (RES-009: the bond cannot be appropriated). | They believe the bond is theirs, not the platform's. |
+| Convert | The practitioner starts using the **free kernel** (§16) — profile, public page, client base, Довіра ledger. There is no studio in this step and no payment. | A practitioner is teaching on FlowOS. |
+| Onboard | Their **students** follow them, because the relationship already exists. A **host** appears when they need a room — pulled in by the free "right to gather" (§18), not sold to. | Students are booking; a host is provisioned. |
+| Retain | Nothing "re-engages" anyone. The teacher keeps teaching. | **The teacher is still here at 12 months.** |
+
+Why this is not a re-labelling: the bond holds a student to a **teacher**, so if the teacher
+leaves, the students leave with them. All churn therefore **reduces to teacher churn**
+(`target-audience.md` §"Everything reduces to one metric"). Student and host acquisition are
+*derivatives*. No inflow of students saves a network whose teachers left — there is nobody
+left to come *for*.
+
+Acquisition follows from that, and contradicts the old funnel in three concrete places:
+
+1. **Attract practitioners, not studios.** A studio is what a practitioner eventually *needs*,
+   not what the network is sold to.
+2. **Locally, up to density — not wide SEO reach.** Concentration in one locale to critical
+   mass beats thin national traffic (`target-audience.md` §Coverage map). This is the direct
+   contradiction of §5's "wide search visibility" reflex below.
+3. **Retention through the bond, not the flow.** The primary anti-churn is structural — built
+   into the model — not a campaign, a notification cadence, or a loyalty mechanic.
+
 Funnel rules:
 - Each public CTA has a defined destination and event.
 - No CTA dead-ends; unavailable flows show a recovery or request-access option.
 - UTM and referral context are preserved through sign-up or request-access submission.
 - Tenant public pages never leak private schedule, client, payment, or membership data.
 - Public booking entry points create tenant-scoped intent before any private account state is shown.
+- **A practitioner must be able to complete the whole funnel without a studio** (#1410, §16). A
+  path that requires a tenant to exist before a practitioner can teach inverts the model.
 
 ## Public Website and Landing Dependency
+
+> **Note (superseded-in-part, #1410):** written for a landing page that sells a **studio
+> product**. Under practitioner-first, the landing's job is to convince a **practitioner**
+> that the relationship with their students survives the platform — and its primary CTA leads
+> to the **free kernel** (§16), not to a tenant sign-up or a sales contact. A landing whose
+> best outcome is "a studio requested access" is optimising a derivative.
 
 The landing page structure is defined in `docs/ui/pages/index/spec.md`.
 
@@ -51,6 +109,15 @@ Growth additions:
 - Product positioning must stay consistent with `docs/product/branding.md` and `docs/ui/design-policy.md`.
 
 ## SEO and Discovery Baseline
+
+> **Note (superseded-in-part, #1410):** the *hygiene* below stays — titles, canonicals,
+> structured data, crawlability are correct and cost nothing. What is superseded is the
+> **strategy** implied by it: **wide search reach is not the acquisition channel.** The
+> audience is reached *locally, up to density* (`target-audience.md` §Coverage map), and a
+> practitioner is reached through a peer or a person they already teach, not through a
+> keyword. Treat this section as a floor for being findable — never as the growth plan. A
+> national #1 ranking that produces one practitioner per city is worth less than one full
+> locale.
 
 Search requirements:
 - unique title and meta description per public page
@@ -83,6 +150,7 @@ Analytics categories:
 | Conversion analytics | form started/submitted, booking completed, sign-up completed | Tenant or platform depending on surface |
 | Integration health analytics | provider connected, token refresh failed, webhook dead-lettered | Tenant-scoped plus platform health aggregate |
 | Retention analytics | repeat booking, membership renewal, notification engagement | Tenant-scoped |
+| **Practitioner retention (north-star, #1410)** | practitioner still teaching at 30 / 90 / 365 days; sessions conducted; students retained per practitioner | Platform scope — a practitioner exists **without** a tenant (§16) |
 
 Baseline events:
 - `page_viewed`
@@ -94,11 +162,21 @@ Baseline events:
 - `account_created`
 - `tenant_signup_started`
 - `tenant_signup_completed`
+- `practitioner_activated` — the free kernel is in use; no tenant involved (#1410, §16)
+- `practitioner_session_conducted` — the act the north-star is built on
+- `practitioner_retained_30d` / `_90d` / `_365d` — teacher retention, the single load-bearing metric
 - `integration_connected`
 - `integration_disconnected`
 - `integration_degraded`
 - `provider_webhook_processed`
 - `provider_webhook_dead_lettered`
+
+> **Note (#1410):** the "Retention analytics" row above measures *transactional* retention —
+> a derivative. **The single load-bearing metric is teacher retention at 12 months**
+> (`target-audience.md`). A dashboard that shows healthy repeat-booking while practitioners
+> are quietly leaving is showing the symptom and hiding the disease: when a teacher goes,
+> their students go with them, and the repeat-booking curve only bends *after* it is too late
+> to act on.
 
 Attribution rules:
 - Preserve `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, referrer, landing path, and first-touch timestamp where available.
@@ -276,6 +354,11 @@ Failure rules:
 - Add tests for tenant scoping, consent, revocation, webhook idempotency, and attribution privacy.
 
 ## References
+
+**Canonical where this document conflicts (#1410):**
+- `docs/product/target-audience.md` (TRC-TARGET-AUDIENCE-001) — §Acquisition: practitioner-first, local density, **teacher retention at 12 months as the single north-star**.
+- `docs/product/licensing-and-monetization.md` §16 (TRC-PRODUCT-LICENSING-001) — the practitioner-first freemium kernel: what a practitioner gets free, forever, with no studio.
+- `docs/product/licensing-and-monetization.md` §18 — the free/Pro boundary: the free "right to gather" is why a host arrives at all, rather than being sold to.
 
 - `docs/ui/pages/index/spec.md` - landing page and conversion content structure.
 - `docs/product/search-discovery.md` - SEO/GEO discovery baseline.
