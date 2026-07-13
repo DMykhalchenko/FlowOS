@@ -4,6 +4,7 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Practitioner;
+using FlowOS.Web.Profile;
 using FlowOS.Web.Student;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,10 +15,12 @@ namespace FlowOS.Tests.Component;
 public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 {
     private readonly FakePublicProfileClient _client = new();
+    private readonly FakePersonAvatarClient _avatars = new();
 
     public PractitionerPublicProfileAuraTests()
     {
         Services.AddSingleton<IPractitionerClient>(_client);
+        Services.AddSingleton<IPersonAvatarClient>(_avatars);
         Services.AddSingleton<IFollowClient>(new NullFollowClient());
     }
 
@@ -51,7 +54,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     public void AuraAbsent_WhenNoDisciplines()
     {
         _client.Profile = new PublicPractitionerProfileDto(
-            Guid.NewGuid(), Guid.NewGuid(), "Teacher", "slug", null, [], []);
+            Guid.NewGuid(), Guid.NewGuid(), "Teacher", "slug", [], []);
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
@@ -104,13 +107,17 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Copied", cut.Find(".pub-ak-prim").TextContent));
     }
 
+    // #2681 — the face on a practitioner's public page is the PERSON'S. The profile DTO no longer carries
+    // an avatar, so this asserts what actually has to be true now: the page resolves the person behind the
+    // profile (by its ActorId) and renders THAT photo.
     [Fact]
-    public void ShowsAvatarImage_WhenAvatarRefPresent()
+    public void ShowsAvatarImage_WhenThePersonBehindTheProfileHasAFace()
     {
+        var actorId = Guid.NewGuid();
         _client.Profile = new PublicPractitionerProfileDto(
-            Guid.NewGuid(), Guid.NewGuid(), "Teacher", "slug",
-            "p.abc.def",
+            Guid.NewGuid(), actorId, "Teacher", "slug",
             [new DisciplineDto("Vinyasa", "Yoga", "Wood")], []);
+        _avatars.Faces[actorId] = "p.abc.def";
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
@@ -121,8 +128,21 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         });
     }
 
+    // The other half of the same rule: a person with no face falls back to the letter avatar, never a
+    // broken <img>.
+    [Fact]
+    public void ShowsNoAvatarImage_WhenThePersonHasNoFace()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pub-av-wrap")));
+        Assert.Empty(cut.FindAll("img.pub-av-img"));
+    }
+
     private static PublicPractitionerProfileDto MakeProfile(string slug, string disciplineName, string element) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), "Teacher Daria", slug, null,
+        new(Guid.NewGuid(), Guid.NewGuid(), "Teacher Daria", slug,
             [new DisciplineDto(disciplineName, "Yoga", char.ToUpper(element[0]) + element[1..])], []);
 
     private sealed class FakePublicProfileClient : IPractitionerClient
@@ -145,10 +165,6 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         public Task<PractitionerProfileDto> RemoveDisciplineAsync(PractitionerProfileId profileId, string name, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto>(null!);
         public IReadOnlyList<DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
-        public Task<PractitionerProfileDto> SetAvatarAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken ct)
-            => Task.FromResult<PractitionerProfileDto>(null!);
-        public Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken ct)
-            => Task.FromResult<PractitionerProfileDto>(null!);
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto>(null!);
         public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken ct)
@@ -157,5 +173,23 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
             => Task.FromResult<PractitionerProfileDto>(null!);
         public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult<PracticeQualitiesDto?>(null);
+    }
+
+    private sealed class FakePersonAvatarClient : IPersonAvatarClient
+    {
+        public Dictionary<Guid, string> Faces { get; } = [];
+
+        public Task<string?> GetAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult(Faces.GetValueOrDefault(actorId.Value));
+
+        public Task<IReadOnlyDictionary<Guid, string>> GetManyAsync(
+            IReadOnlyCollection<PlatformActorId> actorIds, CancellationToken ct)
+            => Task.FromResult<IReadOnlyDictionary<Guid, string>>(
+                actorIds.Where(a => Faces.ContainsKey(a.Value)).ToDictionary(a => a.Value, a => Faces[a.Value]));
+
+        public Task<string> SetAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task ClearAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
     }
 }

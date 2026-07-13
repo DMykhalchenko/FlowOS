@@ -19,15 +19,20 @@ namespace FlowOS.Tests.Component;
 // discarded (`catch (InvalidOperationException) { }`), and an oversized file was a bare `return` —
 // both left the user with zero feedback. There was also no generic catch-all at all, so an
 // unexpected exception would have propagated uncaught (the #2453 crash class), not just been silent.
+//
+// #2681 — the upload now writes the PERSON's face (IPersonAvatarClient), not the practitioner profile's.
+// Every assertion below is unchanged: it is the same control, the same three failures, the same feedback —
+// only the store behind it moved, which is exactly what these tests must keep true.
 public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
 {
     private readonly PlatformActorId _actorId = new(Guid.NewGuid());
-    private readonly FakePractitionerClient _client;
+    private readonly FakePersonAvatarClient _avatars;
 
     public PractitionerProfilePageAvatarUploadTests()
     {
-        _client = new FakePractitionerClient();
-        Services.AddSingleton<IPractitionerClient>(_client);
+        _avatars = new FakePersonAvatarClient();
+        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient());
+        Services.AddSingleton<IPersonAvatarClient>(_avatars);
         Services.AddSingleton<IProfileHeroClient>(new FakeProfileHeroClient());
     }
 
@@ -51,7 +56,7 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
     [Fact]
     public void DomainRejectsUpload_ShowsWarningMessage_InsteadOfSwallowedException()
     {
-        _client.NextSetAvatarThrows = new InvalidOperationException("media.invalid_content_type");
+        _avatars.NextSetThrows = new InvalidOperationException("media.invalid_content_type");
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[type=file]")));
 
@@ -74,7 +79,7 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
         var input = cut.FindComponent<InputFile>();
         // A generic (non-InvalidOperationException) failure must not propagate uncaught — assert the
         // component tree is still alive and rendering, not blown up by an unhandled exception.
-        _client.NextSetAvatarThrows = new TimeoutException("simulated infra failure");
+        _avatars.NextSetThrows = new TimeoutException("simulated infra failure");
         input.UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "photo.jpg", contentType: "image/jpeg"));
 
         cut.WaitForAssertion(() =>
@@ -93,7 +98,7 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
         var input = cut.FindComponent<InputFile>();
         input.UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "photo.jpg", contentType: "image/jpeg"));
 
-        cut.WaitForAssertion(() => Assert.Equal(1, _client.SetAvatarCalls));
+        cut.WaitForAssertion(() => Assert.Equal(1, _avatars.SetCalls));
         Assert.Empty(cut.FindAll("[role=alert]"));
     }
 
@@ -123,21 +128,32 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
             throw new NotSupportedException();
     }
 
-    private sealed class FakePractitionerClient : IPractitionerClient
+    // The face's own client — where the upload actually goes now.
+    private sealed class FakePersonAvatarClient : IPersonAvatarClient
     {
-        public int SetAvatarCalls { get; private set; }
-        public Exception? NextSetAvatarThrows { get; set; }
+        public int SetCalls { get; private set; }
+        public Exception? NextSetThrows { get; set; }
 
-        public Task<PractitionerProfileDto> SetAvatarAsync(PlatformActorId id, string contentType, Stream stream, long size, CancellationToken ct)
+        public Task<string> SetAsync(PlatformActorId actorId, string contentType, Stream stream, CancellationToken ct)
         {
-            SetAvatarCalls++;
-            if (NextSetAvatarThrows is { } ex) { NextSetAvatarThrows = null; throw ex; }
-            return Task.FromResult(Profile());
+            SetCalls++;
+            if (NextSetThrows is { } ex) { NextSetThrows = null; throw ex; }
+            return Task.FromResult("p.actor.image");
         }
 
+        public Task<string?> GetAsync(PlatformActorId actorId, CancellationToken ct) =>
+            Task.FromResult<string?>(null);
+        public Task<IReadOnlyDictionary<Guid, string>> GetManyAsync(
+            IReadOnlyCollection<PlatformActorId> actorIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
+        public Task ClearAsync(PlatformActorId actorId, CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class FakePractitionerClient : IPractitionerClient
+    {
         private static PractitionerProfileDto Profile() => new(
             Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "daria-koval", "Active",
-            AvatarRef: null, Disciplines: [], GalleryRefs: [], Location: null, CreatedAtUtc: DateTimeOffset.UtcNow);
+            Disciplines: [], GalleryRefs: [], Location: null, CreatedAtUtc: DateTimeOffset.UtcNow);
 
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId id, CancellationToken ct) =>
             Task.FromResult<PractitionerProfileDto?>(Profile());
@@ -157,8 +173,6 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
             throw new NotSupportedException();
         public IReadOnlyList<DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
         public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken ct) =>
-            throw new NotSupportedException();
-        public Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId id, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId id, string city, CancellationToken ct) =>
             Task.FromResult(Profile());

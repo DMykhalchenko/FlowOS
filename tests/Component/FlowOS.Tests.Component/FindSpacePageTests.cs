@@ -29,7 +29,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         var practitionerClient = new FakePractitionerClient
         {
             Profile = new PractitionerProfileDto(
-                Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active", null,
+                Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
                 [new DisciplineDto("Yoga", "Movement", "wood")], [], null, DateTimeOffset.UtcNow),
         };
         var discoverClient = new FakeDiscoverClient
@@ -51,7 +51,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         var practitionerClient = new FakePractitionerClient
         {
             Profile = new PractitionerProfileDto(
-                Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active", null,
+                Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
                 [], [], null, DateTimeOffset.UtcNow),
         };
         Services.AddSingleton<IPractitionerClient>(practitionerClient);
@@ -69,7 +69,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         var practitionerClient = new FakePractitionerClient
         {
             Profile = new PractitionerProfileDto(
-                Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active", null,
+                Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
                 [new DisciplineDto("Yoga", "Movement", "wood")], [], null, DateTimeOffset.UtcNow),
         };
         Services.AddSingleton<IPractitionerClient>(practitionerClient);
@@ -132,11 +132,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
-        public Task<PractitionerProfileDto> SetAvatarAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
 
-        public Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
 
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
             => throw new NotSupportedException();

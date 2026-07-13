@@ -81,4 +81,41 @@ public sealed class FlowOSUserTests
         Assert.Equal("user.invalid_facet", ex.Message);
         Assert.Null(user.ActiveFacetRole);
     }
+
+    // #2681 — these three moved here from PractitionerProfileTests, where they guarded an avatar hanging off
+    // the ROLE. The face is the person's, so its guards are the person's; the assertions are the same ones,
+    // asked of the aggregate that now owns the answer.
+    [Fact]
+    public void SetAvatar_SetsReference()
+    {
+        var user = FlowOSUser.CreatePlatformUser("olena@example.com");
+
+        user.SetAvatar("p.actor.image");
+
+        Assert.Equal("p.actor.image", user.AvatarRef);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SetAvatar_EmptyRef_Throws(string empty)
+    {
+        var user = FlowOSUser.CreatePlatformUser("olena@example.com");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => user.SetAvatar(empty));
+
+        Assert.Equal("user.avatar_ref_required", ex.Message);
+        Assert.Null(user.AvatarRef);
+    }
+
+    [Fact]
+    public void ClearAvatar_RemovesReference()
+    {
+        var user = FlowOSUser.CreatePlatformUser("olena@example.com");
+        user.SetAvatar("p.actor.image");
+
+        user.ClearAvatar();
+
+        Assert.Null(user.AvatarRef);
+    }
 }

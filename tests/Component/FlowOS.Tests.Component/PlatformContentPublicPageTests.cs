@@ -88,7 +88,7 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
     }
 
     private static PublicPractitionerProfileDto MakeProfile(string slug) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), "Someone", slug, null, [], []);
+        new(Guid.NewGuid(), Guid.NewGuid(), "Someone", slug, [], []);
 
     private static PublicContentPageDto MakePage(IReadOnlyList<ContentBlockDto> blocks) =>
         new("about", "About", blocks, null, null, null, DateTimeOffset.UtcNow);
@@ -128,11 +128,7 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
         public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken)
             => Task.FromResult(Profile);
 
-        public Task<PractitionerProfileDto> SetAvatarAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
 
-        public Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
 
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
             => throw new NotSupportedException();

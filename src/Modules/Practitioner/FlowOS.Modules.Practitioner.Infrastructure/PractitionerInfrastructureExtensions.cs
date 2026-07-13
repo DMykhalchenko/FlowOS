@@ -42,8 +42,6 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<SearchPractitionersHandler>();
         services.AddScoped<GetPublicProfileBySlugHandler>();
         services.AddScoped<SetSlugHandler>();
-        services.AddScoped<SetPractitionerAvatarHandler>();
-        services.AddScoped<ClearPractitionerAvatarHandler>();
         services.AddScoped<SetPractitionerLocationHandler>();
         services.AddScoped<AddGalleryItemHandler>();
         services.AddScoped<RemoveGalleryItemHandler>();

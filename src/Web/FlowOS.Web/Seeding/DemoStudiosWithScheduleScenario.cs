@@ -130,12 +130,15 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
 
         // Teacher avatar — the host is the studio's instructor; give them a real face so feed cards +
         // event detail render a photo, not a letter. Cycled across studios; skipped if the asset is absent.
+        //
+        // #2681 — the face goes on the PERSON, not on their practitioner profile. The bytes already lived
+        // under MediaScope.ForPlatform(hostActorId); now the pointer does too.
         if (SeedImages.Read(SeedImages.TeacherAvatars[index % SeedImages.TeacherAvatars.Length]) is { } avatar)
         {
             var avatarRef = await services.GetRequiredService<MediaUploadService>()
                 .UploadAsync(avatar, MediaScope.ForPlatform(hostActorId), cancellationToken).ConfigureAwait(false);
-            await services.GetRequiredService<SetPractitionerAvatarHandler>()
-                .HandleAsync(new SetPractitionerAvatarCommand(hostActorId, avatarRef), cancellationToken).ConfigureAwait(false);
+            host.SetAvatar(avatarRef.Key);
+            await userManager.UpdateAsync(host).ConfigureAwait(false);
         }
 
         await services.GetRequiredService<OpenTrustLedgerHandler>()
