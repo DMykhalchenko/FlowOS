@@ -101,13 +101,12 @@
                     <FlowIcon Name="image" Size="28" />
                 </div>
             }
-            <label class="ven-photo-btn" for="ven-photo-input">
-                <FlowIcon Name="image" Size="14" />
-                @Localizer["Venues.ReplacePhoto"]
-            </label>
-            <InputFile id="ven-photo-input" class="ven-photo-input"
-                       accept="image/jpeg,image/png,image/webp"
-                       OnChange="HandlePhotoFileAsync" />
+            @* #2662 — one upload control. The hand-rolled one here also declared accept="image/*", which is
+               BROADER than the server's allowlist: the picker offered HEIC and the server refused it with a
+               raw, untranslated error (#2651, same defect on the class-cover control). FlowUpload's default
+               accept IS the allowlist, so the picker can no longer offer what the server will reject. *@
+            <FlowUpload Label="@Localizer["Venues.ReplacePhoto"].Value"
+                        OnUpload="HandlePhotoFileAsync" />
         </div>
 
         @* Name *@
