@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FlowAccountMenu</title>
+<style>:root{--sans:Inter,system-ui,sans-serif;--serif:Georgia,serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--line-1:rgba(42,38,32,.16);--sep:rgba(137,126,108,.5);--take:#5e7a3f;--key-press:rgba(42,38,32,.06)} html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-2:#28241d;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--line-1:rgba(235,226,207,.14);--sep:rgba(123,114,97,.55);--take:#8fb15f;--key-press:rgba(235,226,207,.08)} *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--sumi);font-family:var(--sans);padding:24px 20px}h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 18px;max-width:420px}.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.topbar{display:flex;align-items:center;justify-content:space-between;max-width:360px;padding:10px 4px;border-bottom:1px solid var(--line-1)}
+.brand{font-weight:700}.brand .os{color:var(--take)}
+.right{display:flex;align-items:center;gap:10px}
+.bell{width:32px;height:32px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:var(--sumi-2)}
+.avatar{width:32px;height:32px;border-radius:999px;background:var(--paper-2);border:1px solid var(--line-1);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--sumi-2)}
+.wrap{position:relative;max-width:360px;margin-top:0}
+.panel{position:absolute;top:44px;right:4px;min-width:210px;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:var(--paper-1);border:1px solid var(--line-1);box-shadow:0 8px 28px rgba(0,0,0,.14)}
+.item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;font-size:13.5px;font-weight:500;color:var(--sumi-2)}
+.item.current{justify-content:space-between;color:var(--take)}
+.item .crest{width:18px;text-align:center;font-size:14px}
+.sep{height:1px;margin:4px 6px;background:var(--line-1)}
+</style></head><body><button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme===`dark`?`light`:`dark`">◐</button>
+<h1>FlowAccountMenu</h1><p class="sub">The header's single account trigger (#2609, extended #2611) — avatar opens a popover: facet switch (multi-facet only) · Налаштування · Вийти. No wordmark-adjacent role label anymore.</p>
+<div class="topbar"><span class="brand">flow<span class="os">OS</span></span><span class="right"><span class="bell">🔔</span><span class="avatar">D</span></span></div>
+<div class="wrap">
+  <div class="panel">
+    <span class="item current">🎓 Учень <span>✓</span></span>
+    <span class="item">📚 Викладач</span>
+    <div class="sep"></div>
+    <span class="item">⚙ Налаштування</span>
+    <div class="sep"></div>
+    <span class="item">↪ Вийти</span>
+  </div>
+</div>
+</body></html>

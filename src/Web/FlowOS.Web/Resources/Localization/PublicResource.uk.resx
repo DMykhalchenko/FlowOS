@@ -904,6 +904,12 @@
   <data name="Settings.Row.Appearance" xml:space="preserve">
     <value>Вигляд</value>
   </data>
+  <data name="AppearanceSettings.Theme" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="AppearanceSettings.Language" xml:space="preserve">
+    <value>Мова</value>
+  </data>
   <data name="Settings.Row.SignOut" xml:space="preserve">
     <value>Вийти</value>
   </data>

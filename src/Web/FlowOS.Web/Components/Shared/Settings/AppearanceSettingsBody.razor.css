@@ -1,0 +1,25 @@
+/* Appearance (Вигляд) settings body (#2609) — line-row shape, the twin of PrivacySettingsBody's
+   rows (component-canon §2/§3/§4), except the row's action slot holds the live control itself. */
+
+.apr-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.apr-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 0;
+    min-height: 44px;
+}
+
+.apr-row + .apr-row {
+    border-top: 1px solid var(--line);
+}
+
+.apr-row .k {
+    font-size: 15px;
+    color: var(--sumi);
+}

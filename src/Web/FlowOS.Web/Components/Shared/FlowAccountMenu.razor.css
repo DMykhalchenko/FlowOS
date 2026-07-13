@@ -1,0 +1,90 @@
+/* FlowAccountMenu (#2609) — avatar trigger + compact popover, the header's one account surface. */
+
+.fam {
+    position: relative;
+    display: inline-flex;
+}
+
+.fam-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    padding: 4px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .15s;
+}
+
+.fam-trigger:hover,
+.fam-trigger[aria-expanded="true"] {
+    background: var(--key-press);
+}
+
+.fam-catch {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: transparent;
+    border: none;
+    cursor: default;
+}
+
+.fam-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 61;
+    min-width: 200px;
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+    border-radius: 14px;
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .14);
+}
+
+.fam-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--sumi-2);
+    background: none;
+    border: none;
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+    font-family: inherit;
+}
+
+.fam-item:hover {
+    color: var(--sumi);
+    background: var(--key-press);
+}
+
+/* The current facet is an indicator, not an action (#2057) — no hover/cursor affordance, and the
+   trailing check pinned to the right edge instead of sitting after the label like the other rows. */
+.fam-item--current {
+    justify-content: space-between;
+    color: var(--take);
+    cursor: default;
+}
+
+.fam-signout-form {
+    margin: 0;
+    display: contents;
+}
+
+.fam-sep {
+    display: block;
+    height: 1px;
+    margin: 4px 6px;
+    background: var(--line-1);
+}

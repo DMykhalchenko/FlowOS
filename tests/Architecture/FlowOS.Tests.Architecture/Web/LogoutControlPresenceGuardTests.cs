@@ -5,43 +5,63 @@ namespace FlowOS.Tests.Architecture.Web;
 /// <summary>
 /// Regression guard for #791: the authenticated workspace shell must expose a sign-out control.
 /// The backend endpoint (<c>POST /account/logout</c>) always existed, but no UI affordance did,
-/// so users could not end their session. This test fails if the logout form is removed from the
-/// main layout's authenticated header.
+/// so users could not end their session. This test fails if the logout form disappears from the
+/// composed shell.
+///
+/// #2609 moved the form out of MainLayout.razor into FlowAccountMenu.razor (the header's account
+/// popover) — the guard now checks the COMPOSITION across both files instead of one: MainLayout
+/// must render the menu only for signed-in users, and the menu itself must carry the form. Either
+/// file alone can no longer prove #791's intent; together they still do.
 /// </summary>
 public sealed class LogoutControlPresenceGuardTests
 {
     private static readonly string MainLayout = Path.Combine(
         FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Layout", "MainLayout.razor");
 
+    private static readonly string FlowAccountMenu = Path.Combine(
+        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowAccountMenu.razor");
+
     private static readonly Regex LogoutForm = new(
         @"<form[^>]*method\s*=\s*""post""[^>]*action\s*=\s*""/account/logout""" +
         @"|<form[^>]*action\s*=\s*""/account/logout""[^>]*method\s*=\s*""post""",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private static readonly Regex AccountMenuUsage = new(
+        @"<FlowAccountMenu\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     [Fact]
-    public void WorkspaceShell_ExposesASignOutControl()
+    public void AccountMenu_ExposesASignOutControl()
     {
-        var markup = File.ReadAllText(MainLayout);
+        var menuMarkup = File.ReadAllText(FlowAccountMenu);
 
         Assert.True(
-            LogoutForm.IsMatch(markup),
-            "The workspace shell (MainLayout.razor) must expose a sign-out control — a " +
-            "<form method=\"post\" action=\"/account/logout\"> in the authenticated header (#791).");
+            LogoutForm.IsMatch(menuMarkup),
+            "FlowAccountMenu.razor must expose a sign-out control — a " +
+            "<form method=\"post\" action=\"/account/logout\"> (#791, relocated by #2609).");
+    }
 
-        var formIndex = markup.IndexOf("/account/logout", StringComparison.OrdinalIgnoreCase);
+    [Fact]
+    public void WorkspaceShell_RendersTheAccountMenu_OnlyForSignedInUsers()
+    {
+        var shellMarkup = File.ReadAllText(MainLayout);
+
+        var match = AccountMenuUsage.Match(shellMarkup);
+        Assert.True(
+            match.Success,
+            "The workspace shell (MainLayout.razor) must render <FlowAccountMenu>, the header's " +
+            "sign-out surface (#791, #2609).");
 
         // Enforce the intent of #791 — the control renders only for signed-in users — without
-        // pinning a single source ordering: the form may sit in any <Authorized> block (e.g. its
-        // own, so it can anchor the far right of the header), as long as it is never inside a
-        // <NotAuthorized> block.
+        // pinning a single source ordering: the usage may sit in any <Authorized> block, as long
+        // as it is never inside a <NotAuthorized> block.
         Assert.True(
-            IsInsideBlock(markup, formIndex, "<Authorized>", "</Authorized>"),
-            "The sign-out control must live inside an <Authorized> block so it only renders for " +
-            "signed-in users (#791).");
+            IsInsideBlock(shellMarkup, match.Index, "<Authorized>", "</Authorized>"),
+            "<FlowAccountMenu> must live inside an <Authorized> block so its sign-out control only " +
+            "renders for signed-in users (#791).");
 
         Assert.False(
-            IsInsideBlock(markup, formIndex, "<NotAuthorized>", "</NotAuthorized>"),
-            "The sign-out control must never render for signed-out users — keep it out of any " +
+            IsInsideBlock(shellMarkup, match.Index, "<NotAuthorized>", "</NotAuthorized>"),
+            "<FlowAccountMenu> must never render for signed-out users — keep it out of any " +
             "<NotAuthorized> block (#791).");
     }
 

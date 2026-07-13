@@ -142,6 +142,9 @@
   <data name="Header.SignOut" xml:space="preserve">
     <value>Sign out</value>
   </data>
+  <data name="Header.Account" xml:space="preserve">
+    <value>Account</value>
+  </data>
   <data name="Header.OpenNav" xml:space="preserve">
     <value>Open navigation menu</value>
   </data>

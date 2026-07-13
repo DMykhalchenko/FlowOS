@@ -1,0 +1,18 @@
+@* Вигляд category body (#2609 — reverses #2132's "moves out of settings entirely, into the
+   header"; see page-canon §1/§5a for the reversal). Theme + language, instant-apply, no Save.
+   Line-row shape, the twin of PrivacySettingsBody's rows (component-canon §2/§3/§4) — except the
+   row's action slot holds the live control itself (FlowThemeSwitch / FlowLanguageSwitcher), not a
+   button, since there is nothing to confirm. *@
+
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="apr-rows">
+    <div class="apr-row">
+        <span class="k">@Localizer["AppearanceSettings.Theme"]</span>
+        <FlowThemeSwitch />
+    </div>
+    <div class="apr-row">
+        <span class="k">@Localizer["AppearanceSettings.Language"]</span>
+        <FlowLanguageSwitcher />
+    </div>
+</div>

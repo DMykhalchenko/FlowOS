@@ -111,21 +111,24 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ExplicitFacetSwitch_WithoutNavigation_UpdatesRenderedHeaderLabel()
+    public void ExplicitFacetSwitch_WithoutNavigation_UpdatesRenderedAccountMenuCurrentRow()
     {
-        // #1994 — RolesSettingsBody calls ActiveFacetState.SetFacet() directly, with no route
-        // navigation. MainLayout must resync its rendered label from that event alone, not only
-        // from the next Nav.LocationChanged (#1937's fix, covered by the tests above).
+        // #1994 — the facet switch (now inside FlowAccountMenu, #2611) can be driven directly via
+        // ActiveFacetState.SetFacet(), with no route navigation. MainLayout/FlowAccountMenu must
+        // resync the rendered current-facet row from that event alone, not only from the next
+        // Nav.LocationChanged (#1937's fix, covered by the tests above).
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("me/feed");
 
         var cut = RenderShell(FlowOSRoles.Teacher);
         Assert.Equal(AppFacet.Student, Services.GetRequiredService<ActiveFacetState>().Active);
-        Assert.Contains("Student", cut.Find(".rfm-current").TextContent);
+
+        cut.Find(".fam-trigger").Click();
+        Assert.Contains("Student", cut.Find(".fam-item--current").TextContent);
 
         Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
 
-        Assert.Contains("Teacher", cut.Find(".rfm-current").TextContent);
+        Assert.Contains("Teacher", cut.Find(".fam-item--current").TextContent);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(string role)
