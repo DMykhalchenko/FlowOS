@@ -117,6 +117,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.Property<string>("ActiveFacetRole")
                         .HasColumnType("text");
 
+                    b.Property<string>("Attribution")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("attribution");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text");

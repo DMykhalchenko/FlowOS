@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using Microsoft.AspNetCore.Identity;
 
@@ -8,6 +9,11 @@ public sealed class FlowOSUser : IdentityUser<Guid>
     // Null for platform-scoped users (PlatformOwner, PlatformAdmin, etc.).
     // Non-null for studio users scoped to a specific tenant.
     public TenantId? TenantId { get; private set; }
+
+    // First-touch UTM/referrer attribution captured client-side before this account existed
+    // (docs/architecture/seo-analytics-attribution.md). Null when the visitor arrived with no
+    // campaign context (direct/organic) or the capture utility never ran (e.g. seeded accounts).
+    public AttributionInfo? Attribution { get; private set; }
 
     // WHICH FACET THIS PERSON IS CURRENTLY WEARING (#2583) — one of FlowOSRoles.FacetRoles, or null
     // for "not chosen yet" (fall back to the default).
@@ -25,11 +31,11 @@ public sealed class FlowOSUser : IdentityUser<Guid>
 
     private FlowOSUser() { }
 
-    public static FlowOSUser CreatePlatformUser(string email) =>
-        new() { Id = Guid.NewGuid(), Email = email, UserName = email };
+    public static FlowOSUser CreatePlatformUser(string email, AttributionInfo? attribution = null) =>
+        new() { Id = Guid.NewGuid(), Email = email, UserName = email, Attribution = attribution };
 
-    public static FlowOSUser CreateTenantUser(string email, TenantId tenantId) =>
-        new() { Id = Guid.NewGuid(), Email = email, UserName = email, TenantId = tenantId };
+    public static FlowOSUser CreateTenantUser(string email, TenantId tenantId, AttributionInfo? attribution = null) =>
+        new() { Id = Guid.NewGuid(), Email = email, UserName = email, TenantId = tenantId, Attribution = attribution };
 
     // Assigns the owning tenant to a platform user that does not yet have one (e.g. a
     // pre-existing account creating its first studio). A user's tenant is set once.

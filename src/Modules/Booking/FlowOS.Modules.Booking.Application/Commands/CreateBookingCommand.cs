@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -11,7 +12,8 @@ public sealed record CreateBookingCommand(
     SlotId SlotId,
     int SlotCapacity,
     bool TenantSuspended,
-    Guid? MembershipId = null);
+    Guid? MembershipId = null,
+    AttributionInfo? Attribution = null);
 
 public sealed class CreateBookingHandler
 {
@@ -38,7 +40,7 @@ public sealed class CreateBookingHandler
         var confirmedCount = await _repository.CountConfirmedForSlotAsync(
             command.TenantId, command.SlotId, cancellationToken).ConfigureAwait(false);
 
-        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended);
+        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.Attribution);
         booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
 
         await _repository.AddAsync(booking, cancellationToken).ConfigureAwait(false);

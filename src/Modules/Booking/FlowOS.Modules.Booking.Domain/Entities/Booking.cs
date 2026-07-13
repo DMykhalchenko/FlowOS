@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Domain.Events;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -19,6 +20,11 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     public DateTimeOffset? CancelledAtUtc { get; private set; }
     public string? CancellationReasonCode { get; private set; }
 
+    // First-touch UTM/referrer attribution captured client-side on the booking visitor's first
+    // landing, threaded through to the moment of conversion (docs/architecture/
+    // seo-analytics-attribution.md). Null when the visitor arrived with no campaign context.
+    public AttributionInfo? Attribution { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
 
@@ -27,7 +33,7 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     // Required by EF Core for materialization.
     private Booking() { }
 
-    private Booking(BookingId id, TenantId tenantId, ClientId clientId, SlotId slotId, DateTimeOffset requestedAtUtc)
+    private Booking(BookingId id, TenantId tenantId, ClientId clientId, SlotId slotId, DateTimeOffset requestedAtUtc, AttributionInfo? attribution)
     {
         Id = id;
         TenantId = tenantId;
@@ -35,16 +41,17 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
         SlotId = slotId;
         RequestedAtUtc = requestedAtUtc;
         Status = BookingStatus.Requested;
+        Attribution = attribution;
     }
 
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended)
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, AttributionInfo? attribution = null)
     {
         if (tenantSuspended)
         {
             throw new InvalidOperationException("tenant.suspended");
         }
 
-        var booking = new Booking(BookingId.New(), tenantId, clientId, slotId, DateTimeOffset.UtcNow);
+        var booking = new Booking(BookingId.New(), tenantId, clientId, slotId, DateTimeOffset.UtcNow, attribution);
         booking.AddEvent(new BookingCreated(tenantId, booking.Id, clientId, slotId, DateTimeOffset.UtcNow));
         return booking;
     }

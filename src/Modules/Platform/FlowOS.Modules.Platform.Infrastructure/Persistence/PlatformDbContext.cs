@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -36,6 +37,12 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
                  id => id == null ? (Guid?)null : id.Value.Value,
                  raw => raw == null ? (TenantId?)null : new TenantId(raw.Value))
              .HasColumnName("tenant_id");
+            b.Property(u => u.Attribution)
+             .HasColumnName("attribution")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                 v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
         });
 
         builder.Entity<Tenant>(b =>

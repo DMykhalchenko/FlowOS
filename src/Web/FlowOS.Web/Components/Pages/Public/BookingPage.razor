@@ -1,6 +1,7 @@
 @page "/s/{Slug}/book/{SlotId:guid}"
 @layout LandingLayout
 @attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Attribution
 @using FlowOS.Modules.Booking.Application.Commands
 @using FlowOS.Modules.Booking.Domain.ValueObjects
 @using FlowOS.Modules.Platform.Application.Tenants
@@ -13,6 +14,7 @@
 @inject CreateBookingHandler BookingHandler
 @inject ITenantStatusQuery TenantStatus
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IJSRuntime JS
 
 <PageTitle>@(Slot is not null ? Localizer["Booking.PageTitlePrefix"] + Slot.Title : Localizer["Booking.PageTitleDefault"])</PageTitle>
 <HeadContent>
@@ -132,13 +134,15 @@ else
         {
             var tenantStatus = await TenantStatus.GetStatusAsync(Slot.TenantId, CancellationToken.None);
             var suspended = tenantStatus == FlowOS.Modules.Platform.Domain.Tenants.TenantStatus.Suspended;
+            var attribution = await ReadAttributionAsync();
 
             await BookingHandler.HandleAsync(new CreateBookingCommand(
                 Slot.TenantId,
                 new ClientId(Guid.Parse(userId)),
                 new SlotId(SlotId),
                 Slot.Capacity,
-                suspended), CancellationToken.None);
+                suspended,
+                Attribution: attribution), CancellationToken.None);
 
             _state = BookState.Success;
         }
@@ -151,6 +155,33 @@ else
             _isSubmitting = false;
         }
     }
+
+    // Reads the visitor's first-touch UTM/referrer attribution captured client-side by
+    // wwwroot/js/attribution.js (docs/architecture/seo-analytics-attribution.md). Booking confirm
+    // runs inside an already-connected InteractiveServer circuit, where HttpContext (and so the
+    // attribution cookie) is no longer available (#2398's ThemeCookie note applies here too) — the
+    // JS interop round-trip is the only reliable read at this point.
+    private async Task<AttributionInfo?> ReadAttributionAsync()
+    {
+        try
+        {
+            var captured = await JS.InvokeAsync<CapturedAttribution?>("flowosAttribution.get");
+            if (captured is null) return null;
+
+            return AttributionInfo.Capture(
+                captured.UtmSource, captured.UtmMedium, captured.UtmCampaign,
+                captured.UtmTerm, captured.UtmContent, captured.ReferrerHost);
+        }
+        catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
+        {
+            // Attribution is optional metadata — never worth failing a booking over.
+            return null;
+        }
+    }
+
+    private sealed record CapturedAttribution(
+        string? UtmSource, string? UtmMedium, string? UtmCampaign,
+        string? UtmTerm, string? UtmContent, string? ReferrerHost);
 
     private enum BookState { Loading, Ready, NotFound, Success }
 }

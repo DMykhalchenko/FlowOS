@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using Xunit;
@@ -6,6 +7,24 @@ namespace FlowOS.Tests.Unit.Platform.Domain;
 
 public sealed class FlowOSUserTests
 {
+    [Fact]
+    public void CreatePlatformUser_WithNoAttribution_LeavesAttributionNull()
+    {
+        var user = FlowOSUser.CreatePlatformUser("owner@example.com");
+
+        Assert.Null(user.Attribution);
+    }
+
+    [Fact]
+    public void CreatePlatformUser_WithAttribution_AttachesItToTheUser()
+    {
+        var attribution = AttributionInfo.Capture("newsletter", "email", "spring-sale", null, null, null);
+
+        var user = FlowOSUser.CreatePlatformUser("owner@example.com", attribution);
+
+        Assert.Equal(attribution, user.Attribution);
+    }
+
     [Fact]
     public void AssignTenant_SetsTenant_WhenUserHasNone()
     {
