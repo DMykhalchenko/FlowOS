@@ -15,8 +15,12 @@
     padding: 9px 12px;
     background: var(--paper-1);
     /* Full-bleed like the ring — fused to it above, faded at both edges by the ring mask (feed scope).
-       No radius: the search continues the ring's edge-to-edge band (Smith 2026-07-07). */
+       No radius: the search continues the ring's edge-to-edge band (Smith 2026-07-07).
+       #2701 — the mask itself was never actually carried over from FlowRing (the comment above
+       described the intent, the rule didn't exist); same fade shape as FlowRing.razor.css's ring. */
     margin: 0 0 10px;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+            mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
 }
 
 /* search — full line for consumers; collapsed icon for crowded creator bars */
@@ -49,8 +53,11 @@
 
 .ftb-input::placeholder { color: var(--sumi-4); }
 
+/* #2701 — margin-left:auto was a leftover from when this bar also held a «Створити» button
+   (removed in #2497) and needed to reserve the right side for it. The bar is search alone now
+   (see the file-top comment), so the icon sits at its natural flex-start position instead of
+   drifting to the far right with nothing else in the row to justify it. */
 .ftb-icon {
-    margin-left: auto;
     appearance: none;
     background: none;
     border: 0;
