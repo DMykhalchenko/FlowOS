@@ -73,4 +73,68 @@ public sealed class StoredPaymentMethodTests
         Assert.Equal(Now.AddMinutes(1), m.RevokedAt); // unchanged by the second call
         Assert.Single(m.DomainEvents.OfType<StoredPaymentMethodRevoked>());
     }
+
+    // #2369 — GDPR ERASURE. Revoking a card stops it being CHARGED; it does not stop the ciphertext being
+    // HELD. Those are different promises, and a person asking to be forgotten is asking for the second.
+    [Fact]
+    public void EraseToken_ClearsTheProviderToken_AndKeepsTheWholeAuditRecord()
+    {
+        var m = ActiveMethod(token: "tok-live", tokenHash: "hash-1");
+
+        m.EraseToken(Now);
+
+        // The one thing money can be taken with is gone…
+        Assert.True(m.IsTokenErased);
+        Assert.Empty(m.ProviderToken.Value);
+
+        // …and everything DEC-067 keeps the row for is still there: what card it was, that we held it, and
+        // when we stopped. The audit can still answer "did you hold this?" — it just cannot charge anyone.
+        Assert.Equal("hash-1", m.TokenHash);
+        Assert.Equal("1902", m.Display.Last4);
+        Assert.Equal(Now, m.SavedAt);
+        Assert.Equal(StoredPaymentMethodStatus.Revoked, m.Status);
+        Assert.Equal(Now, m.RevokedAt);
+        Assert.Single(m.DomainEvents.OfType<StoredPaymentMethodTokenErased>());
+    }
+
+    // An erased method may not remain chargeable-looking: a card with no token cannot be charged, and a
+    // UI that showed it as Active would faithfully repeat a lie.
+    [Fact]
+    public void EraseToken_AlsoRevokes_SoNothingClaimsTheCardIsStillUsable()
+    {
+        var m = ActiveMethod();
+
+        m.EraseToken(Now);
+
+        Assert.Equal(StoredPaymentMethodStatus.Revoked, m.Status);
+        Assert.Single(m.DomainEvents.OfType<StoredPaymentMethodRevoked>());
+    }
+
+    // Erasure is a state of the world, not an event you can run twice — and a GDPR fulfilment job that
+    // retries must not append a second erasure to the audit trail as if it had found something to erase.
+    [Fact]
+    public void EraseToken_IsIdempotent_AndDoesNotRecordASecondErasure()
+    {
+        var m = ActiveMethod();
+        m.EraseToken(Now);
+        m.ClearDomainEvents();
+
+        m.EraseToken(Now.AddMinutes(5));
+
+        Assert.True(m.IsTokenErased);
+        Assert.Empty(m.DomainEvents.OfType<StoredPaymentMethodTokenErased>());
+    }
+
+    // Revoking is NOT erasing, and the distinction is the entire defect this closes: before #2369 the
+    // product had only this, and called it enough.
+    [Fact]
+    public void Revoke_DoesNotEraseTheToken_WhichIsWhyErasureHadToExist()
+    {
+        var m = ActiveMethod(token: "tok-live");
+
+        m.Revoke(Now);
+
+        Assert.False(m.IsTokenErased);
+        Assert.Equal("tok-live", m.ProviderToken.Value);
+    }
 }
