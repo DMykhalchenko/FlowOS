@@ -6,6 +6,7 @@
 @using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
+@using FlowOS.Web.CRM
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
@@ -69,7 +70,7 @@
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
             <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
         }
-        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings))
+        else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients))
         {
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
@@ -572,6 +573,41 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.Clients)
+            {
+                @* «Клієнти» (#2540, epic #2473) — the thirteenth fold, and the one that had to wait for the
+                   domain to grow a clock. The retired /admin/crm screen showed NOTHING until you typed a
+                   search: to ask who your clients were you had to already know one. It stayed that way
+                   because a Client carried no time at all, so there was no axis to lay a feed on;
+                   RelationshipStartedAt (#2542) is that axis, and the cell answers the studio's real
+                   question — who joined, and when.
+                   The row NAVIGATES to the client's card (§6b: one detail per feed-item kind) rather than
+                   opening a sheet: the card is a whole surface — memberships, bookings, GDPR, the private
+                   note — not a next-move. Same choice «Сторінки» made in #2510. *@
+                <div class="fd-ct">
+                    <a class="fd-ct-new" href="/admin/crm/new">
+                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.ClientsNew"]
+                    </a>
+                    @if (_items.Count == 0)
+                    {
+                        <div class="fd-empty">
+                            <p class="fd-empty-msg">@Localizer["Feed.ClientsEmpty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="fd" role="list" aria-label="@Localizer["Feed.GroupClients"]" @ref="_drum">
+                            @foreach (var cl in Visible.OfType<ClientFeedItem>())
+                            {
+                                var item = cl;
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Client.Id == _nowItemId ? "true" : null)">
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenClient(item))" BeltManaged="true" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
             else if (Visible.Count == 0)
             {
                 @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
@@ -846,6 +882,14 @@
     private const int AchievementsWindowDays = 90;
     private const int WaitlistWindowDays = 90;
 
+    // «Клієнти» (#2540) — a year. Longer than the other cells on purpose: a relationship is not an event
+    // that settles in a quarter, and «who joined this year» is a question a studio actually asks. The
+    // window is what keeps the roster honest at the scale page-canon §6 names ("thousands of clients") —
+    // it is a span, not a page counter, and it is why the cell never becomes the unbounded drum the epic
+    // forbids. Older relationships are not lost: they are outside the span you asked for, exactly as
+    // Актуальне's past week is.
+    private const int ClientsWindowDays = 365;
+
     // A pending payment is the operator's next move (Accept); anything else has already settled.
     private static bool IsPending(IEventFeedItem item) =>
         item is PaymentFeedItem p && string.Equals(p.Payment.Status, "Pending", StringComparison.OrdinalIgnoreCase);
@@ -1059,6 +1103,11 @@
                     // studio looks both at what is coming and at what it has run.
                     : _active.Role == FeedRole.Bookings
                         ? (now.AddDays(-WaitlistWindowDays), now.AddDays(WaitlistWindowDays))
+                    // «Клієнти» (#2540) is BACKWARD-only, and strictly so: a relationship BEGAN — it is a
+                    // fact already behind «зараз», and nobody joins in the future. A forward window would
+                    // query a span in which no client can ever appear.
+                    : _active.Role == FeedRole.Clients
+                        ? (now.AddDays(-ClientsWindowDays), now)
                     // «Заняття» (#2532) spans both halves: classes are scheduled ahead, and the studio also
                     // looks back at what it ran.
                     : _active.Role == FeedRole.Slots
@@ -1134,6 +1183,10 @@
                     // it — upcoming above, past below. Status marks the row.
                     : _active.Role == FeedRole.Bookings
                         ? [.. items.OrderByDescending(i => i.FeedTime)]
+                    // Clients (#2540): newest relationship first — everything in this cell is already
+                    // behind «зараз», the same purely-historical lay-out «Досягнення» has.
+                    : _active.Role == FeedRole.Clients
+                        ? [.. items.OrderByDescending(i => i.FeedTime)]
                     // Discover (#2519) is a RELATIONSHIP feed now, not a time axis: its rows are people,
                     // and a person is not an event. A practitioner of your practice with an empty schedule
                     // must still reach you — they are precisely the one you have not met yet — and they
@@ -1170,6 +1223,7 @@
                 FeedRole.Memberships => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
                 FeedRole.Slots => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
                 FeedRole.Bookings => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
+                FeedRole.Clients => _items.FirstOrDefault(i => i.FeedTime <= now)?.Id,
                 _ => NearestNow(_items, now),
             };
             _feedState = FeedState.Loaded;
@@ -1256,6 +1310,15 @@
 
     // #2434 — Оплати rows open PaymentDetail (accept).
     private void OpenPayment(PaymentFeedItem item) => _selectedPayment = item;
+
+    // #2540 — a client row NAVIGATES to the client's card, which today lives as the ?id= inspector on
+    // /admin/crm (`/admin/crm/{id}` is itself only a redirect into it). The card is a whole surface —
+    // memberships, bookings, GDPR, the private note, edit, inactivate — not a next-move, so turning it
+    // into a sheet is its own piece of work, and until that lands the row points at the card that exists
+    // rather than at a route that would lead nowhere. THIS IS WHY THE SCREEN IS NOT RETIRED YET: a fold
+    // that removes the list must first give the detail somewhere to live. Caught by opening the row
+    // against a live database — the markup, the tests and the canon all looked right.
+    private void OpenClient(ClientFeedItem item) => Nav.NavigateTo($"/admin/crm?id={item.Client.Id}");
 
     // #2510 — Сторінки rows NAVIGATE to the block editor rather than opening a detail sheet: the editor is
     // a create/edit surface, and page-canon §6 keeps those as forms. A sheet would only repeat the row and

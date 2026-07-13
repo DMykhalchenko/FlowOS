@@ -23,4 +23,8 @@ public enum FeedRole
     Practitioners,
     Slots,
     Bookings,
+
+    // «Клієнти» (#2540) — the studio's roster on the axis its clients finally have: when the
+    // relationship began.
+    Clients,
 }

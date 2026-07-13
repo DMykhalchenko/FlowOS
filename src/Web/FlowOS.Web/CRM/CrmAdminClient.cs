@@ -13,6 +13,10 @@ namespace FlowOS.Web.CRM;
 public interface ICrmAdminClient
 {
     Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken);
+    // #2540 — the read behind the «Клієнти» feed cell: who JOINED in this window. Distinct from
+    // SearchClientsAsync, which answers "does this name exist" and requires you to already know it.
+    Task<IReadOnlyList<ClientDto>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
     Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
     Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
     Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken);
@@ -25,6 +29,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
 {
     private readonly SearchClientsQueryHandler _search;
     private readonly GetClientQueryHandler _get;
+    private readonly GetTenantClientsInWindowQueryHandler _joinedInWindow;
     private readonly CreateClientHandler _create;
     private readonly UpdateClientProfileHandler _update;
     private readonly InactivateClientHandler _inactivate;
@@ -36,6 +41,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
     public CrmAdminClient(
         SearchClientsQueryHandler search,
         GetClientQueryHandler get,
+        GetTenantClientsInWindowQueryHandler joinedInWindow,
         CreateClientHandler create,
         UpdateClientProfileHandler update,
         InactivateClientHandler inactivate,
@@ -46,6 +52,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
     {
         _search = search;
         _get = get;
+        _joinedInWindow = joinedInWindow;
         _create = create;
         _update = update;
         _inactivate = inactivate;
@@ -57,6 +64,10 @@ public sealed class CrmAdminClient : ICrmAdminClient
 
     public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
         => _search.HandleAsync(new SearchClientsQuery(tenantId, searchTerm, PageRequest.Of(page, pageSize)), cancellationToken);
+
+    public Task<IReadOnlyList<ClientDto>> GetJoinedInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => _joinedInWindow.HandleAsync(new GetTenantClientsInWindowQuery(tenantId, from, to), cancellationToken);
 
     public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
         => _get.HandleAsync(new GetClientQuery(tenantId, new ClientId(clientId)), cancellationToken);

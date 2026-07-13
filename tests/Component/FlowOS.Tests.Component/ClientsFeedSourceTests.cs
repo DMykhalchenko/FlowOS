@@ -1,0 +1,120 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Web.CRM;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Localization;
+using Microsoft.Extensions.Localization;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #2540 — «Клієнти», the folded /admin/crm screen (which showed nothing until you typed a search). The
+// cell exists only because the aggregate finally has a time: `RelationshipStartedAt` (#2542).
+public sealed class ClientsFeedSourceTests
+{
+    private static readonly TenantId TenantId = new(Guid.NewGuid());
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    // The whole point of the fold: the roster is READ, not interrogated. No search term, and rows appear.
+    [Fact]
+    public async Task GetAsync_ReturnsWhoJoined_WithoutBeingAskedForASearchTerm()
+    {
+        var source = Source(Client("Daria", "Koval", joined: Now.AddDays(-3)));
+
+        var item = Assert.Single(await source.GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None));
+
+        Assert.Equal("Daria Koval", item.Title);
+    }
+
+    // The row's time IS the relationship's beginning — the axis the aggregate did not have before #2542.
+    [Fact]
+    public async Task GetAsync_TheRowSitsAtTheMomentTheRelationshipBegan()
+    {
+        var joined = Now.AddDays(-40);
+
+        var item = Assert.Single(await Source(Client("Daria", "Koval", joined: joined))
+            .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None));
+
+        Assert.Equal(joined, item.FeedTime);
+    }
+
+    // Status MARKS the row; it never selects which rows exist — an inactive client is still a client.
+    [Fact]
+    public async Task GetAsync_CarriesInactiveClientsToo_AndSaysWhichTheyAre()
+    {
+        var source = Source(
+            Client("A", "Active", joined: Now.AddDays(-2), status: "Active"),
+            Client("B", "Gone", joined: Now.AddDays(-9), status: "Inactive"));
+
+        var items = await source.GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None);
+
+        Assert.Equal(2, items.Count);
+        Assert.Contains(items, i => i.StudioName.Contains("Inactive", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // An erased client keeps its row — the relationship existed — but the row does not put the aggregate's
+    // raw "[erased]" placeholder on screen as if it were a person's name.
+    [Fact]
+    public async Task GetAsync_AnErasedClient_KeepsItsRow_AndReadsAsErased()
+    {
+        var item = Assert.Single(await Source(Client("[erased]", "[erased]", joined: Now.AddDays(-5), erased: true))
+            .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None));
+
+        Assert.Equal("Data erased", item.Title);
+    }
+
+    // A client with no name at all still has to be reachable — the row falls back to the email rather than
+    // rendering a blank the operator cannot click with any confidence.
+    [Fact]
+    public async Task GetAsync_ANamelessClient_FallsBackToTheEmail_NotToABlankRow()
+    {
+        var item = Assert.Single(await Source(Client("", "", joined: Now.AddDays(-1), email: "walkin@studio.ua"))
+            .GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None));
+
+        Assert.Equal("walkin@studio.ua", item.Title);
+    }
+
+    [Fact]
+    public async Task GetAsync_NobodyJoinedInTheWindow_IsEmpty_NotAnError()
+        => Assert.Empty(await Source().GetAsync(TenantId, Now.AddDays(-365), Now, CancellationToken.None));
+
+    private static ClientDto Client(
+        string first, string last, DateTimeOffset joined,
+        string status = "Active", bool erased = false, string email = "client@studio.ua") =>
+        new(Guid.NewGuid(), first, last, email, null, status, GdprConsentGiven: true, IsErased: erased,
+            PrivateNote: null, LinkedActorId: null, RelationshipStartedAt: joined);
+
+    private static ClientsFeedSource Source(params ClientDto[] clients) =>
+        new(new FakeCrmAdminClient(clients), Localizer());
+
+    private static IStringLocalizer<PublicResource> Localizer()
+    {
+        var factory = new ResourceManagerStringLocalizerFactory(
+            Microsoft.Extensions.Options.Options.Create(new LocalizationOptions { ResourcesPath = "Resources" }),
+            Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance);
+        return new StringLocalizer<PublicResource>(factory);
+    }
+
+    private sealed class FakeCrmAdminClient : ICrmAdminClient
+    {
+        private readonly IReadOnlyList<ClientDto> _clients;
+        public FakeCrmAdminClient(IReadOnlyList<ClientDto> clients) => _clients = clients;
+
+        public Task<IReadOnlyList<ClientDto>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<ClientDto>>(
+                [.. _clients.Where(c => c.RelationshipStartedAt >= from && c.RelationshipStartedAt <= to)]);
+
+        // The retired screen's entry point. The cell does not use it: a roster you must search before it
+        // shows you anything is the defect this fold removes.
+        public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken ct) => throw new NotSupportedException();
+    }
+}

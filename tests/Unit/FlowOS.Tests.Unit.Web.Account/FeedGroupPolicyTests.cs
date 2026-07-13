@@ -29,7 +29,7 @@ public sealed class FeedGroupPolicyTests
 
         // Schedule · Spaces (#2322, unclaimed-slots «Простори») · NewStudents · Payments (#2326, «Оплати»)
         // · Achievements (#2506, «Досягнення» — the folded /admin/gamification screen).
-        Assert.Equal(12, groups.Count);
+        Assert.Equal(13, groups.Count);
         Assert.Equal(FeedGroupPolicy.ScheduleId, groups[0].Id);
         Assert.True(groups[0].AllowsCreate);
         Assert.Equal(FeedGroupPolicy.SpacesId, groups[1].Id);
@@ -60,6 +60,10 @@ public sealed class FeedGroupPolicyTests
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.PractitionersId);
         Assert.Equal(FeedGroupPolicy.SlotsId, groups[10].Id);
         Assert.Equal(FeedGroupPolicy.BookingsId, groups[11].Id);
+        // #2540 — «Клієнти», the thirteenth and last fold. The only management cell that ALLOWS CREATE:
+        // a roster is where "add one" is an everyday next-move (a walk-in signs up at the desk).
+        Assert.Equal(FeedGroupPolicy.ClientsId, groups[12].Id);
+        Assert.True(groups[12].AllowsCreate);
     }
 
     [Fact]
@@ -69,7 +73,7 @@ public sealed class FeedGroupPolicyTests
 
         // Studio · Payments (#2326, «Оплати») · Achievements (#2506, «Досягнення») — both practitioner
         // facets can hold the two tenant-scoped cells.
-        Assert.Equal(12, groups.Count);
+        Assert.Equal(13, groups.Count);
         Assert.Equal(FeedGroupPolicy.StudioId, groups[0].Id);
         Assert.True(groups[0].AllowsCreate);
         Assert.Equal(FeedGroupPolicy.PaymentsId, groups[1].Id);
@@ -126,7 +130,7 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
 
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.ContentId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.WaitlistId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.SlotsId, FeedGroupPolicy.BookingsId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.ContentId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.WaitlistId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.SlotsId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.ClientsId],
             groups.Select(g => g.Id).ToArray());
     }
 

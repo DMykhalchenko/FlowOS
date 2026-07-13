@@ -1,0 +1,62 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.CRM;
+using FlowOS.Web.Localization;
+using Microsoft.Extensions.Localization;
+
+namespace FlowOS.Web.Feed;
+
+// «Клієнти» (#2540, epic #2473) — the thirteenth and last fold, and the one that could not be done until
+// the domain grew a clock.
+//
+// The retired /admin/crm screen showed NOTHING until you typed a search: to ask who your clients were, you
+// had to already know one. That is the «Load» smell at its purest — a roster you interrogate instead of
+// read. It stayed that way not out of neglect but because the aggregate gave it nothing else to be: a
+// Client had no time at all, so there was no axis to lay a feed on (#2540's own analysis).
+//
+// `RelationshipStartedAt` (#2542) is that axis, and the cell it makes possible answers the studio's real
+// question — WHO JOINED, AND WHEN. The window is what keeps it honest at the scale page-canon §6 names
+// itself ("thousands of CRM clients"): the cell asks for the people whose relationship began in the span
+// you are looking at, never for all of them at once.
+internal sealed class ClientsFeedSource
+{
+    private readonly ICrmAdminClient _crm;
+    private readonly IStringLocalizer<PublicResource> _localizer;
+
+    public ClientsFeedSource(ICrmAdminClient crm, IStringLocalizer<PublicResource> localizer)
+    {
+        _crm = crm;
+        _localizer = localizer;
+    }
+
+    public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var clients = await _crm
+            .GetJoinedInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
+
+        return clients
+            .Select(c => (IEventFeedItem)new ClientFeedItem(c, DisplayName(c), ContextLine(c)))
+            .ToList();
+    }
+
+    // An erased client (GDPR) keeps its row — the relationship existed, and the fact that it did is not
+    // erased by erasing the person's data. The name is not this layer's secret to keep: `Client.Erase`
+    // already overwrote it in the aggregate, so what arrives here is literally "[erased] [erased]". This
+    // renders that fact as a sentence a human reads rather than as a placeholder that leaked out of a
+    // database. The retired screen listed erased clients too — the cell hides nothing the roster showed.
+    private string DisplayName(Modules.CRM.Application.Queries.ClientDto c)
+    {
+        if (c.IsErased)
+            return _localizer["Clients.Erased"].Value;
+
+        var name = $"{c.FirstName} {c.LastName}".Trim();
+        return string.IsNullOrWhiteSpace(name) ? c.Email : name;
+    }
+
+    private string ContextLine(Modules.CRM.Application.Queries.ClientDto c)
+    {
+        var status = _localizer[$"ClientStatus.{c.Status}"];
+        return status.ResourceNotFound ? c.Status : status.Value;
+    }
+}

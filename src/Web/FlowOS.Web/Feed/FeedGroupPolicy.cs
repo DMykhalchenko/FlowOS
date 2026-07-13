@@ -24,6 +24,7 @@ public static class FeedGroupPolicy
     public const string PractitionersId = "practitioners";
     public const string SlotsId = "slots";
     public const string BookingsId = "bookings";
+    public const string ClientsId = "clients";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -121,6 +122,12 @@ public static class FeedGroupPolicy
         // «Бронювання» — the studio's bookings (#2536), replacing the retired /admin/bookings screen.
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(BookingsId, "Feed.GroupBookings", AllowsCreate: false, FeedRole.Bookings));
+
+        // «Клієнти» — the studio's roster (#2540), replacing the retired /admin/crm screen. AllowsCreate:
+        // a roster is the one management list where "add one" is a real, everyday next-move (a walk-in
+        // signs up at the desk), and the create form already exists at /admin/crm/new.
+        if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(ClientsId, "Feed.GroupClients", AllowsCreate: true, FeedRole.Clients));
 
         return groups;
     }

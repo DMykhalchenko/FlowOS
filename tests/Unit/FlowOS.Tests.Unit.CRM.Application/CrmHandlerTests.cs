@@ -21,6 +21,13 @@ internal sealed class FakeClientRepository : IClientRepository
     public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.Email == email));
 
+    // #2540 — the «Клієнти» cell's read: who JOINED in this window, newest first.
+    public Task<IReadOnlyList<Client>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Client>>(_store
+            .Where(c => c.TenantId == tenantId && c.RelationshipStartedAt >= from && c.RelationshipStartedAt <= to)
+            .OrderByDescending(c => c.RelationshipStartedAt)
+            .ToList());
+
     public Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken ct)
     {
         var q = _store.Where(c => c.TenantId == tenantId);

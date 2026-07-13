@@ -191,6 +191,9 @@ public sealed class EventDetailClientTests
 
     private sealed class FakeClientRepository : IClientRepository
     {
+        public Task<IReadOnlyList<Client>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<Client>>([]);
+
         public List<Client> Added { get; } = [];
 
         public Task<Client?> FindAsync(CrmClientId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();

@@ -1267,6 +1267,24 @@
   <data name="Feed.TrustPending" xml:space="preserve">
     <value>Чи змінила довіру?</value>
   </data>
+  <data name="Feed.GroupClients" xml:space="preserve">
+    <value>Клієнти</value>
+  </data>
+  <data name="Feed.ClientsNew" xml:space="preserve">
+    <value>Додати клієнта</value>
+  </data>
+  <data name="Feed.ClientsEmpty" xml:space="preserve">
+    <value>За цей період ніхто не приєднався.</value>
+  </data>
+  <data name="Clients.Erased" xml:space="preserve">
+    <value>Дані видалено</value>
+  </data>
+  <data name="ClientStatus.Active" xml:space="preserve">
+    <value>Активний</value>
+  </data>
+  <data name="ClientStatus.Inactive" xml:space="preserve">
+    <value>Неактивний</value>
+  </data>
   <data name="Feed.Full" xml:space="preserve">
     <value>Заповнено</value>
   </data>

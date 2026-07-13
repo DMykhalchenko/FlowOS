@@ -162,6 +162,9 @@ public sealed class StudentPaymentMethodsClientTests
 
     private sealed class FakeClientRepository : IClientRepository
     {
+        public Task<IReadOnlyList<Client>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<Client>>([]);
+
         private readonly Client? _linked;
         private readonly PlatformActorId? _actorId;
 
