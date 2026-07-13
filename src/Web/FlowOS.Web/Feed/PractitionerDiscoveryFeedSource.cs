@@ -1,4 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
@@ -7,29 +9,34 @@ using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Feed;
 
-// Discover, projected by PERSON (#2519, page-canon §6c A). The cell used to be keyed by SlotId: a
-// practitioner with five open classes was five rows, and one with none did not exist at all — however
-// exactly they matched your practice, which is precisely the person you have not met yet.
-//
-// The consequence canon states out loud: Discover is NOT a time axis. A person is not an event, and a
-// matching practitioner with an empty schedule has no time to be placed at. It is a relationship feed,
-// the same nature «Нові учні» already has — ordered by relevance, not by the clock.
+// Discover, projected by PERSON (#2519, page-canon §6c A) up to its row shape — #2696 (owner
+// ruling, live on staging 2026-07-13) reverses the ROW itself: it now leads with the practitioner's
+// soonest upcoming class (studio, class title, time, fill), not a person-summary line. The
+// underlying selection is still per-person (one row per practitioner, not per slot) and a
+// practitioner with no upcoming class still gets a row (falls back to the original person-summary
+// shape — there is no event to show, so the row cannot pretend one exists).
 internal sealed class PractitionerDiscoveryFeedSource
 {
     private readonly GetPractitionersByDisciplineHandler _practitioners;
     private readonly GetPublicOpenSlotsHandler _slots;
     private readonly IStudioCollaborationRepository _collaborations;
+    private readonly ITenantRepository _tenants;
+    private readonly IBookingRepository _bookings;
     private readonly IStringLocalizer<PublicResource> _localizer;
 
     public PractitionerDiscoveryFeedSource(
         GetPractitionersByDisciplineHandler practitioners,
         GetPublicOpenSlotsHandler slots,
         IStudioCollaborationRepository collaborations,
+        ITenantRepository tenants,
+        IBookingRepository bookings,
         IStringLocalizer<PublicResource> localizer)
     {
         _practitioners = practitioners;
         _slots = slots;
         _collaborations = collaborations;
+        _tenants = tenants;
+        _bookings = bookings;
         _localizer = localizer;
     }
 
@@ -77,14 +84,32 @@ internal sealed class PractitionerDiscoveryFeedSource
             .HandleAsync(new GetPublicOpenSlotsQuery(from, to, disciplines), cancellationToken)
             .ConfigureAwait(false);
 
-        var upcoming = slots
+        var eligible = slots
             .Where(s => s.InstructorActorId.HasValue && byActor.ContainsKey(s.InstructorActorId.Value))
-            .GroupBy(s => s.InstructorActorId!.Value)
-            .ToDictionary(
-                g => g.Key,
-                g => (IReadOnlyList<PractitionerClassDto>)[.. g
-                    .OrderBy(s => s.StartUtc)
-                    .Select(s => new PractitionerClassDto(s.SlotId, s.Title, s.StartUtc, s.EndUtc))]);
+            .ToList();
+
+        // #2696 — the row now leads with the soonest class's studio + fill, so both need resolving
+        // here rather than in FlowCard: TenantId alone (already on PublicSlotDto) isn't a display
+        // name, and the confirmed-booking count isn't projected by GetPublicOpenSlotsHandler at all
+        // (only the slot's total Capacity is). One tenant lookup per distinct studio, not per slot.
+        var studioNames = new Dictionary<Guid, string>();
+        foreach (var tenantId in eligible.Select(s => s.TenantId).Distinct())
+        {
+            var t = await _tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+            if (t is not null) studioNames[tenantId] = t.Name;
+        }
+
+        var upcoming = new Dictionary<Guid, List<PractitionerClassDto>>();
+        foreach (var s in eligible.OrderBy(s => s.StartUtc))
+        {
+            var booked = await _bookings
+                .CountConfirmedForSlotAsync(new TenantId(s.TenantId), new Modules.Booking.Domain.ValueObjects.SlotId(s.SlotId), cancellationToken)
+                .ConfigureAwait(false);
+            var list = upcoming.TryGetValue(s.InstructorActorId!.Value, out var existing) ? existing : upcoming[s.InstructorActorId!.Value] = [];
+            list.Add(new PractitionerClassDto(
+                s.SlotId, s.Title, s.StartUtc, s.EndUtc,
+                studioNames.GetValueOrDefault(s.TenantId, ""), s.Capacity, booked));
+        }
 
         return byActor.Values
             .Select(p =>
@@ -94,12 +119,12 @@ internal sealed class PractitionerDiscoveryFeedSource
                 // row. It is also the ADR-0014 hazard avoided by construction — a component that queries
                 // on its own races the page it opened over the circuit's single scoped DbContext (#2453).
                 var has = upcoming.TryGetValue(p.ActorId, out var classes);
-                // The sub-line is what this person has FOR YOU. «Поки без занять» is a state, not an
-                // apology — an unscheduled practitioner of your practice is exactly the one you have
-                // not met yet, and «Стежити» is a complete answer to meeting them.
-                var subLine = has
-                    ? _localizer["Feed.Practitioner.Upcoming", classes!.Count].Value
-                    : _localizer["Feed.Practitioner.NoClasses"].Value;
+                // #2696: a practitioner WITH an upcoming class shows that class on the row (studio,
+                // title, time, fill) — the sub-line/person-summary is gone from this case entirely.
+                // «Поки без занять» remains for the one case it was always honest about: there is no
+                // event to show, so the row cannot pretend one exists — it falls back to the person
+                // summary (#2519's original reasoning still holds for exactly this state).
+                var subLine = has ? null : _localizer["Feed.Practitioner.NoClasses"].Value;
 
                 return new PractitionerFeedItemDto(
                     p.ActorId,
@@ -131,7 +156,9 @@ public sealed record PractitionerFeedItemDto(
     string? City,
     IReadOnlyList<PractitionerClassDto> Classes,
     DateTimeOffset ProfileCreatedUtc,
-    string SubLine,
+    // #2696 — null when there's an upcoming class (the row shows the class itself, no sub-line);
+    // set only for the no-upcoming-class fallback («Поки без занять»).
+    string? SubLine,
     // #2543 — the practitioner's PROFILE id and the studio's standing with them. Both are null in the
     // student's Discover, which has no studio and no invite to offer; the host's «Практики» cell fills
     // them so the dock can show what the DOMAIN allows rather than a key that would be refused.
@@ -153,7 +180,10 @@ public sealed record PractitionerFeedItemDto(
     // FlowCard puts InstructorName on the essence line and Title on the sub-line below it, so Title
     // carries what this person has for you — not their name again. Search still finds them by name:
     // FeedPage's predicate covers InstructorName and StudioName (the disciplines) as well as Title.
-    string IFeedItem.Title => SubLine;
+    // #2696 — with an upcoming class, the row's essence line IS the class title (InstructorName
+    // below is null for exactly this case, so FlowCard's own teacher-or-title fallback picks it up).
+    // With none, Title falls back to the person-summary sub-line («Поки без занять») as before.
+    string IFeedItem.Title => HasUpcoming ? Classes[0].Title : (SubLine ?? "");
 
     // The row's own presentation time is the next class. A practitioner with none has NO time — and
     // says so rather than inventing one (#2512): HasTime is false and the card prints no clock. The
@@ -167,19 +197,28 @@ public sealed record PractitionerFeedItemDto(
 
     DateTimeOffset IEventFeedItem.StartUtc => NextClassUtc ?? ProfileCreatedUtc;
     DateTimeOffset IEventFeedItem.EndUtc => NextClassUtc ?? ProfileCreatedUtc;
-    string? IEventFeedItem.InstructorName => DisplayName;
+    // Null exactly when there's an upcoming class — FlowCard's essence line falls back to Title
+    // (the class name) instead of the teacher's name (#2696: the row is now the event, not the
+    // person). With no class, the teacher's name IS the essence, same as before #2696.
+    string? IEventFeedItem.InstructorName => HasUpcoming ? null : DisplayName;
     string? IEventFeedItem.InstructorPhotoUrl => AvatarRef;
-    string IEventFeedItem.StudioName => string.Join(" · ", Disciplines);
+    string IEventFeedItem.StudioName => HasUpcoming ? Classes[0].StudioName : string.Join(" · ", Disciplines);
     string? IEventFeedItem.StudioPhotoUrl => null;
     string? IEventFeedItem.Location => City;
-    int IEventFeedItem.CapacityTotal => 0;
-    int? IEventFeedItem.CapacityBooked => null;
+    int IEventFeedItem.CapacityTotal => HasUpcoming ? Classes[0].CapacityTotal : 0;
+    int? IEventFeedItem.CapacityBooked => HasUpcoming ? Classes[0].CapacityBooked : null;
     Guid? IEventFeedItem.BookingId => null;
 }
 
-// One of the practitioner's upcoming classes, carried on the row so the detail needs no query of its own.
+// One of the practitioner's upcoming classes, carried on the row so the detail needs no query of its
+// own. StudioName/CapacityTotal/CapacityBooked (#2696) are resolved once per discovery cell in
+// PractitionerDiscoveryFeedSource — GetPublicOpenSlotsHandler projects only a TenantId (not a display
+// name) and no booking count at all.
 public sealed record PractitionerClassDto(
     Guid SlotId,
     string Title,
     DateTimeOffset StartUtc,
-    DateTimeOffset EndUtc);
+    DateTimeOffset EndUtc,
+    string StudioName,
+    int CapacityTotal,
+    int CapacityBooked);

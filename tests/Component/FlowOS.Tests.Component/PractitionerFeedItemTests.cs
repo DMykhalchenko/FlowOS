@@ -10,10 +10,11 @@ public sealed class PractitionerFeedItemTests
     private static PractitionerFeedItemDto Row(params PractitionerClassDto[] classes) => new(
         Guid.NewGuid(), "Олена", AvatarRef: null, Disciplines: ["Hatha", "Vinyasa"], Element: "Wood",
         City: "Київ", Classes: classes, ProfileCreatedUtc: DateTimeOffset.UtcNow.AddDays(-30),
-        SubLine: classes.Length > 0 ? $"Найближчих занять: {classes.Length}" : "Поки без занять");
+        // #2696 — null once there's an upcoming class (the row shows the class itself, no sub-line).
+        SubLine: classes.Length > 0 ? null : "Поки без занять");
 
-    private static PractitionerClassDto Class(DateTimeOffset start) =>
-        new(Guid.NewGuid(), "Ранкова Хатха", start, start.AddHours(1));
+    private static PractitionerClassDto Class(DateTimeOffset start, string studioName = "Студія Ранок", int capacityTotal = 10, int capacityBooked = 4) =>
+        new(Guid.NewGuid(), "Ранкова Хатха", start, start.AddHours(1), studioName, capacityTotal, capacityBooked);
 
     // The whole point of the slice: a practitioner of your practice with an empty schedule is exactly the
     // person you have not met yet. Keyed by SlotId, they did not exist in Discover at all.
@@ -48,25 +49,50 @@ public sealed class PractitionerFeedItemTests
         Assert.Equal(later, row.NextClassUtc);
     }
 
-    // FlowCard is person-focused (#1987): the essence line is InstructorName. The row must put the
-    // PERSON there and let the sub-line carry what they have for you — not repeat the name twice.
+    // #2696 (owner ruling, live on staging) — with an upcoming class, the row IS that class: the
+    // essence line is the class title (InstructorName is null so FlowCard's teacher-or-title
+    // fallback picks Title up), the eyebrow is the class's own studio, not the practice list.
     [Fact]
-    public void TheCardsEssenceLineIsThePerson_AndTheSubLineIsWhatTheyHaveForYou()
+    public void WithAnUpcomingClass_TheCardsEssenceLineIsTheClass_NotThePerson()
     {
-        var row = (IEventFeedItem)Row(Class(DateTimeOffset.UtcNow.AddDays(2)));
+        var row = (IEventFeedItem)Row(Class(DateTimeOffset.UtcNow.AddDays(2), studioName: "Студія Хвиля"));
 
-        Assert.Equal("Олена", row.InstructorName);
-        Assert.Equal("Найближчих занять: 1", row.Title);
-        Assert.Equal("Hatha · Vinyasa", row.StudioName);
+        Assert.Null(row.InstructorName);
+        Assert.Equal("Ранкова Хатха", row.Title);
+        Assert.Equal("Студія Хвиля", row.StudioName);
         Assert.Equal("Київ", row.Location);
     }
 
-    // A person has no capacity and no booking — the card must not draw occupancy dots or a «Заброньовано»
-    // label on a human being.
+    // The no-upcoming-class row keeps #2519's original person-focused shape: the person's own name
+    // is the essence, and the sub-line says there's nothing scheduled — there is no event to lead with.
     [Fact]
-    public void APersonCarriesNoCapacityAndNoBooking()
+    public void WithNoUpcomingClass_TheCardsEssenceLineIsStillThePerson()
     {
-        var row = (IEventFeedItem)Row(Class(DateTimeOffset.UtcNow.AddDays(2)));
+        var row = (IEventFeedItem)Row();
+
+        Assert.Equal("Олена", row.InstructorName);
+        Assert.Equal("Поки без занять", row.Title);
+        Assert.Equal("Hatha · Vinyasa", row.StudioName);
+    }
+
+    // The class carries its own real capacity/fill now (#2696) — no longer hardcoded to "a person
+    // has no capacity".
+    [Fact]
+    public void WithAnUpcomingClass_TheCardShowsThatClasssCapacityAndFill()
+    {
+        var row = (IEventFeedItem)Row(Class(DateTimeOffset.UtcNow.AddDays(2), capacityTotal: 12, capacityBooked: 9));
+
+        Assert.Equal(12, row.CapacityTotal);
+        Assert.Equal(9, row.CapacityBooked);
+        Assert.Null(row.BookingId); // still not a booking the viewer holds
+    }
+
+    // With no upcoming class there is nothing to show capacity FOR — the card must not draw occupancy
+    // dots or a «Заброньовано» label on a human being.
+    [Fact]
+    public void WithNoUpcomingClass_APersonCarriesNoCapacityAndNoBooking()
+    {
+        var row = (IEventFeedItem)Row();
 
         Assert.Equal(0, row.CapacityTotal);
         Assert.Null(row.CapacityBooked);
