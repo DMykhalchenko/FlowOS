@@ -161,7 +161,10 @@ public sealed class CollaborationClientTests
         new EndCollaborationHandler(repository),
         new GrantPorukaHandler(repository),
         tenants,
-        new RequestNotificationHandler(notifications ?? new FakeNotificationRepository(), new FakeNotificationPreferenceRepository()),
+        new RequestNotificationHandler(
+            notifications ?? new FakeNotificationRepository(),
+            new FakeNotificationPreferenceRepository(),
+            new FakePlatformNotificationPreferenceRepository()),
         NullLogger<CollaborationClient>.Instance);
 
     private sealed class FakeStudioCollaborationRepository : IStudioCollaborationRepository
@@ -290,6 +293,17 @@ public sealed class CollaborationClientTests
         public Task<NotificationPreference?> FindAsync(TenantId tenantId, string recipientId, string notificationType, NotificationChannel channel, CancellationToken ct) => Task.FromResult<NotificationPreference?>(null);
         public Task<IReadOnlyList<NotificationPreference>> GetByRecipientAsync(TenantId tenantId, string recipientId, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(NotificationPreference preference, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    // No preference set — so the invite goes out, which is the opt-out default (#2678). What matters is
+    // that this repository is now CONSULTED at all: the invitee is a practitioner, addressed `actor:`, and
+    // before this there was no keyspace their preference could live in.
+    private sealed class FakePlatformNotificationPreferenceRepository : IPlatformNotificationPreferenceRepository
+    {
+        public Task<PlatformNotificationPreference?> FindAsync(PlatformActorId actorId, string notificationType, NotificationChannel channel, CancellationToken ct) => Task.FromResult<PlatformNotificationPreference?>(null);
+        public Task<IReadOnlyList<PlatformNotificationPreference>> GetByActorAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(PlatformNotificationPreference preference, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
 }

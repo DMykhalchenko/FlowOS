@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.Entities;
@@ -13,6 +14,7 @@ public sealed class NotificationsDbContext : DbContext
 
     public DbSet<NotificationRequest> Notifications => Set<NotificationRequest>();
     public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
+    public DbSet<PlatformNotificationPreference> PlatformNotificationPreferences => Set<PlatformNotificationPreference>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -86,6 +88,31 @@ public sealed class NotificationsDbContext : DbContext
                 nameof(NotificationPreference.Channel))
              .IsUnique()
              .HasDatabaseName("ix_notification_preferences_unique");
+        });
+
+        // #2678 — the same preference, for a notification addressed to a PERSON. No tenant_id column:
+        // IPlatformOwned forbids it, and the whole point is that there is no studio to key this under.
+        builder.Entity<PlatformNotificationPreference>(b =>
+        {
+            b.ToTable("platform_notification_preferences", "notifications");
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Id)
+             .HasConversion(id => id.Value, raw => new NotificationPreferenceId(raw))
+             .HasColumnName("id");
+            b.Property(p => p.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(p => p.NotificationType).HasColumnName("notification_type").HasMaxLength(128);
+            b.Property(p => p.Channel).HasColumnName("channel");
+            b.Property(p => p.IsEnabled).HasColumnName("is_enabled");
+            b.Ignore(p => p.DomainEvents);
+
+            b.HasIndex(
+                nameof(PlatformNotificationPreference.ActorId),
+                nameof(PlatformNotificationPreference.NotificationType),
+                nameof(PlatformNotificationPreference.Channel))
+             .IsUnique()
+             .HasDatabaseName("ix_platform_notification_preferences_unique");
         });
     }
 }

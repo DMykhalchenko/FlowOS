@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
@@ -17,11 +18,16 @@ public sealed class RequestNotificationHandler
 {
     private readonly INotificationRepository _repository;
     private readonly INotificationPreferenceRepository _preferences;
+    private readonly IPlatformNotificationPreferenceRepository _platformPreferences;
 
-    public RequestNotificationHandler(INotificationRepository repository, INotificationPreferenceRepository preferences)
+    public RequestNotificationHandler(
+        INotificationRepository repository,
+        INotificationPreferenceRepository preferences,
+        IPlatformNotificationPreferenceRepository platformPreferences)
     {
         _repository = repository;
         _preferences = preferences;
+        _platformPreferences = platformPreferences;
     }
 
     public async Task<NotificationDto> HandleAsync(RequestNotificationCommand command, CancellationToken cancellationToken)
@@ -73,8 +79,27 @@ public sealed class RequestNotificationHandler
     // for this (type, channel) pair defaults to enabled (opt-out model) — mandatory preferences
     // already can't be disabled via NotificationPreference.SetPreference's own isMandatory guard, so
     // there's no separate "must-configure-first" requirement to enforce here.
+    //
+    // #2678 — THE PREFERENCE IS LOOKED UP WHERE IT CAN ACTUALLY EXIST.
+    //
+    // This lookup was tenant-scoped for every recipient, and `collaboration.invited` is written under the
+    // tenant of the studio doing the INVITING — one the practitioner has not met. So a teacher had no
+    // tenant to save the preference under, and therefore no preference could ever be FOUND here: the
+    // switch could not be honoured because it could not be expressed. A person's preference is looked up
+    // by the person.
     private async Task<bool> IsChannelConfiguredAsync(RequestNotificationCommand command, CancellationToken cancellationToken)
     {
+        // Already validated above — a ref that names nobody never reaches here.
+        RecipientRef.TryParse(command.RecipientRef, out var recipient);
+
+        if (recipient.IsActor)
+        {
+            var platformPreference = await _platformPreferences.FindAsync(
+                new PlatformActorId(recipient.Id), command.TemplateKey, command.Channel, cancellationToken)
+                .ConfigureAwait(false);
+            return platformPreference is null || platformPreference.IsEnabled;
+        }
+
         var preference = await _preferences.FindAsync(
             command.TenantId, command.RecipientRef, command.TemplateKey, command.Channel, cancellationToken)
             .ConfigureAwait(false);
