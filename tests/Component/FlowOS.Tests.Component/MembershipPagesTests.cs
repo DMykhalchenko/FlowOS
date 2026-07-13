@@ -352,6 +352,9 @@ public sealed class MembershipPagesTests : FlowOSTestContext
                 ? clients.FirstOrDefault(c => c.Id == clientId)
                 : null);
 
+        public Task<IReadOnlyList<ClientDto>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ClientDto>>([]);
+
         public Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException("Card reads are not used by this test.");
 

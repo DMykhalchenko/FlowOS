@@ -1261,6 +1261,24 @@
   <data name="Feed.TrustPending" xml:space="preserve">
     <value>Did it change your trust?</value>
   </data>
+  <data name="Feed.GroupClients" xml:space="preserve">
+    <value>Clients</value>
+  </data>
+  <data name="Feed.ClientsNew" xml:space="preserve">
+    <value>Add a client</value>
+  </data>
+  <data name="Feed.ClientsEmpty" xml:space="preserve">
+    <value>Nobody joined in this period.</value>
+  </data>
+  <data name="Clients.Erased" xml:space="preserve">
+    <value>Data erased</value>
+  </data>
+  <data name="ClientStatus.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="ClientStatus.Inactive" xml:space="preserve">
+    <value>Inactive</value>
+  </data>
   <data name="Feed.Full" xml:space="preserve">
     <value>Full</value>
   </data>

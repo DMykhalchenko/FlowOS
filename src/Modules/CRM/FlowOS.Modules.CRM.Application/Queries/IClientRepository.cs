@@ -16,6 +16,13 @@ public interface IClientRepository
     // cell projecting another module's rows, which carry a ClientId but never a name — would otherwise
     // issue N FindAsync calls, i.e. N queries on a circuit-scoped DbContext.
     Task<IReadOnlyList<Client>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ClientId> ids, CancellationToken cancellationToken);
+    // The read behind the «Клієнти» feed cell (#2540, epic #2473) — every client whose relationship with
+    // this studio BEGAN inside [from, to]. The retired screen showed nothing until you typed a search: you
+    // had to already know who you were looking for to ask who your clients are. The window is what makes
+    // the cell honest at the scale page-canon §6 names itself ("thousands of CRM clients") — it does not
+    // ask for all of them, it asks for the ones who joined in the span you are looking at.
+    Task<IReadOnlyList<Client>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
     Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken cancellationToken);
     Task AddAsync(Client client, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
