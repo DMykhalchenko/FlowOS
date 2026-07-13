@@ -40,5 +40,5 @@ The **settings surface itself**: a full-width group **ring** over the active cat
 
 ## Discrepancies / backlog
 
-- **The settings page itself has no page spec.** `docs/ui/pages/account/settings/` contains only a `security/` sub-page — there is no `spec.md` for the surface this component *is*, even though page-canon §5a ratified it (#2132). So the shell is now specced (here) while the page it fills is not: the categories a role actually gets, their order, and which are gated live only in code. Found during the canon-coverage audit (#2442) and filed there; not fixed here, because writing a page spec from the code alone would document the implementation rather than the intent — the category set is a product decision that needs the source, not a reading of `SettingsPage.razor`.
+- **RESOLVED (#2447).** The settings page itself now has a page spec — [`../../pages/account/settings/spec.md`](../../pages/account/settings/spec.md) — indexing the per-role category sets, their order, and gate rules, sourced from #2132 and its amending issues rather than reverse-engineered from the `.razor` files.
 - The component itself matches §5a as ratified in #2132 (ring + line-rows + master-detail on web + no dock). Stated explicitly because "no discrepancies" is a claim someone checked, not an omission.
