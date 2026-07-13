@@ -148,6 +148,11 @@ builder.Services.AddAuthorization(options =>
         policy.RequireAuthenticatedUser();
         policy.RequireRole(FlowOSRoles.Teacher);
     });
+    options.AddPolicy(AuthorizationPolicies.PractitionerOrHost, policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireRole(FlowOSRoles.Teacher, FlowOSRoles.Host);
+    });
 });
 builder.Services.ConfigureApplicationCookie(options =>
 {
