@@ -51,7 +51,7 @@
     // EventDetail's precedent (a key never acts on state that no longer applies).
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { new(Localizer["Detail.Close"].Value, "close", CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
         if (!IsWelcomed)
             keys.Add(new DockKey(Localizer["NewStudents.Greet"].Value, "check", GreetAsync, DockKeyKind.Primary));
 

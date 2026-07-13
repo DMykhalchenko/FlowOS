@@ -591,7 +591,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("Finish the class", cut.Markup);
     }
 
-    // #2004 review — every event-dock state keeps a «Закрити» so the morphed dock is never a dead end.
+    // #2004 review — every event-dock state keeps a «Назад» so the morphed dock is never a dead end.
     [Fact]
     public void Booked_DockHasCancelAndClose_NoDeadEnd()
     {
@@ -608,8 +608,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Cancel");
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Close");   // always a way back to the feed
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Cancel" && k.IconName == "cancel");
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Back" && k.IconName == "back-arrow");   // always a way back to the feed
     }
 
     [Fact]
@@ -623,7 +623,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("not found", cut.Markup);
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Close");
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Back");
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Book" or "Cancel" or "Join the waitlist");
     }
 }

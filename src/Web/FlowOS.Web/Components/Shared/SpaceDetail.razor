@@ -89,11 +89,11 @@
         _actor = actor is not null && Guid.TryParse(actor, out var g) ? new PlatformActorId(g) : null;
     }
 
-    // «Закрити» is present in every state so the morphed dock is never a dead end; «Зайняти» is the
+    // «Назад» is present in every state so the morphed dock is never a dead end; «Зайняти» is the
     // primary key, disabled while a claim is in flight (matching EventDetail's busy handling).
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { new(Localizer["Detail.Close"].Value, "close", CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
         if (Slot.StudioTenantId is not null && _actor is not null)
             keys.Add(new DockKey(Localizer["Spaces.Claim"].Value, "check", ClaimAsync, DockKeyKind.Primary, Enabled: !_busy));
 

@@ -21,7 +21,7 @@ FOCUS = **the amount** — it is what the accept decision is about; the client a
 | `Payment` | `PaymentFeedItem` | — | **EditorRequired.** The full feed row; no fetch. |
 | `TenantId` | `Guid` | — | **EditorRequired.** The tenant the payment belongs to; the feed resolves it from the signed-in practitioner's claims. |
 | `OnAccepted` | `EventCallback` | no-op | Raised after a **successful** accept; the feed drops the payment (it is no longer pending) and clears its selection. |
-| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Закрити» key. |
+| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. |
 
 Actions are **not** parameters — they morph the nav-dock via `ShellDockState`. The accept call (`IHostPaymentClient.AcceptAsync`) lives in this component, which owns the method/busy/error state its dock key reads.
 
@@ -37,8 +37,8 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState`.
 
 | The payment is… | The sheet shows | The dock offers |
 |---|---|---|
-| **pending** | amount hero + the three payment-method rows (the accept's input) | «Закрити» + **«Прийняти»** (primary, gated on a method being chosen) |
-| **settled** (accepted · failed · refunded) | amount hero + a **record** of what happened (accepted-on / refunded-on line-rows) — no method chooser, because there is nothing to accept | **«Закрити» only** |
+| **pending** | amount hero + the three payment-method rows (the accept's input) | «Назад» + **«Прийняти»** (primary, gated on a method being chosen) |
+| **settled** (accepted · failed · refunded) | amount hero + a **record** of what happened (accepted-on / refunded-on line-rows) — no method chooser, because there is nothing to accept | **«Назад» only** |
 
 A key that acts on state which no longer applies is exactly what the family law forbids (component-canon §6b) — the same reason `StudentDetail` drops «Привітати» once a student is greeted.
 
@@ -48,10 +48,10 @@ There is no loading or error *load* state — the item is fully known from the f
 
 | State | Dock |
 |---|---|
-| No method chosen yet | «Закрити» + «Прийняти» (`check`, primary) **disabled** |
-| Method chosen | «Закрити» + **«Прийняти»** enabled |
-| Accept in flight | «Закрити» + «Прийняти» disabled |
-| Accept refused | «Закрити» + «Прийняти» **re-enabled**; the localized error shows in the sheet, the row stays in the drum |
+| No method chosen yet | «Назад» + «Прийняти» (`check`, primary) **disabled** |
+| Method chosen | «Назад» + **«Прийняти»** enabled |
+| Accept in flight | «Назад» + «Прийняти» disabled |
+| Accept refused | «Назад» + «Прийняти» **re-enabled**; the localized error shows in the sheet, the row stays in the drum |
 | Accept succeeded | — the sheet closes and the payment leaves the feed in place |
 
 ## Behaviour notes
