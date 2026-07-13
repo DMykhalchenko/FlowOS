@@ -14,6 +14,7 @@ A task is done only when:
 - no unrelated refactoring is included
 - documentation is updated when architecture or behavior changes
 - security-sensitive behavior is not weakened
+- **for any task that changes behavior: verified against a live database with the actual action taken (a real click, a real API call) — not a screenshot.** Agreed with Zenbook 2026-07-13, after a single shift where the most expensive bugs (a demo seed broken in 6/10 scenarios, an unreachable trust form, a GDPR erasure that left a card token while reporting `isErased: true`, a CRM row-fold that nearly deleted a live client) were invisible to green builds, green tests, diagrams, and screenshots — a screenshot proves a key *exists*, never that it *works*. This was already the `/verify` skill's practice; it is now an explicit DoD line, not just a recommendation.
 
 Documentation currency is mandatory:
 

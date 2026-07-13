@@ -38,13 +38,14 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | Purpose | Command |
 |---------|---------|
 | Pre-planning scan (drift, metrics, CI, TODOs) | `flowos preplan` |
+| Regenerate project-health / current-iteration reports on demand | `flowos report generate [--repo <owner>/<name>] [--all]` — same generator `ProjectReportScheduler` runs weekly (flowos-ops#550); writes to `.tmp/flowos/reports/<owner>-<name>/` |
 | Sync GitHub backlog to local store | `flowos sync` |
 | Governance drift across backlog | `flowos drift [--milestone <name>] [--failing-only]` |
 | Audit one issue's governance completeness | `flowos audit <N>` |
 | Normalize legacy body metadata | `flowos normalize [--issue <N>] [--dry-run]` |
 | Create a planning slice | `flowos plan create [--milestone <name>]` |
 | List planning slices | `flowos plan slices` |
-| Next issue to work on (quota-aware) | `flowos plan next [--slice <name>]` |
+| Next issue to work on (quota-aware) | `flowos plan next [--slice <name>] [--agent <name>]` — `--agent` atomically claims (TakenBy) the returned issue as part of selecting it (flowos-ops#552), so a concurrent second call with a different name can never get the same issue; omit for the pre-#552 read-only selection where chat-dispatch decides who takes it |
 | Velocity history from closed iterations | `flowos plan velocity` |
 | Iteration metrics | `flowos metrics iteration [--slice <name>]` |
 | Event log summary (retrospective data) | `flowos metrics events [--since <date>] [--type <t>]` |
@@ -96,7 +97,7 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | Report diagrams whose sources moved on | `flowos diagram check` (exit 2 on findings) · `--fix` to regenerate |
 | Query the diagram index (derived + hand-authored) | `flowos context diagrams [--filter <s>] [--labels domain:*]` |
 | Update CLI to latest version | `flowos update [--yes]` |
-| Registered agents | `flowos agents list` · `flowos agents heartbeat` |
+| Registered agents | `flowos agents list` · `flowos agents heartbeat [--status working\|idle\|blocked]` — `--status` sets an explicit status instead of deriving it from work context; `blocked` (flowos-ops#554) marks a genuine permission-prompt/human wait, distinct from stuck, and is excluded from `StuckAgentDetector`'s "⚡ підхопи" dispatch |
 | Interactive guided command menu | `flowos menu` |
 | Administer the daemon stack | `flowos admin config\|env\|token\|start\|stop\|restart\|rebuild` (`rebuild` = build daemon from source + restart, dev) |
 
