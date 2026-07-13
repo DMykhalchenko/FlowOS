@@ -87,6 +87,12 @@ public sealed class NotificationsFeedSourceTests
 
     private sealed class FakeNotificationsAdminClient : INotificationsAdminClient
     {
+        public Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPlatformPreferencesAsync(Guid actorId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>.Success((IReadOnlyList<NotificationPreferenceDto>)[]));
+
+        public Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPlatformPreferenceAsync(Guid actorId, string notificationType, NotificationChannel channel, bool isEnabled, CancellationToken ct)
+            => throw new NotSupportedException();
+
         private readonly IReadOnlyList<TenantNotificationView> _views;
         public FakeNotificationsAdminClient(IReadOnlyList<TenantNotificationView> views) => _views = views;
 

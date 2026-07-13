@@ -52,16 +52,52 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     // false, and a test that still demanded it would have DEFENDED the falsehood, exactly as the test it
     // replaced defended the dead switch.
     //
-    // What is true now: a teacher IS reachable, at their own address, and the surface says where. What they
-    // still have no switch for is `collaboration.invited` — a preference is keyed by tenant, and that
-    // notification comes from a studio they have not met (#2678). So: no dead switch, and no dead sentence.
-    public void ATeacher_IsToldWhereTheirMailGoes_AndOfferedNoDeadSwitch()
+    // #2678 — AND THE SWITCH IS LIVE, so this test says the opposite of what it used to.
+    //
+    // It asserted a teacher had NO checkbox, and it was right to: the only switch on offer would have been
+    // for `collaboration.invited`, whose preference is keyed by TENANT — and that notification is written
+    // under the tenant of the studio INVITING them, one they have not met. There was no tenant to save it
+    // under, so the switch would have applied to nothing. The preference is now keyed by the PERSON, so the
+    // switch saves and the sender reads it. Asserting its ABSENCE now would defend the gap, which is the
+    // third time this file has had to learn that lesson.
+    public void ATeacher_IsToldWhereTheirMailGoes_AndGetsALiveSwitch()
     {
         var cut = RenderFor(teacher: true, isClient: false);
 
-        Assert.Empty(cut.FindAll("input[type=checkbox]"));
+        Assert.Single(cut.FindAll("input[type=checkbox]"));
         Assert.Contains("someone@flowos.ua", cut.Markup);
         Assert.DoesNotContain("No channel can reach you", cut.Markup);
+    }
+
+    [Fact]
+    // The switch must be saved AGAINST THE PERSON and on the channel that delivers it — the two things
+    // that were wrong before. A tenant-keyed write would land under a studio the sender never consults,
+    // and a Telegram-channel write would configure a channel this notification is not sent on.
+    public void ATeacherTogglingTheInvite_SavesItAgainstThePerson_OnEmail()
+    {
+        var actorId = Guid.NewGuid();
+
+        var cut = RenderFor(teacher: true, isClient: false, actorId: actorId);
+        cut.FindAll("input[type=checkbox]")[0].Change(false);
+
+        Assert.Equal(actorId, _client.LastPlatformSetActorId);
+        Assert.Equal("collaboration.invited", _client.LastPlatformSetNotificationType);
+        Assert.Equal(NotificationChannel.Email, _client.LastPlatformSetChannel);   // NOT Telegram
+        Assert.False(_client.LastPlatformSetIsEnabled);
+
+        // And it must NOT have gone down the tenant-scoped path — the one that has no tenant to use.
+        Assert.Equal(Guid.Empty, _client.LastSetTenantId);
+    }
+
+    [Fact]
+    // A person who is nobody's client and has no teacher facet receives nothing yet — so they get no
+    // switches, and the honest note stays. This is what the empty state is now ABOUT, and it is the only
+    // thing left that it claims.
+    public void AStudentWithNoStudio_StillSeesNoSwitches()
+    {
+        var cut = RenderFor(teacher: false, isClient: false);
+
+        Assert.Empty(cut.FindAll("input[type=checkbox]"));
     }
 
     [Fact]
@@ -125,11 +161,35 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         public IReadOnlyList<NotificationPreferenceDto> Preferences { get; set; } = [];
 
+        // #2678 — the person's own preferences, keyed by nothing but the person.
+        public IReadOnlyList<NotificationPreferenceDto> PlatformPreferences { get; set; } = [];
+
         public Guid LastSetTenantId { get; private set; }
         public string LastSetRecipientId { get; private set; } = string.Empty;
         public string LastSetNotificationType { get; private set; } = string.Empty;
         public NotificationChannel LastSetChannel { get; private set; }
         public bool LastSetIsEnabled { get; private set; }
+
+        public Guid LastPlatformSetActorId { get; private set; }
+        public string LastPlatformSetNotificationType { get; private set; } = string.Empty;
+        public NotificationChannel LastPlatformSetChannel { get; private set; }
+        public bool LastPlatformSetIsEnabled { get; private set; }
+
+        public Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPlatformPreferencesAsync(
+            Guid actorId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>.Success(PlatformPreferences));
+
+        public Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPlatformPreferenceAsync(
+            Guid actorId, string notificationType, NotificationChannel channel, bool isEnabled, CancellationToken ct)
+        {
+            LastPlatformSetActorId = actorId;
+            LastPlatformSetNotificationType = notificationType;
+            LastPlatformSetChannel = channel;
+            LastPlatformSetIsEnabled = isEnabled;
+
+            return Task.FromResult(NotificationsAdminResult<NotificationPreferenceDto>.Success(
+                new NotificationPreferenceDto(Guid.NewGuid(), $"actor:{actorId}", notificationType, channel.ToString(), isEnabled)));
+        }
 
         public Task<IReadOnlyList<TenantNotificationView>> GetInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<TenantNotificationView>>([]);
 

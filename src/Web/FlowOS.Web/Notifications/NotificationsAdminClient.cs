@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
@@ -39,6 +40,20 @@ public interface INotificationsAdminClient
     Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPreferencesAsync(
         Guid tenantId,
         string recipientId,
+        CancellationToken cancellationToken);
+
+    // #2678 — the preferences that belong to the PERSON, not to a studio. No tenantId, because the
+    // notification these configure (`collaboration.invited`) is written under the tenant of a studio the
+    // person has not met: there is no tenant to pass, and pretending otherwise is the bug.
+    Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPlatformPreferencesAsync(
+        Guid actorId,
+        CancellationToken cancellationToken);
+
+    Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPlatformPreferenceAsync(
+        Guid actorId,
+        string notificationType,
+        NotificationChannel channel,
+        bool isEnabled,
         CancellationToken cancellationToken);
 
     Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPreferenceAsync(
@@ -185,6 +200,46 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
             .ConfigureAwait(false);
 
         return NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>.Success(preferences);
+    }
+
+    public async Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPlatformPreferencesAsync(
+        Guid actorId,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var preferences = await scope.ServiceProvider
+            .GetRequiredService<IPlatformNotificationPreferenceRepository>()
+            .GetByActorAsync(new PlatformActorId(actorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>.Success(
+            preferences.Select(NotificationPreferenceDto.From).ToList());
+    }
+
+    public async Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPlatformPreferenceAsync(
+        Guid actorId,
+        string notificationType,
+        NotificationChannel channel,
+        bool isEnabled,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var preference = await scope.ServiceProvider
+                .GetRequiredService<SetPlatformNotificationPreferenceHandler>()
+                .HandleAsync(
+                    new SetPlatformNotificationPreferenceCommand(
+                        new PlatformActorId(actorId), notificationType, channel, isEnabled, IsMandatory: false),
+                    cancellationToken).ConfigureAwait(false);
+
+            return NotificationsAdminResult<NotificationPreferenceDto>.Success(preference);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "notification.preference_update_denied")
+        {
+            return NotificationsAdminResult<NotificationPreferenceDto>.ValidationError(
+                "This notification type is mandatory and cannot be disabled.");
+        }
     }
 
     public async Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPreferenceAsync(

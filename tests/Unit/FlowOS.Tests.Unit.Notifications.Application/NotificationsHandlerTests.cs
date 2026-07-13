@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
@@ -91,6 +92,31 @@ internal sealed class FakeNotificationPreferenceRepository : INotificationPrefer
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
+// #2678 — the preference for a notification addressed to a PERSON. Keyed by the actor, with no tenant in
+// the signature at all: that is the whole point, since the studio doing the inviting is one the person has
+// not met and cannot name in advance.
+internal sealed class FakePlatformNotificationPreferenceRepository : IPlatformNotificationPreferenceRepository
+{
+    private readonly List<PlatformNotificationPreference> _store = [];
+
+    public Task<PlatformNotificationPreference?> FindAsync(
+        PlatformActorId actorId, string notificationType, NotificationChannel channel, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p =>
+            p.ActorId == actorId && p.NotificationType == notificationType && p.Channel == channel));
+
+    public Task<IReadOnlyList<PlatformNotificationPreference>> GetByActorAsync(PlatformActorId actorId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<PlatformNotificationPreference>>(
+            _store.Where(p => p.ActorId == actorId).ToList());
+
+    public Task AddAsync(PlatformNotificationPreference preference, CancellationToken ct)
+    {
+        _store.Add(preference);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
 public sealed class NotificationsHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
@@ -98,8 +124,13 @@ public sealed class NotificationsHandlerTests
     private static RequestNotificationCommand Cmd(string? recipientRef = null) =>
         new(Tenant, NotificationChannel.Telegram, "attendance.present", recipientRef ?? $"client:{Guid.NewGuid()}", "booking:abc");
 
-    private static RequestNotificationHandler Handler(FakeNotificationRepository repo, FakeNotificationPreferenceRepository? preferences = null)
-        => new(repo, preferences ?? new FakeNotificationPreferenceRepository());
+    private static RequestNotificationHandler Handler(
+        FakeNotificationRepository repo,
+        FakeNotificationPreferenceRepository? preferences = null,
+        FakePlatformNotificationPreferenceRepository? platformPreferences = null)
+        => new(repo,
+               preferences ?? new FakeNotificationPreferenceRepository(),
+               platformPreferences ?? new FakePlatformNotificationPreferenceRepository());
 
     [Fact]
     public async Task RequestNotification_ValidInput_ReturnsRequestedDto()
@@ -183,6 +214,91 @@ public sealed class NotificationsHandlerTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Handler(repo, preferences).HandleAsync(Cmd(recipientRef), CancellationToken.None));
         Assert.Equal("notification.channel_not_configured", ex.Message);
+    }
+
+    // #2678 — THE SWITCH A TEACHER COULD NOT HAVE.
+    //
+    // `collaboration.invited` is addressed `actor:<guid>` and written under the tenant of the studio doing
+    // the INVITING — one the practitioner has not met and cannot name in advance. The preference was keyed
+    // by tenant, so there was no tenant to save it under and no row could ever be found: the notification
+    // was not merely "on by default", it was UNTURNOFFABLE. A person's preference is now keyed by the
+    // person, so it exists, and — this is the assertion — it is HONOURED.
+    [Fact]
+    public async Task RequestNotification_ActorPreferenceDisabled_IsRefused_SoStaffCanOptOut()
+    {
+        var repo = new FakeNotificationRepository();
+        var platformPreferences = new FakePlatformNotificationPreferenceRepository();
+
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var preference = PlatformNotificationPreference.Create(
+            teacher, "collaboration.invited", NotificationChannel.Email, isEnabled: false, isMandatory: false);
+        await platformPreferences.AddAsync(preference, CancellationToken.None);
+
+        // A studio the teacher has never heard of does the inviting — the case that could not be expressed.
+        var invitingStudio = TenantId.New();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Handler(repo, preferences: null, platformPreferences).HandleAsync(
+                new RequestNotificationCommand(
+                    invitingStudio, NotificationChannel.Email, "collaboration.invited",
+                    $"actor:{teacher.Value}", "collab:1"),
+                CancellationToken.None));
+
+        Assert.Equal("notification.channel_not_configured", ex.Message);
+    }
+
+    // The preference belongs to the PERSON, so it holds no matter which studio is doing the sending — that
+    // is the difference between a preference that can be expressed and one that cannot.
+    [Fact]
+    public async Task RequestNotification_ActorPreferenceDisabled_HoldsInEveryStudio()
+    {
+        var repo = new FakeNotificationRepository();
+        var platformPreferences = new FakePlatformNotificationPreferenceRepository();
+
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        await platformPreferences.AddAsync(
+            PlatformNotificationPreference.Create(
+                teacher, "collaboration.invited", NotificationChannel.Email, isEnabled: false, isMandatory: false),
+            CancellationToken.None);
+
+        foreach (var studio in new[] { TenantId.New(), TenantId.New(), TenantId.New() })
+        {
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                Handler(repo, preferences: null, platformPreferences).HandleAsync(
+                    new RequestNotificationCommand(
+                        studio, NotificationChannel.Email, "collaboration.invited",
+                        $"actor:{teacher.Value}", $"collab:{studio.Value}"),
+                    CancellationToken.None));
+
+            Assert.Equal("notification.channel_not_configured", ex.Message);
+        }
+    }
+
+    // Two keyspaces, and they must not cross. A tenant-scoped row that happens to carry the same string is
+    // a fact about one studio's customer, not about the person — reading it for an `actor:` notification
+    // would silently re-introduce the tenant scoping this issue removes.
+    [Fact]
+    public async Task RequestNotification_ActorRef_IgnoresATenantScopedPreference()
+    {
+        var repo = new FakeNotificationRepository();
+        var preferences = new FakeNotificationPreferenceRepository();
+
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var actorRef = $"actor:{teacher.Value}";
+
+        // A tenant-scoped row disabling it — which must NOT be consulted for a person-addressed notification.
+        await preferences.AddAsync(
+            NotificationPreference.Create(
+                Tenant, actorRef, "collaboration.invited", NotificationChannel.Email,
+                isEnabled: false, isMandatory: false),
+            CancellationToken.None);
+
+        var dto = await Handler(repo, preferences).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Email, "collaboration.invited", actorRef, "collab:1"),
+            CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
     }
 
     [Fact]

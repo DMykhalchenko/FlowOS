@@ -11,8 +11,9 @@
      removed (it's a content destination, not a setting). Wide (≥880px) = master-detail: full-width
      ring above, group list | detail pane below (reuses FlowMasterDetail, component-canon §6b).
      Illustrates: ready (Security active), hard gate (Disciplines locked-siblings), «Сповіщення» (#2143 —
-     shipped live as NotificationsSettingsBody; empty here since no notification type addresses the
-     Student facet today, opt-out toggles arrive per type as #1964/#1965/#1967 land), «Оплата» target
+     shipped live as NotificationsSettingsBody; shown for a TEACHER: the Telegram + Email channel rows
+     (#2570/#2671) above the one type they can actually switch, «Запрошення до співпраці» on Email
+     (#2678). The empty note is now only for someone who receives nothing yet), «Оплата» target
      design (#2296/#2304, not yet built), «Приватність» (#2144 — shipped live as PrivacySettingsBody,
      minimal GDPR self-service MVP), «Вигляд» (#2609 — AppearanceSettingsBody, theme+language line-rows),
      wide master-detail. -->
@@ -159,7 +160,29 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="rtab">Вигляд</div>
       <div class="rtab">Приватність</div>
     </div>
-    <div class="empty-note">Поки немає налаштувань сповіщень.</div>
+
+    <!-- WHERE before WHICH (#2570): the channels a notification can arrive on, then the notifications
+         themselves. Shown here for a TEACHER — #2671 made the Telegram row work for staff at all, and
+         #2678 gave them the one switch that addresses them as a person. -->
+    <div class="rows">
+      <div class="row">
+        <div class="row-main"><div class="row-title">Telegram</div><div class="row-sub">Підключити — посилання на бота</div></div>
+        <button class="row-action">Підключити</button>
+      </div>
+      <div class="row">
+        <div class="row-main"><div class="row-title">Email</div><div class="row-sub">s6.teacher@demo.flowos.ua</div></div>
+      </div>
+      <!-- The row names the channel it SAVES on (Email), because this notification is delivered on Email.
+           A label naming a channel the toggle does not write is the #2659 defect. -->
+      <div class="row">
+        <div class="row-main"><div class="row-title">Запрошення до співпраці</div><div class="row-sub">Email</div></div>
+        <input type="checkbox" checked />
+      </div>
+    </div>
+
+    <!-- The empty note remains ONLY for a person who is nobody's client and has no teacher facet: they
+         receive nothing yet, so there is nothing here to configure. -->
+    <div class="empty-note">Поки немає налаштувань сповіщень. <em>(лише для того, хто ще нічого не отримує)</em></div>
   </div>
 </div>
 
