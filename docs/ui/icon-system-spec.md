@@ -149,7 +149,18 @@ Editor (content hub):
 
 Status (paired with text, never colour alone):
   success-check, warning-triangle, info, error, forbidden, pending
+
+Role icons (header account menu, #2653) — one family, three containers, one shared
+glowing-lightbulb glyph (bulb + base + emission rays):
+  role-teacher      (open palm holding the lit bulb)
+  role-student      (person's bust, the bulb near the head — an "idea!" reading)
+  role-host         (building silhouette, the bulb visible inside it)
 ```
+
+The rays render at every optical tier for the role-icon set specifically — unlike most
+icons here, where detail is graded sm/md/lg, the light-emission strokes are the one
+feature tying the three into a recognizable family, and dropping them at Small would
+make that family unrecognizable as one.
 
 Each glyph is drawn in all three optical tiers (Small/Medium/Large).
 

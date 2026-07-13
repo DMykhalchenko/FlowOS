@@ -132,6 +132,27 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
         Assert.NotNull(otherRow);
     }
 
+    // #2653 — each facet row carries a role-specific icon (shared lightbulb motif), not a
+    // borrowed generic one (the previous teacher-profile/studio-collaboration icons).
+    [Fact]
+    public void FacetRows_RenderTheRoleSpecificLightbulbIcon()
+    {
+        var held = new List<FacetOption>
+        {
+            new(AppFacet.Student, "Student"),
+            new(AppFacet.Teacher, "Teacher"),
+            new(AppFacet.Host, "Host"),
+        };
+        var cut = RenderMenu(heldFacets: held, activeFacet: AppFacet.Student);
+
+        cut.Find(".fam-trigger").Click();
+
+        var crestIcons = cut.FindAll(".s-crest svg").Select(svg => svg.GetAttribute("aria-label")).ToList();
+        Assert.Contains("role-student", crestIcons);
+        Assert.Contains("role-teacher", crestIcons);
+        Assert.Contains("role-host", crestIcons);
+    }
+
     [Fact]
     public void ClickingAnotherFacet_SetsTheActiveFacet_AndClosesThePanel()
     {

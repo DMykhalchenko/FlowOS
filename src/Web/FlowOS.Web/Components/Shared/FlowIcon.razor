@@ -29,6 +29,42 @@ else
      pointer-events="none">
     @switch (Name)
     {
+        // ── Role icons (#2653) — one family, three containers ───────────────
+        // A shared glowing-lightbulb glyph (bulb + base + rays) sits in a container that names the
+        // role: an open palm (Teacher), a person's bust (Student, the "idea!" reading), a building
+        // (Host). The rays render at every tier — unlike most icons here, where detail is sm/md/lg
+        // graded — because the glow is the one feature that ties the three together at a glance;
+        // dropping it at the smallest size would make the family unrecognizable as a family.
+
+        case "role-teacher":
+            <path d="M4,20 C4,20 6,17 9,17.5 C10.5,17.7 11,18.5 12,18.5 C13,18.5 13.5,17.7 15,17.5 C18,17 20,20 20,20" fill="none"/>
+            <circle cx="12" cy="9" r="4"/>
+            <line x1="10" y1="13" x2="14" y2="13"/>
+            <line x1="10.5" y1="15" x2="13.5" y2="15"/>
+            <line x1="12" y1="2" x2="12" y2="4"/>
+            <line x1="6" y1="4" x2="7.3" y2="5.3"/>
+            <line x1="18" y1="4" x2="16.7" y2="5.3"/>
+            break;
+
+        case "role-student":
+            <path d="M4,20 C4,16.5 6.7,14 10,14 C11.3,14 12.5,14.4 13.5,15" fill="none"/>
+            <circle cx="10" cy="8" r="3.5"/>
+            <circle cx="17" cy="6.3" r="2.3"/>
+            <line x1="16" y1="9.4" x2="18" y2="9.4"/>
+            <line x1="17" y1="1.8" x2="17" y2="3"/>
+            <line x1="13.3" y1="4.3" x2="14.2" y2="5.2"/>
+            <line x1="20.7" y1="4.3" x2="19.8" y2="5.2"/>
+            break;
+
+        case "role-host":
+            <path d="M4,21 L4,10 L12,4 L20,10 L20,21 Z" fill="none"/>
+            <circle cx="12" cy="14" r="3"/>
+            <line x1="10.5" y1="17.5" x2="13.5" y2="17.5"/>
+            <line x1="12" y1="8.8" x2="12" y2="10.2"/>
+            <line x1="9" y1="11.2" x2="9.9" y2="12.1"/>
+            <line x1="15" y1="11.2" x2="14.1" y2="12.1"/>
+            break;
+
         // ── Shell / navigation ─────────────────────────────────────────────
 
         case "dashboard":
