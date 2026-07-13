@@ -25,7 +25,9 @@ public sealed record CreateSlotSeriesCommand(
     // #2534 — the PLACE. Null resolves to the studio's default space (see CreateScheduleSlotCommand).
     HallId? HallId = null,
     long? PriceKopecks = null,
-    string? Description = null);
+    string? Description = null,
+    // #2095 — the class cover image URL; every generated occurrence shares the one image.
+    string? CoverImageUrl = null);
 
 public sealed class CreateSlotSeriesHandler
 {
@@ -108,7 +110,8 @@ public sealed class CreateSlotSeriesHandler
                 recurrenceGroupId: groupId,
                 hallCapacity: hall.Capacity,
                 priceKopecks: command.PriceKopecks,
-                description: command.Description);
+                description: command.Description,
+                coverImageUrl: command.CoverImageUrl);
             slots.Add(slot);
 
             start = Advance(start, command.Frequency);

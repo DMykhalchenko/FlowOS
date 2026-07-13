@@ -52,6 +52,7 @@ public sealed class GetEventDetailHandler
             hallName,
             slot.PriceKopecks,
             slot.Discipline,
-            slot.Description);
+            slot.Description,
+            slot.CoverImageUrl);
     }
 }

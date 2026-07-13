@@ -48,6 +48,21 @@
         @* Per-event tab/history title — restored on the extracted component so the deep-link page keeps
            its identifying title and the in-feed drill-in names the tab after the opened event. *@
         <PageTitle>@_model.Title</PageTitle>
+        @* Hero photo band (#2095) — ScheduleSlot.CoverImageUrl. Always rendered, never conditionally
+           omitted: a slot with no cover image shows the empty-state placeholder tile rather than a
+           broken-image icon or a blank gap, so the band is a stable landmark either way. *@
+        @if (!string.IsNullOrEmpty(_model.CoverImageUrl))
+        {
+            <div class="ev-hero-photo">
+                <img src="@_model.CoverImageUrl" alt="@Localizer["Detail.CoverImageAlt"]" />
+            </div>
+        }
+        else
+        {
+            <div class="ev-hero-photo ev-hero-photo--empty" aria-hidden="true">
+                <FlowIcon Name="image" Size="28" />
+            </div>
+        }
         <header class="ev-hero">
             <div class="ev-hero-ctx">
                 @_model.StudioName

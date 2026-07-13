@@ -523,6 +523,24 @@
   <data name="CreateSlot.Description" xml:space="preserve">
     <value>Description</value>
   </data>
+  <data name="CreateSlot.CoverImage" xml:space="preserve">
+    <value>Cover image</value>
+  </data>
+  <data name="CreateSlot.CoverImageAlt" xml:space="preserve">
+    <value>Cover image preview</value>
+  </data>
+  <data name="CreateSlot.ReplaceCoverImage" xml:space="preserve">
+    <value>Replace image</value>
+  </data>
+  <data name="CreateSlot.AddCoverImage" xml:space="preserve">
+    <value>Add image</value>
+  </data>
+  <data name="CreateSlot.CoverImageFileTooLarge" xml:space="preserve">
+    <value>File too large (max. 5 MB).</value>
+  </data>
+  <data name="CreateSlot.CoverImageUploadError" xml:space="preserve">
+    <value>Failed to upload the image. Try another file.</value>
+  </data>
   <data name="CreateSlot.TitlePlaceholder" xml:space="preserve">
     <value>Morning Vinyasa</value>
   </data>

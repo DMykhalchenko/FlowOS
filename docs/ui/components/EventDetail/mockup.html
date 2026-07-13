@@ -38,6 +38,10 @@
 
   /* EventDetail */
   .ev{background:var(--paper-1);padding:20px 18px 16px}
+  /* hero photo band (#2095) — ScheduleSlot.CoverImageUrl, always rendered above the text hero; the
+     empty state is a flat placeholder tile with a centred glyph, never omitted. */
+  .ev-photo{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;margin-bottom:14px;background:linear-gradient(135deg,var(--take-lo),var(--paper-2))}
+  .ev-photo--empty{display:flex;align-items:center;justify-content:center;background:var(--paper-2);border:1px solid var(--line-1);color:var(--sumi-3);font-size:22px}
   .ev-ctx{font-size:13px;color:var(--sumi-3);display:flex;align-items:center;gap:10px}
   .ev-ctx a{color:var(--take);text-decoration:none;font-weight:500}
   .ev-title{font-size:24px;font-weight:650;margin:6px 0 2px;letter-spacing:-.01em}
@@ -99,6 +103,7 @@
         </div>
       </div>
       <div class="ev">
+        <div class="ev-photo" role="img" aria-label="Обкладинка заняття"></div>
         <div class="ev-ctx">Studio Ліхтар <a href="#">Стежити</a></div>
         <div class="ev-title">Марина Коваль</div>
         <div class="ev-sub">Ранкова йога · Хатха <a href="#">Стежити</a></div>
@@ -126,6 +131,7 @@
     <p class="cap">Mobile — bottom-sheet (50/50, price variants)</p>
     <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
       <h2 class="sec">Безкоштовне заняття</h2>
+      <div class="ev-photo ev-photo--empty" aria-hidden="true">🖼</div>
       <div class="ev-ctx">Studio Ліхтар</div>
       <div class="ev-title">Пробний клас</div>
       <div class="ev-sub">Контемп</div>

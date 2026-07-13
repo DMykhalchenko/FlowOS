@@ -11,3 +11,49 @@
     color: var(--sumi-3);
     margin: 6px 2px 0;
 }
+
+/* Обкладинка заняття (#2095) — mirrors Venues' hall-photo control (VenuesPage.razor.css .ven-photo-*):
+   a preview/placeholder tile, then a plain link-style trigger over a visually-hidden file input. */
+.cs-cover-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: var(--space-4) 0;
+}
+
+.cs-cover-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.cs-cover-preview,
+.cs-cover-placeholder {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--r-lg, 14px);
+    overflow: hidden;
+}
+
+.cs-cover-preview {
+    object-fit: cover;
+    display: block;
+}
+
+.cs-cover-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--paper-2);
+    border: 1px solid var(--line-1);
+    color: var(--sumi-3);
+}
+
+.cs-cover-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}

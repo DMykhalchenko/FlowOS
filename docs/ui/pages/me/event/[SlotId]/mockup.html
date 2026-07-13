@@ -29,6 +29,16 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .hero-title { font-family:var(--serif); font-size:var(--text-2xl); margin:4px 0; }
 .hero-sub { font-size:13px; color:var(--sumi-2); }
 
+/* Hero photo band (#2095) — ScheduleSlot.CoverImageUrl. Sits above the text hero, full-bleed within the
+   shell's padding, fixed aspect-ratio (no layout shift while loading), rounded per component-canon.
+   Empty state: a flat placeholder tile with a centered icon glyph — never a broken-image icon, never
+   an empty gap the eye reads as a bug. */
+.hero-photo { width:100%; aspect-ratio:16/9; border-radius:var(--r-lg); overflow:hidden; margin-top:4px; }
+.hero-photo img { width:100%; height:100%; object-fit:cover; display:block; }
+.hero-photo--empty { display:flex; align-items:center; justify-content:center; background:var(--paper-2); border:1px solid var(--line-1); color:var(--sumi-3); }
+.hero-photo--empty svg { width:28px; height:28px; opacity:.5; }
+.hero-skel { width:100%; aspect-ratio:16/9; border-radius:var(--r-lg); background:var(--paper-2); }
+
 .row { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid var(--line); font-size:13px; }
 .row-tx { flex:1; }
 .row-rt { color:var(--sumi-2); font:600 13px var(--num); }
@@ -57,6 +67,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .ev-dock .key--prim { color:var(--take); }
 .ev-dock .key--danger { color:var(--rose); }
 .ev-dock .key:not(:disabled):active { background:var(--key-press); }
+.hero-photo-fake { width:100%; height:100%; background:linear-gradient(135deg, var(--take-lo), var(--paper-2)); }
 </style>
 </head>
 <body>
@@ -73,6 +84,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 <div class="state-panel is-active" data-state="free">
   <div class="shell">
+    <div class="hero-photo"><div class="hero-photo-fake" role="img" aria-label="Обкладинка заняття"></div></div>
     <div class="hero"><div class="hero-ctx">Йога-студія Ва</div><h1 class="hero-title">Вечірня йога</h1><div class="hero-sub">Олена Ковальчук</div></div>
     <div class="row"><span class="row-tx">четвер, 5 червня</span><span class="row-rt">18:00–19:00</span></div>
     <div class="row"><span class="row-tx">Олена Ковальчук</span></div>
@@ -82,6 +94,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 <div class="state-panel" data-state="full">
   <div class="shell">
+    <div class="hero-photo hero-photo--empty" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5-9 9"/></svg></div>
     <div class="hero"><div class="hero-ctx">Йога-студія Ва</div><h1 class="hero-title">Вечірня йога</h1><div class="hero-sub">Олена Ковальчук</div></div>
     <div class="row"><span class="row-tx">четвер, 5 червня</span><span class="row-rt">18:00–19:00</span></div>
     <div class="cap"><div class="cap-head"><span>Немає вільних місць</span><span>12 / 12</span></div><div class="cap-track"><div class="cap-fill" style="width:100%"></div></div></div>
@@ -90,6 +103,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 <div class="state-panel" data-state="booked">
   <div class="shell">
+    <div class="hero-photo"><div class="hero-photo-fake" role="img" aria-label="Обкладинка заняття"></div></div>
     <div class="hero"><div class="hero-ctx">Йога-студія Ва</div><h1 class="hero-title">Вечірня йога</h1><div class="hero-sub">Олена Ковальчук</div></div>
     <div class="row"><span class="row-tx">четвер, 5 червня</span><span class="row-rt">18:00–19:00</span></div>
     <div class="cap"><div class="cap-head"><span>Вільно 6 з 12</span><span>6 / 12</span></div><div class="cap-track"><div class="cap-fill" style="width:50%"></div></div></div>

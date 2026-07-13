@@ -1757,6 +1757,9 @@
   <data name="Detail.EventNotFound" xml:space="preserve">
     <value>Event not found.</value>
   </data>
+  <data name="Detail.CoverImageAlt" xml:space="preserve">
+    <value>Class cover image</value>
+  </data>
   <data name="Detail.MarkAbsentTooEarly" xml:space="preserve">
     <value>Too early to mark absent — wait 15 min from class start.</value>
   </data>
