@@ -202,9 +202,14 @@
                    PractitionerDetail. Only the dock's next-move differs (Стежити vs Запросити), which is
                    exactly what a contextual dock is for. One branch, not two. *@
                 <div class="fd" role="list" aria-label="@Localizer[_active.Role == FeedRole.Practitioners ? "Feed.GroupPractitioners" : "Feed.GroupDiscover"]" @ref="_drum">
-                    @foreach (var pr in _items.OfType<PractitionerFeedItemDto>())
+                    @{ var rows = _items.OfType<PractitionerFeedItemDto>().Cast<IEventFeedItem>().ToList(); }
+                    @for (var i = 0; i < rows.Count; i++)
                     {
-                        var item = pr;
+                        var item = (PractitionerFeedItemDto)rows[i];
+                        @if (DayLabel(rows, i) is { } day)
+                        {
+                            <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                        }
                         <div class="fd-item" role="listitem">
                             <FlowCard Item="@item" OnOpen="@(() => OpenPractitioner(item))" BeltManaged="true" />
                         </div>
@@ -223,9 +228,14 @@
                 @* Same @ref as the generic drum below — only one branch ever renders, and the claim lens
                    is a forward-only feed like any other, so its «зараз» row centres the same way. *@
                 <div class="fd" role="list" aria-label="@Localizer["Feed.GroupSpaces"]" @ref="_drum">
-                    @foreach (var sp in _items.OfType<FeedEventItemDto>())
+                    @{ var rows = _items.OfType<FeedEventItemDto>().Cast<IEventFeedItem>().ToList(); }
+                    @for (var i = 0; i < rows.Count; i++)
                     {
-                        var item = sp;
+                        var item = (FeedEventItemDto)rows[i];
+                        @if (DayLabel(rows, i) is { } day)
+                        {
+                            <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                        }
                         <div class="fd-item" role="listitem" data-fd-now="@(item.SlotId == _nowItemId ? "true" : null)">
                             <FlowCard Item="@item" OnOpen="@(() => OpenSpace(item))" BeltManaged="true" />
                         </div>
@@ -267,9 +277,14 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupPayments"]" @ref="_drum">
-                            @foreach (var pay in _items.OfType<PaymentFeedItem>())
+                            @{ var rows = _items.OfType<PaymentFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @for (var i = 0; i < rows.Count; i++)
                             {
-                                var item = pay;
+                                var item = (PaymentFeedItem)rows[i];
+                                @if (DayLabel(rows, i) is { } day)
+                                {
+                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Payment.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenPayment(item))" BeltManaged="true" />
                                 </div>
@@ -301,9 +316,14 @@
                 else
                 {
                     <div class="fd" role="list" aria-label="@Localizer["Feed.GroupAchievements"]" @ref="_drum">
-                        @foreach (var ach in _items.OfType<AchievementFeedItem>())
+                        @{ var rows = _items.OfType<AchievementFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                        @for (var i = 0; i < rows.Count; i++)
                         {
-                            var item = ach;
+                            var item = (AchievementFeedItem)rows[i];
+                            @if (DayLabel(rows, i) is { } day)
+                            {
+                                <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                            }
                             <div class="fd-item" role="listitem" data-fd-now="@(item.Achievement.AchievementId == _nowItemId ? "true" : null)">
                                 <FlowCard Item="@item" BeltManaged="true" />
                             </div>
@@ -334,9 +354,14 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupContent"]" @ref="_drum">
-                            @foreach (var page in _items.OfType<ContentPageFeedItem>())
+                            @{ var rows = _items.OfType<ContentPageFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @for (var i = 0; i < rows.Count; i++)
                             {
-                                var item = page;
+                                var item = (ContentPageFeedItem)rows[i];
+                                @if (DayLabel(rows, i) is { } day)
+                                {
+                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Page.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenContentPage(item))" BeltManaged="true" />
                                 </div>
@@ -366,9 +391,14 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupProducts"]" @ref="_drum">
-                            @foreach (var product in Visible.OfType<ProductFeedItem>())
+                            @{ var rows = Visible.OfType<ProductFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @for (var i = 0; i < rows.Count; i++)
                             {
-                                var item = product;
+                                var item = (ProductFeedItem)rows[i];
+                                @if (DayLabel(rows, i) is { } day)
+                                {
+                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Product.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenProduct(item))" BeltManaged="true" />
                                 </div>
@@ -400,9 +430,14 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupNotifications"]" @ref="_drum">
-                            @foreach (var n in Visible.OfType<NotificationFeedItem>())
+                            @{ var rows = Visible.OfType<NotificationFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @for (var i = 0; i < rows.Count; i++)
                             {
-                                var item = n;
+                                var item = (NotificationFeedItem)rows[i];
+                                @if (DayLabel(rows, i) is { } day)
+                                {
+                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Notification.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" BeltManaged="true" />
                                 </div>
@@ -433,9 +468,14 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupWaitlist"]" @ref="_drum">
-                            @foreach (var w in Visible.OfType<WaitlistFeedItem>())
+                            @{ var rows = Visible.OfType<WaitlistFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @for (var i = 0; i < rows.Count; i++)
                             {
-                                var item = w;
+                                var item = (WaitlistFeedItem)rows[i];
+                                @if (DayLabel(rows, i) is { } day)
+                                {
+                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Entry.EntryId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenWaitlistEntry(item))" BeltManaged="true" />
                                 </div>
@@ -465,9 +505,14 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupOrders"]" @ref="_drum">
-                            @foreach (var o in Visible.OfType<OrderFeedItem>())
+                            @{ var rows = Visible.OfType<OrderFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @for (var i = 0; i < rows.Count; i++)
                             {
-                                var item = o;
+                                var item = (OrderFeedItem)rows[i];
+                                @if (DayLabel(rows, i) is { } day)
+                                {
+                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Order.OrderId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenOrder(item))" BeltManaged="true" />
                                 </div>
@@ -497,9 +542,14 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupMemberships"]" @ref="_drum">
-                            @foreach (var m in Visible.OfType<MembershipFeedItem>())
+                            @{ var rows = Visible.OfType<MembershipFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @for (var i = 0; i < rows.Count; i++)
                             {
-                                var item = m;
+                                var item = (MembershipFeedItem)rows[i];
+                                @if (DayLabel(rows, i) is { } day)
+                                {
+                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Membership.MembershipId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenMembership(item))" BeltManaged="true" />
                                 </div>
@@ -530,9 +580,14 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupSlots"]" @ref="_drum">
-                            @foreach (var sl in Visible.OfType<SlotFeedItem>())
+                            @{ var rows = Visible.OfType<SlotFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @for (var i = 0; i < rows.Count; i++)
                             {
-                                var item = sl;
+                                var item = (SlotFeedItem)rows[i];
+                                @if (DayLabel(rows, i) is { } day)
+                                {
+                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Slot.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenSlot(item))" BeltManaged="true" />
                                 </div>
@@ -562,9 +617,14 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupBookings"]" @ref="_drum">
-                            @foreach (var bk in Visible.OfType<BookingFeedItem>())
+                            @{ var rows = Visible.OfType<BookingFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @for (var i = 0; i < rows.Count; i++)
                             {
-                                var item = bk;
+                                var item = (BookingFeedItem)rows[i];
+                                @if (DayLabel(rows, i) is { } day)
+                                {
+                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Booking.BookingId == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenBooking(item))" BeltManaged="true" />
                                 </div>
@@ -597,9 +657,14 @@
                     else
                     {
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupClients"]" @ref="_drum">
-                            @foreach (var cl in Visible.OfType<ClientFeedItem>())
+                            @{ var rows = Visible.OfType<ClientFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @for (var i = 0; i < rows.Count; i++)
                             {
-                                var item = cl;
+                                var item = (ClientFeedItem)rows[i];
+                                @if (DayLabel(rows, i) is { } day)
+                                {
+                                    <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                                }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Client.Id == _nowItemId ? "true" : null)">
                                     <FlowCard Item="@item" OnOpen="@(() => OpenClient(item))" BeltManaged="true" />
                                 </div>
@@ -1137,6 +1202,7 @@
                     : _active.Role is FeedRole.Achievements or FeedRole.Notifications or FeedRole.Orders
                         ? (now.AddDays(-AchievementsWindowDays), now)
                         : (now, now.AddDays(90));
+            _dayMarkers = FeedDayMarkerRule.ShouldMarkDays(_active.Role, from, to);
             var items = await _active.Loader(from, to);
             // Актуальне is the «зараз» time-axis (#2061): future commitments ABOVE «зараз», the past
             //   week BELOW → the «в календар» terminus (the scroll-back that is «Історія»). Descending
@@ -1302,6 +1368,15 @@
     // #2601 — a pending-reflection row does NOT: its id is the ACT, not the slot, so handing it to the
     // slot-detail sheet would ask for an event that does not exist. It navigates to the trust form —
     // §6b (one detail per feed-item kind), the same choice «Сторінки» made in #2510.
+
+    // #2481 — the day divider. The RULE lives in FeedDayMarkerRule (pure, tested as a rule rather than
+    // inferred from markup); the page only asks it two questions: does this cell mark days, and does this
+    // row start one?
+    private bool _dayMarkers;
+
+    private string? DayLabel(IReadOnlyList<IEventFeedItem> rows, int i)
+        => _dayMarkers ? FeedDayMarkerRule.DayLabel(rows.Cast<IFeedItem>().ToList(), i) : null;
+
     private void OpenItem(IEventFeedItem item)
     {
         if (item is TrustReflectionFeedItem reflection)

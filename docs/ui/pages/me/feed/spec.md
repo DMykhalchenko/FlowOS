@@ -54,6 +54,21 @@ Teacher and studio see the same shape scoped to *their* role + commitments (#210
 - **The window is what makes it honest at scale.** §6 names the problem itself ("thousands of CRM clients"): the cell asks for the people who joined in the span you are looking at, never for all of them — a date window, not a «Load» button and not an unbounded drum.
 - **The row opens `ClientDetail`**, a sheet carrying the card and every action it had (note, edit, inactivate, membership). The card had no home of its own until #2613 — `/admin/crm/{id}` was itself only a redirect into the list screen's inspector — which is why #2540 could ship this cell but not retire the screen, and why that was found by opening the row against a live database rather than by reading the markup. «Додати клієнта» is a group-level trigger.
 
+## Day markers on the drum (#2481)
+
+**A row already says *when it is*; a marker says *where the day ends*.** These are different jobs, and only the second was missing.
+
+The issue that asked for this assumed a row shows only «16:24 · Mon», so last Monday and the one before are indistinguishable. **That is not what the code does:** `FlowCard.RelativeDay` renders *yesterday / today / tomorrow* as words, the next 2–6 days as a weekday, and **everything else — every past day older than yesterday — as a date** («8 лип»). The scroll-back was never ambiguous *per row*. What it lacked was **structure**: in a cell that spans 90 days («Оплати») or a year («Клієнти»), dozens of rows carry the same date, and the eye cannot see where one day ends and the next begins.
+
+**The rule:**
+
+1. **A marker is a day divider between rows, not a row.** It appears exactly where the day changes between two consecutive rows — it is **derived from the data**, never from a per-cell list of "cells that get dates". If the day does not change, there is no marker. Nothing is ever furniture.
+2. **Only in cells whose window is longer than a week** — «Оплати» (90d), «Клієнти» (365d), «Черга» / «Абонементи» / «Заняття» / «Бронювання» (90d each).
+
+   **Актуальне is a named exception, not a derived one**, and saying so is more honest than pretending otherwise: its window is a week *either way* — fourteen days — so any "longer than a week" arithmetic sweeps it in. It gets no dividers because its rows already read (yesterday/today/tomorrow as words, a weekday for the days after) and one every few rows there is furniture. The first cut of the rule got this wrong and the test caught it, which is the argument for keeping the rule testable rather than inferring it from markup.
+3. **Cells with no time axis get nothing** — «Нові учні» and «Discover» are *relationship* feeds (their own `_nowItemId` is null). A day marker there would impose an axis the cell does not have, which is the same lie as printing `03:39` on a T-shirt (#2512).
+4. **It does not compete with «зараз».** The focus row remains the only boundary the drum *lights*. The divider is a hairline carrying a date — it does not light, does not take focus, and does not stick: a sticky band would fight the ring above it, and one that recedes with the rows would read as a broken row. It scrolls with the content because it belongs to the content.
+
 **«Досягнення»** (shipped #2506, epic #2473 — the second `/admin/*` fold after «Оплати») — every achievement **unlocked** in the studio within the window, across **all** clients, newest first. The retired `/admin/gamification` screen asked you to pick one client and then showed that client's achievement matrix; the cell is the honest inverse — a stream of who is progressing, which is the thing an operator actually reads.
 
 - **Everything sits below «зараз», always.** An unlock is a **fact that already happened** — the cell can never hold a future row, so unlike «Оплати» its axis has no upper half. The newest row carries `data-fd-now`. This is not a degenerate feed; it is what a purely historical projection looks like, and the drum's law (newest nearest «зараз», scroll back into the past) already describes it exactly.
