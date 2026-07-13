@@ -19,7 +19,18 @@
 
         @if (OwnEditable && OnAvatarSelected.HasDelegate)
         {
-            <label class="pf-av-edit" title="@EffectiveAvatarEditLabel" aria-label="@EffectiveAvatarEditLabel">
+            @* #2662 — DISABLED LIVES ON THE LABEL, NOT ON THE INPUT.
+               `disabled="@AvatarBusy"` sat on the <InputFile> below, and InputFile has no typed Disabled
+               parameter (#2487): the attribute renders UNCONDITIONALLY, whatever the expression says. So the
+               avatar's file input was disabled ALWAYS — the owner's «аватар так и не грузится», and the same
+               trap that left the gallery's «Додати фото» dead from birth (#2658).
+               The label is the interactive surface (it is what the click lands on), so that is where "you
+               cannot press this" has to be true. FlowUpload solves this once for the text-button uploaders;
+               the avatar keeps its own affordance — the IMAGE is the trigger — so it applies the same rule
+               here rather than pretending to be a button it is not. *@
+            <label class="pf-av-edit @(AvatarBusy ? "pf-av-edit--busy" : "")"
+                   title="@EffectiveAvatarEditLabel" aria-label="@EffectiveAvatarEditLabel"
+                   aria-disabled="@AvatarBusy">
                 @AvatarVisual
                 @if (AvatarBusy)
                 {
@@ -30,7 +41,7 @@
                     <span class="pf-av-overlay" aria-hidden="true">↑</span>
                 }
                 <InputFile class="pf-av-input" accept="image/jpeg,image/png,image/webp"
-                           OnChange="OnAvatarSelected" disabled="@AvatarBusy" />
+                           OnChange="OnAvatarSelected" />
             </label>
         }
         else

@@ -40,29 +40,34 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FileInput_KeepsGalleryAddInputClass_SoScopedDeepCssCanHideIt()
+    // #2662 — the file input belongs to FlowUpload now, not to the gallery. That is the whole change: there is
+    // ONE upload control, so there is one input, one class, one place the traps are solved.
+    public void FileInput_BelongsToFlowUpload()
     {
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[type=file]")));
 
         var input = cut.Find("input[type=file]");
-        Assert.Contains("gallery-add-input", input.ClassName ?? string.Empty);
+        Assert.Contains("fu-input", input.ClassName ?? string.Empty);
     }
 
+    // #2662 — THE ::deep HACK IS GONE, AND THAT IS THE POINT.
+    //
+    // The old rule needed `::deep` (and, per #2487, a real scoped ANCESTOR to anchor it, or the Blazor tooling
+    // silently dropped it from the served bundle) for exactly one reason: the InputFile was a CHILD COMPONENT
+    // rendered inside Gallery's isolation scope, so Gallery's own CSS could not reach it.
+    //
+    // FlowUpload owns the input now, so the input is in FlowUpload's OWN scope and FlowUpload hides it with a
+    // plain scoped rule. No ::deep, nothing to anchor, nothing to silently drop. A whole class of CSS bug
+    // stopped existing because the control stopped being borrowed.
     [Fact]
-    public void FileInputCss_HidesViaDeep_NotAPlainScopedRule()
+    public void TheInputIsHiddenByItsOwnComponent_WithNoDeepHackAtAll()
     {
-        // bUnit doesn't apply real CSS, so this guards the source directly against the #2018/#1331
-        // regression: without ::deep, the hide rule never reaches InputFile's own isolation scope.
-        // #2487: a bare `::deep .gallery-add-input` (nothing before ::deep) satisfied the OLD version
-        // of this assertion while never actually compiling into the served CSS bundle — a substring
-        // check alone can't tell "present" from "present but silently dropped by the Blazor scoped-CSS
-        // tooling". ::deep needs a real DOM-scoped ancestor to anchor on; require one.
         var css = File.ReadAllText(Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "Gallery.razor.css"));
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowUpload.razor.css"));
 
-        Assert.Contains(".gallery-add ::deep .gallery-add-input", css);
-        Assert.DoesNotContain("\n::deep .gallery-add-input", css); // a bare, unanchored ::deep rule
+        Assert.Contains(".fu-input", css);
+        Assert.DoesNotContain("::deep", css);
     }
 
     [Fact]

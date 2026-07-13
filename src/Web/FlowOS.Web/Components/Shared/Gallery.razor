@@ -43,29 +43,16 @@
 {
     @if (CanAddMore)
     {
-        @* #2487: two fixes bundled with this markup shape —
-           (1) ::deep needs a real scoped ANCESTOR to anchor on; a bare `::deep .gallery-add-input` with
-               nothing before it never made it into the compiled CSS bundle at all (verified: every other
-               .gallery-* rule got its Blazor scope-attribute suffix, this one didn't), so the native file
-               input rendered fully unstyled next to the styled label.
-           (2) `disabled="@(...)"` on <InputFile> does nothing reliable — InputFile has no typed Disabled
-               parameter (only OnChange/AdditionalAttributes/Element), so the boolean-omission behaviour
-               Blazor gives real <input> elements does not apply; reproduced disabled="" rendering
-               unconditionally regardless of the expression's value. The actual interactive surface is the
-               LABEL (via for/id), so disabling happens there instead — a disabled-looking, non-clickable
-               label, not a native attribute whose behaviour this framework version doesn't honour here. *@
-        <div class="gallery-add">
-            <label class="gallery-add-label @(IsAddDisabled ? "gallery-add-label--disabled" : "")"
-                   for="@AddInputId" aria-label="@AddLabel" aria-disabled="@IsAddDisabled"
-                   tabindex="@(IsAddDisabled ? "-1" : "0")">
-                <span class="gallery-add-icon" aria-hidden="true">+</span>
-                <span>@AddLabel</span>
-            </label>
-            <InputFile id="@AddInputId"
-                       class="gallery-add-input"
-                       accept="image/jpeg,image/png,image/webp"
-                       OnChange="OnUpload" />
-        </div>
+        @* #2662 — the add control is FlowUpload now. It used to be hand-rolled here, and three other
+           surfaces hand-rolled their own, so none of them could look alike. Both traps this markup used to
+           carry (InputFile's non-working `disabled`, #2487; and #2658's string-literal parameter that left
+           the button dead from birth) are solved inside FlowUpload, once, for everyone. *@
+        <FlowUpload Label="@AddLabel"
+                    Disabled="@IsAddDisabled"
+                    OnUpload="OnUpload"
+                    OnTooLarge="OnTooLarge"
+                    MaxBytes="@MaxBytes"
+                    Accept="image/jpeg,image/png,image/webp" />
     }
     else
     {
@@ -87,18 +74,24 @@
     [Parameter] public string? Removing { get; set; }
     [Parameter] public bool Uploading { get; set; }
     [Parameter] public EventCallback<InputFileChangeEventArgs> OnUpload { get; set; }
+
+    // The size guard lives in FlowUpload (it must run BEFORE the bytes travel), but the MESSAGE belongs to the
+    // surface — it is the surface's copy, in the surface's language. FlowUpload does not invent copy, so the
+    // rejection is handed back out. Forgetting to wire this is how a size guard becomes a silent no-op.
+    [Parameter] public EventCallback<long> OnTooLarge { get; set; }
+
+    [Parameter] public long MaxBytes { get; set; } = 5 * 1024 * 1024;
+
+    // The add control is busy while EITHER a photo is uploading or one is being removed — the gallery is
+    // mutating, and a second file picked mid-flight would race it. FlowUpload takes this as a bool, and a
+    // bool cannot be handed a field name and silently stay true (#2658).
+    private bool IsAddDisabled => Uploading || Removing is not null;
     [Parameter] public bool CanAddMore { get; set; } = true;
     [Parameter] public string RemoveLabel { get; set; } = "Remove";
     [Parameter] public string RemovingLabel { get; set; } = "Removing…";
     [Parameter] public string UploadingLabel { get; set; } = "Uploading…";
     [Parameter] public string AddLabel { get; set; } = "Add photo";
     [Parameter] public string MaxReachedLabel { get; set; } = "Maximum reached";
-
-    private readonly string AddInputId = $"gallery-add-input-{Guid.NewGuid():N}";
-
-    // #2487: replaces the InputFile's own (non-functional here) `disabled` attribute — see the markup
-    // comment above.
-    private bool IsAddDisabled => Uploading || Removing is not null;
 
     // Items carries resolved "/media/{ref}" src strings (see Profile.razor's GalleryImageSrcs) — strip
     // the prefix back to the bare ref for OnRemove/Removing, so callers keep handing Gallery the same
