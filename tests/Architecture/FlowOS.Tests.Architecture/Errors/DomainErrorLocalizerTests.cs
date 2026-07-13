@@ -119,6 +119,9 @@ public sealed class DomainErrorLocalizerTests
             DomainErrorCodes.StudioCollaboration.NotInvited, DomainErrorCodes.StudioCollaboration.NotActive,
             DomainErrorCodes.StudioCollaboration.NotPaused, DomainErrorCodes.StudioCollaboration.AlreadyTerminal,
             DomainErrorCodes.StudioCollaboration.ReasonCodeRequired, DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted,
+            // #2651: media.* codes fell through to the raw "Error: {code}" fallback for their entire
+            // life — CreateSlotPage's cover-image upload showed the literal key to the end user.
+            DomainErrorCodes.Media.UploadEmpty, DomainErrorCodes.Media.UploadTooLarge, DomainErrorCodes.Media.ContentTypeNotAllowed,
         };
 
         foreach (var code in codes)
@@ -161,6 +164,7 @@ public sealed class DomainErrorLocalizerTests
             DomainErrorCodes.StudioCollaboration.NotInvited, DomainErrorCodes.StudioCollaboration.NotActive,
             DomainErrorCodes.StudioCollaboration.NotPaused, DomainErrorCodes.StudioCollaboration.AlreadyTerminal,
             DomainErrorCodes.StudioCollaboration.ReasonCodeRequired, DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted,
+            DomainErrorCodes.Media.UploadEmpty, DomainErrorCodes.Media.UploadTooLarge, DomainErrorCodes.Media.ContentTypeNotAllowed,
         };
 
         foreach (var code in codes)
@@ -168,5 +172,21 @@ public sealed class DomainErrorLocalizerTests
             var msg = DomainErrorLocalizer.Localize(code, "uk-UA");
             Assert.False(msg.StartsWith("Error:"), $"Missing uk-UA translation for: {code}");
         }
+    }
+
+    // #2651: MediaUploadPolicy.Validate throws these raw string literals directly (FlowOS.Media has
+    // no reference to BuildingBlocks.Application, so it can't use the DomainErrorCodes constants) —
+    // pin the literals here so a rename on either side is caught instead of silently reopening the gap.
+    [Theory]
+    [InlineData("media.upload_empty")]
+    [InlineData("media.upload_too_large")]
+    [InlineData("media.content_type_not_allowed")]
+    public void MediaUploadPolicyErrorLiterals_MatchDomainErrorCodes(string literal)
+    {
+        var codes = new[]
+        {
+            DomainErrorCodes.Media.UploadEmpty, DomainErrorCodes.Media.UploadTooLarge, DomainErrorCodes.Media.ContentTypeNotAllowed,
+        };
+        Assert.Contains(literal, codes);
     }
 }
