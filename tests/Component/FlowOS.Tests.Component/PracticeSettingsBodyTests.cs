@@ -70,7 +70,6 @@ public sealed class PracticeSettingsBodyTests : FlowOSTestContext
 
         private readonly PractitionerProfileDto _profile = new(
             Guid.NewGuid(), actorId.Value, "Daria Koval", "daria-koval", "Active",
-            AvatarRef: null,
             Disciplines: [],
             GalleryRefs: [],
             Location: null,
@@ -94,10 +93,6 @@ public sealed class PracticeSettingsBodyTests : FlowOSTestContext
             throw new NotSupportedException();
         public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
         public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken ct) =>
-            throw new NotSupportedException();
-        public Task<PractitionerProfileDto> SetAvatarAsync(PlatformActorId id, string contentType, Stream stream, long size, CancellationToken ct) =>
-            throw new NotSupportedException();
-        public Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId id, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId id, string city, CancellationToken ct) =>
             throw new NotSupportedException();

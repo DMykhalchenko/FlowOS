@@ -105,6 +105,11 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             : Blend(profile.Disciplines.Select(d => d.Element));
         var primaryElement = Dominant(auraWeights, DefaultElement);
 
+        // #2681 — the face comes from the PERSON, not the role. It used to be `profile.AvatarRef`, off the
+        // practitioner profile — the same pointer the student path below could never have, because a student
+        // has no practitioner profile. Both roles now read the one face, from the one place it always was.
+        var avatarRef = await _personAvatar.GetAsync(actorId, ct).ConfigureAwait(false);
+
         return new ProfileHeroDto(
             profile.DisplayName,
             profile.Location,
@@ -113,7 +118,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             ShowPracticeTime: true,
             ShowGallery: true,
             profile.GalleryRefs,
-            profile.AvatarRef,
+            avatarRef,
             disciplineNames,
             primaryElement,
             auraWeights,

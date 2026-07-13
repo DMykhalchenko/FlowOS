@@ -10,7 +10,9 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Components
 @using FlowOS.Web.Student
+@using FlowOS.Web.Profile
 @inject IPractitionerClient Practitioner
+@inject IPersonAvatarClient PersonAvatar
 @inject IFollowClient FollowClient
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
@@ -57,12 +59,12 @@ else
                 <div class="pub-aura pub-aura--@entry.element" aria-hidden="true"></div>
             }
             <div class="pub-av-wrap">
-                @if (Profile.AvatarRef is not null)
+                @if (_avatarRef is not null)
                 {
                     <div class="pub-av-ring">
                         <FlowAvatar FirstLetter="@Initials" Disciplines="@DisciplineWeights" Size="96" />
                     </div>
-                    <img src="/media/@Profile.AvatarRef"
+                    <img src="/media/@_avatarRef"
                          class="pub-av-img"
                          alt="@Profile.DisplayName"
                          loading="lazy" />
@@ -140,6 +142,11 @@ else
 
     private PublicPractitionerProfileDto? Profile { get; set; }
 
+    // #2681 — the face is the PERSON'S, so it is not on the profile DTO to be rendered from. The public
+    // page still shows one: resolved here, in the Web layer, by the profile's actor id. Practitioner does
+    // not reference Platform, and this page is the seam where the two are allowed to meet.
+    private string? _avatarRef;
+
     // Follow (#2189): shown only to an authenticated viewer who is not the profile owner.
     private PlatformActorId? _viewerId;
     private bool _canFollow;
@@ -155,6 +162,10 @@ else
     protected override async Task OnParametersSetAsync()
     {
         Profile = await Practitioner.GetPublicProfileBySlugAsync(Slug, CancellationToken.None);
+        _avatarRef = Profile is null
+            ? null
+            : await PersonAvatar.GetAsync(new PlatformActorId(Profile.ActorId), CancellationToken.None);
+
         var css = NebulaCss;
         _nebulaAttrs = css.Length > 0
             ? new Dictionary<string, object> { ["style"] = css }

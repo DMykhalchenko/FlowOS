@@ -15,6 +15,7 @@
 @inject IProfileHeroClient HeroClient
 @inject ActiveFacetState Facets
 @inject IPractitionerClient PractitionerClient
+@inject IPersonAvatarClient PersonAvatar
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 
@@ -224,7 +225,10 @@ else
         try
         {
             await using var stream = e.File.OpenReadStream(MaxAvatarBytes);
-            await PractitionerClient.SetAvatarAsync(_actorId.Value, e.File.ContentType, stream, e.File.Size, CancellationToken.None);
+            // #2681 — writes the PERSON's face, the same one /me/profile writes. It used to go to the
+            // practitioner profile, so a teacher who changed their photo here still found the old one
+            // looking back from there: two pointers, neither screen aware of the other.
+            await PersonAvatar.SetAsync(_actorId.Value, e.File.ContentType, stream, CancellationToken.None);
             await ReloadHeroAsync();
         }
         catch (InvalidOperationException ex)

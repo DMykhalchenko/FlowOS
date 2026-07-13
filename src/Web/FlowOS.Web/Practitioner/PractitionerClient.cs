@@ -18,8 +18,7 @@ public interface IPractitionerClient
     Task<PractitionerProfileDto> RemoveDisciplineAsync(PractitionerProfileId profileId, string name, CancellationToken cancellationToken);
     IReadOnlyList<DisciplineTaxonomyEntry> GetDisciplineTaxonomy();
     Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken);
-    Task<PractitionerProfileDto> SetAvatarAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken);
-    Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+    // NO avatar here (#2681). A face is the person's, not the role's — `IPersonAvatarClient` owns it.
     Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken);
@@ -37,8 +36,6 @@ public sealed class PractitionerClient : IPractitionerClient
     private readonly GetDisciplineTaxonomyHandler _getTaxonomy;
     private readonly GetPublicProfileBySlugHandler _getPublicBySlug;
     private readonly MediaUploadService _uploads;
-    private readonly SetPractitionerAvatarHandler _setAvatar;
-    private readonly ClearPractitionerAvatarHandler _clearAvatar;
     private readonly SetPractitionerLocationHandler _setLocation;
     private readonly AddGalleryItemHandler _addGalleryItem;
     private readonly RemoveGalleryItemHandler _removeGalleryItem;
@@ -54,8 +51,6 @@ public sealed class PractitionerClient : IPractitionerClient
         GetDisciplineTaxonomyHandler getTaxonomy,
         GetPublicProfileBySlugHandler getPublicBySlug,
         MediaUploadService uploads,
-        SetPractitionerAvatarHandler setAvatar,
-        ClearPractitionerAvatarHandler clearAvatar,
         SetPractitionerLocationHandler setLocation,
         AddGalleryItemHandler addGalleryItem,
         RemoveGalleryItemHandler removeGalleryItem,
@@ -70,8 +65,6 @@ public sealed class PractitionerClient : IPractitionerClient
         _getTaxonomy = getTaxonomy;
         _getPublicBySlug = getPublicBySlug;
         _uploads = uploads;
-        _setAvatar = setAvatar;
-        _clearAvatar = clearAvatar;
         _setLocation = setLocation;
         _addGalleryItem = addGalleryItem;
         _removeGalleryItem = removeGalleryItem;
@@ -101,22 +94,6 @@ public sealed class PractitionerClient : IPractitionerClient
 
     public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken)
         => _getPublicBySlug.HandleAsync(new GetPublicProfileBySlugQuery(slug), cancellationToken);
-
-    public async Task<PractitionerProfileDto> SetAvatarAsync(
-        PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
-    {
-        using var buffer = new MemoryStream();
-        await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
-        var mediaRef = await _uploads.UploadAsync(
-            new MediaContent(buffer.ToArray(), contentType),
-            MediaScope.ForPlatform(actorId),
-            cancellationToken).ConfigureAwait(false);
-        return await _setAvatar.HandleAsync(
-            new SetPractitionerAvatarCommand(actorId, mediaRef), cancellationToken).ConfigureAwait(false);
-    }
-
-    public Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-        => _clearAvatar.HandleAsync(new ClearPractitionerAvatarCommand(actorId), cancellationToken);
 
     public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
         => _setLocation.HandleAsync(new SetPractitionerLocationCommand(actorId, city), cancellationToken);

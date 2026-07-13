@@ -4,6 +4,7 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Profile;
 
 namespace FlowOS.Web.Feed;
 
@@ -13,17 +14,20 @@ internal sealed class DiscoveryFeedSource
     private readonly ITenantRepository _tenants;
     private readonly IHallRepository _halls;
     private readonly GetOwnPractitionerProfileHandler _profiles;
+    private readonly IPersonAvatarClient _personAvatar;
 
     public DiscoveryFeedSource(
         GetPublicOpenSlotsHandler handler,
         ITenantRepository tenants,
         IHallRepository halls,
-        GetOwnPractitionerProfileHandler profiles)
+        GetOwnPractitionerProfileHandler profiles,
+        IPersonAvatarClient personAvatar)
     {
         _handler = handler;
         _tenants = tenants;
         _halls = halls;
         _profiles = profiles;
+        _personAvatar = personAvatar;
     }
 
     // disciplineFilter is passed ONLY by the Discover cell (page-canon §6c A). The followed-teacher /
@@ -69,14 +73,26 @@ internal sealed class DiscoveryFeedSource
         // The Discover feed-item focuses the teacher: resolve each linked practitioner's primary
         // discipline element (aura) + avatar (#1987). Deduped by actor — many slots share a teacher.
         // Web-layer join, mirroring NewStudentsFeedSource; Scheduling stays clean and only yields the id.
+        //
+        // #2681 — the face is the PERSON'S, not the practitioner profile's, and it is resolved for the whole
+        // cell in ONE call. Practitioner does not (and must not) reference Platform, so this join belongs
+        // here in the composition root.
+        var teacherActorIds = slots
+            .Where(s => s.InstructorActorId.HasValue)
+            .Select(s => new PlatformActorId(s.InstructorActorId!.Value))
+            .Distinct()
+            .ToList();
+
+        var faces = await _personAvatar.GetManyAsync(teacherActorIds, cancellationToken).ConfigureAwait(false);
+
         var teacherInfo = new Dictionary<Guid, (string? Element, string? AvatarRef)>();
-        foreach (var actorId in slots.Where(s => s.InstructorActorId.HasValue).Select(s => s.InstructorActorId!.Value).Distinct())
+        foreach (var actorId in teacherActorIds)
         {
             var profile = await _profiles
-                .HandleAsync(new GetOwnPractitionerProfileQuery(new PlatformActorId(actorId)), cancellationToken)
+                .HandleAsync(new GetOwnPractitionerProfileQuery(actorId), cancellationToken)
                 .ConfigureAwait(false);
             var primary = profile?.Disciplines.Count > 0 ? profile.Disciplines[0] : null;
-            teacherInfo[actorId] = (primary?.Element, profile?.AvatarRef);
+            teacherInfo[actorId.Value] = (primary?.Element, faces.GetValueOrDefault(actorId.Value));
         }
 
         return slots

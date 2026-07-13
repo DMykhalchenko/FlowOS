@@ -1,10 +1,9 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
-using FlowOS.Media;
-using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components;
+using FlowOS.Web.Profile;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FlowOS.Web.Practitioner;
@@ -85,13 +84,18 @@ internal static class PractitionerEndpoints
         });
 
         // Upload an avatar: store the bytes under a platform-scoped key (DEC-032 — ownership
-        // mirrors the owner) with on-upload variants, then set the MediaRef on the profile. The
-        // avatar is served via GET /media/{ref} (ADR-0011 through-app; CSP img-src 'self' unchanged).
+        // mirrors the owner) with on-upload variants, then point the PERSON at it. The avatar is
+        // served via GET /media/{ref} (ADR-0011 through-app; CSP img-src 'self' unchanged).
+        //
+        // #2681 — the ref used to be set on the PractitionerProfile, and the bytes were always written under
+        // `MediaScope.ForPlatform(actorId)` anyway: the image was the person's, only the pointer was filed
+        // under a role. The route stays (it is the practitioner's own avatar surface) but it now writes the
+        // one face, so a teacher no longer grows a second one that /me/profile cannot see. The response is
+        // the ref itself rather than the profile DTO, which no longer carries an avatar to return.
         group.MapPost("/profile/avatar", async (
             IFormFile? file,
             ClaimsPrincipal user,
-            MediaUploadService uploads,
-            SetPractitionerAvatarHandler handler,
+            IPersonAvatarClient avatars,
             CancellationToken ct) =>
         {
             if (!TryGetActorId(user, out var actorId))
@@ -99,13 +103,9 @@ internal static class PractitionerEndpoints
             if (file is null)
                 return Results.BadRequest(new { error = "media.upload_file_required" });
 
-            using var buffer = new MemoryStream();
-            await file.CopyToAsync(buffer, ct);
-
-            var avatar = await uploads.UploadAsync(
-                new MediaContent(buffer.ToArray(), file.ContentType), MediaScope.ForPlatform(actorId), ct);
-            var profile = await handler.HandleAsync(new SetPractitionerAvatarCommand(actorId, avatar), ct);
-            return Results.Ok(profile);
+            await using var stream = file.OpenReadStream();
+            var avatarRef = await avatars.SetAsync(actorId, file.ContentType, stream, ct);
+            return Results.Ok(new AvatarResponse(avatarRef));
         }).DisableAntiforgery();
 
         group.MapPost("/gallery", async (
@@ -139,14 +139,14 @@ internal static class PractitionerEndpoints
 
         group.MapDelete("/profile/avatar", async (
             ClaimsPrincipal user,
-            ClearPractitionerAvatarHandler handler,
+            IPersonAvatarClient avatars,
             CancellationToken ct) =>
         {
             if (!TryGetActorId(user, out var actorId))
                 return Results.BadRequest(new { error = "practitioner.actor_id_required" });
 
-            var profile = await handler.HandleAsync(new ClearPractitionerAvatarCommand(actorId), ct);
-            return Results.Ok(profile);
+            await avatars.ClearAsync(actorId, ct);
+            return Results.Ok(new AvatarResponse(null));
         });
 
         return app;
@@ -165,6 +165,9 @@ internal static class PractitionerEndpoints
         return false;
     }
 }
+
+// The person's face, as the avatar routes now report it (#2681) — the profile DTO no longer carries one.
+internal sealed record AvatarResponse(string? AvatarRef);
 
 internal sealed record CreateProfileRequest(string DisplayName);
 internal sealed record ProfileIdRequest(Guid ProfileId);

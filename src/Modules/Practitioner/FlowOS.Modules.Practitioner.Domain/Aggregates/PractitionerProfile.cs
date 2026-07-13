@@ -20,9 +20,19 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     public PractitionerSlug Slug { get; private set; }
     public PractitionerStatus Status { get; private set; }
 
-    // Optional avatar, held inline as an opaque MediaRef (ADR-0011) keyed under the platform
-    // actor's scope (DEC-032 — ownership mirrors the owner). Never a URL.
-    public MediaRef? Avatar { get; private set; }
+    // NO AVATAR HERE. A face belongs to the PERSON (#2681, owner ruling 2026-07-14: «залишаємо одне
+    // обличчя»), and it now lives on `FlowOSUser.AvatarRef` alone.
+    //
+    // It hung here, off the ROLE, and the image never did: the upload always wrote it under
+    // `MediaScope.ForPlatform(actorId)` — keyed to the human. Only the pointer was filed under a role, and
+    // that one misplaced pointer meant a student could not have a face at all (#2666), while a teacher
+    // quietly grew TWO — /me/profile wrote the person's, /practitioner/profile wrote the role's, neither
+    // screen knew the other existed, and a teacher who changed their photo in one place found the old one
+    // still looking back from the other.
+    //
+    // A role is a FACET of a human (ADR-0016, #2583), not an entity beside them. A facet has no face of
+    // its own — so this field is gone rather than kept "just in case", and the divergence between sibling
+    // aggregates is closed instead of documented.
 
     // Optional self-declared practice city, surfaced on the unified Profile hero (#1753).
     public Location? Location { get; private set; }
@@ -100,22 +110,6 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
 
         Status = PractitionerStatus.Deleted;
         AddDomainEvent(new PractitionerProfileDeleted(ActorId, Id, DateTimeOffset.UtcNow));
-    }
-
-    public void SetAvatar(MediaRef avatar)
-    {
-        EnsureNotDeleted();
-
-        if (avatar.IsEmpty)
-            throw new InvalidOperationException("practitioner.avatar_invalid");
-
-        Avatar = avatar;
-    }
-
-    public void ClearAvatar()
-    {
-        EnsureNotDeleted();
-        Avatar = null;
     }
 
     public void SetLocation(Location location)

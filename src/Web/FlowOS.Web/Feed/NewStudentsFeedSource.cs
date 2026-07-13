@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Profile;
 
 namespace FlowOS.Web.Feed;
 
@@ -12,13 +13,16 @@ internal sealed class NewStudentsFeedSource
 {
     private readonly GetNewStudentsForTeacherHandler _edges;
     private readonly GetOwnPractitionerProfileHandler _profiles;
+    private readonly IPersonAvatarClient _personAvatar;
 
     public NewStudentsFeedSource(
         GetNewStudentsForTeacherHandler edges,
-        GetOwnPractitionerProfileHandler profiles)
+        GetOwnPractitionerProfileHandler profiles,
+        IPersonAvatarClient personAvatar)
     {
         _edges = edges;
         _profiles = profiles;
+        _personAvatar = personAvatar;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -30,6 +34,15 @@ internal sealed class NewStudentsFeedSource
 
         if (edges.Count == 0)
             return [];
+
+        // #2681 — the face of a new student, in one call for the whole cell.
+        //
+        // It used to be read off a PRACTITIONER profile — which is why a new student never had one: a student
+        // has no practitioner profile, so `profile?.AvatarRef` was null for exactly the people this cell is
+        // about. The avatar was never the role's; it is the person's, and the person is who this row shows.
+        var faces = await _personAvatar
+            .GetManyAsync([.. edges.Select(e => e.StudentId)], cancellationToken)
+            .ConfigureAwait(false);
 
         var items = new List<NewStudentFeedItem>(edges.Count);
         foreach (var edge in edges)
@@ -46,7 +59,7 @@ internal sealed class NewStudentsFeedSource
                 displayName,
                 primary?.Name,
                 primary?.Element,
-                profile?.AvatarRef,
+                faces.GetValueOrDefault(edge.StudentId.Value),
                 edge.EstablishedAt));
         }
 

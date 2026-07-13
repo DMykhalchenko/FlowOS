@@ -29,13 +29,6 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
         b.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(200);
         b.Property(x => x.Status).HasColumnName("status");
 
-        b.Property(x => x.Avatar)
-         .HasConversion(
-             avatar => avatar.HasValue ? avatar.Value.Key : null,
-             raw => string.IsNullOrEmpty(raw) ? null : MediaRef.From(raw))
-         .HasColumnName("avatar_ref")
-         .HasMaxLength(128);
-
         b.Property(x => x.Location)
          .HasConversion(
              location => location.HasValue ? location.Value.City : null,

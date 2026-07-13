@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -5,6 +6,7 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
+using FlowOS.Web.Profile;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Feed;
@@ -23,6 +25,7 @@ internal sealed class PractitionerDiscoveryFeedSource
     private readonly ITenantRepository _tenants;
     private readonly IBookingRepository _bookings;
     private readonly IStringLocalizer<PublicResource> _localizer;
+    private readonly IPersonAvatarClient _personAvatar;
 
     public PractitionerDiscoveryFeedSource(
         GetPractitionersByDisciplineHandler practitioners,
@@ -30,7 +33,8 @@ internal sealed class PractitionerDiscoveryFeedSource
         IStudioCollaborationRepository collaborations,
         ITenantRepository tenants,
         IBookingRepository bookings,
-        IStringLocalizer<PublicResource> localizer)
+        IStringLocalizer<PublicResource> localizer,
+        IPersonAvatarClient personAvatar)
     {
         _practitioners = practitioners;
         _slots = slots;
@@ -38,6 +42,7 @@ internal sealed class PractitionerDiscoveryFeedSource
         _tenants = tenants;
         _bookings = bookings;
         _localizer = localizer;
+        _personAvatar = personAvatar;
     }
 
     // studioTenantId is passed ONLY by the host's «Практики» cell (#2543). When it is set, each row also
@@ -82,6 +87,12 @@ internal sealed class PractitionerDiscoveryFeedSource
         // so a Yoga teacher's Capoeira class does not count toward what they have *for you*.
         var slots = await _slots
             .HandleAsync(new GetPublicOpenSlotsQuery(from, to, disciplines), cancellationToken)
+            .ConfigureAwait(false);
+
+        // #2681 — the row IS a person, so its face comes from the person, not from the practitioner
+        // profile the row was built from. One call for the whole cell, not one per row.
+        var faces = await _personAvatar
+            .GetManyAsync([.. byActor.Keys.Select(id => new PlatformActorId(id))], cancellationToken)
             .ConfigureAwait(false);
 
         var eligible = slots
@@ -129,7 +140,7 @@ internal sealed class PractitionerDiscoveryFeedSource
                 return new PractitionerFeedItemDto(
                     p.ActorId,
                     p.DisplayName,
-                    p.AvatarRef,
+                    faces.GetValueOrDefault(p.ActorId),
                     [.. p.Disciplines.Select(d => d.Name)],
                     p.Disciplines.FirstOrDefault()?.Element,
                     p.Location,
