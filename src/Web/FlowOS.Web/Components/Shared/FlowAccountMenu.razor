@@ -28,7 +28,7 @@
         <div class="fam-catch" @onclick="Close" aria-hidden="true"></div>
         <div class="fam-panel" role="menu" aria-label="@AriaLabel" @onkeydown="OnKeyDown">
             <div class="fam-header">
-                <span class="s-crest s-crest--lg"><FlowIcon Name="@FacetIcon(ActiveFacetValue)" Size="22" /></span>
+                <span class="s-crest"><FlowIcon Name="@FacetIcon(ActiveFacetValue)" Size="22" /></span>
                 <span class="fam-header-label">@ActiveFacetLabel</span>
             </div>
             @if (HeldFacets.Count > 1)
