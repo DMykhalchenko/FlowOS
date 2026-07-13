@@ -24,7 +24,7 @@ Deliberate: the slot is a real `ScheduleSlot` with a real id, so reusing the boo
 |---|---|---|---|
 | `Slot` | `FeedEventItemDto` | — | **EditorRequired.** The full feed row. No fetch: everything shown is already loaded, and the claim call needs only the row's own `SlotId` + `StudioTenantId`. |
 | `OnClaimed` | `EventCallback` | no-op | Raised after a **successful** claim; the feed drops the slot (it is no longer unclaimed) and clears its selection. |
-| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Закрити» key. |
+| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. |
 
 Actions are **not** parameters — they morph the nav-dock via `ShellDockState`. The **claim call lives in this component** (`IPractitionerScheduleClient.ClaimSlotAsync`), not the feed: the sheet owns the busy/error state its dock key reads, and the feed only reacts to the outcome.
 
@@ -40,11 +40,11 @@ There is no loading or error *load* state — the item is fully known from the f
 
 | State | Dock |
 |---|---|
-| Idle | «Закрити» + **«Зайняти»** (`check`, primary) |
-| Claim in flight | «Закрити» + «Зайняти» **disabled** |
-| Claim refused (e.g. someone claimed it first) | «Закрити» + «Зайняти» **re-enabled**; the localized error shows in the sheet, the row stays in the drum |
+| Idle | «Назад» + **«Зайняти»** (`check`, primary) |
+| Claim in flight | «Назад» + «Зайняти» **disabled** |
+| Claim refused (e.g. someone claimed it first) | «Назад» + «Зайняти» **re-enabled**; the localized error shows in the sheet, the row stays in the drum |
 | Claim succeeded | — the sheet closes and the slot leaves the feed in place |
-| No `StudioTenantId` / no signed-in actor | «Закрити» only (nothing to claim against) |
+| No `StudioTenantId` / no signed-in actor | «Назад» only (nothing to claim against) |
 
 ## Behaviour notes
 

@@ -50,7 +50,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         cut.Find(".pd-opt").Click();
 
         Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
-        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "close");
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "back-arrow");
     }
 
     [Fact]

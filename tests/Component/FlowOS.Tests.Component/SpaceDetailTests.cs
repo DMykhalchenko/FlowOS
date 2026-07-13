@@ -62,7 +62,7 @@ public sealed class SpaceDetailTests : FlowOSTestContext
         Assert.NotNull(dock.Current);
         var keys = dock.Current!.Keys!;
         Assert.Contains(keys, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary);
-        Assert.Contains(keys, k => k.IconName == "close");
+        Assert.Contains(keys, k => k.IconName == "back-arrow");
     }
 
     [Fact]

@@ -21,7 +21,7 @@ FOCUS = **the person** (the student's name), matching `EventDetail`'s own hero e
 | `Student` | `NewStudentFeedItem` | — | **EditorRequired.** The full feed row. No fetch: the loaded item already carries everything shown here (there is no query to re-fetch a single relationship by id). |
 | `IsWelcomed` | `bool` | `false` | Whether this student has already been greeted — decides whether the dock offers «Привітати». |
 | `OnGreet` | `EventCallback` | no-op | Raised by the dock's «Привітати» key; the feed marks the student welcomed. |
-| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Закрити» key; the feed clears its selection. |
+| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key; the feed clears its selection. |
 
 Actions are **not** parameters — they morph the nav-dock via `ShellDockState` (`Enter()` when the selected student changes, `Exit()` on dispose).
 
@@ -36,8 +36,8 @@ There is no loading or error state — the item is fully known from the feed row
 
 | State | Dock |
 |---|---|
-| Not yet greeted | «Закрити» + **«Привітати»** (`check`, primary) |
-| Already greeted (opened from the welcomed-history bucket) | «Закрити» only |
+| Not yet greeted | «Назад» + **«Привітати»** (`check`, primary) |
+| Already greeted (opened from the welcomed-history bucket) | «Назад» only |
 
 «Привітати» invokes `OnGreet` and then `OnClose` — greeting is terminal for this sheet, so it hands straight back to the feed. A key never acts on state that no longer applies: the greet key is **absent**, not disabled, once the student is welcomed.
 

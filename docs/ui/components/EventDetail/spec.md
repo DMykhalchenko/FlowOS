@@ -17,7 +17,7 @@ The **expanded view of one class (slot)** — the terminal drill-in of both Ст
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `SlotId` | `Guid` | — | **EditorRequired.** The slot to load. Re-loads only when it actually changes (one instance is reused across feed selections). |
-| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Закрити» key. The page navigates away; a host clears its selection. |
+| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. The page navigates away; a host clears its selection. |
 | `OnBookingChanged` | `EventCallback` | no-op | Raised after a booking/waitlist/cancel mutates server state, so the host (feed drum / calendar) re-fetches availability. |
 
 Actions are **not** parameters — they morph the nav-dock via `ShellDockState` (`Enter()` on load/state-change, `Exit()` on dispose).
@@ -44,7 +44,7 @@ Before this, the dock added «Записатися» to **any** viewer of a non-
 
 ## States
 
-`Loading` (hero + 2 row + capacity skeletons, `aria-busy`; the capacity placeholder was added in #2477 — `.ev-cap` is the one content block that's unconditional in every loaded state, so its prior absence from the skeleton was the single guaranteed-present source of a height jump/jerk on resolve) · `Error` («Не вдалося завантажити подію» + «Спробувати знову» retry) · `NotFound` («Подію не знайдено») · `Loaded`. The dock always carries «Закрити» (never a dead end); the state action appears only when `Loaded` (Записатися / Долучитись when full / Скасувати when booked), disabled while a request is in flight.
+`Loading` (hero + 2 row + capacity skeletons, `aria-busy`; the capacity placeholder was added in #2477 — `.ev-cap` is the one content block that's unconditional in every loaded state, so its prior absence from the skeleton was the single guaranteed-present source of a height jump/jerk on resolve) · `Error` («Не вдалося завантажити подію» + «Спробувати знову» retry) · `NotFound` («Подію не знайдено») · `Loaded`. The dock always carries «Назад» (never a dead end); the state action appears only when `Loaded` (Записатися / Долучитись when full / Скасувати when booked), disabled while a request is in flight.
 
 **Host «Провести заняття»** *(#2278)* — one additional dock key, host-of-this-tenant only (same `_canEdit` condition as the «Редагувати» hero link), hidden on a cancelled class. Opens the **class-conduct roster sheet**:
 

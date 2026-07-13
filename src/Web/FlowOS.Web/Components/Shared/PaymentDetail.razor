@@ -117,11 +117,11 @@
     }
 
     // «Прийняти» is a dock key, but it acts on an input the body owns (the method) — so it stays disabled
-    // until one is chosen, rather than opening yet another sheet to ask. «Закрити» is present in every
+    // until one is chosen, rather than opening yet another sheet to ask. «Назад» is present in every
     // state so the morphed dock is never a dead end.
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { new(Localizer["Detail.Close"].Value, "close", CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
 
         if (IsPending)
         {

@@ -22,7 +22,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
     [Fact]
     public void NotWelcomed_DockOffersGreet_AsAPrimaryKey()
     {
-        // IconName ("check"/"close") is asserted rather than Label — the label text is localized
+        // IconName ("check"/"back-arrow") is asserted rather than Label — the label text is localized
         // (resolves per-culture; "Привітати" only holds under uk-UA), the icon name is not.
         Render<StudentDetail>(p => p
             .Add(c => c.Student, MakeStudent())
@@ -32,7 +32,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
         Assert.NotNull(dock.Current);
         var keys = dock.Current!.Keys!;
         Assert.Contains(keys, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary);
-        Assert.Contains(keys, k => k.IconName == "close");
+        Assert.Contains(keys, k => k.IconName == "back-arrow");
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class StudentDetailTests : FlowOSTestContext
         var dock = Services.GetRequiredService<ShellDockState>();
         var keys = dock.Current!.Keys!;
         Assert.DoesNotContain(keys, k => k.IconName == "check");
-        Assert.Contains(keys, k => k.IconName == "close");
+        Assert.Contains(keys, k => k.IconName == "back-arrow");
     }
 
     [Fact]
