@@ -90,7 +90,7 @@
             keys.Add(_askingReason
                 ? new DockKey(Shared["Common.Confirm"].Value, "check", SuspendAsync, DockKeyKind.Danger,
                               Enabled: !_busy && !string.IsNullOrWhiteSpace(_reasonCode))
-                : new DockKey(Localizer["Membership.Suspend"].Value, "close", AskReason, DockKeyKind.Danger, Enabled: !_busy));
+                : new DockKey(Localizer["Membership.Suspend"].Value, "cancel", AskReason, DockKeyKind.Danger, Enabled: !_busy));
         }
 
         Dock.Enter(new DockContext(
