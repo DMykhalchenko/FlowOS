@@ -12,3 +12,18 @@
     display: flex;
     flex-direction: column;
 }
+
+/* #2677 — `.ns-note` was used in the markup and DEFINED NOWHERE, so the sentence rendered as raw
+   full-bleed body text: no gutter, no muted colour, sitting hard against both edges while every row above it
+   kept a 16px inset. A class that does not exist fails silently — the browser drops the selector and renders
+   the element bare, which looks like a styled element nobody got round to spacing rather than a typo.
+   It carries the rows' own horizontal inset (16px, matching `.asr`) so it reads as part of the list it
+   explains, not as a stray paragraph beneath it. */
+.ns-note {
+    margin: 4px 0 0;
+    padding: 12px 16px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+    line-height: 1.5;
+    color: var(--sumi-3, #897e6c);
+}

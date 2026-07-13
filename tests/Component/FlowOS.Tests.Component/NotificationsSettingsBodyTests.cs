@@ -44,16 +44,37 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     }
 
     [Fact]
-    // A teacher or a host cannot be reached by ANY channel today: Telegram resolves a recipient through a
-    // binding keyed to a CRM ClientId (they are not clients of the studio), and Email — the only channel that
-    // would take their actor ref — has no sender at all (#1967). Saying so is more honest than a switch that
-    // does nothing.
-    public void SomeoneWhoIsNotAClient_IsToldNoChannelCanReachThem_NotOfferedADeadSwitch()
+    // #2677 — THIS TEST USED TO ASSERT THE OPPOSITE, and it was right when it was written.
+    //
+    // It demanded the sentence «No channel can reach you yet», because none could: Telegram resolves a
+    // recipient through a binding keyed to a CRM ClientId (staff are not clients of the studio), and Email —
+    // the only channel that takes their actor ref — had no sender. #1967 built the sender. The sentence became
+    // false, and a test that still demanded it would have DEFENDED the falsehood, exactly as the test it
+    // replaced defended the dead switch.
+    //
+    // What is true now: a teacher IS reachable, at their own address, and the surface says where. What they
+    // still have no switch for is `collaboration.invited` — a preference is keyed by tenant, and that
+    // notification comes from a studio they have not met (#2678). So: no dead switch, and no dead sentence.
+    public void ATeacher_IsToldWhereTheirMailGoes_AndOfferedNoDeadSwitch()
     {
         var cut = RenderFor(teacher: true, isClient: false);
 
         Assert.Empty(cut.FindAll("input[type=checkbox]"));
-        Assert.Contains("No channel can reach you yet", cut.Markup);
+        Assert.Contains("someone@flowos.ua", cut.Markup);
+        Assert.DoesNotContain("No channel can reach you", cut.Markup);
+    }
+
+    [Fact]
+    // The Email row states a fact and offers nothing to press. Rendered as an ordinary AssistRow it was an
+    // `<a href="">` wearing a chevron — a link to nowhere promising to open something (canon: the fact row).
+    public void TheEmailRow_IsAFact_NotAnAffordance()
+    {
+        var cut = RenderFor(teacher: true, isClient: false);
+
+        var emailRow = cut.FindAll(".asr--fact");
+        Assert.Single(emailRow);
+        Assert.Empty(emailRow[0].QuerySelectorAll(".asr-chev"));
+        Assert.Empty(cut.FindAll("a.asr[href='']"));
     }
 
     [Fact]
@@ -83,7 +104,10 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         var claims = new List<Claim>
         {
-            new(ClaimTypes.Name, "Someone"),
+            new(ClaimTypes.Name, "someone@flowos.ua"),
+            // #2677 — the address the Email row states, and the one EmailNotificationDispatchWorker resolves an
+            // `actor:` ref to. If the fixture had no email, the row could render blank and this suite would not know.
+            new(ClaimTypes.Email, "someone@flowos.ua"),
             new("platform_actor_id", (actorId ?? Guid.NewGuid()).ToString()),
             new("tenant_id", (tenantId ?? Guid.NewGuid()).ToString()),
         };

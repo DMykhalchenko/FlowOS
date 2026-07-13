@@ -6,6 +6,7 @@
    (studios invite practitioners, not students/hosts) — other roles see an honest empty state until
    #1964/#1965/#1967 add more triggers; this component's shape doesn't change when they do. *@
 
+@using System.Security.Claims
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Notifications
@@ -54,6 +55,18 @@ else
                 }
             </Trailing>
         </AssistRow>
+
+        @* #2677 — THE OTHER PLACE A NOTIFICATION CAN GO, and until #1967 there was no such place.
+           Email is the channel that takes a PERSON's own address, which is why it is the only one that can
+           reach a teacher or a host at all (Telegram delivery refuses any recipient that is not a
+           `client:<guid>`, and staff are not clients of the studio — #2671).
+           It has no «connect» action and never will: nothing to bind, nothing to authorise. The address is
+           the one they signed in with. So the row states where mail goes, and that is the whole of it — a
+           row with no action is not an unfinished row when there is no action to take. *@
+        <AssistRow Icon="mail"
+                   Static="true"
+                   Title="@Shared["Notifications.Email.Title"].Value"
+                   Detail="@_email" />
     </div>
 }
 
@@ -74,18 +87,27 @@ else
     }
     @if (_types.Count == 0)
     {
-        @* #2659 — say WHY there is nothing, rather than showing a bare surface or a switch that does nothing.
-           A teacher or a host cannot be reached by any channel today: Telegram delivery resolves a recipient
-           through a binding keyed to a CRM ClientId (they are not clients of the studio), and Email — the only
-           channel that would accept their actor ref — has no sender at all (#1967). *@
-        <p class="ns-note" role="status">@Shared["Notifications.NoChannelForYou"]</p>
+        @* #2677 — THE SENTENCE THAT STOOD HERE IS NO LONGER TRUE, SO IT IS GONE.
+           It said no channel could reach a teacher or a host. That was correct when I wrote it in #2659 —
+           and #1967 built the Email sender, so it stopped being correct the hour that merged. A surface that
+           names a limitation has to stop naming it when the limitation lifts, or it becomes the most
+           confident kind of lie: a specific one.
+           What replaces it is the truth about what is left. Staff are reachable — by email, at the address in
+           the row above. What they have no switch for is `collaboration.invited`, and the reason is not
+           laziness: a preference is keyed by TENANT, and that notification is written under the tenant of the
+           studio INVITING them — a studio they have not met yet. There is no tenant to save the preference
+           under. That is a real modelling gap (#2678), not a missing checkbox, and inventing a switch that
+           silently applies to nothing is the exact sin #2659 was filed for. *@
+        <p class="ns-note" role="status">@Shared["Notifications.NothingToConfigureYet"]</p>
     }
 
     <div class="ns-list">
         @foreach (var type in _types)
         {
             var isSaving = _saving.Contains(type.Key);
-            <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value" Detail="@Shared["Notifications.Channel.Email"].Value">
+            @* The channel named here must be the channel it SAVES on, or the row is decoration again — the
+               #2659 lesson, and this label still said «Email» while the toggle wrote Telegram. *@
+            <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value" Detail="@Shared["Notifications.Channel.Telegram"].Value">
                 <Trailing>
                     <FlowCheckbox Value="@GetEnabled(type.Key)"
                                   Disabled="@isSaving"
@@ -108,6 +130,12 @@ else
     private Guid _tenantId;
     private Guid _actorId;
     private string _recipientId = string.Empty;
+
+    // #2677 — the address email is delivered to. It is the one they signed in with: ASP.NET Identity puts the
+    // email in the name claim, and EmailNotificationDispatchWorker resolves an `actor:` ref through exactly
+    // this user record. So the row shows the address the sender will actually write to, not a second copy of
+    // it kept somewhere else and free to drift.
+    private string _email = string.Empty;
 
     private TelegramConnectionDto? _telegram;
     private bool _disconnecting;
@@ -159,6 +187,7 @@ else
         _ = Guid.TryParse(tenantValue, out _tenantId);
 
         _actorId = actorId;
+        _email = state.User.FindFirst(ClaimTypes.Email)?.Value ?? state.User.Identity?.Name ?? string.Empty;
 
         // Where a notification would go, resolved before we talk about which ones you want.
         _telegram = await TelegramClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
@@ -167,8 +196,9 @@ else
         //
         // What this page used to offer: `collaboration.invited`, teacher-only, on EMAIL. Every part of that was
         // disconnected from reality:
-        //   · Email has NO SENDER (#1967) — the request is created and dies in the queue. The toggle
-        //     faithfully controlled a letter nobody could post.
+        //   · Email had NO SENDER — the request was created and died in the queue. The toggle faithfully
+        //     controlled a letter nobody could post. (#1967 has since built the sender; the toggle was still
+        //     wrong, because it named a channel and a template the student's notifications never used.)
         //   · The two notifications a person actually RECEIVES — «бронювання підтверджено» and «вас
         //     просунуто з черги» — had no preference at all. They are requested on TELEGRAM, addressed
         //     `client:<id>`, and `RequestNotificationHandler` does consult a preference before sending
@@ -178,11 +208,19 @@ else
         // So: offer the delivered set, keyed exactly as the sender addresses it — the same tenant, the same
         // recipient ref, the same channel — or the toggle is decoration again.
         //
-        // A TEACHER OR HOST GETS NOTHING HERE, AND THAT IS THE TRUTH, NOT AN OMISSION. Telegram delivery
-        // resolves a recipient through `TelegramIdentityBinding`, which is keyed to a CRM **ClientId** — a
-        // teacher is not a client of the studio, so no binding can exist for them. Email would accept their
-        // actor ref and has no sender. There is, today, no channel that can reach a teacher or a host at all.
-        // Saying so is more honest than offering them a switch that does nothing (#2659 tracks the fix).
+        // #2677 — A TEACHER OR HOST IS REACHABLE NOW, and gets no TOGGLE here, which is a different claim.
+        //
+        // Telegram still cannot reach them: delivery resolves a recipient through `TelegramIdentityBinding`,
+        // keyed to a CRM **ClientId**, and staff are not clients of the studio — so no binding can exist
+        // (#2671, awaiting the owner's call). Email can, and does: it takes the person's own address, which is
+        // why #1967 is the first channel in the product that reaches a practitioner at all. The Email row
+        // above says so.
+        //
+        // What they still have no switch for is `collaboration.invited` — and the obstacle is the preference's
+        // OWN KEY, not this page. A NotificationPreference is (TenantId, RecipientRef, Type, Channel), and that
+        // notification is written under the tenant of the studio INVITING them. A studio they have not met. So
+        // there is no tenant to save the preference under, and a switch here would silently apply to nothing —
+        // the precise defect #2659 was filed for, re-committed with better intentions. Tracked as #2678.
         var studios = await Crm.GetStudiosWhereActorIsClientAsync(_actorId, CancellationToken.None);
 
         // One studio for now — the surface is a single list, and a person who practises at several would need
