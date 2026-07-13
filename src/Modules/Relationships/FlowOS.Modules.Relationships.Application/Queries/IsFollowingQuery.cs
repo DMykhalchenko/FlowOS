@@ -1,3 +1,4 @@
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Platform;
 
 namespace FlowOS.Modules.Relationships.Application.Queries;
@@ -11,5 +12,5 @@ public sealed class IsFollowingHandler
     public IsFollowingHandler(IEdgeRepository edges) => _edges = edges;
 
     public Task<bool> HandleAsync(IsFollowingQuery query, CancellationToken cancellationToken)
-        => _edges.IsFollowingAsync(query.FollowerId, query.FollowedId, cancellationToken);
+        => _edges.IsFollowingAsync(query.FollowerId, FollowedRef.ForActor(query.FollowedId), cancellationToken);
 }

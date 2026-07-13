@@ -31,8 +31,8 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<GetStudentProfileHandler>();
         services.AddScoped<EstablishTeacherEdgeHandler>();
         services.AddScoped<SeverTeacherEdgeHandler>();
-        services.AddScoped<EstablishStudentStudioEdgeHandler>();
-        services.AddScoped<SeverStudentStudioEdgeHandler>();
+        services.AddScoped<FollowStudioHandler>();
+        services.AddScoped<UnfollowStudioHandler>();
         services.AddScoped<RevokeRelationshipChannelHandler>();
         services.AddScoped<GetStudentsForTeacherHandler>();
         services.AddScoped<GetNewStudentsForTeacherHandler>();

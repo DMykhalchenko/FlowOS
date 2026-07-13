@@ -12,19 +12,19 @@ public interface IEdgeRepository
     Task<IReadOnlyList<RecentStudentEdge>> GetRecentStudentsForTeacherAsync(PlatformActorId teacherId, int take, CancellationToken cancellationToken);
     Task AddTeacherEdgeAsync(TeacherStudentEdge edge, CancellationToken cancellationToken);
     Task RemoveTeacherEdgeAsync(TeacherStudentEdge edge, CancellationToken cancellationToken);
-    Task<StudentStudioEdge?> FindStudentStudioEdgeAsync(PlatformActorId student, TenantId studio, CancellationToken cancellationToken);
-    Task<IReadOnlyList<TenantId>> GetStudiosForStudentAsync(PlatformActorId studentId, CancellationToken cancellationToken);
-    Task AddStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken cancellationToken);
-    Task RemoveStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken cancellationToken);
 
     // Follow (TRC-FOLLOW-001) — type-agnostic follower → followed edge.
-    Task<FollowEdge?> FindFollowAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken);
+    Task<FollowEdge?> FindFollowAsync(PlatformActorId follower, FollowedRef followed, CancellationToken cancellationToken);
     // Who this actor follows AND who has not blocked them back (#2643). The block is subtracted HERE, not by
     // the caller: every consumer of this list is a feed projection, and the one that forgot to subtract it
     // showed a blocked follower the blocker's classes. There is deliberately no unfiltered variant — the
     // safety valve must not be something a new projection can fail to remember (TRC-FOLLOW-001 §4).
     Task<IReadOnlyList<PlatformActorId>> GetFollowedActorsAsync(PlatformActorId followerId, CancellationToken cancellationToken);
-    Task<bool> IsFollowingAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken);
+    Task<bool> IsFollowingAsync(PlatformActorId follower, FollowedRef followed, CancellationToken cancellationToken);
+
+    // #2650 — the studio leg, now the same table (ADR-0016). No block filter: a studio has no will and cannot
+    // block. That is the model, not a gap.
+    Task<IReadOnlyList<TenantId>> GetFollowedStudiosAsync(PlatformActorId followerId, CancellationToken cancellationToken);
     Task AddFollowAsync(FollowEdge edge, CancellationToken cancellationToken);
     Task RemoveFollowAsync(FollowEdge edge, CancellationToken cancellationToken);
 

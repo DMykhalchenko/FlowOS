@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 
 namespace FlowOS.Web.Student;
 
@@ -22,16 +23,16 @@ public interface IFollowClient
 
 public sealed class FollowClient : IFollowClient
 {
-    private readonly EstablishStudentStudioEdgeHandler _establishStudio;
-    private readonly SeverStudentStudioEdgeHandler _severStudio;
+    private readonly FollowStudioHandler _establishStudio;
+    private readonly UnfollowStudioHandler _severStudio;
     private readonly FollowActorHandler _follow;
     private readonly UnfollowActorHandler _unfollow;
     private readonly IsFollowingHandler _isFollowing;
     private readonly IEdgeRepository _edges;
 
     public FollowClient(
-        EstablishStudentStudioEdgeHandler establishStudio,
-        SeverStudentStudioEdgeHandler severStudio,
+        FollowStudioHandler establishStudio,
+        UnfollowStudioHandler severStudio,
         FollowActorHandler follow,
         UnfollowActorHandler unfollow,
         IsFollowingHandler isFollowing,
@@ -60,14 +61,14 @@ public sealed class FollowClient : IFollowClient
     }
 
     public async Task<bool> IsFollowingStudioAsync(PlatformActorId student, TenantId studio, CancellationToken cancellationToken)
-        => await _edges.FindStudentStudioEdgeAsync(student, studio, cancellationToken).ConfigureAwait(false) is not null;
+        => await _edges.FindFollowAsync(student, FollowedRef.ForStudio(studio), cancellationToken).ConfigureAwait(false) is not null;
 
     public async Task SetFollowingStudioAsync(PlatformActorId student, TenantId studio, bool follow, CancellationToken cancellationToken)
     {
         if (follow)
-            await _establishStudio.HandleAsync(new EstablishStudentStudioEdgeCommand(student, studio), cancellationToken).ConfigureAwait(false);
+            await _establishStudio.HandleAsync(new FollowStudioCommand(student, studio), cancellationToken).ConfigureAwait(false);
         else
-            await _severStudio.HandleAsync(new SeverStudentStudioEdgeCommand(student, studio), cancellationToken).ConfigureAwait(false);
+            await _severStudio.HandleAsync(new UnfollowStudioCommand(student, studio), cancellationToken).ConfigureAwait(false);
     }
 
     public Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken)

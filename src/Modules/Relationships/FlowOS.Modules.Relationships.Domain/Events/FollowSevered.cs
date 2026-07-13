@@ -6,5 +6,5 @@ namespace FlowOS.Modules.Relationships.Domain.Events;
 public sealed record FollowSevered(
     FollowEdgeId EdgeId,
     PlatformActorId FollowerId,
-    PlatformActorId FollowedId,
+    FollowedRef Followed,
     DateTimeOffset OccurredAtUtc);
