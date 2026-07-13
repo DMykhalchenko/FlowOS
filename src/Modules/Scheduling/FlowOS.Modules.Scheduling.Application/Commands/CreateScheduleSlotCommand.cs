@@ -21,7 +21,10 @@ public sealed record CreateScheduleSlotCommand(
     HallId? HallId = null,
     StudioInstructorId? InstructorId = null,
     long? PriceKopecks = null,
-    string? Description = null);
+    string? Description = null,
+    // The class cover image URL (#2095): the Web host uploads the file via MediaUploadService first
+    // (same shape as Hall.PhotoUrl) and carries only the resulting URL here.
+    string? CoverImageUrl = null);
 
 public sealed class CreateScheduleSlotHandler
 {
@@ -62,7 +65,8 @@ public sealed class CreateScheduleSlotHandler
             command.InstructorId,
             hallCapacity: hall.Capacity,
             priceKopecks: command.PriceKopecks,
-            description: command.Description);
+            description: command.Description,
+            coverImageUrl: command.CoverImageUrl);
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

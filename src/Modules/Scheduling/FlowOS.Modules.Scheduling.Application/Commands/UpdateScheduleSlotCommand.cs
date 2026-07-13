@@ -19,7 +19,11 @@ public sealed record UpdateScheduleSlotCommand(
     // nowhere. Null here means "keep resolving the studio's own space", not "no space".
     HallId? HallId = null,
     long? PriceKopecks = null,
-    string? Description = null);
+    string? Description = null,
+    // #2095 — the class cover image URL, resent whole on every save (same convention as Description):
+    // the edit form carries the slot's current value forward, or the freshly uploaded one, or null to
+    // clear it. Null/whitespace clears the image.
+    string? CoverImageUrl = null);
 
 public sealed class UpdateScheduleSlotHandler
 {
@@ -56,6 +60,7 @@ public sealed class UpdateScheduleSlotHandler
 
         slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc));
         slot.UpdateDetails(command.Title, command.Discipline, hall.Id, command.Capacity, command.PriceKopecks, hall.Capacity, command.Description);
+        slot.SetCoverImage(command.CoverImageUrl);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

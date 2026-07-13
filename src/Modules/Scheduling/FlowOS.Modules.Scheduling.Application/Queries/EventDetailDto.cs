@@ -19,4 +19,7 @@ public sealed record EventDetailDto(
     // The discipline taxonomy slug carried on the slot (#2150); the caller resolves its element hue.
     string? Discipline = null,
     // A longer class blurb (#2247); null = no description block in the event detail.
-    string? Description = null);
+    string? Description = null,
+    // The class cover image URL (#2095), from ScheduleSlot.CoverImageUrl; null = no image, the hero
+    // renders its empty state.
+    string? CoverImageUrl = null);

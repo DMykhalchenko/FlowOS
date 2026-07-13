@@ -426,4 +426,58 @@ public sealed class ScheduleSlotTests
         Assert.Equal(tenantId, claimed.TenantId);
         Assert.Equal(instructorId, claimed.InstructorId);
     }
+
+    // #2095 — the class cover image, mirroring Description's create-time contract: an optional trailing
+    // param on Create, trimmed, null when blank.
+    [Fact]
+    public void Create_WithCoverImageUrl_SetsTrimmedCoverImageUrl()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space,
+            coverImageUrl: "  /media/abc123  ");
+
+        Assert.Equal("/media/abc123", slot.CoverImageUrl);
+    }
+
+    [Fact]
+    public void Create_WithoutCoverImageUrl_LeavesCoverImageUrlNull()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
+
+        Assert.Null(slot.CoverImageUrl);
+    }
+
+    [Fact]
+    public void SetCoverImage_SetsTrimmedUrl()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
+
+        slot.SetCoverImage("  /media/xyz789  ");
+
+        Assert.Equal("/media/xyz789", slot.CoverImageUrl);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SetCoverImage_BlankValue_ClearsToNull(string? coverImageUrl)
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space,
+            coverImageUrl: "/media/original");
+
+        slot.SetCoverImage(coverImageUrl);
+
+        Assert.Null(slot.CoverImageUrl);
+    }
+
+    [Fact]
+    public void SetCoverImage_WhenCancelled_ThrowsCancelledError()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
+        slot.Cancel("ops.cancelled");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.SetCoverImage("/media/new"));
+
+        Assert.Equal("schedule.class_cancelled", ex.Message);
+    }
 }

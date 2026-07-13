@@ -17,7 +17,7 @@ The «детальніше»/«записатися» destination for an event s
 
 ## Component inventory
 
-Skeleton loading blocks (`ev-skel--hero`/`ev-skel--row`) · info line-rows with `FlowIcon` leads (schedule; and the **hall/зал** row — `room` icon + hall name, from `ScheduleSlot.HallId` via `GetEventDetail`, shown only when the slot has a hall, #2096) · a capacity meter (`ev-cap-track`/`ev-cap-fill`, CSP-safe bucketed-class width per the #602 workaround pattern) · a contextual dock (`ev-dock`, 2–3 keys depending on state) · two bottom-sheets (register pay-timing choice; cancel with reason).
+Skeleton loading blocks (`ev-skel--hero`/`ev-skel--row`) · **the hero photo band** (`ev-hero-photo`, #2095) — a fixed 16:9 `img` of `EventDetailViewModel.CoverImageUrl` (`ScheduleSlot.CoverImageUrl`, set on the create/edit slot form via the same `FlowOS.Media.MediaUploadService` upload pipeline as `Hall.PhotoUrl`); a slot with no cover image renders `ev-hero-photo--empty` — a flat placeholder tile with a centred `FlowIcon Name="image"` glyph, never a broken-image icon or a blank gap — so the band's presence is a stable landmark whether or not a photo was set · info line-rows with `FlowIcon` leads (schedule; and the **hall/зал** row — `room` icon + hall name, from `ScheduleSlot.HallId` via `GetEventDetail`, shown only when the slot has a hall, #2096) · a capacity meter (`ev-cap-track`/`ev-cap-fill`, CSP-safe bucketed-class width per the #602 workaround pattern) · a contextual dock (`ev-dock`, 2–3 keys depending on state) · two bottom-sheets (register pay-timing choice; cancel with reason).
 
 ## Behaviour
 
@@ -32,7 +32,7 @@ Implements page-canon §8a's contract precisely:
 
 | State | Handling |
 |---|---|
-| initial loading | Skeleton hero + two skeleton rows, `aria-busy` on the hero block. |
+| initial loading | Skeleton hero-photo band + two skeleton rows, `aria-busy` on the hero block. |
 | partial failure | Plain error text + a "Спробувати знову" (Try again) retry link — reloads via `LoadAsync`. |
 | not-found | Distinct plain message ("Подію не знайдено") when the client returns a null model — no confirm/action affordance. |
 | mutation pending | `_busy` disables the relevant dock action during register/waitlist/cancel calls. |
@@ -41,6 +41,7 @@ Implements page-canon §8a's contract precisely:
 
 ## Discrepancies / backlog
 
+- ~~**No hero photo, despite the canon calling for one.**~~ **RESOLVED (#2095).** page-canon §8a always described the эталон as "hero photo · info line-rows · capacity meter · contextual dock", but through #2004's extraction neither `EventDetail.razor` nor this mockup ever grew an image band — the hero was text-only (studio context + title + teacher). #2095 threads `ScheduleSlot.CoverImageUrl` end to end (upload on the create/edit form → `EventDetailDto`/`EventDetailViewModel` → the `ev-hero-photo` band above) and fills the gap this bullet used to name.
 - ~~**Unreachable from Стрічка.**~~ **RESOLVED (#2004/#2409/#2410)** — tapping a feed card opens this surface: `FeedPage.OpenItem` sets `_selectedSlot` (`FeedPage.razor:603`), wired from `FlowCard`'s `OnOpen` (`FeedPage.razor:239`), and the calendar does the same (`CalendarPage.razor:64`). This bullet mirrored the identical stale claim `../feed/spec.md` retracted in #2423 and was left behind here (canon-rot sweep #2449).
 - ~~**Payment action is permanently disabled**~~ and ~~**«В календар» dock key is also permanently disabled**~~ — **STALE, removed (#2449).** Neither key exists: `EventDetail.RefreshDock` (`EventDetail.razor:372-391`) builds only Закрити / Провести заняття / Скасувати / Долучитись / Записатися, and the string `незабаром` has no occurrence anywhere under `src/Web` outside unrelated localization entries. Payment from the event detail is simply **not built**, which is a different (and honest) statement from "built but permanently disabled".
 - **Success/failure notices share one style** — `_notice` is a single plain `<p role="status">` regardless of whether the outcome was success ("Готово — ви записані") or failure ("Не вдалося записатися") — page-canon §8's mutation-success/mutation-failure states are supposed to be distinguishable; here they read identically.

@@ -77,6 +77,27 @@ public sealed class GetEventDetailHandlerTests
         Assert.Null(undescribedResult!.Description);
     }
 
+    // #2095 — the slot's cover image flows through to the DTO so EventDetail's hero can render it;
+    // null when unset (the hero renders its empty state).
+    [Fact]
+    public async Task SurfacesCoverImageUrl_FromSlot()
+    {
+        var covered = ScheduleSlot.Create(Studio, "Cover Class", new TimeRange(Start, End), 10, "Hatha", Space, instructorId: null, coverImageUrl: "/media/cover.jpg");
+        var uncovered = ScheduleSlot.Create(Studio, "No Cover", new TimeRange(Start, End), 10, "Hatha", Space);
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(covered, CancellationToken.None);
+        await slots.AddAsync(uncovered, CancellationToken.None);
+
+        var handler = new GetEventDetailHandler(slots, new FakeStudioInstructorRepository(), new FakeHallRepository());
+
+        var coveredResult = await handler.HandleAsync(new GetEventDetailQuery(covered.Id), CancellationToken.None);
+        Assert.Equal("/media/cover.jpg", coveredResult!.CoverImageUrl);
+
+        var uncoveredResult = await handler.HandleAsync(new GetEventDetailQuery(uncovered.Id), CancellationToken.None);
+        Assert.Null(uncoveredResult!.CoverImageUrl);
+    }
+
     [Fact]
     public async Task ReturnsNull_WhenSlotMissing()
     {

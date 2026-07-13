@@ -14,7 +14,9 @@ public sealed record SlotEditDto(
     string? Discipline,
     long? PriceKopecks,
     string Status,
-    string? Description = null)
+    string? Description = null,
+    // The class cover image URL (#2095), so the edit form can show the current image as its preview.
+    string? CoverImageUrl = null)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -26,5 +28,6 @@ public sealed record SlotEditDto(
         slot.Discipline,
         slot.PriceKopecks,
         slot.Status.ToString(),
-        slot.Description);
+        slot.Description,
+        slot.CoverImageUrl);
 }

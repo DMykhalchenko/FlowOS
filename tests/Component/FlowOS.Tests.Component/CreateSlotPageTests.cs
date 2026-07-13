@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Bunit;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
@@ -18,6 +19,7 @@ using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Radzen;
 
@@ -124,6 +126,41 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("form").Submit();
 
         Assert.Equal("A gentle morning practice.", _scheduleClient.LastDescription);
+    }
+
+    // #2095 — picking a cover-image file uploads it via ScheduleClient.UploadSlotCoverImageAsync on save
+    // (same upload-then-store-URL shape as the Hall/Venues photo control) and carries the resulting URL
+    // into CreateSlotAsync.
+    [Fact]
+    public void Should_Upload_And_Pass_CoverImageUrl_When_File_Picked()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        var input = cut.FindComponent<InputFile>();
+        input.UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "cover.jpg", contentType: "image/jpeg"));
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.UploadCalled);
+        Assert.Equal(_scheduleClient.UploadedCoverImageUrl, _scheduleClient.LastCoverImageUrl);
+    }
+
+    [Fact]
+    public void Should_Pass_Null_CoverImageUrl_When_No_File_Picked()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        cut.Find("form").Submit();
+
+        Assert.False(_scheduleClient.UploadCalled);
+        Assert.Null(_scheduleClient.LastCoverImageUrl);
     }
 
     [Fact]
@@ -529,8 +566,20 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public string? LastDiscipline { get; private set; }
         public long? LastPriceKopecks { get; private set; }
         public string? LastDescription { get; private set; }
+        public string? LastCoverImageUrl { get; private set; }
         public bool CreateCalled { get; private set; }
         public Guid? LastSlotId { get; private set; }
+
+        // #2095 — the URL UploadSlotCoverImageAsync returns for any upload in this fake.
+        public string UploadedCoverImageUrl { get; set; } = "/media/uploaded-cover";
+        public bool UploadCalled { get; private set; }
+
+        public Task<string> UploadSlotCoverImageAsync(
+            TenantId tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
+        {
+            UploadCalled = true;
+            return Task.FromResult(UploadedCoverImageUrl);
+        }
 
         public bool SeriesCreated { get; private set; }
         public RecurrenceFrequency? LastSeriesFrequency { get; private set; }
@@ -540,7 +589,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
-            int capacity, Guid? hallId, string? discipline, long? priceKopecks, string? description, CancellationToken cancellationToken)
+            int capacity, Guid? hallId, string? discipline, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
         {
             if (ThrowOnCreate)
                 throw new InvalidOperationException("Unexpected error occurred.");
@@ -549,6 +598,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastDiscipline = discipline;
             LastPriceKopecks = priceKopecks;
             LastDescription = description;
+            LastCoverImageUrl = coverImageUrl;
             LastSlotId = Guid.NewGuid();
 
             return Task.FromResult(new ScheduleSlotDto(
@@ -558,7 +608,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity,
             RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount,
-            Guid? hallId, string? discipline, long? priceKopecks, string? description, CancellationToken cancellationToken)
+            Guid? hallId, string? discipline, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
         {
             SeriesCreated = true;
             LastSeriesFrequency = frequency;
@@ -568,6 +618,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastDiscipline = discipline;
             LastPriceKopecks = priceKopecks;
             LastDescription = description;
+            LastCoverImageUrl = coverImageUrl;
 
             var count = occurrenceCount ?? 4;
             var slots = Enumerable.Range(0, count)
@@ -592,6 +643,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public string? LastUpdateDiscipline { get; private set; }
         public long? LastUpdatePriceKopecks { get; private set; }
         public string? LastUpdateDescription { get; private set; }
+        public string? LastUpdateCoverImageUrl { get; private set; }
 
         public bool CancelCalled { get; private set; }
         public Guid? LastCancelSlotId { get; private set; }
@@ -603,7 +655,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public Task<ScheduleSlotDto> UpdateSlotAsync(
             TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
-            int capacity, Guid? hallId, string? discipline, long? priceKopecks, string? description, CancellationToken cancellationToken)
+            int capacity, Guid? hallId, string? discipline, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
         {
             UpdateCalled = true;
             LastUpdateSlotId = slotId;
@@ -613,6 +665,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastUpdateDiscipline = discipline;
             LastUpdatePriceKopecks = priceKopecks;
             LastUpdateDescription = description;
+            LastUpdateCoverImageUrl = coverImageUrl;
             return Task.FromResult(new ScheduleSlotDto(slotId, title, startUtc, endUtc, capacity, "Draft"));
         }
 

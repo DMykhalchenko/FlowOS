@@ -107,6 +107,34 @@
                               Name="slot-description"
                               @bind-Value="_description" />
 
+                @* Обкладинка заняття (#2095) — mirrors the Venues/Hall photo upload pattern exactly: pick a
+                   file, buffer it as a data-URI preview, upload via ScheduleClient.UploadSlotCoverImageAsync
+                   on save (same MediaUploadService pipeline as Hall.PhotoUrl), then carry the resulting URL
+                   into Create/UpdateSlotAsync. Rendered in the event-detail hero (page-canon §8a); a slot
+                   with none simply shows the hero's empty state. *@
+                <div class="cs-cover-wrap">
+                    <label class="cs-cover-label">@Localizer["CreateSlot.CoverImage"]</label>
+                    @if (_coverImagePreview is not null)
+                    {
+                        <img src="@_coverImagePreview" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-preview" />
+                    }
+                    else
+                    {
+                        <div class="cs-cover-placeholder" aria-hidden="true">
+                            <FlowIcon Name="image" Size="24" />
+                        </div>
+                    }
+                    <label class="flow-btn-link" for="cs-cover-input">
+                        <FlowIcon Name="image" Size="14" />
+                        @(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)
+                    </label>
+                    <InputFile id="cs-cover-input" class="cs-cover-input" accept="image/*" OnChange="HandleCoverImageFileAsync" />
+                    @if (!string.IsNullOrWhiteSpace(_coverImageNotice))
+                    {
+                        <p class="flow-inline-message flow-inline-message-error" role="alert">@_coverImageNotice</p>
+                    }
+                </div>
+
                 <FlowFieldRow>
                     <FlowDateTimeField Name="slot-start"
                                        Min="@_minDateTime"
@@ -250,6 +278,18 @@
     private string? _price;
     // Опис (#2247) — an optional longer class blurb; empty/whitespace is carried as null.
     private string? _description;
+
+    // Обкладинка заняття (#2095) — mirrors VenuesPage's Hall photo upload exactly: the picked file is
+    // buffered and shown as a data-URI preview immediately, uploaded via
+    // ScheduleClient.UploadSlotCoverImageAsync only on save, and the resulting media URL is what's
+    // carried into Create/UpdateSlotAsync. _coverImagePreview also seeds from the slot's existing
+    // CoverImageUrl on edit-load, so "no new file picked" on an edit keeps the current image.
+    private const long MaxCoverImageBytes = 5 * 1024 * 1024;
+    private string? _coverImagePreview;
+    private byte[]? _pendingCoverImageBytes;
+    private string? _pendingCoverImageContentType;
+    private string? _coverImageNotice;
+
     // Учасники (#2154) — clients picked via FlowClientPicker; each is booked into the slot on save.
     private readonly List<FlowParticipant> _participants = [];
     private bool _pickerOpen;
@@ -395,9 +435,51 @@
             ? Money.FromKopecks(kopecks).Uah.ToString(CultureInfo.InvariantCulture)
             : null;
         _description = slot.Description;
+        // #2095 — seed the preview from the slot's current image; no pending bytes yet, so an edit save
+        // with no new file picked keeps this same URL (see CreateAsync's cover-image resolution).
+        _coverImagePreview = slot.CoverImageUrl;
 
         var availability = await ScheduleClient.GetAvailabilityAsync(tenantId, SlotId, CancellationToken.None);
         _bookedCount = availability?.BookedCount;
+    }
+
+    // #2095 — mirrors VenuesPage.HandlePhotoFileAsync: buffer the picked file (capped at 5 MB, matching
+    // the Hall/Venues photo control), show an immediate data-URI preview, and hold the bytes for upload
+    // on save (not on pick — an abandoned create/edit should never orphan an uploaded file).
+    private async Task HandleCoverImageFileAsync(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        _coverImageNotice = null;
+        if (file.Size > MaxCoverImageBytes)
+        {
+            _coverImageNotice = Localizer["CreateSlot.CoverImageFileTooLarge"];
+            return;
+        }
+        try
+        {
+            using var ms = new MemoryStream();
+            await file.OpenReadStream(MaxCoverImageBytes).CopyToAsync(ms);
+            _pendingCoverImageBytes = ms.ToArray();
+            _pendingCoverImageContentType = file.ContentType;
+            _coverImagePreview = $"data:{file.ContentType};base64,{Convert.ToBase64String(_pendingCoverImageBytes)}";
+        }
+        catch
+        {
+            _coverImageNotice = Localizer["CreateSlot.CoverImageUploadError"];
+        }
+    }
+
+    // Resolves the cover image URL to carry into the save commands: uploads the pending file if one was
+    // picked this session, otherwise keeps whatever URL is already on the form (the slot's existing image
+    // on edit, or null on a fresh create with no picked file).
+    private async Task<string?> ResolveCoverImageUrlAsync(TenantId tenantId)
+    {
+        if (_pendingCoverImageBytes is null || _pendingCoverImageContentType is null)
+            return _coverImagePreview;
+
+        using var ms = new MemoryStream(_pendingCoverImageBytes);
+        return await ScheduleClient.UploadSlotCoverImageAsync(
+            tenantId, _pendingCoverImageContentType, ms, CancellationToken.None);
     }
 
     // Load the tenant's halls once; the empty option keeps «no hall» selectable (nullable HallId).
@@ -568,13 +650,16 @@
             Guid? hallId = Guid.TryParse(_selectedHallId, out var parsed) ? parsed : null;
             var discipline = _selectedDiscipline.Trim();
             var description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim();
+            // #2095 — uploads the pending file (if one was picked) via MediaUploadService and returns its
+            // URL; otherwise keeps whatever's already on the form (the existing image on edit, or null).
+            var coverImageUrl = await ResolveCoverImageUrlAsync(_tenantId.Value);
 
             // Edit (#2173): update the existing slot in place and return to the schedule. No participant
             // orchestration — editing changes the event, not its roster.
             if (IsEdit)
             {
                 await ScheduleClient.UpdateSlotAsync(
-                    _tenantId.Value, SlotId, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, description, CancellationToken.None);
+                    _tenantId.Value, SlotId, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, description, coverImageUrl, CancellationToken.None);
                 Navigation.NavigateTo("/admin/schedule");
                 return;
             }
@@ -609,13 +694,13 @@
                 }
 
                 await ScheduleClient.CreateSlotSeriesAsync(
-                    _tenantId.Value, _model.Title!.Trim(), start, end, capacity, frequency, untilUtc, occurrenceCount, hallId, discipline, priceKopecks, description, CancellationToken.None);
+                    _tenantId.Value, _model.Title!.Trim(), start, end, capacity, frequency, untilUtc, occurrenceCount, hallId, discipline, priceKopecks, description, coverImageUrl, CancellationToken.None);
                 Navigation.NavigateTo("/admin/schedule");
                 return;
             }
 
             var slot = await ScheduleClient.CreateSlotAsync(
-                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, description, CancellationToken.None);
+                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, description, coverImageUrl, CancellationToken.None);
 
             // Web-host orchestration: book each picked participant into the new slot. Bookings are
             // independent — a failure (duplicate / class full) never rolls back the created slot; we

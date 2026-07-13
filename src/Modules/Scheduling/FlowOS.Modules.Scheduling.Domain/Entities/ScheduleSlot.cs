@@ -31,6 +31,9 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     public long? PriceKopecks { get; private set; }
     // A longer class blurb (#2247); null = no description. Distinct from Title (short label).
     public string? Description { get; private set; }
+    // #2095 — the class cover image, a media URL returned by FlowOS.Media.MediaUploadService (same
+    // upload-then-store-URL shape as Hall.PhotoUrl); null = no image, rendered as the hero's empty state.
+    public string? CoverImageUrl { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -51,7 +54,8 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         HallId hallId,
         string? discipline,
         long? priceKopecks,
-        string? description)
+        string? description,
+        string? coverImageUrl)
     {
         Id = id;
         TenantId = tenantId;
@@ -65,6 +69,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         Discipline = discipline;
         PriceKopecks = priceKopecks;
         Description = description;
+        CoverImageUrl = coverImageUrl;
     }
 
     // #2507 — the discipline is REQUIRED, and it is a domain rule, not form validation: a class without
@@ -88,7 +93,8 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         Guid? recurrenceGroupId = null,
         int? hallCapacity = null,
         long? priceKopecks = null,
-        string? description = null)
+        string? description = null,
+        string? coverImageUrl = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -117,7 +123,9 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         if (normalizedDescription is { Length: > 2000 })
             throw new InvalidOperationException("schedule.slot_description_too_long");
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription);
+        var normalizedCoverImageUrl = string.IsNullOrWhiteSpace(coverImageUrl) ? null : coverImageUrl.Trim();
+
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl);
         slot.AddDomainEvent(new ScheduleCreated(tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title));
 
         if (instructorId.HasValue)
@@ -209,6 +217,16 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         Capacity = capacity;
         PriceKopecks = priceKopecks;
         Description = normalizedDescription;
+    }
+
+    // #2095 — sets the class cover image (a media URL from FlowOS.Media.MediaUploadService), independent
+    // of UpdateDetails: the create/edit form uploads the file first, then carries only the resulting URL
+    // here — the same upload-then-store-URL shape as Hall.PhotoUrl. Null/whitespace clears the image
+    // (empty state), matching how a blank Опис clears the description.
+    public void SetCoverImage(string? coverImageUrl)
+    {
+        EnsureNotCancelled();
+        CoverImageUrl = string.IsNullOrWhiteSpace(coverImageUrl) ? null : coverImageUrl.Trim();
     }
 
     public void OpenBooking()

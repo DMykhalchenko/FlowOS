@@ -51,6 +51,7 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(s => s.Discipline).HasColumnName("discipline").HasMaxLength(120);
             b.Property(s => s.PriceKopecks).HasColumnName("price_kopecks");
             b.Property(s => s.Description).HasColumnName("description").HasMaxLength(2000);
+            b.Property(s => s.CoverImageUrl).HasColumnName("cover_image_url").HasMaxLength(2048);
 
             b.ComplexProperty(s => s.TimeRange, tr =>
             {
