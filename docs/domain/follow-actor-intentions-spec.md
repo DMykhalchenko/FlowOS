@@ -168,7 +168,7 @@ the module's current shape.
 | Unfollow when not following | Idempotent no-op |
 | Follow a non-existent actor | Application-layer guard `follow.followed_actor_not_found` via a published Platform identity query (open Q2). Domain edge stays a pure join key — no cross-context FK/nav. |
 | Blocked follow (deferred) | `follow.blocked_by_actor` — enforced by the future `FollowBlock` edge in the projection |
-| Platform scope | `FollowEdge` has no `TenantId`; architecture test asserts `IPlatformOwned` and absence of `TenantId` |
+| Platform scope | `FollowEdge` has no `TenantId`. **The test did not assert that until #2387** — it inspected the `IPlatformOwned` *interface's own declaration*, which is a fact about a file nobody edits and could never fail on an aggregate. `PlatformScopeInvariantTests` now scans every implementation for a `TenantId`-typed member, whatever it is called; `StudentStudioEdge` (which carries one, as a *reference* — see ADR-0016) is a declared exception until the follow model converges. |
 
 ---
 
