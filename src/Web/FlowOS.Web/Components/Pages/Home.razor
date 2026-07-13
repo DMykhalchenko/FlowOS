@@ -30,7 +30,7 @@
         <nav class="lp-nav-actions" aria-label="@Localizer["Home.NavPrimary"]">
             <FlowLanguageSwitcher />
             <a class="lp-link lp-nav-signin" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
-            <a class="lp-btn lp-btn-primary" href="/account/register">@Localizer["Home.GetStarted"]</a>
+            <a class="lp-btn lp-btn-primary" href="/account/sign-in?mode=register">@Localizer["Home.GetStarted"]</a>
         </nav>
     </div>
 </header>
@@ -43,7 +43,7 @@
             <p class="lp-lede lp-reveal lp-d2">@Localizer["Home.HeroLede"]</p>
             <p class="lp-hero-promise lp-reveal lp-d3">@Localizer["Home.HeroPromise"]</p>
             <div class="lp-hero-cta lp-reveal lp-d3">
-                <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/register">@Localizer["Home.CreateYourPractice"]</a>
+                <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/sign-in?mode=register">@Localizer["Home.CreateYourPractice"]</a>
                 <a class="lp-btn lp-btn-ghost lp-btn-lg" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
             </div>
             <p class="lp-hero-note lp-reveal lp-d4">@Localizer["Home.HeroNote"]</p>
@@ -173,7 +173,7 @@
             <h2 id="lp-final-title">@Localizer["Home.FinalTitle"]</h2>
             <p class="lp-final-sub">@Localizer["Home.FinalSub"]</p>
             <div class="lp-hero-cta">
-                <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/register">@Localizer["Home.CreateYourPractice"]</a>
+                <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/sign-in?mode=register">@Localizer["Home.CreateYourPractice"]</a>
                 <a class="lp-btn lp-btn-ghost lp-btn-lg" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
             </div>
         </div>
@@ -186,7 +186,7 @@
             <FlowWordmark Size="FlowWordmarkSize.Nav" />
         </a>
         <nav class="lp-footer-links" aria-label="@Localizer["Home.FooterNavLabel"]">
-            <a class="lp-link" href="/account/register">@Localizer["Home.CreateYourPractice"]</a>
+            <a class="lp-link" href="/account/sign-in?mode=register">@Localizer["Home.CreateYourPractice"]</a>
             <a class="lp-link" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
         </nav>
         <p class="lp-copy">@Localizer["Home.Copyright", CurrentYear]</p>
