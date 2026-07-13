@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 
@@ -33,10 +34,17 @@ public readonly record struct FollowedRef(FollowedKind Kind, Guid Id)
     public bool IsActor => Kind == FollowedKind.Actor;
     public bool IsStudio => Kind == FollowedKind.Studio;
 
+    // JsonIgnore: these are convenience accessors, not data — System.Text.Json enumerates every public
+    // member when the outbox interceptor serializes an event carrying a FollowedRef (e.g. FollowEstablished),
+    // and an accessor for the OTHER kind throws unconditionally. That crashed the Blazor circuit on every
+    // actor-follow (and would on every studio-follow too): the domain command itself succeeded, but
+    // SaveChangesAsync never returned because the outbox serialization step threw first (#2705).
+    [JsonIgnore]
     public PlatformActorId AsActor => IsActor
         ? new PlatformActorId(Id)
         : throw new InvalidOperationException("follow.followed_is_not_an_actor");
 
+    [JsonIgnore]
     public TenantId AsStudio => IsStudio
         ? new TenantId(Id)
         : throw new InvalidOperationException("follow.followed_is_not_a_studio");
