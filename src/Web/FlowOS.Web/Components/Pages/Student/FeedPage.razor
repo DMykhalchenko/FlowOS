@@ -44,7 +44,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -677,6 +677,13 @@
                 <WaitlistDetail Entry="waitlistEntry" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
                                 OnRemoved="WaitlistEntryRemoved" OnClose="ClearSelection" />
             }
+            else if (_selectedClient is { } clientItem)
+            {
+                @* #2613 — the client card's own home. It used to exist only as the inspector inside
+                   /admin/crm, which is why #2540 could ship the cell but not retire the screen. *@
+                <ClientDetail ClientId="clientItem.Client.Id" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                              OnChanged="ClientChanged" OnClose="ClearSelection" />
+            }
             else if (_selectedBooking is { } bookingItem)
             {
                 <BookingDetail Booking="bookingItem.Booking" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
@@ -836,6 +843,12 @@
     // Pre-activates a feed group by id on load (e.g. the Discover redirect page → /me/feed?group=discover).
     [SupplyParameterFromQuery(Name = "group")]
     public string? RequestedGroup { get; set; }
+
+    // #2613 — the deep link the retired /admin/crm/{id} route carried. A fold that drops it would quietly
+    // break every bookmark and every link that names one client, which is the same kind of silent loss the
+    // fold itself exists to stop. The cell opens with that client's card already open.
+    [SupplyParameterFromQuery(Name = "client")]
+    public Guid? RequestedClient { get; set; }
 
     private PlatformActorId? _actorId;
     private TenantId? _tenantId;
@@ -1132,6 +1145,7 @@
             // Other event feeds are forward-only lenses: nearest upcoming first (ascending).
             // Achievements: purely historical, newest first — the same descending lay-out, for the simpler
             // reason that everything in it is already behind «зараз».
+            OpenRequestedClientIfAny(items);
             _items = _active.Role is FeedRole.NewStudents or FeedRole.Achievements || _active.Id == FeedGroupPolicy.ActualId
                 ? [.. items.OrderByDescending(i => i.FeedTime)]
                 : _active.Role == FeedRole.Payments
@@ -1311,14 +1325,27 @@
     // #2434 — Оплати rows open PaymentDetail (accept).
     private void OpenPayment(PaymentFeedItem item) => _selectedPayment = item;
 
-    // #2540 — a client row NAVIGATES to the client's card, which today lives as the ?id= inspector on
-    // /admin/crm (`/admin/crm/{id}` is itself only a redirect into it). The card is a whole surface —
-    // memberships, bookings, GDPR, the private note, edit, inactivate — not a next-move, so turning it
-    // into a sheet is its own piece of work, and until that lands the row points at the card that exists
-    // rather than at a route that would lead nowhere. THIS IS WHY THE SCREEN IS NOT RETIRED YET: a fold
-    // that removes the list must first give the detail somewhere to live. Caught by opening the row
-    // against a live database — the markup, the tests and the canon all looked right.
-    private void OpenClient(ClientFeedItem item) => Nav.NavigateTo($"/admin/crm?id={item.Client.Id}");
+    // The deep link, honoured once: /admin/crm/{id} redirects here with ?client={id}, and the card opens
+    // as if the row had been tapped. A client outside the window simply does not open — the link names a
+    // row the cell is not showing, and inventing one would be a lie about what is in the span.
+    private void OpenRequestedClientIfAny(IReadOnlyList<IEventFeedItem> items)
+    {
+        if (RequestedClient is not { } id || _selectedClient is not null || _active?.Role != FeedRole.Clients)
+            return;
+
+        if (items.OfType<ClientFeedItem>().FirstOrDefault(c => c.Client.Id == id) is { } item)
+            _selectedClient = item;
+    }
+
+    // #2540/#2613 — a client row opens the card as a sheet. It pointed at /admin/crm?id= for exactly one
+    // release, because the card had no home of its own: /admin/crm/{id} was itself a redirect into the
+    // list screen's inspector, so retiring the list would have DELETED the card rather than moved it.
+    // ClientDetail is that home, so the screen retires with this change.
+    private void OpenClient(ClientFeedItem item) => _selectedClient = item;
+
+    // Editing, inactivating or noting a client changes the row that opened the sheet — reload the cell so
+    // the drum tells the truth rather than the state it was opened with.
+    private Task ClientChanged() => LoadActiveAsync();
 
     // #2510 — Сторінки rows NAVIGATE to the block editor rather than opening a detail sheet: the editor is
     // a create/edit surface, and page-canon §6 keeps those as forms. A sheet would only repeat the row and
@@ -1332,11 +1359,15 @@
     // ONLY (the class start and the window are resolved, never typed).
     private BookingFeedItem? _selectedBooking;
 
+    // #2613 — «Клієнти» rows open the client card as a SHEET (it had no home of its own until now).
+    private ClientFeedItem? _selectedClient;
+
     private void OpenBooking(BookingFeedItem item) => _selectedBooking = item;
 
     private async Task BookingCancelled()
     {
         _selectedBooking = null;
+        _selectedClient = null;
         await LoadActiveAsync();
     }
 

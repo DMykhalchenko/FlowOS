@@ -142,6 +142,21 @@
   <data name="ClientDetail.CancelEdit" xml:space="preserve">
     <value>Cancel edit</value>
   </data>
+  <data name="ClientDetail.Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="ClientDetail.SaveErrorBody" xml:space="preserve">
+    <value>Could not save the changes. Please try again.</value>
+  </data>
+  <data name="ClientDetail.InactivateErrorBody" xml:space="preserve">
+    <value>Could not inactivate this client. Please try again.</value>
+  </data>
+  <data name="ClientDetail.NoteErrorBody" xml:space="preserve">
+    <value>Could not save the note. Please try again.</value>
+  </data>
+  <data name="ClientDetail.ConfirmInactivationBody" xml:space="preserve">
+    <value>This client will stop appearing as active. You can still see their history.</value>
+  </data>
   <data name="ClientDetail.EditProfile" xml:space="preserve">
     <value>Edit profile</value>
   </data>

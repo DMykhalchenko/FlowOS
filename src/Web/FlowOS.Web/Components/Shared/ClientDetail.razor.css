@@ -1,0 +1,59 @@
+/* The client card's sheet (#2613). No panel, no frame — the sheet IS the surface (canon §0/§6); this only
+   lays out the states the card itself does not own: loading, not-found, the inactivate confirmation, and
+   the inline edit block. */
+
+.cd-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-bottom: 96px; /* clear of the dock */
+}
+
+.cd-skel {
+    height: 96px;
+    border-radius: var(--r-md);
+    background: linear-gradient(90deg, var(--paper-1) 25%, var(--paper-2) 50%, var(--paper-1) 75%);
+    background-size: 200% 100%;
+    animation: cd-shimmer 1.2s ease-in-out infinite;
+}
+
+.cd-skel--row {
+    height: 44px;
+}
+
+@keyframes cd-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cd-skel { animation: none; }
+}
+
+.cd-msg {
+    font: var(--text-sm)/1.5 var(--sans);
+    color: var(--sumi-2);
+}
+
+/* The confirmation is a sentence, not a box: it says what deactivation does before the danger key fires. */
+.cd-confirm {
+    border-top: 1px solid var(--line-1);
+    padding-top: 12px;
+}
+
+.cd-confirm-tx {
+    font: var(--text-sm)/1.5 var(--sans);
+    color: var(--sumi-2);
+    margin: 0;
+}
+
+.cd-edit {
+    border-top: 1px solid var(--line-1);
+    padding-top: 12px;
+}
+
+.cd-edit-title {
+    font: 600 var(--text-sm)/1.3 var(--sans);
+    color: var(--sumi);
+    margin: 0 0 10px;
+}

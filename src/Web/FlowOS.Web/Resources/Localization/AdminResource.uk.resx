@@ -142,6 +142,21 @@
   <data name="ClientDetail.CancelEdit" xml:space="preserve">
     <value>Скасувати редагування</value>
   </data>
+  <data name="ClientDetail.Edit" xml:space="preserve">
+    <value>Редагувати</value>
+  </data>
+  <data name="ClientDetail.SaveErrorBody" xml:space="preserve">
+    <value>Не вдалося зберегти зміни. Спробуйте ще раз.</value>
+  </data>
+  <data name="ClientDetail.InactivateErrorBody" xml:space="preserve">
+    <value>Не вдалося деактивувати клієнта. Спробуйте ще раз.</value>
+  </data>
+  <data name="ClientDetail.NoteErrorBody" xml:space="preserve">
+    <value>Не вдалося зберегти нотатку. Спробуйте ще раз.</value>
+  </data>
+  <data name="ClientDetail.ConfirmInactivationBody" xml:space="preserve">
+    <value>Клієнт перестане бути активним. Історія залишиться видимою.</value>
+  </data>
   <data name="ClientDetail.EditProfile" xml:space="preserve">
     <value>Редагувати профіль</value>
   </data>

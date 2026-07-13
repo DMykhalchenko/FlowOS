@@ -2,13 +2,13 @@
 
 | field | value |
 |---|---|
-| **Route** | `/admin/crm` — **still a screen** (see *Why the screen has not retired yet*). The «Клієнти» feed cell ships alongside it. |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Crm/ClientListPage.razor` (list + `?id=` inspector — the client card lives here) |
-| **Layout** | AdminDisciplineGateLayout |
+| **Route** | `/admin/crm` — **a redirect, not a screen**. `/admin/crm/{ClientId}` redirects too, carrying `?client=` so the deep link still opens that client's card. The create form (`/admin/crm/new`) is unchanged (page-canon §6). |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Crm/ClientListPage.razor` (a redirect: `OnInitialized` → `/me/feed?group=clients`) |
+| **Layout** | — (nothing renders; the redirect fires on init) |
 | **Auth** | auth (gate) |
-| **Archetype** | Admin (until the card moves into a sheet) |
+| **Archetype** | none — the surface is a **feed cell**, not a page |
 | **Canon** | [`../../me/feed/spec.md`](../../me/feed/spec.md) → «Клієнти» · page-canon §6 |
-| **Status** | **half-folded (#2540, epic #2473)** — the **cell ships**; the screen retires once the client card has somewhere else to live. |
+| **Status** | **retired as a screen (#2540 + #2613, epic #2473)** — the thirteenth surface folded, in two pieces of work. |
 
 ## The fold that had to wait for the domain to grow a clock
 
@@ -24,7 +24,7 @@ It stayed that way not out of neglect, and this is the part worth keeping on the
 
 `Client.RelationshipStartedAt` (#2542) is that axis. With it the fold is not merely possible but obvious: the cell answers the studio's real question — **who joined, and when**.
 
-## Why the screen has not retired yet — and how that was found
+## Why the fold took two pieces of work — and how that was found
 
 The fold was written end-to-end, the screen replaced by a redirect, and every test stayed green. Then the row was opened **against a live database**, and it went nowhere.
 
@@ -32,15 +32,17 @@ The fold was written end-to-end, the screen replaced by a redirect, and every te
 
 Nothing in the markup, the tests or the canon could have said so. Only running it did — the same lesson as #2520 and #2601, arriving from a third direction.
 
-So this change ships the **cell** and keeps the **screen**, and the fold completes when the card becomes a **sheet** (`CrmClientDetail` already exists as a component — it is what the inspector renders — so the remaining work is the sheet's actions: note, edit, inactivate, membership). Until then the row opens the card that **exists** (`/admin/crm?id=…`). A fold that removes a list must first give the detail somewhere to live; that is the follow-up, and it is not hidden in a comment — it is the reason this spec says *half-folded*.
+So #2540 shipped the **cell** and kept the **screen**, and **#2613** gave the card its own home — `ClientDetail`, a sheet on the cell — after which the screen could finally go. The rule this leaves behind: **a fold that removes a list must first give the detail somewhere to live.**
+
+`ClientDetail`'s dock keys are read from the **aggregate's own guards**, not copied from the inspector (the #2520 mistake): `UpdateProfile`/`SetNote` throw on an **erased** client, and `Inactivate` throws on a **blocked** one and no-ops on one already inactive — so the edit key is absent for an erased client and the inactivate key appears only while the client is Active. *Not Active* is not the same as *Inactive*; Blocked is a real status, and offering the key there would be offering a refusal.
 
 ## Where each capability went
 
 | The retired screen could… | …and now |
 |---|---|
-| search, then see rows | **the drum** (the cell — the screen's own list stays until the fold completes): who joined, **newest first**, over a **one-year backward window** (§6's date-window law — a span, never an unbounded list, never a «Load» button). A relationship *began*: it is always behind «зараз», so the cell has no forward half. |
+| search, then see rows | **the drum**: who joined, **newest first**, over a **one-year backward window** (§6's date-window law — a span, never an unbounded list, never a «Load» button). A relationship *began*: it is always behind «зараз», so the cell has no forward half. |
 | the search box as a **gate** | the feed's own **search**, which filters what is *already on screen* rather than deciding whether anything appears at all. |
-| open a client | **unchanged** — the row **navigates** to `/admin/crm/{ClientId}`. The card is a whole surface (memberships, bookings, GDPR, the private note), not a next-move, so it is **not** a sheet (§6b: one detail per feed-item kind — the choice «Сторінки» made in #2510). |
+| open a client | the row opens **`ClientDetail`**, a **sheet** on the cell (§6b: one detail per feed-item kind) — carrying every action the inspector had: the private note, edit, inactivate, and the membership hand-off (a form, so it stays a route — §4a). The old deep link `/admin/crm/{ClientId}` redirects into it via `?client=`, so no bookmark breaks. |
 | «New client» | a **group-level trigger** on the cell (`AllowsCreate: true` → `/admin/crm/new`). A roster is the one management list where *add one* is an everyday next-move: a walk-in signs up at the desk. |
 
 ## Rows
