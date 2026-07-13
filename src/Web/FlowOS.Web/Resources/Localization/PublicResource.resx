@@ -1964,4 +1964,25 @@
   <data name="Auth.Invite.LinkedElsewhere" xml:space="preserve">
     <value>This studio's record is already linked to another account.</value>
   </data>
+  <data name="SecuritySettings.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="SecuritySettings.CurrentPassword" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="SecuritySettings.NewPassword" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="SecuritySettings.ConfirmPassword" xml:space="preserve">
+    <value>Confirm new password</value>
+  </data>
+  <data name="SecuritySettings.ChangePassword" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="SecuritySettings.SetPassword" xml:space="preserve">
+    <value>Set a password</value>
+  </data>
+  <data name="SecuritySettings.Status.PasswordChanged" xml:space="preserve">
+    <value>Password updated.</value>
+  </data>
 </root>

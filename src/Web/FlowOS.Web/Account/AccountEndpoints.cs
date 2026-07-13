@@ -54,6 +54,12 @@ public static class AccountEndpoints
            .AllowAnonymous()
            .DisableAntiforgery();
 
+        // #2649 — there was NO way to change your password. «Безпека» offered exactly two rows, both about
+        // linking Google and Facebook; the one thing a security page exists for was not there.
+        app.MapPost("/account/change-password", HandleChangePassword)
+           .RequireAuthorization()
+           .DisableAntiforgery();
+
         // Processing handler lives at a distinct path from the Blazor @page "/account/verify-email"
         // status page; sharing the path raises AmbiguousMatchException on GET (HTTP 500 — see #790).
         // The email confirmation link must point here; the handler redirects back to the page with
@@ -353,6 +359,48 @@ public static class AccountEndpoints
 
         // Always redirect to the same "sent" state to avoid user enumeration.
         return Results.Redirect("/account/forgot-password?sent=true");
+    }
+
+    // #2649 — CHANGE **OR SET**. A person who signed in with Google has no password at all, so "change" is a
+    // question they cannot answer: there is nothing to type into «current». Identity's own API says as much —
+    // AddPasswordAsync for someone without one, ChangePasswordAsync for someone with. Offering only the second
+    // would leave every social-signup user unable to ever have a password, which is the same defect one layer
+    // down: a door that exists and does not open for the people who need it.
+    private static async Task<IResult> HandleChangePassword(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
+        [Microsoft.AspNetCore.Mvc.FromForm] ChangePasswordRequest request,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        const string Back = "/me/settings?active=security";
+
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword != request.ConfirmPassword)
+            return Results.Redirect($"{Back}&error=password_mismatch");
+
+        var hasPassword = await userManager.HasPasswordAsync(user);
+
+        var result = hasPassword
+            ? await userManager.ChangePasswordAsync(user, request.CurrentPassword ?? string.Empty, request.NewPassword)
+            : await userManager.AddPasswordAsync(user, request.NewPassword);
+
+        if (!result.Succeeded)
+        {
+            // Identity's own words, not an invented message: "password too short" and "wrong current password"
+            // are different problems and a person can only act on the one they actually have.
+            var reason = string.Join(" ", result.Errors.Select(e => e.Description));
+            return Results.Redirect($"{Back}&error={Uri.EscapeDataString(reason)}");
+        }
+
+        // The security stamp changed, so every OTHER session is now invalid — which is the point of changing a
+        // password. Refresh this one, or the person who just secured their account would be signed out of it.
+        await signInManager.RefreshSignInAsync(user);
+
+        return Results.Redirect($"{Back}&ok=password");
     }
 
     private static async Task<IResult> HandleResetPassword(
@@ -875,6 +923,8 @@ public static class AccountEndpoints
 }
 
 internal sealed record LoginRequest(string? Email, string? Password, string? ReturnUrl);
+internal sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword, string? ConfirmPassword);
+
 internal sealed record RegisterRequest(string? FullName, string? Email, string? Password, string? ConfirmPassword);
 internal sealed record ForgotPasswordRequest(string? Email);
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);

@@ -73,8 +73,15 @@ public sealed class SecuritySettingsBodyTests : FlowOSTestContext
             => Task.FromResult(logins ?? []);
     }
 
-    private sealed class NullUserStore : IUserStore<FlowOSUser>
+    // #2649 — the body now asks HasPasswordAsync (a social-signup user has no password, and must be offered
+    // "set" rather than "change"). Identity routes that through IUserPasswordStore, so a store that does not
+    // implement it throws. The fake stands in for a real store; it has to be able to answer the question.
+    private sealed class NullUserStore : IUserStore<FlowOSUser>, IUserPasswordStore<FlowOSUser>
     {
+        public Task SetPasswordHashAsync(FlowOSUser user, string? passwordHash, CancellationToken ct) => Task.CompletedTask;
+        public Task<string?> GetPasswordHashAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult<string?>("hash");
+        public Task<bool> HasPasswordAsync(FlowOSUser user, CancellationToken ct) => Task.FromResult(true);
+
         public void Dispose() { }
         public Task<string> GetUserIdAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();
         public Task<string?> GetUserNameAsync(FlowOSUser user, CancellationToken ct) => throw new NotSupportedException();

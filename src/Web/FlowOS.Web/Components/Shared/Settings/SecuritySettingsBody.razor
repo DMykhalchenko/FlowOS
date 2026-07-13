@@ -72,12 +72,51 @@
     }
 </section>
 
+@* #2649 — THE ONE THING A SECURITY PAGE EXISTS FOR WAS NOT ON IT.
+   «Безпека» offered exactly two rows, both about linking Google and Facebook. There was no way to change a
+   password anywhere in the product — no UI, and no endpoint behind it either.
+
+   CHANGE **OR SET**: a person who signed up with Google has no password at all, so «current password» is a
+   question they cannot answer. Identity's own API draws the same line (AddPasswordAsync vs
+   ChangePasswordAsync), and offering only the second would leave every social-signup user permanently unable
+   to have one — a door that exists and does not open for the people who need it.
+
+   Native POST, like the link/unlink rows above: the same row-law, not a new pattern. *@
+<section aria-label="@Localizer["SecuritySettings.Password"]">
+    <div class="sec-head">
+        <span class="lbl">@Localizer["SecuritySettings.Password"]</span>
+        <span class="rule" aria-hidden="true"></span>
+    </div>
+
+    <form method="post" action="/account/change-password" class="sec-pw">
+        @if (_hasPassword)
+        {
+            <FlowLineField Label="@Localizer["SecuritySettings.CurrentPassword"]"
+                           Name="CurrentPassword" Type="password" Autocomplete="current-password" Required="true" />
+        }
+
+        <FlowLineField Label="@Localizer["SecuritySettings.NewPassword"]"
+                       Name="NewPassword" Type="password" Autocomplete="new-password" Required="true" />
+        <FlowLineField Label="@Localizer["SecuritySettings.ConfirmPassword"]"
+                       Name="ConfirmPassword" Type="password" Autocomplete="new-password" Required="true" />
+
+        <button type="submit" class="flow-button flow-button-primary flow-button-md">
+            @Localizer[_hasPassword ? "SecuritySettings.ChangePassword" : "SecuritySettings.SetPassword"]
+        </button>
+    </form>
+</section>
+
 @code {
     private IList<UserLoginInfo>? _logins;
+    private bool _hasPassword;
     private bool _isError;
 
     [SupplyParameterFromQuery(Name = "success")]
     public string? Success { get; set; }
+
+    // #2649 — the endpoint redirects back with ?ok=password on success.
+    [SupplyParameterFromQuery(Name = "ok")]
+    public string? Ok { get; set; }
 
     [SupplyParameterFromQuery(Name = "error")]
     public string? ErrorCode { get; set; }
@@ -85,7 +124,9 @@
     [SupplyParameterFromQuery(Name = "info")]
     public string? Info { get; set; }
 
-    private string? StatusMessage => Success switch
+    private string? StatusMessage => Ok == "password"
+        ? Localizer["SecuritySettings.Status.PasswordChanged"].Value
+        : Success switch
     {
         "unlinked"          => Localizer["SecuritySettings.Status.Unlinked"].Value,
         "facebook_unlinked" => Localizer["SecuritySettings.Status.FacebookUnlinked"],
@@ -109,6 +150,12 @@
         var auth = await AuthState.GetAuthenticationStateAsync();
         var user = await UserManager.GetUserAsync(auth.User);
         if (user is not null)
+        {
             _logins = await UserManager.GetLoginsAsync(user);
+
+            // Whether they HAVE one decides whether we ask for the old one (#2649). A social-signup user has
+            // none, and asking them for it would be asking a question with no answer.
+            _hasPassword = await UserManager.HasPasswordAsync(user);
+        }
     }
 }
