@@ -4,6 +4,18 @@
         gap: 20px;
     }
 
+    /* #2683 — without this, .ob-shell only takes its natural content height inside
+       AccountLayout's flex:1 .account-card-body, so the shared AuthDock's desktop
+       margin-top:auto (app.css) has no free space to push into and renders inline right
+       after the last content element instead of at the bottom of the window — with a long
+       discipline list (step 3) that reads as "there is no Next/Save button". Mirrors
+       SignInPage.razor.css's .auth-view desktop rule, the pattern this was missing. */
+    @media (min-width: 768px) {
+        .ob-shell {
+            flex: 1;
+        }
+    }
+
     .ob-title {
         margin: 0;
         font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);

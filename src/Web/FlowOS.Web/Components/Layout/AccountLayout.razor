@@ -19,8 +19,12 @@
                #2656 — on /account/sign-in the toggle moves to sit under the language switcher
                (SignInPage.razor's .auth-util), so the shared card-top copy is suppressed there to
                avoid two toggles on one page (both wired via the same data-theme-toggle delegated
-               listener, so a duplicate would be functional but visually redundant). *@
-            @if (!_isSignInPage)
+               listener, so a duplicate would be functional but visually redundant).
+               #2683 — the onboarding wizard (an authenticated, focused, mid-flow surface) and the
+               /error/* pages (dead-end failure surfaces) suppress it outright: neither wants any
+               toggle at all, here or elsewhere on the page (owner ruling, live on staging
+               2026-07-13). *@
+            @if (!_suppressToggle)
             {
                 <button type="button" class="account-theme-toggle" data-theme-toggle
                         aria-label="Toggle theme" title="Toggle theme">
@@ -42,11 +46,11 @@
     [Inject] private PersistentComponentState ComponentState { get; set; } = default!;
 
     private bool _authenticated;
-    private bool _isSignInPage;
+    private bool _suppressToggle;
     private string _publicTheme = FlowOS.Web.ThemeCookie.Light;
     private PersistingComponentStateSubscription _persistSubscription;
 
-    private const string SignInPagePersistenceKey = "AccountLayout.IsSignInPage";
+    private const string SuppressTogglePersistenceKey = "AccountLayout.SuppressToggle";
 
     protected override async Task OnInitializedAsync()
     {
@@ -57,9 +61,12 @@
         // did not show it). Same fix shape as _publicTheme just below: resolve once from HttpContext
         // while it is actually available, then persist across the render-mode transition instead of
         // re-resolving from a source that goes away (#2398 established this exact pattern first).
-        _isSignInPage = ComponentState.TryTakeFromJson<bool>(SignInPagePersistenceKey, out var persistedIsSignIn)
-            ? persistedIsSignIn
-            : HttpContext?.Request.Path.StartsWithSegments("/account/sign-in") ?? false;
+        _suppressToggle = ComponentState.TryTakeFromJson<bool>(SuppressTogglePersistenceKey, out var persistedSuppress)
+            ? persistedSuppress
+            : HttpContext is not null && (
+                HttpContext.Request.Path.StartsWithSegments("/account/sign-in")
+                || HttpContext.Request.Path.StartsWithSegments("/onboarding")
+                || HttpContext.Request.Path.StartsWithSegments("/error"));
 
         if (AuthenticationStateTask is not null)
         {
@@ -78,7 +85,7 @@
         _persistSubscription = ComponentState.RegisterOnPersisting(() =>
         {
             ComponentState.PersistAsJson(FlowOS.Web.ThemeCookie.PersistenceKey, _publicTheme);
-            ComponentState.PersistAsJson(SignInPagePersistenceKey, _isSignInPage);
+            ComponentState.PersistAsJson(SuppressTogglePersistenceKey, _suppressToggle);
             return Task.CompletedTask;
         });
     }
