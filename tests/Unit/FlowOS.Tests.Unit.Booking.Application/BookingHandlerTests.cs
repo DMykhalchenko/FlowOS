@@ -64,7 +64,7 @@ public sealed class BookingHandlerTests
                 ? Task.FromResult(true)
                 : throw new InvalidOperationException("membership.no_visits_remaining");
 
-        public Task<bool> IsMembershipValidAsync(TenantId tenantId, Guid clientId, CancellationToken ct)
+        public Task<bool> IsEligibleForPromotionAsync(TenantId tenantId, Guid clientId, CancellationToken ct)
             => Task.FromResult(_eligible);
     }
 

@@ -1,0 +1,125 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Web.Adapters;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #2638 — THE THREE STATES, and the whole bug is in the first one.
+//
+// `IsMembershipValidAsync` answered `Any(m => m.Status == "Active")`. A client with NO membership therefore
+// got `false` — which is the honest answer to the question the method NAME asked, and the wrong answer to the
+// question the caller was really asking. So `PromoteFromWaitlistHandler` skipped them, ran out of queue, and
+// promoted nobody: a studio whose clients pay per class could never move its waitlist. Ever.
+//
+// Meanwhile the same adapter's `ValidateForBookingAsync` opens with `if (membershipId is null) return true;`
+// — that same person may simply walk up and BOOK the class. Two doors, two rules, the stricter one on the
+// door nobody can see.
+public sealed class WaitlistPromotionEligibilityTests
+{
+    private static readonly TenantId Tenant = new(Guid.NewGuid());
+    private static readonly Guid Client = Guid.NewGuid();
+
+    // The defect, stated as the test that would have caught it.
+    [Fact]
+    public async Task AClientWithNoMembershipAtAll_IsEligible_BecauseTheyCanSimplyPayForTheClass()
+    {
+        var adapter = AdapterOver([]);
+
+        Assert.True(await adapter.IsEligibleForPromotionAsync(Tenant, Client, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AClientWithAnActiveMembership_IsEligible()
+    {
+        var adapter = AdapterOver([Active()]);
+
+        Assert.True(await adapter.IsEligibleForPromotionAsync(Tenant, Client, CancellationToken.None));
+    }
+
+    // Unchanged, and deliberately so: this is the case the check was written for — a membership that lapsed
+    // WHILE the person waited. The seat goes to the next person rather than to someone who cannot draw on it.
+    [Fact]
+    public async Task AClientWhoseOnlyMembershipIsSuspended_IsSkipped()
+    {
+        var suspended = Active();
+        suspended.Suspend("test");
+
+        var adapter = AdapterOver([suspended]);
+
+        Assert.False(await adapter.IsEligibleForPromotionAsync(Tenant, Client, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AClientWhoseOnlyMembershipHasExpired_IsSkipped()
+    {
+        var expired = Active();
+        expired.MarkExpired(DateTimeOffset.UtcNow.AddYears(1));
+
+        var adapter = AdapterOver([expired]);
+
+        Assert.False(await adapter.IsEligibleForPromotionAsync(Tenant, Client, CancellationToken.None));
+    }
+
+    // Having a lapsed membership does not condemn you: one live membership is enough.
+    [Fact]
+    public async Task AClientWithAnExpiredMembership_AndALiveOne_IsEligible()
+    {
+        var expired = Active();
+        expired.MarkExpired(DateTimeOffset.UtcNow.AddYears(1));
+
+        var adapter = AdapterOver([expired, Active()]);
+
+        Assert.True(await adapter.IsEligibleForPromotionAsync(Tenant, Client, CancellationToken.None));
+    }
+
+    private static Membership Active() => Membership.Create(
+        Tenant, new MembershipClientId(Client), "Demo", visits: 10,
+        validFrom: DateTimeOffset.UtcNow.AddDays(-1), validUntil: DateTimeOffset.UtcNow.AddDays(30));
+
+    private static MembershipValidationAdapter AdapterOver(List<Membership> memberships)
+    {
+        var repo = new FakeMemberships(memberships);
+        return new MembershipValidationAdapter(
+            new GetActiveMembershipQueryHandler(repo),
+            new GetClientMembershipsQueryHandler(repo));
+    }
+
+    private sealed class FakeMemberships : IMembershipRepository
+    {
+        private readonly List<Membership> _memberships;
+
+        public FakeMemberships(List<Membership> memberships) => _memberships = memberships;
+
+        public Task<IReadOnlyList<Membership>> GetByClientAsync(
+            TenantId tenantId, MembershipClientId clientId, int skip, int take, CancellationToken ct)
+        {
+            // The negative-OFFSET bug (#2602) lived exactly here: a hand-built PageRequest(0, n) produced
+            // skip = -n, and Postgres refused it. An in-memory fake would have happily Skipped(-10), which is
+            // why no test saw it — so this one refuses too.
+            Assert.True(skip >= 0, $"skip must never be negative (was {skip}) — see PageRequest (#2602).");
+
+            return Task.FromResult<IReadOnlyList<Membership>>(_memberships.Skip(skip).Take(take).ToList());
+        }
+
+        public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
+            => Task.FromResult(_memberships.Count);
+
+        public Task<Membership?> FindAsync(MembershipId id, TenantId tenantId, CancellationToken ct)
+            => Task.FromResult(_memberships.FirstOrDefault(m => m.Id == id));
+
+        public Task<IReadOnlyList<Membership>> GetExpiringInWindowAsync(
+            TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<Membership>> GetByClientAcrossTenantsAsync(MembershipClientId clientId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task AddAsync(Membership membership, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+}

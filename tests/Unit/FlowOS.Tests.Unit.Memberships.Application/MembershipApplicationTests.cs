@@ -80,7 +80,7 @@ file sealed class FakeMembershipValidationPort : IMembershipValidationPort
         return Task.FromResult(true);
     }
 
-    public Task<bool> IsMembershipValidAsync(TenantId tenantId, Guid clientId, CancellationToken ct)
+    public Task<bool> IsEligibleForPromotionAsync(TenantId tenantId, Guid clientId, CancellationToken ct)
         => Task.FromResult(!ShouldThrow);
 }
 

@@ -64,7 +64,7 @@ public sealed class PromoteFromWaitlistHandler
                 continue;
 
             var membershipValid = _membershipValidation is null
-                || await _membershipValidation.IsMembershipValidAsync(command.TenantId, entry.ClientId.Value, cancellationToken)
+                || await _membershipValidation.IsEligibleForPromotionAsync(command.TenantId, entry.ClientId.Value, cancellationToken)
                     .ConfigureAwait(false);
 
             if (entry.TryPromote(membershipValid, command.CancelledBookingId))

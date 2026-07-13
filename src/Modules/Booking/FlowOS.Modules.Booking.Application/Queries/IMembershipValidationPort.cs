@@ -17,8 +17,19 @@ public interface IMembershipValidationPort
     Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Returns true when the client has any active, non-expired membership.
-    /// Used during waitlist promotion — a false result causes the entry to be skipped, not removed.
+    /// Whether this client may be promoted from a waitlist. A false result SKIPS the entry (it is not
+    /// removed) and the seat goes to the next person.
+    ///
+    /// It was called <c>IsMembershipValidAsync</c>, and the name is what hid the bug (#2638): a client with
+    /// NO membership has no membership to be "valid", so the honest answer to that question was false — and
+    /// a studio whose clients pay per class could never promote anyone from its queue, ever. Meanwhile
+    /// <see cref="ValidateForBookingAsync"/> opens with <c>if (membershipId is null) return true;</c>: the
+    /// platform lets that same person BOOK the class directly. Two doors, two rules, and the stricter one
+    /// on the door nobody can see.
+    ///
+    /// The rule is therefore about ELIGIBILITY, not validity: no membership → eligible (they pay per class,
+    /// exactly as they would booking directly). A membership that is Suspended or Expired → skipped, which
+    /// is the case the flag was written for and is unchanged.
     /// </summary>
-    Task<bool> IsMembershipValidAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
+    Task<bool> IsEligibleForPromotionAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
 }
