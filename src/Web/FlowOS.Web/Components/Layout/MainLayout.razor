@@ -4,6 +4,7 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @inject IPersonalNotificationsClient NotificationsClient
 @inject FlowOS.Web.Components.ShellGateState ShellGate
+@inject FlowOS.Web.Components.ShellDockState Dock
 @inject FlowOS.Web.Components.ActiveFacetState ActiveFacet
 @inject FlowOS.Web.Components.IActiveFacetClient FacetPreference
 @using System.Security.Claims
@@ -138,6 +139,20 @@
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
+        // #2654 — A DOCK BELONGS TO THE SURFACE THAT OPENED IT, SO LEAVING THE SURFACE LEAVES THE DOCK.
+        //
+        // It did not. A practitioner sheet opened from «Досліджуй» left «Закрити | Стежити» sitting at the
+        // bottom of /me/settings — the keys of one surface offered on another, and «Стежити» pointing at
+        // nobody. The dock's correctness rested entirely on every sheet author remembering to Exit() on
+        // dispose, and two of them (ClientDetail, PractitionerDetail) did not: they were not even disposable.
+        //
+        // Fixing only those two would fix today's screenshot and leave the trap armed for the next sheet. A
+        // rule that each author must remember is not a rule, it is a reminder — the #2643 lesson, one layer
+        // up. So the SHELL drops the context on navigation, and a sheet that forgets can no longer poison the
+        // page after it. Sheets still Exit() on dispose (that is what makes the dock revert when a sheet
+        // closes WITHOUT navigating); this is the floor beneath them, not a replacement.
+        Dock.Exit();
+
         if (_tenantId.HasValue && _actorId.HasValue
             && e.Location.Contains("/me/notifications", StringComparison.OrdinalIgnoreCase))
         {

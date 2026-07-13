@@ -21,6 +21,7 @@
 @inject NavigationManager Navigation
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
+@implements IDisposable
 
 <div class="prd-shell">
     <header class="prd-hero">
@@ -212,4 +213,8 @@
     private void OpenClass(Guid slotId) => Navigation.NavigateTo($"/me/event/{slotId}");
 
     private Task CloseAsync() => OnClose.InvokeAsync();
+
+    // #2654 — the dock belongs to this sheet while it is open; when it goes, the dock goes with it.
+    // (MainLayout also drops the context on navigation — that is the floor, this is the sheet's own duty.)
+    public void Dispose() => Dock.Exit();
 }
