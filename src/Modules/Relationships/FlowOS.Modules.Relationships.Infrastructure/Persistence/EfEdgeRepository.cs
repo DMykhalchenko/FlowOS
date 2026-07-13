@@ -66,13 +66,29 @@ public sealed class EfEdgeRepository : IEdgeRepository
     // not to add the filter twice more; it is to make the unfiltered answer UNAVAILABLE.
     public async Task<IReadOnlyList<PlatformActorId>> GetFollowedActorsAsync(PlatformActorId followerId, CancellationToken cancellationToken)
     {
+        // Two statements, not one anti-join, and deliberately so (#2650): FollowedId is now a raw Guid (the
+        // followed party may be a studio), while FollowBlock.BlockerId is a PlatformActorId with a value
+        // conversion. EF cannot translate a comparison across those, and the correlated subquery it used to
+        // produce silently became client-evaluation-or-throw. A translatable `Contains` says the same thing.
+        //
+        // The rule still lives HERE, in the one place that can answer the question (#2643) — that is what
+        // matters. A blocked follower must not receive the blocker's Intents, and no caller is trusted to
+        // remember it.
+        var blockers = await _db.FollowBlocks
+            .Where(b => b.BlockedId == followerId)
+            .Select(b => b.BlockerId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var blockerIds = blockers.Select(b => b.Value).ToList();
+
         var ids = await _db.FollowEdges
             .Where(e => e.FollowerId == followerId && e.FollowedKind == FollowedKind.Actor)
-            .Where(e => !_db.FollowBlocks.Any(b => b.BlockedId == followerId
-                                               && b.BlockerId.Value == e.FollowedId))
+            .Where(e => !blockerIds.Contains(e.FollowedId))
             .Select(e => e.FollowedId)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+
         return ids.Select(id => new PlatformActorId(id)).ToList().AsReadOnly();
     }
 
