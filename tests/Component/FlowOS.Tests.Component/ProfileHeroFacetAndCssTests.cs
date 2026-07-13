@@ -1,6 +1,10 @@
+using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using FlowOS.Web.Components;
-using FlowOS.Web.Components.Pages.Practitioner;
+using FlowOS.Web.Components.Pages.Profile;
+using FlowOS.Web.Security;
+using Microsoft.AspNetCore.Authorization;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -16,6 +20,23 @@ public sealed class ProfileHeroFacetAndCssTests
     [InlineData(null, false, false)]              // facet unresolved + no host role → not host
     public void ResolveIsHost_FollowsActiveFacet_NotRawRole(AppFacet? facet, bool hasHostRole, bool expected)
         => Assert.Equal(expected, PractitionerProfilePage.ResolveIsHost(facet, hasHostRole));
+
+    // #2647 — FacetRoutes.Profile maps BOTH Teacher and Host to /practitioner/profile (the shared
+    // role-profile destination, page-canon §5a), but the page's own authorization policy only accepted
+    // Teacher — a Host-only account (no Teacher facet activated) was routed here by the nav-dock itself
+    // straight into a 403. The page must accept whichever policy actually allows Host, not the narrow
+    // Teacher-only "practitioner" policy the rest of the folder uses.
+    [Fact]
+    public void AuthorizePolicy_AcceptsHostAsWellAsTeacher()
+    {
+        // Two [Authorize] attributes stack on this class (the page's own policy-scoped one, plus the
+        // bare one every page under Components/Pages inherits from Components/Pages/_Imports.razor) —
+        // that's fine at runtime (they combine with AND: authenticated AND (Teacher or Host)), but
+        // GetCustomAttribute<T>() throws on ambiguity, so assert over all of them.
+        var attributes = typeof(PractitionerProfilePage).GetCustomAttributes<AuthorizeAttribute>().ToList();
+        Assert.Contains(attributes, a => a.Policy == AuthorizationPolicies.PractitionerOrHost);
+        Assert.DoesNotContain(attributes, a => a.Policy == AuthorizationPolicies.Practitioner);
+    }
 
     [Fact]
     public void AvatarOverlay_IsSquare_NotElliptical()

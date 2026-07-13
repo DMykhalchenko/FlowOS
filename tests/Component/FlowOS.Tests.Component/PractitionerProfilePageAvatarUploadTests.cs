@@ -5,7 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components;
-using FlowOS.Web.Components.Pages.Practitioner;
+using FlowOS.Web.Components.Pages.Profile;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
 using Microsoft.AspNetCore.Components;
