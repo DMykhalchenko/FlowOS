@@ -103,10 +103,13 @@
         Nav.NavigateTo(FacetRoutes.Home(facet));
     }
 
+    // #2653 — the shared lightbulb motif (hand/bust/building, each lit) gives every facet row a
+    // distinct, recognizable glyph instead of the previous borrowed icons (teacher-profile /
+    // studio-collaboration), which read as generic profile/org icons unrelated to the role itself.
     private static string FacetIcon(AppFacet facet) => facet switch
     {
-        AppFacet.Teacher => "teacher-profile",
-        AppFacet.Host => "studio-collaboration",
-        _ => "profile"
+        AppFacet.Teacher => "role-teacher",
+        AppFacet.Host => "role-host",
+        _ => "role-student"
     };
 }
