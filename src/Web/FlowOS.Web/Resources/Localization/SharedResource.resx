@@ -562,8 +562,11 @@
   <data name="Notifications.Channel.Telegram" xml:space="preserve">
     <value>Telegram</value>
   </data>
-  <data name="Notifications.NoChannelForYou" xml:space="preserve">
-    <value>No channel can reach you yet. Notifications are delivered over Telegram, and the link is created when a studio adds you as a client.</value>
+  <data name="Notifications.NothingToConfigureYet" xml:space="preserve">
+    <value>Nothing to configure yet — the notifications you receive are sent to you by default. Options appear here as more of them arrive.</value>
+  </data>
+  <data name="Notifications.Email.Title" xml:space="preserve">
+    <value>Email</value>
   </data>
   <data name="Email.collaboration.invited.Subject" xml:space="preserve">
     <value>You have been invited to collaborate</value>

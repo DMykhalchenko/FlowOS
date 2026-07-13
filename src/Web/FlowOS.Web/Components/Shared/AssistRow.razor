@@ -3,7 +3,19 @@
    (empty or populated), in detail sheets/panes, and in create-menus. The take-colour title marks it as an
    action; it never takes the «зараз» focus border (that is the scroll-centre law for real event rows). *@
 
-@if (OnClick.HasDelegate)
+@if (Static)
+{
+    @* #2677 — THE FACT ROW. It says something true and offers nothing to press.
+       Every other shape here ACTS — it navigates, it opens, or it holds a control that saves. Email delivery
+       does none of those: there is nothing to bind and nothing to authorise, the address is the one you
+       signed in with. Rendered as an action row it lied twice — an `<a href="">` going nowhere, wearing the
+       chevron that means «this opens something». An affordance that does nothing is a promise the surface
+       cannot keep. *@
+    <div class="asr asr--static asr--fact">
+        @Inner()
+    </div>
+}
+else if (OnClick.HasDelegate)
 {
     <button type="button" class="asr" @onclick="OnClick" aria-haspopup="@(Menu ? "dialog" : null)">
         @Inner()
@@ -44,6 +56,10 @@ else
     /// (component-canon §6a). With no Href/OnClick the row wrapper is static so the control stays valid.
     [Parameter] public RenderFragment? Trailing { get; set; }
 
+    /// The row states a FACT and offers no action: no chevron, no link, no trailing control. Use it only when
+    /// the person cannot change the thing from this row — if they can, it is not a fact row (spec.md).
+    [Parameter] public bool Static { get; set; }
+
     private RenderFragment Inner() =>@<text>
         <span class="asr-av"><FlowIcon Name="@Icon" Size="19" /></span>
         <span class="asr-body">
@@ -61,7 +77,7 @@ else
         {
             <span class="asr-trailing">@Trailing</span>
         }
-        else
+        else if (!Static)
         {
             <span class="asr-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
         }

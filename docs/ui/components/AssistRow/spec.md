@@ -29,8 +29,19 @@ Two things separate it from an event row, and both are deliberate:
 | `OnClick` | `EventCallback` | When set, the row renders as a `<button>` instead of an `<a>`. |
 | `Menu` | `bool` | The row opens a menu/dialog → `aria-haspopup="dialog"`. |
 | `Trailing` | `RenderFragment?` | **Replaces the chevron.** A «Змінити» button, a switch, a value — this is what turns a navigable row into an inline-action / self-saving settings row (§6a, and the settings law §5a: each row saves itself). |
+| `Static` | `bool` | **The row states a fact and offers no action.** No chevron, no link, no trailing control — see *The fact row* below. |
 
-## Element, by the three shapes it takes
+## The fact row (#2677)
+
+Every shape above **acts**: it navigates, it opens, or it holds a control that saves. There was no shape for a row that simply **says something true** — and a settings surface needs one. Email delivery has no «connect»: nothing to bind, nothing to authorise, no consent to give. The address is the one you signed in with. The row exists to tell you *where mail goes*, and that is the whole of it.
+
+Rendered as an action row anyway, it lied twice over: an `<a href="">` that navigates nowhere, wearing the chevron that means *"this opens something"*. A row with no action is not an unfinished row when there is no action to take — but an affordance that does nothing is a promise the surface cannot keep, and that is worse than a plain sentence.
+
+So `Static` renders the inert `asr--static` wrapper with **no chevron and no trailing slot**. The take-colour title still marks the row as belonging to the row law (§6a); it is the *chevron*, not the colour, that promises an action.
+
+Use it for a fact the person cannot change from this row. If they can change it, it is not a fact row — give it the `Trailing` control (§5a: each row saves itself) or an `Href`.
+
+## Element, by the four shapes it takes
 
 The wrapper is chosen from the parameters, and the choice is a correctness question, not a style one:
 
@@ -38,11 +49,12 @@ The wrapper is chosen from the parameters, and the choice is a correctness quest
 |---|---|---|
 | `<button>` | `OnClick` is set | An action that stays on the page is a button, and `aria-haspopup` tells a screen reader it opens something. |
 | `<div class="asr asr--static">` | `Trailing` is set and there is no `Href` | The row itself is **not** interactive — the *trailing control* is. A `<button>` wrapper around a nested `<button>`/switch is invalid HTML, so the wrapper is inert and the control inside it does the acting. |
+| `<div class="asr asr--static">`, no chevron | `Static` is set | The **fact row** above. Inert wrapper, because there is nothing to act on — not even a trailing control. |
 | `<a>` | otherwise | A row that goes somewhere is a link, and a link is what the browser already knows how to open in a new tab. |
 
 ## States
 
-`default` · `hover` · `focus-visible` · `active` — and **no disabled state**: an assist that cannot be acted on is not rendered. Touch target is `min-height: 44px` (§1). The chevron is the row's *"this opens something"* affordance and is replaced, not accompanied, by `Trailing`.
+`default` · `hover` · `focus-visible` · `active` — and **no disabled state**: an assist that cannot be acted on is not rendered. Touch target is `min-height: 44px` (§1). The chevron is the row's *"this opens something"* affordance and is replaced, not accompanied, by `Trailing` — and **absent entirely on a `Static` row**, which promises nothing. A `Static` row takes no hover/active state either: there is nothing to press.
 
 ## Discrepancies
 
