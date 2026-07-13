@@ -4,8 +4,9 @@
        (sources: design-concept.md TRC-DESIGN-CONCEPT-001, ui-system-spec.md TRC-UI-SYSTEM-001).
      Shows the flat/line canon: FlowLineField line-rows + tonal-hairline section groups (no
      .flow-panel cards, no boxed inputs), DisciplineChips (no checkbox grid), provider Switches
-     (no pill badge), a status-line completeness signal, and the §4a contextual dock
-     (Закрити · Guide · Зберегти). The category drum + dock are shown as SHELL CONTEXT — the
+     (no pill badge), a status-line completeness signal, and section subtitles carrying the help text.
+     There is NO dock (#2648) — settings saves inline, every row committing itself. The category drum
+     is shown as SHELL CONTEXT — the
      body itself is only the controls between them. -->
 <!DOCTYPE html>
 <html lang="uk" data-theme="light">
@@ -144,20 +145,10 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
 .sw .knob{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--sumi-4);transition:left .2s,background .2s;}
 .sw.on{background:var(--take-lo);} .sw.on .knob{left:21px;background:var(--take);}
 
-/* Guide panel (§4a — hidden by default, tonal --paper-2 strip) */
-.guide{max-width:560px;margin:8px auto 0;background:var(--paper-2);border-radius:12px;padding:14px 20px;display:none;}
-.guide[data-open="true"]{display:block;}
-.guide h4{margin:0 0 8px;font-family:var(--serif);font-size:13px;color:var(--sumi-2);}
-.guide p{margin:0 0 8px;font-size:12px;color:var(--sumi-3);line-height:1.5;}
-.guide p:last-child{margin-bottom:0;}
+/* Section subtitle (#2648) — replaces the Guide panel, which was revealed by a dock key that no
+   longer exists. Help sits under the head of the section it explains. */
+.grp-sub{margin:0 0 10px;font-size:12px;color:var(--sumi-3);line-height:1.5;}
 
-/* §4a contextual dock (owned by shell — replaces the nav-dock while a settings surface is open) */
-.dock{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;background:var(--paper-1);border:1px solid var(--line-1);border-radius:100px;padding:8px 6px;z-index:15;}
-.dock button{border:none;background:none;color:var(--sumi-3);font:13px var(--sans);padding:8px 22px;cursor:pointer;position:relative;display:flex;align-items:center;gap:6px;}
-.dock button + button::before{content:'';position:absolute;left:0;top:20%;bottom:20%;width:1px;background:var(--line-1);}
-.dock button.save{color:var(--take);}
-.dock button:active{color:var(--sumi);}
-.dock-note{position:fixed;bottom:2px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--sumi-4);z-index:15;}
 </style>
 </head>
 <body>
@@ -202,6 +193,7 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
     <!-- Business info -->
     <section class="grp">
       <div class="grp-head"><span class="lbl">Основне</span><span class="rule"></span></div>
+      <p class="grp-sub">Часовий пояс використовується, щоб планувати заняття за місцевим часом.</p>
       <div class="row2">
         <div class="lf"><input class="lf-input" placeholder=" " value="вул. Сумі, 12"><label class="lf-label">Адреса</label><span class="lf-bar"></span></div>
         <div class="lf"><input class="lf-input" placeholder=" " value="Київ"><label class="lf-label">Місто</label><span class="lf-bar"></span></div>
@@ -225,6 +217,7 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
     <!-- Google Business Profile -->
     <section class="grp">
       <div class="grp-head"><span class="lbl">Google Business Profile</span><span class="rule"></span></div>
+      <p class="grp-sub">Додайте лістинг, щоб учні бачили відгуки й маршрут.</p>
       <div class="lf gbp">
         <input class="lf-input" type="url" placeholder=" " value="https://g.page/studio"><label class="lf-label">Посилання на профіль</label><span class="lf-bar"></span>
         <div class="lf-msg" data-err="gbp" style="display:none">Некоректне посилання на профіль.</div>
@@ -234,6 +227,7 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
     <!-- Disciplines welcomed — DisciplineChips (no checkbox grid) -->
     <section class="grp">
       <div class="grp-head"><span class="lbl">Дисципліни, які приймає простір</span><span class="rule"></span></div>
+      <p class="grp-sub">Визначають підбір «практик ↔ простір» (окремо від власних дисциплін людини).</p>
       <div class="chips">
         <span class="chip sel wood">Йога</span>
         <span class="chip sel wood">Мобіліті</span>
@@ -263,25 +257,14 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
   </div>
 </main>
 
-<!-- Guide panel (shell §4a — toggled from the dock) -->
-<div class="guide" id="guide">
-  <h4>Guide</h4>
-  <p><b>Часовий пояс</b> — використовується, щоб планувати заняття за місцевим часом.</p>
-  <p><b>Google Business Profile</b> — додайте лістинг, щоб учні бачили відгуки й маршрут.</p>
-  <p><b>Дисципліни, які приймає простір</b> — визначають підбір «практик ↔ простір» (окремо від власних дисциплін людини).</p>
-</div>
-
-<!-- SHELL CONTEXT: contextual dock (§4a) -->
-<nav class="dock" aria-label="Дії налаштувань">
-  <button>Закрити</button>
-  <button onclick="toggleGuide()">Guide</button>
-  <button class="save">Зберегти</button>
-</nav>
-<span class="dock-note">shell — contextual dock</span>
+<!-- #2648 — THE DOCK AND THE GUIDE PANEL ARE GONE.
+     Settings has no dock (page-canon §5a): every row commits itself on the change that leaves it, so
+     there is nothing to press and nothing to lose by walking away. The guide's text now sits as a
+     .grp-sub subtitle under the head of each section it explains — help you must know to summon is help
+     most people never read. -->
 
 <script>
 function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.toggle.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
-function toggleGuide(){var g=document.getElementById('guide');g.setAttribute('data-open',g.getAttribute('data-open')==='true'?'false':'true');}
 function setTab(t){
   document.querySelectorAll('.toggle.tab button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));
   var on=t==='err';

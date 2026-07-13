@@ -1951,6 +1951,9 @@
   <data name="StudioSettings.InvalidTimezone" xml:space="preserve">
     <value>Invalid timezone. Choose a timezone from the list.</value>
   </data>
+  <data name="StudioSettings.InvalidTelephone" xml:space="preserve">
+    <value>Invalid phone number. Use digits, spaces, and + ( ) - only.</value>
+  </data>
   <data name="StudioSettings.SaveError" xml:space="preserve">
     <value>An unexpected error occurred.</value>
   </data>
