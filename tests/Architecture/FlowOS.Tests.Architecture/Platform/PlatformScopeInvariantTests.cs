@@ -109,13 +109,16 @@ public sealed class PlatformScopeInvariantTests
     [Fact]
     public void PlatformOwned_Implementations_MustNotCarry_ATenantId()
     {
-        // #2387 — the student→studio follow leg is still on `StudentStudioEdge` because converging it onto
-        // `FollowEdge` needs a prior identity decision (a studio has no PlatformActorId). Declared here so the
-        // breach is TRACKED rather than invisible; this entry is deleted by the convergence, not before.
-        var declaredExceptions = new HashSet<string>(StringComparer.Ordinal)
-        {
-            "FlowOS.Modules.Relationships.Domain.Aggregates.StudentStudioEdge",
-        };
+        // #2650 — EMPTY, and that is the result.
+        //
+        // `StudentStudioEdge` was the ONE platform-owned aggregate carrying a TenantId — a portable identity
+        // pinned to a single tenant, which is exactly what DEC-011/DEC-013 forbid. It was declared here in
+        // #2387 so the breach was at least visible while the identity question was open.
+        //
+        // ADR-0016 answered it (owner: «актор — человек»), the studio leg converged onto FollowEdge's
+        // scope-polymorphic FollowedRef — a REFERENCE, not a TenantId — and the aggregate is gone. The list an
+        // allowlist is supposed to shrink to is this one.
+        var declaredExceptions = new HashSet<string>(StringComparer.Ordinal);
 
         var violations = PlatformOwnedAggregates()
             .Where(t => !declaredExceptions.Contains(t.FullName ?? string.Empty))

@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.Relationships.Infrastructure.Persistence;
@@ -49,33 +50,11 @@ public sealed class EfEdgeRepository : IEdgeRepository
         return Task.CompletedTask;
     }
 
-    public Task<StudentStudioEdge?> FindStudentStudioEdgeAsync(PlatformActorId student, TenantId studio, CancellationToken cancellationToken)
-        => _db.StudentStudioEdges.FirstOrDefaultAsync(e => e.StudentId == student && e.StudioId == studio, cancellationToken);
 
-    public async Task<IReadOnlyList<TenantId>> GetStudiosForStudentAsync(PlatformActorId studentId, CancellationToken cancellationToken)
-    {
-        var ids = await _db.StudentStudioEdges
-            .Where(e => e.StudentId == studentId)
-            .Select(e => e.StudioId.Value)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-        return [.. ids.Select(id => new TenantId(id))];
-    }
-
-    public Task AddStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken cancellationToken)
-    {
-        _db.StudentStudioEdges.Add(edge);
-        return Task.CompletedTask;
-    }
-
-    public Task RemoveStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken cancellationToken)
-    {
-        _db.StudentStudioEdges.Remove(edge);
-        return Task.CompletedTask;
-    }
-
-    public Task<FollowEdge?> FindFollowAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken)
-        => _db.FollowEdges.FirstOrDefaultAsync(e => e.FollowerId == follower && e.FollowedId == followed, cancellationToken);
+    public Task<FollowEdge?> FindFollowAsync(PlatformActorId follower, FollowedRef followed, CancellationToken cancellationToken)
+        => _db.FollowEdges.FirstOrDefaultAsync(
+            e => e.FollowerId == follower && e.FollowedKind == followed.Kind && e.FollowedId == followed.Id,
+            cancellationToken);
 
     // #2643 — THE BLOCK IS SUBTRACTED HERE, once, in the only place that can answer the question.
     //
@@ -88,16 +67,37 @@ public sealed class EfEdgeRepository : IEdgeRepository
     public async Task<IReadOnlyList<PlatformActorId>> GetFollowedActorsAsync(PlatformActorId followerId, CancellationToken cancellationToken)
     {
         var ids = await _db.FollowEdges
-            .Where(e => e.FollowerId == followerId)
-            .Where(e => !_db.FollowBlocks.Any(b => b.BlockedId == followerId && b.BlockerId == e.FollowedId))
-            .Select(e => e.FollowedId.Value)
+            .Where(e => e.FollowerId == followerId && e.FollowedKind == FollowedKind.Actor)
+            .Where(e => !_db.FollowBlocks.Any(b => b.BlockedId == followerId
+                                               && b.BlockerId.Value == e.FollowedId))
+            .Select(e => e.FollowedId)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         return ids.Select(id => new PlatformActorId(id)).ToList().AsReadOnly();
     }
 
-    public Task<bool> IsFollowingAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken)
-        => _db.FollowEdges.AnyAsync(e => e.FollowerId == follower && e.FollowedId == followed, cancellationToken);
+    // #2650 — the studio leg, from the SAME table. It used to live in student_studio_edges, a second aggregate
+    // with its own events, config and repository methods, differing from FollowEdge in one thing: what it
+    // pointed at. That divergence is what let #2643 happen — the block filter was added to one copy and not
+    // the other. One table, one place to forget a rule.
+    //
+    // No block filter here, and that is the MODEL, not an omission: a studio has no will. It cannot block.
+    // Only a person can (ADR-0016). A practitioner who wants someone to stop seeing their classes blocks as
+    // themselves, and the actor query above already carries it.
+    public async Task<IReadOnlyList<TenantId>> GetFollowedStudiosAsync(PlatformActorId followerId, CancellationToken cancellationToken)
+    {
+        var ids = await _db.FollowEdges
+            .Where(e => e.FollowerId == followerId && e.FollowedKind == FollowedKind.Studio)
+            .Select(e => e.FollowedId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return ids.Select(id => new TenantId(id)).ToList().AsReadOnly();
+    }
+
+    public Task<bool> IsFollowingAsync(PlatformActorId follower, FollowedRef followed, CancellationToken cancellationToken)
+        => _db.FollowEdges.AnyAsync(
+            e => e.FollowerId == follower && e.FollowedKind == followed.Kind && e.FollowedId == followed.Id,
+            cancellationToken);
 
     public Task AddFollowAsync(FollowEdge edge, CancellationToken cancellationToken)
     {

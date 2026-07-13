@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using Xunit;
@@ -20,7 +21,7 @@ public sealed class FollowActorHandlerTests
 
         var edge = Assert.Single(repo.FollowEdges);
         Assert.Equal(follower, edge.FollowerId);
-        Assert.Equal(followed, edge.FollowedId);
+        Assert.Equal(FollowedRef.ForActor(followed), edge.Followed);
         Assert.Equal(1, repo.SaveChangesCallCount);
     }
 

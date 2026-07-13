@@ -1,3 +1,4 @@
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Application.Queries;
 
@@ -14,7 +15,7 @@ public sealed class UnfollowActorHandler
     // Idempotent: unfollowing when not following is a no-op (TRC-FOLLOW-001 §6).
     public async Task HandleAsync(UnfollowActorCommand command, CancellationToken cancellationToken)
     {
-        var edge = await _edges.FindFollowAsync(command.FollowerId, command.FollowedId, cancellationToken).ConfigureAwait(false);
+        var edge = await _edges.FindFollowAsync(command.FollowerId, FollowedRef.ForActor(command.FollowedId), cancellationToken).ConfigureAwait(false);
         if (edge is null) return;
 
         edge.Sever();
