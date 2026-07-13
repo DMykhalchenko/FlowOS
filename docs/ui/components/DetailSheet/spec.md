@@ -1,0 +1,41 @@
+# The detail-sheet family — spec
+
+| field | value |
+|---|---|
+| **Members** | `EventDetail` · `BookingDetail` · `ClientDetail` · `SlotDetail` · `WaitlistDetail` · `OrderDetail` · `MembershipDetail` · `PractitionerDetail` · `PaymentDetail` · `SpaceDetail` · `StudentDetail` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/*Detail.razor` |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — master-detail (item-open detail) · §6 (the feed-item row law) · §1 (danger + touch) |
+| **Status** | spec-done (#2621) — **one spec for the family**, not one per member |
+
+## Why this is one spec
+
+The family grew with epic #2473: **each fold of an `/admin/*` list into a feed cell added its own detail sheet.** Eleven surfaces, **one law** — and until this spec, that law lived in the prose of the PRs that discovered it, one violation at a time.
+
+That is precisely how it kept being re-broken. Writing eleven leaf specs would have produced eleven copies of the same text, which drift apart at the first change to the law. So: **the law is here, and each member is a row in the table below.**
+
+## The law
+
+1. **A detail sheet must not open a sheet.** It renders inside `FlowMasterDetail`'s detail pane — `position: fixed; z-index: 1`, **a new stacking context** — so a nested `.ev-sheet` with `z-index: 41` means *"41 within a layer that is itself below the dock"*: visible, dimmed, **unreachable**. No number escapes an ancestor. Inputs that need a step (a pay-timing choice, a cancel reason, a roster) live **in the sheet's own body** and the **dock confirms** (#2494, #2488).
+2. **Actions live on the dock, never as an inline button row** (§6b). «Закрити»/«Назад» is present in **every** state — a morphed dock that replaced Стрічка·Календар·Профіль must never be a dead end.
+3. **A destructive key is a `Danger` key, it asks for confirmation, and it does not wear the dismissal's glyph.** «Закрити» (leave this surface) and «Скасувати» (revoke a commitment) shared the `close` icon: *the same picture for "go away" and for an act with trust consequences.* **An icon that means both cannot warn about either**, and the Danger tint alone is not the differentiator canon allows — status is never conveyed by colour alone (#2491).
+4. **The keys are the aggregate's rules, not the retired screen's habits.** Before offering an action, read the aggregate's `throw new InvalidOperationException(...)` guards and see which states **refuse** it. `Order.Cancel` refuses a `Pending` order; `Client.Inactivate` refuses a **Blocked** client and no-ops on an already-inactive one; `UpdateProfile`/`SetNote` refuse an **erased** client. A row that offers a refusal is the #2520 defect, and it has been shipped twice.
+5. **An icon FlowIcon cannot draw is no icon at all.** `FlowIcon` resolves names in one place — the `@switch` in `FlowIcon.razor` — and the Solar registry behind it is *intentionally empty*. An unknown name renders an **empty `<svg>`**: the key keeps its label and silently loses its glyph. Enforced by `DockKeyIconGuardTests`.
+
+## The members
+
+| sheet | opens from | dock keys (beyond «Закрити») | the guard the keys respect |
+|---|---|---|---|
+| `EventDetail` | a feed/calendar event row | Записатися · Долучитись (full) · **Скасувати** *(Danger)* · **Провести** (host, from `StartUtc`) | booking-cancellation window; conduct never offered **before the class begins** (#2488) |
+| `BookingDetail` | «Бронювання» | **Скасувати** *(Danger)* → asks the **reason only** | `Booking.Cancel` computes the deadline itself; the retired form made the operator type both sides of the check (#2536) |
+| `SlotDetail` | «Заняття» | Відкрити запис · **Скасувати** *(Danger)* | slot status |
+| `ClientDetail` | «Клієнти» | Редагувати/Зберегти · **Деактивувати** *(Danger)* | `Inactivate` throws on **Blocked**, no-ops on Inactive → the key shows only while **Active**; edit absent for an **erased** client |
+| `MembershipDetail` | «Абонементи» | Редагувати · **Призупинити** *(Danger)* | membership status |
+| `OrderDetail` | «Замовлення» | **Скасувати** *(Danger)* | `Order.Cancel` **refuses a Pending order** — the row offered it anyway until #2520 |
+| `WaitlistDetail` | «Черга» | Покинути чергу | queue position |
+| `PractitionerDetail` | «Discover» / «Практики» | Стежити / Не стежити | follow edge |
+
+## Discrepancies
+
+- **Three sheets still wore the dismissal's glyph on a destructive key** — `BookingDetail`, `SlotDetail`, `MembershipDetail` all used `"close"` for a `Danger` action, the exact defect #2491 fixed in `EventDetail`. **Fixed in #2621** (they now carry `cancel`), and the law is written here so the next sheet inherits it instead of rediscovering it. The reason it recurred is the reason this spec exists: **a law that lives in one PR's prose is not a law, it is a memory.**
+- **The icon set has no distinct *suspend* / *archive* glyph.** `MembershipDetail`'s «Призупинити» and `ClientDetail`'s «Деактивувати» both fall back to `cancel`, which reads as *void/undo* rather than *pause*. `ClientDetail` shipped with `"archive"` (#2613) — a name FlowIcon does **not** know, so it rendered **nothing at all**. That is now a failing test rather than an invisible key, but the underlying gap is real: **the vocabulary is missing a glyph, and two different acts are sharing one.** A canon decision (draw it), not a component bug.
+- **`WaitlistDetail`'s «Покинути чергу» is `Primary`, not `Danger`.** Leaving a queue forfeits a position that a cancellation may never offer again (#2602). Whether that is destructive enough for a Danger key is a product judgement, recorded rather than decided here.

@@ -139,7 +139,7 @@
             {
                 keys.Add(_askingInactivate
                     ? new DockKey(Shared["Common.Confirm"].Value, "check", InactivateAsync, DockKeyKind.Danger, Enabled: !_busy)
-                    : new DockKey(Admin["ClientDetail.Inactivate"].Value, "archive", AskInactivate, DockKeyKind.Danger, Enabled: !_busy));
+                    : new DockKey(Admin["ClientDetail.Inactivate"].Value, "cancel", AskInactivate, DockKeyKind.Danger, Enabled: !_busy));
             }
         }
 

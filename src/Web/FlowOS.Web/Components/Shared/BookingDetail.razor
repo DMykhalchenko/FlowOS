@@ -83,7 +83,7 @@
             keys.Add(_askingReason
                 ? new DockKey(Shared["Common.Confirm"].Value, "check", CancelAsync, DockKeyKind.Danger,
                               Enabled: !_busy && !string.IsNullOrWhiteSpace(_reasonCode))
-                : new DockKey(Localizer["Booking.Cancel"].Value, "close", AskReason, DockKeyKind.Danger, Enabled: !_busy));
+                : new DockKey(Localizer["Booking.Cancel"].Value, "cancel", AskReason, DockKeyKind.Danger, Enabled: !_busy));
         }
 
         Dock.Enter(new DockContext(
