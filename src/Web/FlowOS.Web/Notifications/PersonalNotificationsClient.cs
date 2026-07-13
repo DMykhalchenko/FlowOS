@@ -1,91 +1,110 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
-using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 
 namespace FlowOS.Web.Notifications;
 
+// #2673 — THE TENANT IS GONE FROM THIS INTERFACE, and that is the fix.
+//
+// Every method used to take a `Guid tenantId`, and both callers had exactly one place to get one: the
+// reader's `tenant_id` claim. A student has no such claim — they do not BELONG to a studio, they are a
+// CLIENT of one, possibly of several. So NotificationsPage bailed to its ERROR state and MainLayout's bell
+// never counted, for the only role that actually receives notifications.
+//
+// Asking the caller for a tenant was the bug. A person's notifications are theirs whichever studio sent
+// them, so the identity is all that is needed — and this client resolves every ref that identity is
+// addressed by, across every studio.
 public interface IPersonalNotificationsClient
 {
     Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetMyNotificationsAsync(
-        Guid tenantId, Guid actorId, CancellationToken cancellationToken);
+        Guid actorId, CancellationToken cancellationToken);
 
     Task<NotificationsAdminResult<int>> GetMyUnreadCountAsync(
-        Guid tenantId, Guid actorId, CancellationToken cancellationToken);
+        Guid actorId, CancellationToken cancellationToken);
 
     Task<NotificationsAdminResult<bool>> MarkMyNotificationsReadAsync(
-        Guid tenantId, Guid actorId, CancellationToken cancellationToken);
+        Guid actorId, CancellationToken cancellationToken);
 }
 
-// #1964 — the personal "my notifications" surface. Direct Web-composition of the Notifications
-// module's recipient-scoped handlers plus CRM's client-link lookup, mirroring CollaborationClient
-// (#2325) and EventDetailClient (#1965): another module's Application query injected straight into
-// this client, no shared event bus. A recipient can be addressed under more than one RecipientRef
-// scheme depending on which flow created the notification (a real CRM "client:<guid>" for a booking,
-// the platform "actor:<guid>" for a collaboration invite) — resolve both so neither is missed.
+// #1964 — the personal "my notifications" surface. Direct Web-composition of the Notifications module's
+// recipient-scoped handlers plus CRM's client-link lookup, mirroring CollaborationClient (#2325) and
+// EventDetailClient (#1965): another module's Application query used straight from this client, no shared
+// event bus. A recipient can be addressed under more than one RecipientRef scheme depending on which flow
+// created the notification (a CRM "client:<guid>" for a booking, the platform "actor:<guid>" for a
+// collaboration invite) — resolve them all so none is missed.
+//
+// #2673 — resolved PER OPERATION from a fresh scope (ADR-0014), no longer constructor-injected.
+// The hazard is not hypothetical here, it is structural: MainLayout polls the unread count on a 30-second
+// timer for the whole life of the circuit, and NotificationsPage loads through this same client on that
+// same circuit. One DI scope per circuit means one DbContext shared between them, and two overlapping async
+// reads on one DbContext is #2453 exactly — «A second operation was started on this context instance». The
+// bell was a timer aimed at the page.
 public sealed class PersonalNotificationsClient : IPersonalNotificationsClient
 {
-    private readonly GetNotificationsByRecipientQueryHandler _getByRecipient;
-    private readonly GetUnreadNotificationCountByRecipientQueryHandler _getUnreadCount;
-    private readonly MarkNotificationsReadByRecipientHandler _markRead;
-    private readonly IClientRepository _clients;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public PersonalNotificationsClient(
-        GetNotificationsByRecipientQueryHandler getByRecipient,
-        GetUnreadNotificationCountByRecipientQueryHandler getUnreadCount,
-        MarkNotificationsReadByRecipientHandler markRead,
-        IClientRepository clients)
-    {
-        _getByRecipient = getByRecipient;
-        _getUnreadCount = getUnreadCount;
-        _markRead = markRead;
-        _clients = clients;
-    }
+    public PersonalNotificationsClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetMyNotificationsAsync(
-        Guid tenantId, Guid actorId, CancellationToken cancellationToken)
+        Guid actorId, CancellationToken cancellationToken)
     {
-        var refs = await ResolveRecipientRefsAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
-        var notifications = await _getByRecipient.HandleAsync(
-            new GetNotificationsByRecipientQuery(new TenantId(tenantId), refs),
-            cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var refs = await ResolveRecipientRefsAsync(sp, actorId, cancellationToken).ConfigureAwait(false);
+        var notifications = await sp.GetRequiredService<GetNotificationsByRecipientQueryHandler>()
+            .HandleAsync(new GetNotificationsByRecipientQuery(refs), cancellationToken)
+            .ConfigureAwait(false);
 
         return NotificationsAdminResult<IReadOnlyList<NotificationDto>>.Success(notifications);
     }
 
     public async Task<NotificationsAdminResult<int>> GetMyUnreadCountAsync(
-        Guid tenantId, Guid actorId, CancellationToken cancellationToken)
+        Guid actorId, CancellationToken cancellationToken)
     {
-        var refs = await ResolveRecipientRefsAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
-        var count = await _getUnreadCount.HandleAsync(
-            new GetUnreadNotificationCountByRecipientQuery(new TenantId(tenantId), refs),
-            cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var refs = await ResolveRecipientRefsAsync(sp, actorId, cancellationToken).ConfigureAwait(false);
+        var count = await sp.GetRequiredService<GetUnreadNotificationCountByRecipientQueryHandler>()
+            .HandleAsync(new GetUnreadNotificationCountByRecipientQuery(refs), cancellationToken)
+            .ConfigureAwait(false);
 
         return NotificationsAdminResult<int>.Success(count);
     }
 
     public async Task<NotificationsAdminResult<bool>> MarkMyNotificationsReadAsync(
-        Guid tenantId, Guid actorId, CancellationToken cancellationToken)
+        Guid actorId, CancellationToken cancellationToken)
     {
-        var refs = await ResolveRecipientRefsAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
-        await _markRead.HandleAsync(
-            new MarkNotificationsReadByRecipientCommand(new TenantId(tenantId), refs, DateTimeOffset.UtcNow),
-            cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var refs = await ResolveRecipientRefsAsync(sp, actorId, cancellationToken).ConfigureAwait(false);
+        await sp.GetRequiredService<MarkNotificationsReadByRecipientHandler>()
+            .HandleAsync(new MarkNotificationsReadByRecipientCommand(refs, DateTimeOffset.UtcNow), cancellationToken)
+            .ConfigureAwait(false);
 
         return NotificationsAdminResult<bool>.Success(true);
     }
 
-    private async Task<IReadOnlyList<string>> ResolveRecipientRefsAsync(
-        Guid tenantId, Guid actorId, CancellationToken cancellationToken)
+    // Every ref this person is addressed by, anywhere.
+    //
+    // `actor:<guid>` is the person themselves. `client:<guid>` is the identity a studio holds for them —
+    // and a person can practise at several studios, which is one client row EACH. The old code asked CRM
+    // for their client row IN ONE TENANT (the caller's claim), so even a staff member with a claim saw only
+    // the notifications of the studio they happened to be standing in.
+    private static async Task<IReadOnlyList<string>> ResolveRecipientRefsAsync(
+        IServiceProvider sp, Guid actorId, CancellationToken cancellationToken)
     {
-        var tenant = new TenantId(tenantId);
         var actor = new PlatformActorId(actorId);
         var refs = new List<string> { $"actor:{actor.Value}" };
 
-        var linkedClient = await _clients.FindByLinkedActorAsync(tenant, actor, cancellationToken).ConfigureAwait(false);
-        if (linkedClient is not null)
-            refs.Add($"client:{linkedClient.Id.Value}");
+        var clients = await sp.GetRequiredService<IClientRepository>()
+            .GetByLinkedActorAcrossTenantsAsync(actor, cancellationToken)
+            .ConfigureAwait(false);
+
+        refs.AddRange(clients.Select(c => $"client:{c.Id.Value}"));
 
         return refs;
     }

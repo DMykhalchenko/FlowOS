@@ -27,9 +27,25 @@ public interface INotificationRepository
     // Personal "my notifications" surface (#1964) — a recipient can be addressed by more than one
     // RecipientRef scheme (e.g. "actor:<guid>" and a linked "client:<guid>"), so callers pass every
     // ref that identifies them, newest first.
-    Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken);
-    Task<int> GetUnreadCountByRecipientRefsAsync(TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken);
-    Task MarkReadByRecipientRefsAsync(TenantId tenantId, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken);
+    //
+    // DELIBERATELY TENANT-UNSCOPED (#2673), like GetDueForDeliveryAsync above, and for the same reason:
+    // the tenant is a property of the NOTIFICATION, not of the person reading it. These reads used to take
+    // a TenantId, and every caller had exactly one place to get it — the reader's `tenant_id` claim. A
+    // STUDENT HAS NO SUCH CLAIM: they do not belong to a studio, they are a CLIENT of one (possibly of
+    // several). So the page bailed before it read anything, and «мої сповіщення» was a permanent error page
+    // for the only role that receives notifications at all.
+    //
+    // A teacher fares no better. `collaboration.invited` is addressed `actor:<invitee>` under the INVITING
+    // studio's tenant — and an invitee is, by definition, not yet a member of it. The reader's tenant was
+    // never the notification's tenant for anyone.
+    //
+    // The refs ARE the scope, and they are a tighter one than the tenant ever was: a `client:<guid>` is
+    // already unique to one studio, an `actor:<guid>` is the person themselves, and the caller derives both
+    // from the authenticated identity. Nothing another person could read is reachable through them — which
+    // is the isolation that actually matters here.
+    Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken);
+    Task<int> GetUnreadCountByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken);
+    Task MarkReadByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken);
     // Persists a newly-created NotificationRequest, returning false (instead of throwing) if it
     // violates the DB's filtered unique index on pending (Requested) correlations — the real guard
     // against two concurrent RequestNotificationCommand calls both passing ExistsForCorrelationAsync

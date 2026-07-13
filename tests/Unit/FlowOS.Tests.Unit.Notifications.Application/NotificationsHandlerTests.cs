@@ -41,21 +41,24 @@ internal sealed class FakeNotificationRepository : INotificationRepository
             n.MarkRead(readAtUtc);
         return Task.CompletedTask;
     }
+    // #2673 — the refs are the scope; the tenant is not (the reader has no claim to one). The fake mirrors
+    // the real repository exactly: no tenant filter, so a notification finds its recipient in whichever
+    // studio addressed them.
     public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(
-        TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken ct)
+        IReadOnlyCollection<string> recipientRefs, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<NotificationRequest>>(_store
-            .Where(n => n.TenantId == tenantId && recipientRefs.Contains(n.RecipientRef))
+            .Where(n => recipientRefs.Contains(n.RecipientRef))
             .OrderByDescending(n => n.RequestedAtUtc)
             .ToList());
     public Task<int> GetUnreadCountByRecipientRefsAsync(
-        TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken ct)
+        IReadOnlyCollection<string> recipientRefs, CancellationToken ct)
         => Task.FromResult(_store.Count(n =>
-            n.TenantId == tenantId && !n.IsRead && recipientRefs.Contains(n.RecipientRef)));
+            !n.IsRead && recipientRefs.Contains(n.RecipientRef)));
     public Task MarkReadByRecipientRefsAsync(
-        TenantId tenantId, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken ct)
+        IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken ct)
     {
         foreach (var n in _store.Where(n =>
-            n.TenantId == tenantId && !n.IsRead && recipientRefs.Contains(n.RecipientRef)))
+            !n.IsRead && recipientRefs.Contains(n.RecipientRef)))
             n.MarkRead(readAtUtc);
         return Task.CompletedTask;
     }
@@ -210,7 +213,7 @@ public sealed class NotificationsHandlerTests
     }
 
     [Fact]
-    public async Task GetNotificationsByRecipient_ReturnsOnlyMatchingRecipientRefsInTenant_NewestFirst()
+    public async Task GetNotificationsByRecipient_ReturnsMyRefsInEveryTenant_NewestFirst()
     {
         var repo = new FakeNotificationRepository();
         var handler = Handler(repo);
@@ -225,17 +228,64 @@ public sealed class NotificationsHandlerTests
             new RequestNotificationCommand(Tenant, NotificationChannel.Telegram, "attendance.present", myRef, "booking:2"),
             CancellationToken.None);
         await handler.HandleAsync(Cmd(otherRef), CancellationToken.None);
-        await handler.HandleAsync(
-            new RequestNotificationCommand(TenantId.New(), NotificationChannel.Email, "x", myRef, "c"),
-            CancellationToken.None);
 
         var result = await new GetNotificationsByRecipientQueryHandler(repo).HandleAsync(
-            new GetNotificationsByRecipientQuery(Tenant, [myRef]), CancellationToken.None);
+            new GetNotificationsByRecipientQuery([myRef]), CancellationToken.None);
 
         Assert.Equal(2, result.Count);
         Assert.All(result, n => Assert.Equal(myRef, n.RecipientRef));
         Assert.Equal(second.Id, result[0].Id);
         Assert.Equal(first.Id, result[1].Id);
+    }
+
+    // #2673 — THE ASSERTION THIS REPLACES SAID THE OPPOSITE, and it was the bug written down as a rule.
+    //
+    // The old test planted the same recipient ref under a SECOND tenant and asserted it was hidden («…InTenant»).
+    // That is exactly the case of a person two studios both address — and hiding half of it is not isolation,
+    // it is loss. A teacher invited by two studios has one `actor:` ref and an invite from each; both are theirs.
+    //
+    // The old fixture could not even occur: a `client:<guid>` belongs to ONE studio by construction, so the
+    // same client ref under another tenant is a state the product cannot produce. The ref that genuinely does
+    // span tenants is `actor:<guid>` — the person — which is what this asserts.
+    [Fact]
+    public async Task APersonAddressedByTwoStudios_SeesBothNotifications()
+    {
+        var repo = new FakeNotificationRepository();
+        var handler = Handler(repo);
+        var studioA = TenantId.New();
+        var studioB = TenantId.New();
+        var me = $"actor:{Guid.NewGuid()}";
+
+        await handler.HandleAsync(
+            new RequestNotificationCommand(studioA, NotificationChannel.Email, "collaboration.invited", me, "collab:a"),
+            CancellationToken.None);
+        await handler.HandleAsync(
+            new RequestNotificationCommand(studioB, NotificationChannel.Email, "collaboration.invited", me, "collab:b"),
+            CancellationToken.None);
+
+        var result = await new GetNotificationsByRecipientQueryHandler(repo).HandleAsync(
+            new GetNotificationsByRecipientQuery([me]), CancellationToken.None);
+
+        Assert.Equal(2, result.Count);
+        Assert.All(result, n => Assert.Equal(me, n.RecipientRef));
+    }
+
+    // The isolation that actually holds, and the only one that matters here: someone else's refs are not mine.
+    // It is the REF that scopes the read, not the tenant — and it is a tighter scope than the tenant ever was.
+    [Fact]
+    public async Task AnotherPersonsNotifications_AreNeverMine_EvenInTheSameStudio()
+    {
+        var repo = new FakeNotificationRepository();
+        var handler = Handler(repo);
+        var me = $"client:{Guid.NewGuid()}";
+        var them = $"client:{Guid.NewGuid()}";
+
+        await handler.HandleAsync(Cmd(them), CancellationToken.None);
+
+        var result = await new GetNotificationsByRecipientQueryHandler(repo).HandleAsync(
+            new GetNotificationsByRecipientQuery([me]), CancellationToken.None);
+
+        Assert.Empty(result);
     }
 
     [Fact]
@@ -252,7 +302,7 @@ public sealed class NotificationsHandlerTests
         await handler.HandleAsync(Cmd(otherRef), CancellationToken.None);
 
         var count = await new GetUnreadNotificationCountByRecipientQueryHandler(repo).HandleAsync(
-            new GetUnreadNotificationCountByRecipientQuery(Tenant, [actorRef, clientRef]), CancellationToken.None);
+            new GetUnreadNotificationCountByRecipientQuery([actorRef, clientRef]), CancellationToken.None);
 
         Assert.Equal(2, count);
     }
@@ -269,7 +319,7 @@ public sealed class NotificationsHandlerTests
         var theirs = await handler.HandleAsync(Cmd(otherRef), CancellationToken.None);
 
         await new MarkNotificationsReadByRecipientHandler(repo).HandleAsync(
-            new MarkNotificationsReadByRecipientCommand(Tenant, [myRef], DateTimeOffset.UtcNow), CancellationToken.None);
+            new MarkNotificationsReadByRecipientCommand([myRef], DateTimeOffset.UtcNow), CancellationToken.None);
 
         var mineFound = await repo.FindAsync(new NotificationId(mine.Id), Tenant, CancellationToken.None);
         var theirsFound = await repo.FindAsync(new NotificationId(theirs.Id), Tenant, CancellationToken.None);
