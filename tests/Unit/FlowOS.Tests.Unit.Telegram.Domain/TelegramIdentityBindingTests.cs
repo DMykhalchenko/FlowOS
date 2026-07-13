@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Domain.Entities;
 using FlowOS.Modules.Telegram.Domain.Events;
@@ -17,7 +18,7 @@ public sealed class TelegramIdentityBindingTests
         var binding = TelegramIdentityBinding.CreatePending(TenantA, UserId, telegramChatId: null, displayName: null, languageCode: null);
 
         Assert.Equal(TelegramBindingStatus.Pending, binding.Status);
-        Assert.Null(binding.ClientId);
+        Assert.Null(binding.ActorId);
         var evt = Assert.Single(binding.DomainEvents);
         Assert.IsType<TelegramIdentityBindingCreated>(evt);
     }
@@ -28,29 +29,52 @@ public sealed class TelegramIdentityBindingTests
         var binding = TelegramIdentityBinding.CreatePending(TenantA, UserId, telegramChatId: null, displayName: null, languageCode: null);
         binding.ClearEvents();
 
-        var clientId = Guid.NewGuid();
-        binding.Activate(clientId);
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        binding.Activate(actorId);
 
         Assert.Equal(TelegramBindingStatus.Active, binding.Status);
-        Assert.Equal(clientId, binding.ClientId);
+        Assert.Equal(actorId, binding.ActorId);
         var evt = Assert.Single(binding.DomainEvents);
         Assert.IsType<TelegramIdentityBindingActivated>(evt);
+    }
+
+    // #2671 — A BINDING NAMES A PERSON, NOT A CUSTOMER.
+    //
+    // It carried a CRM `ClientId`, and that one field was the entire bug: a client is what a studio holds
+    // for the people who BUY from it, so a teacher or a host had nothing to be bound BY, could not connect
+    // Telegram at all, and could be reached by nothing that resolved a binding. The activated event must
+    // carry the person too — it is what the outbox will one day publish, and a client id in it would
+    // re-encode the same assumption one layer further out.
+    [Fact]
+    public void Activate_NamesTheActor_NotAClient()
+    {
+        var binding = TelegramIdentityBinding.CreatePending(TenantA, UserId, telegramChatId: null, displayName: null, languageCode: null);
+        binding.ClearEvents();
+
+        // Nobody's client — a teacher at this studio. Under the old model there was no id to pass here.
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        binding.Activate(teacher);
+
+        Assert.Equal(teacher, binding.ActorId);
+
+        var evt = Assert.IsType<TelegramIdentityBindingActivated>(Assert.Single(binding.DomainEvents));
+        Assert.Equal(teacher, evt.ActorId);
     }
 
     [Fact]
     public void Activate_Active_ThrowsAlreadyActive()
     {
         var binding = TelegramIdentityBinding.CreatePending(TenantA, UserId, telegramChatId: null, displayName: null, languageCode: null);
-        binding.Activate(Guid.NewGuid());
+        binding.Activate(new PlatformActorId(Guid.NewGuid()));
 
-        Assert.Throws<InvalidOperationException>(() => binding.Activate(Guid.NewGuid()));
+        Assert.Throws<InvalidOperationException>(() => binding.Activate(new PlatformActorId(Guid.NewGuid())));
     }
 
     [Fact]
     public void Revoke_Active_TransitionsToRevokedAndRaisesEvent()
     {
         var binding = TelegramIdentityBinding.CreatePending(TenantA, UserId, telegramChatId: null, displayName: null, languageCode: null);
-        binding.Activate(Guid.NewGuid());
+        binding.Activate(new PlatformActorId(Guid.NewGuid()));
         binding.ClearEvents();
 
         binding.Revoke("user_request");
@@ -104,17 +128,17 @@ public sealed class TelegramIdentityBindingTests
     public void Reconnect_AfterTheyDisconnectedThemselves_MakesTheBindingReceiveAgain()
     {
         var binding = TelegramIdentityBinding.CreatePending(TenantA, UserId, telegramChatId: null, displayName: null, languageCode: null);
-        binding.Activate(Guid.NewGuid());
+        binding.Activate(new PlatformActorId(Guid.NewGuid()));
         binding.Revoke("revoked_by_person");
 
         // The old way in, and why the new one had to exist.
-        Assert.Throws<InvalidOperationException>(() => binding.Activate(Guid.NewGuid()));
+        Assert.Throws<InvalidOperationException>(() => binding.Activate(new PlatformActorId(Guid.NewGuid())));
 
-        var clientId = Guid.NewGuid();
-        binding.Reconnect(clientId);
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        binding.Reconnect(actorId);
 
         Assert.Equal(TelegramBindingStatus.Active, binding.Status);
-        Assert.Equal(clientId, binding.ClientId);
+        Assert.Equal(actorId, binding.ActorId);
         Assert.Null(binding.RevokedAtUtc);
         Assert.Null(binding.RevocationReason);
     }
@@ -123,9 +147,9 @@ public sealed class TelegramIdentityBindingTests
     public void Reconnect_WhenAlreadyActive_IsRefused()
     {
         var binding = TelegramIdentityBinding.CreatePending(TenantA, UserId, telegramChatId: null, displayName: null, languageCode: null);
-        binding.Activate(Guid.NewGuid());
+        binding.Activate(new PlatformActorId(Guid.NewGuid()));
 
-        var ex = Assert.Throws<InvalidOperationException>(() => binding.Reconnect(Guid.NewGuid()));
+        var ex = Assert.Throws<InvalidOperationException>(() => binding.Reconnect(new PlatformActorId(Guid.NewGuid())));
 
         Assert.Equal("telegram.binding.already_active", ex.Message);
     }
@@ -141,13 +165,13 @@ public sealed class TelegramIdentityBindingTests
     public void Reconnect_FromAnUnrecognizedStatus_IsRefusedByDefault_NotSilentlyAdmitted()
     {
         var binding = TelegramIdentityBinding.CreatePending(TenantA, UserId, telegramChatId: null, displayName: null, languageCode: null);
-        binding.Activate(Guid.NewGuid());
+        binding.Activate(new PlatformActorId(Guid.NewGuid()));
         binding.Revoke("placeholder");
         typeof(TelegramIdentityBinding)
             .GetProperty(nameof(TelegramIdentityBinding.Status))!
             .SetValue(binding, (TelegramBindingStatus)99);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => binding.Reconnect(Guid.NewGuid()));
+        var ex = Assert.Throws<InvalidOperationException>(() => binding.Reconnect(new PlatformActorId(Guid.NewGuid())));
 
         Assert.Equal("telegram.binding.reconnect_not_allowed", ex.Message);
     }

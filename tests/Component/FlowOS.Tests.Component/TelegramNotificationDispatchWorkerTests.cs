@@ -1,5 +1,9 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
@@ -21,6 +25,11 @@ public sealed class TelegramNotificationDispatchWorkerTests
     private static NotificationRequest MakeRequest(string recipientRef) =>
         NotificationRequest.Create(Tenant, NotificationChannel.Telegram, "attendance.present", recipientRef, "corr-1", true, false);
 
+    // #2671 — a `client:` ref now resolves THROUGH the CRM row to the person behind it, so the studio's
+    // client must actually be linked to the actor the binding names.
+    private static Client MakeClient() =>
+        Client.CreateLinked(Tenant, new PlatformActorId(Guid.NewGuid()), $"{Guid.NewGuid():N}@example.com");
+
     [Fact]
     public async Task ProcessOneAsync_UnparseableRecipientRef_MarksFailedNotResolved_NoRetryConsumed()
     {
@@ -31,6 +40,7 @@ public sealed class TelegramNotificationDispatchWorkerTests
         var result = await TelegramNotificationDispatchWorker.ProcessOneAsync(
             notification,
             new FakeBindingRepository(),
+            new FakeClientRepository(),
             new FakeSender(new TelegramSendResult(true, "ignored")),
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
@@ -44,14 +54,15 @@ public sealed class TelegramNotificationDispatchWorkerTests
     [Fact]
     public async Task ProcessOneAsync_NoActiveBinding_MarksFailedNotResolved()
     {
-        var clientId = Guid.NewGuid();
-        var notification = MakeRequest($"client:{clientId}");
+        var client = MakeClient();
+        var notification = MakeRequest($"client:{client.Id.Value}");
         var notifications = new FakeNotificationRepository();
         await notifications.TryAddAsync(notification, CancellationToken.None);
 
         var result = await TelegramNotificationDispatchWorker.ProcessOneAsync(
             notification,
-            new FakeBindingRepository(), // empty — no binding for this client
+            new FakeBindingRepository(), // empty — no binding for this client's actor
+            new FakeClientRepository(client),
             new FakeSender(new TelegramSendResult(true, "ignored")),
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
@@ -65,17 +76,18 @@ public sealed class TelegramNotificationDispatchWorkerTests
     [Fact]
     public async Task ProcessOneAsync_ResolvedRecipient_SendSucceeds_MarksSent()
     {
-        var clientId = Guid.NewGuid();
-        var notification = MakeRequest($"client:{clientId}");
+        var client = MakeClient();
+        var notification = MakeRequest($"client:{client.Id.Value}");
         var notifications = new FakeNotificationRepository();
         await notifications.TryAddAsync(notification, CancellationToken.None);
 
         var binding = TelegramIdentityBinding.CreatePending(Tenant, telegramUserId: 111, telegramChatId: 999, displayName: null, languageCode: "uk");
-        binding.Activate(clientId);
+        binding.Activate(client.LinkedActorId!.Value);
 
         var result = await TelegramNotificationDispatchWorker.ProcessOneAsync(
             notification,
             new FakeBindingRepository(binding),
+            new FakeClientRepository(client),
             new FakeSender(new TelegramSendResult(true, "provider-msg-1")),
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
@@ -89,17 +101,18 @@ public sealed class TelegramNotificationDispatchWorkerTests
     [Fact]
     public async Task ProcessOneAsync_ResolvedRecipient_SendFails_MarksFailedDeliveryFailed()
     {
-        var clientId = Guid.NewGuid();
-        var notification = MakeRequest($"client:{clientId}");
+        var client = MakeClient();
+        var notification = MakeRequest($"client:{client.Id.Value}");
         var notifications = new FakeNotificationRepository();
         await notifications.TryAddAsync(notification, CancellationToken.None);
 
         var binding = TelegramIdentityBinding.CreatePending(Tenant, telegramUserId: 111, telegramChatId: 999, displayName: null, languageCode: "uk");
-        binding.Activate(clientId);
+        binding.Activate(client.LinkedActorId!.Value);
 
         var result = await TelegramNotificationDispatchWorker.ProcessOneAsync(
             notification,
             new FakeBindingRepository(binding),
+            new FakeClientRepository(client),
             new FakeSender(new TelegramSendResult(false, null)),
             new MarkNotificationSentHandler(notifications),
             new MarkNotificationFailedHandler(notifications),
@@ -138,10 +151,26 @@ public sealed class TelegramNotificationDispatchWorkerTests
     {
         public Task<TelegramIdentityBinding?> FindAsync(TenantId tenantId, long telegramUserId, CancellationToken ct) =>
             Task.FromResult(binding is not null && binding.TenantId == tenantId && binding.TelegramUserId == telegramUserId ? binding : null);
-        public Task<TelegramIdentityBinding?> FindActiveByClientIdAsync(TenantId tenantId, Guid clientId, CancellationToken ct) =>
-            Task.FromResult(binding is not null && binding.TenantId == tenantId && binding.ClientId == clientId
+        public Task<TelegramIdentityBinding?> FindActiveByActorIdAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken ct) =>
+            Task.FromResult(binding is not null && binding.TenantId == tenantId && binding.ActorId == actorId
                 && binding.Status == TelegramBindingStatus.Active ? binding : null);
         public Task AddAsync(TelegramIdentityBinding b, CancellationToken ct) => Task.CompletedTask;
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class FakeClientRepository(Client? client = null) : IClientRepository
+    {
+        public Task<Client?> FindAsync(ClientId id, TenantId tenantId, CancellationToken ct) =>
+            Task.FromResult(client is not null && client.Id == id && client.TenantId == tenantId ? client : null);
+
+        public Task<Client?> FindByLinkedActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ClientId> ids, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(Client c, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 

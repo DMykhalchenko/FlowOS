@@ -44,13 +44,13 @@ public sealed class TelegramGetUpcomingBookingsHandler : ITelegramUpdateHandler
             return;
         }
 
-        if (binding.ClientId is not { } clientId)
+        if (binding.ActorId is not { } actorId)
         {
             await _sender.SendAsync(tenantId, chatId, TelegramTemplateKeys.ErrorAccountNotLinked, locale, cancellationToken);
             return;
         }
 
-        var bookings = await _bookingPort.GetUpcomingBookingsAsync(tenantId, clientId, cancellationToken);
+        var bookings = await _bookingPort.GetUpcomingBookingsAsync(tenantId, actorId, cancellationToken);
         var templateKey = bookings.Count > 0
             ? TelegramTemplateKeys.BookingUpcomingList
             : TelegramTemplateKeys.BookingNoUpcoming;

@@ -111,6 +111,54 @@ public sealed class NotificationsHandlerTests
         Assert.Equal("Telegram", dto.Channel);
     }
 
+    // #2671 — THE REFUSAL THIS BUG WAS MADE OF.
+    //
+    // The guard demanded a `client:<guid>` on Telegram, so a teacher or a host — who is nobody's client —
+    // could not be addressed on that channel by any ref that existed. Not «they had no preferences»: the
+    // request was REFUSED before a preference could ever be consulted. Staff are reachable now, and this
+    // is the assertion that says so.
+    [Fact]
+    public async Task RequestNotification_OnTelegram_AcceptsAnActorRef_SoStaffCanBeReached()
+    {
+        var repo = new FakeNotificationRepository();
+
+        var dto = await Handler(repo).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Telegram, "collaboration.invited", $"actor:{Guid.NewGuid()}", "collab:1"),
+            CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
+    }
+
+    [Fact]
+    public async Task RequestNotification_OnEmail_AcceptsAnActorRef()
+    {
+        var repo = new FakeNotificationRepository();
+
+        var dto = await Handler(repo).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{Guid.NewGuid()}", "collab:1"),
+            CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
+    }
+
+    // Still refused: a ref that names NOBODY. That was always the guard's stated job — it had merely
+    // conflated "names nobody" with "is not a customer".
+    [Theory]
+    [InlineData(NotificationChannel.Telegram)]
+    [InlineData(NotificationChannel.Email)]
+    public async Task RequestNotification_RefThatNamesNobody_IsRefused(NotificationChannel channel)
+    {
+        var repo = new FakeNotificationRepository();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Handler(repo).HandleAsync(
+            new RequestNotificationCommand(Tenant, channel, "attendance.present", "studio:not-a-person", "c"),
+            CancellationToken.None));
+
+        Assert.Equal("notification.invalid_recipient_ref", ex.Message);
+    }
+
     [Fact]
     public async Task RequestNotification_NoPreferenceRow_DefaultsToEnabled()
     {
@@ -151,10 +199,14 @@ public sealed class NotificationsHandlerTests
         Assert.Equal("Requested", dto.Status);
     }
 
+    // The `actor:<guid>` case that used to live in this Theory ASSERTED THE BUG (#2671): it pinned "a
+    // Telegram recipient must be a client", which is precisely the rule that made a teacher unreachable,
+    // and it stayed green the whole time. A malformed ref is still refused — that was always the point —
+    // but naming a person is not malformed. See RequestNotification_OnTelegram_AcceptsAnActorRef.
     [Theory]
     [InlineData("1")]
     [InlineData("client:1")]
-    [InlineData("actor:3fa85f64-5717-4562-b3fc-2c963f66afa6")]
+    [InlineData("actor:not-a-guid")]
     public async Task RequestNotification_TelegramWithUnroutableRecipientRef_Throws(string recipientRef)
     {
         var repo = new FakeNotificationRepository();
@@ -202,7 +254,7 @@ public sealed class NotificationsHandlerTests
         await handler.HandleAsync(Cmd(), CancellationToken.None);
         await handler.HandleAsync(Cmd(), CancellationToken.None);
         await handler.HandleAsync(
-            new RequestNotificationCommand(otherTenant, NotificationChannel.Email, "x", "r", "c"),
+            new RequestNotificationCommand(otherTenant, NotificationChannel.Email, "x", $"client:{Guid.NewGuid()}", "c"),
             CancellationToken.None);
 
         var result = await new GetPendingNotificationsQueryHandler(repo).HandleAsync(
