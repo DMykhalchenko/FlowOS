@@ -111,6 +111,13 @@
     color: var(--rose);
 }
 
+/* A rejection this surface cannot attribute to one field (#2648) — it belongs to the group, not to a
+   row, so it sits above them rather than pretending to be about whichever input was last touched. */
+.ssb-msg--save {
+    margin: 8px 0 0;
+    font-size: 12px;
+}
+
 /* ── Custom canon-menu Select (Timezone): line trigger + floating styled line-row items ──
    NEVER a native <select>/<option> — browsers render option lists OS-default/unstyled, so the
    menu items are our own .ssb-opt line-rows carrying canon styling. */
@@ -267,29 +274,17 @@
 .ssb-sw.on .knob { left: 23px; background: var(--take); }
 .ssb-sw:disabled { cursor: default; opacity: .6; }
 
-/* ── Guide panel (§4a — tonal strip, toggled from the dock Guide key) ── */
-.ssb-guide {
-    margin: 8px 0 2px;
-    background: var(--paper-2);
-    border-radius: 12px;
-    padding: 14px 18px;
-}
-
-.ssb-guide-head {
-    margin: 0 0 8px;
-    font-family: var(--serif);
-    font-size: 13px;
-    color: var(--sumi-2);
-}
-
-.ssb-guide p:not(.ssb-guide-head) {
-    margin: 0 0 8px;
+/* ── Section subtitle (#2648) ──
+   This replaces the guide PANEL, which was a tonal card revealed by the dock's «Довідка» key. Both are
+   gone: settings has no dock (#2132), and a card is not the line-row law this surface follows. The help
+   text survives as the subtitle of the section it explains — read where it applies, instead of behind a
+   key you had to know to press. */
+.ssb-grp-sub {
+    margin: 0 0 10px;
     font-size: 12px;
     color: var(--sumi-3);
     line-height: 1.5;
 }
-
-.ssb-guide p:last-child { margin-bottom: 0; }
 
 @media (prefers-reduced-motion: reduce) {
     .ssb-sel-bar,

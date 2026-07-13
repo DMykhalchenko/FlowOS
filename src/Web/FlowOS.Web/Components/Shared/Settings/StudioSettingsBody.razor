@@ -1,21 +1,25 @@
 @* Studio category body (flat/line canon §1.3 / §2 / §4 / §4a — realigned #1976): business info,
    Google Business Profile, disciplines welcomed, and social sign-in provider toggles rendered as
    FlowLineField line-rows under tonal-hairline section labels (no .flow-panel cards, no boxed inputs).
-   Self-contained — loads/saves via IStudioSettingsClient. Business-info + GBP + disciplines persist
-   together via the shell's contextual dock «Зберегти» (ShellDockState); providers are instant-apply
-   Switches. Shared by the admin settings drum and the /admin/settings/studio deep-link fallback. *@
+   Self-contained — loads/saves via IStudioSettingsClient.
+
+   #2648 — EVERY ROW SAVES ITSELF. This body kept the retired form dock (Закрити / Довідка / Зберегти)
+   long after the ratified settings design (#2132) removed it: settings is a ring of inline-saving
+   line-rows, not a form you submit. Its own neighbours on this very page — the provider switches here,
+   Приватність, Сповіщення — already saved inline, so the Студія tab was the one place that still asked
+   you to press «Зберегти», and the one place where navigating away lost what you typed.
+
+   The dock's «Довідка» text is not lost with it: it now sits under each section head as a subtitle,
+   which is the line-row law the rest of the surface already follows (title · subtitle · inline action). *@
 
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components
 @using Microsoft.AspNetCore.Authentication
-@implements IDisposable
 @inject IStudioSettingsClient SettingsClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject IAuthenticationSchemeProvider SchemeProvider
-@inject ShellDockState Dock
-@inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 
@@ -49,14 +53,9 @@
             </div>
         }
 
-        @if (Dock.GuideOpen)
+        @if (_saveError is not null)
         {
-            <div class="ssb-guide">
-                <p class="ssb-guide-head">@Localizer["StudioSettings.GuideHeading"]</p>
-                <p><b>@Localizer["StudioSettings.Timezone"]</b> — @Localizer["StudioSettings.TimezoneHelp"]</p>
-                <p><b>@Localizer["StudioSettings.GbpHeading"]</b> — @Localizer["StudioSettings.GbpIntro"]</p>
-                <p><b>@Localizer["StudioSettings.DisciplinesHeading"]</b> — @Localizer["StudioSettings.DisciplinesIntro"]</p>
-            </div>
+            <p class="ssb-msg ssb-msg--save" role="alert">@_saveError</p>
         }
 
         <section class="ssb-grp" aria-label="@Localizer["StudioSettings.BusinessInfo"]">
@@ -64,6 +63,7 @@
                 <span class="lbl">@Localizer["StudioSettings.BusinessInfo"]</span>
                 <span class="rule" aria-hidden="true"></span>
             </div>
+            <p class="ssb-grp-sub">@Localizer["StudioSettings.TimezoneHelp"]</p>
             <div class="ssb-row2">
                 <div class="ssb-col">
                     <FlowLineField Label="@Localizer["StudioSettings.StreetAddress"]"
@@ -78,11 +78,17 @@
                                    OnValueChange="@(e => OnField(v => _addressLocality = v, e))" />
                 </div>
             </div>
-            <FlowLineField Label="@Localizer["StudioSettings.Phone"]"
-                           Name="telephone"
-                           Type="tel"
-                           Value="@_telephone"
-                           OnValueChange="@(e => OnField(v => _telephone = v, e))" />
+            <div class="ssb-field @(_phoneError is not null ? "ssb-field--err" : "")">
+                <FlowLineField Label="@Localizer["StudioSettings.Phone"]"
+                               Name="telephone"
+                               Type="tel"
+                               Value="@_telephone"
+                               OnValueChange="@(e => OnField(v => _telephone = v, e))" />
+                @if (_phoneError is not null)
+                {
+                    <p class="ssb-msg" role="alert">@_phoneError</p>
+                }
+            </div>
 
             @* Timezone: custom canon-menu select — the trigger is a line (no box) and the dropdown
                ITEMS are canon-styled line-rows, never a native <select>/<option> (browsers render
@@ -131,6 +137,7 @@
                 <span class="lbl">@Localizer["StudioSettings.GbpHeading"]</span>
                 <span class="rule" aria-hidden="true"></span>
             </div>
+            <p class="ssb-grp-sub">@Localizer["StudioSettings.GbpIntro"]</p>
             <div class="ssb-field @(_gbpError is not null ? "ssb-field--err" : "")">
                 <FlowLineField Label="@Localizer["StudioSettings.GbpLabel"]"
                                Name="gbp-url"
@@ -149,6 +156,7 @@
                 <span class="lbl">@Localizer["StudioSettings.DisciplinesHeading"]</span>
                 <span class="rule" aria-hidden="true"></span>
             </div>
+            <p class="ssb-grp-sub">@Localizer["StudioSettings.DisciplinesIntro"]</p>
             <DisciplineChips Entries="_disciplines"
                              Selected="_selectedDisciplines"
                              OnToggle="ToggleDiscipline" />
@@ -200,6 +208,8 @@
 
     private string? _gbpError;
     private string? _tzError;
+    private string? _phoneError;
+    private string? _saveError;
     private bool _tzMenuOpen;
 
     private static readonly IReadOnlyList<TimeZoneInfo> TimeZones =
@@ -228,16 +238,6 @@
 
     protected override void OnInitialized()
     {
-        Dock.Changed += OnDockChanged;
-        Dock.Enter(new DockContext(
-            OnSave: SaveAllAsync,
-            SaveLabel: Shared["Common.Save"],
-            OnClose: Close,
-            CloseLabel: Localizer["StudioSettings.Close"],
-            CloseEnabled: true,
-            OnGuide: Dock.ToggleGuide,
-            GuideLabel: Localizer["StudioSettings.GuideHeading"]));
-
         _disciplines = TaxonomyReader.GetAll()
             .OrderBy(e => e.Element)
             .ThenBy(e => e.Name)
@@ -281,7 +281,6 @@
         _googleConfigured = schemes.Any(s => s.Name == "Google");
         _facebookConfigured = schemes.Any(s => s.Name == "Facebook");
 
-        Dock.SetCanSave(!_forbidden && _settings is not null);
     }
 
     private async Task LoadAsync()
@@ -303,56 +302,58 @@
             _selectedDisciplines.Add(d);
     }
 
-    private void OnField(Action<string> assign, ChangeEventArgs e)
+    // #2648 — a field commits ITSELF, on the change that leaves it. There is no «Зберегти» to press any
+    // more, so a value you typed and walked away from must already be saved: the old dock made losing it
+    // the default, and this tab was the only one on the page that could.
+    private async Task OnField(Action<string> assign, ChangeEventArgs e)
     {
         assign(e.Value?.ToString() ?? string.Empty);
-        MarkDirty();
+        await SaveInfoAsync();
     }
 
-    private void ToggleDiscipline(string name)
+    private async Task ToggleDiscipline(string name)
     {
         if (!_selectedDisciplines.Add(name))
             _selectedDisciplines.Remove(name);
-        MarkDirty();
-    }
 
-    private void MarkDirty() => Dock.SetCanSave(!_forbidden && _settings is not null);
+        await SaveDisciplinesAsync();
+    }
 
     private void ToggleTzMenu() => _tzMenuOpen = !_tzMenuOpen;
 
     private void CloseTzMenu() => _tzMenuOpen = false;
 
-    private void SelectTimeZone(string id)
+    private async Task SelectTimeZone(string id)
     {
         _timeZone = id;
         _tzMenuOpen = false;
         _tzError = null;
-        MarkDirty();
+        await SaveInfoAsync();
     }
 
-    private async Task SaveAllAsync()
+    // The business-info group persists as one call because the command takes the whole NAP set — but it is
+    // triggered by the row the person just left, not by a submit button, so the unit of INTENT is the row
+    // even where the unit of WRITE is the group. Rejections stay inline, next to the field that caused them.
+    private async Task SaveInfoAsync()
     {
-        if (_tenantId is null) return;
+        if (_tenantId is null || _settings is null) return;
 
         _gbpError = null;
         _tzError = null;
+        _phoneError = null;
+        _saveError = null;
 
         try
         {
-            var actor = await ResolveActorAsync();
-
             await SettingsClient.UpdateAsync(
                 _tenantId.Value,
-                actor,
+                await ResolveActorAsync(),
                 NullIfBlank(_streetAddress),
                 NullIfBlank(_addressLocality),
                 NullIfBlank(_telephone),
                 NullIfBlank(_gbpUrl),
                 _timeZone,
                 CancellationToken.None);
-
-            await SettingsClient.SetDisciplinesWelcomedAsync(
-                _tenantId.Value, actor, _selectedDisciplines.ToList(), CancellationToken.None);
 
             await LoadAsync();
         }
@@ -364,12 +365,33 @@
         {
             _tzError = Localizer["StudioSettings.InvalidTimezone"];
         }
-        finally
+        catch (InvalidOperationException ex) when (ex.Message == "tenant.invalid_telephone")
         {
-            // The dock invokes this handler on the shell, not through a body event, so request a
-            // render explicitly to surface the refreshed state / inline validation on the body.
-            StateHasChanged();
+            // The domain has rejected a phone number since this field existed, and NOTHING caught it: the
+            // aggregate throws `tenant.invalid_telephone`, and the two arms above name the only two codes
+            // anyone thought of. So a bad phone number did not show an error — it took the CIRCUIT down
+            // (the #2453 class), and there was not even a string to render if it had been caught.
+            // Found by typing one into the live app, which no test here could do (#2648).
+            _phoneError = Localizer["StudioSettings.InvalidTelephone"];
         }
+        catch (InvalidOperationException)
+        {
+            // Whatever the domain refuses next must not be a crash either. A rejection the surface cannot
+            // name is still a rejection — say so, inline, rather than lose the circuit (same convention as
+            // the avatar/gallery uploads, #2487/#2492).
+            _saveError = Localizer["StudioSettings.SaveError"];
+        }
+    }
+
+    private async Task SaveDisciplinesAsync()
+    {
+        if (_tenantId is null || _settings is null) return;
+
+        await SettingsClient.SetDisciplinesWelcomedAsync(
+            _tenantId.Value,
+            await ResolveActorAsync(),
+            _selectedDisciplines.ToList(),
+            CancellationToken.None);
     }
 
     private List<string> NapMissingFields(StudioSettingsDto settings)
@@ -421,16 +443,6 @@
         {
             _isProviderSaving = false;
         }
-    }
-
-    private void Close() => Nav.NavigateTo("/admin/crm");
-
-    private void OnDockChanged() => InvokeAsync(StateHasChanged);
-
-    public void Dispose()
-    {
-        Dock.Changed -= OnDockChanged;
-        Dock.Exit();
     }
 
     private static string? NullIfBlank(string value)

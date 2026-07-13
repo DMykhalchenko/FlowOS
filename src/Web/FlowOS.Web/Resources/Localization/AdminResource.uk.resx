@@ -1951,6 +1951,9 @@
   <data name="StudioSettings.InvalidTimezone" xml:space="preserve">
     <value>Недійсний часовий пояс. Оберіть часовий пояс зі списку.</value>
   </data>
+  <data name="StudioSettings.InvalidTelephone" xml:space="preserve">
+    <value>Недійсний номер телефону. Лише цифри, пробіли та + ( ) -.</value>
+  </data>
   <data name="StudioSettings.SaveError" xml:space="preserve">
     <value>Сталася неочікувана помилка.</value>
   </data>

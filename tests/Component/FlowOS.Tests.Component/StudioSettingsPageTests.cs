@@ -123,7 +123,16 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task DockSave_PersistsBusinessInfoAndDisciplines_UnderOneSave()
+    // #2648 — THESE TWO TESTS PINNED THE RETIRED DOCK.
+    //
+    // They asserted that the body registers a dock context and that pressing its «Зберегти» persists
+    // everything at once. Both were true, and both were the bug: the ratified settings design (#2132)
+    // has NO dock — settings is a ring of inline-saving line-rows, and every other body on this page
+    // already behaved that way. A test that demands the dock exist would have defended it forever.
+    //
+    // What they were really guarding survives, and is asserted below: the writes reach the client, and
+    // a rejection lands inline next to the field that caused it rather than as a banner.
+    public async Task NoDock_IsRegisteredAtAll_SettingsHasNone()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -131,21 +140,85 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = RenderStudioSettingsPage(tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.Markup));
+
         var dock = Services.GetRequiredService<ShellDockState>();
+        Assert.False(dock.ContextActive);
+        Assert.Null(dock.Current);
 
-        // The body wires its unified save into the shell's contextual dock (§4a).
-        cut.WaitForAssertion(() => Assert.True(dock.ContextActive));
-        Assert.NotNull(dock.Current);
-
-        await cut.InvokeAsync(() => dock.Current!.OnSave());
-
-        // One save press persists business-info+GBP AND disciplines together.
-        Assert.True(_settingsClient.UpdateCalled);
-        Assert.True(_settingsClient.DisciplinesSetCalled);
+        await Task.CompletedTask;
     }
 
     [Fact]
-    public async Task DockSave_InvalidGbpUrl_ShowsInlineFieldError_NotTopBanner()
+    public void EditingAField_SavesItself_WithNoSaveToPress()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", "1 St", "Kyiv", "123", null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        var cut = RenderStudioSettingsPage(tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=telephone]")));
+
+        cut.Find("input[name=telephone]").Change("+380 44 000 0000");
+
+        // The row committed on the change that left it. Nothing was pressed, and nothing was lost.
+        cut.WaitForAssertion(() => Assert.True(_settingsClient.UpdateCalled));
+    }
+
+    // #2648 — THE CRASH NO TEST COULD SEE, found by typing a bad phone number into the live app.
+    //
+    // `Tenant.UpdateStudioSettings` throws `tenant.invalid_telephone`, and this body caught exactly two
+    // codes: the GBP url and the timezone. So a phone number the domain refuses did not raise an error —
+    // it took the Blazor circuit down (the #2453 class), and there was not even a resource string to show
+    // if anyone had caught it. Green suite, green build, dead page.
+    [Fact]
+    public void InvalidTelephone_ShowsInlineFieldError_AndDoesNotKillTheCircuit()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", "1 St", "Kyiv", "123", null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        _settingsClient.UpdateThrows = "tenant.invalid_telephone";
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        var cut = RenderStudioSettingsPage(tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=telephone]")));
+
+        cut.Find("input[name=telephone]").Change("not-a-phone");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("ssb-field--err", cut.Markup);
+            Assert.Contains("ssb-msg", cut.Markup);
+            // The ErrorBoundary fallback — if this renders, the rejection escaped and the page is gone.
+            Assert.DoesNotContain("flow-page-empty", cut.Markup);
+        });
+    }
+
+    // A rejection this surface cannot name is still a rejection. It must be said, not crashed on.
+    [Fact]
+    public void UnknownDomainRejection_ShowsAMessage_RatherThanKillingTheCircuit()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", "1 St", "Kyiv", "123", null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        _settingsClient.UpdateThrows = "tenant.some_future_rule";
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        var cut = RenderStudioSettingsPage(tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=telephone]")));
+
+        cut.Find("input[name=telephone]").Change("+380 44 000 0000");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("ssb-msg--save", cut.Markup);
+            Assert.DoesNotContain("flow-page-empty", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void InvalidGbpUrl_ShowsInlineFieldError_NotTopBanner()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -154,10 +227,9 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = RenderStudioSettingsPage(tenantId);
-        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=gbp-url]")));
 
-        cut.WaitForAssertion(() => Assert.True(dock.ContextActive));
-        await cut.InvokeAsync(() => dock.Current!.OnSave());
+        cut.Find("input[name=gbp-url]").Change("bad");
 
         cut.WaitForAssertion(() =>
         {

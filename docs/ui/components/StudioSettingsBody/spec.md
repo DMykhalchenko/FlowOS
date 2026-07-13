@@ -12,19 +12,25 @@
 | **Issue** | #1976 (forms canon-alignment — Tier A first target) · parent #1612 |
 | **Status** | **shipped** — the realignment this spec proposed landed in #1982 (Tier A) and was refined by #2186. Corrected 2026-07-11 (#2453 / canon-rot sweep #2449): until then this spec still read as a *pre-implementation proposal* and asked an implementer to delete code that no longer exists. |
 
-The **studio business-profile settings body**: the controls-only detail rendered inside the §4a settings surface when the **«Студія»** category is active (and the `/admin/settings/studio` deep-link fallback). It **is** the flat / line canon today (`FlowLineField` + a line select + `DisciplineChips` + a `role="switch"` provider row + a Guide panel + per-field inline errors). This spec originally *proposed* that realignment away from a puffy-panel + boxed-input shape; the realignment shipped (#1982, refined #2186), and the prose below is kept only where it still describes the live component. **The «current non-canon elements to remove» list this spec used to carry is retired** — every element on it (`.flow-panel` cards, boxed `FlowField`, the raw checkbox grid, `flow-warning-list`, full-width stacked action buttons, the `flow-badge` provider pill, the single top-of-form validation banner, inline hint paragraphs) has **zero hits** in the component today, and its line numbers referred to a file that no longer exists at that size. Following it would have sent an implementer to delete code that is not there.
+The **studio business-profile settings body**: the controls-only detail rendered inside the §4a settings surface when the **«Студія»** category is active (and the `/admin/settings/studio` deep-link fallback). It **is** the flat / line canon today (`FlowLineField` + a line select + `DisciplineChips` + a `role="switch"` provider row + section subtitles + per-field inline errors). This spec originally *proposed* that realignment away from a puffy-panel + boxed-input shape; the realignment shipped (#1982, refined #2186), and the prose below is kept only where it still describes the live component. **The «current non-canon elements to remove» list this spec used to carry is retired** — every element on it (`.flow-panel` cards, boxed `FlowField`, the raw checkbox grid, `flow-warning-list`, full-width stacked action buttons, the `flow-badge` provider pill, the single top-of-form validation banner, inline hint paragraphs) has **zero hits** in the component today, and its line numbers referred to a file that no longer exists at that size. Following it would have sent an implementer to delete code that is not there.
 
 **Scope of this spec:** the visual/structural realignment only. The field set, the load/save clients (`IStudioSettingsClient`, `IDisciplineTaxonomyReader`, `IAuthenticationSchemeProvider`), the tenant resolution, and the domain error keys are **preserved** — nothing about *what* is edited changes, only *how* it is presented.
 
 ## Discrepancies / backlog
 
-- ~~**Multiple independent saves vs one dock «Зберегти»**~~ / ~~**Providers: Switch vs enable/disable button**~~ — **both decided in code**: one `ShellDockState` dock (`OnSave: SaveAllAsync`) with dirty-tracking via `SetCanSave`, and providers as instant-apply `role="switch"` rows (no confirm step). The open questions this spec carried were answered by the implementation and never closed here.
+- ~~**Multiple independent saves vs one dock «Зберегти»**~~ — **DECIDED: independent saves. Every row commits itself (#2648).**
+
+  This line used to read «decided in code: one `ShellDockState` dock (`OnSave: SaveAllAsync`)», and **that is how the bug survived**: the page canon (#2132) retired the dock from settings entirely, and this component spec ratified it anyway. Two canons, disagreeing — and the code obeyed the wrong one, for as long as nobody read both. A spec that contradicts the surface it lives on is not documentation; it is an argument the implementer cannot see.
+
+  There is **no dock**. `ShellDockState` is not entered here. A text row saves on the change that leaves it, the timezone on selection, a discipline on toggle — the same instant-apply law the provider switches on this very body already followed.
+
+- ~~**Providers: Switch vs enable/disable button**~~ — **decided in code**: instant-apply `role="switch"` rows, no confirm step. They were always the model the rest of the body should have followed.
 - **«Disciplines welcomed» semantics** (a studio's welcomed set vs a practitioner's own disciplines) — still an open **product** question, not a code one.
 - ~~**Crashes the whole page for a Host**~~ **FIXED (#2453).** `OnParametersSetAsync` → `LoadAsync` → `IStudioSettingsClient.GetAsync` ran concurrently with `/admin/settings`' own hard-gate query on the **same circuit-scoped EF DbContext**, and EF refuses two live operations on one context — so the page rendered «Something went wrong» for every Host, 100% of the time. The page now resolves the gate before mounting any body, and this component guards against re-entrant loads. **The hazard itself is not gone** — nothing stops two components sharing the circuit's DbContext; see #2454. Worth recording where this was found: a screenshot pass during the canon audit, not a grep — the markup and the specs both looked fine.
 
 ## Fields preserved (what the body carries)
 
-The body carries **only controls** (§4a — hint text moves to the Guide panel). Every current field survives, regrouped as flat line-rows under quiet tonal section labels:
+The body carries controls and the subtitle that explains each section (#2648 — the Guide panel is retired). Every current field survives, regrouped as flat line-rows under quiet tonal section labels:
 
 | Section (tonal hairline + label) | Fields | Control (canon §2) |
 |---|---|---|
@@ -42,7 +48,7 @@ Self-contained — no presentational parameters. State is loaded/saved internall
 |---|---|---|
 | `AuthenticationStateTask` | `[CascadingParameter] Task<AuthenticationState>?` | Resolves `TenantId` + actor (existing). |
 
-No `RenderFragment` slots. The **drum** (category selector) and the **contextual dock** (Закрити · Guide · Зберегти) are owned by the **shell**, not by this body — the body renders inside the detail region only.
+No `RenderFragment` slots. The **drum** (category selector) is owned by the **shell**; the body renders inside the detail region only. **There is no contextual dock (#2648)** — settings has none (page-canon §5a), and this body's «Закрити · Guide · Зберегти» was the last one left on the page.
 
 ## Layout (canon §1.3 / §4a)
 
@@ -51,12 +57,12 @@ No `RenderFragment` slots. The **drum** (category selector) and the **contextual
 - **Completeness = a status line** (§4): `--take` dot + «Все заповнено» when complete; `--ouchre` dot + text + a quiet list of the remaining fields when not. No подложка, no `.flow-panel`, no `flow-warning-list` box.
 - **Disciplines welcomed = `DisciplineChips`** (§2): a flat, logically-ordered chip wrap; each selected discipline tones in **its element colour** (`--wood/--fire/--earth/--metal/--water`) — colour is the only signal, the element is never labelled. Replaces the raw `<fieldset>` + `<input type="checkbox">` grid.
 - **Providers = `AssistRow` rows** (§6a): each provider is an inline-action row on the shared row-law — icon avatar (`link`) · provider title · Enabled/Disabled detail line · a canon **Switch** as the **trailing** affordance (track tone `--paper-deep` off / `--take-lo` on; knob `--sumi-4 → --take`), replacing the chevron. Instant-apply. No enabled/disabled **pill badge** (status is colour + text, never a filled pill), no destructive full-width button.
-- **Actions live on the contextual dock, not in the body** (§4 / §4a): the surface's **Зберегти** (take accent) persists the dirty sections; **Закрити** and **Guide** flank it. **No stack of full-width `flow-form-actions` buttons** inside the body.
-- **Guide panel** (§4a): the current inline hints — timezone help, GBP intro, disciplines intro — are **hidden by default** and revealed by **Guide** as a `--paper-2` strip under the top panel. The detail carries only controls.
+- **There is no page-level action at all (#2648).** Each row IS its own action — settings saves inline (§5a). No dock, no **Зберегти**, no **Закрити**, and still **no stack of full-width `flow-form-actions` buttons**: the reason the body has no button row is that it needs none, not that its buttons live somewhere else.
+- **Section subtitles, not a Guide panel (#2648).** The help text — timezone, GBP, disciplines — sits as a `.ssb-grp-sub` line under the head of the section it explains. It used to be hidden behind the dock's **Guide** key as a `--paper-2` strip; that key is gone with the dock, and help you must know to summon is help most people never read. A subtitle is the surface's own line-row law (title · subtitle), so nothing new was invented to hold it.
 
 ## Placement in the §4a settings surface
 
-The body is the **detail of one drum cell**. The shell renders: the **category drum** on top (…· Безпека · Роль і студії · **Студія** · …, active cell centred, neighbours displaced + dimmed, wrap-around ±1) → **this body** below → the **contextual dock** at the bottom (Закрити · Guide · Зберегти). This body must **not** render a page title, a header, the drum, or the dock — those belong to the shell. (Sub-sections within the body are hairline groups, not sub-drum cells; if the studio form grows, the drum — not this body — sub-blocks it.)
+The body is the **detail of one drum cell**. The shell renders: the **category drum** on top (…· Безпека · Роль і студії · **Студія** · …, active cell centred, neighbours displaced + dimmed, wrap-around ±1) → **this body** below. **There is no dock beneath it (#2648)** — settings has none. This body must **not** render a page title, a header, or the drum — those belong to the shell. (Sub-sections within the body are hairline groups, not sub-drum cells; if the studio form grows, the drum — not this body — sub-blocks it.)
 
 ## Validation (§4a)
 
@@ -65,7 +71,7 @@ Per-field, **inline**: the erroring line-field shows its line + floating label i
 - `tenant.invalid_gbp_url` → inline on the **GBP URL** line-field.
 - `tenant.invalid_timezone` → inline on the **Timezone** select.
 
-This replaces the single top-of-form `flow-inline-message` banner that covered the whole section. Save success is a brief inline confirmation on the dock/surface, not a boxed panel.
+This replaces the single top-of-form `flow-inline-message` banner that covered the whole section. **A rejection the surface cannot attribute to one field** (an unknown domain code) renders as `.ssb-msg--save` above the group — it belongs to the group, not to whichever input happened to be touched last (#2648). **Save success is silent**: the value is simply there, which is the only signal an inline-saving row needs.
 
 ## States
 
@@ -73,7 +79,7 @@ This replaces the single top-of-form `flow-inline-message` banner that covered t
 
 - **Loading:** quiet line-skeletons that reserve the final row dimensions (zero layout shift) — upgrade from the current plain «Loading…» text (existing gap, page-spec §Required states).
 - **Forbidden:** the access-unavailable message as a centred line block (tone, no `.flow-panel`).
-- **Mutation pending:** the dock **Зберегти** shows the pending/disabled state; provider Switches disable individually while toggling.
+- **Mutation pending:** provider Switches disable individually while toggling. Text rows have no pending state — they commit on the change that leaves them, and there is no key to disable (#2648).
 
 ## Composition
 
@@ -88,7 +94,7 @@ Itemized against `StudioSettingsBody.razor` (current, 374 lines). These are what
 - **Boxed `FlowField` → `FlowInput` / `FlowSelect`** (`:57`–`:97`) — replace with `FlowLineField` line-rows (bottom line, floating label, ≥16px). `FlowInput`/`FlowField` are the pre-canon boxed pair (`FlowInput` overlap tracked in [FlowLineField](../FlowLineField/spec.md) discrepancies, #1882).
 - **Raw checkbox grid** (`:110`–`:121`, `<fieldset class="flow-fieldset-group">` + `<input type="checkbox">` + `flow-checkbox-label`) → `DisciplineChips` (multi-select, element-colour signal, §2).
 - **`flow-warning-list` completeness box** (`:46`–`:52`) → a status line (dot + text, §4).
-- **Full-width / stacked action buttons** (`:123`–`:136` `flow-form-actions` — «Save disciplines» + «Save studio settings», and the provider enable/disable buttons `:150`) → the surface **Зберегти** on the contextual dock (§4a); providers become Switches. (Forbidden: full-width single-action buttons, §4.)
+- **Full-width / stacked action buttons** (`flow-form-actions` — «Save disciplines» + «Save studio settings», and the provider enable/disable buttons) → **gone entirely**: every row saves itself and providers are Switches (#2648). They were replaced by a dock in #1982, and the dock is retired too. (Forbidden: full-width single-action buttons, §4.)
 - **Provider enabled/disabled `flow-badge` pill** (`:149`) → status is colour + text/dot, no filled pill (§4).
 - **Single top-of-form validation banner** (`:29`–`:32`, `flow-inline-message`) → per-field inline validation (§4a).
 - **Inline hint paragraphs** (`:83` timezone help, `:90` GBP intro, `:103` disciplines intro) → Guide panel (§4a — detail carries only controls).
