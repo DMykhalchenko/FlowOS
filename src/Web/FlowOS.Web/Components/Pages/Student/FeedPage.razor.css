@@ -131,6 +131,29 @@
     mask: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 120px), transparent);
 }
 
+
+/* #2481 — the day divider. It scrolls WITH the content because it belongs to the content: a sticky band
+   would fight the ring above it, and one that receded with the rows would read as a broken row. It does
+   not light and does not take focus — «зараз» stays the only boundary the drum lights. A hairline with a
+   date, and nothing more. */
+.fd-day {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 4px 6px;
+    font: 600 var(--text-xs)/1 var(--sans);
+    color: var(--sumi-3);
+    letter-spacing: .04em;
+    text-transform: lowercase;
+}
+
+.fd-day::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line-1);
+}
+
 .fd-item {
     flex: 0 0 auto;
     position: relative;
