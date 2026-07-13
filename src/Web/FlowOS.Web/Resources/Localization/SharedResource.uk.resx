@@ -565,4 +565,22 @@
   <data name="Notifications.NoChannelForYou" xml:space="preserve">
     <value>Поки жоден канал не може вас сповістити. Сповіщення доставляються через Telegram, і зв'язок створюється, коли студія додає вас як клієнта.</value>
   </data>
+  <data name="Email.collaboration.invited.Subject" xml:space="preserve">
+    <value>Вас запросили до співпраці</value>
+  </data>
+  <data name="Email.collaboration.invited.Body" xml:space="preserve">
+    <value>Студія запросила вас викладати разом на FlowOS. Відкрийте FlowOS, щоб прийняти або відхилити.</value>
+  </data>
+  <data name="Email.booking.confirmed.Subject" xml:space="preserve">
+    <value>Бронювання підтверджено</value>
+  </data>
+  <data name="Email.booking.confirmed.Body" xml:space="preserve">
+    <value>Ваше місце підтверджено. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.telegram.waitlist.promoted.Subject" xml:space="preserve">
+    <value>Для вас звільнилося місце</value>
+  </data>
+  <data name="Email.telegram.waitlist.promoted.Body" xml:space="preserve">
+    <value>У занятті, на яке ви чекали, звільнилося місце. Воно ваше протягом двох годин — відкрийте FlowOS, щоб його зайняти.</value>
+  </data>
 </root>
