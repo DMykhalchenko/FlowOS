@@ -100,8 +100,22 @@ public sealed class SchedulePageTests : FlowOSTestContext
     private static PractitionerCalendarDayDto MakeDay(params PractitionerCalendarSlotDto[] slots) =>
         new(DateOnly.FromDateTime(DateTime.UtcNow), slots);
 
+    // ANCHORED INSIDE THE CURRENTLY-RENDERED WEEK, DELIBERATELY (#2604).
+    //
+    // This was `UtcNow.AddHours(1)`, and it made the suite fail for the last hour of every week. The
+    // calendar renders one week and buckets items by UTC date (`FlowCalendar.BuildWeekDays`:
+    // `i.FeedTime.UtcDateTime.Date == day`, days walked from `_weekStart`), so a slot an hour after a
+    // Sunday 23:xx UTC "now" falls into MONDAY — the NEXT week — and is filtered out of the view. The
+    // page then renders "no sessions in this range", the studio name never appears, and every assertion
+    // about the rendered slot fails. Reproduced on clean main at 23:35 UTC on a Sunday; the same commit
+    // had passed CI 50 minutes earlier, at 22:42.
+    //
+    // Noon of the current UTC day is always inside the week the calendar is showing.
+    private static DateTimeOffset TodayUtcNoon
+        => new(DateTime.UtcNow.Date.AddHours(12), TimeSpan.Zero);
+
     private static PractitionerCalendarSlotDto MakeSlot(string title) => new(
-        Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
+        Guid.NewGuid(), title, TodayUtcNoon, TodayUtcNoon.AddHours(1),
         10, "BookingOpen", TenantIdValue);
 
     private sealed class FakeCollaborationClient(

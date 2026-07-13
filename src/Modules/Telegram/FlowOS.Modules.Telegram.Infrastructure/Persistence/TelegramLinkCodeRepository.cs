@@ -29,6 +29,18 @@ internal sealed class TelegramLinkCodeRepository : ITelegramLinkCodeRepository
     public async Task AddAsync(TelegramLinkCode linkCode, CancellationToken cancellationToken) =>
         await _context.TelegramLinkCodes.AddAsync(linkCode, cancellationToken).ConfigureAwait(false);
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) =>
-        _context.SaveChangesAsync(cancellationToken);
+    public async Task<bool> SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The xmin token didn't match — another Consume() on this row won the race between our read
+            // and our write. Not an error: the caller treats this exactly like "already consumed".
+            return false;
+        }
+    }
 }

@@ -74,6 +74,16 @@ public sealed class TelegramDbContext : DbContext
             b.HasIndex(nameof(TelegramLinkCode.TenantId), nameof(TelegramLinkCode.Code))
              .IsUnique()
              .HasDatabaseName("IX_telegram_link_codes_tenant_code");
+
+            // #2591 — Consume() is check-then-act (read ConsumedAtUtc, then write it) with no lock in
+            // between. Not exploitable (the precondition is already holding the victim's secret), but
+            // single-use should be enforced by the DATABASE, not by hoping two requests never interleave.
+            // A shadow uint row-version property is Npgsql's convention-based trigger for redirecting
+            // storage to the PostgreSQL system column `xmin` (no real "Version" column is created) — the
+            // UPDATE becomes conditional on the row being unchanged since it was read, so a second
+            // concurrent Consume() loses the row match and throws DbUpdateConcurrencyException instead of
+            // silently double-committing.
+            b.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
         });
 
         builder.Entity<TelegramBotConfig>(b =>

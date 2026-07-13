@@ -39,7 +39,12 @@ public sealed class ConsumeTelegramLinkCodeHandler
         // The aggregate is what enforces single-use. Telegram redelivers webhooks, so this exact call
         // WILL happen twice for one tap — and the second one must bind nobody new.
         var clientId = linkCode.Consume(_clock.GetUtcNow());
-        await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // #2591 — a lost concurrency race means a truly simultaneous redemption won it first. Same
+        // outcome as "already consumed": bind nobody here.
+        var saved = await _codes.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        if (!saved)
+            return null;
 
         return clientId;
     }

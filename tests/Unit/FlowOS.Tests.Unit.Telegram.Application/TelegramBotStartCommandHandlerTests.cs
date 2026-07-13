@@ -124,7 +124,7 @@ public sealed class TelegramBotStartCommandHandlerTests
             return Task.CompletedTask;
         }
 
-        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+        public Task<bool> SaveChangesAsync(CancellationToken ct) => Task.FromResult(true);
     }
     // #2570 — THE DEEP LINK IS THE ONLY THING THAT SAYS WHO IS CONNECTING.
     //
