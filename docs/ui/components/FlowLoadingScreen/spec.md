@@ -7,7 +7,12 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §4 · §9 (motion) |
 | **Vocabulary** | *(shell splash)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done — ⚠ **component has no callers (dead code)**; the spec describes intent, not live behaviour |
+| **Status** | **retired (#2469)** — **deleted**: it never had a single call site. Its own Discrepancy asked to *ensure it never re-fires on SPA navigation* — moot: it could never fire at all. |
+
+> ⚠ **This component no longer exists.** The file was deleted in #2469 — dead UI code with a live spec is
+> **bait**: a future implementer reuses it, and the spec is what tells them it is real. This page is kept as the
+> historical record of what the component was and why it went, not as a description of anything in the tree.
+
 
 Full-page splash for **initial app load** — transient, fires once on cold start. A composition, not a primitive: it centres a splash-size `FlowWordmark` seal.
 

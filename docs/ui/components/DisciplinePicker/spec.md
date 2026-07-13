@@ -6,7 +6,12 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/DisciplinePicker.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Chips (single) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done |
+| **Status** | **retired (#2469)** — **deleted**: zero call sites anywhere in `src/`. The disciplines gates render their own chips; nothing ever rendered this. A component the app never mounts is dead code with more syntax. |
+
+> ⚠ **This component no longer exists.** The file was deleted in #2469 — dead UI code with a live spec is
+> **bait**: a future implementer reuses it, and the spec is what tells them it is real. This page is kept as the
+> historical record of what the component was and why it went, not as a description of anything in the tree.
+
 
 **Single-select** discipline chooser — the single sibling of [DisciplineChips](../DisciplineChips/spec.md) (multi).
 
