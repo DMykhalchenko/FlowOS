@@ -33,6 +33,8 @@ The precondition had no domain to stand on. It was asserted on **two doors** (th
 
 Plain text inputs (`.ob-text-input`, not `FlowLineField`) and plain checkboxes (`.ob-checkbox-input`, not the canon Checkbox rule — `accent-color: --take`, native chrome) grouped in `.ob-group` blocks · **`AuthDock`** per step (Back/Use-my-name · Next/Submit, the confirm key lit).
 
+**Dock reachability (#2683).** `.ob-shell` gets the same `flex:1` desktop rule `SignInPage.razor.css`'s `.auth-view` has, so `AuthDock`'s shared desktop `margin-top:auto` (app.css) has free space to push into and the dock sits at the bottom of the window — same as sign-in. Without it, the dock rendered inline right after the last content element; with the long discipline list (step 3) that put the Next button far below the fold, reading as a missing button. **No theme toggle.** `AccountLayout`'s shared top-right toggle is suppressed on this page (owner ruling, live on staging 2026-07-13) — this is an authenticated, focused, mid-flow wizard, not the anonymous entry point sign-in already has its own toggle for.
+
 ## Behaviour — 4-step linear wizard (client-side `_step` int, no URL/query reflection)
 
 | Step | Content | Dock left | Dock right |
