@@ -43,6 +43,11 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
              .HasConversion(
                  v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
                  v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
+            // #2666 — the person's face. A media KEY, not a URL: the store owns how it is served
+            // (`/media/{ref}`), so the row survives the storage moving.
+            b.Property(u => u.AvatarRef)
+             .HasColumnName("avatar_ref")
+             .HasMaxLength(512);
         });
 
         builder.Entity<Tenant>(b =>

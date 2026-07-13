@@ -78,6 +78,46 @@ public sealed class RazorStringParameterLiteralGuardTests
             + string.Join(Environment.NewLine, offenders));
     }
 
+    /// #2666 — A RAZOR COMMENT INSIDE A COMPONENT'S ATTRIBUTE LIST BECOMES A PARAMETER NAME.
+    ///
+    /// Write this, meaning to explain the attribute beneath it:
+    ///
+    ///   &lt;Profile OwnEditable="true"
+    ///            @* why this matters *@
+    ///            OnAvatarSelected="Handle" /&gt;
+    ///
+    /// and Razor does not treat `@* … *@` as a comment there — it reads the whole block as an ATTRIBUTE, and
+    /// the component is handed a parameter literally named «@* why this matters *@». It compiles. Every test
+    /// passes. It throws at RENDER — `does not have a property matching the name '@* …'` — so the page dies in
+    /// the ErrorBoundary and nothing before that moment says a word.
+    ///
+    /// I did exactly this while fixing #2666, and the build was clean. The live page caught it. Put the comment
+    /// ABOVE the tag.
+    [Fact]
+    public void NoRazorComment_SitsInsideAComponentsAttributeList()
+    {
+        var offenders = new List<string>();
+
+        foreach (var file in Directory.EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories))
+        {
+            foreach (Match tag in ComponentTag.Matches(File.ReadAllText(file)))
+            {
+                if (!tag.Groups["attrs"].Value.Contains("@*", StringComparison.Ordinal))
+                    continue;
+
+                offenders.Add(
+                    $"  - {Path.GetRelativePath(WebRoot, file)}: <{tag.Groups["name"].Value} …> has a `@* … *@` "
+                    + "among its attributes — Razor reads it as a PARAMETER NAME. Move the comment above the tag.");
+            }
+        }
+
+        Assert.True(offenders.Count == 0,
+            "A Razor comment is sitting inside a component's attribute list (#2666). It is not a comment there: "
+            + "it becomes an attribute name, compiles clean, and throws when the component renders:"
+            + Environment.NewLine
+            + string.Join(Environment.NewLine, offenders));
+    }
+
     // component name → its parameters of type string. Per component, because the same parameter NAME can be a
     // string on one and an enum on another (Role, on AuthDock and FlowCalendar).
     private static Dictionary<string, HashSet<string>> StringParametersByComponent()

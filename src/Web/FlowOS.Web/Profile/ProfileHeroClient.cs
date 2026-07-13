@@ -37,6 +37,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
     private readonly GetHallsHandler _halls;
     private readonly ITenantRepository _tenants;
     private readonly IDisciplineTaxonomyReader _taxonomy;
+    private readonly IPersonAvatarClient _personAvatar;
 
     public ProfileHeroClient(
         IPractitionerClient practitioners,
@@ -50,7 +51,8 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         GetEventDetailHandler eventDetail,
         GetHallsHandler halls,
         ITenantRepository tenants,
-        IDisciplineTaxonomyReader taxonomy)
+        IDisciplineTaxonomyReader taxonomy,
+        IPersonAvatarClient personAvatar)
     {
         _practitioners = practitioners;
         _students = students;
@@ -64,6 +66,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         _halls = halls;
         _tenants = tenants;
         _taxonomy = taxonomy;
+        _personAvatar = personAvatar;
     }
 
     public async Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, Guid? hostTenantId, CancellationToken ct)
@@ -149,6 +152,12 @@ public sealed class ProfileHeroClient : IProfileHeroClient
                 _taxonomy.TryGetElement(name, out var element) ? element : null));
         var primaryElement = Dominant(auraWeights, DefaultElement);
 
+        // #2666 — this was the literal `AvatarRef: null`, and it was the read half of «a student cannot have
+        // a face». The write half did not exist either (the avatar hung off PractitionerProfile, which a
+        // student does not have), so the constant was not even wrong — there was nothing to return. Now there
+        // is: the person's own avatar, which is where the IMAGE always lived (MediaScope.ForPlatform).
+        var avatarRef = await _personAvatar.GetAsync(actorId, ct).ConfigureAwait(false);
+
         return new ProfileHeroDto(
             profile.DisplayName,
             profile.Location,
@@ -157,7 +166,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             ShowPracticeTime: true,
             ShowGallery: false,
             GalleryRefs: [],
-            AvatarRef: null,
+            AvatarRef: avatarRef,
             profile.DisciplinePreferences,
             primaryElement,
             auraWeights,
