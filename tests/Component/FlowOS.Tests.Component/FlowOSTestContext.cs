@@ -102,6 +102,12 @@ public abstract class FlowOSTestContext : BunitContext
     // Renders nothing and sends nothing — a test that exercises the send sheet registers its own.
     private sealed class NullNotificationsAdminClient : FlowOS.Web.Notifications.INotificationsAdminClient
     {
+        public Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPlatformPreferencesAsync(Guid actorId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>.Success((IReadOnlyList<NotificationPreferenceDto>)[]));
+
+        public Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPlatformPreferenceAsync(Guid actorId, string notificationType, NotificationChannel channel, bool isEnabled, CancellationToken ct)
+            => throw new NotSupportedException();
+
         public Task<IReadOnlyList<FlowOS.Web.Notifications.TenantNotificationView>> GetInWindowAsync(
             Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Notifications.TenantNotificationView>>([]);

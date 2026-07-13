@@ -87,17 +87,14 @@ else
     }
     @if (_types.Count == 0)
     {
-        @* #2677 — THE SENTENCE THAT STOOD HERE IS NO LONGER TRUE, SO IT IS GONE.
-           It said no channel could reach a teacher or a host. That was correct when I wrote it in #2659 —
-           and #1967 built the Email sender, so it stopped being correct the hour that merged. A surface that
-           names a limitation has to stop naming it when the limitation lifts, or it becomes the most
-           confident kind of lie: a specific one.
-           What replaces it is the truth about what is left. Staff are reachable — by email, at the address in
-           the row above. What they have no switch for is `collaboration.invited`, and the reason is not
-           laziness: a preference is keyed by TENANT, and that notification is written under the tenant of the
-           studio INVITING them — a studio they have not met yet. There is no tenant to save the preference
-           under. That is a real modelling gap (#2678), not a missing checkbox, and inventing a switch that
-           silently applies to nothing is the exact sin #2659 was filed for. *@
+        @* #2678 — AND THIS NOTE SHRINKS AGAIN, which is the point of writing them this way.
+           #2659 put a sentence here saying no channel could reach a teacher. #1967 built the Email sender and
+           made it false; #2677 replaced it with the narrower truth — reachable, but no switch for
+           `collaboration.invited`, because the preference was keyed by a tenant the person had not met. That
+           gap is now closed, and the teacher has the switch, so this note is no longer about them at all.
+           It says only what is still true: a person who is nobody's client and has no teacher facet receives
+           nothing yet, so there is nothing here to configure. A surface that names a limitation must stop
+           naming it the moment the limitation lifts, or it becomes the most confident kind of lie. *@
         <p class="ns-note" role="status">@Shared["Notifications.NothingToConfigureYet"]</p>
     }
 
@@ -106,12 +103,14 @@ else
         {
             var isSaving = _saving.Contains(type.Key);
             @* The channel named here must be the channel it SAVES on, or the row is decoration again — the
-               #2659 lesson, and this label still said «Email» while the toggle wrote Telegram. *@
-            <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value" Detail="@Shared["Notifications.Channel.Telegram"].Value">
+               #2659 lesson, and this label once said «Email» while the toggle wrote Telegram. It is read off
+               the row itself now, so the two cannot drift apart: `collaboration.invited` is delivered on
+               Email, the student's two on Telegram, and each row says which. *@
+            <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value" Detail="@ChannelLabel(type.Channel)">
                 <Trailing>
                     <FlowCheckbox Value="@GetEnabled(type.Key)"
                                   Disabled="@isSaving"
-                                  ValueChanged="@(v => OnToggleAsync(type.Key, v))" />
+                                  ValueChanged="@(v => OnToggleAsync(type, v))" />
                 </Trailing>
             </AssistRow>
         }
@@ -216,11 +215,27 @@ else
         // why #1967 is the first channel in the product that reaches a practitioner at all. The Email row
         // above says so.
         //
-        // What they still have no switch for is `collaboration.invited` — and the obstacle is the preference's
-        // OWN KEY, not this page. A NotificationPreference is (TenantId, RecipientRef, Type, Channel), and that
-        // notification is written under the tenant of the studio INVITING them. A studio they have not met. So
-        // there is no tenant to save the preference under, and a switch here would silently apply to nothing —
-        // the precise defect #2659 was filed for, re-committed with better intentions. Tracked as #2678.
+        // #2678 — AND NOW THEY HAVE THE SWITCH.
+        //
+        // The obstacle was never this page: it was the preference's OWN KEY. A NotificationPreference is
+        // (TenantId, RecipientRef, Type, Channel), and `collaboration.invited` is written under the tenant of
+        // the studio INVITING them — a studio they have not met — so there was no tenant to save it under and
+        // a switch here would have applied to nothing. The preference is now keyed by the PERSON when the
+        // notification is addressed to the person, so the row below is real: it saves, and the sender reads it.
+        //
+        // Teacher facet only, and that is not a shortcut. A studio invites practitioners, not students or
+        // hosts, so `collaboration.invited` is the only notification that ever addresses this person AS a
+        // person — offering it to anyone else would be a switch over a notification they cannot receive,
+        // which is the exact decoration #2659 was filed for.
+        if (state.User.IsInRole(FlowOSRoles.Teacher))
+        {
+            _types.Add(new NotificationTypeOption(
+                "collaboration.invited",
+                "Notifications.Type.CollaborationInvited",
+                NotificationChannel.Email,
+                IsPlatformScoped: true));
+        }
+
         var studios = await Crm.GetStudiosWhereActorIsClientAsync(_actorId, CancellationToken.None);
 
         // One studio for now — the surface is a single list, and a person who practises at several would need
@@ -232,12 +247,13 @@ else
             _tenantId = tenant.Value;
             _recipientId = $"client:{clientId}";
 
-            _types.Add(new NotificationTypeOption("booking.confirmed", "Notifications.Type.BookingConfirmed"));
-            _types.Add(new NotificationTypeOption("telegram.waitlist.promoted", "Notifications.Type.WaitlistPromoted"));
-        }
+            _types.Add(new NotificationTypeOption(
+                "booking.confirmed", "Notifications.Type.BookingConfirmed",
+                NotificationChannel.Telegram, IsPlatformScoped: false));
+            _types.Add(new NotificationTypeOption(
+                "telegram.waitlist.promoted", "Notifications.Type.WaitlistPromoted",
+                NotificationChannel.Telegram, IsPlatformScoped: false));
 
-        if (_types.Count > 0)
-        {
             var result = await NotificationsClient.GetPreferencesAsync(_tenantId, _recipientId, CancellationToken.None);
             if (result.Kind == NotificationsAdminResultKind.Success)
             {
@@ -247,33 +263,63 @@ else
             }
         }
 
+        // Read the person's own preferences by the person — the read that had nowhere to look before #2678.
+        if (_types.Any(t => t.IsPlatformScoped))
+        {
+            var platform = await NotificationsClient.GetPlatformPreferencesAsync(_actorId, CancellationToken.None);
+            if (platform.Kind == NotificationsAdminResultKind.Success)
+            {
+                foreach (var pref in platform.Value!)
+                    _enabled[pref.NotificationType] = pref.IsEnabled;
+            }
+        }
+
         _loading = false;
     }
 
     // No explicit preference row = enabled (opt-out model), mirroring RequestNotificationHandler's own default.
     private bool GetEnabled(string type) => !_enabled.TryGetValue(type, out var value) || value;
 
-    private async Task OnToggleAsync(string type, bool isEnabled)
+    private string ChannelLabel(NotificationChannel channel) => channel switch
     {
-        if (_saving.Contains(type)) return;
-        _saving.Add(type);
+        NotificationChannel.Email => Shared["Notifications.Channel.Email"].Value,
+        _ => Shared["Notifications.Channel.Telegram"].Value,
+    };
+
+    // Saved where the notification is ADDRESSED, which is the whole of #2678. A person-addressed
+    // notification (`actor:<guid>`) has its preference saved against the PERSON — no tenant, because the
+    // studio doing the inviting is one they have not met. Everything else stays with the studio it concerns.
+    private async Task OnToggleAsync(NotificationTypeOption type, bool isEnabled)
+    {
+        if (_saving.Contains(type.Key)) return;
+        _saving.Add(type.Key);
         _message = null;
 
         try
         {
-            var result = await NotificationsClient.SetPreferenceAsync(
-                _tenantId, _recipientId, type, NotificationChannel.Telegram, isEnabled, CancellationToken.None);
+            var result = type.IsPlatformScoped
+                ? await NotificationsClient.SetPlatformPreferenceAsync(
+                    _actorId, type.Key, type.Channel, isEnabled, CancellationToken.None)
+                : await NotificationsClient.SetPreferenceAsync(
+                    _tenantId, _recipientId, type.Key, type.Channel, isEnabled, CancellationToken.None);
 
             if (result.Kind == NotificationsAdminResultKind.Success)
-                _enabled[type] = isEnabled;
+                _enabled[type.Key] = isEnabled;
             else
                 _message = result.Message ?? Shared["Notifications.SaveFailed"];
         }
         finally
         {
-            _saving.Remove(type);
+            _saving.Remove(type.Key);
         }
     }
 
-    private sealed record NotificationTypeOption(string Key, string LabelKey);
+    // A type row carries the CHANNEL it saves on and WHOSE preference it is (#2678). Both used to be
+    // implicit — the toggle hardcoded Telegram and a tenant — and both were wrong for `collaboration.invited`:
+    // it is delivered on Email, and it belongs to the person, not to the studio that sent it.
+    private sealed record NotificationTypeOption(
+        string Key,
+        string LabelKey,
+        NotificationChannel Channel,
+        bool IsPlatformScoped);
 }

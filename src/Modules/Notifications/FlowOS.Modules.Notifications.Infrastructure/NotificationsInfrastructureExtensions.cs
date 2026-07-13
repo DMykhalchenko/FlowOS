@@ -24,6 +24,7 @@ public static class NotificationsInfrastructureExtensions
 
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
+        services.AddScoped<IPlatformNotificationPreferenceRepository, PlatformNotificationPreferenceRepository>();
         services.AddScoped<RequestNotificationHandler>();
         services.AddScoped<MarkNotificationSentHandler>();
         services.AddScoped<MarkNotificationFailedHandler>();
@@ -32,6 +33,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<GetUnreadNotificationCountQueryHandler>();
         services.AddScoped<MarkNotificationsReadHandler>();
         services.AddScoped<SetNotificationPreferenceHandler>();
+        services.AddScoped<SetPlatformNotificationPreferenceHandler>();
         services.AddScoped<GetNotificationPreferencesQueryHandler>();
         services.AddScoped<GetNotificationsByRecipientQueryHandler>();
         services.AddScoped<GetUnreadNotificationCountByRecipientQueryHandler>();
