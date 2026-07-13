@@ -110,6 +110,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Trust.WeightNotConfiguredForAct] = "Для цього типу акту не налаштовано вагу довіри.",
         [DomainErrorCodes.Trust.SubjectMustBeOpaque] = "Суб'єкт акту довіри має бути непрозорим ідентифікатором.",
 
+        [DomainErrorCodes.Media.UploadEmpty] = "Файл порожній.",
+        [DomainErrorCodes.Media.UploadTooLarge] = "Файл завеликий.",
+        [DomainErrorCodes.Media.ContentTypeNotAllowed] = "Непідтримуваний формат файлу. Дозволені формати: JPEG, PNG, WebP.",
+
         [DomainErrorCodes.StudioCollaboration.NotInvited] = "Колаборація не перебуває у стані запрошення.",
         [DomainErrorCodes.StudioCollaboration.NotActive] = "Колаборація не активна.",
         [DomainErrorCodes.StudioCollaboration.NotPaused] = "Колаборація не призупинена.",
@@ -217,6 +221,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Trust.MultiplierNotNeutral] = "Act multiplier must be neutral (1.0).",
         [DomainErrorCodes.Trust.WeightNotConfiguredForAct] = "No trust weight is configured for this act type.",
         [DomainErrorCodes.Trust.SubjectMustBeOpaque] = "A trust act subject must be an opaque identifier.",
+
+        [DomainErrorCodes.Media.UploadEmpty] = "The file is empty.",
+        [DomainErrorCodes.Media.UploadTooLarge] = "The file is too large.",
+        [DomainErrorCodes.Media.ContentTypeNotAllowed] = "Unsupported file format. Allowed formats: JPEG, PNG, WebP.",
 
         [DomainErrorCodes.StudioCollaboration.NotInvited] = "Collaboration is not in invited state.",
         [DomainErrorCodes.StudioCollaboration.NotActive] = "Collaboration is not active.",
