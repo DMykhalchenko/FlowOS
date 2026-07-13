@@ -77,9 +77,21 @@
     </form>
 
     @* Utility row at the forgot-password level (Smith 2026-07-06): language cycle-button on the LEFT,
-       the forgot-password link on the right (sign-in only). *@
+       the forgot-password link on the right (sign-in only).
+       #2656 — the theme toggle (owned by AccountLayout everywhere else, suppressed there for this
+       page) sits directly under the language switcher, ~6px gap, per owner ruling live on staging
+       2026-07-13: "should sit UNDER the locale switcher... not next to it." Same
+       data-theme-toggle-driven app.js listener as the layout's copy — moving it here doesn't need
+       new wiring. *@
     <div class="auth-util">
-        <FlowLanguageSwitcher Separated="true" />
+        <div class="auth-lang-theme">
+            <FlowLanguageSwitcher Separated="true" />
+            <button type="button" class="auth-theme-toggle" data-theme-toggle
+                    aria-label="Toggle theme" title="Toggle theme">
+                <span class="att-to-dark"><FlowIcon Name="moon" Size="20" /></span>
+                <span class="att-to-light"><FlowIcon Name="theme-toggle" Size="20" /></span>
+            </button>
+        </div>
         @if (_mode == AuthMode.SignIn)
         {
             <a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a>

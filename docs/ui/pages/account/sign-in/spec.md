@@ -16,8 +16,9 @@
 No panel: the form sits on the page tone (§0 lines-not-boxes). The `AuthDock` **is** the nav-dock — same `--dock` pill, 80px keys, hover/active/press-sink, lit-confirm glow (only the content differs).
 
 - **Language** is the `FlowLanguageSwitcher` in its **`Separated`** variant (`EN | UA`, active emphasized), sized inline with the surrounding text.
-- **Mobile (<768px):** dock floats **fixed at the screen bottom**; a util row under the password holds `EN | UA` (left) + Forgot (right); privacy caption sits just above the dock.
-- **Desktop (≥768px, page-canon "dock below the floating window"):** the window floats full-height — form at top, the dock drops to the **lower part of the screen** (in-flow, `margin-top:auto`), `EN | UA` **centered** in the gap (~the distance the title sits from the top), Forgot moves up to the **password level**, privacy under the dock.
+- **Theme toggle** (owner ruling, live on staging 2026-07-13, #2656): sits **directly under** the language switcher, ~6px gap — not beside it, and not in `AccountLayout`'s shared card-top position used by every other auth page. `AccountLayout` suppresses its own top-right toggle specifically on `/account/sign-in` (checked via the cascaded `HttpContext.Request.Path`) so there is exactly one toggle on this page, stacked with the language switcher as one unit (`.auth-lang-theme`).
+- **Mobile (<768px):** dock floats **fixed at the screen bottom**; a util row under the password holds the language+theme stack (left) + Forgot (right); privacy caption sits just above the dock.
+- **Desktop (≥768px, page-canon "dock below the floating window"):** the window floats full-height — form at top, the dock drops to the **lower part of the screen** (in-flow, `margin-top:auto`), the language+theme stack **centered** in the gap (~the distance the title sits from the top), Forgot moves up to the **password level**, privacy under the dock.
 
 ## Purpose
 
@@ -30,7 +31,7 @@ Canon vocabulary used: **`FlowLineField`** (email/password/full-name/confirm-pas
 ## Behaviour
 
 - **Fields:** Email (always) · Full name (register mode only) · Password (with a forgot-password link, register mode only shows Confirm password). **Email is autofocused on load** (#2234).
-- **Theme toggle** (#2234): `AccountLayout` carries a theme toggle (moon/sun, top-right of the card), wired via a delegated `app.js` listener (static-SSR — no Blazor circuit). The public surface (landing + auth, `[data-public-surface]`) defaults to washi light for anonymous visitors but **honors an explicit stored choice** (`flowos-theme`) so the toggle persists across landing ↔ auth without the theme flipping (#2233).
+- **Theme toggle** (#2234, repositioned #2656): on every other `AccountLayout` page the toggle sits top-right of the card; on `/account/sign-in` specifically it's rendered here instead, directly under the language switcher (see Layout above). Both copies are wired via the same delegated `app.js` listener (`data-theme-toggle`, static-SSR — no Blazor circuit), so moving it needed no new JS. The public surface (landing + auth, `[data-public-surface]`) defaults to washi light for anonymous visitors but **honors an explicit stored choice** (`flowos-theme`) so the toggle persists across landing ↔ auth without the theme flipping (#2233).
 - **Mode toggle** (`AuthDock` left key): flips Sign-in ↔ Register in place; resets the socials sheet closed.
 - **Socials toggle** (`AuthDock` middle key): opens/closes the provider sheet. Sheet content is conditional: shows Google/Facebook buttons only for configured schemes, else a "no providers" message.
 - **Confirm** (`AuthDock` right key, lit): submits the underlying HTML form (`method="post"`) — `/account/login` in sign-in mode, `/account/register` in register mode. This is a server-posted form, not a Blazor-intercepted submit.
@@ -57,3 +58,4 @@ Other required-states rows (background refresh, empty data, partial failure, for
 - The confirm key has no in-flight/disabled state during the POST round-trip (page-canon §8 "mutation pending") — a slow auth request currently gives no feedback beyond the browser's own navigation spinner.
 - ~~No password show/hide toggle here, unlike `/account/reset-password` (`FlowIcon` visibility toggle) — minor inconsistency across the auth funnel.~~ **RESOLVED** — sign-in's password fields are `FlowLineField` (`SignInPage.razor:44-48`, `:58-62`) and `FlowLineField` renders the `.lf-eye` toggle for any `Type == "password"` (`src/Web/FlowOS.Web/Components/Shared/FlowLineField.razor:33-48`), so both pages behave identically (canon-rot sweep #2449).
 - Archetype field has no true "Auth" archetype to point to (`archetypes.md` only defines Tenant-Mobile/Tenant-Desktop/Admin/Public-Marketing) — flagged for the whole Public/Auth facet, not just this page.
+- `mockup.html`'s `.theme-toggle` is a simplified standalone demo (fixed top-right, its own inline JS) predating #2656's language+theme stack — it doesn't reflect the live `.auth-lang-theme` positioning. Not corrected here; flag if the mockup is next touched for an unrelated reason.
