@@ -179,6 +179,9 @@ public sealed class EventDetailClientTests
         public Task AddAsync(WaitlistEntry entry, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> TrySavePromotionAsync(WaitlistEntry entry, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<WaitlistEntry>> GetExpiredPromotionsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private sealed class ThrowingTenantRepository : ITenantRepository

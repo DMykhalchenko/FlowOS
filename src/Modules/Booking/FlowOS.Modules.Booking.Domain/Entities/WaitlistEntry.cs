@@ -32,6 +32,18 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     // else and dropping them out of the queue forever.
     public BookingId? PromotedForBookingId { get; private set; }
 
+    // WHEN the offer lapses (#2602, owner decision 2026-07-13: two hours, then back into the queue).
+    //
+    // A promotion does not HOLD the seat (owner ruling 2026-07-12 — whoever books first takes it), and until
+    // now it also never ENDED. So a person who was offered a seat and never came back left it free and
+    // offered to nobody: the cancellation that freed it had already been answered, and no event would ever
+    // fire again. Person #2 waited for a seat that was physically empty and would never hear about it.
+    public DateTimeOffset? PromotionExpiresAtUtc { get; private set; }
+
+    // Two hours. Long enough to see a message and act on it; short enough that a class tomorrow morning is
+    // not held hostage by someone who read the message and shrugged.
+    public static readonly TimeSpan PromotionWindow = TimeSpan.FromHours(2);
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
 
@@ -81,11 +93,45 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         if (!membershipValid)
             return false;
 
+        var now = DateTimeOffset.UtcNow;
         Status = WaitlistStatus.Promoted;
-        PromotedAtUtc = DateTimeOffset.UtcNow;
+        PromotedAtUtc = now;
+        PromotionExpiresAtUtc = now + PromotionWindow;
         PromotedForBookingId = promotedForBookingId;
-        _domainEvents.Add(new WaitlistPromoted(TenantId, Id, ClientId, SlotId, DateTimeOffset.UtcNow));
+        _domainEvents.Add(new WaitlistPromoted(TenantId, Id, ClientId, SlotId, now));
         return true;
+    }
+
+    public bool IsPromotionExpired(DateTimeOffset now)
+        => Status == WaitlistStatus.Promoted
+        && PromotionExpiresAtUtc is { } expiry
+        && now >= expiry;
+
+    // The offer lapsed. The person goes BACK INTO THE QUEUE — they keep their position, because missing a
+    // two-hour window is a missed message, not a forfeited relationship (owner, 2026-07-13).
+    //
+    // Returns the cancelled booking whose seat this promotion was answering, because the caller must now
+    // offer that same seat to the next person — and RELEASING that key is the whole point of this method.
+    // `PromotedForBookingId` is unique per tenant (#2575): it is what makes one freed seat answerable once.
+    // Leaving it set on a lapsed promotion would make the seat answerable NEVER AGAIN — the very defect
+    // #2602 is about, moved one layer down and made permanent.
+    public BookingId ExpirePromotion(DateTimeOffset now)
+    {
+        if (Status != WaitlistStatus.Promoted)
+            throw new InvalidOperationException("booking.invalid_waitlist_transition");
+
+        if (!IsPromotionExpired(now))
+            throw new InvalidOperationException("booking.promotion_not_yet_expired");
+
+        var seat = PromotedForBookingId!.Value;
+
+        Status = WaitlistStatus.Queued;
+        PromotedAtUtc = null;
+        PromotionExpiresAtUtc = null;
+        PromotedForBookingId = null;
+
+        _domainEvents.Add(new WaitlistPromotionExpired(TenantId, Id, ClientId, SlotId, seat, now));
+        return seat;
     }
 
     public void Remove(string reasonCode)

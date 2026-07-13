@@ -6,8 +6,12 @@ namespace FlowOS.Modules.Booking.Application.Commands;
 
 // `CancelledBookingId` is the seat being offered: one cancellation frees one seat and may promote at
 // most one person, however many times the event is delivered (#2575).
+// `ExcludeEntryId` is the person whose offer of THIS seat just lapsed (#2602). They are back in the queue,
+// at their position — but the seat they let go must go to the NEXT person, or the expiry job would hand it
+// straight back to them every two hours forever, and the queue behind them would never move.
 public sealed record PromoteFromWaitlistCommand(
-    TenantId TenantId, SlotId SlotId, int SlotCapacity, BookingId CancelledBookingId);
+    TenantId TenantId, SlotId SlotId, int SlotCapacity, BookingId CancelledBookingId,
+    WaitlistEntryId? ExcludeEntryId = null);
 
 // Walks the queue in position order, skipping entries whose membership is expired/frozen.
 // Returns the promoted entry dto, or null when the queue is empty or all entries were skipped.
@@ -56,6 +60,9 @@ public sealed class PromoteFromWaitlistHandler
 
         foreach (var entry in queue)
         {
+            if (command.ExcludeEntryId is { } excluded && entry.Id == excluded)
+                continue;
+
             var membershipValid = _membershipValidation is null
                 || await _membershipValidation.IsMembershipValidAsync(command.TenantId, entry.ClientId.Value, cancellationToken)
                     .ConfigureAwait(false);

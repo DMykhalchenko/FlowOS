@@ -68,6 +68,7 @@ public sealed class BookingDbContext : DbContext
             b.Property(x => x.Position).HasColumnName("position");
             b.Property(x => x.JoinedAtUtc).HasColumnName("joined_at_utc");
             b.Property(x => x.PromotedAtUtc).HasColumnName("promoted_at_utc");
+            b.Property(x => x.PromotionExpiresAtUtc).HasColumnName("promotion_expires_at_utc");
             b.Property(x => x.PromotedForBookingId)
              .HasConversion(id => id!.Value.Value, raw => new BookingId(raw))
              .HasColumnName("promoted_for_booking_id");

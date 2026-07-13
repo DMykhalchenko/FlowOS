@@ -42,6 +42,17 @@ public sealed class WaitlistRepository : IWaitlistRepository
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 
+    // #2602 — every lapsed offer, across all tenants: the caller is a background job, which belongs to no
+    // studio. Ordered so a slot's lapsed offers are handled together and the result is deterministic.
+    public async Task<IReadOnlyList<WaitlistEntry>> GetExpiredPromotionsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+        => await _db.WaitlistEntries
+            .Where(x => x.Status == WaitlistStatus.Promoted
+                     && x.PromotionExpiresAtUtc != null
+                     && x.PromotionExpiresAtUtc <= now)
+            .OrderBy(x => x.PromotionExpiresAtUtc)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<WaitlistEntry>> GetQueuedBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
         => await _db.WaitlistEntries
                     .Where(e => e.TenantId == tenantId && e.SlotId == slotId && e.Status == WaitlistStatus.Queued)
