@@ -26,15 +26,23 @@
 /* The auth-action dock (.auth-dock / .adk) is now the shared <AuthDock> component;
    its styling lives in wwwroot/css/app.css. */
 
-/* Utility row — language cycle-button (left) + forgot link (right, sign-in only). One child (register)
-   naturally sits left via space-between. */
+/* Utility row — language+theme stack centered, Forgot pinned to the right (sign-in only) via
+   absolute positioning so it doesn't skew the centering (#2691, owner ruling live on staging
+   2026-07-13 — the stack reads centered on mobile too, not just the desktop breakpoint below). */
 .auth-util {
+    position: relative;
     display: flex;
     align-items: flex-start;
-    justify-content: space-between;
+    justify-content: center;
     gap: 12px;
     /* 16px above (view-gap) — a touch tighter than the 18px field rhythm, per Smith. */
     margin-top: 0;
+}
+
+.auth-util .auth-forgot {
+    position: absolute;
+    right: 0;
+    top: 0;
 }
 
 /* #2656 — language switcher + theme toggle stacked, toggle 6px under the switcher (owner ruling,
@@ -107,8 +115,8 @@
     z-index: 29;
 }
 
-/* Forgot link at the password level — desktop only (on mobile it lives in the util row, left of the
-   language switcher). */
+/* Forgot link at the password level — desktop only (on mobile it lives in the util row, pinned to
+   the right of the centered language+theme stack). */
 .pw-forgot {
     display: none;
     text-align: right;
