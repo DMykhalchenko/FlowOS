@@ -106,6 +106,16 @@ builder.Services.AddScoped<ITelegramBookingPort, TelegramBookingAdapter>();
 builder.Services.AddScoped<IJwtTokenService, TelegramJwtService>();
 builder.Services.AddScoped<IssueTelegramMiniAppTokenHandler>();
 builder.Services.AddHostedService<TelegramNotificationDispatchWorker>();
+
+// #1967 — the email channel. Declared since the beginning, implemented by nobody: every notification ever
+// requested on Email was queued, retried, and delivered to no one. It is also the FIRST channel that can reach
+// a teacher or a host at all — Telegram refuses any recipient that is not a studio's CRM client (#2671).
+builder.Services.Configure<FlowOS.Modules.Notifications.Infrastructure.Email.EmailOptions>(
+    builder.Configuration.GetSection(FlowOS.Modules.Notifications.Infrastructure.Email.EmailOptions.SectionName));
+builder.Services.AddScoped<FlowOS.Modules.Notifications.Application.IEmailSender,
+    FlowOS.Modules.Notifications.Infrastructure.Email.SmtpEmailSender>();
+builder.Services.AddScoped<FlowOS.Web.Notifications.IEmailTemplateResolver, FlowOS.Web.Notifications.EmailTemplateResolver>();
+builder.Services.AddHostedService<FlowOS.Web.Notifications.EmailNotificationDispatchWorker>();
 // #2602 — the clock behind the waitlist: a promotion that lapses must free its seat for the next person,
 // and nobody opening a page is what makes that happen.
 builder.Services.AddHostedService<FlowOS.Web.Booking.WaitlistPromotionExpiryWorker>();

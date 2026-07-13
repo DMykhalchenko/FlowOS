@@ -565,4 +565,22 @@
   <data name="Notifications.NoChannelForYou" xml:space="preserve">
     <value>No channel can reach you yet. Notifications are delivered over Telegram, and the link is created when a studio adds you as a client.</value>
   </data>
+  <data name="Email.collaboration.invited.Subject" xml:space="preserve">
+    <value>You have been invited to collaborate</value>
+  </data>
+  <data name="Email.collaboration.invited.Body" xml:space="preserve">
+    <value>A studio has invited you to teach with them on FlowOS. Open FlowOS to accept or decline.</value>
+  </data>
+  <data name="Email.booking.confirmed.Subject" xml:space="preserve">
+    <value>Your booking is confirmed</value>
+  </data>
+  <data name="Email.booking.confirmed.Body" xml:space="preserve">
+    <value>Your place is confirmed. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.telegram.waitlist.promoted.Subject" xml:space="preserve">
+    <value>A seat freed up for you</value>
+  </data>
+  <data name="Email.telegram.waitlist.promoted.Body" xml:space="preserve">
+    <value>A place has opened in a class you were waiting for. It is yours for the next two hours — open FlowOS to take it.</value>
+  </data>
 </root>
