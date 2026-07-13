@@ -145,17 +145,27 @@
     gap: 8px;
     padding: 0 20px;
     height: 48px;
-    background: var(--take, #5e7a3f);
-    color: var(--ink-on-take, #fff);
+    /* #2658 — A FILLED PLATE IS NOT A CANON PRIMARY. component-canon: "no fills on primary controls"
+       (TRC-SHELL-001) — a primary key is glowing TAKE-coloured text on the surface's own tone, which is
+       exactly what .flow-button-primary renders. This control was hand-rolled instead of reusing it, so it
+       came out as a solid green plate: the one loud, filled button in a product whose primaries never fill.
+       It stays a <label> (it must be, to open the file input via for/id — see the markup comment), but it
+       now wears the same clothes as every other primary. */
+    background: transparent;
+    color: var(--take, #5e7a3f);
+    text-shadow: 0 0 8px var(--take-glow, rgba(94, 122, 63, .30));
     border-radius: 10px;
     font-size: .9375rem;
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
     user-select: none;
     min-width: 44px;
 }
 
-.gallery-add-label:hover { filter: brightness(1.05); }
+.gallery-add-label:hover {
+    background: var(--take-lo, rgba(94, 122, 63, .13));
+    text-shadow: 0 0 12px var(--take-glow, rgba(94, 122, 63, .40));
+}
 
 .gallery-add-label:focus-visible {
     outline: 2px solid var(--take, #5e7a3f);
