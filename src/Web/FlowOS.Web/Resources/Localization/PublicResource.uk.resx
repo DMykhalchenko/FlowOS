@@ -1763,6 +1763,9 @@
   <data name="Detail.PendingParticipants" xml:space="preserve">
     <value>Не всі учасники підтверджені.</value>
   </data>
+  <data name="Detail.RosterUnavailable" xml:space="preserve">
+    <value>Ростер для цього заняття недоступний.</value>
+  </data>
   <data name="Detail.RosterPresent" xml:space="preserve">
     <value>Присутній</value>
   </data>

@@ -455,23 +455,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ConductSheet_NotYetOpened_ShowsStartPrompt()
-    {
-        var id = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.NotOpen, null, []);
-
-        var cut = OpenConductSheet(id, tenantId);
-
-        // #2557 — the conduct sheet's copy is localized now; under the invariant/EN test culture it
-        // renders in English (were hardcoded Ukrainian literals).
-        cut.WaitForAssertion(() => Assert.Contains("hasn't started yet", cut.Markup));
-        Assert.Contains("Start the class", cut.Markup);
-    }
-
-    [Fact]
-    public async Task ConductSheet_Start_OpensOccurrence_AndReloadsRoster()
+    // #2488 — THERE IS NO «START THE CLASS» CEREMONY. A class that was not cancelled has already happened
+    // (owner ruling), so asking the host to confirm it is asking them to confirm what the system knows.
+    // Opening the roster opens the occurrence, and the prompt that used to stand in the way is gone.
+    public async Task Conduct_NoStartCeremony_OpeningTheRosterOpensTheOccurrenceItself()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -480,13 +467,31 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.NotOpen, null, []);
 
         var cut = OpenConductSheet(id, tenantId);
-        cut.WaitForAssertion(() => Assert.Contains("Start the class", cut.Markup));
 
-        var startButton = cut.FindAll("button").First(b => b.TextContent.Contains("Start the class"));
-        await cut.InvokeAsync(() => startButton.Click());
+        cut.WaitForAssertion(() => Assert.Equal(1, _attendanceClient.OpenCalls));
+        Assert.True(_attendanceClient.GetRosterCalls >= 2);  // read, open, re-read
+        Assert.DoesNotContain("Start the class", cut.Markup);
+        Assert.DoesNotContain("hasn't started yet", cut.Markup);
+        await Task.CompletedTask;
+    }
 
-        Assert.Equal(1, _attendanceClient.OpenCalls);
-        Assert.True(_attendanceClient.GetRosterCalls >= 2); // once on sheet-open, once after start
+    // The roster is not offered on a class that has NOT BEGUN — there is nothing to record about a class
+    // that has not happened, and offering it there is the ceremony one step removed (#2488).
+    [Fact]
+    public void Conduct_KeyIsAbsent_BeforeTheClassBegins()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var future = DateTimeOffset.UtcNow.AddDays(2);
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", future, future.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Run the class");
     }
 
     [Fact]
@@ -565,10 +570,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.NextSealResult = FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts;
 
         var cut = OpenConductSheet(id, tenantId);
-        cut.WaitForAssertion(() => Assert.Contains("Finish the class", cut.Markup));
 
-        var sealButton = cut.FindAll("button").First(b => b.TextContent.Contains("Finish the class"));
-        await cut.InvokeAsync(() => sealButton.Click());
+        // #2488 — sealing is the roster step's DOCK confirm now, like every other step's; it is not a
+        // button in the body, and the step is not a sheet.
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Finish the class"));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Finish the class").OnClick());
 
         Assert.Equal(1, _attendanceClient.SealCalls);
         Assert.Contains("Not all participants are confirmed yet", cut.Markup);
