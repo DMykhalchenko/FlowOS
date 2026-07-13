@@ -82,7 +82,7 @@ else if (_step == 2)
         </AuthDock>
     </div>
 }
-else
+else if (_step == 3)
 {
     <div class="ob-shell">
         <h1 class="ob-title">What disciplines does your space welcome?</h1>
@@ -107,6 +107,50 @@ else
             </div>
         }
 
+        <AuthDock AriaLabel="Studio setup">
+            <button type="button" class="adk" @onclick="@(() => _step = 2)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+                <span>Back</span>
+            </button>
+            <button type="button" class="adk adk-confirm" @onclick="@(() => _step = 4)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                <span>Next</span>
+            </button>
+        </AuthDock>
+    </div>
+}
+else
+{
+    @* #2564 — the host names their first space here instead of discovering a hardcoded «Простір
+       студії» afterward. StudioProvisioning still creates exactly one Hall (#2603) — this step just
+       lets the host's own words reach CreateHallCommand instead of the DefaultSpaceName/Capacity
+       constants. Capacity keeps the domain's own > 0 invariant (schedule.hall_capacity_invalid);
+       left blank or invalid it falls back server-side to the same default every other provisioning
+       door already uses. *@
+    <div class="ob-shell">
+        <h1 class="ob-title">Name your first space</h1>
+        <p class="ob-subtitle">Where will you hold classes? You can add more spaces or edit this one later from studio settings.</p>
+
+        <div class="ob-group">
+            <label class="ob-group-label">Space name</label>
+            <input class="ob-text-input"
+                   type="text"
+                   placeholder="@_placeName"
+                   maxlength="120"
+                   @bind="_spaceName"
+                   @bind:event="oninput" />
+        </div>
+
+        <div class="ob-group">
+            <label class="ob-group-label">Capacity</label>
+            <input class="ob-text-input"
+                   type="number"
+                   min="1"
+                   placeholder="20"
+                   @bind="_spaceCapacity"
+                   @bind:event="oninput" />
+        </div>
+
         @if (!string.IsNullOrWhiteSpace(_error))
         {
             <p class="ob-error" role="alert">@_error</p>
@@ -120,8 +164,10 @@ else
             {
                 <input type="hidden" name="Disciplines" value="@d" />
             }
+            <input type="hidden" name="SpaceName" value="@(string.IsNullOrWhiteSpace(_spaceName) ? _placeName : _spaceName)" />
+            <input type="hidden" name="SpaceCapacity" value="@_spaceCapacity" />
             <AuthDock AriaLabel="Studio setup">
-                <button type="button" class="adk" @onclick="@(() => _step = 2)">
+                <button type="button" class="adk" @onclick="@(() => _step = 3)">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
                     <span>Back</span>
                 </button>
@@ -145,6 +191,8 @@ else
     private readonly HashSet<string> _selectedDisciplines = new(StringComparer.OrdinalIgnoreCase);
     private IEnumerable<IGrouping<string, DisciplineTaxonomyEntry>> _groups = [];
     private string? _error;
+    private string? _spaceName;
+    private string _spaceCapacity = FlowOS.Web.Studios.StudioProvisioning.DefaultSpaceCapacity.ToString();
 
     protected override async Task OnInitializedAsync()
     {

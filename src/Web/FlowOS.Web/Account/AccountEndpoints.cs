@@ -227,7 +227,9 @@ public static class AccountEndpoints
         RoleManager<FlowOSRole> roleManager,
         ITenantRepository tenantRepository,
         CreateHallHandler halls,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? spaceName = null,
+        int? spaceCapacity = null)
     {
         var tenantId = TenantId.New();
         user.AssignTenant(tenantId);
@@ -239,9 +241,11 @@ public static class AccountEndpoints
         // The tenant AND its default space, together (#2534, #2603). This used to be two steps written
         // out here, which made the "a studio always has a space" rule true only of studios that came
         // through registration — and the demo seed, which does not, produced spaceless studios that could
-        // not hold a single class. Both doors now go through StudioProvisioning.
+        // not hold a single class. Both doors now go through StudioProvisioning. spaceName/spaceCapacity
+        // (#2564) let the host onboarding wizard's own first-space step pass real values through this
+        // same shared path instead of duplicating provisioning logic.
         await StudioProvisioning.CreateStudioAsync(
-            tenantRepository, halls, tenantId, studioName, slug, cancellationToken);
+            tenantRepository, halls, tenantId, studioName, slug, cancellationToken, spaceName, spaceCapacity);
 
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Host))
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Host));
@@ -766,8 +770,15 @@ public static class AccountEndpoints
             ? (email.Contains('@') ? email[..email.IndexOf('@')] : email)
             : request.PlaceName.Trim();
 
+        // #2564 — the wizard's own first-space step; falls back to the same anonymous default every
+        // other provisioning door uses when the host leaves it blank or types an invalid capacity.
+        int? spaceCapacity = int.TryParse(request.SpaceCapacity, out var parsedCapacity) && parsedCapacity > 0
+            ? parsedCapacity
+            : null;
+
         await ProvisionStudioForUserAsync(
-            user, displayName, email, userManager, roleManager, tenantRepository, halls, cancellationToken);
+            user, displayName, email, userManager, roleManager, tenantRepository, halls, cancellationToken,
+            request.SpaceName, spaceCapacity);
 
         var tenantId = user.TenantId!.Value;
 
@@ -846,4 +857,6 @@ internal sealed record CompleteHostOnboardingRequest(
     string? PlaceName,
     string? StreetAddress,
     string? AddressLocality,
-    IReadOnlyList<string>? Disciplines);
+    IReadOnlyList<string>? Disciplines,
+    string? SpaceName,
+    string? SpaceCapacity);

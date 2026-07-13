@@ -33,15 +33,18 @@ The precondition had no domain to stand on. It was asserted on **two doors** (th
 
 Plain text inputs (`.ob-text-input`, not `FlowLineField`) and plain checkboxes (`.ob-checkbox-input`, not the canon Checkbox rule — `accent-color: --take`, native chrome) grouped in `.ob-group` blocks · **`AuthDock`** per step (Back/Use-my-name · Next/Submit, the confirm key lit).
 
-## Behaviour — 3-step linear wizard (client-side `_step` int, no URL/query reflection)
+## Behaviour — 4-step linear wizard (client-side `_step` int, no URL/query reflection)
 
 | Step | Content | Dock left | Dock right |
 |---|---|---|---|
 | 1 | Studio name (free text) | "Use my name" (prefills from the signed-in user's email local-part) | "Next" (disabled until non-empty) |
 | 2 | Street address · City (both optional) | "Back" → step 1 | "Next" (always enabled) |
-| 3 | Discipline picker (checkbox grid grouped by taxonomy `Element`) | "Back" → step 2 | "Open my studio" — submits the real form (`POST /account/complete-host-onboarding`) carrying all three steps' values as hidden fields |
+| 3 | Discipline picker (checkbox grid grouped by taxonomy `Element`) | "Back" → step 2 | "Next" |
+| 4 | First space — name + capacity (**#2564**: the host names their first `Hall` here instead of discovering a hardcoded «Простір студії» afterward). Prefilled with the studio name + `StudioProvisioning.DefaultSpaceCapacity` (20), both editable; capacity keeps the existing `> 0` domain invariant | "Back" → step 3 | "Open my studio" — submits the real form (`POST /account/complete-host-onboarding`) carrying all four steps' values as hidden fields |
 
-No client-side validation on step 3 requiring at least one discipline — an empty selection can be submitted (server-side enforcement, if any, is out of this page's scope).
+No client-side validation on step 3 requiring at least one discipline — an empty selection can be submitted (server-side enforcement, if any, is out of this page's scope). Step 4's space name reuses the same non-empty rule as step 1's studio name (Next/submit disabled until non-empty); capacity falls back server-side to the default if left blank or invalid, exactly as `CreateHallCommand`'s existing capacity invariant already requires (`schedule.hall_capacity_invalid`).
+
+**Why here, not a separate first-space wizard.** #2603 made studio provisioning always create exactly one `Hall` — previously with a hardcoded name/capacity nobody chose. #2564 (space authoring belongs to the wizard and settings, not the calendar) turns that silent default into the one question this wizard was always going to need to ask anyway: this is the host's first space, described once, at the moment the studio itself is described. It is not a second, independent space-creation flow — see [`../../practitioner/venues/spec.md`](../../practitioner/venues/spec.md) for adding/editing spaces afterward, now reached from Settings (page-canon §5a) rather than the calendar.
 
 ## Required states (page-canon §8)
 

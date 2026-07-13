@@ -24,12 +24,9 @@
            a bottom-sheet that pushes the calendar up (#2245), the same item-open pattern as /me/feed. *@
         <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null)">
             <Master>
-                @if (_tenantId is not null)
-                {
-                    <div class="cal-top">
-                        <a href="/practitioner/venues" class="cal-nav-link">@Localizer["Calendar.Venues"]</a>
-                    </div>
-                }
+                @* #2564 — the hall-management nav-link that used to render here is retired: the calendar
+                   places a class in time, it does not describe a place. Space authoring lives in Settings
+                   («Простори») and the host onboarding wizard now — see docs/ui/pages/calendar/spec.md. *@
                 <FlowCalendar TItem="IEventFeedItem"
                               Mode="CalendarMode.Month"
                               Role="_menuRole"

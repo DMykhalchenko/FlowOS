@@ -16,22 +16,6 @@
     overflow: hidden;
 }
 
-.cal-top {
-    display: flex;
-    justify-content: flex-end;
-}
-
-.cal-nav-link {
-    font: 600 12px/1 var(--sans);
-    color: var(--take);
-    text-decoration: none;
-    padding: 6px 10px;
-    border: 1.5px solid var(--take);
-    border-radius: 100px;
-}
-
-.cal-nav-link:hover { background: var(--take-lo); }
-
 .cal-empty {
     text-align: center;
     font-family: var(--sans);
