@@ -219,13 +219,20 @@ inflow of students saves it (there is no one to come for).
 4. **Hosts via the free right to gather** (§18). Not "persuade a host to give up power," but
    "get for free what you pay other SaaS for + fill empty time." Removes the host bottleneck.
 
-### Misalignment flag: growth-and-external-integrations.md
-That blueprint is **tenant-centric and pre-pivot** — its funnel, SEO, and "Retain" (repeat
-booking / membership renewal) are built around the *tenant (studio)* as the paying customer
+### Misalignment flag: growth-and-external-integrations.md — RESOLVED (#1410)
+That blueprint was **tenant-centric and pre-pivot** — its funnel, SEO, and "Retain" (repeat
+booking / membership renewal) were built around the *tenant (studio)* as the paying customer
 and around transactional retention, not around practitioner-first acquisition or
-relationship-based retention. It is sound for tenant marketing but **does not answer Q3** and
-should be realigned with the practitioner-first audience (similar to how licensing §3–5 are
-marked superseded by §16). Flagged, not rewritten here.
+relationship-based retention.
+
+It has now been realigned (#1410), using the same convention licensing uses for §3–5: its §3–5
+carry **superseded-in-part** notes and a canonical practitioner-first funnel sits beside the
+old table, which is retained because it stays correct for *tenant marketing* — a real but
+derivative motion. Its provider/integration half was left alone: an OAuth adapter does not
+care who the customer is.
+
+Where that document and this one conflict, **this one governs**, together with
+licensing-and-monetization.md §16/§18.
 
 ---
 
