@@ -70,6 +70,7 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<IProviderTokenHasher, Sha256ProviderTokenHasher>();
         services.AddScoped<SaveStoredPaymentMethodHandler>();
         services.AddScoped<RevokeStoredPaymentMethodHandler>();
+        services.AddScoped<EraseStoredPaymentTokensHandler>();
         services.AddScoped<GetStoredPaymentMethodsByClientQueryHandler>();
         services.AddScoped<GetHasActiveStoredPaymentMethodQueryHandler>();
 

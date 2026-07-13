@@ -67,4 +67,31 @@ public sealed class StoredPaymentMethod : ITenantOwned, IHasDomainEvents
         RevokedAt = now;
         _events.Add(new StoredPaymentMethodRevoked(TenantId, Id, ClientId, Provider, now));
     }
+
+    // GDPR ERASURE (#2369, DEC-067). Revoking a method stops it being CHARGED; it does not stop the
+    // ciphertext being HELD. Those are different promises, and only the second is what a person asks for
+    // when they ask to be erased.
+    //
+    // This erases exactly the one thing money can be taken with — the provider token — and nothing else:
+    // `TokenHash` (which identifies the card without being able to charge it), `Display` (the mask the
+    // person recognises), the timestamps and the Saved/Revoked trail all survive. DEC-067 forbids a hard
+    // delete precisely so the audit record can answer "did we hold this, and when did we stop?" — and it
+    // still can. What it can no longer do is take money.
+    //
+    // Idempotent: erasing an already-erased method is a no-op, because erasure is a state of the world,
+    // not an event you can run twice. The method is also REVOKED as a consequence: a payment method with
+    // no token cannot be charged, and leaving it Active would be a lie the UI would faithfully repeat.
+    public void EraseToken(DateTimeOffset now)
+    {
+        if (string.IsNullOrEmpty(ProviderToken.Value))
+            return;
+
+        ProviderToken = new ProviderToken(string.Empty);
+        _events.Add(new StoredPaymentMethodTokenErased(TenantId, Id, ClientId, Provider, now));
+
+        Revoke(now);
+    }
+
+    // The token is gone — the row is now an audit record of a card we no longer hold.
+    public bool IsTokenErased => string.IsNullOrEmpty(ProviderToken.Value);
 }
