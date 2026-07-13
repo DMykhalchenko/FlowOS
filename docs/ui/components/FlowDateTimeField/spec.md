@@ -1,0 +1,36 @@
+# FlowDateTimeField — spec
+
+| field | value |
+|---|---|
+| **Type** | `FlowDateTimeField` (`InputBase<string?>` contract) |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowDateTimeField.razor` (+ `.razor.css`, ~209 lines) |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 (controls) · §4a (the form law) · [`../../page-canon.md`](../../page-canon.md) §5 (calendar cells) |
+| **Mockup** | none — the desktop popup reuses the §5 calendar cell vocabulary |
+| **Status** | spec-done (#2446) |
+
+## What it is
+
+**One field, two mechanisms, chosen by the device — and that split is the whole design.**
+
+`Value` is the native `"yyyy-MM-ddTHH:mm"` string, so it drops into `@bind-Value` exactly like `FlowInput`.
+
+- **Mobile (≤767px): the native picker.** A phone's date wheel is better than anything we would draw — it is thumb-sized, familiar, and localized by the OS. Reimplementing it would be a worse version of a solved problem.
+- **Desktop (≥768px): our own popup** — a §5 calendar grid plus a time control. The browser's unstyled native popover is **never** shown there: it is the one control that would break the surface's whole visual language.
+
+## API
+
+| parameter | type | notes |
+|---|---|---|
+| `Label` / `Placeholder` / `Name` | `string?` | Standard field wiring. |
+| `Min` | `string?` | Native `min` — the earliest selectable instant. |
+| `Prefilled` | `bool` | Renders the field as already carrying a value (`.dtf-prefilled`). |
+| `Disabled` | `bool` | |
+| `Value` / `ValueChanged` | `string?` | The native `datetime-local` string. |
+
+## States
+
+`default` · `focus` · `invalid` (`.dtf-invalid`) · `disabled` · `prefilled`. The popup closes on focus-out (`@onfocusout`).
+
+## Discrepancies
+
+- **`.dtf-time-input` is `min-height: 32px` — below §1's 44px touch-target law.** It sits inside the **desktop-only** popup, where a mouse is the pointer, so in practice it is not a thumb target — but §1 states the rule without a device exception, and the architecture touch-target guard passes only because it does not read this file. Recorded, not silently fixed: either the § grows an explicit "pointer-precision" exception, or the control grows to 44px. **The code and the § disagree today, and this spec says so rather than documenting the code as if it were canon** — which is the entire point of the audit that produced it (#2442).
