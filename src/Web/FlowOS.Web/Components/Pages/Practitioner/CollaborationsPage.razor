@@ -4,6 +4,7 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Practitioner.Domain.Collaborations
+@using FlowOS.Web.Feed
 @using FlowOS.Web.Practitioner
 @inject ICollaborationClient CollaborationClient
 @inject NavigationManager Navigation
@@ -14,7 +15,9 @@
 <div class="cl-shell">
     <header class="cl-header">
         <h1 class="cl-title">@Localizer["Collaborations.Title"]</h1>
-        <a class="cl-invite" href="/practitioner/collaborations/new">
+        @* #2552 — points straight at the «Практики» cell (#2543), the invite's actual home, instead of
+           routing through the now-retired slug-based form at /practitioner/collaborations/new. *@
+        <a class="cl-invite" href="@($"/me/feed?group={FeedGroupPolicy.PractitionersId}")">
             <FlowIcon Name="add" Size="16" />@Localizer["Collaborations.Invite"]
         </a>
     </header>
