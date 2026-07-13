@@ -91,11 +91,11 @@ public abstract class FlowOSTestContext : BunitContext
 
     private sealed class NullPersonalNotificationsClient : IPersonalNotificationsClient
     {
-        public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetMyNotificationsAsync(Guid tenantId, Guid actorId, CancellationToken ct)
+        public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetMyNotificationsAsync(Guid actorId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<IReadOnlyList<NotificationDto>>.Success([]));
-        public Task<NotificationsAdminResult<int>> GetMyUnreadCountAsync(Guid tenantId, Guid actorId, CancellationToken ct)
+        public Task<NotificationsAdminResult<int>> GetMyUnreadCountAsync(Guid actorId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<int>.Success(0));
-        public Task<NotificationsAdminResult<bool>> MarkMyNotificationsReadAsync(Guid tenantId, Guid actorId, CancellationToken ct)
+        public Task<NotificationsAdminResult<bool>> MarkMyNotificationsReadAsync(Guid actorId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<bool>.Success(true));
     }
 

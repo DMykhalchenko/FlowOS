@@ -126,10 +126,10 @@ public sealed class TelegramNotificationDispatchWorkerTests
         public Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) =>
             Task.FromResult(false);
         public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct) => Task.CompletedTask;
-        public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<NotificationRequest>>([.. _store.Where(n => n.TenantId == tenantId && recipientRefs.Contains(n.RecipientRef))]);
-        public Task<int> GetUnreadCountByRecipientRefsAsync(TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken ct) => Task.FromResult(0);
-        public Task MarkReadByRecipientRefsAsync(TenantId tenantId, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken ct) => Task.CompletedTask;
+        public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<NotificationRequest>>([.. _store.Where(n => recipientRefs.Contains(n.RecipientRef))]);
+        public Task<int> GetUnreadCountByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken ct) => Task.FromResult(0);
+        public Task MarkReadByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken ct) => Task.CompletedTask;
         public Task<bool> TryAddAsync(NotificationRequest notification, CancellationToken ct) { _store.Add(notification); return Task.FromResult(true); }
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }

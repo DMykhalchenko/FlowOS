@@ -67,24 +67,28 @@ public sealed class NotificationRepository : INotificationRepository
                   .SetProperty(n => n.ReadAtUtc, readAtUtc),
                   cancellationToken);
 
+    // #2673 — the recipient refs are the scope; see INotificationRepository for why the tenant is not.
+    // There is no global query filter on this context (tenant isolation here is an explicit Where, always),
+    // so dropping it genuinely widens the read — to exactly the notifications addressed to this person, in
+    // whichever studio addressed them.
     public Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(
-        TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken)
+        IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken)
         => _db.Notifications
-              .Where(n => n.TenantId == tenantId && recipientRefs.Contains(n.RecipientRef))
+              .Where(n => recipientRefs.Contains(n.RecipientRef))
               .OrderByDescending(n => n.RequestedAtUtc)
               .ToListAsync(cancellationToken)
               .ContinueWith(t => (IReadOnlyList<NotificationRequest>)t.Result, TaskScheduler.Default);
 
     public Task<int> GetUnreadCountByRecipientRefsAsync(
-        TenantId tenantId, IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken)
+        IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken)
         => _db.Notifications.CountAsync(
-            n => n.TenantId == tenantId && !n.IsRead && recipientRefs.Contains(n.RecipientRef),
+            n => !n.IsRead && recipientRefs.Contains(n.RecipientRef),
             cancellationToken);
 
     public Task MarkReadByRecipientRefsAsync(
-        TenantId tenantId, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken)
+        IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken)
         => _db.Notifications
-              .Where(n => n.TenantId == tenantId && !n.IsRead && recipientRefs.Contains(n.RecipientRef))
+              .Where(n => !n.IsRead && recipientRefs.Contains(n.RecipientRef))
               .ExecuteUpdateAsync(s => s
                   .SetProperty(n => n.IsRead, true)
                   .SetProperty(n => n.ReadAtUtc, readAtUtc),

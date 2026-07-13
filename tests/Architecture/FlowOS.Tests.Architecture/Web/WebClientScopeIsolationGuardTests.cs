@@ -29,7 +29,10 @@ public sealed class WebClientScopeIsolationGuardTests
         // TrustLedgerClient migrated (#2489): it raced the circuit's DbContext and crashed the ONLY place a
         // practitioner can see their own trust — found by looking at the surface, not by a test.
         "DiscoverClient", "CollaborationClient", "PractitionerScheduleClient",
-        "AttendanceAdminClient", "PersonalNotificationsClient",
+        // PersonalNotificationsClient migrated (#2673): the header bell polls the unread count every 30s for
+        // the life of the circuit, while NotificationsPage reads through the same client on that same
+        // circuit — a timer aimed at the page, sharing one DbContext with it.
+        "AttendanceAdminClient",
         "PublicContentClient", "PlatformContentAdminClient",
         "PublicPlatformContentClient",
         "TelegramAdminClient", "PaymentProviderConnectionsClient", "PrivacyRequestClient",

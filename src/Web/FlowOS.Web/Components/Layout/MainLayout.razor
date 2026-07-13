@@ -75,7 +75,6 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private Guid? _tenantId;
     private Guid? _actorId;
     private int _unreadCount;
     private PeriodicTimer? _timer;
@@ -101,9 +100,11 @@
         // /practitioner/schedule) before any explicit facet switch — reconcile against the
         // route actually being viewed, not just the sticky default (#1928 follow-up).
         ReconcileActiveFacetFromRoute(Nav.Uri);
-        if (TryGetTenantId(user, out var tenantId) && TryGetActorId(user, out var actorId))
+        // #2673 — the bell used to require a `tenant_id` claim as well, so it never counted anything for a
+        // student (who has none — a student is a studio's client, not its member). The badge was blank for
+        // the only role with notifications to be counted. Identity is the key; the tenant never was.
+        if (TryGetActorId(user, out var actorId))
         {
-            _tenantId = tenantId;
             _actorId = actorId;
             await RefreshUnreadCountAsync();
             _ = StartPollingAsync();
@@ -127,10 +128,10 @@
 
     private async Task RefreshUnreadCountAsync()
     {
-        if (_tenantId is null || _actorId is null) return;
+        if (_actorId is null) return;
         try
         {
-            var result = await NotificationsClient.GetMyUnreadCountAsync(_tenantId.Value, _actorId.Value, CancellationToken.None);
+            var result = await NotificationsClient.GetMyUnreadCountAsync(_actorId.Value, CancellationToken.None);
             if (result.Kind == NotificationsAdminResultKind.Success)
                 _unreadCount = result.Value;
         }
@@ -153,7 +154,7 @@
         // closes WITHOUT navigating); this is the floor beneath them, not a replacement.
         Dock.Exit();
 
-        if (_tenantId.HasValue && _actorId.HasValue
+        if (_actorId.HasValue
             && e.Location.Contains("/me/notifications", StringComparison.OrdinalIgnoreCase))
         {
             _ = MarkReadAsync();
@@ -205,10 +206,10 @@
 
     private async Task MarkReadAsync()
     {
-        if (_tenantId is null || _actorId is null) return;
+        if (_actorId is null) return;
         try
         {
-            await NotificationsClient.MarkMyNotificationsReadAsync(_tenantId.Value, _actorId.Value, CancellationToken.None);
+            await NotificationsClient.MarkMyNotificationsReadAsync(_actorId.Value, CancellationToken.None);
             _unreadCount = 0;
             await InvokeAsync(StateHasChanged);
         }
@@ -221,13 +222,6 @@
             return new ClaimsPrincipal(new ClaimsIdentity());
         var state = await AuthenticationStateTask;
         return state.User;
-    }
-
-    private static bool TryGetTenantId(ClaimsPrincipal user, out Guid tenantId)
-    {
-        var value = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
-            ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
-        return Guid.TryParse(value, out tenantId);
     }
 
     private static bool TryGetActorId(ClaimsPrincipal user, out Guid actorId)

@@ -8,6 +8,16 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
+// #2673 — THIS SUITE WAS GREEN THROUGHOUT, AND THAT IS THE POINT.
+//
+// The page was a permanent error screen for every student in the product, and these tests never saw it,
+// because RenderPage minted a `tenant_id` claim into every principal it built — including the one whose
+// display name is literally "Student". They asserted the page's behaviour GIVEN a claim, and a student
+// does not have one: they do not belong to a studio, they are a client of one.
+//
+// So the fixture no longer offers a tenant claim at all. There is nowhere left to write one, and the case
+// that broke in production — a signed-in person with an actor and no tenant — is now the DEFAULT case
+// every test here runs through.
 public sealed class PersonalNotificationsPageTests : FlowOSTestContext
 {
     private readonly FakePersonalNotificationsClient _notificationsClient = new();
@@ -17,10 +27,34 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         Services.AddSingleton<IPersonalNotificationsClient>(_notificationsClient);
     }
 
+    // The regression guard. A student holds NO tenant claim, and the page must still read their
+    // notifications — the whole defect in one assertion.
+    [Fact]
+    public void AStudentWithNoTenantClaim_StillSeesTheirNotifications()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Telegram.ToString(), "booking.confirmed",
+                $"client:{Guid.NewGuid()}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Booking · Confirmed", cut.Markup);
+            // Not the ErrorContent, which is what the page used to render for exactly this person.
+            Assert.DoesNotContain("Something went wrong", cut.Markup);
+            Assert.Equal(actorId, _notificationsClient.LastActorId);
+        });
+    }
+
     [Fact]
     public void Should_Render_Empty_State_When_No_Notifications()
     {
-        var cut = RenderPage(Guid.NewGuid(), Guid.NewGuid());
+        var cut = RenderStudentPage(Guid.NewGuid());
 
         cut.WaitForAssertion(() => Assert.Contains("No notifications yet", cut.Markup));
     }
@@ -28,7 +62,6 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
     [Fact]
     public void Should_Render_Only_The_Current_Actors_Own_Notifications()
     {
-        var tenantId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
         var otherActorId = Guid.NewGuid();
 
@@ -45,21 +78,19 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
                 $"actor:{otherActorId}", "collaboration:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
         ];
 
-        var cut = RenderPage(tenantId, actorId);
+        var cut = RenderStudentPage(actorId);
 
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("Booking · Confirmed", cut.Markup);
             Assert.DoesNotContain("Collaboration · Invited", cut.Markup);
             Assert.Equal(actorId, _notificationsClient.LastActorId);
-            Assert.Equal(tenantId, _notificationsClient.LastTenantId);
         });
     }
 
     [Fact]
     public void MarkAllRead_InvokesClient_AndReloads()
     {
-        var tenantId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
         _notificationsClient.NotificationsByActor[actorId] =
         [
@@ -68,7 +99,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
                 $"actor:{actorId}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
         ];
 
-        var cut = RenderPage(tenantId, actorId);
+        var cut = RenderStudentPage(actorId);
         cut.WaitForAssertion(() => Assert.Contains("Mark all read", cut.Markup));
 
         cut.Find("button.mn-mark-all").Click();
@@ -76,12 +107,13 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.True(_notificationsClient.MarkReadCalled));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId, Guid actorId)
+    // A signed-in person with an actor and NO tenant — i.e. every student in the product. There is
+    // deliberately no overload that adds a tenant claim: the page must not be able to depend on one again.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderStudentPage(Guid actorId)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Student"),
-            new Claim("tenant_id", tenantId.ToString()),
             new Claim("platform_actor_id", actorId.ToString())
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
@@ -95,13 +127,11 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
     {
         public Dictionary<Guid, IReadOnlyList<NotificationDto>> NotificationsByActor { get; } = [];
         public bool MarkReadCalled { get; private set; }
-        public Guid? LastTenantId { get; private set; }
         public Guid? LastActorId { get; private set; }
 
         public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetMyNotificationsAsync(
-            Guid tenantId, Guid actorId, CancellationToken cancellationToken)
+            Guid actorId, CancellationToken cancellationToken)
         {
-            LastTenantId = tenantId;
             LastActorId = actorId;
             NotificationsByActor.TryGetValue(actorId, out var notifications);
 
@@ -110,11 +140,11 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         }
 
         public Task<NotificationsAdminResult<int>> GetMyUnreadCountAsync(
-            Guid tenantId, Guid actorId, CancellationToken cancellationToken)
+            Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult(NotificationsAdminResult<int>.Success(0));
 
         public Task<NotificationsAdminResult<bool>> MarkMyNotificationsReadAsync(
-            Guid tenantId, Guid actorId, CancellationToken cancellationToken)
+            Guid actorId, CancellationToken cancellationToken)
         {
             MarkReadCalled = true;
             return Task.FromResult(NotificationsAdminResult<bool>.Success(true));
