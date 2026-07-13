@@ -150,11 +150,15 @@ Editor (content hub):
 Status (paired with text, never colour alone):
   success-check, warning-triangle, info, error, forbidden, pending
 
-Role icons (header account menu, #2653) — one family, three containers, one shared
-glowing-lightbulb glyph (bulb + base + emission rays):
-  role-teacher      (open palm holding the lit bulb)
-  role-student      (person's bust, the bulb near the head — an "idea!" reading)
-  role-host         (building silhouette, the bulb visible inside it)
+Role icons (header account menu, #2653, reworked #2691/#2692) — an outlined flame glyph (owner
+reference: a thin-line teardrop contour + one inner curl stroke, not a solid fill or the original
+bulb-and-rays) is the shared motif for the two PERSON facets, in a container that names the role:
+  role-teacher      (open palm holding the flame in a shallow bowl — a lit lamp)
+  role-student      (person's bust, the flame near the head — an "idea!" reading)
+  role-host         (a lighthouse — lamp room + light rays atop a tapered tower, standing over
+                     the water — deliberately its own glyph, not the flame: Host is
+                     responsibility for a PLACE (page-canon §6c B), not a person carrying a
+                     light, so the container itself carries the "light" reading instead)
 ```
 
 The rays render at every optical tier for the role-icon set specifically — unlike most

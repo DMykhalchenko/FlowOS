@@ -1,10 +1,16 @@
 @* FlowAccountMenu — the header's single account trigger (#2609; page-canon §1 — supersedes the
-   flat logout/language/gear/theme row #2132 put here). `FlowAvatar` (neutral, no aura — page-canon
-   §5a "the account header is the human, neutral avatar") opens a compact popover: the role switch
-   (multi-facet users only, moved here from the top-bar's display-only label — #2611), a hairline,
-   Налаштування, a hairline, then Вийти at the bottom. No JS interop, same idiom as `CreateMenu`'s
-   own toggle (component-canon §6b): a bool flips on trigger click. Closing: the trigger again, an
-   item, Escape, or an invisible full-viewport catch-click behind the panel. *@
+   flat logout/language/gear/theme row #2132 put here).
+   #2691 (owner ruling, live on staging 2026-07-13) — reverses #2609/#2611's "neutral avatar, no
+   aura" trigger: the trigger now renders the ACTIVE FACET's role icon (§2653's family), so the
+   header itself signals which role you're in, not just the popover contents. The popover opens
+   with a header row (role icon + active facet label — an identity row up top, switch options
+   below, the shape a familiar account-switcher menu takes) instead of burying the active facet as
+   one indicator row among the switchable ones. Multi-facet users see the OTHER held facets below a
+   hairline (still #2057's rule: you can't "switch to" the role you're already in — it's the header
+   now, not a row); a single-facet user sees no switch section at all, just the header. Then
+   Налаштування, a hairline, then Вийти. No JS interop, same idiom as `CreateMenu`'s own toggle
+   (component-canon §6b): a bool flips on trigger click. Closing: the trigger again, an item,
+   Escape, or an invisible full-viewport catch-click behind the panel. *@
 @using FlowOS.Web.Components
 @using System.Security.Claims
 @inject ActiveFacetState ActiveFacet
@@ -14,29 +20,26 @@
 <div class="fam">
     <button type="button" class="fam-trigger" aria-haspopup="menu"
             aria-expanded="@(_open ? "true" : "false")" aria-label="@AriaLabel" @onclick="Toggle">
-        <FlowAvatar FirstLetter="@FirstLetter" Size="32" />
+        <span class="fam-trigger-crest"><FlowIcon Name="@FacetIcon(ActiveFacetValue)" Size="20" /></span>
     </button>
 
     @if (_open)
     {
         <div class="fam-catch" @onclick="Close" aria-hidden="true"></div>
         <div class="fam-panel" role="menu" aria-label="@AriaLabel" @onkeydown="OnKeyDown">
+            <div class="fam-header">
+                <span class="s-crest s-crest--lg"><FlowIcon Name="@FacetIcon(ActiveFacetValue)" Size="22" /></span>
+                <span class="fam-header-label">@ActiveFacetLabel</span>
+            </div>
             @if (HeldFacets.Count > 1)
             {
-                @* The active facet is an indicator, not an action (#2057's rule, followed here): you
-                   can't "switch to" the role you're already in — only the OTHER rows are clickable. *@
+                <span class="fam-sep" aria-hidden="true"></span>
+                @* The active facet is now the header above — only the OTHER held facets are rows
+                   here (#2057's rule: you can't "switch to" the role you're already in). *@
                 @foreach (var option in HeldFacets)
                 {
                     var facet = option;
-                    @if (facet.Facet == ActiveFacetValue)
-                    {
-                        <span class="fam-item fam-item--current" aria-current="true">
-                            <span class="s-crest"><FlowIcon Name="@FacetIcon(facet.Facet)" Size="18" /></span>
-                            <span>@facet.Label</span>
-                            <FlowIcon Name="check" Size="16" />
-                        </span>
-                    }
-                    else
+                    @if (facet.Facet != ActiveFacetValue)
                     {
                         <button type="button" class="fam-item" role="menuitem"
                                 @onclick="@(() => SwitchToAsync(facet.Facet))">
@@ -45,8 +48,8 @@
                         </button>
                     }
                 }
-                <span class="fam-sep" aria-hidden="true"></span>
             }
+            <span class="fam-sep" aria-hidden="true"></span>
             <a class="fam-item" role="menuitem" href="/me/settings" @onclick="Close">
                 <span class="s-crest"><FlowIcon Name="settings" Size="18" /></span>
                 <span>@SettingsLabel</span>
@@ -66,7 +69,6 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
-    [Parameter, EditorRequired] public string FirstLetter { get; set; } = "?";
     [Parameter, EditorRequired] public string AriaLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SettingsLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SignOutLabel { get; set; } = string.Empty;
@@ -74,6 +76,11 @@
     [Parameter] public AppFacet ActiveFacetValue { get; set; }
 
     private bool _open;
+
+    // The caller's HeldFacets already carries the active facet's own label (it always includes it
+    // — pre-#2691 code rendered the active facet's row straight from this same list).
+    private string ActiveFacetLabel =>
+        HeldFacets.FirstOrDefault(f => f.Facet == ActiveFacetValue)?.Label ?? string.Empty;
 
     private void Toggle() => _open = !_open;
     private void Close() => _open = false;

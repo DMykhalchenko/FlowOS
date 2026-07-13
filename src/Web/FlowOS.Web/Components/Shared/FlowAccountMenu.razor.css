@@ -22,6 +22,36 @@
     background: var(--key-press);
 }
 
+/* #2691 — the trigger itself is now the active facet's role icon (was a neutral FlowAvatar). Same
+   footprint as the old 32px avatar so the header layout doesn't shift. */
+.fam-trigger-crest {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    color: var(--sumi-2);
+}
+
+/* Identity row at the top of the popover — role icon + active facet label, the header the rest of
+   the menu now hangs under (#2691). Not a button: same non-interactive shape as the retired
+   .fam-item--current row it replaces. */
+.fam-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px 10px;
+    color: var(--sumi);
+}
+
+.fam-header-label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.s-crest--lg {
+    color: var(--take);
+}
+
 .fam-catch {
     position: fixed;
     inset: 0;
@@ -67,14 +97,6 @@
 .fam-item:hover {
     color: var(--sumi);
     background: var(--key-press);
-}
-
-/* The current facet is an indicator, not an action (#2057) — no hover/cursor affordance, and the
-   trailing check pinned to the right edge instead of sitting after the label like the other rows. */
-.fam-item--current {
-    justify-content: space-between;
-    color: var(--take);
-    cursor: default;
 }
 
 .fam-signout-form {
