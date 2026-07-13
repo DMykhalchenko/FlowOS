@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.Events;
 using Xunit;
@@ -18,10 +19,10 @@ public sealed class FollowEdgeTests
         var edge = FollowEdge.Open(follower, followed);
 
         Assert.Equal(follower, edge.FollowerId);
-        Assert.Equal(followed, edge.FollowedId);
+        Assert.Equal(FollowedRef.ForActor(followed), edge.Followed);
         var evt = Assert.Single(edge.DomainEvents.OfType<FollowEstablished>());
         Assert.Equal(follower, evt.FollowerId);
-        Assert.Equal(followed, evt.FollowedId);
+        Assert.Equal(FollowedRef.ForActor(followed), evt.Followed);
         Assert.Equal(edge.Id, evt.EdgeId);
     }
 
@@ -42,7 +43,7 @@ public sealed class FollowEdgeTests
 
         var evt = Assert.Single(edge.DomainEvents.OfType<FollowSevered>());
         Assert.Equal(edge.FollowerId, evt.FollowerId);
-        Assert.Equal(edge.FollowedId, evt.FollowedId);
+        Assert.Equal(edge.Followed, evt.Followed);
     }
 
     [Fact]

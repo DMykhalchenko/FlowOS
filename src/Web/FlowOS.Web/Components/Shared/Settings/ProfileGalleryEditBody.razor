@@ -39,9 +39,11 @@ else
              Alt="@Public["ProfileSocial.GalleryLabel"].Value"
              Editable="true"
              OnRemove="RemoveItemAsync"
-             Removing="_removing"
+             Removing="@_removing"
              Uploading="_uploading"
              OnUpload="UploadItemAsync"
+             OnTooLarge="ShowTooLarge"
+             MaxBytes="MaxFileBytes"
              CanAddMore="_galleryRefs.Count < MaxItems"
              RemoveLabel="@Localizer["MediaLibrary.Remove"].Value"
              RemovingLabel="@Localizer["MediaLibrary.Removing"].Value"
@@ -118,6 +120,10 @@ else
             _loading = false;
         }
     }
+
+    // #2662 — the guard now runs inside FlowUpload (before the bytes travel), and hands the rejection back
+    // here so the message is this surface's own, localized copy.
+    private void ShowTooLarge(long _) => ShowError(Localizer["MediaLibrary.TooLarge"], isClientRejection: true);
 
     private async Task UploadItemAsync(InputFileChangeEventArgs e)
     {

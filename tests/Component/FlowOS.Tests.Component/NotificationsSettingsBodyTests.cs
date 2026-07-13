@@ -51,18 +51,25 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.False(checkbox.HasAttribute("checked"));
     }
 
+    // #2658 — this test used to assert the CONTRADICTION, and that is why it survived: it demanded that the
+    // page print «Поки немає налаштувань сповіщень» while the Telegram row was rendered directly above it.
+    // An empty state under content is not an empty state; it is the page lying about itself, and a test that
+    // requires the lie is worse than no test, because it defends it.
+    //
+    // The Telegram row is the surface's content (#2570 — WHERE a notification would go). So the surface is not
+    // empty, and there is nothing to declare empty. What must still be absent for a non-teacher is a
+    // configurable TYPE and its checkbox — which is the real claim, and the one kept here.
+    //
+    // (That the type list is empty for almost everyone is a genuine defect — exactly one preference exists,
+    // teacher-only, on a channel with no sender. Filed as #2659; not papered over with a message.)
     [Fact]
-    public void NonTeacherFacet_ShowsEmptyState_NoRows()
+    public void NonTeacherFacet_HasNoConfigurableType_AndDoesNotClaimThePageIsEmpty()
     {
         var cut = RenderFor(teacher: false);
 
-        // The TELEGRAM row is always here now (#2570) — it answers WHERE a notification would go, and it
-        // deliberately does not hide behind the (usually empty) type list, which is how the «Оплата» tab
-        // made itself unreachable in #2571. So "no rows" is no longer the claim: what must be absent is a
-        // configurable TYPE, and its checkbox.
         Assert.Empty(cut.FindAll("input[type=checkbox]"));
         Assert.Contains("Telegram", cut.Markup);
-        Assert.Contains("No configurable notification types yet.", cut.Markup);
+        Assert.DoesNotContain("No configurable notification types yet.", cut.Markup);
     }
 
     [Fact]

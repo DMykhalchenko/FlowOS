@@ -1,0 +1,78 @@
+/* FlowUpload (#2662) — see docs/ui/components/FlowUpload/{spec.md,mockup.html}. */
+
+.fu {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* THE TRIGGER IS THE LABEL, and it is a canon primary: NO FILL.
+   component-canon — "no fills on primary controls": a primary is glowing TAKE-coloured text on the surface's
+   own tone. The gallery's hand-rolled version was a solid green plate, which made it the one filled button in
+   a product whose primaries never fill. */
+.fu-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;      /* touch target (§1) — the hit area, not the glyph */
+    min-width: 44px;
+    padding: 0 20px;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--take, #5e7a3f);
+    text-shadow: 0 0 8px var(--take-glow, rgba(94, 122, 63, .30));
+    font-family: var(--sans, system-ui, sans-serif);
+    font-size: .9375rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    transition: background .12s ease, text-shadow .12s ease;
+}
+
+.fu-trigger:hover {
+    background: var(--take-lo, rgba(94, 122, 63, .13));
+    text-shadow: 0 0 12px var(--take-glow, rgba(94, 122, 63, .40));
+}
+
+.fu-trigger:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: 2px;
+}
+
+/* Disabled lives on the LABEL, not on the input: InputFile has no working `disabled` (#2487) — the attribute
+   renders unconditionally there, whatever the expression says. The label is the interactive surface, so this
+   is where "you cannot press it" has to be true. */
+.fu-trigger--disabled {
+    opacity: .6;
+    cursor: not-allowed;
+    pointer-events: none;
+    text-shadow: none;
+}
+
+.fu-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+/* The native input is the mechanism, never the control. Hidden without display:none, so it stays focusable
+   through the label and reachable by assistive tech. */
+.fu-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.fu-error {
+    margin: 0;
+    color: var(--ouchre, #b3542f);
+    font-size: .8125rem;
+    line-height: 1.4;
+}

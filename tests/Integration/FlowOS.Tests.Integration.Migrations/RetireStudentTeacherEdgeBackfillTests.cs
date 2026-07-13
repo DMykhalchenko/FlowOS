@@ -67,7 +67,7 @@ public sealed class RetireStudentTeacherEdgeBackfillTests : IAsyncLifetime
         {
             var followed = await verify.FollowEdges
                 .Where(e => e.FollowerId == new PlatformActorId(student))
-                .Select(e => e.FollowedId.Value)
+                .Select(e => e.FollowedId)
                 .ToListAsync();
 
             Assert.Contains(teacherA, followed);              // backfilled from student_teacher_edges

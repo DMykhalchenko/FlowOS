@@ -22,6 +22,65 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FlowOS.BuildingBlocks.Infrastructure.Outbox.OutboxMessage", b =>
+                {
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Sequence"));
+
+                    b.Property<int>("Attempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("event_type");
+
+                    b.Property<DateTimeOffset?>("HandledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("handled_at_utc");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("text")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("payload");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Sequence");
+
+                    b.HasIndex("Id")
+                        .IsUnique();
+
+                    b.HasIndex("HandledAtUtc", "Sequence");
+
+                    b.ToTable("outbox_messages", "flowos", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.FollowBlock", b =>
                 {
                     b.Property<Guid>("Id")
@@ -64,7 +123,11 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("FollowedId")
                         .HasColumnType("uuid")
-                        .HasColumnName("followed_actor_id");
+                        .HasColumnName("followed_id");
+
+                    b.Property<int>("FollowedKind")
+                        .HasColumnType("integer")
+                        .HasColumnName("followed_kind");
 
                     b.Property<Guid>("FollowerId")
                         .HasColumnType("uuid")
@@ -72,10 +135,10 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FollowedId")
+                    b.HasIndex("FollowedKind", "FollowedId")
                         .HasDatabaseName("ix_follow_edges_followed");
 
-                    b.HasIndex("FollowerId", "FollowedId")
+                    b.HasIndex("FollowerId", "FollowedKind", "FollowedId")
                         .IsUnique()
                         .HasDatabaseName("uq_follow_edges_pair");
 
@@ -131,36 +194,6 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_student_profiles_actor_id");
 
                     b.ToTable("student_profiles", "relationships");
-                });
-
-            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.StudentStudioEdge", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset>("EstablishedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("established_at");
-
-                    b.Property<Guid>("StudentId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("student_actor_id");
-
-                    b.Property<Guid>("StudioId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("studio_tenant_id");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("StudioId")
-                        .HasDatabaseName("ix_student_studio_edges_studio");
-
-                    b.HasIndex("StudentId", "StudioId")
-                        .IsUnique()
-                        .HasDatabaseName("uq_student_studio_edges_pair");
-
-                    b.ToTable("student_studio_edges", "relationships");
                 });
 
             modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.TeacherStudentEdge", b =>

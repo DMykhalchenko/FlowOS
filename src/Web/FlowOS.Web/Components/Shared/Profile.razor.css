@@ -296,3 +296,10 @@
 
 .pf-gallery-edit:hover { text-decoration: underline; }
 .pf-gallery-edit:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
+
+/* #2662 — the avatar trigger is the LABEL (the image), so "busy" is disabled here, not on the InputFile:
+   InputFile's `disabled` renders unconditionally (#2487), which had the avatar's input permanently off. */
+.pf-av-edit--busy {
+    cursor: progress;
+    pointer-events: none;
+}

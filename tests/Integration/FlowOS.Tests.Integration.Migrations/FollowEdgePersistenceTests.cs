@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -49,20 +50,20 @@ public sealed class FollowEdgePersistenceTests : IAsyncLifetime
         {
             var followed = await ctx.FollowEdges
                 .Where(e => e.FollowerId == follower)
-                .Select(e => e.FollowedId)
+                .Select(e => new PlatformActorId(e.FollowedId))
                 .ToListAsync();
             Assert.Equal(2, followed.Count);
             Assert.Contains(followedA, followed);
             Assert.Contains(followedB, followed);
 
             // Directed: the reverse pair must not resolve as a follow.
-            Assert.True(await ctx.FollowEdges.AnyAsync(e => e.FollowerId == follower && e.FollowedId == followedA));
-            Assert.False(await ctx.FollowEdges.AnyAsync(e => e.FollowerId == followedA && e.FollowedId == follower));
+            Assert.True(await ctx.FollowEdges.AnyAsync(e => e.FollowerId == follower && e.FollowedId == followedA.Value));
+            Assert.False(await ctx.FollowEdges.AnyAsync(e => e.FollowerId == followedA && e.FollowedId == follower.Value));
 
-            var edge = await ctx.FollowEdges.FirstOrDefaultAsync(e => e.FollowerId == follower && e.FollowedId == followedA);
+            var edge = await ctx.FollowEdges.FirstOrDefaultAsync(e => e.FollowerId == follower && e.FollowedId == followedA.Value);
             Assert.NotNull(edge);
             Assert.Equal(follower, edge!.FollowerId);
-            Assert.Equal(followedA, edge.FollowedId);
+            Assert.Equal(FollowedRef.ForActor(followedA), edge.Followed);
         }
     }
 

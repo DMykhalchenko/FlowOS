@@ -56,11 +56,16 @@ else
     </div>
 }
 
-@if (!_loading && _types.Count == 0)
-{
-    <p class="ns-empty">@Shared["Notifications.Empty"]</p>
-}
-else if (!_loading)
+@* #2658 — AN EMPTY STATE UNDER CONTENT IS NOT AN EMPTY STATE, IT IS THE PAGE LYING ABOUT ITSELF.
+   The Telegram row above renders unconditionally (it is where a notification would GO, resolved before we
+   talk about which ones you want). The list below is the notification TYPES. When there are none, the page
+   used to print «Поки немає налаштувань сповіщень» directly beneath a rendered Telegram row — an empty state
+   sitting under the content that disproves it.
+   The surface is not empty: it has the delivery row. So there is nothing to declare empty, and canon §6a says
+   as much — an empty list carries no special blank layout, the rows simply continue.
+   (The reason the list IS empty for almost everyone is a real defect, and a deeper one: exactly one
+   preference exists, teacher-only, on a channel with no sender. Filed as #2659 — not papered over here.) *@
+@if (!_loading)
 {
     @if (!string.IsNullOrWhiteSpace(_message))
     {

@@ -1,0 +1,75 @@
+@using Microsoft.AspNetCore.Components.Forms
+
+@* FlowUpload (#2662) — THE upload control. It did not exist, and that is why nothing looked alike.
+
+   Four surfaces had each hand-rolled their own (gallery, avatar, hall photo, class cover), so the owner's
+   "the upload controls aren't styled everywhere" had no fix: there was nothing for them to look like. Worse,
+   every copy re-derived the same two traps:
+
+     · InputFile has no working `disabled` (#2487) — `disabled="@(...)"` on it renders unconditionally. The
+       LABEL is the real interactive surface, so disabling lives there.
+     · A string parameter without `@` is a LITERAL (#2658) — `Removing="_removing"` handed the Gallery the
+       characters `_removing`, not the field, and its «Додати фото» was disabled from the day it shipped.
+
+   Both are solved once, here. `Disabled` is a bool on purpose: a bool cannot be handed a field name and
+   quietly stay true. See docs/ui/components/FlowUpload/spec.md. *@
+
+<div class="fu">
+    <label class="fu-trigger @(Disabled ? "fu-trigger--disabled" : "")"
+           for="@_inputId"
+           aria-label="@Label"
+           aria-disabled="@Disabled"
+           tabindex="@(Disabled ? "-1" : "0")">
+        <span class="fu-icon" aria-hidden="true">+</span>
+        <span class="fu-label">@Label</span>
+    </label>
+
+    @* The mechanism, not the control: visually hidden, driven by the label's for/id. *@
+    <InputFile id="@_inputId" class="fu-input" accept="@Accept" OnChange="HandleAsync" />
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <p class="fu-error" role="alert">@Error</p>
+    }
+</div>
+
+@code {
+    // Unique per instance: two uploaders on one surface must not share an id, or the label opens the wrong
+    // input — a bug that looks like "the second one doesn't work".
+    private readonly string _inputId = $"fu-{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired] public EventCallback<InputFileChangeEventArgs> OnUpload { get; set; }
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// The server's allowlist, not `image/*` — a picker that offers a format the server refuses produces a
+    /// raw error the person cannot act on (#2651).
+    [Parameter] public string Accept { get; set; } = "image/jpeg,image/png,image/webp";
+
+    [Parameter] public long MaxBytes { get; set; } = 5 * 1024 * 1024;
+
+    /// ONE flag, and a bool. The caller passes its own busy state. The control never infers "disabled" from a
+    /// nullable string — that inference is exactly what #2658 turned into a permanently dead button.
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public string? Error { get; set; }
+
+    /// Raised when the picked file exceeds MaxBytes, so the caller can show ITS localized message. The control
+    /// does not invent copy.
+    [Parameter] public EventCallback<long> OnTooLarge { get; set; }
+
+    private async Task HandleAsync(InputFileChangeEventArgs e)
+    {
+        if (Disabled)
+            return;
+
+        // The guard runs BEFORE the upload: a rejection after the bytes have travelled is a wasted wait and a
+        // message that arrives too late to mean anything.
+        if (e.File.Size > MaxBytes)
+        {
+            await OnTooLarge.InvokeAsync(e.File.Size);
+            return;
+        }
+
+        await OnUpload.InvokeAsync(e);
+    }
+}

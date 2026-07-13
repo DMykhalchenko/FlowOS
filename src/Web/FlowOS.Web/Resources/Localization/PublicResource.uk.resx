@@ -1964,4 +1964,25 @@
   <data name="Auth.Invite.LinkedElsewhere" xml:space="preserve">
     <value>Запис цієї студії вже пов'язаний з іншим акаунтом.</value>
   </data>
+  <data name="SecuritySettings.Password" xml:space="preserve">
+    <value>Пароль</value>
+  </data>
+  <data name="SecuritySettings.CurrentPassword" xml:space="preserve">
+    <value>Поточний пароль</value>
+  </data>
+  <data name="SecuritySettings.NewPassword" xml:space="preserve">
+    <value>Новий пароль</value>
+  </data>
+  <data name="SecuritySettings.ConfirmPassword" xml:space="preserve">
+    <value>Підтвердіть новий пароль</value>
+  </data>
+  <data name="SecuritySettings.ChangePassword" xml:space="preserve">
+    <value>Змінити пароль</value>
+  </data>
+  <data name="SecuritySettings.SetPassword" xml:space="preserve">
+    <value>Встановити пароль</value>
+  </data>
+  <data name="SecuritySettings.Status.PasswordChanged" xml:space="preserve">
+    <value>Пароль оновлено.</value>
+  </data>
 </root>

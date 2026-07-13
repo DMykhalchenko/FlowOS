@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>FlowUpload — canon mockup (#2662)</title>
+<style>
+  :root {
+    --paper: #f5efe1; --paper-2: #f3ecdd; --sumi: #2b2924; --sumi-2: #6f6a5f;
+    --line-1: rgba(43,41,36,.12);
+    --take: #5e7a3f; --take-lo: rgba(94,122,63,.13); --take-glow: rgba(94,122,63,.30);
+    --ouchre: #b3542f;
+    --sans: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  }
+  body { margin: 0; padding: 40px; background: var(--paper); color: var(--sumi); font-family: var(--sans); }
+  h1 { font-size: 1.1rem; font-weight: 600; margin: 0 0 4px; }
+  .note { color: var(--sumi-2); font-size: .875rem; max-width: 62ch; line-height: 1.55; }
+  .row { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 32px; }
+  .case { min-width: 240px; }
+  .case h2 { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--sumi-2); font-weight: 500; margin: 0 0 12px; }
+
+  /* the control */
+  .fu { display: flex; flex-direction: column; gap: 8px; }
+  .fu-trigger {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; min-width: 44px; padding: 0 20px; border-radius: 10px;
+    /* CANON: no fill on a primary. Glowing take-coloured text — never a solid plate. */
+    background: transparent; color: var(--take);
+    text-shadow: 0 0 8px var(--take-glow);
+    font: 600 .9375rem/1 var(--sans); cursor: pointer; user-select: none;
+  }
+  .fu-trigger:hover { background: var(--take-lo); text-shadow: 0 0 12px var(--take-glow); }
+  .fu-trigger:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+  .fu-trigger--disabled { opacity: .6; cursor: not-allowed; pointer-events: none; text-shadow: none; }
+  .fu-icon { font-size: 1.25rem; line-height: 1; }
+  .fu-error { margin: 0; color: var(--ouchre); font-size: .8125rem; }
+  .fu-preview { width: 160px; aspect-ratio: 16/9; border-radius: 10px; background: var(--paper-2); border: 1px solid var(--line-1); }
+  .bad { position: relative; }
+  .bad .fu-trigger { background: var(--take); color: #fff; text-shadow: none; }
+  .x { color: var(--ouchre); font-size: .8125rem; margin-top: 8px; }
+</style>
+
+<h1>FlowUpload — one control, four surfaces</h1>
+<p class="note">
+  Until #2662 there was no upload control at all — the gallery, the avatar, the hall photo and the class
+  cover each hand-rolled one. They could not look alike because there was nothing for them to look like.
+  The trigger is a <code>&lt;label for&gt;</code>, never a bare <code>InputFile</code> (whose
+  <code>disabled</code> does not work, #2487), and it is a <strong>canon primary: no fill</strong>.
+</p>
+
+<div class="row">
+  <div class="case">
+    <h2>idle</h2>
+    <div class="fu"><span class="fu-trigger"><span class="fu-icon">+</span><span>Додати фото</span></span></div>
+  </div>
+
+  <div class="case">
+    <h2>disabled (busy)</h2>
+    <div class="fu"><span class="fu-trigger fu-trigger--disabled"><span class="fu-icon">+</span><span>Додати фото</span></span></div>
+  </div>
+
+  <div class="case">
+    <h2>with preview — final dimensions, zero layout shift</h2>
+    <div class="fu">
+      <div class="fu-preview"></div>
+      <span class="fu-trigger"><span class="fu-icon">+</span><span>Замінити фото</span></span>
+    </div>
+  </div>
+
+  <div class="case">
+    <h2>rejected (too large) — in place, localized</h2>
+    <div class="fu">
+      <span class="fu-trigger"><span class="fu-icon">+</span><span>Додати фото</span></span>
+      <p class="fu-error">Файл завеликий — до 5 МБ.</p>
+    </div>
+  </div>
+
+  <div class="case bad">
+    <h2>✗ what this replaces</h2>
+    <div class="fu"><span class="fu-trigger"><span class="fu-icon">+</span><span>Додати фото</span></span></div>
+    <p class="x">A filled plate. Canon: “no fills on primary controls” — this was the one loud, filled button
+      in a product whose primaries never fill.</p>
+  </div>
+</div>

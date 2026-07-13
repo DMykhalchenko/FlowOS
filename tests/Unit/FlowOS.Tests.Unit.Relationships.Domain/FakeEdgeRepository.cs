@@ -9,7 +9,6 @@ namespace FlowOS.Tests.Unit.Relationships.Domain;
 internal sealed class FakeEdgeRepository : IEdgeRepository
 {
     private readonly List<TeacherStudentEdge> _teacherEdges = [];
-    private readonly List<StudentStudioEdge> _studioEdges = [];
     private readonly List<FollowEdge> _followEdges = [];
     private readonly List<FollowBlock> _followBlocks = [];
     public int SaveChangesCallCount { get; private set; }
@@ -41,34 +40,23 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
         return Task.CompletedTask;
     }
 
-    public Task<StudentStudioEdge?> FindStudentStudioEdgeAsync(PlatformActorId student, TenantId studio, CancellationToken ct)
-        => Task.FromResult(_studioEdges.FirstOrDefault(e => e.StudentId == student && e.StudioId == studio));
 
-    public Task<IReadOnlyList<TenantId>> GetStudiosForStudentAsync(PlatformActorId studentId, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<TenantId>>(
-            _studioEdges.Where(e => e.StudentId == studentId).Select(e => e.StudioId).ToList());
+    public Task<FollowEdge?> FindFollowAsync(PlatformActorId follower, FollowedRef followed, CancellationToken ct)
+        => Task.FromResult(_followEdges.FirstOrDefault(e => e.FollowerId == follower && e.Followed == followed));
 
-    public Task AddStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken ct)
-    {
-        _studioEdges.Add(edge);
-        return Task.CompletedTask;
-    }
-
-    public Task RemoveStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken ct)
-    {
-        _studioEdges.Remove(edge);
-        return Task.CompletedTask;
-    }
-
-    public Task<FollowEdge?> FindFollowAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken ct)
-        => Task.FromResult(_followEdges.FirstOrDefault(e => e.FollowerId == follower && e.FollowedId == followed));
+    // #2650 — the studio leg comes from the SAME list now. There is no second collection to keep in step.
+    public Task<IReadOnlyList<TenantId>> GetFollowedStudiosAsync(PlatformActorId followerId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<TenantId>>(_followEdges
+            .Where(e => e.FollowerId == followerId && e.FollowedKind == FollowedKind.Studio)
+            .Select(e => new TenantId(e.FollowedId))
+            .ToList());
 
     public Task<IReadOnlyList<PlatformActorId>> GetFollowedActorsAsync(PlatformActorId followerId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<PlatformActorId>>(
-            _followEdges.Where(e => e.FollowerId == followerId).Select(e => e.FollowedId).ToList());
+            _followEdges.Where(e => e.FollowerId == followerId && e.FollowedKind == FollowedKind.Actor).Select(e => new PlatformActorId(e.FollowedId)).ToList());
 
-    public Task<bool> IsFollowingAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken ct)
-        => Task.FromResult(_followEdges.Any(e => e.FollowerId == follower && e.FollowedId == followed));
+    public Task<bool> IsFollowingAsync(PlatformActorId follower, FollowedRef followed, CancellationToken ct)
+        => Task.FromResult(_followEdges.Any(e => e.FollowerId == follower && e.Followed == followed));
 
     public Task AddFollowAsync(FollowEdge edge, CancellationToken ct)
     {
