@@ -7,9 +7,11 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Authorization
 @inject IActiveFeedStore FeedStore
 @inject IStringLocalizer<PublicResource> Localizer
+@inject IClientPermissionCheck Permissions
 
 <PageTitle>@Localizer["Calendar.PageTitle"]</PageTitle>
 
@@ -30,7 +32,7 @@
                 <FlowCalendar TItem="IEventFeedItem"
                               Mode="CalendarMode.Month"
                               Role="_menuRole"
-                              LoadItems="FeedStore.GetAggregateLoader(_actorId.Value, _tenantId, ResolveRoles())"
+                              LoadItems="FeedStore.GetAggregateLoader(_actorId.Value, _tenantId, _roles)"
                               OnItemSelected="SelectSlot"
                               EmptyMessage="@Localizer["Calendar.Empty"]" />
             </Master>
@@ -51,6 +53,7 @@
     private PlatformActorId? _actorId;
     private TenantId? _tenantId;
     private CalendarRole _menuRole = CalendarRole.Consumer;
+    private IReadOnlyList<string> _roles = [FlowOSRoles.Student];
     private bool _initialized;
 
     // The class selected from the calendar (a day-panel row or a week row) — its EventDetail fills the
@@ -82,22 +85,15 @@
 
         // A creator (teacher/host) gets the «Створити заняття» day-menu assist; everyone else «Знайти
         // заняття» — mirrors the facet split, resolved once from the same claims (§5).
-        _menuRole = user.IsInRole(FlowOSRoles.Teacher) || user.IsInRole(FlowOSRoles.Host)
-            ? CalendarRole.Creator
-            : CalendarRole.Consumer;
-    }
+        var isTeacher = await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.Practitioner);
+        var isHost = await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.StudioStaff);
+        _menuRole = isTeacher || isHost ? CalendarRole.Creator : CalendarRole.Consumer;
 
-    // The calendar shows all of the actor's event feeds; roles select which loaders the aggregate
-    // unions (everyone is a consumer; creator feeds are added by facet role) — mirrors FeedPage.
-    private IReadOnlyList<string> ResolveRoles()
-    {
-        var user = AuthenticationStateTask?.Result.User;
+        // The calendar shows all of the actor's event feeds; roles select which loaders the aggregate
+        // unions (everyone is a consumer; creator feeds are added by facet role) — mirrors FeedPage.
         var roles = new List<string> { FlowOSRoles.Student };
-        if (user is not null)
-        {
-            if (user.IsInRole(FlowOSRoles.Teacher)) roles.Add(FlowOSRoles.Teacher);
-            if (user.IsInRole(FlowOSRoles.Host)) roles.Add(FlowOSRoles.Host);
-        }
-        return roles;
+        if (isTeacher) roles.Add(FlowOSRoles.Teacher);
+        if (isHost) roles.Add(FlowOSRoles.Host);
+        _roles = roles;
     }
 }

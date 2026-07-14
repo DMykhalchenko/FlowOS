@@ -6,7 +6,6 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Profile
@@ -18,6 +17,7 @@
 @inject IPersonAvatarClient PersonAvatar
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject IClientPermissionCheck Permissions
 
 @* Own-mode role profile (page-canon §5a) — the dock «Профіль» destination for a practitioner or host.
    Renders the shared <Profile> projection with own-mode edit affordances (avatar + location); a
@@ -186,7 +186,7 @@ else
 
         _actorId = new PlatformActorId(guid);
         // Role label must match the ACTIVE facet, not raw role membership (#2057; the #1928/#1936 fix family).
-        _isHost = ResolveIsHost(Facets.Active, auth.User.IsInRole(FlowOSRoles.Host));
+        _isHost = ResolveIsHost(Facets.Active, await Permissions.IsAuthorizedAsync(auth.User, AuthorizationPolicies.StudioStaff));
 
         // Host halls come from the host's own studio tenant (#2150 read-model) — resolve it from the claim.
         var tenantRaw = auth.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value

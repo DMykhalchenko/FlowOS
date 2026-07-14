@@ -7,9 +7,12 @@ using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Shared.Settings;
 using FlowOS.Web.Notifications;
+using FlowOS.Web.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FlowOS.Tests.Component;
 
@@ -20,9 +23,16 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 {
     private readonly FakeNotificationsAdminClient _client = new();
 
+    // The base FlowOSTestContext registers an always-succeeds IAuthorizationService — deliberately
+    // lenient for unrelated AuthorizeView-gated components. This suite specifically proves the
+    // Teacher-only row is hidden from non-teachers (#2723/#2741), so it needs the real evaluator
+    // against the real policy, same substitution RolesSettingsBodyTests makes.
     public NotificationsSettingsBodyTests()
     {
         Services.AddSingleton<INotificationsAdminClient>(_client);
+        Services.RemoveAll<IAuthorizationService>();
+        Services.AddAuthorizationCore(options =>
+            options.AddPolicy(AuthorizationPolicies.Practitioner, p => p.RequireRole(FlowOSRoles.Teacher)));
     }
 
     [Fact]

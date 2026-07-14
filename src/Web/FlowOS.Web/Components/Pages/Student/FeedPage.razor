@@ -18,6 +18,7 @@
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Booking
 @using FlowOS.Web.Memberships
+@using FlowOS.Web.Security
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
@@ -36,6 +37,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ActiveFacetState Facets
 @inject IJSRuntime JS
+@inject IClientPermissionCheck Permissions
 @implements IAsyncDisposable
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
@@ -1075,9 +1077,9 @@
         // their own student feed and the parameter is silently ignored. The fold's promise is that the old
         // route still takes you to the surface; honouring it means honouring the facet it lives in.
         if (honorRequestedGroup && RequestedGroup is not null)
-            SwitchToFacetOwning(RequestedGroup);
+            await SwitchToFacetOwningAsync(RequestedGroup);
 
-        _groups = FeedStore.GetGroups(_actorId.Value, _tenantId, ResolveRoles());
+        _groups = FeedStore.GetGroups(_actorId.Value, _tenantId, await ResolveRolesAsync());
         // Label from each group's own LabelKey — the single source (#2120). A local id→label switch used
         // to duplicate this and silently fell through to the raw id for any group it forgot (my-teachers /
         // my-studios showed "my-studios" instead of «Мої студії»).
@@ -1711,19 +1713,23 @@
 
     // Find a facet the user actually holds whose ring carries the requested cell, and activate it. Roles
     // never mix (#2061/#2072), so this is a facet switch, not a widening of the current ring.
-    private void SwitchToFacetOwning(string groupId)
+    private async Task SwitchToFacetOwningAsync(string groupId)
     {
         if (_actorId is null || AuthenticationStateTask is null)
             return;
 
-        var user = AuthenticationStateTask.Result.User;
-        var current = FeedStore.GetGroups(_actorId.Value, _tenantId, ResolveRoles());
+        var user = (await AuthenticationStateTask).User;
+        var current = FeedStore.GetGroups(_actorId.Value, _tenantId, await ResolveRolesAsync());
         if (current.Any(g => g.Id == groupId))
             return;
 
-        foreach (var (facet, role) in new[] { (AppFacet.Host, FlowOSRoles.Host), (AppFacet.Teacher, FlowOSRoles.Teacher) })
+        foreach (var (facet, role, policy) in new[]
         {
-            if (!user.IsInRole(role))
+            (AppFacet.Host, FlowOSRoles.Host, AuthorizationPolicies.StudioStaff),
+            (AppFacet.Teacher, FlowOSRoles.Teacher, AuthorizationPolicies.Practitioner),
+        })
+        {
+            if (!await Permissions.IsAuthorizedAsync(user, policy))
                 continue;
 
             var roles = new List<string> { FlowOSRoles.Student, role };
@@ -1746,19 +1752,19 @@
         }
     }
 
-    private IReadOnlyList<string> ResolveRoles()
+    private async Task<IReadOnlyList<string>> ResolveRolesAsync()
     {
-        var user = AuthenticationStateTask is null ? null : AuthenticationStateTask.Result.User;
+        var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
         // Everyone is a consumer (Актуальне). Creator surfaces are scoped to the ACTIVE facet —
         // roles never mix; the role switch is the only separator (#2061/#2072). A user who holds
         // several roles sees only the active facet's feeds, not their union.
         var roles = new List<string> { FlowOSRoles.Student };
         switch (Facets.Active)
         {
-            case AppFacet.Teacher when user?.IsInRole(FlowOSRoles.Teacher) == true:
+            case AppFacet.Teacher when user is not null && await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.Practitioner):
                 roles.Add(FlowOSRoles.Teacher);
                 break;
-            case AppFacet.Host when user?.IsInRole(FlowOSRoles.Host) == true:
+            case AppFacet.Host when user is not null && await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.StudioStaff):
                 roles.Add(FlowOSRoles.Host);
                 break;
         }

@@ -12,29 +12,18 @@ namespace FlowOS.Tests.Architecture.Web;
 /// keeps a SIXTH recurrence from being possible: a new `.razor` that reaches for `IsInRole` instead
 /// of the primitive fails the build, loudly, before it ships.
 ///
-/// KNOWN LIMIT, stated rather than hidden: migrating the three known offenders did not migrate every
-/// PRE-EXISTING `IsInRole` call in src/Web — a wider sweep (grep, not audit) found seven more
+/// #2741 also missed seven PRE-EXISTING `IsInRole` calls beyond the three originally audited
 /// (NotificationsSettingsBody, StudentMeLayout, MainLayout, CalendarPage, PractitionerProfilePage,
-/// FeedPage, ActivateFacetPage). Migrating all seven in the same change that builds the primitive
-/// and the guard is exactly the kind of scope creep AGENTS.md asks agents not to do without asking —
-/// each site has its own behavioural nuance (facet-switcher logic, menu-role logic) that deserves its
-/// own read, not a batch find-replace. They are allowlisted below, same shrinking-allowlist shape as
-/// `WebClientScopeIsolationGuardTests`, and tracked for migration in #2745. Remove a name only once
-/// its file stops calling `IsInRole` directly; do not add new names to it.
+/// FeedPage, ActivateFacetPage) — allowlisted at first (same shrinking-allowlist shape as
+/// `WebClientScopeIsolationGuardTests`) rather than batch-migrated in the same change, since each had
+/// its own behavioural nuance (facet-switcher logic, menu-role logic) worth its own read. #2745
+/// migrated all seven; the allowlist below is empty on purpose — do not add names to it. A new
+/// `.razor` reaching for `IsInRole` now fails the guard immediately, with no allowlist escape hatch.
 /// </summary>
 public sealed class PermissionCheckGuardTests
 {
-    // #2745 tracks migrating these seven — do not add new names here.
-    private static readonly HashSet<string> NotYetMigrated = new(StringComparer.Ordinal)
-    {
-        "NotificationsSettingsBody.razor",
-        "StudentMeLayout.razor",
-        "MainLayout.razor",
-        "CalendarPage.razor",
-        "PractitionerProfilePage.razor",
-        "FeedPage.razor",
-        "ActivateFacetPage.razor",
-    };
+    // #2745 migrated the last of the pre-existing offenders — empty on purpose, do not add names here.
+    private static readonly HashSet<string> NotYetMigrated = new(StringComparer.Ordinal);
 
     // `ClaimsPrincipal.IsInRole(...)` — the exact shape that drifted from the server policy five
     // times. `UserManager<T>.IsInRoleAsync` (role-membership CRUD, not UI authorization gating) and
@@ -92,25 +81,5 @@ public sealed class PermissionCheckGuardTests
             + "IClientPermissionCheck primitive (#2741) — the exact drift that caused #637, #1067, #1272, "
             + "#1831, #2647. Inject IClientPermissionCheck and call IsAuthorizedAsync(user, AuthorizationPolicies.*) "
             + "instead:\n\n" + string.Join("\n", offenders));
-    }
-
-    // The allowlist itself must still name REAL files with a REAL IsInRole call — an entry for a file
-    // that was migrated (or renamed/deleted) and never removed would silently stop meaning anything.
-    [Fact]
-    public void NotYetMigratedAllowlist_NamesFilesThatActuallyCallIsInRole()
-    {
-        var byName = RazorSourceFiles().ToLookup(Path.GetFileName, StringComparer.Ordinal);
-        var stale = new List<string>();
-
-        foreach (var name in NotYetMigrated)
-        {
-            var matches = byName[name].ToList();
-            if (matches.Count == 0 || !matches.Any(f => IsInRoleCall.IsMatch(File.ReadAllText(f))))
-                stale.Add(name);
-        }
-
-        Assert.True(stale.Count == 0,
-            "These NotYetMigrated allowlist entries no longer call IsInRole (migrated, renamed, or "
-            + "deleted) — remove them from the allowlist so the guard covers them: " + string.Join(", ", stale));
     }
 }

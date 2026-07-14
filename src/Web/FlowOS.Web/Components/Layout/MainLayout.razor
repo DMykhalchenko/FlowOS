@@ -7,10 +7,11 @@
 @inject FlowOS.Web.Components.ShellDockState Dock
 @inject FlowOS.Web.Components.ActiveFacetState ActiveFacet
 @inject FlowOS.Web.Components.IActiveFacetClient FacetPreference
+@inject IClientPermissionCheck Permissions
 @using System.Security.Claims
 @using FlowOS.Web.Components
 @using FlowOS.Web.Notifications
-@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Components.Authorization
 
 <div class="flow-shell">
@@ -242,8 +243,10 @@
     private async Task BuildFacetsAsync(ClaimsPrincipal user)
     {
         var held = new List<FacetOption> { new(AppFacet.Student, Localizer["Facet.Student"]) };
-        if (user.IsInRole(FlowOSRoles.Teacher)) held.Add(new(AppFacet.Teacher, Localizer["Facet.Teacher"]));
-        if (user.IsInRole(FlowOSRoles.Host)) held.Add(new(AppFacet.Host, Localizer["Facet.Host"]));
+        if (await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.Practitioner))
+            held.Add(new(AppFacet.Teacher, Localizer["Facet.Teacher"]));
+        if (await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.StudioStaff))
+            held.Add(new(AppFacet.Host, Localizer["Facet.Host"]));
         _facets = held;
 
         if (ActiveFacet.Active is { } live)

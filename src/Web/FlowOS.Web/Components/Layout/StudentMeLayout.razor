@@ -1,11 +1,12 @@
 @inherits LayoutComponentBase
 @layout MainLayout
 @using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Security
 @using FlowOS.Web.Student
 @inject StudentOnboardingState Gate
 @inject IStudentClient StudentClient
 @inject NavigationManager Nav
+@inject IClientPermissionCheck Permissions
 
 @if (_allowed)
 {
@@ -32,7 +33,7 @@
         // (the post-login home for every role) and is redirected straight into the student
         // discovery-preferences gate, nav-dock locked, unable to reach anything by normal
         // navigation — reachable only by a direct URL outside StudentMeLayout's gate.
-        if (state.User.IsInRole(FlowOSRoles.Teacher) || state.User.IsInRole(FlowOSRoles.Host))
+        if (await Permissions.IsAuthorizedAsync(state.User, AuthorizationPolicies.PractitionerOrHost))
         {
             _allowed = true;
             return;
