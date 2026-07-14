@@ -84,6 +84,11 @@ public abstract class FlowOSTestContext : BunitContext
         // MainLayout injects ActiveFacetState (top-bar role switcher). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
 
+        // Facet-scoped surfaces (feed, calendar, settings bodies, EventDetail) resolve their roles through
+        // ActiveFacetRoles (#2762). Its two deps are already registered above (ActiveFacetState + the
+        // permission check), so this mirrors Program.cs.
+        Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
+
         // FlowEntityPicker (client/slot/product pickers) injects EntityPickerLoadGate (#2015).
         Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();
 
