@@ -37,7 +37,7 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject ActiveFacetState Facets
 @inject IJSRuntime JS
-@inject IClientPermissionCheck Permissions
+@inject ActiveFacetRoles FacetRoles
 @implements IAsyncDisposable
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
@@ -1729,13 +1729,17 @@
         if (current.Any(g => g.Id == groupId))
             return;
 
-        foreach (var (facet, role, policy) in new[]
+        // Membership, deliberately: the question here is "is this hat in the wardrobe", asked in order to PUT
+        // IT ON. That is the one shape for which HoldsAsync is the right question rather than IsActiveAsync
+        // (the facet-switch case, alongside MainLayout's switcher) — asked through the resolver so the choice
+        // is visible rather than a raw claims read (#2762).
+        foreach (var (facet, role) in new[]
         {
-            (AppFacet.Host, FlowOSRoles.Host, AuthorizationPolicies.StudioStaff),
-            (AppFacet.Teacher, FlowOSRoles.Teacher, AuthorizationPolicies.Practitioner),
+            (AppFacet.Host, FlowOSRoles.Host),
+            (AppFacet.Teacher, FlowOSRoles.Teacher),
         })
         {
-            if (!await Permissions.IsAuthorizedAsync(user, policy))
+            if (!await FacetRoles.HoldsAsync(user, facet))
                 continue;
 
             var roles = new List<string> { FlowOSRoles.Student, role };
@@ -1758,23 +1762,15 @@
         }
     }
 
+    // This page's own copy of the rule was the only CORRECT one in the codebase (#2762) — everyone is a
+    // consumer, and the creator role comes from the ACTIVE facet, never the union of what is held
+    // (#2061/#2072). It is now ActiveFacetRoles, so the other surfaces can stop deriving it by hand.
     private async Task<IReadOnlyList<string>> ResolveRolesAsync()
     {
-        var user = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
-        // Everyone is a consumer (Актуальне). Creator surfaces are scoped to the ACTIVE facet —
-        // roles never mix; the role switch is the only separator (#2061/#2072). A user who holds
-        // several roles sees only the active facet's feeds, not their union.
-        var roles = new List<string> { FlowOSRoles.Student };
-        switch (Facets.Active)
-        {
-            case AppFacet.Teacher when user is not null && await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.Practitioner):
-                roles.Add(FlowOSRoles.Teacher);
-                break;
-            case AppFacet.Host when user is not null && await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.StudioStaff):
-                roles.Add(FlowOSRoles.Host);
-                break;
-        }
-        return roles;
+        if (AuthenticationStateTask is null)
+            return [FlowOSRoles.Student];
+
+        return await FacetRoles.EffectiveRolesAsync((await AuthenticationStateTask).User);
     }
 
     private void WelcomeStudent(Guid studentId)

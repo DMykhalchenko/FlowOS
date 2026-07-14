@@ -11,7 +11,8 @@
 @using Microsoft.AspNetCore.Authorization
 @inject IActiveFeedStore FeedStore
 @inject IStringLocalizer<PublicResource> Localizer
-@inject IClientPermissionCheck Permissions
+@inject ActiveFacetRoles FacetRoles
+@implements IDisposable
 
 <PageTitle>@Localizer["Calendar.PageTitle"]</PageTitle>
 
@@ -65,6 +66,19 @@
 
     private void ClearSelection() => _selectedSlot = null;
 
+    // The calendar is a facet-scoped surface, so it must re-resolve when the person changes hat — and it
+    // must resolve at all, since MainLayout restores the stored facet asynchronously (#2583): this page's
+    // own OnParametersSetAsync routinely runs while ActiveFacetState is still null.
+    protected override void OnInitialized() => FacetRoles.Changed += OnFacetChanged;
+
+    private void OnFacetChanged() => _ = InvokeAsync(async () =>
+    {
+        await ResolveIdentityAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => FacetRoles.Changed -= OnFacetChanged;
+
     protected override async Task OnParametersSetAsync()
     {
         await ResolveIdentityAsync();
@@ -83,17 +97,12 @@
         var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         _tenantId = tenant is not null && Guid.TryParse(tenant, out var tg) ? new TenantId(tg) : null;
 
-        // A creator (teacher/host) gets the «Створити заняття» day-menu assist; everyone else «Знайти
-        // заняття» — mirrors the facet split, resolved once from the same claims (§5).
-        var isTeacher = await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.Practitioner);
-        var isHost = await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.StudioStaff);
-        _menuRole = isTeacher || isHost ? CalendarRole.Creator : CalendarRole.Consumer;
-
-        // The calendar shows all of the actor's event feeds; roles select which loaders the aggregate
-        // unions (everyone is a consumer; creator feeds are added by facet role) — mirrors FeedPage.
-        var roles = new List<string> { FlowOSRoles.Student };
-        if (isTeacher) roles.Add(FlowOSRoles.Teacher);
-        if (isHost) roles.Add(FlowOSRoles.Host);
-        _roles = roles;
+        // A creator gets the «Створити заняття» day-menu assist; everyone else «Знайти заняття» (§5). The
+        // question is which hat is ON, not which hats are owned: this used to ask raw role membership, so a
+        // Student-active teacher was offered the Creator menu on their own calendar (#2762).
+        _roles = await FacetRoles.EffectiveRolesAsync(user);
+        _menuRole = _roles.Contains(FlowOSRoles.Teacher) || _roles.Contains(FlowOSRoles.Host)
+            ? CalendarRole.Creator
+            : CalendarRole.Consumer;
     }
 }

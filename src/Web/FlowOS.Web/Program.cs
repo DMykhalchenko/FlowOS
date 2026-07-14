@@ -231,6 +231,9 @@ builder.Services.AddScoped<IOutboxEventHandler, WaitlistPromotedNotificationHand
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
+// The single answer to "which roles are in effect right now" (#2762) — a facet-scoped surface asks this,
+// never the raw claims. Scoped alongside the state it reads.
+builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetRoles>();
 // The chosen facet lives on the PERSON, not the circuit (#2583) — a fresh circuit is not a fresh person.
 builder.Services.AddScoped<FlowOS.Web.Components.IActiveFacetClient, FlowOS.Web.Components.ActiveFacetClient>();
 // #2570 — the caller the Telegram module never had: connect (deep link) and disconnect (the revoke

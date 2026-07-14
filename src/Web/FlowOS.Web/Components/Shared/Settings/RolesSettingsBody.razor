@@ -4,18 +4,22 @@
    it is a quick-access action, not a setting, and duplicating it here would be exactly the
    two-canonical-surfaces problem #2132 already ruled against for Вигляд. *@
 
-@using FlowOS.Web.Security
+@using FlowOS.Web.Components
 @inject IStringLocalizer<SharedResource> Localizer
-@inject IClientPermissionCheck Permissions
+@inject ActiveFacetRoles FacetRoles
+@implements IDisposable
 
 <div class="activate-facet-page">
     @* Collaborations link (#2325) — a teacher's invite lifecycle (pending/active/paused, grant Poruka)
        stays its own dedicated route (not folded into this ring or the feed — #2315), but was a genuinely
-       orphaned route with zero inbound links; this is that documented link. Gated on _hasTeacher (already
-       computed above) rather than a new parameter — only a practitioner has collaborations to manage,
-       and this component is shared verbatim across /me/settings, /practitioner/settings, /admin/settings,
-       so the gate alone scopes it correctly regardless of which surface hosts it. *@
-    @if (_hasTeacher)
+       orphaned route with zero inbound links; this is that documented link.
+
+       Gated on the ACTIVE Teacher facet, not on holding the Teacher role (#2762). This component is shared
+       verbatim across /me/settings, /practitioner/settings and /admin/settings, and the membership gate it
+       used to carry was reasoned as scoping it "correctly regardless of which surface hosts it" — but the
+       surface was never the question. A person with a Teacher role reading their STUDENT settings is not a
+       teacher right now, and was shown a teacher's working surface anyway. *@
+    @if (_teacherActive)
     {
         <section class="roles-collaborations-link" aria-label="@Localizer["Roles.Collaborations.Title"]">
             <AssistRow Icon="studio-collaboration"
@@ -61,16 +65,34 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
+    // Two DIFFERENT questions, and conflating them is #2762. The activation cards ask which hats are still
+    // missing from the wardrobe — raw membership, correctly, since that is the whole point of an activation
+    // surface. The Колаборації row asks which hat is ON: it is a teacher's working surface, not an offer,
+    // so a Student-active teacher must not see it. This file asked membership for both.
     private bool _hasTeacher;
     private bool _hasHost;
+    private bool _teacherActive;
 
-    protected override async Task OnParametersSetAsync()
+    protected override void OnInitialized() => FacetRoles.Changed += OnFacetChanged;
+
+    private void OnFacetChanged() => _ = InvokeAsync(async () =>
     {
-        if (AuthState is not null)
-        {
-            var auth = await AuthState;
-            _hasTeacher = await Permissions.IsAuthorizedAsync(auth.User, AuthorizationPolicies.Practitioner);
-            _hasHost = await Permissions.IsAuthorizedAsync(auth.User, AuthorizationPolicies.StudioStaff);
-        }
+        await ResolveAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => FacetRoles.Changed -= OnFacetChanged;
+
+    protected override Task OnParametersSetAsync() => ResolveAsync();
+
+    private async Task ResolveAsync()
+    {
+        if (AuthState is null)
+            return;
+
+        var auth = await AuthState;
+        _hasTeacher = await FacetRoles.HoldsAsync(auth.User, AppFacet.Teacher);
+        _hasHost = await FacetRoles.HoldsAsync(auth.User, AppFacet.Host);
+        _teacherActive = await FacetRoles.IsActiveAsync(auth.User, AppFacet.Teacher);
     }
 }

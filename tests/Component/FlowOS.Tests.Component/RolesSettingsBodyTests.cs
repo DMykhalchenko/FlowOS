@@ -29,22 +29,33 @@ public sealed class RolesSettingsBodyTests : FlowOSTestContext
     }
 
     // #2325 — /practitioner/collaborations was a genuinely orphaned route; this link is its documented
-    // entry point from the Settings ring's «Роль і студії» category. Gated on holding the Teacher facet
-    // (not a new parameter) since this component is shared verbatim across /me/settings,
-    // /practitioner/settings, and /admin/settings — only a practitioner has collaborations to manage.
+    // entry point from the Settings ring's «Роль і студії» category. Gated on the ACTIVE Teacher facet
+    // (#2762, corrected from "held"): the link is a teacher's working surface, and this component is shared
+    // verbatim across /me/settings, /practitioner/settings and /admin/settings, so a Student-active teacher
+    // reading their own settings must not see it.
     [Fact]
-    public void TeacherFacetHeld_ShowsCollaborationsLink()
+    public void TeacherFacetActive_ShowsCollaborationsLink()
     {
-        var cut = RenderFor(teacher: true, host: false);
+        var cut = RenderFor(teacher: true, host: false, active: AppFacet.Teacher);
 
         var link = cut.Find(".roles-collaborations-link a");
         Assert.Equal("/practitioner/collaborations", link.GetAttribute("href"));
     }
 
+    // The bug itself, #2762: a person who HOLDS the Teacher role but is wearing the Student hat is not a
+    // teacher right now, and must not be shown a teacher's working surface on their student settings.
+    [Fact]
+    public void TeacherFacetHeldButStudentActive_HidesCollaborationsLink()
+    {
+        var cut = RenderFor(teacher: true, host: false, active: AppFacet.Student);
+
+        Assert.Empty(cut.FindAll(".roles-collaborations-link"));
+    }
+
     [Fact]
     public void TeacherFacetNotHeld_HidesCollaborationsLink()
     {
-        var cut = RenderFor(teacher: false, host: true);
+        var cut = RenderFor(teacher: false, host: true, active: AppFacet.Host);
 
         Assert.Empty(cut.FindAll(".roles-collaborations-link"));
     }
@@ -84,7 +95,11 @@ public sealed class RolesSettingsBodyTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".activate-title"));
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(bool teacher, bool host)
+    // active defaults to Teacher so the activation-card tests (which gate on role MEMBERSHIP, not the active
+    // facet) are unaffected by the choice; the collaborations-link tests pass it explicitly because that row
+    // is the one gated on the active facet (#2762).
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(
+        bool teacher, bool host, AppFacet active = AppFacet.Teacher)
     {
         var claims = new List<Claim> { new(ClaimTypes.Name, "Someone") };
         if (teacher) claims.Add(new Claim(ClaimTypes.Role, FlowOSRoles.Teacher));
@@ -92,6 +107,8 @@ public sealed class RolesSettingsBodyTests : FlowOSTestContext
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
+
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(active);
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)

@@ -21,7 +21,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ShellDockState Dock
 @inject NavigationManager Nav
-@inject IClientPermissionCheck Permissions
+@inject ActiveFacetRoles FacetRoles
 @implements IDisposable
 
 <div class="ev-shell">
@@ -350,7 +350,12 @@
         var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         _actor = actor is not null && Guid.TryParse(actor, out var g) ? new PlatformActorId(g) : null;
         _email = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
-        _isHost = await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.StudioStaff);
+        // The ACTIVE Host facet, not mere Host membership (#2762 — same class as the calendar day-menu and
+        // the Колаборації row, but nobody had clicked it yet). _isHost is the sole gate on _canEdit below:
+        // asked as membership, a host reading their own STUDENT feed was offered «Редагувати» on a class
+        // they were looking at as a student. FeedPage clears the open detail on a facet switch, so this
+        // resolves once per selection and needs no subscription of its own.
+        _isHost = await FacetRoles.IsActiveAsync(user, AppFacet.Host);
         _hostTenantId = TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tid) ? tid : null;
     }
 

@@ -17,7 +17,8 @@
 @inject IPersonAvatarClient PersonAvatar
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
-@inject IClientPermissionCheck Permissions
+@inject ActiveFacetRoles FacetRoles
+@implements IDisposable
 @inject ILogger<PractitionerProfilePage> Logger
 
 @* Own-mode role profile (page-canon §5a) — the dock «Профіль» destination for a practitioner or host.
@@ -171,15 +172,18 @@ else
 
     // The hero role follows the ACTIVE facet (#2057); role membership is the fallback only before the
     // facet resolves. A teacher-and-host active in the Teacher facet reads Teacher, not Host.
-    internal static bool ResolveIsHost(AppFacet? activeFacet, bool hasHostRole) => activeFacet switch
-    {
-        AppFacet.Host => true,
-        AppFacet.Teacher => false,
-        _ => hasHostRole,
-    };
+    // #2762 — this used to fall back to raw Host membership while ActiveFacetState was still null, and that
+    // fallback was LOAD-BEARING: the page never subscribed to Changed, so on a fresh circuit (F5) it resolved
+    // once, before MainLayout had restored the person's stored facet (#2583), and the fallback was the only
+    // thing that made a host's own profile look right. It also made a TEACHER-active host see the HOST hero,
+    // forever, until they navigated away. The subscription below is the actual fix; the raw fallback was
+    // hiding its absence. Left as a named method because its unit tests pin the facet semantics.
+    internal static bool ResolveIsHost(AppFacet? activeFacet) => activeFacet is AppFacet.Host;
 
     protected override async Task OnInitializedAsync()
     {
+        FacetRoles.Changed += OnFacetChanged;
+
         if (AuthState is null) { _loading = false; return; }
         var auth = await AuthState;
         var value = auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
@@ -187,7 +191,7 @@ else
 
         _actorId = new PlatformActorId(guid);
         // Role label must match the ACTIVE facet, not raw role membership (#2057; the #1928/#1936 fix family).
-        _isHost = ResolveIsHost(Facets.Active, await Permissions.IsAuthorizedAsync(auth.User, AuthorizationPolicies.StudioStaff));
+        _isHost = ResolveIsHost(Facets.Active);
 
         // Host halls come from the host's own studio tenant (#2150 read-model) — resolve it from the claim.
         var tenantRaw = auth.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
@@ -198,6 +202,22 @@ else
         await ReloadHeroAsync();
         _loading = false;
     }
+
+    // The facet arrives AFTER this page has initialised on a fresh circuit (#2583), so without this the hero
+    // is whatever the unresolved state guessed — which is exactly what the deleted raw-role fallback was
+    // papering over. Re-resolve and reload the hero when the person changes hat.
+    private void OnFacetChanged() => _ = InvokeAsync(async () =>
+    {
+        var next = ResolveIsHost(Facets.Active);
+        if (next == _isHost)
+            return;
+
+        _isHost = next;
+        await ReloadHeroAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => FacetRoles.Changed -= OnFacetChanged;
 
     private async Task ReloadHeroAsync()
     {

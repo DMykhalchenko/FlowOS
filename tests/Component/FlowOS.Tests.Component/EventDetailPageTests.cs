@@ -71,6 +71,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
 
+        ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
@@ -405,6 +406,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
 
+        ActivateHostFacet();
         var cut = Render<EventDetailPage>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .Add(p => p.SlotId, id));
@@ -441,8 +443,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Run the class");
     }
 
+    // A host's own-class controls (edit, conduct) now require the Host facet to be ACTIVE, not merely held
+    // (#2762) — the same person viewing the same class while wearing the Student hat is a booker, not the
+    // owner. These tests are the host acting as host, so they activate the facet, which the real shell does
+    // when a host is on a host route.
+    private void ActivateHostFacet() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host);
+
     private IRenderedComponent<EventDetailPage> OpenConductSheet(Guid id, Guid tenantId)
     {
+        ActivateHostFacet();
         var cut = Render<EventDetailPage>(ps => ps
             .AddCascadingValue(Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .Add(p => p.SlotId, id));
