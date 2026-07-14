@@ -66,9 +66,13 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 
 ### CI/CD & pipeline
 
+**CI runs automatically on a push to an open PR** — as of flowos-ops#598. Do **not** trigger it by hand as a matter of course; that habit is a leftover from a real defect. `PipelineWatchService`, whose whole job is to notice a new PR head, was silently off on the VPS for the daemon's entire life there: the compose default was `${PIPELINE_ENABLED:-false}` and the variable never came along when the daemon moved hosts. **Zero** auto-triggered runs across 1973 — while `flowos issue finish` still ran CI once, so PRs showed a green check and nothing looked wrong. A `ci-on-push` health check now reports **Degraded** if it is ever off again.
+
+**The PR-gating CI run executes on a build node**, not inside the daemon (flowos-ops#597). `flowos pipeline list` names the node; runs from before flowos-ops#591 read `unrecorded`, because nothing recorded it then and a blank cell is not an invitation to guess.
+
 | Purpose | Command |
 |---------|---------|
-| Run a pipeline | `flowos pipeline run --type <ci\|cd>` |
+| Run a pipeline | `flowos pipeline run --type <ci\|cd\|cli\|release\|deploy-staging>` — an unknown type is now **refused**; it used to fall through to a CI run and report `passed`, so `--type deploy` built, tested, deployed nothing, and said green (flowos-ops#603) |
 | Pipeline run status | `flowos pipeline status <run-id>` — prints the steps, exit codes and the **failing step's captured output** (`--output` for all of them). This is how you find out *why* CI failed, without a container log |
 | List pipeline runs | `flowos pipeline list` — includes the **build node** that ran each one. Runs from before flowos-ops#591 show `unrecorded`: nothing recorded the node then, and a blank cell is not an invitation to guess |
 | Daemon health (detailed status) | `flowos daemon health` |
