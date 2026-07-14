@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
@@ -35,6 +36,52 @@ public sealed class GetEventDetailHandlerTests
         Assert.Equal(Studio.Value, result.TenantId);
         Assert.Equal(8, result.Capacity);
         Assert.Equal("BookingOpen", result.Status);
+    }
+
+    // #2719 — an ACTOR is a person (ADR-0016), and a StudioInstructor row is not one. This projected
+    // slot.InstructorId into the field named InstructorActorId, so it compared unequal to every real
+    // actor: the teacher was offered «Записатися» on the class they were teaching, and the attendance
+    // roster recorded their part — and the trust signal sealed from it — against a subject that is not
+    // a human. The name was asserted here from the beginning; the id was asserted by nobody, which is
+    // exactly how the sibling query (GetPublicOpenSlotsHandler, which has both of these tests) stayed
+    // right while this one drifted.
+    [Fact]
+    public async Task ProjectsInstructorActorId_FromLinkedActor_NotTheInstructorRowId()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(Studio, "Olena");
+        instructor.LinkActor(actorId);
+
+        var slot = ScheduleSlot.Create(Studio, "Morning Hatha", new TimeRange(Start, End), 8, "Hatha", Space, instructor.Id);
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(slot, CancellationToken.None);
+        var instructors = new FakeStudioInstructorRepository();
+        await instructors.AddAsync(instructor, CancellationToken.None);
+
+        var handler = new GetEventDetailHandler(slots, instructors, new FakeHallRepository());
+        var result = await handler.HandleAsync(new GetEventDetailQuery(slot.Id), CancellationToken.None);
+
+        Assert.Equal(actorId.Value, result!.InstructorActorId);
+        Assert.NotEqual(instructor.Id.Value, result.InstructorActorId);
+    }
+
+    // No linked identity (DEC-032) means no trust subject, and null is the honest answer: a roster row
+    // keyed by the instructor row id fabricated a subject that no person could ever match.
+    [Fact]
+    public async Task InstructorActorId_IsNull_WhenInstructorNotLinked()
+    {
+        var instructor = StudioInstructor.Create(Studio, "Staff");
+        var slot = ScheduleSlot.Create(Studio, "Open Mat", new TimeRange(Start, End), 8, "Hatha", Space, instructor.Id);
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(slot, CancellationToken.None);
+        var instructors = new FakeStudioInstructorRepository();
+        await instructors.AddAsync(instructor, CancellationToken.None);
+
+        var handler = new GetEventDetailHandler(slots, instructors, new FakeHallRepository());
+        var result = await handler.HandleAsync(new GetEventDetailQuery(slot.Id), CancellationToken.None);
+
+        Assert.Equal("Staff", result!.InstructorDisplayName);
+        Assert.Null(result.InstructorActorId);
     }
 
     // #2245 — the slot's price flows through to the DTO so EventDetail can render it; null when unset.

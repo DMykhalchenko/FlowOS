@@ -1832,6 +1832,9 @@
   <data name="Detail.StartClass" xml:space="preserve">
     <value>Start the class</value>
   </data>
+  <data name="Detail.UnlinkedTeacher" xml:space="preserve">
+    <value>{0} has no account on the platform yet — their attendance cannot be marked.</value>
+  </data>
   <data name="Detail.UnlinkedCount" xml:space="preserve">
     <value>+{0} unregistered in bookings — without an account, marking is unavailable.</value>
   </data>

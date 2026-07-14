@@ -1832,6 +1832,9 @@
   <data name="Detail.StartClass" xml:space="preserve">
     <value>Розпочати заняття</value>
   </data>
+  <data name="Detail.UnlinkedTeacher" xml:space="preserve">
+    <value>{0} ще не має облікового запису на платформі — відмітити присутність не можна.</value>
+  </data>
   <data name="Detail.UnlinkedCount" xml:space="preserve">
     <value>+{0} незареєстрованих у бронях — без облікового запису відмітка недоступна.</value>
   </data>
