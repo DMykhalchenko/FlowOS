@@ -9,6 +9,7 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<CreateHallPage> Logger
 
 <PageTitle>@Localizer["CreateHall.PageTitle"] - FlowOS</PageTitle>
 
@@ -117,8 +118,9 @@
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Creating hall failed for tenant {TenantId}", _tenantId);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }

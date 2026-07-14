@@ -14,6 +14,7 @@
 @inject IPersonAvatarClient PersonAvatar
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<StudentProfilePage> Logger
 
 @* Own-mode student profile (page-canon §5a) — the dock «Профіль» destination for a student.
    The same shared <Profile> projection as the practitioner/host, in its student variant: practice-time
@@ -191,8 +192,9 @@ else
         {
             ShowMessage(DomainErrorLocalizer.Localize(ex.Message), MessageKind.ClientRejection);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Avatar upload failed for actor {ActorId}", _actorId);
             ShowMessage(Shared["Common.UnexpectedError"], MessageKind.ServerFailure);
         }
         finally { _avatarBusy = false; }

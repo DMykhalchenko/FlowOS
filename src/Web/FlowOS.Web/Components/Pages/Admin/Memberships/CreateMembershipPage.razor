@@ -11,6 +11,7 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<CreateMembershipPage> Logger
 
 <PageTitle>@(IsEdit ? Localizer["EditMembership.PageTitle"] : Localizer["CreateMembership.PageTitle"]) - FlowOS</PageTitle>
 
@@ -293,8 +294,9 @@
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Searching clients failed for tenant {TenantId}", _tenantId);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }
@@ -359,8 +361,9 @@
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Saving membership failed for tenant {TenantId}", _tenantId);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }
@@ -397,8 +400,9 @@
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Suspending membership {MembershipId} failed", MembershipId);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }

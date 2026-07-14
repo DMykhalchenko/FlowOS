@@ -11,6 +11,7 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<PractitionerContentHubPage> Logger
 
 <PageTitle>@Localizer["ContentHub.HubHeading"] - FlowOS</PageTitle>
 
@@ -164,8 +165,9 @@
             _listMessage = DomainErrorLocalizer.Localize(ex.Message);
             _state = ContentListState.Ready;
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Loading content pages failed for actor {ActorId}", _actorId);
             _listMessage = Shared["Common.UnexpectedError"];
             _state = ContentListState.Ready;
         }

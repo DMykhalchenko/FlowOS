@@ -9,6 +9,7 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<CreateBookingPage> Logger
 
 <PageTitle>@Localizer["CreateBooking.PageTitle"] - FlowOS</PageTitle>
 
@@ -144,8 +145,9 @@
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Creating booking failed for tenant {TenantId}, slot {SlotId}", _tenantId, _selectedSlot.Id);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }

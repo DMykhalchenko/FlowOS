@@ -9,6 +9,7 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<CreatePlatformContentPage> Logger
 
 <PageTitle>@Localizer["CreateContent.PageTitle"] — FlowOS</PageTitle>
 
@@ -142,8 +143,9 @@ else
         {
             _error = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Creating platform content page failed for actor {ActorId}", _actorId);
             _error = Shared["Common.UnexpectedError"];
         }
         finally

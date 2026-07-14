@@ -7,6 +7,7 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<CreateContentPage> Logger
 
 <PageTitle>@Localizer["CreateContent.PageTitle"] - FlowOS</PageTitle>
 
@@ -110,8 +111,9 @@
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Creating content page failed for tenant {TenantId}, slug {Slug}", _tenantId, _model.Slug);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }

@@ -14,6 +14,7 @@
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<WaitlistDetail> Logger
 @implements IDisposable
 
 <div class="spd-shell">
@@ -112,8 +113,9 @@
         {
             _notice = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Leaving waitlist entry {EntryId} failed", Entry.EntryId);
             _notice = Shared["Common.UnexpectedError"];
         }
 
