@@ -1109,16 +1109,30 @@
         if (_switchingFacetForRequestedGroup)
             return;
 
-        _ = ReloadForFacetAsync();
+        // #2729 — the FIRST facet a fresh circuit sees is INITIALISATION, not a switch, and it must not
+        // discard what the URL is asking for. ActiveFacetState is Scoped, so every full page load starts
+        // empty; MainLayout then resolves the person's stored facet — a DB read — and sets it. That set
+        // arrives AFTER this page has already honoured its ?group=, and it used to reset the ring to the
+        // facet's default, silently throwing the request away. For anyone who had never used the switcher
+        // (stored facet null → Student), that is EVERY folded /admin/* redirect (epic #2473): the route
+        // promises the cell it was folded into and lands the person on «Актуальне» instead. It was invisible
+        // to anyone who had ever pressed the switcher once, because a stored facet wins the race.
+        //
+        // A later Changed IS a person pressing the switcher, and the ruling stands (#2061/#2072): a role
+        // switch resets to that role's default.
+        var initialising = !_facetSeen;
+        _facetSeen = true;
+        _ = ReloadForFacetAsync(honorRequestedGroup: initialising);
     }
 
     private bool _switchingFacetForRequestedGroup;
+    private bool _facetSeen;
 
-    private async Task ReloadForFacetAsync()
+    private async Task ReloadForFacetAsync(bool honorRequestedGroup = false)
     {
         try
         {
-            await ResolveGroupsAndReloadAsync(honorRequestedGroup: false);
+            await ResolveGroupsAndReloadAsync(honorRequestedGroup);
         }
         catch (Exception ex)
         {
