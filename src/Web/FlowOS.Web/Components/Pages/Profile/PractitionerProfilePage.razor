@@ -18,6 +18,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject IClientPermissionCheck Permissions
+@inject ILogger<PractitionerProfilePage> Logger
 
 @* Own-mode role profile (page-canon §5a) — the dock «Профіль» destination for a practitioner or host.
    Renders the shared <Profile> projection with own-mode edit affordances (avatar + location); a
@@ -239,11 +240,17 @@ else
             // user's own file being wrong — client-rejection tone, matching Gallery's #2487 convention.
             ShowMessage(DomainErrorLocalizer.Localize(ex.Message), MessageKind.ClientRejection);
         }
-        catch
+        catch (Exception ex)
         {
             // #2492: there was no generic catch-all at all before — an unexpected exception here would
             // have propagated uncaught, risking a full circuit crash (the #2453 class of defect) rather
             // than a contained, visible failure.
+            //
+            // #2751 — the catch swallowed the exception with ZERO server-side trace: no ILogger call
+            // anywhere on this path, so a real upload failure was invisible to both live log tailing
+            // and historical search. The generic banner told the person something failed; nothing told
+            // US what. Log it before showing the contained message.
+            Logger.LogError(ex, "Avatar upload failed for actor {ActorId}", _actorId);
             ShowMessage(Shared["Common.UnexpectedError"], MessageKind.ServerFailure);
         }
         finally { _avatarBusy = false; }

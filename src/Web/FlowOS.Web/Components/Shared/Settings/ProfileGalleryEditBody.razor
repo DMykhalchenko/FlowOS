@@ -17,6 +17,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<PublicResource> Public
 @inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<ProfileGalleryEditBody> Logger
 
 @if (_loading)
 {
@@ -152,6 +153,9 @@ else
             {
                 // #2487: was a bare `return` — the spinner just stopped with no message, indistinguishable
                 // from nothing happening. An upload that cannot proceed must always say so.
+                // #2751 — and it must say so to US too: a broken auth-claim resolution mid-session had
+                // the same zero-trace gap as the catch blocks below, just without an exception to carry it.
+                Logger.LogWarning("Gallery upload aborted: actor id could not be resolved from claims");
                 ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
                 return;
             }
@@ -165,8 +169,11 @@ else
         {
             ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
         }
-        catch
+        catch (Exception ex)
         {
+            // #2751 — the generic catch swallowed the exception with zero server-side trace, so a real
+            // upload failure was invisible to log tailing. Log it before showing the contained message.
+            Logger.LogError(ex, "Gallery upload failed");
             ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
         }
         finally
@@ -186,6 +193,7 @@ else
             var actorId = await GetActorIdAsync();
             if (actorId is null)
             {
+                Logger.LogWarning("Gallery item removal aborted: actor id could not be resolved from claims");
                 ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
                 return;
             }
@@ -198,8 +206,9 @@ else
         {
             ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Gallery item removal failed for {GalleryRef}", galleryRef);
             ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
         }
         finally
