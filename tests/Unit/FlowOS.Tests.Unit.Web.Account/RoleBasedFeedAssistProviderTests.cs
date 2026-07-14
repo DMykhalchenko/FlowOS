@@ -98,6 +98,20 @@ public sealed class RoleBasedFeedAssistProviderTests
         Assert.Equal("/admin/settings/disciplines", card.NavigateTo);
     }
 
+    // #2733 — «Обране» (Favorites) had no entry at all, so an empty one fell through to the generic
+    // «nothing in your feed yet» message — the only student ring cell with zero next-action. It is
+    // literally "people/studios you follow" (#2412), so the fix is the same card Actual's own empty
+    // state already uses: go find someone in Discover.
+    [Fact]
+    public void Favorites_Empty_OffersToGoToDiscover()
+    {
+        var set = _provider.GetAssist(FeedRole.Favorites, FeedGroupPolicy.FavoritesId, FeedAssistContext.Empty);
+
+        Assert.NotNull(set);
+        var card = Assert.Single(set.Cards);
+        Assert.Equal("/discover", card.NavigateTo);
+    }
+
     [Theory]
     [InlineData(FeedRole.Student, FeedGroupPolicy.ScheduleId)]   // student never owns schedule
     [InlineData(FeedRole.Host, FeedGroupPolicy.ActualId)]        // host actual is undefined here
