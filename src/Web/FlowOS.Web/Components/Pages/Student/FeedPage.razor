@@ -270,12 +270,8 @@
                        «Новий чек» is the retired /admin/payments screen's «New checkout» — a LiqPay
                        checkout link for a payment NOT yet taken. It routes to the checkout FORM, which
                        stays a form (page-canon §6: a create surface is not a list and is not folded). *@
-                    <button type="button" class="fd-pay-record" @onclick="OpenRecord">
-                        <FlowIcon Name="add" Size="17" />@AdminLocalizer["Payments.Record"]
-                    </button>
-                    <a class="fd-pay-checkout" href="/admin/payments/checkout">
-                        <FlowIcon Name="payment" Size="17" />@AdminLocalizer["PaymentList.NewCheckout"]
-                    </a>
+                    <AssistRow Icon="plus" Title="@AdminLocalizer["Payments.Record"]" Menu="true" OnClick="OpenRecord" />
+                    <AssistRow Icon="payment" Title="@AdminLocalizer["PaymentList.NewCheckout"]" Href="/admin/payments/checkout" />
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -350,9 +346,7 @@
                    until it is created) and must survive an empty cell, which is why this branch carries
                    its own empty message instead of falling into the generic assist-barrel path. *@
                 <div class="fd-ct">
-                    <a class="fd-ct-new" href="/admin/content/new">
-                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.ContentCreate"]
-                    </a>
+                    <AssistRow Icon="plus" Title="@Localizer["Feed.ContentCreate"]" Href="/admin/content/new" />
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -387,9 +381,7 @@
                    The row's next-move is EDIT — the retired Inspector's only action, now carried by the row
                    itself. It navigates to the edit FORM (page-canon §6 keeps forms as forms), so no sheet. *@
                 <div class="fd-ct">
-                    <a class="fd-ct-new" href="/admin/shop/products/new">
-                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.ProductsCreate"]
-                    </a>
+                    <AssistRow Icon="plus" Title="@Localizer["Feed.ProductsCreate"]" Href="/admin/shop/products/new" />
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -426,9 +418,7 @@
                    «Записати» shape) rather than a new route invented inside a fold PR. It must stay
                    reachable with an empty window. *@
                 <div class="fd-ct">
-                    <button type="button" class="fd-ct-new" @onclick="OpenSendSheet">
-                        <FlowIcon Name="send" Size="17" />@Localizer["Feed.NotificationsSend"]
-                    </button>
+                    <AssistRow Icon="send" Title="@Localizer["Feed.NotificationsSend"]" Menu="true" OnClick="OpenSendSheet" />
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -464,9 +454,7 @@
                    one); promoted and removed ones are history below. Tap a row → WaitlistDetail, where
                    «Прибрати» is a dock key (family law, #2416), never a per-row button. *@
                 <div class="fd-ct">
-                    <button type="button" class="fd-ct-new" @onclick="OpenWaitlistJoin">
-                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.WaitlistJoin"]
-                    </button>
+                    <AssistRow Icon="plus" Title="@Localizer["Feed.WaitlistJoin"]" Menu="true" OnClick="OpenWaitlistJoin" />
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -501,9 +489,7 @@
                    cancelled. PENDING orders sit above «зараз» (what the operator has yet to settle);
                    confirmed and cancelled are history below. *@
                 <div class="fd-ct">
-                    <a class="fd-ct-new" href="/admin/shop/orders/new">
-                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.OrdersPlace"]
-                    </a>
+                    <AssistRow Icon="plus" Title="@Localizer["Feed.OrdersPlace"]" Href="/admin/shop/orders/new" />
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -538,9 +524,7 @@
                    Tap a row → MembershipDetail: «Призупинити» (danger, Active-only, reason-code first) and
                    «Редагувати» are dock keys there, never row buttons. *@
                 <div class="fd-ct">
-                    <a class="fd-ct-new" href="/admin/memberships/new">
-                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.MembershipsNew"]
-                    </a>
+                    <AssistRow Icon="plus" Title="@Localizer["Feed.MembershipsNew"]" Href="/admin/memberships/new" />
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -576,9 +560,7 @@
                    row → SlotDetail: «Відкрити запис» (Draft only) and «Скасувати» (danger, reason first)
                    are dock keys there. *@
                 <div class="fd-ct">
-                    <a class="fd-ct-new" href="/admin/schedule/new">
-                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.SlotsNew"]
-                    </a>
+                    <AssistRow Icon="plus" Title="@Localizer["Feed.SlotsNew"]" Href="/admin/schedule/new" />
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -613,9 +595,7 @@
                    and nothing else: the retired form also made the operator type the class start and the
                    cancellation window — the two values the domain checks its deadline against. *@
                 <div class="fd-ct">
-                    <a class="fd-ct-new" href="/admin/bookings/new">
-                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.BookingsNew"]
-                    </a>
+                    <AssistRow Icon="plus" Title="@Localizer["Feed.BookingsNew"]" Href="/admin/bookings/new" />
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">
@@ -653,9 +633,7 @@
                    opening a sheet: the card is a whole surface — memberships, bookings, GDPR, the private
                    note — not a next-move. Same choice «Сторінки» made in #2510. *@
                 <div class="fd-ct">
-                    <a class="fd-ct-new" href="/admin/crm/new">
-                        <FlowIcon Name="add" Size="17" />@Localizer["Feed.ClientsNew"]
-                    </a>
+                    <AssistRow Icon="plus" Title="@Localizer["Feed.ClientsNew"]" Href="/admin/crm/new" />
                     @if (_items.Count == 0)
                     {
                         <div class="fd-empty">

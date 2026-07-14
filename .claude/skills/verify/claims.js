@@ -530,6 +530,85 @@ const CLAIMS = [
       return { verdict: 'PASS', evidence: 'A Discover row opened the practitioner detail, and a class row inside it opened the event detail.' };
     },
   },
+  // #2768 — THE CLAIM THAT ASSERTS A LAW, NOT A LIST.
+  //
+  // Eleven create triggers across the feed groups had each hand-rolled their own pill (.fd-ct-new,
+  // .fd-pay-record, .fd-pay-checkout — three copies of one design under three names) while the canon
+  // component for exactly this (AssistRow: "the one action that wears the row", component-canon §6a)
+  // already existed and was already used by «Додати подію» one tab over. Nothing was broken. Everything
+  // rendered, everything clicked, the whole suite was green — because NO ASSERTION CAN FAIL on "there
+  // are two design systems on this screen". The only detector was a human looking at it.
+  //
+  // So this claim does not check my eleven. It checks the LAW: inside a group's trigger area, a create
+  // control that is not an AssistRow must not exist. That catches the TWELFTH pill — the one someone
+  // adds next month, for a good reason, without knowing AssistRow is there. A list of fixed offenders
+  // guards the past; a law guards the future.
+  {
+    id: 'feed-create-triggers-are-assist-rows',
+    kind: 'component',
+    description: 'Every feed group-level create trigger IS the canon AssistRow — no page-local pill (#2768)',
+    // The host groups are where the create triggers live. This route is reachable at all only because
+    // the demo seed now puts a host IN the Host facet (#2768): with a null ActiveFacetRole the shell
+    // falls back to held[0] = Student, and this whole half of the product renders as the student's feed
+    // — which is why no automated run had ever laid eyes on it.
+    routes: ['/me/feed?group=payments', '/me/feed?group=clients', '/me/feed?group=slots', '/me/feed?group=memberships'],
+    account: 'host',
+    type: 'multi-route',
+    viewports: ['mobile'],
+    async run(ctx) {
+      const gated = await ctx.exists('.disc-gate');
+      if (gated) return { verdict: 'INCONCLUSIVE', evidence: `Redirected to the disciplines gate — ${ctx.route} is unobservable for this account.` };
+
+      // A trigger area with nothing in it proves nothing: say so rather than passing. (The guard-over-an-
+      // empty-set trap this file has been bitten by twice.)
+      const areas = await ctx.evaluate(`document.querySelectorAll('.fd-ct, .fd-pay').length`);
+      if (!areas) return { verdict: 'INCONCLUSIVE', evidence: `No group trigger area (.fd-ct/.fd-pay) on ${ctx.route} — the wrong facet is active, or this group has no create trigger.` };
+
+      const rows = await ctx.evaluate(`document.querySelectorAll('.fd-ct > .asr, .fd-pay > .asr, .fd-ct > .cm, .fd-pay > .cm').length`);
+      // Structural, not by class name: ANY link/button sitting directly in the trigger area that is not
+      // an AssistRow (.asr) or a CreateMenu (.cm, whose trigger IS an AssistRow) is a second design.
+      // Naming the offending classes here would only guard the three names we happen to have seen.
+      const rogue = await ctx.evaluate(`JSON.stringify([...document.querySelectorAll('.fd-ct > a, .fd-ct > button, .fd-pay > a, .fd-pay > button')].filter(e => !e.closest('.asr') && !e.closest('.cm')).map(e => e.tagName.toLowerCase() + '.' + String(e.className)))`);
+      const offenders = JSON.parse(rogue || '[]');
+
+      if (offenders.length)
+        return { verdict: 'FAIL', evidence: `${ctx.route}: ${offenders.length} create control(s) in the trigger area are not AssistRow — a second «add» design has reappeared: ${offenders.join(', ')}` };
+      if (!rows)
+        return { verdict: 'INCONCLUSIVE', evidence: `${ctx.route}: trigger area present but holds no AssistRow and no rogue control — nothing to judge.` };
+      return { verdict: 'PASS', evidence: `${ctx.route}: all ${rows} group trigger(s) are AssistRow/CreateMenu; no page-local pill.` };
+    },
+  },
+  {
+    // The half a screenshot cannot prove. Three of the eleven triggers were <button @onclick> and became
+    // <AssistRow OnClick> — the row now renders through a different component, and a row that LOOKS right
+    // while its handler no longer fires is precisely the failure this repo keeps re-learning: a
+    // screenshot shows a key that EXISTS, never a key that WORKS.
+    id: 'feed-record-payment-row-opens-its-sheet',
+    kind: 'component',
+    description: 'The «Record payment» AssistRow still opens the record sheet after the pill→row swap (#2768)',
+    route: '/me/feed?group=payments',
+    account: 'host',
+    type: 'single',
+    viewports: ['mobile'],
+    async run(ctx) {
+      if (await ctx.exists('.disc-gate'))
+        return { verdict: 'INCONCLUSIVE', evidence: 'Disciplines gate — the payments group is unobservable for this account.' };
+      if (!await ctx.waitFor(`document.querySelectorAll('.fd-pay > .asr').length > 0`, 8000))
+        return { verdict: 'INCONCLUSIVE', evidence: 'No AssistRow trigger in the payments group — wrong facet, or the trigger is gone entirely.' };
+      // nth=0 is «Записати» (the sheet); nth=1 is «Новий чек» (a plain link out). Positional, because
+      // the titles are localized and this harness has been burned by text selectors before.
+      if (!await ctx.click('.fd-pay > .asr', 0))
+        return { verdict: 'INCONCLUSIVE', evidence: 'The record trigger could not be scrolled into view to click.' };
+
+      if (!await ctx.waitFor(`!!document.querySelector('.pay-sheet[role="dialog"]')`, 4000))
+        return { verdict: 'FAIL', evidence: 'The row was clicked and NO record sheet opened — the trigger renders but does nothing.' };
+
+      const hit = await ctx.reachable('.pay-sheet[role="dialog"]');
+      return hit.hit
+        ? { verdict: 'PASS', evidence: 'The «Record payment» row opened the record sheet, and the sheet is hit-testable (not buried).' }
+        : { verdict: 'FAIL', evidence: `The sheet opened but is BURIED — elementFromPoint at its centre hits "${hit.topMost}".` };
+    },
+  },
 ];
 
 // ── Preflight: is the server ALIVE, and is it THIS build? ──────────────────────────────────────
