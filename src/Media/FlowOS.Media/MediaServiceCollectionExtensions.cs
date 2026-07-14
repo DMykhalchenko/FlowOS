@@ -57,6 +57,11 @@ public static class MediaServiceCollectionExtensions
             {
                 ServiceURL = options.ServiceUrl,
                 ForcePathStyle = true,
+                // #2751 — the SDK's WHEN_SUPPORTED default streams PutObject with a trailing
+                // checksum (STREAMING-AWS4-HMAC-SHA256-PAYLOAD-TRAILER signing), which R2 does not
+                // implement; every upload 500'd. WHEN_REQUIRED only sends a checksum when the
+                // caller explicitly opts in via ChecksumAlgorithm, which R2MediaStore never does.
+                RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
             };
             return new AmazonS3Client(new BasicAWSCredentials(options.AccessKeyId, options.SecretAccessKey), config);
         });
