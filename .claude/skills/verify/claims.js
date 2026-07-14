@@ -123,6 +123,69 @@ async function capacityLeft(ctx) {
 }
 
 const CLAIMS = [
+  // #2721/#2726 — the pending-reflection row is the ONLY navigation site to /me/reflection/{id} in the
+  // whole application. It has been lost twice, for different reasons: a DbContext race that SafeLoadAsync
+  // swallowed (the cell went quietly empty), and a seed whose sealed act expired after 24h and was never
+  // remade. Both were invisible — a feed with no reflection row looks exactly like a feed with nothing to
+  // reflect on. This claim is the difference between those two.
+  {
+    id: 'reflection-door-exists',
+    kind: 'page',
+    description: 'A student with a sealed act sees the reflection row, and it opens the trust form',
+    route: '/me/feed',
+    account: 's5student',
+    type: 'single',
+    viewports: ['mobile'],
+    async run(ctx) {
+      // A FAIL must be about the APP. This runner's own known limitation (see the header) is a stalled
+      // circuit after a repeat login, which renders nothing at all — so prove the feed is actually THERE
+      // before reading "no rows" as "no door". A dead harness must report INCONCLUSIVE, never FAIL.
+      if (!await ctx.waitFor(`!!document.querySelector('.dk-key') || document.querySelectorAll('.fc-card').length > 0`, 10000))
+        return { verdict: 'INCONCLUSIVE', evidence: 'The feed never rendered for this account (a stalled circuit — see the runner\'s known limitation), so nothing can be concluded about the reflection row.' };
+      if (!await ctx.waitFor(`document.querySelectorAll('.fc-card').length > 0`, 6000))
+        return { verdict: 'FAIL', evidence: 'The feed rendered, the S5 student has a sealed act inside the reflection window, and their feed carries NO row — the trust form has no door (#2721/#2726).' };
+      if (!await ctx.click('.fc-card', 0))
+        return { verdict: 'INCONCLUSIVE', evidence: 'A feed row could not be brought into view to tap.' };
+      if (!await ctx.waitFor(`location.pathname.startsWith('/me/reflection/')`, 8000))
+        return { verdict: 'FAIL', evidence: 'The feed row was tapped and did not open /me/reflection/{id}.' };
+      const asks = await ctx.waitFor(`document.querySelectorAll('main button').length >= 2`, 5000);
+      return asks
+        ? { verdict: 'PASS', evidence: 'The reflection row opened the trust form, and it offers the two answers.' }
+        : { verdict: 'FAIL', evidence: 'The reflection route opened but offers nothing to answer with.' };
+    },
+  },
+
+  // #2719 — the app offered a teacher «Book» on the class HE was teaching, because the ownership check
+  // compared a studio-instructor ROW id with the person's actor id and so could never be true. The spec
+  // (EventDetail, "You cannot attend the thing you are running", #2523) forbids exactly this. No screenshot
+  // could catch it: the key looked perfectly normal, and it worked.
+  {
+    id: 'teacher-cannot-book-their-own-class',
+    kind: 'component',
+    description: 'A teacher opening a class they teach is offered no booking key — and is told why',
+    route: '/me/feed?group=schedule',
+    account: 's5teacher',
+    type: 'single',
+    viewports: ['mobile'],
+    async run(ctx) {
+      if (!await ctx.waitFor(`document.querySelectorAll('.fc-card--clickable').length > 0`, 8000))
+        return { verdict: 'INCONCLUSIVE', evidence: 'This teacher has no class in their own Розклад — nothing to open (seed the demo profile).' };
+      if (!await ctx.click('.fc-card--clickable', 0))
+        return { verdict: 'INCONCLUSIVE', evidence: 'A class row could not be brought into view to tap.' };
+      if (!await ctx.waitFor(`!!document.querySelector('.ev-shell')`, 8000))
+        return { verdict: 'FAIL', evidence: 'A class row in the teacher own schedule was tapped and no event detail opened.' };
+
+      const booking = await ctx.evaluate(`(() => [...document.querySelectorAll('.dk-act')].filter(e => e.offsetParent && /записатися|book|долучитись|join/i.test(e.textContent)).length)()`);
+      if (Number(booking) > 0)
+        return { verdict: 'FAIL', evidence: 'The teacher is offered a BOOKING key on the class they are teaching — you cannot attend the thing you are running (#2523/#2719).' };
+
+      const saysWhy = await ctx.evaluate(`(() => /ви проводите це заняття|you.re running this class|you are running this class/i.test(document.body.innerText))()`);
+      return saysWhy
+        ? { verdict: 'PASS', evidence: 'No booking key on the class this teacher runs, and the sheet says why.' }
+        : { verdict: 'FAIL', evidence: 'No booking key — but the sheet never says WHY, so a missing key reads as a bug (#2523).' };
+    },
+  },
+
   // Regression claim for #2453: /admin/settings crashed for every Host with EF's "second
   // operation" error while markup/specs/unit-tests all looked fine — only a live check saw it.
   // Swept across a handful of key routes so the same class of render-time crash is caught
