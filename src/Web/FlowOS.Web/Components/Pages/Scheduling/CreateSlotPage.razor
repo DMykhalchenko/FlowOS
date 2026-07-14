@@ -419,9 +419,11 @@
     // the five-elements colour dot. Empty option keeps «no discipline» selectable (nullable string).
     private void LoadDisciplines()
     {
-        _disciplineOptions = new[] { new FlowSelectOption(string.Empty, Localizer["CreateSlot.DisciplinePlaceholder"]) }
-            .Concat(PractitionerClient.GetDisciplineTaxonomy()
-                .Select(d => new FlowSelectOption(d.Name, d.Name, d.Element)))
+        // Same as the hall select (#2766): the empty state is FlowSelect's own Placeholder on the trigger,
+        // not a checkmarked «Оберіть дисципліну» row inside the list. A discipline is required to save
+        // (CanSave gates on it being non-empty), so there is no «no discipline» choice to offer back.
+        _disciplineOptions = PractitionerClient.GetDisciplineTaxonomy()
+            .Select(d => new FlowSelectOption(d.Name, d.Name, d.Element))
             .ToList();
     }
 
@@ -534,9 +536,10 @@
     {
         _hallsLoaded = true;
         _halls = await ScheduleClient.GetHallsAsync(tenantId, CancellationToken.None);
-        _hallOptions = new[] { new FlowSelectOption(string.Empty, Localizer["CreateSlot.HallPlaceholder"]) }
-            .Concat(_halls.Select(h => new FlowSelectOption(h.Id.ToString(), h.Name)))
-            .ToList();
+        // No placeholder OPTION in the list (#2766): FlowSelect renders its own Placeholder on the trigger
+        // when nothing is selected. A placeholder-as-option showed «Оберіть простір» inside the open list,
+        // checkmarked (it matched the empty CurrentValue) — a non-choice masquerading as a choice.
+        _hallOptions = _halls.Select(h => new FlowSelectOption(h.Id.ToString(), h.Name)).ToList();
     }
 
     // Picking a hall defaults Capacity to that hall's capacity when the user hasn't typed one yet.
