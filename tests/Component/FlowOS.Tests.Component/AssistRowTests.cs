@@ -40,6 +40,21 @@ public sealed class AssistRowTests : FlowOSTestContext
         Assert.True(clicked);
     }
 
+    [Fact]
+    public void Renders_AsSubmitButton_WhenSubmitSet()
+    {
+        // #2760 — the third row-law verb: a row that submits the surrounding <form method="post">.
+        // It must be a real type="submit" (posts pre-interactive), and never a link or a plain button.
+        var cut = Render<AssistRow>(p => p
+            .Add(x => x.Icon, "role-teacher")
+            .Add(x => x.Title, "Стати викладачем")
+            .Add(x => x.Submit, true));
+
+        var button = cut.Find("button.asr");
+        Assert.Equal("submit", button.GetAttribute("type"));
+        Assert.Empty(cut.FindAll("a.asr"));
+    }
+
     private static readonly RenderFragment ChangeButton = b =>
     {
         b.OpenElement(0, "button");
