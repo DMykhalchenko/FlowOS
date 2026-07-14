@@ -345,7 +345,11 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
             .ConfigureAwait(false);
         if (!upcoming.Any(slot => slot.InstructorActorId == teacher.Id))
         {
-            var soon = DateTimeOffset.UtcNow.AddDays(1);
+            // Outside the 24h cancellation window (#2735). At exactly +1 day the class can be booked and
+            // then never cancelled — Booking.Cancel refuses inside the window, correctly — so a fixture
+            // sitting on the boundary hands every book→cancel walkthrough (and the claim that guards it)
+            // a refusal that looks like a defect.
+            var soon = DateTimeOffset.UtcNow.AddDays(3);
             var created = await services.GetRequiredService<CreateScheduleSlotHandler>()
                 .HandleAsync(new CreateScheduleSlotCommand(
                     tenantId,
