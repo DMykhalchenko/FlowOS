@@ -316,15 +316,7 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
                 .ConfigureAwait(false);
         }
 
-        var student1Subject = ActSubject.From(new PlatformActorId(student1.Id));
-        var pending = await services.GetRequiredService<GetPendingReflectionsForSubjectQueryHandler>()
-            .HandleAsync(new GetPendingReflectionsForSubjectQuery(student1Subject, DateTimeOffset.UtcNow), cancellationToken)
-            .ConfigureAwait(false);
-        if (pending.Count > 0)
-            return;
-
         var faker = new Faker("uk") { Random = new Randomizer(20260105) };
-
 
         // The class must hang on the teacher's OWN roster entry, or the act would credit a stranger. Resolve
         // or create it: this database proves why. Its demo-s5 tenant exists with NO instructor at all — the
@@ -344,6 +336,43 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
                 .ConfigureAwait(false);
             instructorId = created.Id;
         }
+
+        // #2728 — the scenario promises TWO classes: the one it conducted (the reflection) and an upcoming
+        // one the walkthrough can act on. The repair used to restore only the first, so the only teacher in
+        // the demo who actually teaches opened «Розклад» — a forward-looking cell — and found nothing.
+        var upcoming = await services.GetRequiredService<GetPublicOpenSlotsHandler>()
+            .HandleAsync(new GetPublicOpenSlotsQuery(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(7)), cancellationToken)
+            .ConfigureAwait(false);
+        if (!upcoming.Any(slot => slot.InstructorActorId == teacher.Id))
+        {
+            var soon = DateTimeOffset.UtcNow.AddDays(1);
+            var created = await services.GetRequiredService<CreateScheduleSlotHandler>()
+                .HandleAsync(new CreateScheduleSlotCommand(
+                    tenantId,
+                    faker.Lorem.Sentence(3),
+                    soon,
+                    soon.AddHours(1),
+                    8,
+                    "Pilates",
+                    InstructorId: new StudioInstructorId(instructorId.Value)), cancellationToken)
+                .ConfigureAwait(false);
+
+            // A class is created as a DRAFT, and «Розклад» shows only booking-open classes with an
+            // instructor — so a repair that stopped at Create would have restored a class that the teacher
+            // still cannot see. The main path opens booking here too; a repair that does less repairs less.
+            await services.GetRequiredService<OpenSlotForBookingHandler>()
+                .HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(created.Id)), cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        var student1Subject = ActSubject.From(new PlatformActorId(student1.Id));
+        var pending = await services.GetRequiredService<GetPendingReflectionsForSubjectQueryHandler>()
+            .HandleAsync(new GetPendingReflectionsForSubjectQuery(student1Subject, DateTimeOffset.UtcNow), cancellationToken)
+            .ConfigureAwait(false);
+        if (pending.Count > 0)
+            return;
+
+
 
         await ConductYesterdaysClassAsync(
             services,
