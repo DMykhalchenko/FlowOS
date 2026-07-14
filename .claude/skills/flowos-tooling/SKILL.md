@@ -47,15 +47,17 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | List planning slices | `flowos plan slices` |
 | Next issue to work on (quota-aware) | `flowos plan next [--slice <name>] [--agent <name>]` — `--agent` atomically claims (TakenBy) the returned issue as part of selecting it (flowos-ops#552), so a concurrent second call with a different name can never get the same issue; omit for the pre-#552 read-only selection where chat-dispatch decides who takes it |
 | Velocity history from closed iterations | `flowos plan velocity` |
-| Iteration metrics | `flowos metrics iteration [--slice <name>]` |
+| **Development metrics — the one to use** | **`flowos metrics flow [--days N]`** (default 14) — issues started/finished/closed, throughput, lead time, stuck incidents, per agent. A rolling window over **what actually happened**: it needs no slice and nobody to have planned anything (flowos-ops#582) |
+| Iteration metrics | `flowos metrics iteration [--slice <name>]` — scoped to an **iteration slice**, and slices are *deliberately not in use* (AGENTS.md → *Picking up work*). It used to print a confident table of zeros when no slice resolved, which reads as "no work was done"; it now refuses and exits 2. **A zero is a claim.** Prefer `metrics flow` |
 | Event log summary (retrospective data) | `flowos metrics events [--since <date>] [--type <t>]` |
-| Close iteration + snapshot velocity | `flowos metrics close [--slice <name>]` |
+| Close iteration + snapshot velocity | `flowos metrics close [--slice <name>]` — closes a *slice*; dormant while slices are retired. It was also the **only** trigger for the changelog announcement, which is why no changelog had ever been delivered (flowos-ops#582) |
 
 ### Release & governance
 
 | Purpose | Command |
 |---------|---------|
-| Generate release notes for a milestone | `flowos changelog --milestone <name>` |
+| Generate release notes for a milestone | `flowos changelog --milestone <name> [--since <date>]` |
+| **Send the periodic digest now** | **`flowos digest send [--dry-run]`** — the digest reports open PRs, recent CI runs, **and what shipped** in the window. Its cadence is ~2h, so without this the only way to see one was to wait it out — which is how a section that renders perfectly and reaches nobody stays invisible. `--dry-run` prints it and sends to no one (flowos-ops#582) |
 | Tool versions + recurring task schedule | `flowos hygiene scan [--milestone <name>]` |
 | Mark recurring task done | `flowos hygiene done <title>` |
 | Subscribe to live daemon events | `flowos events subscribe` |
@@ -68,7 +70,7 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 |---------|---------|
 | Run a pipeline | `flowos pipeline run --type <ci\|cd>` |
 | Pipeline run status | `flowos pipeline status <run-id>` — prints the steps, exit codes and the **failing step's captured output** (`--output` for all of them). This is how you find out *why* CI failed, without a container log |
-| List pipeline runs | `flowos pipeline list` |
+| List pipeline runs | `flowos pipeline list` — includes the **build node** that ran each one. Runs from before flowos-ops#591 show `unrecorded`: nothing recorded the node then, and a blank cell is not an invitation to guess |
 | Daemon health (detailed status) | `flowos daemon health` |
 | Live-refresh daemon status until Ctrl+C | `flowos daemon watch` |
 | Invalidate daemon in-memory caches (doc index) | `flowos daemon reload` |
@@ -118,7 +120,7 @@ The daemon manages multiple repositories. Each is declared as an entry in the da
 
 Issue state is persisted under the composite key `(RepoOwner, RepoName, Number)`, so issue numbers from different repos no longer collide.
 
-**An issue or PR number means nothing without its repo.** Every command that takes one accepts `--repo owner/name`; without it the repo is resolved from the **cwd's git remote**, not from a daemon default. Every by-number mutation names the repo it acted on (`✓ DMykhalchenko/flowos-ops#379 released`). The flag covers `issue get|list|start|finish|validate|report|block|unblock|release`, `review take|approve|request-changes|list`, `audit`, `drift`, `pr validate|open|merge|checks`, `ci`, `plan create|next|slices|velocity`, `metrics close|iteration`, `changelog`, `preplan`. It steers only the daemon-side request — local git work still happens in the cwd, and the CLI warns when the two disagree.
+**An issue or PR number means nothing without its repo.** Every command that takes one accepts `--repo owner/name`; without it the repo is resolved from the **cwd's git remote**, not from a daemon default. Every by-number mutation names the repo it acted on (`✓ DMykhalchenko/flowos-ops#379 released`). The flag covers `issue get|list|start|finish|validate|report|block|unblock|release`, `review take|approve|request-changes|list`, `audit`, `drift`, `pr validate|open|merge|checks`, `ci`, `plan create|next|slices|velocity`, `metrics close|iteration|flow`, `changelog`, `preplan`. It steers only the daemon-side request — local git work still happens in the cwd, and the CLI warns when the two disagree.
 
 `flowos issue start` refuses a **closed** issue (it asks GitHub for the live state, falling back to the stored one), per the AGENTS.md hard blocker. `flowos issue create` targets FlowOS only (no `--repo`); create `flowos-ops` tooling issues with `gh` directly (standard labels, conventional-commit titles, no milestone/parent requirements).
 
