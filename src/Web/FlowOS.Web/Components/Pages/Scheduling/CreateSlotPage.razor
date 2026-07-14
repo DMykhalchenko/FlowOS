@@ -17,6 +17,7 @@
 @inject IScheduleAdminClient ScheduleClient
 @inject IBookingAdminClient BookingClient
 @inject IPractitionerClient PractitionerClient
+@inject IClientPermissionCheck Permissions
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
@@ -63,6 +64,19 @@
         <section class="flow-panel flow-state-panel" role="alert">
             <h2>@Shared["Common.AccessUnavailable"]</h2>
             <p>@Localizer["CreateSlot.ForbiddenBody"]</p>
+        </section>
+    }
+    else if (_requiresSpaceOnboarding)
+    {
+        @* #2763 — a Teacher with no space in the tenant yet cannot place a class anywhere. A Host never
+           hits this (a hall is seeded at studio onboarding); send the Teacher to onboard one first, then
+           straight back here to finish creating the class. *@
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>@Localizer["CreateSlot.NeedsSpaceTitle"]</h2>
+            <p>@Localizer["CreateSlot.NeedsSpaceBody"]</p>
+            <a class="flow-btn-link" href="@($"/practitioner/venues/new?returnUrl={Uri.EscapeDataString(Navigation.Uri)}")">
+                @Localizer["CreateSlot.NeedsSpaceCta"]
+            </a>
         </section>
     }
     else
@@ -310,6 +324,19 @@
     private string _type = "class";
     private bool IsSeries => _type == "series";
 
+    // #2763 — a Teacher (not Host) may create only a single one-off class; series/masterclass stay
+    // Host-only. This page used to sit under Admin/Schedule and inherit that folder's Host-only
+    // [Authorize], which blocked a Teacher from creating ANY class, contradicting FeedPage's own
+    // CreateMenu (which already offers «Додати подію» on a Teacher's feed). The page moved out of that
+    // folder (PractitionerOrHost) so a Teacher can reach it at all; this flag then narrows what they can
+    // do once here, since ?type= is a plain query param a Teacher could still type by hand.
+    private bool _isHost;
+
+    // #2763 — a class happens somewhere, and a Teacher who has never onboarded a space has nowhere to
+    // put one. A Host always has at least one hall (seeded at studio onboarding), so this only ever
+    // gates a Teacher with zero halls in the tenant — never a Host, never a Teacher who already has one.
+    private bool _requiresSpaceOnboarding;
+
     // Recurrence (#2171, series only). _freqIndex: 0 = weekly, 1 = monthly. _endModeIndex: 0 = count,
     // 1 = until-date. Only the active end field binds.
     private int _freqIndex;
@@ -410,8 +437,21 @@
         _tenantId = await ResolveTenantAsync();
         State = _tenantId is null ? CreateSlotState.Forbidden : CreateSlotState.Ready;
 
+        if (_tenantId is not null)
+        {
+            var state = await AuthenticationStateTask!;
+            _isHost = await Permissions.IsAuthorizedAsync(state.User, AuthorizationPolicies.StudioStaff);
+            // A Teacher may only create a single one-off class — coerce a hand-typed ?type= away from
+            // series/masterclass rather than error, since the create-menu never offers them one anyway.
+            if (!_isHost && _type != "class")
+                _type = "class";
+        }
+
         if (_tenantId is not null && !_hallsLoaded)
             await LoadHallsAsync(_tenantId.Value);
+
+        if (_tenantId is not null && !IsEdit && !_isHost && _halls.Count == 0)
+            _requiresSpaceOnboarding = true;
 
         if (_tenantId is not null && IsEdit && !_editLoaded)
             await LoadForEditAsync(_tenantId.Value);

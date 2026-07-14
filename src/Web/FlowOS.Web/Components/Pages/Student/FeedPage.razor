@@ -90,8 +90,11 @@
                             TriggerIcon="plus"
                             Hint="@(_active?.Role == FeedRole.Host ? Localizer["Feed.CreateHintHost"] : Localizer["Feed.CreateHintTeacher"])">
                     <AssistRow Icon="schedule" Title="@Localizer["Feed.EventTypeClass"]" Href="@CreateHref("class")" />
-                    <AssistRow Icon="recurring" Title="@Localizer["Feed.EventTypeSeries"]" Href="@CreateHref("series")" />
-                    <AssistRow Icon="achievement" Title="@Localizer["Feed.EventTypeMasterclass"]" Href="@CreateHref("masterclass")" />
+                    @if (_active?.Role == FeedRole.Host)
+                    {
+                        <AssistRow Icon="recurring" Title="@Localizer["Feed.EventTypeSeries"]" Href="@CreateHref("series")" />
+                        <AssistRow Icon="achievement" Title="@Localizer["Feed.EventTypeMasterclass"]" Href="@CreateHref("masterclass")" />
+                    }
                 </CreateMenu>
             }
             @if (ResolveAssist(FeedAssistContext.Empty) is { } assist)
@@ -133,8 +136,11 @@
                             TriggerIcon="plus"
                             Hint="@(_active?.Role == FeedRole.Host ? Localizer["Feed.CreateHintHost"] : Localizer["Feed.CreateHintTeacher"])">
                     <AssistRow Icon="schedule" Title="@Localizer["Feed.EventTypeClass"]" Href="@CreateHref("class")" />
-                    <AssistRow Icon="recurring" Title="@Localizer["Feed.EventTypeSeries"]" Href="@CreateHref("series")" />
-                    <AssistRow Icon="achievement" Title="@Localizer["Feed.EventTypeMasterclass"]" Href="@CreateHref("masterclass")" />
+                    @if (_active?.Role == FeedRole.Host)
+                    {
+                        <AssistRow Icon="recurring" Title="@Localizer["Feed.EventTypeSeries"]" Href="@CreateHref("series")" />
+                        <AssistRow Icon="achievement" Title="@Localizer["Feed.EventTypeMasterclass"]" Href="@CreateHref("masterclass")" />
+                    }
                 </CreateMenu>
             }
 

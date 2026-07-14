@@ -514,6 +514,15 @@
   <data name="CreateSlot.ForbiddenBody" xml:space="preserve">
     <value>Schedule management requires a selected studio context.</value>
   </data>
+  <data name="CreateSlot.NeedsSpaceTitle" xml:space="preserve">
+    <value>Add a space first</value>
+  </data>
+  <data name="CreateSlot.NeedsSpaceBody" xml:space="preserve">
+    <value>A class needs a place to happen. Add a space, then come back to finish creating your class.</value>
+  </data>
+  <data name="CreateSlot.NeedsSpaceCta" xml:space="preserve">
+    <value>Add a space</value>
+  </data>
   <data name="CreateSlot.FormAria" xml:space="preserve">
     <value>Create schedule slot</value>
   </data>
