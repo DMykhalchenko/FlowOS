@@ -1,10 +1,18 @@
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Scheduling;
+using PractitionerActRole = FlowOS.Modules.Practitioner.Domain.TrustLedger.ActRole;
+using PractitionerTrustSubjectRef = FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustSubjectRef;
+using TrustActType = FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustActType;
+using TrustEdgeKind = FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustEdgeKind;
+using WeightConfigVersion = FlowOS.Modules.Practitioner.Domain.TrustLedger.WeightConfigVersion;
 
 namespace FlowOS.Web.Student;
 
@@ -35,21 +43,38 @@ public interface ITrustReflectionClient
 
 public sealed class TrustReflectionClient : ITrustReflectionClient
 {
+    // Trust-ledger weight config version — pinned the same way the demo seeders pin it (D3/DEC-027
+    // forward-only weighting); real config selection is out of scope here (#1098).
+    private const string WeightVersion = "neutral-v1";
+
     private readonly GetOccurrencesAwaitingReflectionQueryHandler _inbox;
     private readonly IssueTrustSignalHandler _issue;
     private readonly IEventDetailClient _events;
     private readonly IActOccurrenceRepository _occurrences;
 
+    // Interim direct-call wiring (AGENTS.md #1904) — the trust ledger has no event dispatcher yet
+    // (#2544), so this Web-layer composition is the sanctioned path from TrustSignalIssued's intent
+    // to AppendActEntry until the outbox lands.
+    private readonly GetTrustLedgerHandler _getLedger;
+    private readonly OpenTrustLedgerHandler _openLedger;
+    private readonly AppendActEntryHandler _appendActEntry;
+
     public TrustReflectionClient(
         GetOccurrencesAwaitingReflectionQueryHandler inbox,
         IssueTrustSignalHandler issue,
         IEventDetailClient events,
-        IActOccurrenceRepository occurrences)
+        IActOccurrenceRepository occurrences,
+        GetTrustLedgerHandler getLedger,
+        OpenTrustLedgerHandler openLedger,
+        AppendActEntryHandler appendActEntry)
     {
         _inbox = inbox;
         _issue = issue;
         _events = events;
         _occurrences = occurrences;
+        _getLedger = getLedger;
+        _openLedger = openLedger;
+        _appendActEntry = appendActEntry;
     }
 
     // THE TENANT COMES FROM THE ACT, NOT FROM THE PERSON (#2595).
@@ -124,5 +149,64 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
                 edgeKind,
                 sentiment),
             cancellationToken).ConfigureAwait(false);
+
+        await AppendToTrustLedgerAsync(selfActor, subject, edgeKind, sentiment, cancellationToken).ConfigureAwait(false);
     }
+
+    // Interim direct-call wiring (AGENTS.md #1904): mirrors the attendance signal above into the
+    // recipient's trust ledger — the event path (TrustSignalIssued → AppendActEntry) has no
+    // dispatcher yet (#2544), so the Web layer composes the two modules directly.
+    //
+    // Strengthened signals move the ledger today. Weakened signals' magnitude/sign is a
+    // community-governance decision not yet made (DEC-027; #2723 follow-up); the handler's own
+    // governed-config guard refuses to append one, and that refusal is expected and withheld here —
+    // the attendance signal itself was still recorded either way (#2723).
+    private async Task AppendToTrustLedgerAsync(
+        Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
+    {
+        var actType = ResolveActType(edgeKind, sentiment);
+        var subjectActorId = new PlatformActorId(subject);
+
+        if (await _getLedger.HandleAsync(new GetTrustLedgerQuery(subjectActorId), cancellationToken).ConfigureAwait(false) is null)
+            await _openLedger.HandleAsync(new OpenTrustLedgerCommand(subjectActorId), cancellationToken).ConfigureAwait(false);
+
+        var signallerRef = PractitionerTrustSubjectRef.From(new PlatformActorId(selfActor));
+        var subjectRef = PractitionerTrustSubjectRef.From(subjectActorId);
+        var practitionerEdgeKind = edgeKind == ActRole.Teacher ? TrustEdgeKind.Knowledge : TrustEdgeKind.Space;
+        var practitionerRole = edgeKind == ActRole.Teacher ? PractitionerActRole.Teacher : PractitionerActRole.Host;
+
+        try
+        {
+            await _appendActEntry.HandleAsync(
+                new AppendActEntryCommand(
+                    subjectActorId,
+                    actType,
+                    signallerRef,
+                    [signallerRef, subjectRef],
+                    new WeightConfigVersion(WeightVersion),
+                    Role: practitionerRole,
+                    EdgeKind: practitionerEdgeKind),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "trust.weight_not_configured_for_act")
+        {
+            // Sanctioned withhold — see method comment above.
+        }
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            // Any OTHER domain refusal on this mirrored append (e.g. a not-yet-opened ledger racing a
+            // concurrent open) must not crash the circuit — the attendance signal above already
+            // succeeded and is the source of truth for "was my reflection saved" (#2723).
+        }
+    }
+
+    private static TrustActType ResolveActType(ActRole edgeKind, TrustSentiment sentiment) =>
+        (edgeKind, sentiment) switch
+        {
+            (ActRole.Teacher, TrustSentiment.Strengthened) => TrustActType.KnowledgeStrengthened,
+            (ActRole.Teacher, TrustSentiment.Weakened) => TrustActType.KnowledgeWeakened,
+            (ActRole.Host, TrustSentiment.Strengthened) => TrustActType.SpaceStrengthened,
+            (ActRole.Host, TrustSentiment.Weakened) => TrustActType.SpaceWeakened,
+            _ => throw new InvalidOperationException("trust.reflection_edge_kind_not_supported"),
+        };
 }

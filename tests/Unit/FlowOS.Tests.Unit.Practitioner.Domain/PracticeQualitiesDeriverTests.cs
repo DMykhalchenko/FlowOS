@@ -125,4 +125,16 @@ public sealed class PracticeQualitiesDeriverTests
         Assert.Equal(first[0].SaturationStep, second[0].SaturationStep);
         Assert.Equal(first[0].GlowStep, second[0].GlowStep);
     }
+
+    // §5 — per-discipline balance floors at zero on the GROUP aggregate, not per entry (a per-entry
+    // floor would hide a negative entry's effect entirely).
+    [Fact]
+    public void Derive_NegativeEntrySmallerThanGroupBalance_ReducesGroupBalance()
+    {
+        var entries = new[] { Entry(10m, "Hatha"), Entry(-3m, "Hatha") };
+
+        var result = PracticeQualitiesDeriver.Derive(entries);
+
+        Assert.Equal(1, result[0].SaturationStep); // balance 7 → still step 1 (threshold 3), not step 0 or unaffected by the negative entry
+    }
 }

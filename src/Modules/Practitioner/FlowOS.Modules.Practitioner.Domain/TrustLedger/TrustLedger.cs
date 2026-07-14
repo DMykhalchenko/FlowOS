@@ -9,7 +9,8 @@ namespace FlowOS.Modules.Practitioner.Domain.TrustLedger;
 // §2 Shared act       — signaller must be a listed subject; system may not call AppendActEntry.
 // §3 No subjectivity  — system records the act; only participant calls trigger trust change.
 // §4 Non-convertible  — no method converts balance to money or services.
-// §5 Non-negative     — floor is zero; TrustLedgerEntry.EffectiveDelta absorbs negatives.
+// §5 Non-negative     — floor is zero, applied to the aggregated Balance; a single entry may carry
+//                       a negative EffectiveDelta (TrustDelta).
 // §6 Immutable ledger — entries are append-only; no update or delete path exists.
 // §7 Privacy default  — balance is derivable; raw entry list is not publicly exposed.
 public sealed class TrustLedger : IPlatformOwned, IHasDomainEvents
@@ -22,8 +23,9 @@ public sealed class TrustLedger : IPlatformOwned, IHasDomainEvents
     // IPlatformOwned — this ledger belongs to a platform actor, not a tenant.
     public PlatformActorId ActorId { get; private set; }
 
-    // §7 — balance derived on demand, not stored as a mutable field.
-    public decimal Balance => _entries.Sum(e => e.EffectiveDelta);
+    // §5 §7 — balance derived on demand, floored at zero on the aggregate (never per entry, so a
+    // negative entry always has full effect up to that floor).
+    public decimal Balance => Math.Max(0m, _entries.Sum(e => e.EffectiveDelta));
 
     // Aggregated count — safe to expose publicly (§7: count ≠ raw history).
     public int EntryCount => _entries.Count;

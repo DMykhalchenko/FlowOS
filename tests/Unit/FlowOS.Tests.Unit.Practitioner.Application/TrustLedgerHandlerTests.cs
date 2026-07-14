@@ -210,4 +210,25 @@ public sealed class TrustLedgerHandlerTests
 
         Assert.Empty(result);
     }
+
+    // §5 — the per-role projection floors at zero on its OWN group aggregate, same rule as the
+    // ledger's overall Balance (not a per-entry floor, which would hide a negative entry's effect).
+    [Fact]
+    public async Task GetTrustByRole_NegativeEntrySmallerThanGroupBalance_ReducesGroupTrust()
+    {
+        var ledger = TrustLedger.Open(Actor);
+        ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(10m), TrustMultiplier.Neutral(),
+            Signaller, [Signaller, Other], Version, role: ActRole.Teacher, edgeKind: TrustEdgeKind.Knowledge);
+        ledger.AppendActEntry(TrustActType.KnowledgeWeakened, new TrustDelta(-3m), TrustMultiplier.Neutral(),
+            Signaller, [Signaller, Other], Version, role: ActRole.Teacher, edgeKind: TrustEdgeKind.Knowledge);
+
+        var repo = new FakeTrustLedgerRepository();
+        await repo.AddAsync(ledger, CancellationToken.None);
+
+        var result = await new GetTrustByRoleHandler(repo)
+            .HandleAsync(new GetTrustByRoleQuery(Actor), CancellationToken.None);
+
+        var teacher = Assert.Single(result, b => b.Role == ActRole.Teacher);
+        Assert.Equal(7m, teacher.Trust);
+    }
 }
