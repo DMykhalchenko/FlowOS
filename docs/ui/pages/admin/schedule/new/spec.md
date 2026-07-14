@@ -24,6 +24,7 @@ Create a new class slot: title, an optional description, an optional cover image
 ## Behaviour
 
 - Start defaults to the next full hour (UTC), End defaults to Start + 1h — prefilled, not blank.
+- **#2732** — arriving via a calendar day-click (`?date=`) already fixed the date; both `FlowDateTimeField`s render `TimeOnlyMode="_prefilled"` in that case, dropping the date picker (mobile: native `<input type="time">`; desktop: the popup shows only the time control) so the person isn't asked to re-confirm a day they already picked. Arriving without `?date=` (from the feed's `CreateMenu`, which carries no day context) keeps the full date+time picker on both fields.
 - `datetime-local` values are wall-clock with no zone; the page treats them as UTC on parse (`AssumeUniversal|AdjustToUniversal`) — the form copy calls this out ("studio time") but the actual parse assumption is UTC, not the studio's configured time zone. Worth double-checking against `ScheduleListPage`'s use of `_studioTimeZone` for display — creation and display may reason about time zone differently.
 - Client-side guard rejects an end time at or before start, and a non-positive capacity, before calling the API.
 - On success, navigates back to `/admin/schedule` (no inline confirmation — the list is the confirmation).

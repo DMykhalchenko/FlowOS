@@ -96,6 +96,42 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
             "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDateTimeField.razor.css"));
     }
 
+    // #2732 — TimeOnlyMode: the caller already fixed the date (a calendar day-click), so only the time
+    // is still the person's to set. The native input becomes a plain time control, and the desktop
+    // popup drops the calendar grid entirely — the date component of the bound value must not change.
+    [Fact]
+    public void TimeOnlyMode_NativeInputIsTimeType_AndCalendarGridIsAbsent()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.TimeOnlyMode, true)
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value));
+
+        Assert.Equal("time", cut.Find(".dtf-native").GetAttribute("type"));
+
+        cut.Find(".dtf-trigger").Click();
+        Assert.Single(cut.FindAll(".dtf-pop"));
+        Assert.Empty(cut.FindAll(".dtf-grid"));
+        Assert.Empty(cut.FindAll(".dtf-cal-head"));
+        Assert.Single(cut.FindAll(".dtf-time-input"));
+    }
+
+    [Fact]
+    public void TimeOnlyMode_ChangingTheNativeInput_KeepsTheDate_ChangesOnlyTheTime()
+    {
+        string? captured = null;
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.TimeOnlyMode, true)
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, v => captured = v))
+            .Add(c => c.ValueExpression, () => _value));
+
+        cut.Find(".dtf-native").Change("09:15");
+
+        Assert.Equal("2026-07-10T09:15", captured);
+    }
+
     [Fact]
     public void EmptyValue_ShowsPlaceholder_NotADate()
     {
