@@ -11,25 +11,35 @@ namespace FlowOS.Web.Feed;
 // Attendance knows WHICH acts still want an answer; Scheduling knows what the class was CALLED and
 // where. Neither may reach into the other, so the two are joined here, in Web — the composition root is
 // the one place the modules are allowed to meet (#1904, ADR-0015 pending).
+// #2721 — the handler is resolved PER OPERATION from a fresh child scope (ADR-0014), never
+// constructor-injected: a Scoped DbContext in Blazor Server lives for the whole CIRCUIT, so an injected
+// handler shares one AttendanceDbContext with every component on screen and loses a race against them.
+// It did: this source threw, SafeLoadAsync degraded it to empty, and the feed rendered calmly without the
+// pending-reflection row — which is the ONLY door to /me/reflection/{id} (#2601), inside a window that
+// closes in 24 hours and never reopens. A cell that lies quietly is worse than a cell that breaks.
 internal sealed class TrustReflectionFeedSource
 {
-    private readonly GetPendingReflectionsForSubjectQueryHandler _pending;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly IEventDetailClient _events;
 
-    public TrustReflectionFeedSource(
-        GetPendingReflectionsForSubjectQueryHandler pending, IEventDetailClient events)
+    public TrustReflectionFeedSource(IServiceScopeFactory scopeFactory, IEventDetailClient events)
     {
-        _pending = pending;
+        _scopeFactory = scopeFactory;
         _events = events;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
         PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to)
     {
-        var pending = await _pending.HandleAsync(
-            new GetPendingReflectionsForSubjectQuery(
-                TrustSubjectRef.From(actorId), DateTimeOffset.UtcNow),
-            CancellationToken.None).ConfigureAwait(false);
+        IReadOnlyList<PendingReflectionDto> pending;
+        await using (var scope = _scopeFactory.CreateAsyncScope())
+        {
+            var handler = scope.ServiceProvider.GetRequiredService<GetPendingReflectionsForSubjectQueryHandler>();
+            pending = await handler.HandleAsync(
+                new GetPendingReflectionsForSubjectQuery(
+                    TrustSubjectRef.From(actorId), DateTimeOffset.UtcNow),
+                CancellationToken.None).ConfigureAwait(false);
+        }
 
         var items = new List<IEventFeedItem>();
         foreach (var reflection in pending)

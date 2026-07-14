@@ -95,4 +95,70 @@ public sealed class WebClientScopeIsolationGuardTests
         typeof(FlowOS.Web.Admin.IStudioSettingsClient).Assembly.GetTypes()
             .Where(t => t.IsClass && !t.IsAbstract && t.Name.EndsWith("Client", StringComparison.Ordinal))
             .Where(t => t.GetInterfaces().Any(i => i.Name.EndsWith("Client", StringComparison.Ordinal)));
+
+    // #2721 — a feed source is the same hazard wearing a different suffix, and this guard did not look at
+    // one of them. They constructor-inject Application handlers, they live on the circuit, and they load
+    // while the components around them are loading: TrustReflectionFeedSource lost that race against the
+    // circuit's AttendanceDbContext, SafeLoadAsync swallowed the crash, and the feed rendered calmly
+    // WITHOUT the pending-reflection row — the only door to /me/reflection/{id}, inside a 24h window.
+    // The ones below are not yet migrated. The list is here so the remaining hazard is a ledger anyone can
+    // read, not a silence: remove a name when its source resolves per-operation, never add one.
+    private static readonly HashSet<string> FeedSourcesNotYetMigrated = new(StringComparer.Ordinal)
+    {
+        "DiscoveryFeedSource", "PractitionerDiscoveryFeedSource",
+        "FollowedActorsIntentFeedSource", "FollowedStudiosFeedSource", "FollowedTeachersFeedSource",
+        "HostFeedSource", "HostCommitmentFeedSource",
+        "TeacherFeedSource", "TeacherCommitmentFeedSource",
+        "NewStudentsFeedSource",
+    };
+
+    [Fact]
+    public void MigratedFeedSources_DoNotConstructorInjectCircuitLifetimeDependencies()
+    {
+        var offenders = new List<string>();
+
+        foreach (var type in FeedSourceTypes())
+        {
+            if (FeedSourcesNotYetMigrated.Contains(type.Name))
+                continue;
+
+            var ctor = type
+                .GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+                .OrderByDescending(c => c.GetParameters().Length)
+                .FirstOrDefault();
+            if (ctor is null)
+                continue;
+
+            var bad = ctor.GetParameters()
+                .Select(p => p.ParameterType)
+                .Where(IsCircuitLifetimeDependency)
+                .Select(p => p.Name)
+                .ToArray();
+
+            if (bad.Length > 0)
+                offenders.Add($"{type.Name}({string.Join(", ", bad)})");
+        }
+
+        Assert.True(
+            offenders.Count == 0,
+            "These feed sources constructor-inject a circuit-lifetime Scoped dependency instead of resolving " +
+            "it per-operation via IServiceScopeFactory (#2721, ADR-0014). A feed source that loses this race " +
+            "does not crash the page — SafeLoadAsync degrades it to empty and the cell lies quietly: " +
+            $"{string.Join("; ", offenders)}");
+    }
+
+    [Fact]
+    public void FeedSourceAllowlist_HasNoStaleEntries()
+    {
+        var known = FeedSourceTypes().Select(t => t.Name).ToHashSet(StringComparer.Ordinal);
+        var stale = FeedSourcesNotYetMigrated.Where(name => !known.Contains(name)).ToArray();
+
+        Assert.True(
+            stale.Length == 0,
+            $"Allowlist names no longer match any feed source (renamed or removed — drop them): {string.Join(", ", stale)}");
+    }
+
+    private static IEnumerable<Type> FeedSourceTypes() =>
+        typeof(FlowOS.Web.Admin.IStudioSettingsClient).Assembly.GetTypes()
+            .Where(t => t.IsClass && !t.IsAbstract && t.Name.EndsWith("FeedSource", StringComparison.Ordinal));
 }
