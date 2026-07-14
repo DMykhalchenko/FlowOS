@@ -346,7 +346,7 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
         if (!upcoming.Any(slot => slot.InstructorActorId == teacher.Id))
         {
             var soon = DateTimeOffset.UtcNow.AddDays(1);
-            await services.GetRequiredService<CreateScheduleSlotHandler>()
+            var created = await services.GetRequiredService<CreateScheduleSlotHandler>()
                 .HandleAsync(new CreateScheduleSlotCommand(
                     tenantId,
                     faker.Lorem.Sentence(3),
@@ -355,6 +355,13 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
                     8,
                     "Pilates",
                     InstructorId: new StudioInstructorId(instructorId.Value)), cancellationToken)
+                .ConfigureAwait(false);
+
+            // A class is created as a DRAFT, and «Розклад» shows only booking-open classes with an
+            // instructor — so a repair that stopped at Create would have restored a class that the teacher
+            // still cannot see. The main path opens booking here too; a repair that does less repairs less.
+            await services.GetRequiredService<OpenSlotForBookingHandler>()
+                .HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(created.Id)), cancellationToken)
                 .ConfigureAwait(false);
         }
 
