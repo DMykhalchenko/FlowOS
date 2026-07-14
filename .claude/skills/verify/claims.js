@@ -72,6 +72,56 @@ const slug = s => s.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCa
 // cdpshot.js's disciplines-gate pass).
 const CRASH_BANNER_SELECTOR = 'main.flow-content section.flow-page-empty[role="alert"]';
 
+// #2717 — the walk to a bookable event, structural at every hop. A fresh student's DEFAULT feed group
+// (Favorites) is EMPTY, so any claim entering through it observes nothing and reports INCONCLUSIVE
+// forever. Discover is the group that has rows.
+async function openBookableEvent(ctx) {
+  // Wait for the rows to EXIST before tapping. A tap dispatched into a list that is still rendering lands
+  // on nothing, the sheet never opens, and the claim then blames the app for a race it caused itself.
+  // A FAIL must be about the app, never about the harness being early.
+  if (!await ctx.waitFor(`document.querySelectorAll('.fc-card--clickable').length > 0`, 8000))
+    return { verdict: 'INCONCLUSIVE', evidence: 'Discover has no rows — nothing to open (seed the demo profile).' };
+
+  // One retry, for the same reason: a swallowed click is a harness artifact. Two swallowed clicks are not.
+  let sheet = false;
+  for (let attempt = 0; attempt < 2 && !sheet; attempt++) {
+    if (!await ctx.click('.fc-card--clickable', 0))
+      return { verdict: 'INCONCLUSIVE', evidence: 'A Discover row could not be brought into view to tap.' };
+    sheet = await ctx.waitFor(`!!document.querySelector('.prd-shell')`, 8000);
+  }
+  if (!sheet)
+    return { verdict: 'FAIL', evidence: 'A Discover row was tapped TWICE and no practitioner detail opened.' };
+
+  if (!await ctx.waitFor(`document.querySelectorAll('.prd-row').length > 0`, 4000))
+    return { verdict: 'INCONCLUSIVE', evidence: 'That practitioner has no upcoming class to book.' };
+  if (!await ctx.click('.prd-row', 0))
+    return { verdict: 'INCONCLUSIVE', evidence: 'That practitioner has no upcoming class to book.' };
+  if (!await ctx.waitFor(`!!document.querySelector('.ev-shell')`, 8000))
+    return { verdict: 'FAIL', evidence: 'A class row was tapped and no event detail opened.' };
+
+  return {};
+}
+
+// The dock's PRIMARY key, by structure. Never by its words: the app renders «Book» in English and
+// «Записатися» in Ukrainian, and a claim keyed to one of them silently stops observing in the other.
+async function pressDockPrimary(ctx) {
+  return await ctx.click('.dk-act--save', 0);
+}
+
+// Seats left, read off the meter the person reads. Returns null when there is no meter to read — which is
+// «I cannot tell», not «zero», and the difference is the whole point of an honest INCONCLUSIVE.
+async function capacityLeft(ctx) {
+  const v = await ctx.evaluate(`(() => {
+    const bar = document.querySelector('.ev-cap-track[role=progressbar]');
+    if (!bar) return '';
+    const now = Number(bar.getAttribute('aria-valuenow'));
+    const max = Number(bar.getAttribute('aria-valuemax'));
+    if (!Number.isFinite(now) || !Number.isFinite(max)) return '';
+    return String(max - now);
+  })()`);
+  return v === '' || v === undefined || v === null ? null : Number(v);
+}
+
 const CLAIMS = [
   // Regression claim for #2453: /admin/settings crashed for every Host with EF's "second
   // operation" error while markup/specs/unit-tests all looked fine — only a live check saw it.
@@ -162,33 +212,37 @@ const CLAIMS = [
   },
   // Interaction claim guarding the #2423-class lie a canon sweep can assert without checking:
   // "tapping a feed row opens the detail sheet."
+  //
+  // #2717 — THIS CLAIM HAD NEVER RUN. Three independent reasons, each fatal on its own:
+  //   · it opened `/me/feed`, where a student's default group is Favorites — EMPTY for anyone who has
+  //     not favourited anything, i.e. every fresh student. Zero rows, INCONCLUSIVE on line one.
+  //   · it looked for `.dk-key`. The dock renders `.dk-act` (primary `.dk-act--save`).
+  //   · it matched the key by LOCALIZED TEXT (/Записатися/i) while the app renders "Book" in English —
+  //     the exact trap cdpshot.js documents and avoids ("selected by STRUCTURE, not by text, so it
+  //     survives localization"). This harness had not got the message.
+  // And even had it run, it stopped at «the step opens». It proved the door OPENS. Never that it WORKS.
+  //
+  // INCONCLUSIVE does not fail a run, so it reported "cannot observe" forever while the suite read as
+  // green. A claim that never runs is a guard over an empty set — the disease #2387 fixed in
+  // PlatformScopeInvariantTests and DomainEventOutboxGuardTests both had to be fixed for.
+  //
+  // A helper, because BOTH booking claims need the same walk, and it must be structural at every hop:
+  //   /me/feed?group=discover  →  tap a card  →  .prd-shell  →  tap a .prd-row  →  /me/event/{id}
+  // Discover is the group that HAS rows for a fresh student. That is the whole reason it is used.
   {
-    // #2494 — the claim that would have caught the original defect. Booking/cancel used to render as
-    // sheets NESTED inside FlowMasterDetail's detail pane (position:fixed; z-index:1 — a new stacking
-    // context), so their z-index was re-based and they landed UNDER the nav-dock: present in the DOM,
-    // visible in a screenshot, and impossible to touch. `exists` would have said PASS. Only a hit-test
-    // sees it.
     id: 'booking-step-is-reachable-not-buried',
     kind: 'component',
     description: 'The booking step opens IN THE BODY and is hit-testable (not buried under the dock)',
-    route: '/me/feed',
+    route: '/me/feed?group=discover',
     account: 'student',
     type: 'single',
     viewports: ['mobile'],
     async run(ctx) {
-      if (!await ctx.click('.fc-card--clickable', 0))
-        return { verdict: 'INCONCLUSIVE', evidence: 'No clickable feed row — cannot observe the booking flow.' };
-      if (!await ctx.waitFor(`!!document.querySelector('.ev-shell')`, 4000))
-        return { verdict: 'INCONCLUSIVE', evidence: 'The event detail never opened — cannot reach the booking step.' };
+      const reached = await openBookableEvent(ctx);
+      if (reached.verdict) return reached;
 
-      const pressed = await ctx.evaluate(`(() => {
-        const key = [...document.querySelectorAll('.dk-key')].find(e => /Записатися/i.test(e.textContent || ''));
-        if (!key) return false;
-        key.click();
-        return true;
-      })()`);
-      if (!pressed)
-        return { verdict: 'INCONCLUSIVE', evidence: 'No «Записатися» dock key (slot full, already booked, or not bookable).' };
+      if (!await pressDockPrimary(ctx))
+        return { verdict: 'INCONCLUSIVE', evidence: 'No primary dock key on the event (slot full, already booked, or not bookable).' };
 
       await ctx.waitFor(`!!document.querySelector('.ev-step')`, 3000);
       const nested = await ctx.evaluate(`document.querySelectorAll('.ev-scrim, .ev-sheet').length`);
@@ -201,6 +255,100 @@ const CLAIMS = [
       return hit.hit
         ? { verdict: 'PASS', evidence: 'The booking step is a body step, no nested sheet, and hit-testable at its own centre.' }
         : { verdict: 'FAIL', evidence: `The step renders but is BURIED — elementFromPoint at its centre hits "${hit.topMost}". Present is not reachable.` };
+    },
+  },
+  {
+    // #2717 — THE CLAIM THAT ACTUALLY BOOKS.
+    //
+    // The whole session that found this bug is one sentence: a screenshot shows a key that EXISTS, never
+    // a key that WORKS. So this one presses every key a person presses and then asks the only question
+    // that matters — DID THE SEAT MOVE?
+    //
+    // It ends on capacity, not on a toast. A toast is the app agreeing with itself; capacity dropping by
+    // one is the booking having actually happened. If the confirm silently did nothing (the #2708 class:
+    // a domain rejection swallowed on a circuit), the toast could still be absent and the count unchanged
+    // — and that is exactly what this catches.
+    id: 'booking-actually-books',
+    kind: 'component',
+    description: 'A student can book a class end to end — the seat is really taken — and cancelling gives it back',
+    route: '/me/feed?group=discover',
+    account: 'student',
+    type: 'single',
+    viewports: ['mobile'],
+    async run(ctx) {
+      const reached = await openBookableEvent(ctx);
+      if (reached.verdict) return reached;
+
+      const free = await capacityLeft(ctx);
+      if (free === null)
+        return { verdict: 'INCONCLUSIVE', evidence: 'Could not read the capacity meter — nothing to compare against.' };
+      if (free === 0)
+        return { verdict: 'INCONCLUSIVE', evidence: 'The class is full — booking is legitimately unavailable.' };
+
+      if (!await pressDockPrimary(ctx))
+        return { verdict: 'INCONCLUSIVE', evidence: 'No primary dock key (already booked, or not bookable).' };
+      if (!await ctx.waitFor(`!!document.querySelector('.ev-step')`, 3000))
+        return { verdict: 'FAIL', evidence: 'The dock key was pressed and no booking step appeared.' };
+
+      // SelectTiming only SELECTS — the dock key CONFIRMS. Choosing a timing and walking away books
+      // nothing, which is exactly the shape a hurried harness mistakes for a dead button.
+      if (!await ctx.click('.ev-step .ev-opt', 0))
+        return { verdict: 'FAIL', evidence: 'The booking step rendered no pay-timing option to choose.' };
+      if (!await pressDockPrimary(ctx))
+        return { verdict: 'FAIL', evidence: 'A timing was chosen and the dock offered no key to confirm it — the step is a dead end.' };
+
+      const told = await ctx.waitFor(
+        `/you're booked|ви записані|заброньовано/i.test(document.body.innerText)`, 6000);
+      const afterBook = await capacityLeft(ctx);
+
+      if (afterBook === null)
+        return { verdict: 'FAIL', evidence: 'The capacity meter vanished after confirming — cannot tell whether the seat was taken.' };
+      if (afterBook === free)
+        return {
+          verdict: 'FAIL',
+          evidence: `Confirm was pressed and THE SEAT DID NOT MOVE: ${free} free before, ${afterBook} after. `
+            + `The person was ${told ? 'TOLD they are booked' : 'told nothing'} — a booking that did not happen.`,
+        };
+
+      // PUT THE SEAT BACK. This claim MUTATES, and a mutating claim that does not undo itself runs exactly
+      // once per seed and reports INCONCLUSIVE ("already booked") forever after — silently ceasing to guard
+      // the thing it was written for. That is the disease this claim was written to cure (#2717); it must
+      // not carry it. Cancelling also puts the OTHER half of the path under test for free.
+      const cancelled = await ctx.click('.dk-act--danger', 0);
+      if (!cancelled)
+        return { verdict: 'FAIL', evidence: `Booked (${free} → ${afterBook}) but the dock offers no way to CANCEL — a commitment you cannot undo.` };
+
+      await ctx.waitFor(`!!document.querySelector('.ev-step')`, 3000);
+
+      // A reason is REQUIRED — the confirm key stays disabled without one (EventDetail gates it on
+      // `!string.IsNullOrWhiteSpace(_cancelReason)`).
+      await ctx.evaluate(`(() => { const i = document.querySelector('.ev-reason'); if (i) { i.value = 'verify-harness'; i.dispatchEvent(new Event('input', { bubbles: true })); } })()`);
+
+      // The cancel CONFIRM is itself a DANGER key, not the save key — destructive confirms are red, and a
+      // harness that reaches for the primary here presses nothing and then blames the app. (It did.)
+      if (!await ctx.click('.dk-act--danger', 0))
+        return { verdict: 'FAIL', evidence: `Booked (${free} → ${afterBook}), the cancel step opened, and there is no key to confirm it.` };
+
+      const afterCancel = await ctx.waitFor(`(() => {
+        const b = document.querySelector('.ev-cap-track[role=progressbar]');
+        if (!b) return false;
+        return (Number(b.getAttribute('aria-valuemax')) - Number(b.getAttribute('aria-valuenow'))) === ${free};
+      })()`, 6000);
+
+      if (!afterCancel) {
+        const left = await capacityLeft(ctx);
+        return {
+          verdict: 'FAIL',
+          evidence: `Booked and then cancelled, but the seat did NOT come back: ${free} free at the start, ${left} now. `
+            + `The next run of this claim will see «already booked» and go quiet.`,
+        };
+      }
+
+      return {
+        verdict: 'PASS',
+        evidence: `Booked end to end (capacity ${free} → ${afterBook}, surface ${told ? 'said so' : 'stayed silent'}), `
+          + `then cancelled and the seat came back (${free}). Fixture restored, so this claim can run again.`,
+      };
     },
   },
   {
@@ -267,19 +415,18 @@ const CLAIMS = [
   {
     id: 'feed-row-opens-event-detail',
     kind: 'page',
-    description: 'Tapping a feed row opens .ev-shell (event detail)',
-    route: '/me/feed',
+    description: 'Tapping a feed row opens the detail it promises',
+    // ?group=discover, not the bare feed: a student's DEFAULT group (Favorites) has no rows, so this
+    // claim spent its whole life reporting INCONCLUSIVE about an empty list and never once tapped
+    // anything (#2717). A claim that cannot reach its subject is not a guard.
+    route: '/me/feed?group=discover',
     account: 'student',
     type: 'single',
     viewports: ['mobile'], // interaction claim — one viewport is enough, both themes still run
     async run(ctx) {
-      const clicked = await ctx.click('.fc-card--clickable', 0);
-      if (!clicked)
-        return { verdict: 'INCONCLUSIVE', evidence: 'No .fc-card--clickable found on /me/feed — feed may be empty for this account/theme.' };
-      const opened = await ctx.waitFor(`!!document.querySelector('.ev-shell')`, 4000);
-      return opened
-        ? { verdict: 'PASS', evidence: 'A clickable feed row opened .ev-shell within 4s.' }
-        : { verdict: 'FAIL', evidence: 'A clickable feed row was tapped but .ev-shell never appeared within 4s.' };
+      const failed = await openBookableEvent(ctx);
+      if (failed.verdict) return failed;
+      return { verdict: 'PASS', evidence: 'A Discover row opened the practitioner detail, and a class row inside it opened the event detail.' };
     },
   },
 ];
@@ -447,6 +594,7 @@ async function main() {
   // under the nav-dock) still renders in the DOM, still passes a `querySelector` assertion, and still
   // SCREENSHOTS — the user just cannot touch it. This hit-tests the element's own centre: whatever is
   // painted on top there must BE the element (or inside it), or the user is clicking something else.
+
   async function reachable(selector) {
     const v = await evaluate(`(() => {
       const el = document.querySelector(${JSON.stringify(selector)});
