@@ -52,6 +52,13 @@ const ACCOUNTS = {
   // Added with the profile-nebula claim (#2490): a claim naming an account that does not exist here
   // logs in nowhere and reports INCONCLUSIVE — honest, but silently blind. Keep this map complete.
   teacher: { email: 's6.teacher@demo.flowos.ua', password: 'Demo!S6#2026' },
+  // The S5 cast (#2599/#2726): the one class in the demo that was really CONDUCTED and SEALED.
+  // s5.teacher is the only teacher who actually teaches; s5.student1 is the only person with a live
+  // reflection to answer. Their claims were added in #2728 and named accounts that were never added
+  // HERE — so the runner logged in nowhere and both claims quietly measured the sign-in page. Exactly
+  // the trap this map's own note warns about. Keep it complete.
+  s5teacher: { email: 's5.teacher@demo.flowos.ua', password: 'Demo!S5#2026' },
+  s5student: { email: 's5.student1@demo.flowos.ua', password: 'Demo!S5#2026' },
 };
 const VIEWPORTS = { mobile: [390, 844], desktop: [1440, 900] };
 const THEMES = ['light', 'dark'];
@@ -360,9 +367,26 @@ const CLAIMS = [
       if (!await pressDockPrimary(ctx))
         return { verdict: 'FAIL', evidence: 'A timing was chosen and the dock offered no key to confirm it — the step is a dead end.' };
 
-      const told = await ctx.waitFor(
-        `/you're booked|ви записані|заброньовано/i.test(document.body.innerText)`, 6000);
+      // Wait for the OUTCOME, not for a stopwatch. Reading the meter on a fixed timer raced a slow
+      // confirm and reported «the seat did not move» about a booking that was still in flight — a flaky
+      // guard teaches people to ignore it, which is exactly as useless as a dead one. Settle on whichever
+      // arrives first: the confirmation, the meter moving, or a refusal.
+      const settled = await ctx.waitFor(`(() => {
+        const t = /you're booked|ви записані|заброньовано/i.test(document.body.innerText);
+        const bar = document.querySelector('.ev-cap-track[role=progressbar]');
+        const free = bar ? Number(bar.getAttribute('aria-valuemax')) - Number(bar.getAttribute('aria-valuenow')) : null;
+        const refused = /не вдалося|не можна|failed|unavailable/i.test(document.body.innerText);
+        return t || refused || (free !== null && free !== ${free});
+      })()`, 12000);
+
+      const told = await ctx.evaluate(`/you're booked|ви записані|заброньовано/i.test(document.body.innerText)`);
       const afterBook = await capacityLeft(ctx);
+      if (!settled && afterBook === free)
+        return {
+          verdict: 'INCONCLUSIVE',
+          evidence: 'Confirm was pressed and nothing had happened 12s later — no confirmation, no refusal, no seat taken. '
+            + 'The app may be slow or the key may not have registered; this run cannot tell which, and will not guess.',
+        };
 
       if (afterBook === null)
         return { verdict: 'FAIL', evidence: 'The capacity meter vanished after confirming — cannot tell whether the seat was taken.' };
@@ -590,15 +614,39 @@ async function main() {
     currentAccount.name = acctName;
     const acct = ACCOUNTS[acctName];
     if (!acct) return; // public
-    await send('Page.navigate', { url: base + '/me/feed' }); await sleep(1200);
-    await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
-      const e = document.querySelector('input[name="Email"]'), p = document.querySelector('input[name="Password"]');
-      if (!e || !p) return 'no-form';
-      const set = (el,v) => { el.value = v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); };
-      set(e, ${JSON.stringify(acct.email)}); set(p, ${JSON.stringify(acct.password)});
-      const b = document.querySelector('button.adk-confirm'), f = document.querySelector('form#af') || e.closest('form');
-      if (b) b.click(); else if (f) f.submit(); return 'ok'; })()` });
-    await sleep(3200);
+
+    // A Blazor Server form is inert until its CIRCUIT connects. This used to navigate, wait a flat
+    // 1200ms, click «Увійти» once, wait 3200ms and walk away — so a click dispatched into a page whose
+    // circuit had not yet attached did NOTHING, and every claim for that account then ran against the
+    // SIGN-IN PAGE and reported it as an empty feed. It survived only because the first accounts to log
+    // in did so after the app was warm; the two claims added in #2728 happened to run FIRST, and the
+    // harness quietly blamed the app for its own haste (the evidence screenshot showed the login form).
+    //
+    // So: submit, and CHECK. Retry while the form is still there — a form that will not go away after
+    // several honest attempts is a real problem, and it says so instead of pretending to be logged in.
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      await send('Page.navigate', { url: base + '/me/feed' });
+      await sleep(2000);
+      const filled = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
+        const e = document.querySelector('input[name="Email"]'), p = document.querySelector('input[name="Password"]');
+        if (!e || !p) return 'no-form';
+        const set = (el,v) => { el.value = v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); };
+        set(e, ${JSON.stringify(acct.email)}); set(p, ${JSON.stringify(acct.password)});
+        const b = document.querySelector('button.adk-confirm'), f = document.querySelector('form#af') || e.closest('form');
+        if (b) b.click(); else if (f) f.submit(); return 'ok'; })()` });
+      if (filled?.result?.value === 'no-form') return; // already signed in
+
+      for (let waited = 0; waited < 8000; waited += 400) {
+        await sleep(400);
+        const gone = await send('Runtime.evaluate', {
+          returnByValue: true,
+          expression: `!document.querySelector('input[name="Email"]')`,
+        });
+        if (gone?.result?.value === true) return;
+      }
+      console.error(`  … login as ${acctName}: the sign-in form did not clear (attempt ${attempt}/4) — the circuit was probably not connected yet; retrying.`);
+    }
+    console.error(`  ! login as ${acctName} FAILED after 4 attempts — every claim for this account will report INCONCLUSIVE, and that is the harness, not the app.`);
   }
 
   let themeScriptId = null;
