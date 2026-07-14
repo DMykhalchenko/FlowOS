@@ -97,6 +97,13 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         (FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId) => new FeedAssistSet(
             [NewStudentsCrm]),
 
+        // #2733 — «Обране» is literally "people/studios you follow" (#2412); an empty one has exactly
+        // one cause and one move, the same shape Discover's own empty state already has (#2500): you
+        // haven't found anyone yet. Reuses the same StudentDiscover card Actual's empty state does —
+        // the intention is identical (go to Discover), so it is the same card, not a second one.
+        (FeedRole.Favorites, FeedGroupPolicy.FavoritesId) => new FeedAssistSet(
+            [StudentDiscover]),
+
         // Declared practices, but nobody matches them yet. Unlike the unconfigured case above, this cell
         // CAN fill — the move is to welcome more practices, not to make a first declaration (#2724).
         (FeedRole.Practitioners, FeedGroupPolicy.PractitionersId) => new FeedAssistSet(
