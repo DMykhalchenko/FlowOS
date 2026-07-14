@@ -55,11 +55,11 @@ public sealed class ActiveFacetGateGuardTests
         // profile href. Tolerated because the active facet already wins whenever it is known (#1928).
         ["FlowOS.Web/Components/Shared/FlowDock.razor"] = "fallback profile href for the pre-resolve window only",
 
-        // DEBT (#2773) — CreateSlotPage decides whether the author may create a SERIES from raw Host
+        // DEBT (#2778) — CreateSlotPage decides whether the author may create a SERIES from raw Host
         // membership, so a Host wearing the Teacher hat is offered series/masterclass, which "roles never
         // mix" (#2061/#2072) says they should not be. Not fixed here only because #2764/#2765/#2766 were in
         // this same file concurrently; it is a real offender, and this entry must be deleted with its fix.
-        ["FlowOS.Web/Components/Pages/Scheduling/CreateSlotPage.razor"] = "DEBT #2773 — series gate reads Host membership, not the active facet",
+        ["FlowOS.Web/Components/Pages/Scheduling/CreateSlotPage.razor"] = "DEBT #2778 — series gate reads Host membership, not the active facet",
     };
 
     [Fact]
