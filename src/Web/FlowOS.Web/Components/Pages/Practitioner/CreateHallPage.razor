@@ -71,6 +71,12 @@
     private bool _forbidden;
     private Guid? _tenantId;
 
+    // #2763 — a Teacher routed here to satisfy the create-class page's mandatory space-onboarding gate
+    // carries a returnUrl back to that form; anyone arriving without one (the ordinary «Додати зал» path)
+    // still lands on /practitioner/venues as before.
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
     private readonly CreateHallModel _model = new();
     private EditContext _editContext = default!;
 
@@ -111,7 +117,7 @@
         try
         {
             await Client.CreateHallAsync(_tenantId.Value, _model.Name!.Trim(), capacity, equipment, photoUrl, CancellationToken.None);
-            Navigation.NavigateTo("/practitioner/venues");
+            Navigation.NavigateTo(string.IsNullOrWhiteSpace(ReturnUrl) ? "/practitioner/venues" : ReturnUrl);
         }
         catch (InvalidOperationException ex)
         {

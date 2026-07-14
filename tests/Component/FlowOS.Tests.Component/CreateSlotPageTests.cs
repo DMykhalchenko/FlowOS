@@ -13,14 +13,17 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components;
-using FlowOS.Web.Components.Pages.Admin.Schedule;
+using FlowOS.Web.Components.Pages.Scheduling;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
+using FlowOS.Web.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Radzen;
 
 namespace FlowOS.Tests.Component;
@@ -433,6 +436,93 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal(id, _scheduleClient.LastCancelSlotId);
     }
 
+    // #2763 — a Teacher with an onboarded space may create a single one-off class. Uses a REAL policy
+    // evaluator (not FlowOSTestContext's always-succeeds stub) so this actually proves the
+    // PractitionerOrHost gate, mirroring ClientPermissionCheckTests's rationale.
+    [Fact]
+    public void Teacher_WithASpace_CanReachTheClassForm()
+    {
+        UseRealAuthorization();
+        var cut = RenderPageAs(FlowOSRoles.Teacher);
+
+        cut.Find("input[name=slot-title]");   // throws if the Forbidden/onboarding gate rendered instead
+    }
+
+    // #2763 — series/masterclass stay Host-only: a Teacher hand-typing ?type=series must be coerced
+    // back onto the single-slot form rather than served the recurrence section.
+    [Fact]
+    public void Teacher_RequestingSeriesType_IsCoercedToClass()
+    {
+        UseRealAuthorization();
+        var cut = RenderPageAs(FlowOSRoles.Teacher, type: "series");
+
+        Assert.DoesNotContain("series-count", cut.Markup);
+        Assert.DoesNotContain("series-until", cut.Markup);
+    }
+
+    // #2763 — a Teacher with zero halls in the tenant has nowhere to place a class; the form must not
+    // render at all until they onboard a space.
+    [Fact]
+    public void Teacher_WithNoSpace_SeesOnboardingGate_NotTheForm()
+    {
+        UseRealAuthorization();
+        _scheduleClient.NoHalls = true;
+
+        var cut = RenderPageAs(FlowOSRoles.Teacher);
+
+        Assert.DoesNotContain("slot-title", cut.Markup);
+        cut.WaitForAssertion(() => Assert.Contains("/practitioner/venues/new", cut.Markup));
+    }
+
+    // #2763 — the same tenant with zero halls never gates a Host: every studio is seeded with a space
+    // at onboarding, so this path exists only for a Teacher facet.
+    [Fact]
+    public void Host_WithNoHallsInFakeSetup_StillReachesTheForm()
+    {
+        UseRealAuthorization();
+        _scheduleClient.NoHalls = true;
+
+        var cut = RenderPage();
+
+        cut.Find("input[name=slot-title]");
+    }
+
+    private void UseRealAuthorization()
+    {
+        Services.RemoveAll<IAuthorizationService>();
+        Services.AddAuthorizationCore(options =>
+        {
+            options.AddPolicy(AuthorizationPolicies.StudioStaff, p =>
+            {
+                p.RequireAuthenticatedUser();
+                p.RequireRole(FlowOSRoles.Host);
+            });
+            options.AddPolicy(AuthorizationPolicies.PractitionerOrHost, p =>
+            {
+                p.RequireAuthenticatedUser();
+                p.RequireRole(FlowOSRoles.Teacher, FlowOSRoles.Host);
+            });
+        });
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPageAs(string role, string? type = null)
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(type is null ? "/admin/schedule/new" : $"/admin/schedule/new?type={type}");
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Teacher"),
+            new Claim(ClaimTypes.Role, role),
+            new Claim("tenant_id", _tenantId.ToString())
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CreateSlotPage>());
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderEditPage(Guid slotId)
     {
         var nav = Services.GetRequiredService<NavigationManager>();
@@ -543,6 +633,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         public bool ThrowOnCreate { get; set; }
 
+        // #2763 — a Teacher with no onboarded space yet must be gated to CreateHallPage first.
+        public bool NoHalls { get; set; }
+
         public Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<ScheduleSlotDto>>([]);
 
 
@@ -557,7 +650,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public static readonly Guid HathaOnlySpaceId = Guid.NewGuid();
 
         public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<HallDto>>(
+            => Task.FromResult<IReadOnlyList<HallDto>>(NoHalls
+            ?
+            []
+            :
             [
                 new HallDto(DefaultSpaceId, "Простір студії", 20, null, null, []),
                 new HallDto(HathaOnlySpaceId, "Хатха-зал", 20, null, null, ["Hatha"]),

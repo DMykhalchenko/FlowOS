@@ -514,6 +514,15 @@
   <data name="CreateSlot.ForbiddenBody" xml:space="preserve">
     <value>Для керування розкладом потрібен вибраний контекст студії.</value>
   </data>
+  <data name="CreateSlot.NeedsSpaceTitle" xml:space="preserve">
+    <value>Спочатку додайте простір</value>
+  </data>
+  <data name="CreateSlot.NeedsSpaceBody" xml:space="preserve">
+    <value>Заняття має де відбутися. Додайте простір, а тоді поверніться сюди, щоб завершити створення заняття.</value>
+  </data>
+  <data name="CreateSlot.NeedsSpaceCta" xml:space="preserve">
+    <value>Додати простір</value>
+  </data>
   <data name="CreateSlot.FormAria" xml:space="preserve">
     <value>Створення слота розкладу</value>
   </data>
