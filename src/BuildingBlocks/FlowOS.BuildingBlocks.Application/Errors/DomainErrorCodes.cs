@@ -13,6 +13,15 @@ public static class DomainErrorCodes
         public const string InvalidTelephone = "tenant.invalid_telephone";
     }
 
+    public static class Place
+    {
+        // #2715 — the code existed and had no words. A studio's welcomed-disciplines list holds a name the
+        // taxonomy no longer knows (valid when it was saved, since retired), and the body re-sends the whole
+        // set on every toggle — so the next chip tapped raised this, and nothing caught it. Now something
+        // does; this is what it says.
+        public const string DisciplineUnknown = "place.discipline_unknown";
+    }
+
     public static class Schedule
     {
         public const string SlotInvalidTimeRange = "schedule.slot_invalid_time_range";

@@ -793,6 +793,9 @@
   <data name="PractitionerPublic.ActionFollowing" xml:space="preserve">
     <value>Following</value>
   </data>
+  <data name="PractitionerPublic.FollowFailed" xml:space="preserve">
+    <value>Could not change the subscription. Please try again.</value>
+  </data>
   <data name="MyBookings.PageTitle" xml:space="preserve">
     <value>My bookings — FlowOS</value>
   </data>

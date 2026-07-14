@@ -16,6 +16,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.ContextRequired] = "Контекст тенанта не визначено.",
         [DomainErrorCodes.Tenant.SlugNotFound] = "Студію не знайдено.",
         [DomainErrorCodes.Tenant.InvalidTelephone] = "Номер телефону студії недійсний.",
+        [DomainErrorCodes.Place.DisciplineUnknown] = "Один із напрямів більше не існує. Зніміть його й збережіть ще раз.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "Часовий діапазон слота недійсний.",
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Місткість заняття повинна бути більше нуля.",
@@ -128,6 +129,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.ContextRequired] = "Tenant context is required.",
         [DomainErrorCodes.Tenant.SlugNotFound] = "Studio not found.",
         [DomainErrorCodes.Tenant.InvalidTelephone] = "Studio phone number is not valid.",
+        [DomainErrorCodes.Place.DisciplineUnknown] = "One of these disciplines no longer exists. Remove it and save again.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "The slot time range is invalid.",
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Slot capacity must be greater than zero.",

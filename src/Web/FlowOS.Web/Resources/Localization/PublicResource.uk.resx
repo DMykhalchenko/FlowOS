@@ -793,6 +793,9 @@
   <data name="PractitionerPublic.ActionFollowing" xml:space="preserve">
     <value>Стежу</value>
   </data>
+  <data name="PractitionerPublic.FollowFailed" xml:space="preserve">
+    <value>Не вдалося змінити підписку. Спробуйте ще раз.</value>
+  </data>
   <data name="MyBookings.PageTitle" xml:space="preserve">
     <value>Мої записи — FlowOS</value>
   </data>
