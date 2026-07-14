@@ -203,6 +203,7 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId", "ActorId")
+                        .IsUnique()
                         .HasDatabaseName("IX_telegram_identity_bindings_tenant_actor_active")
                         .HasFilter("actor_id IS NOT NULL AND status = 1");
 
