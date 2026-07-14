@@ -20,6 +20,21 @@ public sealed class BindTelegramIdentityHandler
     public BindTelegramIdentityHandler(ITelegramIdentityBindingRepository repository)
         => _repository = repository;
 
+    // ONE ACTIVE BINDING PER PERSON (#2685).
+    //
+    // The natural key of a binding is (tenant, telegram_user_id) — one row per TELEGRAM ACCOUNT. Since
+    // #2671 a binding names a PERSON, so one person can own two rows, and nothing stopped BOTH being
+    // Active. Delivery resolves with `FindActiveByActorIdAsync` → `FirstOrDefaultAsync`, so it would send
+    // to WHICHEVER ROW THE SCAN MET FIRST: connect a new Telegram account and you might keep receiving on
+    // the old one. Silent — no error, no duplicate, just the wrong chat.
+    //
+    // The fix is to REVOKE the previous one, not to refuse the new one. Refusing is a cliff, and this
+    // aggregate has already learned that lesson once: «a privacy control you cannot undo is not a control,
+    // it is a cliff» (#2570, see Reconnect). Someone who loses access to their old Telegram account — the
+    // ordinary reason to connect a new one — could then never receive anything again, and could not fix it
+    // themselves, because the only disconnect control hangs off the binding they no longer control.
+    //
+    // «I moved to a new Telegram account» is what a person means by this, and it is what it now does.
     public async Task<TelegramBindingDto> HandleAsync(
         BindTelegramIdentityCommand command,
         CancellationToken cancellationToken)
@@ -30,6 +45,10 @@ public sealed class BindTelegramIdentityHandler
         {
             if (existing.Status == TelegramBindingStatus.Active)
                 throw new InvalidOperationException("telegram.binding.already_active");
+
+            if (command.ActorId.HasValue)
+                await RevokePreviousAsync(command.TenantId, command.ActorId.Value, command.TelegramUserId, cancellationToken)
+                    .ConfigureAwait(false);
 
             if (command.ActorId.HasValue && existing.Status == TelegramBindingStatus.Pending)
                 existing.Activate(command.ActorId.Value);
@@ -52,10 +71,34 @@ public sealed class BindTelegramIdentityHandler
             command.LanguageCode);
 
         if (command.ActorId.HasValue)
+        {
+            await RevokePreviousAsync(command.TenantId, command.ActorId.Value, command.TelegramUserId, cancellationToken)
+                .ConfigureAwait(false);
+
             binding.Activate(command.ActorId.Value);
+        }
 
         await _repository.AddAsync(binding, cancellationToken);
         await _repository.SaveChangesAsync(cancellationToken);
         return TelegramBindingDto.From(binding);
+    }
+
+    // The person's PREVIOUS Telegram account, if they had one. Revoked — not left Active beside the new
+    // one — so «which chat do we deliver to» has exactly one answer. Scoped to a DIFFERENT telegram_user_id:
+    // re-binding the same account is a reconnect, not a move, and must not revoke the row it is about to
+    // activate.
+    private const string ReplacedByNewAccount = "replaced_by_new_telegram_account";
+
+    private async Task RevokePreviousAsync(
+        TenantId tenantId, PlatformActorId actorId, long newTelegramUserId, CancellationToken cancellationToken)
+    {
+        var previous = await _repository
+            .FindActiveByActorIdAsync(tenantId, actorId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (previous is null || previous.TelegramUserId == newTelegramUserId)
+            return;
+
+        previous.Revoke(ReplacedByNewAccount);
     }
 }

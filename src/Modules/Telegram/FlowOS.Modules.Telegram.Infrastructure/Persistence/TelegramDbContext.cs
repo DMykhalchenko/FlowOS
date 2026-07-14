@@ -64,13 +64,18 @@ public sealed class TelegramDbContext : DbContext
             // The lookup EVERY dispatch performs — find the active binding for this person — had no index
             // at all while it was keyed on client_id: a sequential scan on the send path.
             //
-            // Deliberately NOT unique, though "one active binding per person per tenant" ought to hold.
-            // Nothing enforces that invariant in the handler today: a second Telegram ACCOUNT gets its own
-            // row (the natural key is telegram_user_id), so a unique index here would turn that case into a
-            // constraint violation thrown inside a bot webhook — which Telegram retries forever. The
-            // invariant needs a decision first (revoke the previous binding, or refuse the new one); making
-            // the database assert it before the code can honour it would just relocate the bug. See #2671.
+            // UNIQUE as of #2685, and only now. #2671 deliberately left it non-unique, because nothing
+            // enforced «one active binding per person» in the code: a second Telegram ACCOUNT gets its own
+            // row (the natural key is telegram_user_id), so the constraint would have fired inside a bot
+            // webhook that Telegram retries forever — the database asserting an invariant the code could
+            // not yet honour, which relocates a bug rather than fixing it.
+            //
+            // `BindTelegramIdentityHandler` now honours it: connecting a new account REVOKES the previous
+            // one («I moved»), so at most one row per person is ever Active. The index is the proof, not the
+            // hope — without it, one missed path silently splits delivery again, and delivery would pick
+            // whichever row the scan met first.
             b.HasIndex(nameof(TelegramIdentityBinding.TenantId), nameof(TelegramIdentityBinding.ActorId))
+             .IsUnique()
              .HasFilter($"actor_id IS NOT NULL AND status = {(int)TelegramBindingStatus.Active}")
              .HasDatabaseName("IX_telegram_identity_bindings_tenant_actor_active");
         });
