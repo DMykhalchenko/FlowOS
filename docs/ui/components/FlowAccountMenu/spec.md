@@ -12,6 +12,15 @@ The header's single account trigger — supersedes the flat logout/language/gear
 
 **#2691 (owner ruling, live on staging 2026-07-13) reverses #2609/#2611's "neutral avatar, no aura" trigger.** The trigger now renders the **active facet's role icon** (§2653's family) instead of `FlowAvatar` — the header itself signals which role you're in. The popover opens with an **identity header row** (role icon + active facet label) instead of burying the active facet as one indicator row among the switchable ones — the shape a familiar account-switcher menu takes (identity up top, switch options below). Then, for multi-facet users, the **other** held facets below a hairline, **Налаштування**, a hairline, then **Вийти** (Sign out) at the bottom.
 
+
+## Refusal (#2715)
+
+**This menu is in the header of EVERY page**, so a domain rejection escaping the facet switch does not kill one screen — it kills the shell, everywhere. Nothing was catching one.
+
+The switch now **persists first** through `DomainAction`, and the circuit's facet only advances once the store accepted. That reverses the old order (set the in-circuit facet, then persist), which could leave the header showing a role the next page load contradicts.
+
+There is nowhere in a trigger menu to phrase an error, and nothing worth phrasing: the only code this path can raise is `user.invalid_facet`, which fires when a facet maps to a role that is not a facet role — a Web-layer mapping bug, not a refusal a person can act on. So the switch simply **does not take**, and the page they are on survives.
+
 ## API
 | Parameter | Type | Purpose |
 |---|---|---|

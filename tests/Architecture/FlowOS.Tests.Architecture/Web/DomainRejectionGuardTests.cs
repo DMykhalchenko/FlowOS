@@ -70,6 +70,22 @@ public sealed class DomainRejectionGuardTests
     // `DomainAction` IS the net — a surface that routes its mutation through it needs no catch of its own.
     private static readonly Regex UsesDomainAction = new(@"DomainAction\.TryAsync", RegexOptions.Compiled);
 
+    // COMPONENTS WHOSE MUTATION CANNOT THROW, because the client they call already caught it.
+    //
+    // `PaymentProviderConnectionsClient` and `PrivacyRequestClient` catch every `InvalidOperationException`
+    // and return a result carrying the code; both bodies map it to a sentence and render it. A `DomainAction`
+    // net on top of that would catch a throw that cannot arrive — protection in name only, and the kind of
+    // decoration this repository keeps having to delete.
+    //
+    // The promise lives in ANOTHER FILE, so it is verified, not trusted: each entry names the client, and
+    // `ClientsThatSwallowRejections_StillSwallowThem` below fails the moment one of them stops swallowing —
+    // which is the exact moment the exclusion turns into a hole.
+    private static readonly Dictionary<string, string> RejectionCaughtInClient = new(StringComparer.Ordinal)
+    {
+        ["PaymentsSettingsBody.razor"] = Path.Combine("Payments", "PaymentProviderConnectionsClient.cs"),
+        ["PrivacySettingsBody.razor"] = Path.Combine("Privacy", "PrivacyRequestClient.cs"),
+    };
+
     private static IEnumerable<string> WebSourceFiles()
     {
         var root = FindWebRoot();
@@ -140,6 +156,13 @@ public sealed class DomainRejectionGuardTests
     // Scoped to components deliberately. An HTTP endpoint is already covered by
     // DomainProblemDetailsMiddleware; a seeder is not a circuit and its failure is a startup crash, which
     // is a fine way for a seeder to fail.
+    //
+    // A COMPONENT IS A `.razor` (or its code-behind), not every file under Components/. A plain `.cs` there is
+    // a service — a client, a state holder, a record — and a service is the WRONG place for this net: it would
+    // have to swallow the rejection to satisfy the guard, and the component that must SHOW it would never see
+    // it. Every other Web client already lives outside Components/ and is out of scope for that reason; the one
+    // that sits inside it (`ActiveFacetClient`) does so by accident of layout, not because it is a circuit. Its
+    // net is in `FlowAccountMenu`, the surface that calls it.
     [Fact]
     public void EveryComponentThatMutates_HasANet()
     {
@@ -151,11 +174,16 @@ public sealed class DomainRejectionGuardTests
             if (!file.Contains($"{Path.DirectorySeparatorChar}Components{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
                 continue;
 
+            if (!file.EndsWith(".razor", StringComparison.Ordinal)
+                && !file.EndsWith(".razor.cs", StringComparison.Ordinal))
+                continue;
+
             var text = File.ReadAllText(file);
             if (!Mutation.IsMatch(text)) continue;
 
             scanned++;
 
+            if (RejectionCaughtInClient.ContainsKey(Path.GetFileName(file))) continue;
             if (UsesDomainAction.IsMatch(text)) continue;
             if (GeneralNet.IsMatch(text) || CatchAll.IsMatch(text)) continue;
 
@@ -169,5 +197,31 @@ public sealed class DomainRejectionGuardTests
             + "the domain refuses, the throw reaches the <ErrorBoundary> and the page is gone (#2715, #2708, "
             + "#2648, #2705). Route the mutation through FlowOS.Web.Errors.DomainAction, or catch it:\n  - "
             + string.Join("\n  - ", offenders));
+    }
+
+    // THE EXCLUSION ABOVE, KEPT HONEST.
+    //
+    // Two bodies are excused from having a net because their client holds one. That is a claim about a file
+    // they do not own, and an excuse nobody re-checks is how a guard ends up green over a hole. So re-check it:
+    // the named client must still have a TERMINAL catch of `InvalidOperationException` (unfiltered — it is
+    // catching the whole class, not a code it happened to name). Take that away and the component is naked
+    // again, and this test says so before a person finds out by killing a page.
+    [Fact]
+    public void ClientsThatSwallowRejections_StillSwallowThem()
+    {
+        var root = FindWebRoot();
+
+        foreach (var (component, clientPath) in RejectionCaughtInClient)
+        {
+            var file = Path.Combine(root, clientPath);
+            Assert.True(File.Exists(file),
+                $"{component} is excused from the mutation net because {clientPath} catches the rejection for "
+                + "it — and that file is gone. Re-check the component: it may now be unprotected.");
+
+            Assert.True(GeneralNet.IsMatch(File.ReadAllText(file)),
+                $"{clientPath} no longer catches every InvalidOperationException, so the domain's refusal now "
+                + $"reaches {component} — which has NO net, on the promise this client kept. Give the component "
+                + "a DomainAction net and drop it from RejectionCaughtInClient.");
+        }
     }
 }

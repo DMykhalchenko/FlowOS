@@ -9,6 +9,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Components
+@using FlowOS.Web.Errors
 @using FlowOS.Web.Student
 @using FlowOS.Web.Profile
 @inject IPractitionerClient Practitioner
@@ -109,6 +110,10 @@ else
                     <span>@(_justCopied ? Localizer["PractitionerPublic.ActionShareCopied"] : Localizer["PractitionerPublic.ActionShare"])</span>
                 </button>
             </FlowPlate>
+            @if (_followError is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_followError</p>
+            }
         </div>
 
         @* Gallery *@
@@ -152,6 +157,7 @@ else
     private bool _canFollow;
     private bool _isFollowing;
     private bool _followBusy;
+    private string? _followError;
 
     // Share (#2450): native share where the platform offers it, clipboard copy as the fallback.
     private IJSObjectReference? _shareModule;
@@ -193,16 +199,30 @@ else
         _isFollowing = await FollowClient.IsFollowingActorAsync(viewer, new PlatformActorId(Profile.ActorId), CancellationToken.None);
     }
 
+    // #2715 — THE `try/finally` THAT WAS HERE PROTECTED NOTHING. It reset `_followBusy` and let the throw fly
+    // on, into the <ErrorBoundary>, which is how a single follow-click took the whole page down (#2705). A
+    // `finally` is bookkeeping, not a net.
+    //
+    // `FollowClient` hands the domain's refusal straight through — unlike the Payments/Privacy clients, which
+    // catch it and return a result — so this surface is where it has to be caught. On a refusal the follow
+    // simply did not happen: `_isFollowing` keeps its old value (it is only advanced after the call returns),
+    // the button snaps back to what it was, and the page says so instead of dying.
     private async Task ToggleFollowAsync()
     {
         if (_followBusy || _viewerId is null || Profile is null) return;
 
         _followBusy = true;
+        _followError = null;
         var target = !_isFollowing;
         try
         {
-            await FollowClient.SetFollowingActorAsync(_viewerId.Value, new PlatformActorId(Profile.ActorId), target, CancellationToken.None);
-            _isFollowing = target;
+            var rejection = await DomainAction.TryAsync(() =>
+                FollowClient.SetFollowingActorAsync(_viewerId.Value, new PlatformActorId(Profile.ActorId), target, CancellationToken.None));
+
+            if (rejection is null)
+                _isFollowing = target;
+            else
+                _followError = rejection.IsKnown ? rejection.Message : Localizer["PractitionerPublic.FollowFailed"].Value;
         }
         finally
         {

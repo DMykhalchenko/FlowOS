@@ -391,15 +391,27 @@
         }
     }
 
+    // #2715 — THE NET #2708 HUNG OVER `SaveInfoAsync` AND NOWHERE ELSE, in this same file.
+    //
+    // This one had no catch at all, and it is not a hard path to fall down: the handler refuses an unknown
+    // name with `place.discipline_unknown`, and every toggle re-sends the WHOLE selected set — so one bad
+    // entry (a taxonomy row retired while the tab was open) makes every subsequent toggle throw, and the throw
+    // reached the ErrorBoundary. The rejection belongs where the group's other refusals already go: `_saveError`.
     private async Task SaveDisciplinesAsync()
     {
         if (_tenantId is null || _settings is null) return;
 
-        await SettingsClient.SetDisciplinesWelcomedAsync(
+        _saveError = null;
+        var actor = await ResolveActorAsync();
+
+        var rejection = await DomainAction.TryAsync(() => SettingsClient.SetDisciplinesWelcomedAsync(
             _tenantId.Value,
-            await ResolveActorAsync(),
+            actor,
             _selectedDisciplines.ToList(),
-            CancellationToken.None);
+            CancellationToken.None));
+
+        if (rejection is not null)
+            _saveError = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
     }
 
     private List<string> NapMissingFields(StudioSettingsDto settings)
@@ -436,15 +448,27 @@
             !_settings!.IsFacebookSignInEnabled,
             (actor, enabled) => SettingsClient.SetFacebookSignInEnabledAsync(_tenantId!.Value, actor, enabled, CancellationToken.None));
 
+    // The `try/finally` that used to be here was bookkeeping, not protection: it reset the busy flag and let
+    // the refusal fly on into the ErrorBoundary (#2715). A provider toggle refused — by any invariant the
+    // Studio aggregate holds now or grows later — says so on the group's own error line and leaves the switch
+    // where it was; the reload below is what moves it, and it only runs when the write was accepted.
     private async Task SetProviderAsync(bool enabled, Func<string, bool, Task> apply)
     {
         if (_tenantId is null || _isProviderSaving) return;
 
         _isProviderSaving = true;
+        _saveError = null;
         try
         {
             var actor = await ResolveActorAsync();
-            await apply(actor, enabled);
+            var rejection = await DomainAction.TryAsync(() => apply(actor, enabled));
+
+            if (rejection is not null)
+            {
+                _saveError = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
+                return;
+            }
+
             await LoadAsync();
         }
         finally

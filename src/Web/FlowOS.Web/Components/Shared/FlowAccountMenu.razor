@@ -12,6 +12,7 @@
    (component-canon §6b): a bool flips on trigger click. Closing: the trigger again, an item,
    Escape, or an invisible full-viewport catch-click behind the panel. *@
 @using FlowOS.Web.Components
+@using FlowOS.Web.Errors
 @using System.Security.Claims
 @inject ActiveFacetState ActiveFacet
 @inject IActiveFacetClient FacetPreference
@@ -94,18 +95,37 @@
     // Moved verbatim from RolesSettingsBody's own switch (#2611) — the explicit switch (owner ruling
     // 2026-07-08, the choice stands until the next one). Persist BEFORE navigating: Nav.NavigateTo
     // does a full page load, which tears the circuit down and takes ActiveFacetState with it (#2583).
+    //
+    // #2715 — THE HEADER IS ON EVERY PAGE, so a rejection escaping here does not kill one surface: it kills
+    // the shell, everywhere. Nothing was catching one.
+    //
+    // The store is written FIRST and the circuit's facet only advances once it accepted — reversing the old
+    // order, which set the in-circuit facet, then persisted, and would have left the header showing a role the
+    // next page load contradicts. There is nowhere in a trigger menu to phrase an error, and nothing to phrase:
+    // the only code this path can raise is `user.invalid_facet`, which fires when a facet maps to a role that
+    // is not a facet role — a Web-layer mapping bug, not a refusal a person can act on. So the switch simply
+    // does not take, and the page they are on survives.
     private async Task SwitchToAsync(AppFacet facet)
     {
-        ActiveFacet.SetFacet(facet);
-        Close();
-
         if (AuthState is not null)
         {
             var auth = await AuthState;
             var value = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (Guid.TryParse(value, out var userId))
-                await FacetPreference.SetAsync(userId, facet, CancellationToken.None);
+            {
+                var rejection = await DomainAction.TryAsync(
+                    () => FacetPreference.SetAsync(userId, facet, CancellationToken.None));
+
+                if (rejection is not null)
+                {
+                    Close();
+                    return;
+                }
+            }
         }
+
+        ActiveFacet.SetFacet(facet);
+        Close();
 
         Nav.NavigateTo(FacetRoutes.Home(facet));
     }

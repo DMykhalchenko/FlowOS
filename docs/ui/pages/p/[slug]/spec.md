@@ -154,6 +154,13 @@ practitioner's upcoming **Intents (Намір)**, folding them into the follower
   follow model — silent, idempotent Follow/Unfollow). State (`стежити` vs `не
   стежити`) is read via `IsFollowingQuery`; the button reflects the current state and
   flips optimistically on tap. Full state set (default/hover/focus-visible/active).
+- **Refusal** (#2715): a follow the domain refuses is **said, not crashed on**. The
+  toggle keeps its previous state (the button snaps back) and an inline
+  `flow-inline-message flow-inline-message-error` line appears directly under the
+  `pub-plate` toolbar — the localized sentence for the refusal, or the generic
+  «Не вдалося змінити підписку» when the code has none. A raw error code is never
+  rendered. Until #2715 the click had a `try/finally` and no `catch`, so the refusal
+  reached the `<ErrorBoundary>` and took the whole page down (#2705).
 - **Trust boundary**: Follow is a **visibility subscription, not a trust signal** — it
   exposes only already-public Intents and grants no delivery channel. It therefore
   does **not** breach the no-trust-signal rule of this page (§ trust-signal boundary;
@@ -169,6 +176,7 @@ practitioner's upcoming **Intents (Намір)**, folding them into the follower
 | Pre-Намір / not found | Slug resolves to a profile that is Draft, Suspended, or non-existent | Public page does **not** render profile data. Return the shared 404 surface (`/error/404`) — do not leak existence of a non-discoverable profile. |
 | Suspended | Profile `Suspended` after being public | Treated as not found publicly (404); no partial render. |
 | Partial failure | Profile loads, sessions read fails | Render hero + about; sessions section shows an inline "couldn't load sessions" state; CTA disabled. Page never hard-fails on a session-read error. |
+| Follow refused | The domain refuses the follow/unfollow (any `InvalidOperationException` domain code) | Follow state unchanged, inline error line under the `pub-plate` toolbar (see *Follow action* → Refusal). Page never hard-fails on a refusal (#2715). |
 
 The pre-Намір / suspended → 404 rule enforces `trust-economy.md` privacy and the
 blueprint's discoverability gate: a profile that is not `Active` is not publicly

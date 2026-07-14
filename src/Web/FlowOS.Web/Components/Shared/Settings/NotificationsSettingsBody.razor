@@ -9,6 +9,7 @@
 @using System.Security.Claims
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Errors
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Telegram
 @inject INotificationsAdminClient NotificationsClient
@@ -149,13 +150,30 @@ else
         _ => Shared["Notifications.Telegram.Unavailable"].Value,
     };
 
+    // #2715 — the one call on this body that can still reach the circuit with a domain refusal.
+    //
+    // The preference toggles below cannot: `NotificationsAdminClient` already catches every domain code and
+    // hands back a localized `NotificationsAdminResult`, which `OnToggleAsync` renders. `TelegramConnectClient`
+    // does not — `RevokeTelegramBindingHandler` throws straight through it — so the net belongs here, and its
+    // rejection goes into the same `_message` line the toggles use.
     private async Task DisconnectAsync()
     {
         if (_busy) return;
         _busy = true;
+        _message = null;
         try
         {
-            await TelegramClient.DisconnectAsync(_tenantId, _actorId, CancellationToken.None);
+            // The value-returning twin: `DisconnectAsync` reports whether there was anything to disconnect,
+            // and this row does not care — but the overload does.
+            var (_, rejection) = await DomainAction.TryAsync(
+                () => TelegramClient.DisconnectAsync(_tenantId, _actorId, CancellationToken.None));
+
+            if (rejection is not null)
+            {
+                _message = rejection.IsKnown ? rejection.Message : Shared["Notifications.SaveFailed"].Value;
+                return;
+            }
+
             _disconnecting = false;
             _telegram = await TelegramClient.GetAsync(_tenantId, _actorId, CancellationToken.None);
         }
