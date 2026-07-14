@@ -38,6 +38,7 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | Purpose | Command |
 |---------|---------|
 | Pre-planning scan (drift, metrics, CI, TODOs) | `flowos preplan` |
+| See test coverage and its trend | Read the **Test coverage** row of `project-health.md`. Coverage is collected by a `coverage` step that runs on **default-branch CI only** — one measurement per merge, which is the trend line (flowos-ops#625/#626). PR CI does not run it: collecting coverage re-runs the suite without build reuse, and PR CI is the throughput bottleneck — so a PR's coverage section is empty, deliberately. A build node needs `dotnet tool install --global dotnet-reportgenerator-globaltool`; without it the step fails visibly (it is optional, so it never fails the build) rather than reporting no number. |
 | Regenerate project-health / current-iteration reports on demand | `flowos report generate [--repo <owner>/<name>] [--all]` — same generator `ProjectReportScheduler` runs weekly (flowos-ops#550); writes to `.tmp/flowos/reports/<owner>-<name>/` |
 | Sync GitHub backlog to local store | `flowos sync` |
 | Governance drift across backlog | `flowos drift [--milestone <name>] [--failing-only]` |
@@ -149,7 +150,7 @@ The `flowos-ops` daemon keeps the following files fresh. Read them at the start 
 |------|---------|----------|
 | `.tmp/flowos/state/github-state.json` | Daily | Full GitHub state snapshot: issues, PRs, labels, milestones, Project v2 fields. Feed to `capacity`, `iteration`, `release` commands. |
 | `.tmp/flowos/context-index/flowos-context-guide.md` | Daily + every commit | Ranked doc map for every workflow. Load rank-1 files for the relevant workflow. |
-| `.tmp/flowos/reports/<owner>-<name>/project-health.md` | Weekly (`ProjectReportScheduler`) | Open-issue findings: missing parent relations, `status:blocked` issues, missing milestones. flowos-ops#550 MVP — a reduced section set, not the retired hand-authored dashboard's full schema. `flowos report generate [--repo]` regenerates on demand. |
+| `.tmp/flowos/reports/<owner>-<name>/project-health.md` | Weekly (`ProjectReportScheduler`) | Open-issue findings: missing parent relations, `status:blocked` issues, missing milestones — plus a **Test coverage** row (flowos-ops#625): `76.2% line, 50.9% branch (▲ +0.4 since <sha>)`. flowos-ops#550 MVP — a reduced section set, not the retired hand-authored dashboard's full schema. `flowos report generate [--repo]` regenerates on demand. |
 | `.tmp/flowos/reports/<owner>-<name>/current-iteration.md` | Weekly (`ProjectReportScheduler`) | Live iteration metrics: milestone, issue counts by status, throughput. Same command/cadence as above. |
 | `docs/reports/project-health.md`, `docs/reports/current-iteration.md` | **Not regenerated** | Retired hand-authored snapshots, kept only as a stub pointing here (flowos-ops#550) — do not read them for current milestone/iteration state, they will not update. |
 | `docs/reports/release-readiness.md` | On demand | Gate status for the active milestone. |
