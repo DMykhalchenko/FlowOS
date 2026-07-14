@@ -15,6 +15,27 @@
         gap: 28px;
     }
 
+    /* #2734 — sign-in only: the block-axis alignment becomes stretch (inline axis stays centered), so
+       .account-card — and, inside it, SignInPage's own .auth-view — actually receives the page's full
+       available height instead of sizing to its own content. That real height is what lets
+       SignInPage.razor.css's ".auth-gap" flex-grow rules divide the space above/below the toggle row
+       1:2 instead of guessing at fixed pixel values (owner ruling, live report 2026-07-14). Every other
+       account-shell page is untouched — this rule only fires under .account-shell--stretch. */
+    .account-shell--stretch {
+        place-items: stretch center;
+    }
+
+    .account-shell--stretch .account-card {
+        min-height: 0;
+    }
+
+    .account-shell--stretch .account-card-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
     .account-card-utils {
         display: flex;
         justify-content: flex-end;

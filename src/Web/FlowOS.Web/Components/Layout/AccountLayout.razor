@@ -7,7 +7,11 @@
    visitor has an explicit stored choice (ThemeCookie, #2398 — resolved server-side so the correct
    theme paints on the very first response, no client-side flash). An authenticated visitor keeps
    their own theme (data-theme unset → inherits the <html> theme set by theme.js). *@
-<div class="account-shell" data-public-surface data-theme="@(_authenticated ? null : _publicTheme)">
+@* #2734 — the sign-in page's own 1:2 gap ratio (SignInPage.razor.css .auth-gap rules) needs real
+   distributable height to divide, not the shrink-to-fit box every other account-shell page gets from
+   place-items:center. account-shell--stretch swaps the block-axis alignment to stretch (still centered
+   on the inline axis) — sign-in only, so no other account page's centering changes. *@
+<div class="account-shell @(_isSignIn ? "account-shell--stretch" : null)" data-public-surface data-theme="@(_authenticated ? null : _publicTheme)">
     <div class="account-card">
         <div class="account-card-top">
             <a class="account-brand" href="/">
@@ -47,10 +51,12 @@
 
     private bool _authenticated;
     private bool _suppressToggle;
+    private bool _isSignIn;
     private string _publicTheme = FlowOS.Web.ThemeCookie.Light;
     private PersistingComponentStateSubscription _persistSubscription;
 
     private const string SuppressTogglePersistenceKey = "AccountLayout.SuppressToggle";
+    private const string IsSignInPersistenceKey = "AccountLayout.IsSignIn";
 
     protected override async Task OnInitializedAsync()
     {
@@ -67,6 +73,10 @@
                 HttpContext.Request.Path.StartsWithSegments("/account/sign-in")
                 || HttpContext.Request.Path.StartsWithSegments("/onboarding")
                 || HttpContext.Request.Path.StartsWithSegments("/error"));
+
+        _isSignIn = ComponentState.TryTakeFromJson<bool>(IsSignInPersistenceKey, out var persistedIsSignIn)
+            ? persistedIsSignIn
+            : HttpContext is not null && HttpContext.Request.Path.StartsWithSegments("/account/sign-in");
 
         if (AuthenticationStateTask is not null)
         {
@@ -86,6 +96,7 @@
         {
             ComponentState.PersistAsJson(FlowOS.Web.ThemeCookie.PersistenceKey, _publicTheme);
             ComponentState.PersistAsJson(SuppressTogglePersistenceKey, _suppressToggle);
+            ComponentState.PersistAsJson(IsSignInPersistenceKey, _isSignIn);
             return Task.CompletedTask;
         });
     }
