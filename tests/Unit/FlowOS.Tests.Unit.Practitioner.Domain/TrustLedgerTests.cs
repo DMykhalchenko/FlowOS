@@ -127,6 +127,33 @@ public sealed class TrustLedgerTests
         Assert.True(ledger.Balance >= 0m, "Balance must never go negative (§5).");
     }
 
+    // §5 — the floor is applied to the AGGREGATE, not per entry. A per-entry floor would silently
+    // zero out any negative entry (Max(0, -3) = 0 every time) and leave the balance unchanged by a
+    // weakening act; the correct behaviour is that the negative entry still reduces the balance,
+    // down to (but not below) zero. Regression for the bug fixed alongside #2723.
+    [Fact]
+    public void AppendActEntry_NegativeDeltaSmallerThanExistingBalance_ReducesBalance()
+    {
+        var ledger = TrustLedger.Open(Owner);
+        Append(ledger, 10m);
+
+        Append(ledger, -3m);
+
+        Assert.Equal(7m, ledger.Balance);
+    }
+
+    // A single entry may itself carry a negative EffectiveDelta — only the aggregated Balance floors
+    // at zero, per TrustDelta's own contract ("a single delta may be negative").
+    [Fact]
+    public void TrustLedgerEntry_EffectiveDelta_MayBeNegative()
+    {
+        var ledger = TrustLedger.Open(Owner);
+
+        Append(ledger, -4m);
+
+        Assert.Equal(-4m, Assert.Single(ledger.Entries).EffectiveDelta);
+    }
+
     // §6 — acts accumulate; nothing is removed
     [Fact]
     public void AppendActEntry_MultipleActs_BalanceAccumulates()

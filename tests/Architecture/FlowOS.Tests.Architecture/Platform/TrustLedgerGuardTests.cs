@@ -69,12 +69,17 @@ public sealed class TrustLedgerGuardTests
             + "(inv 1 / inv 6 / RES-007). Found: " + string.Join(", ", mutators));
     }
 
-    // Inv 3 — the system is not an actor: in M6 the trust ledger only *receives* acts (M7 emits),
-    // so the append path has NO production caller at all — never a background/scheduled/system one.
+    // Inv 3 — the system is not an actor: every AppendActEntry caller must be triggered by a
+    // participant's own action, never a background/scheduled/system one. TrustReflectionClient is the
+    // sanctioned exception (#2723) — the interim direct-call wiring (AGENTS.md #1904) from a student's
+    // own Save on the reflection page into the recipient's ledger, standing in for the event dispatcher
+    // that doesn't exist yet (#2544). Any OTHER caller — in particular anything that isn't reachable
+    // from a human clicking something — would violate inv 3 and must not be added here silently.
     [Fact]
-    public void AppendActEntry_HasNoProductionCaller()
+    public void AppendActEntry_HasOnlySanctionedParticipantInitiatedCallers()
     {
         var appendTypes = new[] { typeof(AppendActEntryHandler), typeof(AppendActEntryCommand) };
+        var sanctioned = new HashSet<string> { "FlowOS.Web.Student.TrustReflectionClient" };
 
         var assemblies = new[]
         {
@@ -91,12 +96,13 @@ public sealed class TrustLedgerGuardTests
             .Where(t => !t.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false))
             .Where(t => appendTypes.Any(dep => DependsOn(t, dep)))
             .Select(t => t.FullName)
+            .Where(name => name is not null && !sanctioned.Contains(name))
             .ToList();
 
         Assert.True(
             callers.Count == 0,
-            "AppendActEntry must have no production caller in M6 (inv 3 — system is not an actor; append "
-            + "is test-only until M7 emits). Found consumers: " + string.Join(", ", callers));
+            "AppendActEntry must have no caller beyond the sanctioned participant-initiated list "
+            + $"({string.Join(", ", sanctioned)}) — inv 3, system is not an actor. Found: " + string.Join(", ", callers));
     }
 
     private static bool ContainsMonetaryVerb(string name)

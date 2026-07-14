@@ -25,6 +25,7 @@ public sealed record TrustLedgerEntry(
     ActRole? Role = null,
     TrustEdgeKind? EdgeKind = null)
 {
-    // Invariant §5 — non-negative: effective delta is always >= 0.
-    public decimal EffectiveDelta => Math.Max(0m, BaseDelta * Multiplier);
+    // A single entry's contribution may be negative (TrustDelta) — the §5 non-negative floor is
+    // applied only when deltas are aggregated into a balance, never per entry (see TrustLedger.Balance).
+    public decimal EffectiveDelta => BaseDelta * Multiplier;
 }

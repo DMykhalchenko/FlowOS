@@ -24,15 +24,16 @@ public sealed class GetTrustByRoleHandler
         if (ledger is null)
             return [];
 
-        // Only role-tagged entries contribute; group by (role, edge-kind) and sum the non-negative
-        // effective delta. The ledger is never split — this is a lens over the one entry stream.
+        // Only role-tagged entries contribute; group by (role, edge-kind) and sum the effective delta,
+        // floored at zero on this group's aggregate (§5 — same rule as the ledger's overall Balance).
+        // The ledger is never split — this is a lens over the one entry stream.
         return ledger.Entries
             .Where(e => e.Role is not null)
             .GroupBy(e => (Role: e.Role!.Value, e.EdgeKind))
             .Select(g => new RoleTrustBreakdown(
                 g.Key.Role,
                 g.Key.EdgeKind,
-                g.Sum(e => e.EffectiveDelta),
+                Math.Max(0m, g.Sum(e => e.EffectiveDelta)),
                 g.Count()))
             .OrderBy(b => b.Role)
             .ThenBy(b => b.EdgeKind)

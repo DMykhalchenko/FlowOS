@@ -36,7 +36,8 @@ public static class PracticeQualitiesDeriver
             .GroupBy(e => e.DisciplineName!)
             .Select(g =>
             {
-                var balance = g.Sum(e => e.EffectiveDelta);
+                // §5 — floor at zero on this group's aggregate, same rule as the ledger's overall Balance.
+                var balance = Math.Max(0m, g.Sum(e => e.EffectiveDelta));
                 var satStep = SaturationStep(balance);
                 return new DisciplineQuality(
                     g.Key,
