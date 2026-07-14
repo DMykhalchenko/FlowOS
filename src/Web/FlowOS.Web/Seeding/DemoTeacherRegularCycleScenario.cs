@@ -2,6 +2,7 @@ using Bogus;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Commands;
+using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -10,6 +11,7 @@ using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Studios;
 using Microsoft.AspNetCore.Identity;
@@ -54,8 +56,18 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
     public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         var tenantRepository = services.GetRequiredService<ITenantRepository>();
-        if (await tenantRepository.FindBySlugAsync(TenantSlug, cancellationToken).ConfigureAwait(false) is not null)
+        var existing = await tenantRepository.FindBySlugAsync(TenantSlug, cancellationToken).ConfigureAwait(false);
+        if (existing is not null)
+        {
+            // #2726 — the guard used to stop here, and that quietly killed what this scenario exists for.
+            // Everything above is durable (a studio, four people, a ledger); the ACT is not. Its reflection
+            // window is 24 hours, so a day after the first seed every pending reflection is gone — and a
+            // guard that asks «does the tenant exist» happily answers «yes, seeded» forever, while the only
+            // surfaces the product is actually about are missing. A guard must promise the STATE it exists
+            // to produce, not merely record that it once ran.
+            await EnsureConductedActAsync(services, existing.Id, cancellationToken).ConfigureAwait(false);
             return;
+        }
 
         var tenantId = TenantId.New();
         // The studio and its default SPACE, together — a studio with no space can hold no class
@@ -265,6 +277,84 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
         await services.GetRequiredService<SealActOccurrenceHandler>()
             .HandleAsync(new SealActOccurrenceCommand(tenantId, occurrenceId), cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    // Re-conducts the class when no sealed act sits inside the reflection window for this studio's students.
+    // Idempotent in the only sense that matters here: it does nothing while a live act is still askable, and
+    // restores one the moment there is none. Answering a reflection does NOT count as "still there" — an act
+    // whose edges are all answered stops asking, which is exactly the state a demo needs refreshed.
+    private static async Task EnsureConductedActAsync(
+        IServiceProvider services, TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
+        var teacher = await userManager.FindByEmailAsync(TeacherEmail).ConfigureAwait(false);
+        var host = await userManager.FindByEmailAsync(HostEmail).ConfigureAwait(false);
+        var student1 = await userManager.FindByEmailAsync(Student1Email).ConfigureAwait(false);
+        var student2 = await userManager.FindByEmailAsync(Student2Email).ConfigureAwait(false);
+        if (teacher is null || host is null || student1 is null || student2 is null)
+            return;
+
+        // A reflection nobody can reach is not a reflection. Both S5 students must clear the disciplines
+        // hard-gate, or they never see a feed at all — and this database is the proof that the scenario's
+        // own earlier lines cannot be assumed to have run: its demo-s5 tenant had users, no preferences and
+        // no instructor. The scenario died partway, the tenant survived, and the guard said «seeded» ever
+        // after. Repair what is missing; setting a preference that is already set costs nothing.
+        var repairFaker = new Faker("uk") { Random = new Randomizer(20260105) };
+        var provisionStudent = services.GetRequiredService<ProvisionStudentProfileHandler>();
+        var setPreferences = services.GetRequiredService<SetStudentDisciplinePreferencesHandler>();
+        foreach (var student in new[] { student1, student2 })
+        {
+            // Provision FIRST: SetStudentDisciplinePreferences throws student.profile_not_found without a
+            // profile, and SeedRunner catches per-scenario, so a repair that assumed the profile existed
+            // would abort this scenario and log — quietly, exactly like the failure it was written to undo.
+            var actorId = new PlatformActorId(student.Id);
+            await provisionStudent
+                .HandleAsync(new ProvisionStudentProfileCommand(actorId, repairFaker.Name.FullName()), cancellationToken)
+                .ConfigureAwait(false);
+            await setPreferences
+                .HandleAsync(new SetStudentDisciplinePreferencesCommand(actorId, ["Pilates"]), cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        var student1Subject = ActSubject.From(new PlatformActorId(student1.Id));
+        var pending = await services.GetRequiredService<GetPendingReflectionsForSubjectQueryHandler>()
+            .HandleAsync(new GetPendingReflectionsForSubjectQuery(student1Subject, DateTimeOffset.UtcNow), cancellationToken)
+            .ConfigureAwait(false);
+        if (pending.Count > 0)
+            return;
+
+        var faker = new Faker("uk") { Random = new Randomizer(20260105) };
+
+
+        // The class must hang on the teacher's OWN roster entry, or the act would credit a stranger. Resolve
+        // or create it: this database proves why. Its demo-s5 tenant exists with NO instructor at all — the
+        // scenario once died partway through, the tenant survived, and the tenant-guard has reported «seeded»
+        // ever since. A repair path that only repairs what it assumed was intact repairs nothing.
+        var instructors = await services.GetRequiredService<IStudioInstructorRepository>()
+            .GetByLinkedActorIdsAsync([new PlatformActorId(teacher.Id)], cancellationToken)
+            .ConfigureAwait(false);
+        var instructorId = instructors.FirstOrDefault(i => i.TenantId == tenantId)?.Id.Value;
+        if (instructorId is null)
+        {
+            var created = await services.GetRequiredService<CreateStudioInstructorHandler>()
+                .HandleAsync(new CreateStudioInstructorCommand(tenantId, faker.Name.FullName()), cancellationToken)
+                .ConfigureAwait(false);
+            await services.GetRequiredService<LinkInstructorActorHandler>()
+                .HandleAsync(new LinkInstructorActorCommand(tenantId, new StudioInstructorId(created.Id), new PlatformActorId(teacher.Id)), cancellationToken)
+                .ConfigureAwait(false);
+            instructorId = created.Id;
+        }
+
+        await ConductYesterdaysClassAsync(
+            services,
+            tenantId,
+            faker,
+            instructorId.Value,
+            new PlatformActorId(host.Id),
+            new PlatformActorId(teacher.Id),
+            [new PlatformActorId(student1.Id), new PlatformActorId(student2.Id)],
+            DateTimeOffset.UtcNow,
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static void ThrowIfFailed(IdentityResult result, string label)
