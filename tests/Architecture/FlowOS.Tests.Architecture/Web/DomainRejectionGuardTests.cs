@@ -50,6 +50,26 @@ public sealed class DomainRejectionGuardTests
     private static readonly Regex CatchAll = new(
         @"catch\s*(\(\s*Exception(\s+\w+)?\s*\)\s*(?!when))?[\s\r\n]*\{", RegexOptions.Compiled);
 
+    // #2715 — A CALL THAT CHANGES SOMETHING.
+    //
+    // The first version of this guard only looked at files that ALREADY filtered on specific codes, and
+    // asked whether they also generalised. That is the wrong question. A surface catching NOTHING was
+    // invisible to it — and one was sitting in the very file #2708 edited: `StudioSettingsBody`'s
+    // `SaveDisciplinesAsync` had no catch of any kind, and `SetProviderAsync` had a `try/finally` with no
+    // `catch`, which is not protection at all: it resets a flag and lets the throw fly on.
+    //
+    // The real rule: a surface that MUTATES must have a net. Read-only surfaces need none — a query does
+    // not refuse.
+    // `base.SetParametersAsync` is Blazor's own lifecycle, not a mutation — excluded, or every component
+    // that overrides it would be a false positive and the guard would be noise nobody reads.
+    private static readonly Regex Mutation = new(
+        @"\b(?!base\b)\w+\.\s*(?:Set|Create|Update|Delete|Save|Toggle|Cancel|Revoke|Grant|Mark|Open|Seal|Invite|"
+        + @"Follow|Unfollow|Request|Promote|Join|Leave|Activate|Deactivate|Connect|Disconnect|Clear|Link|Unlink)\w*Async\(",
+        RegexOptions.Compiled);
+
+    // `DomainAction` IS the net — a surface that routes its mutation through it needs no catch of its own.
+    private static readonly Regex UsesDomainAction = new(@"DomainAction\.TryAsync", RegexOptions.Compiled);
+
     private static IEnumerable<string> WebSourceFiles()
     {
         var root = FindWebRoot();
@@ -108,6 +128,46 @@ public sealed class DomainRejectionGuardTests
             + "kills the Blazor circuit (#2708, #2648, #2705). Add:\n\n"
             + "    catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))\n\n"
             + "(see FlowOS.Web.Errors.DomainAction — it is the circuit's twin of DomainProblemDetailsMiddleware):\n  - "
+            + string.Join("\n  - ", offenders));
+    }
+
+    // #2715 — THE RULE THE FIRST VERSION SHOULD HAVE BEEN.
+    //
+    // A COMPONENT that mutates runs on a circuit, and a circuit has no middleware behind it. If the domain
+    // refuses, the throw reaches the ErrorBoundary and the page is gone. So: mutate, and you must have a
+    // net — `DomainAction`, or a catch of your own.
+    //
+    // Scoped to components deliberately. An HTTP endpoint is already covered by
+    // DomainProblemDetailsMiddleware; a seeder is not a circuit and its failure is a startup crash, which
+    // is a fine way for a seeder to fail.
+    [Fact]
+    public void EveryComponentThatMutates_HasANet()
+    {
+        var offenders = new List<string>();
+        var scanned = 0;
+
+        foreach (var file in WebSourceFiles())
+        {
+            if (!file.Contains($"{Path.DirectorySeparatorChar}Components{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+                continue;
+
+            var text = File.ReadAllText(file);
+            if (!Mutation.IsMatch(text)) continue;
+
+            scanned++;
+
+            if (UsesDomainAction.IsMatch(text)) continue;
+            if (GeneralNet.IsMatch(text) || CatchAll.IsMatch(text)) continue;
+
+            offenders.Add(Path.GetFileName(file));
+        }
+
+        Assert.True(scanned > 0, "Found NO mutating component — the scan is not scanning.");
+
+        Assert.True(offenders.Count == 0,
+            "These components CHANGE something and have no net. A circuit has no middleware behind it: when "
+            + "the domain refuses, the throw reaches the <ErrorBoundary> and the page is gone (#2715, #2708, "
+            + "#2648, #2705). Route the mutation through FlowOS.Web.Errors.DomainAction, or catch it:\n  - "
             + string.Join("\n  - ", offenders));
     }
 }
