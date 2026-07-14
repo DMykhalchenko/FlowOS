@@ -164,6 +164,7 @@ builder.Services.AddAuthorization(options =>
         policy.RequireRole(FlowOSRoles.Teacher, FlowOSRoles.Host);
     });
 });
+builder.Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/account/sign-in";

@@ -30,6 +30,12 @@ public abstract class FlowOSTestContext : BunitContext
         Services.RemoveAll<IAuthorizationService>();
         Services.AddSingleton<IAuthorizationService, AllowAuthorizationService>();
 
+        // FlowDock/EventDetail/RolesSettingsBody resolve role-gating through the shared primitive
+        // (#2741) instead of raw IsInRole. Wraps the always-succeeds stub above — tests that need to
+        // exercise a real deny/allow split (e.g. ClientPermissionCheckTests) build their own
+        // IAuthorizationService against real policies rather than relying on this component-test stub.
+        Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
+
         // Mirror the app's cross-cutting localization DI so any component/layout that embeds a
         // localized control (e.g. FlowLanguageSwitcher in the header) renders under bUnit.
         Services.AddLogging();

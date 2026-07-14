@@ -2,13 +2,32 @@ using System.Security.Claims;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared.Settings;
+using FlowOS.Web.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FlowOS.Tests.Component;
 
 public sealed class RolesSettingsBodyTests : FlowOSTestContext
 {
+    // The base FlowOSTestContext registers an always-succeeds IAuthorizationService — deliberately
+    // lenient for the many unrelated AuthorizeView-gated components other tests render. This suite
+    // exists specifically to prove role DIFFERENTIATION (Teacher vs Host vs neither), so it needs the
+    // real evaluator against the real policies (#2723/#2741) — the same substitution
+    // ClientPermissionCheckTests makes at the unit level, here at the component level.
+    public RolesSettingsBodyTests()
+    {
+        Services.RemoveAll<IAuthorizationService>();
+        Services.AddAuthorizationCore(options =>
+        {
+            options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireRole(FlowOSRoles.Host));
+            options.AddPolicy(AuthorizationPolicies.Practitioner, p => p.RequireRole(FlowOSRoles.Teacher));
+        });
+    }
+
     // #2325 — /practitioner/collaborations was a genuinely orphaned route; this link is its documented
     // entry point from the Settings ring's «Роль і студії» category. Gated on holding the Teacher facet
     // (not a new parameter) since this component is shared verbatim across /me/settings,
