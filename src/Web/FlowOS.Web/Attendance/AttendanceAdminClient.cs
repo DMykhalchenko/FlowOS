@@ -222,14 +222,26 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             new(ActRole.Host, null, "Ви (організатор)", PartFulfilment.Present),
         };
 
-        if (detail.InstructorActorId is { } instructorActorId)
+        // The teacher is a row only when the occurrence actually carries a teacher part, and the row's
+        // subject is the one the aggregate holds — not one re-derived here from the slot. Open() lays that
+        // part for a hired teacher DISTINCT from the host; a host teaching their own class holds the Host
+        // part alone, and offering «Присутній» there would call RecordTeacherPresent with the host's own
+        // subject, which the aggregate refuses (act.subject_already_holds_role). Ask the occurrence.
+        var teacherPart = occurrence.Parts.FirstOrDefault(p => p.Role == ActRole.Teacher);
+        string? unlinkedTeacherName = null;
+        if (teacherPart is not null)
         {
-            var teacherPart = occurrence.Parts.FirstOrDefault(p => p.Role == ActRole.Teacher);
             rows.Add(new RosterRowDto(
                 ActRole.Teacher,
-                instructorActorId,
+                teacherPart.Subject,
                 detail.InstructorDisplayName,
-                teacherPart?.Fulfilment ?? PartFulfilment.Present));
+                teacherPart.Fulfilment));
+        }
+        else if (detail.InstructorActorId is null && !string.IsNullOrEmpty(detail.InstructorDisplayName))
+        {
+            // A named teacher who has not linked a platform identity (DEC-032) cannot be a trust subject.
+            // Name them, don't drop them: silence would read as «this class has no teacher».
+            unlinkedTeacherName = detail.InstructorDisplayName;
         }
 
         foreach (var student in students)
@@ -239,7 +251,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         }
 
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
-        return new RosterDto(state, occurrence.OccurrenceId, rows, unlinkedStudentCount);
+        return new RosterDto(state, occurrence.OccurrenceId, rows, unlinkedStudentCount, unlinkedTeacherName);
     }
 
     public async Task<RosterActionResult> RecordStudentPresentAsync(
@@ -408,7 +420,16 @@ public enum AttendanceAdminResultKind
 // #2278 — the ClassConductSheet roster. UnlinkedCount surfaces confirmed bookings whose client has
 // no platform identity — listed as a plain count (not actionable rows) since DEC-057's surrogate
 // TrustSubjectRef isn't implemented yet.
-public sealed record RosterDto(RosterStateKind State, Guid? OccurrenceId, IReadOnlyList<RosterRowDto> Rows, int UnlinkedCount = 0);
+// UnlinkedTeacherName (#2719): the class HAS a named teacher, but that person has not linked a platform
+// identity (DEC-032), so they cannot be a trust subject and cannot be marked. Before this they were shown
+// as a normal, markable row keyed by the studio-instructor row id — a fabricated subject. Naming them in a
+// note is the honest form: dropping the row silently would tell the host their class has no teacher.
+public sealed record RosterDto(
+    RosterStateKind State,
+    Guid? OccurrenceId,
+    IReadOnlyList<RosterRowDto> Rows,
+    int UnlinkedCount = 0,
+    string? UnlinkedTeacherName = null);
 
 public enum RosterStateKind { NotOpen, Open, Sealed }
 

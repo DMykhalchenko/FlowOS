@@ -240,6 +240,10 @@
                             </li>
                         }
                     </ul>
+                    @if (!string.IsNullOrEmpty(_roster.UnlinkedTeacherName))
+                    {
+                        <p class="ev-step-hint">@Localizer["Detail.UnlinkedTeacher", _roster.UnlinkedTeacherName]</p>
+                    }
                     @if (_roster.UnlinkedCount > 0)
                     {
                         <p class="ev-step-hint">@Localizer["Detail.UnlinkedCount", _roster.UnlinkedCount]</p>

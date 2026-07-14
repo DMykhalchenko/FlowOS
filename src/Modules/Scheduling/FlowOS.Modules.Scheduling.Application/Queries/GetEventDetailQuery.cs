@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
@@ -25,13 +26,25 @@ public sealed class GetEventDetailHandler
         if (slot is null)
             return null;
 
+        // #2719 — the ACTOR is the person, and a StudioInstructor row is not a person (ADR-0016). This
+        // projected slot.InstructorId into a field named InstructorActorId: a studio-instructor row id
+        // handed out as if it were a PlatformActorId. It compared unequal to every real actor, so the
+        // teacher was offered «Записатися» on the class they were teaching (#2523's instructor branch
+        // could never be true), and the attendance roster recorded their part — and the trust signal
+        // sealed from it — against a subject that is not a human. LinkedActorId is null until the
+        // practitioner links a platform identity (DEC-032); null is the honest answer, not a row id.
         var instructorName = string.Empty;
+        PlatformActorId? instructorActorId = null;
         if (slot.InstructorId.HasValue)
         {
             var instructors = await _instructors
                 .GetByIdsAsync([slot.InstructorId.Value], cancellationToken)
                 .ConfigureAwait(false);
-            instructorName = instructors.Count > 0 ? instructors[0].DisplayName : string.Empty;
+            if (instructors.Count > 0)
+            {
+                instructorName = instructors[0].DisplayName;
+                instructorActorId = instructors[0].LinkedActorId;
+            }
         }
 
         // #2534 — every class has a space, so this is a lookup, not a maybe. A null name means the space
@@ -46,7 +59,7 @@ public sealed class GetEventDetailHandler
             slot.TimeRange.EndUtc,
             slot.TenantId.Value,
             instructorName,
-            slot.InstructorId?.Value,
+            instructorActorId?.Value,
             slot.Capacity,
             slot.Status.ToString(),
             hallName,
