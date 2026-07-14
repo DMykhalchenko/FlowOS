@@ -16,6 +16,7 @@
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<OrderDetail> Logger
 @implements IDisposable
 
 <div class="spd-shell">
@@ -108,8 +109,9 @@
         {
             _notice = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Cancelling order {OrderId} failed", Order.OrderId);
             _notice = Shared["Common.UnexpectedError"];
         }
 

@@ -20,6 +20,7 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<CreateSlotPage> Logger
 
 <PageTitle>@Localizer["CreateSlot.PageTitle"] - FlowOS</PageTitle>
 
@@ -468,8 +469,9 @@
             _pendingCoverImageContentType = file.ContentType;
             _coverImagePreview = $"data:{file.ContentType};base64,{Convert.ToBase64String(_pendingCoverImageBytes)}";
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Cover image upload failed");
             _coverImageNotice = Localizer["CreateSlot.CoverImageUploadError"];
         }
     }
@@ -726,8 +728,9 @@
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Saving slot failed for tenant {TenantId}", _tenantId);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }
@@ -765,8 +768,9 @@
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Cancelling slot {SlotId} failed", SlotId);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }

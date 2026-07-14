@@ -7,6 +7,7 @@
 @inject IPaymentAdminClient PaymentClient
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<CheckoutPage> Logger
 
 <PageTitle>@Localizer["Checkout.PageTitle"] - FlowOS</PageTitle>
 
@@ -148,8 +149,9 @@
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Generating checkout failed for tenant {TenantId}, client {ClientId}", _tenantId, _selectedClient.Id);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }

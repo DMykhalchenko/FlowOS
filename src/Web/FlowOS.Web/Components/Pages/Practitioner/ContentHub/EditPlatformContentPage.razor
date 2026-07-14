@@ -13,6 +13,7 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<EditPlatformContentPage> Logger
 
 <PageTitle>@(_page?.Title ?? Localizer["EditContent.FallbackTitle"]) — FlowOS</PageTitle>
 
@@ -284,8 +285,9 @@ else
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Saving platform content page {ContentId} failed", Id);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }
@@ -319,8 +321,9 @@ else
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Publishing platform content page {ContentId} failed", Id);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }
@@ -347,8 +350,9 @@ else
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Unpublishing platform content page {ContentId} failed", Id);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }
@@ -375,8 +379,9 @@ else
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Archiving platform content page {ContentId} failed", Id);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }

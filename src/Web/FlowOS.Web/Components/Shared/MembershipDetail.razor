@@ -15,6 +15,7 @@
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<MembershipDetail> Logger
 @implements IDisposable
 
 <div class="spd-shell">
@@ -140,8 +141,9 @@
         {
             _notice = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Suspending membership {MembershipId} failed", Membership.MembershipId);
             _notice = Shared["Common.UnexpectedError"];
         }
 

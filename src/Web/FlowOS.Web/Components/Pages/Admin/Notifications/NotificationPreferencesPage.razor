@@ -8,6 +8,7 @@
 @inject INotificationsAdminClient NotificationsClient
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<NotificationPreferencesPage> Logger
 
 <PageTitle>@Localizer["NotificationPreferences.PageTitle"] - FlowOS</PageTitle>
 
@@ -161,8 +162,9 @@
             _notificationTypes.Sort();
             _loaded = true;
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Loading notification preferences failed for recipient {RecipientId}", recipientId);
             _message = Shared["Common.UnexpectedError"];
         }
     }

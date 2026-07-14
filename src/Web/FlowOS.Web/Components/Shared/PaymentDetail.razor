@@ -13,6 +13,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<PaymentDetail> Logger
 @implements IDisposable
 
 <div class="pd-shell">
@@ -164,8 +165,9 @@
         {
             _notice = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Accepting payment {PaymentId} failed", Payment.Payment.Id);
             _notice = Shared["Common.UnexpectedError"];
         }
 

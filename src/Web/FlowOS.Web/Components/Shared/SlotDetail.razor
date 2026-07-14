@@ -18,6 +18,7 @@
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<SlotDetail> Logger
 @implements IDisposable
 
 <div class="spd-shell">
@@ -138,8 +139,9 @@
         {
             _notice = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Opening slot {SlotId} for booking failed", Slot.Id);
             _notice = Shared["Common.UnexpectedError"];
         }
 
@@ -168,8 +170,9 @@
         {
             _notice = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Cancelling slot {SlotId} failed", Slot.Id);
             _notice = Shared["Common.UnexpectedError"];
         }
 

@@ -10,6 +10,7 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<CreateProductPage> Logger
 
 <PageTitle>@(IsEdit ? Localizer["EditProduct.PageTitle"] : Localizer["CreateProduct.PageTitle"]) - FlowOS</PageTitle>
 
@@ -199,8 +200,9 @@
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Saving product failed for tenant {TenantId}", _tenantId);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }
@@ -237,8 +239,9 @@
             _isSuccess = false;
             _message = DomainErrorLocalizer.Localize(ex.Message);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Discontinuing product {ProductId} failed", ProductId);
             _isSuccess = false;
             _message = Shared["Common.UnexpectedError"];
         }
