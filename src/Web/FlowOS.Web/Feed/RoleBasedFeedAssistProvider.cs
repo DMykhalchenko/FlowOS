@@ -18,6 +18,9 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         public const string CreateClass = "/admin/schedule/new";
         public const string Practitioners = "/admin/practitioners";
         public const string Crm = "/admin/crm";
+        // The STUDIO's welcomed practices — not the viewer's own (#2724). A host asking "who fits my
+        // studio" is asking about the studio's declaration, and that is where it is made.
+        public const string StudioDisciplines = "/admin/settings/disciplines";
     }
 
     // Cards reused across empty barrels and end-of-feed slots.
@@ -45,6 +48,16 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     // would look broken rather than filtered, and the student would have no way to tell the difference.
     private static readonly FeedAssistCard DiscoverWidenDisciplines = new(
         "search", "FeedAssist.Ctx.Start", "FeedAssist.Discover.EmptyTitle", "FeedAssist.Discover.EmptyDetail", Routes.StudentDisciplines);
+
+    // #2724 — the studio's «Практики» cell is hard-filtered by the practices the STUDIO welcomes, exactly
+    // as Discover is by the student's. Same reasoning, one cell over: a filtered cell with a generic empty
+    // state looks broken rather than filtered, and the host cannot tell the difference.
+    //
+    // There is deliberately no second card for "the studio has declared no practices at all": that state
+    // cannot reach this cell. A studio with none is held at the disciplines hard-gate and never renders a
+    // feed — checked live, not assumed. A card for it would be a key behind a door nobody can open.
+    private static readonly FeedAssistCard StudioWidenDisciplines = new(
+        "search", "FeedAssist.Ctx.Team", "FeedAssist.Practitioners.EmptyTitle", "FeedAssist.Practitioners.EmptyDetail", Routes.StudioDisciplines);
 
     public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context) =>
         context == FeedAssistContext.Empty
@@ -83,6 +96,11 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         // Secondary feed: a single primary card — the most relevant next action for that feed.
         (FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId) => new FeedAssistSet(
             [NewStudentsCrm]),
+
+        // Declared practices, but nobody matches them yet. Unlike the unconfigured case above, this cell
+        // CAN fill — the move is to welcome more practices, not to make a first declaration (#2724).
+        (FeedRole.Practitioners, FeedGroupPolicy.PractitionersId) => new FeedAssistSet(
+            [StudioWidenDisciplines]),
 
         // Nothing pending right now — unlike Spaces/Schedule, there is no "go find more" action to
         // suggest here: the group's own «Record a payment» trigger (#2326, inline in FeedPage's

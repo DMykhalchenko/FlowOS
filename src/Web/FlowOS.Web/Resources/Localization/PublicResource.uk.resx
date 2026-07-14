@@ -1408,6 +1408,12 @@
   <data name="Feed.Practitioner.NoClasses" xml:space="preserve">
     <value>Поки без занять</value>
   </data>
+  <data name="FeedAssist.Practitioners.EmptyTitle" xml:space="preserve">
+    <value>Поки ніхто не веде ваші практики</value>
+  </data>
+  <data name="FeedAssist.Practitioners.EmptyDetail" xml:space="preserve">
+    <value>Тут показані лише практики тих напрямів, які приймає ваша студія. Прийміть більше — і підійде більше людей.</value>
+  </data>
   <data name="FeedAssist.Discover.EmptyTitle" xml:space="preserve">
     <value>Поки нікого з обраних практик</value>
   </data>
