@@ -57,7 +57,7 @@
             <FlowFeedGroupBar Tabs="_tabs" ActiveId="@_activeId" OnActivate="ActivateAsync" />
         }
 
-        @if (_feedState == FeedState.Loading)
+        @if (_feedState == FeedState.Loading && _showSkeleton)
         {
             <div class="me-loading" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
                 <div class="me-skel me-skel--card"></div>
@@ -922,6 +922,15 @@
     private enum FeedState { Loading, Loaded, Error }
     private FeedState _feedState = FeedState.Loading;
 
+    // #2711 — LoadActiveAsync used to render the skeleton unconditionally the instant it started,
+    // even for a typical fast load (well under this threshold). That popped the skeleton on for one
+    // frame and off again a moment later — an abrupt flash, not a loading animation, on every tab
+    // switch and on first paint. Only show it once a load has genuinely outlasted the delay; a fast
+    // load now cuts straight from old content to new with no transitional flash at all.
+    private const int SkeletonDelayMs = 150;
+    private bool _showSkeleton;
+    private CancellationTokenSource? _skeletonDelayCts;
+
     private IReadOnlyList<FeedGroup> _groups = [];
     private IReadOnlyList<FlowFeedTab> _tabs = [];
     private string? _activeId;
@@ -1125,6 +1134,8 @@
     public async ValueTask DisposeAsync()
     {
         Facets.Changed -= OnFacetChanged;
+        _skeletonDelayCts?.Cancel();
+        _skeletonDelayCts?.Dispose();
         if (_module is null)
             return;
         try
@@ -1161,6 +1172,11 @@
         }
 
         _feedState = FeedState.Loading;
+        _showSkeleton = false;
+        _skeletonDelayCts?.Cancel();
+        var skeletonDelayCts = new CancellationTokenSource();
+        _skeletonDelayCts = skeletonDelayCts;
+        _ = ShowSkeletonAfterDelayAsync(skeletonDelayCts.Token);
         StateHasChanged();
         try
         {
@@ -1316,7 +1332,31 @@
             Logger.LogError(ex, "Feed load failed for group {Group}", _active?.Id);
             _feedState = FeedState.Error;
         }
+        try
+        {
+            skeletonDelayCts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // DisposeAsync (navigated away / circuit gone) already disposed this CTS while the load
+            // was still in flight — nothing left to cancel for, and nothing left to render either.
+        }
+        _showSkeleton = false;
         StateHasChanged();
+    }
+
+    private async Task ShowSkeletonAfterDelayAsync(CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(SkeletonDelayMs, ct);
+            _showSkeleton = true;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (TaskCanceledException)
+        {
+            // The load finished before the delay elapsed — no skeleton flash needed.
+        }
     }
 
     // «зараз» = the item whose FeedTime is closest to now, on either side. On Актуальне (descending)
