@@ -135,14 +135,19 @@
                     }
                 </div>
 
+                @* #2732 — arriving from the calendar (?date=) already fixed the day; a full date+time
+                   picker would ask the person to re-confirm a choice they already made by clicking the
+                   day cell. Only the time is still theirs to set. *@
                 <FlowFieldRow>
                     <FlowDateTimeField Name="slot-start"
                                        Min="@_minDateTime"
                                        Label="@Localizer["CreateSlot.Start"]"
                                        Prefilled="_prefilled"
+                                       TimeOnlyMode="_prefilled"
                                        @bind-Value="_model.Start" />
                     <FlowDateTimeField Name="slot-end"
                                        Label="@Localizer["CreateSlot.End"]"
+                                       TimeOnlyMode="_prefilled"
                                        @bind-Value="_model.End" />
                 </FlowFieldRow>
 

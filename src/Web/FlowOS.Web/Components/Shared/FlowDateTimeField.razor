@@ -18,13 +18,28 @@
     {
         <span class="dtf-label">@Label</span>
     }
-    <input type="datetime-local"
-           class="flow-input dtf-native"
-           name="@Name"
-           min="@Min"
-           disabled="@Disabled"
-           value="@CurrentValueAsString"
-           @onchange="OnNativeChanged" />
+    @* #2732 — TimeOnlyMode: the date is already fixed by the caller (a calendar day-click already
+       carried it into the bound value), so re-showing a date picker here would ask the person to
+       re-confirm a choice they already made. Only the time is still theirs to set. *@
+    @if (TimeOnlyMode)
+    {
+        <input type="time"
+               class="flow-input dtf-native"
+               name="@Name"
+               disabled="@Disabled"
+               value="@_time"
+               @onchange="OnTimeOnlyNativeChanged" />
+    }
+    else
+    {
+        <input type="datetime-local"
+               class="flow-input dtf-native"
+               name="@Name"
+               min="@Min"
+               disabled="@Disabled"
+               value="@CurrentValueAsString"
+               @onchange="OnNativeChanged" />
+    }
 
     <button type="button"
             class="flow-input dtf-trigger @(_open ? "dtf-trigger--open" : "")"
@@ -33,10 +48,22 @@
             aria-expanded="@_open"
             @onclick="Toggle">
         <span class="dtf-value @(_date is null ? "dtf-value--empty" : "")">@TriggerLabel</span>
-        <FlowIcon Name="calendar" Size="16" />
+        <FlowIcon Name="@(TimeOnlyMode ? "schedule" : "calendar")" Size="16" />
     </button>
 
-    @if (_open)
+    @if (_open && TimeOnlyMode)
+    {
+        <div class="dtf-pop dtf-pop--time-only" role="dialog" aria-label="@Label" @onkeydown="OnKeyDown">
+            <div class="dtf-foot">
+                <label class="dtf-time">
+                    <span class="dtf-time-lb">@EffectiveTimeLabel</span>
+                    <input type="time" class="dtf-time-input" value="@_time" @onchange="OnTimeChanged" />
+                </label>
+                <button type="button" class="dtf-done" @onclick="Close">@EffectiveDoneLabel</button>
+            </div>
+        </div>
+    }
+    else if (_open)
     {
         <div class="dtf-pop" role="dialog" aria-label="@Label" @onkeydown="OnKeyDown">
             <div class="dtf-cal-head">
@@ -93,6 +120,10 @@
     [Parameter] public bool Prefilled { get; set; }
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>#2732 — the caller already fixed the date half of Value (a calendar day-click); only
+    /// the time is still the person's to set. Suppresses the date picker on both mobile and desktop.</summary>
+    [Parameter] public bool TimeOnlyMode { get; set; }
+
     // Localised chrome — falls back to the localized default so the field works outside a page that
     // passes them (#2557 — the previous hardcoded Ukrainian defaults leaked under the EN locale).
     [Parameter] public string? TimeLabel { get; set; }
@@ -127,9 +158,11 @@
         return true;
     }
 
-    private string TriggerLabel => _date is { } d
-        ? d.ToDateTime(ParseTime(_time)).ToString("d MMM yyyy, HH:mm", Culture)
-        : (Placeholder ?? string.Empty);
+    private string TriggerLabel => _date is not { } d
+        ? (Placeholder ?? string.Empty)
+        : TimeOnlyMode
+            ? d.ToDateTime(ParseTime(_time)).ToString("HH:mm", Culture)
+            : d.ToDateTime(ParseTime(_time)).ToString("d MMM yyyy, HH:mm", Culture);
 
     private string MonthLabel => _view.ToString("LLLL yyyy", Culture);
 
@@ -181,6 +214,15 @@
     {
         CurrentValueAsString = e.Value?.ToString() ?? string.Empty;
         SyncFromValue();
+    }
+
+    // #2732 — the native mobile time-only input has no date to read, so the existing _date (already
+    // populated from the caller's prefilled Value via SyncFromValue) is what Commit() writes back.
+    private void OnTimeOnlyNativeChanged(ChangeEventArgs e)
+    {
+        var raw = e.Value?.ToString();
+        _time = string.IsNullOrWhiteSpace(raw) ? "09:00" : raw;
+        Commit();
     }
 
     private void OnTimeChanged(ChangeEventArgs e)

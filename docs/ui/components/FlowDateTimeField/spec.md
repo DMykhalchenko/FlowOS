@@ -26,6 +26,7 @@
 | `Prefilled` | `bool` | Renders the field as already carrying a value (`.dtf-prefilled`). |
 | `Disabled` | `bool` | |
 | `Value` / `ValueChanged` | `string?` | The native `datetime-local` string. |
+| `TimeOnlyMode` | `bool` | #2732 — the caller has already fixed the DATE half of `Value` (e.g. a calendar day-click) and only the time is still the person's to set. Mobile renders a native `<input type="time">` instead of `datetime-local`; desktop's popup drops the calendar grid entirely and shows only the time control. The bound value's date component is untouched either way — only `HH:mm` changes. |
 
 ## States
 

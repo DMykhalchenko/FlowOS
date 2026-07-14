@@ -160,19 +160,54 @@
                         }
                     }
 
-                    @* Role-specific assist — the last menu item (§5): a creator (teacher/host) launches
-                       the create form pre-dated to this day; a consumer (student) jumps to discovery. *@
-                    <button type="button"
-                            class="fcal-assist"
-                            @onclick="OpenAssist">
-                        <span class="fcal-type-squircle fcal-type-squircle--assist" aria-hidden="true">
-                            <FlowIcon Name="@(Role == CalendarRole.Creator ? "plus" : "search")" Size="16" />
-                        </span>
-                        <span class="fcal-type-info">
-                            <span class="fcal-type-name">@(Role == CalendarRole.Creator ? Localizer["Calendar.CreateClass"] : Localizer["Calendar.FindClass"])</span>
-                        </span>
-                        <FlowIcon Name="chevron-right" Size="14" />
-                    </button>
+                    @* Role-specific assist — the last menu item(s) (§5). Consumer (student) jumps to
+                       discovery. Creator (teacher/host) gets the SAME three event-type choices the
+                       feed's CreateMenu offers (Заняття · Серія · Майстер-клас, #2732) — the calendar
+                       is a creator's desktop too, so it must not offer a narrower create path than the
+                       feed does. Each launches the create form pre-dated to this day (?date=) and typed
+                       (?type=), reusing the feed's own localized labels/icons — one vocabulary, not two. *@
+                    @if (Role == CalendarRole.Creator)
+                    {
+                        <button type="button" class="fcal-assist" @onclick="@(() => OpenCreate("class"))">
+                            <span class="fcal-type-squircle fcal-type-squircle--assist" aria-hidden="true">
+                                <FlowIcon Name="schedule" Size="16" />
+                            </span>
+                            <span class="fcal-type-info">
+                                <span class="fcal-type-name">@Localizer["Feed.EventTypeClass"]</span>
+                            </span>
+                            <FlowIcon Name="chevron-right" Size="14" />
+                        </button>
+                        <button type="button" class="fcal-assist" @onclick="@(() => OpenCreate("series"))">
+                            <span class="fcal-type-squircle fcal-type-squircle--assist" aria-hidden="true">
+                                <FlowIcon Name="recurring" Size="16" />
+                            </span>
+                            <span class="fcal-type-info">
+                                <span class="fcal-type-name">@Localizer["Feed.EventTypeSeries"]</span>
+                            </span>
+                            <FlowIcon Name="chevron-right" Size="14" />
+                        </button>
+                        <button type="button" class="fcal-assist" @onclick="@(() => OpenCreate("masterclass"))">
+                            <span class="fcal-type-squircle fcal-type-squircle--assist" aria-hidden="true">
+                                <FlowIcon Name="achievement" Size="16" />
+                            </span>
+                            <span class="fcal-type-info">
+                                <span class="fcal-type-name">@Localizer["Feed.EventTypeMasterclass"]</span>
+                            </span>
+                            <FlowIcon Name="chevron-right" Size="14" />
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="button" class="fcal-assist" @onclick="OpenFind">
+                            <span class="fcal-type-squircle fcal-type-squircle--assist" aria-hidden="true">
+                                <FlowIcon Name="search" Size="16" />
+                            </span>
+                            <span class="fcal-type-info">
+                                <span class="fcal-type-name">@Localizer["Calendar.FindClass"]</span>
+                            </span>
+                            <FlowIcon Name="chevron-right" Size="14" />
+                        </button>
+                    }
                 </div>
             </div>
         }
@@ -443,17 +478,22 @@
         if (e.Key == "Escape") ClosePanel();
     }
 
-    // The role assist row: a creator opens the create form pre-dated to the selected day (the form reads
-    // ?date=); a consumer jumps to discovery (/discover) to find a class to join.
-    private void OpenAssist()
+    // #2732 — a creator picks one of the same three event types the feed's CreateMenu offers, pre-dated
+    // to the selected day (the form reads ?date=) and typed (?type=), exactly as CreateHref does in
+    // FeedPage.razor — one create vocabulary, not two.
+    private void OpenCreate(string type)
     {
         if (_panelDay is null) return;
         var date = _panelDay.Date;
         ClosePanel();
-        var url = Role == CalendarRole.Creator
-            ? $"/admin/schedule/new?date={date:yyyy-MM-dd}"
-            : "/discover";
-        Nav.NavigateTo(url);
+        Nav.NavigateTo($"/admin/schedule/new?date={date:yyyy-MM-dd}&type={type}");
+    }
+
+    // A consumer jumps to discovery (/discover) to find a class to join — unchanged by #2732.
+    private void OpenFind()
+    {
+        ClosePanel();
+        Nav.NavigateTo("/discover");
     }
 
     private List<DayCell> BuildCells(IReadOnlyList<TItem> items)

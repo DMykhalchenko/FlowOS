@@ -288,8 +288,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     // ── Role-specific day-menu assist (§5) ──────────────────────────────────────
 
+    // #2732 — a creator's day-menu offers the SAME three event-type choices the feed's CreateMenu does
+    // (Class · Class series · Masterclass), not the single "Create a class" row this used to assert.
     [Fact]
-    public async Task Month_CreatorRole_DayMenu_ShowsCreateAssist_NavigatesWithDate()
+    public async Task Month_CreatorRole_DayMenu_ShowsAllThreeEventTypes_NavigatesWithDateAndType()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var cut = RenderMonth([MakeItem("Class", today)], role: CalendarRole.Creator);
@@ -297,14 +299,18 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
         await cut.Find(".fcal-cell--today").ClickAsync(new());
 
-        var assist = cut.Find(".fcal-assist");
-        Assert.Equal("Create a class", assist.QuerySelector(".fcal-type-name")!.TextContent);
+        var assistRows = cut.FindAll(".fcal-assist");
+        Assert.Equal(3, assistRows.Count);
+        Assert.Equal(
+            ["Class", "Class series", "Masterclass"],
+            assistRows.Select(r => r.QuerySelector(".fcal-type-name")!.TextContent));
 
-        await assist.ClickAsync(new());
+        await assistRows[0].ClickAsync(new());
 
         var uri = cut.Services.GetRequiredService<NavigationManager>().Uri;
         Assert.Contains("/admin/schedule/new", uri);
         Assert.Contains($"date={today:yyyy-MM-dd}", uri);
+        Assert.Contains("type=class", uri);
     }
 
     [Fact]
@@ -324,7 +330,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Contains("/discover", cut.Services.GetRequiredService<NavigationManager>().Uri);
     }
 
-    // The assist is the LAST menu item and appears even on an empty day (§5 · §6a — never a dead end).
+    // The assist row(s) are the LAST menu item(s) and appear even on an empty day (§5 · §6a — never a
+    // dead end). #2732 — a creator's empty day still offers all three event types, not just one.
     [Fact]
     public async Task Month_EmptyDay_StillShowsRoleAssist()
     {
@@ -334,8 +341,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cell = cut.FindAll(".fcal-cell").First(c => c.GetAttribute("role") == "button");
         await cell.ClickAsync(new());
 
-        cut.WaitForAssertion(() =>
-            Assert.Equal("Create a class", cut.Find(".fcal-assist .fcal-type-name").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fcal-assist").Count));
+        Assert.Equal(
+            ["Class", "Class series", "Masterclass"],
+            cut.FindAll(".fcal-assist").Select(r => r.QuerySelector(".fcal-type-name")!.TextContent));
     }
 
     // ── Header period label (§5) ────────────────────────────────────────────────

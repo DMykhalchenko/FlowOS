@@ -1625,9 +1625,6 @@
   <data name="Calendar.MoreEvents" xml:space="preserve">
     <value>ще {0}</value>
   </data>
-  <data name="Calendar.CreateClass" xml:space="preserve">
-    <value>Створити заняття</value>
-  </data>
   <data name="Calendar.FindClass" xml:space="preserve">
     <value>Знайти заняття</value>
   </data>
