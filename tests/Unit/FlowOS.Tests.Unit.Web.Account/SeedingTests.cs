@@ -55,6 +55,23 @@ public class SeedingTests
         Assert.Equal(1, scenario.Calls);
     }
 
+    // #2768 — the post-seed active-facet pass (WearTheHatTheyHoldAsync) must be a soft convenience: a
+    // provider with no Identity stack (this very test's empty provider) has no users to re-hat, so the
+    // pass no-ops instead of throwing. It regressed exactly here — GetRequiredService<UserManager> on the
+    // empty provider took the whole run down — so guard it explicitly, not only via the scenario test above.
+    [Fact]
+    public async Task SeedRunner_WithoutIdentityStack_CompletesWithoutThrowing()
+    {
+        var scenario = new RecordingScenario("content-hub-showcase");
+        var runner = new SeedRunner([scenario], NullLogger<SeedRunner>.Instance);
+
+        var ex = await Record.ExceptionAsync(
+            () => runner.RunAsync("Development", "demo", EmptyProvider(), CancellationToken.None));
+
+        Assert.Null(ex);
+        Assert.Equal(1, scenario.Calls);
+    }
+
     private static IServiceProvider EmptyProvider() => new ServiceCollection().BuildServiceProvider();
 
     private sealed class RecordingScenario(string name) : ISeedScenario

@@ -85,7 +85,12 @@ internal sealed class SeedRunner
     private async Task WearTheHatTheyHoldAsync(IServiceProvider services)
     {
         await using var scope = services.CreateAsyncScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        // Best-effort convenience over whatever scenarios ran: a host without an Identity stack (a unit
+        // test seeding a recording scenario against an empty provider, e.g.) has no users to re-hat, so
+        // resolve softly and no-op rather than throw — the seed pass must never take the run down.
+        var users = scope.ServiceProvider.GetService<UserManager<FlowOSUser>>();
+        if (users is null)
+            return;
 
         foreach (var user in users.Users.Where(u => u.ActiveFacetRole == null).ToList())
         {
