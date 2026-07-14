@@ -6,7 +6,7 @@
 
 @using FlowOS.Web.Components
 @using FlowOS.Web.Localization
-@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.Extensions.Localization
@@ -14,6 +14,7 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @inject ShellDockState Dock
 @inject ActiveFacetState ActiveFacet
+@inject IClientPermissionCheck Permissions
 @implements IDisposable
 
 <div class="dock-fade" aria-hidden="true"></div>
@@ -143,7 +144,7 @@
     {
         if (AuthState is null) return;
         var auth = await AuthState;
-        var isPractitioner = auth.User.IsInRole(FlowOSRoles.Host) || auth.User.IsInRole(FlowOSRoles.Teacher);
+        var isPractitioner = await Permissions.IsAuthorizedAsync(auth.User, AuthorizationPolicies.PractitionerOrHost);
         _fallbackProfileHref = isPractitioner ? "/practitioner/profile" : "/me/profile";
     }
 

@@ -4,8 +4,9 @@
    it is a quick-access action, not a setting, and duplicating it here would be exactly the
    two-canonical-surfaces problem #2132 already ruled against for Вигляд. *@
 
-@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Security
 @inject IStringLocalizer<SharedResource> Localizer
+@inject IClientPermissionCheck Permissions
 
 <div class="activate-facet-page">
     @* Collaborations link (#2325) — a teacher's invite lifecycle (pending/active/paused, grant Poruka)
@@ -68,8 +69,8 @@
         if (AuthState is not null)
         {
             var auth = await AuthState;
-            _hasTeacher = auth.User.IsInRole(FlowOSRoles.Teacher);
-            _hasHost = auth.User.IsInRole(FlowOSRoles.Host);
+            _hasTeacher = await Permissions.IsAuthorizedAsync(auth.User, AuthorizationPolicies.Practitioner);
+            _hasHost = await Permissions.IsAuthorizedAsync(auth.User, AuthorizationPolicies.StudioStaff);
         }
     }
 }

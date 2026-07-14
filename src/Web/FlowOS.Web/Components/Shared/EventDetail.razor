@@ -8,12 +8,12 @@
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
-@using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Scheduling
+@using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IEventDetailClient Client
 @inject FlowOS.Web.Student.IFollowClient Follow
@@ -21,6 +21,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject ShellDockState Dock
 @inject NavigationManager Nav
+@inject IClientPermissionCheck Permissions
 @implements IDisposable
 
 <div class="ev-shell">
@@ -349,7 +350,7 @@
         var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         _actor = actor is not null && Guid.TryParse(actor, out var g) ? new PlatformActorId(g) : null;
         _email = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
-        _isHost = user.IsInRole(FlowOSRoles.Host);
+        _isHost = await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.StudioStaff);
         _hostTenantId = TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tid) ? tid : null;
     }
 
