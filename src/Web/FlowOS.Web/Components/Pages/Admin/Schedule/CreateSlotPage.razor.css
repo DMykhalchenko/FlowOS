@@ -49,6 +49,9 @@
     color: var(--sumi-3);
 }
 
+/* opacity:0 is load-bearing on iOS Safari — WebKit renders its own "Choose File" chrome for
+   <input type="file"> and does not reliably suppress it via clip/absolute-positioning alone, so
+   without this the native control showed doubled beneath the styled trigger (#2757). */
 .cs-cover-input {
     position: absolute;
     width: 1px;
@@ -56,4 +59,5 @@
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+    opacity: 0;
 }

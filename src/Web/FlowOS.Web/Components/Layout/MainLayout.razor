@@ -184,14 +184,21 @@
     //   - /me/feed (стрічка) and /me/event — the shared home surface + its item-open detail, reached
     //     from every facet's dock; Актуальне is already role-scoped to the active facet, so the feed
     //     must NOT reset a Teacher/Host to Student (#2222);
+    //   - /practitioner/profile — the «Профіль» destination is SHARED between Teacher and Host
+    //     (PractitionerProfilePage is [Authorize(Policy=PractitionerOrHost)] and derives _isHost from
+    //     the active facet itself), same category as /me/settings/feed above. Treating the whole
+    //     practitioner/ prefix as Teacher-owned silently demoted a Host who opened their own profile
+    //     to Teacher (#2752, reported live: "роль меняется только пользователем").
     //   - /calendar, /account/* — every facet's shared home / non-facet-owned account pages.
-    // A facet's OWN space under its prefix (/practitioner/*, /admin/*, and the student-owned /me/*
-    // pages like /me/bookings) still reconciles — arriving there is an implicit switch into that space.
+    // A facet's OWN space under its prefix (/practitioner/* other than profile, /admin/*, and the
+    // student-owned /me/* pages like /me/bookings) still reconciles — arriving there is an implicit
+    // switch into that space.
     internal static AppFacet? ResolveFacetFromRoute(string path) => path switch
     {
         _ when path.StartsWith("me/settings", StringComparison.OrdinalIgnoreCase) => null,
         _ when path.StartsWith("me/feed", StringComparison.OrdinalIgnoreCase) => null,
         _ when path.StartsWith("me/event", StringComparison.OrdinalIgnoreCase) => null,
+        _ when path.StartsWith("practitioner/profile", StringComparison.OrdinalIgnoreCase) => null,
         _ when path.StartsWith("practitioner/", StringComparison.OrdinalIgnoreCase) => AppFacet.Teacher,
         _ when path.StartsWith("admin/", StringComparison.OrdinalIgnoreCase) => AppFacet.Host,
         _ when path.StartsWith("me/", StringComparison.OrdinalIgnoreCase)

@@ -30,6 +30,12 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
     [InlineData("me/feed", null)]
     [InlineData("me/event/00000000-0000-0000-0000-000000000000", null)]
     [InlineData("discover", AppFacet.Student)]
+    // #2752 — /practitioner/profile is SHARED between Teacher and Host (PractitionerProfilePage is
+    // [Authorize(Policy=PractitionerOrHost)] and derives _isHost from the active facet itself), same
+    // category as /me/settings/feed above. It must not reconcile, or a Host opening «Профіль» is
+    // silently demoted to Teacher.
+    [InlineData("practitioner/profile", null)]
+    [InlineData("practitioner/profile/edit", null)]
     [InlineData("practitioner/settings", AppFacet.Teacher)]
     [InlineData("practitioner/schedule", AppFacet.Teacher)]
     [InlineData("admin/crm", AppFacet.Host)]
@@ -93,6 +99,23 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
         nav.NavigateTo("me/bookings");
 
         Assert.Equal(AppFacet.Student, Services.GetRequiredService<ActiveFacetState>().Active);
+    }
+
+    // #2752 — a Host who opens their own «Профіль» (the shared /practitioner/profile page) must stay
+    // Host, not silently switch to Teacher. Reported live: "роль меняется только пользователем и
+    // только в соответствующем меню" — role changes only via explicit user action.
+    [Fact]
+    public void HostOpensSharedProfile_StaysHost()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("admin/settings");
+
+        RenderShell(FlowOSRoles.Host);
+        Assert.Equal(AppFacet.Host, Services.GetRequiredService<ActiveFacetState>().Active);
+
+        nav.NavigateTo("practitioner/profile");
+
+        Assert.Equal(AppFacet.Host, Services.GetRequiredService<ActiveFacetState>().Active);
     }
 
     [Fact]

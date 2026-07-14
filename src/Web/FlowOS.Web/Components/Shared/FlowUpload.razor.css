@@ -57,7 +57,10 @@
 }
 
 /* The native input is the mechanism, never the control. Hidden without display:none, so it stays focusable
-   through the label and reachable by assistive tech. */
+   through the label and reachable by assistive tech. opacity:0 is load-bearing on iOS Safari specifically —
+   WebKit renders its own "Choose File" chrome for <input type="file"> and does not reliably suppress it via
+   clip/absolute-positioning alone, so without this the native control showed doubled beneath the styled
+   trigger on iOS (reported live, #2757). */
 .fu-input {
     position: absolute;
     width: 1px;
@@ -68,6 +71,7 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
     border: 0;
+    opacity: 0;
 }
 
 .fu-error {
