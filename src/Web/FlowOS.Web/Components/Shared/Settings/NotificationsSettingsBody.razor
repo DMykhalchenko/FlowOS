@@ -8,14 +8,15 @@
 
 @using System.Security.Claims
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
-@using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Notifications
+@using FlowOS.Web.Security
 @using FlowOS.Web.Telegram
 @inject INotificationsAdminClient NotificationsClient
 @inject ITelegramConnectClient TelegramClient
 @inject FlowOS.Web.CRM.ICrmAdminClient Crm
 @inject IStringLocalizer<SharedResource> Shared
+@inject IClientPermissionCheck Permissions
 
 @if (_loading)
 {
@@ -245,7 +246,7 @@ else
         // hosts, so `collaboration.invited` is the only notification that ever addresses this person AS a
         // person — offering it to anyone else would be a switch over a notification they cannot receive,
         // which is the exact decoration #2659 was filed for.
-        if (state.User.IsInRole(FlowOSRoles.Teacher))
+        if (await Permissions.IsAuthorizedAsync(state.User, AuthorizationPolicies.Practitioner))
         {
             _types.Add(new NotificationTypeOption(
                 "collaboration.invited",
