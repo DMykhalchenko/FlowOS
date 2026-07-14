@@ -16,7 +16,7 @@
 @inject ITelegramConnectClient TelegramClient
 @inject FlowOS.Web.CRM.ICrmAdminClient Crm
 @inject IStringLocalizer<SharedResource> Shared
-@inject IClientPermissionCheck Permissions
+@inject FlowOS.Web.Components.ActiveFacetRoles FacetRoles
 
 @if (_loading)
 {
@@ -242,11 +242,16 @@ else
         // a switch here would have applied to nothing. The preference is now keyed by the PERSON when the
         // notification is addressed to the person, so the row below is real: it saves, and the sender reads it.
         //
-        // Teacher facet only, and that is not a shortcut. A studio invites practitioners, not students or
-        // hosts, so `collaboration.invited` is the only notification that ever addresses this person AS a
-        // person — offering it to anyone else would be a switch over a notification they cannot receive,
-        // which is the exact decoration #2659 was filed for.
-        if (await Permissions.IsAuthorizedAsync(state.User, AuthorizationPolicies.Practitioner))
+        // Teacher MEMBERSHIP, not the active Teacher facet — and this is the one row on this page where that
+        // is right. The rule (#2762): A GATE MUST LOOK AT WHAT THE EFFECT LOOKS AT. «Створити заняття» acts
+        // as a facet, so it gates on the active facet. This preference acts on the PERSON: the invitation
+        // e-mail arrives whatever hat they are wearing — as the paragraph above says, that is the very reason
+        // the preference was re-keyed from the tenant to the person. Gating the switch on the active facet
+        // would therefore hide a setting whose effect keeps running: switch to Student and the mail still
+        // comes, but you can no longer turn it off. That is the mirror of the bug this issue is about — a
+        // control with no action behind it — and it is the worse half, because it takes control away rather
+        // than merely wasting a tap. Ruled with Tesseract, 2026-07-15.
+        if (await FacetRoles.HoldsAsync(state.User, AppFacet.Teacher))
         {
             _types.Add(new NotificationTypeOption(
                 "collaboration.invited",

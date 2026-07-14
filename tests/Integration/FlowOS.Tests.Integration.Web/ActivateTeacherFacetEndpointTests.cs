@@ -1,0 +1,202 @@
+using System.Net;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Web;
+
+/// <summary>
+/// #2777 — ACTIVATING A FACET MUST MAKE IT ACTIVE. The endpoint granted the Teacher role and left
+/// <c>ActiveFacetRole</c> null, so <c>MainLayout</c> fell through to <c>held[0]</c> — always Student — and the
+/// teacher we had just made was served the student shell. Forever, silently: nothing points a person at the
+/// facet switcher in the header, and pressing "become a teacher" IS the explicit choice; there is no second,
+/// more explicit one coming. The creator half of the product therefore had no door — not for a person, and
+/// not for the screenshot harness, which had been photographing the student view of every seeded practitioner
+/// and reporting it green. Six of the twelve bugs in the #1612 wave had piled up behind that missing door.
+///
+/// <para>
+/// This test drives the REAL endpoint rather than asserting the database column, and that is deliberate
+/// (Tesseract's condition, and it is the right one): the demo seed writes <c>ActiveFacetRole</c> directly via
+/// <c>UserManager</c>, bypassing this handler entirely. A test that asserted the column could therefore be
+/// held green BY THE FIXTURE while the real door stayed shut — a green fixture propping up a broken product,
+/// which is the exact failure mode we are here to remove.
+/// </para>
+/// </summary>
+public sealed class ActivateTeacherFacetEndpointTests : IDisposable
+{
+    private readonly ActivateTeacherWebFactory _factory = new();
+
+    public void Dispose() => _factory.Dispose();
+
+    [Fact]
+    public async Task ActivateTeacher_MakesTheTeacherFacetActive_NotMerelyHeld()
+    {
+        var userId = await SeedStudentOnlyUserAsync();
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "/account/activate-teacher")
+        {
+            Content = new FormUrlEncodedContent([]),
+        };
+        request.Headers.Add(SeededUserAuthHandler.UserIdHeader, userId.ToString());
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/practitioner/settings/disciplines", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await users.FindByIdAsync(userId.ToString());
+
+        Assert.NotNull(user);
+        Assert.True(await users.IsInRoleAsync(user!, FlowOSRoles.Teacher));
+
+        // The line that was missing. Holding the role is not wearing it: without this, MainLayout hands the
+        // new teacher the Student shell and every creator surface they just signed up for is unreachable.
+        Assert.Equal(FlowOSRoles.Teacher, user!.ActiveFacetRole);
+    }
+
+    // The student facet is not lost by becoming a teacher — a person is not a hat. This pins the OTHER half
+    // of the rule, so a future "fix" cannot make the facet exclusive rather than active.
+    //
+    // The Teacher assertions here are not redundant with the test above: they are what makes this test
+    // capable of failing. Asserting ONLY "still a Student" would pass without the endpoint ever running —
+    // the seed already made them a Student — so it would be green on a request that 302'd to the sign-in
+    // page. It was, until this comment's commit.
+    [Fact]
+    public async Task ActivateTeacher_KeepsTheStudentFacetHeld()
+    {
+        var userId = await SeedStudentOnlyUserAsync();
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "/account/activate-teacher")
+        {
+            Content = new FormUrlEncodedContent([]),
+        };
+        request.Headers.Add(SeededUserAuthHandler.UserIdHeader, userId.ToString());
+        var response = await client.SendAsync(request);
+
+        Assert.Equal("/practitioner/settings/disciplines", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await users.FindByIdAsync(userId.ToString());
+
+        Assert.True(await users.IsInRoleAsync(user!, FlowOSRoles.Teacher));
+        Assert.True(await users.IsInRoleAsync(user!, FlowOSRoles.Student));
+    }
+
+    private async Task<Guid> SeedStudentOnlyUserAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<FlowOSRole>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Student))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Student));
+
+        var user = FlowOSUser.CreatePlatformUser($"becoming-teacher-{Guid.NewGuid():N}@flowos.local");
+        user.EmailConfirmed = true;
+        var created = await userManager.CreateAsync(user);
+        Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+        await userManager.AddToRoleAsync(user, FlowOSRoles.Student);
+
+        Assert.Null(user.ActiveFacetRole);
+        return user.Id;
+    }
+}
+
+internal sealed class ActivateTeacherWebFactory : WebApplicationFactory<Program>
+{
+    private readonly string _keyRoot =
+        Path.Combine(Path.GetTempPath(), "flowos-activate-teacher-tests", Guid.NewGuid().ToString("N"));
+
+    private readonly string _platformDbName = "platform-" + Guid.NewGuid().ToString("N");
+    private readonly string _practitionerDbName = "practitioner-" + Guid.NewGuid().ToString("N");
+
+    private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
+    {
+        ["ConnectionStrings:Platform"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Attendance"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Booking"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:CRM"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:ContentHub"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Gamification"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Integrations"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:LearningPaths"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Memberships"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Notifications"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Payments"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Practitioner"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Scheduling"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Shop"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Telegram"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+    };
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Test");
+        builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(FakeConnectionStrings));
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddDataProtection()
+                .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
+                .SetApplicationName("FlowOS");
+
+            // Teacher activation touches Identity (PlatformDbContext) and creates the practitioner profile
+            // (PractitionerDbContext). Both run in-memory, so this needs no container. See
+            // ActivateHostEndpointTests for why the isolated provider is required.
+            var inMemoryProvider = new ServiceCollection()
+                .AddEntityFrameworkInMemoryDatabase()
+                .BuildServiceProvider();
+
+            SwapToInMemory<PlatformDbContext>(services, inMemoryProvider, _platformDbName);
+            SwapToInMemory<PractitionerDbContext>(services, inMemoryProvider, _practitionerDbName);
+
+            services.AddAuthentication(SeededUserAuthHandler.SchemeName)
+                .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, SeededUserAuthHandler>(
+                    SeededUserAuthHandler.SchemeName, _ => { });
+
+            // Without this the request is challenged by the cookie scheme and bounced to /account/sign-in —
+            // and the endpoint under test never runs at all.
+            services.PostConfigure<Microsoft.AspNetCore.Authentication.AuthenticationOptions>(options =>
+            {
+                options.DefaultAuthenticateScheme = SeededUserAuthHandler.SchemeName;
+                options.DefaultChallengeScheme = SeededUserAuthHandler.SchemeName;
+                options.DefaultScheme = SeededUserAuthHandler.SchemeName;
+            });
+        });
+    }
+
+    private static void SwapToInMemory<TContext>(
+        IServiceCollection services, IServiceProvider inMemoryProvider, string dbName)
+        where TContext : DbContext
+    {
+        var descriptors = services
+            .Where(d => d.ServiceType == typeof(TContext)
+                        || (d.ServiceType.IsGenericType
+                            && d.ServiceType.GetGenericArguments() is [var arg]
+                            && arg == typeof(TContext)))
+            .ToList();
+
+        foreach (var descriptor in descriptors)
+            services.Remove(descriptor);
+
+        services.AddDbContext<TContext>(options =>
+            options.UseInMemoryDatabase(dbName).UseInternalServiceProvider(inMemoryProvider));
+    }
+}
