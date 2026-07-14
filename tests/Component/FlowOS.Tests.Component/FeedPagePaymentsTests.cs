@@ -183,9 +183,11 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         var store = new PaymentsOnlyFeedStore([]);
         var cut = RenderFeed(store, new FakePaymentClient());
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay-record")));
-        Assert.Single(cut.FindAll(".fd-pay-checkout"));
-        Assert.Equal("/admin/payments/checkout", cut.Find(".fd-pay-checkout").GetAttribute("href"));
+        // Both triggers are now canon AssistRows (#2768), not page-local pills: «Записати» opens a sheet
+        // (button, aria-haspopup=dialog) and «Новий чек» navigates (anchor with the checkout href).
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        Assert.Single(cut.FindAll(".fd-pay a.asr"));
+        Assert.Equal("/admin/payments/checkout", cut.Find(".fd-pay a.asr").GetAttribute("href"));
     }
 
     [Fact]
@@ -196,7 +198,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay-record")));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
     }
 
     [Fact]
@@ -240,8 +242,8 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         var cut = RenderFeed(store, paymentClient);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay-record")));
-        cut.Find(".fd-pay-record").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        cut.Find(".fd-pay button.asr").Click();
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pay-sheet")));
 
