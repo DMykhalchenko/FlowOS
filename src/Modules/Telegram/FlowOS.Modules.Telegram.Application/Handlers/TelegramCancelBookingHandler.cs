@@ -61,7 +61,9 @@ public sealed class TelegramCancelBookingHandler : ITelegramUpdateHandler
         {
             TelegramBookingOutcome.Cancelled => TelegramTemplateKeys.BookingCancelled,
             TelegramBookingOutcome.CancellationWindowClosed => TelegramTemplateKeys.BookingCancellationClosed,
-            _ => TelegramTemplateKeys.BookingCancelled,
+            // Same lie, the other way round (#2708): an unnamed outcome said «cancelled» to someone whose
+            // booking is still standing.
+            _ => TelegramTemplateKeys.BookingFailed,
         };
 
         await _sender.SendAsync(tenantId, chatId, templateKey, locale, cancellationToken);

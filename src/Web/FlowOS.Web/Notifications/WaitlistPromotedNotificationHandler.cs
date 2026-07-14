@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -23,9 +24,15 @@ namespace FlowOS.Web.Notifications;
 public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
 {
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly ILogger<WaitlistPromotedNotificationHandler> _logger;
 
-    public WaitlistPromotedNotificationHandler(RequestNotificationHandler requestNotification) =>
+    public WaitlistPromotedNotificationHandler(
+        RequestNotificationHandler requestNotification,
+        ILogger<WaitlistPromotedNotificationHandler> logger)
+    {
         _requestNotification = requestNotification;
+        _logger = logger;
+    }
 
     public string EventType => "FlowOS.Modules.Booking.Domain.Events.WaitlistPromoted";
 
@@ -52,6 +59,21 @@ public sealed class WaitlistPromotedNotificationHandler : IOutboxEventHandler
             // retry forever. The correlation key is the waitlist entry's own id, so a replay collides
             // with the row the first attempt wrote and is refused by the DATABASE, not by a check that
             // races with itself.
+        }
+        // #2708 — ANY OTHER DOMAIN REJECTION IS PERMANENT FOR THIS EVENT.
+        //
+        // A rejection is the domain saying no, and it will say no again: the channel is not configured, the
+        // recipient names nobody, a rule refuses this notification. Letting it bubble makes the drain retry
+        // an event that can never succeed — forever — and one poisoned message then sits at the head of an
+        // ordered queue. So it is swallowed, and LOGGED: silence is what made the class invisible in the
+        // first place (#2648, #2705). A non-domain fault (a NullReference, a broken DB) still bubbles, and
+        // must: that one is a bug, and a retry can genuinely fix it.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _logger.LogWarning(
+                "Domain refused the waitlist.promoted notification for outbox message {OutboxId}: {Code}. "
+                + "Not retried — a rejection does not become acceptance.",
+                message.Id, ex.Message);
         }
     }
 

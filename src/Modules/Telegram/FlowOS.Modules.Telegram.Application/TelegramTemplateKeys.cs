@@ -26,6 +26,11 @@ public static class TelegramTemplateKeys
     public const string BookingUpcomingList = "telegram.booking.upcoming_list";
     public const string BookingNoUpcoming = "telegram.booking.no_upcoming";
 
+    // #2708 — the bot's honest «no». Both booking switches used to fall through to «confirmed» /
+    // «cancelled», so an outcome they did not name TOLD THE PERSON IT WORKED. NotFound already did that:
+    // ask to book a slot that does not exist, and the bot said «booking confirmed».
+    public const string BookingFailed = "telegram.booking.failed";
+
     public const string ErrorBindingRequired = "telegram.error.binding_required";
     public const string ErrorAccountNotLinked = "telegram.error.account_not_linked";
 }

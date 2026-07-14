@@ -242,6 +242,33 @@ public static class DomainErrorLocalizer
         return $"Error: {errorCode}";
     }
 
+    /// <summary>
+    /// True when this code has a real, translated sentence — false when all `Localize` could offer is
+    /// «Error: some.code». The difference matters (#2708): a caller showing a rejection to a PERSON must
+    /// never put a raw error code in front of them (AGENTS.md — no technical values in the UI), so it
+    /// needs to know whether the message it is about to render is a sentence or a symbol.
+    /// </summary>
+    public static bool TryLocalize(string errorCode, out string message, string? culture = null)
+    {
+        var dict = ResolveDict(culture ?? CultureInfo.CurrentUICulture.Name);
+        if (dict.TryGetValue(errorCode, out var msg)) { message = msg; return true; }
+        if (En.TryGetValue(errorCode, out var fallback)) { message = fallback; return true; }
+
+        message = string.Empty;
+        return false;
+    }
+
+    /// <summary>
+    /// The same test `DomainProblemDetailsMiddleware` uses to recognise a domain rejection: a
+    /// dot-namespaced code, not a prose message. Shared so the HTTP net and the circuit's net (#2708)
+    /// cannot drift apart on what counts as one.
+    /// </summary>
+    public static bool IsDomainErrorCode(string message) =>
+        !string.IsNullOrWhiteSpace(message)
+        && message.Contains('.')
+        && !message.Contains(' ')
+        && !message.Contains('\n');
+
     public static int HttpStatusFor(string errorCode) => errorCode switch
     {
         DomainErrorCodes.Tenant.Suspended => 403,

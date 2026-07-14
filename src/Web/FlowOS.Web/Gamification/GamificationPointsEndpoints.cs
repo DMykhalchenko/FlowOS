@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Errors;
 using System.Security.Claims;
 using FlowOS.Modules.Gamification.Application.Commands;
 using FlowOS.Modules.Gamification.Application.Queries;
@@ -84,6 +85,13 @@ internal static class GamificationPointsEndpoints
                 return Results.NoContent();
             }
             catch (InvalidOperationException ex) when (ex.Message.StartsWith("gamification.", StringComparison.Ordinal))
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
+            // #2708 — a rejection this endpoint did not name is still a rejection, not a 500. The prefix
+            // filter above only recognises this module's own codes; a command that reaches another
+            // aggregate (a suspended tenant, say) would otherwise escape as an unhandled fault.
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
             {
                 return Results.BadRequest(new { error = ex.Message });
             }

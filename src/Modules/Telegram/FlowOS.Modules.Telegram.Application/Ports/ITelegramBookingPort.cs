@@ -22,6 +22,11 @@ public enum TelegramBookingOutcome
     AlreadyBooked,
     CancellationWindowClosed,
     NotFound,
+
+    // The domain said no, for a reason this port does not have a word for (#2708). The adapter names the
+    // three refusals it knows; Booking throws eleven, and every invariant added later will be a twelfth.
+    // Without this, the twelfth escaped into a bot webhook Telegram retries forever.
+    Refused,
 }
 
 public sealed record TelegramBookingResult(TelegramBookingOutcome Outcome, Guid? BookingId = null);
