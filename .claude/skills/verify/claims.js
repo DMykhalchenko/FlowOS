@@ -399,6 +399,20 @@ const CLAIMS = [
       })()`, 6000);
 
       if (!afterCancel) {
+        // A REFUSAL IS NOT A DEFECT. The domain refuses a cancel inside the 24h window
+        // (booking.cancellation_window_expired) and EventDetail SAYS so («Detail.CancelWindowClosed»).
+        // Reading that as a broken cancel cries wolf about the very thing this repo cares most about —
+        // and it did, against a fixture class that started in exactly 24h (#2735).
+        const refused = await ctx.evaluate(
+          `(() => /вікно скасування|cancellation window|скасувати вже не можна/i.test(document.body.innerText))()`);
+        if (refused)
+          return {
+            verdict: 'INCONCLUSIVE',
+            evidence: 'The class starts inside the 24h cancellation window, so the domain REFUSED the cancel '
+              + 'and the sheet said so. Booking was proven end to end; the cancel half cannot run against '
+              + 'this class, and a booking is left behind — seed a class further out.',
+          };
+
         const left = await capacityLeft(ctx);
         return {
           verdict: 'FAIL',
