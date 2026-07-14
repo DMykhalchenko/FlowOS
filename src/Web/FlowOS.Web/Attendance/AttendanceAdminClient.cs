@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Commands;
@@ -112,6 +113,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         {
             return AttendanceAdminResult.AlreadyMarked();
         }
+        // #2708 — every rejection this method never named. Act throws 17 codes, and each invariant added
+        // later is an 18th: without a terminal arm they escape and take the circuit down.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return AttendanceAdminResult.Refused(ex.Message);
+        }
     }
 
     public async Task<OpenOccurrenceResult> OpenOccurrenceForSlotAsync(
@@ -150,6 +157,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         {
             return OpenOccurrenceResult.AlreadyOpen();
         }
+        // #2708 — every rejection this method never named. Act throws 17 codes, and each invariant added
+        // later is an 18th: without a terminal arm they escape and take the circuit down.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return OpenOccurrenceResult.Refused(ex.Message);
+        }
     }
 
     public async Task<SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken)
@@ -175,6 +188,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         catch (InvalidOperationException ex) when (ex.Message == "act.cannot_seal_with_pending_parts")
         {
             return SealOccurrenceResult.HasPendingParts();
+        }
+        // #2708 — every rejection this method never named. Act throws 17 codes, and each invariant added
+        // later is an 18th: without a terminal arm they escape and take the circuit down.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return SealOccurrenceResult.Refused(ex.Message);
         }
     }
 
@@ -242,6 +261,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         {
             return RosterActionResult.Failed(ex.Message);
         }
+        // #2708 — every rejection this method never named. Act throws 17 codes, and each invariant added
+        // later is an 18th: without a terminal arm they escape and take the circuit down.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
     }
 
     public async Task<RosterActionResult> RecordTeacherPresentAsync(
@@ -259,6 +284,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             return RosterActionResult.Success();
         }
         catch (InvalidOperationException ex) when (ex.Message is "act.occurrence_not_found" or "act.subject_already_holds_role" or "act.role_already_taken")
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
+        // #2708 — every rejection this method never named. Act throws 17 codes, and each invariant added
+        // later is an 18th: without a terminal arm they escape and take the circuit down.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             return RosterActionResult.Failed(ex.Message);
         }
@@ -283,6 +314,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         {
             return RosterActionResult.Failed(ex.Message);
         }
+        // #2708 — every rejection this method never named. Act throws 17 codes, and each invariant added
+        // later is an 18th: without a terminal arm they escape and take the circuit down.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
     }
 
     // Confirmed bookings whose client already has a platform identity (register-and-claim) — the only
@@ -304,26 +341,33 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     }
 }
 
-public sealed record OpenOccurrenceResult(OpenOccurrenceResultKind Kind, Guid? OccurrenceId = null)
+public sealed record OpenOccurrenceResult(OpenOccurrenceResultKind Kind, Guid? OccurrenceId = null, string? ErrorCode = null)
 {
     public static OpenOccurrenceResult Opened(Guid occurrenceId) => new(OpenOccurrenceResultKind.Opened, occurrenceId);
     public static OpenOccurrenceResult AlreadyOpen() => new(OpenOccurrenceResultKind.AlreadyOpen);
     public static OpenOccurrenceResult SlotNotFound() => new(OpenOccurrenceResultKind.SlotNotFound);
+
+    // #2708 — the domain said no for a reason this result has no word for. Act throws 17 codes; this
+    // client names 4. Without this the other 13 escaped and killed the circuit.
+    public static OpenOccurrenceResult Refused(string code) => new(OpenOccurrenceResultKind.Refused, ErrorCode: code);
 }
 
 public enum OpenOccurrenceResultKind
 {
     Opened,
     AlreadyOpen,
-    SlotNotFound
+    SlotNotFound,
+    Refused
 }
 
-public sealed record SealOccurrenceResult(SealOccurrenceResultKind Kind)
+public sealed record SealOccurrenceResult(SealOccurrenceResultKind Kind, string? ErrorCode = null)
 {
     public static SealOccurrenceResult Sealed() => new(SealOccurrenceResultKind.Sealed);
     public static SealOccurrenceResult AlreadySealed() => new(SealOccurrenceResultKind.AlreadySealed);
     public static SealOccurrenceResult NotOpen() => new(SealOccurrenceResultKind.NotOpen);
     public static SealOccurrenceResult HasPendingParts() => new(SealOccurrenceResultKind.HasPendingParts);
+
+    public static SealOccurrenceResult Refused(string code) => new(SealOccurrenceResultKind.Refused, ErrorCode: code);
 }
 
 public enum SealOccurrenceResultKind
@@ -331,12 +375,14 @@ public enum SealOccurrenceResultKind
     Sealed,
     AlreadySealed,
     NotOpen,
-    HasPendingParts
+    HasPendingParts,
+    Refused
 }
 
 public sealed record AttendanceAdminResult(
     AttendanceAdminResultKind Kind,
-    AttendanceDto? Record = null)
+    AttendanceDto? Record = null,
+    string? ErrorCode = null)
 {
     public static AttendanceAdminResult Success(AttendanceDto record) =>
         new(AttendanceAdminResultKind.Success, record);
@@ -346,13 +392,17 @@ public sealed record AttendanceAdminResult(
 
     public static AttendanceAdminResult AlreadyMarked() =>
         new(AttendanceAdminResultKind.AlreadyMarked);
+
+    public static AttendanceAdminResult Refused(string code) =>
+        new(AttendanceAdminResultKind.Refused, ErrorCode: code);
 }
 
 public enum AttendanceAdminResultKind
 {
     Success,
     NotFound,
-    AlreadyMarked
+    AlreadyMarked,
+    Refused
 }
 
 // #2278 — the ClassConductSheet roster. UnlinkedCount surfaces confirmed bookings whose client has

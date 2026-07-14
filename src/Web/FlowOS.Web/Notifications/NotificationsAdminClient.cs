@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -186,6 +187,18 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
             return NotificationsAdminResult<NotificationDto>.ValidationError(
                 "This notification request already exists.");
         }
+        // #2708 — a rejection this client never named is still a rejection, not a dead page. The message
+        // is the localizer's own (the same vocabulary the HTTP net uses), so the person reads a sentence
+        // rather than a code — and an unknown code degrades to a generic line rather than «Error: x.y».
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            {
+                return NotificationsAdminResult<NotificationDto>.ValidationError(
+                    DomainErrorLocalizer.TryLocalize(ex.Message, out var message)
+                        ? message
+                        : "This action was refused.");
+            }
+        }
     }
 
     public async Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPreferencesAsync(
@@ -240,6 +253,18 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
             return NotificationsAdminResult<NotificationPreferenceDto>.ValidationError(
                 "This notification type is mandatory and cannot be disabled.");
         }
+        // #2708 — a rejection this client never named is still a rejection, not a dead page. The message
+        // is the localizer's own (the same vocabulary the HTTP net uses), so the person reads a sentence
+        // rather than a code — and an unknown code degrades to a generic line rather than «Error: x.y».
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            {
+                return NotificationsAdminResult<NotificationPreferenceDto>.ValidationError(
+                    DomainErrorLocalizer.TryLocalize(ex.Message, out var message)
+                        ? message
+                        : "This action was refused.");
+            }
+        }
     }
 
     public async Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPreferenceAsync(
@@ -267,6 +292,18 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
         {
             return NotificationsAdminResult<NotificationPreferenceDto>.ValidationError(
                 "This notification type is mandatory and cannot be disabled.");
+        }
+        // #2708 — a rejection this client never named is still a rejection, not a dead page. The message
+        // is the localizer's own (the same vocabulary the HTTP net uses), so the person reads a sentence
+        // rather than a code — and an unknown code degrades to a generic line rather than «Error: x.y».
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            {
+                return NotificationsAdminResult<NotificationPreferenceDto>.ValidationError(
+                    DomainErrorLocalizer.TryLocalize(ex.Message, out var message)
+                        ? message
+                        : "This action was refused.");
+            }
         }
     }
 

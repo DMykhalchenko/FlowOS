@@ -62,7 +62,10 @@ public sealed class TelegramCreateBookingHandler : ITelegramUpdateHandler
             TelegramBookingOutcome.Confirmed => TelegramTemplateKeys.BookingConfirmed,
             TelegramBookingOutcome.ClassFull => TelegramTemplateKeys.BookingClassFull,
             TelegramBookingOutcome.AlreadyBooked => TelegramTemplateKeys.BookingAlreadyBooked,
-            _ => TelegramTemplateKeys.BookingConfirmed,
+            // #2708 — this arm used to be `BookingConfirmed`. So NotFound (a slot that does not exist) and
+            // Refused (the domain saying no) both told the person their booking WORKED. A default must
+            // never be the happy path: an outcome we cannot name is not a success we can promise.
+            _ => TelegramTemplateKeys.BookingFailed,
         };
 
         await _sender.SendAsync(tenantId, chatId, templateKey, locale, cancellationToken);

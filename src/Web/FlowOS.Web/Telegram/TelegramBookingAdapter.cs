@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -79,6 +80,12 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         {
             return new TelegramBookingResult(TelegramBookingOutcome.AlreadyBooked);
         }
+        // #2708 — any other refusal Booking can raise. Retrying a rejection does not turn it into a yes,
+        // and an escape here lands in a webhook Telegram redelivers indefinitely.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return new TelegramBookingResult(TelegramBookingOutcome.Refused);
+        }
     }
 
     public async Task<TelegramBookingResult> CancelBookingAsync(
@@ -101,6 +108,12 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         catch (InvalidOperationException ex) when (ex.Message == "booking.cancellation_window_closed")
         {
             return new TelegramBookingResult(TelegramBookingOutcome.CancellationWindowClosed);
+        }
+        // #2708 — any other refusal Booking can raise. Retrying a rejection does not turn it into a yes,
+        // and an escape here lands in a webhook Telegram redelivers indefinitely.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return new TelegramBookingResult(TelegramBookingOutcome.Refused);
         }
     }
 

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -21,9 +22,15 @@ namespace FlowOS.Web.Notifications;
 public sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
 {
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly ILogger<BookingConfirmedNotificationHandler> _logger;
 
-    public BookingConfirmedNotificationHandler(RequestNotificationHandler requestNotification) =>
+    public BookingConfirmedNotificationHandler(
+        RequestNotificationHandler requestNotification,
+        ILogger<BookingConfirmedNotificationHandler> logger)
+    {
         _requestNotification = requestNotification;
+        _logger = logger;
+    }
 
     public string EventType => "FlowOS.Modules.Booking.Domain.Events.BookingCreated";
 
@@ -54,6 +61,21 @@ public sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
             // Exactly the replay case above. The student already has the message; saying nothing is
             // the correct outcome, and letting this bubble would make the drain retry an event that
             // has, in fact, been fully handled.
+        }
+        // #2708 — ANY OTHER DOMAIN REJECTION IS PERMANENT FOR THIS EVENT.
+        //
+        // A rejection is the domain saying no, and it will say no again: the channel is not configured, the
+        // recipient names nobody, a rule refuses this notification. Letting it bubble makes the drain retry
+        // an event that can never succeed — forever — and one poisoned message then sits at the head of an
+        // ordered queue. So it is swallowed, and LOGGED: silence is what made the class invisible in the
+        // first place (#2648, #2705). A non-domain fault (a NullReference, a broken DB) still bubbles, and
+        // must: that one is a bug, and a retry can genuinely fix it.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            _logger.LogWarning(
+                "Domain refused the booking.confirmed notification for outbox message {OutboxId}: {Code}. "
+                + "Not retried — a rejection does not become acceptance.",
+                message.Id, ex.Message);
         }
     }
 

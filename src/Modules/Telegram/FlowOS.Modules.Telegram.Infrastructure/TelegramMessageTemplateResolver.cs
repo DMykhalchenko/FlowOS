@@ -64,6 +64,12 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Заняття заповнене. Ви можете стати до черги очікування.",
             ["uk-UA"] = "Заняття заповнене. Ви можете стати до черги очікування.",
         },
+        [TelegramTemplateKeys.BookingFailed] = new()
+        {
+            ["en"] = "That didn't go through. Nothing was changed — please try again.",
+            ["uk"] = "Не вдалося виконати. Нічого не змінено — спробуйте ще раз.",
+            ["uk-UA"] = "Не вдалося виконати. Нічого не змінено — спробуйте ще раз.",
+        },
         [TelegramTemplateKeys.BookingAlreadyBooked] = new()
         {
             ["en"] = "You already have a booking for this session.",

@@ -15,6 +15,7 @@
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Errors
 @using FlowOS.Web.Components
 @using Microsoft.AspNetCore.Authentication
 @inject IStudioSettingsClient SettingsClient
@@ -334,6 +335,12 @@
     // The business-info group persists as one call because the command takes the whole NAP set — but it is
     // triggered by the row the person just left, not by a submit button, so the unit of INTENT is the row
     // even where the unit of WRITE is the group. Rejections stay inline, next to the field that caused them.
+    // #2708 — the save goes through `DomainAction`, the circuit's twin of DomainProblemDetailsMiddleware.
+    //
+    // The three codes below are named only because each belongs to a DIFFERENT FIELD, and a rejection must
+    // land next to the input that caused it. Everything else the domain can refuse — today's rules and next
+    // month's — is caught by the net, not by a list somebody has to remember to extend. That list is what
+    // killed this page: `tenant.invalid_telephone` was the third code, nobody named it, and the circuit died.
     private async Task SaveInfoAsync()
     {
         if (_tenantId is null || _settings is null) return;
@@ -343,7 +350,7 @@
         _phoneError = null;
         _saveError = null;
 
-        try
+        var rejection = await DomainAction.TryAsync(async () =>
         {
             await SettingsClient.UpdateAsync(
                 _tenantId.Value,
@@ -356,30 +363,31 @@
                 CancellationToken.None);
 
             await LoadAsync();
-        }
-        catch (InvalidOperationException ex) when (ex.Message == "tenant.invalid_gbp_url")
+        });
+
+        if (rejection is null) return;
+
+        // The message is the localizer's — the same sentence the HTTP path has always shown for this code.
+        // #2648 added a duplicate resx string for the phone before noticing the translation already existed;
+        // there is one vocabulary now, and surfaces do not invent their own.
+        var message = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
+
+        switch (rejection.Code)
         {
-            _gbpError = Localizer["StudioSettings.InvalidGbpUrl"];
-        }
-        catch (InvalidOperationException ex) when (ex.Message == "tenant.invalid_timezone")
-        {
-            _tzError = Localizer["StudioSettings.InvalidTimezone"];
-        }
-        catch (InvalidOperationException ex) when (ex.Message == "tenant.invalid_telephone")
-        {
-            // The domain has rejected a phone number since this field existed, and NOTHING caught it: the
-            // aggregate throws `tenant.invalid_telephone`, and the two arms above name the only two codes
-            // anyone thought of. So a bad phone number did not show an error — it took the CIRCUIT down
-            // (the #2453 class), and there was not even a string to render if it had been caught.
-            // Found by typing one into the live app, which no test here could do (#2648).
-            _phoneError = Localizer["StudioSettings.InvalidTelephone"];
-        }
-        catch (InvalidOperationException)
-        {
-            // Whatever the domain refuses next must not be a crash either. A rejection the surface cannot
-            // name is still a rejection — say so, inline, rather than lose the circuit (same convention as
-            // the avatar/gallery uploads, #2487/#2492).
-            _saveError = Localizer["StudioSettings.SaveError"];
+            case "tenant.invalid_gbp_url":
+                _gbpError = message;
+                break;
+            case "tenant.invalid_timezone":
+                _tzError = message;
+                break;
+            case "tenant.invalid_telephone":
+                _phoneError = message;
+                break;
+            default:
+                // A refusal this surface cannot attribute to one field. It belongs to the group — and it is
+                // SAID, not crashed on.
+                _saveError = message;
+                break;
         }
     }
 

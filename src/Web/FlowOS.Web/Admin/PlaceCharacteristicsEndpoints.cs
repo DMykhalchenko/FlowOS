@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Errors;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Places;
@@ -41,6 +42,11 @@ internal static class PlaceCharacteristicsEndpoints
                 return Results.Ok(new { disciplines = dto.DisciplinesWelcomed });
             }
             catch (InvalidOperationException ex) when (ex.Message == "place.discipline_unknown")
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
+            // #2708 — every other domain code this endpoint never named lands here rather than as a 500.
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
             {
                 return Results.BadRequest(new { error = ex.Message });
             }
