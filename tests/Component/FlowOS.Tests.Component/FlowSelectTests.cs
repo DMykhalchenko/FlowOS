@@ -76,4 +76,33 @@ public sealed class FlowSelectTests : FlowOSTestContext
         Assert.Contains("fs-value--empty", cut.Find(".fs-value").ClassList);
         Assert.Equal("Оберіть", cut.Find(".fs-value").TextContent.Trim());
     }
+
+    // #2766 — the placeholder belongs to the component, not to a page's Options list. A page that injected
+    // «Оберіть …» as a real FlowSelectOption put it in the DESKTOP listbox too, where it showed up as an
+    // actual, checkmarked choice (it matched the empty CurrentValue). The fix: FlowSelect renders the
+    // placeholder as a NATIVE <option> (so the touch picker has a prompt and doesn't default to the first
+    // real option) while the desktop listbox lists ONLY real options and marks none as selected.
+    [Fact]
+    public void Placeholder_IsNativeOptionOnly_NotACheckmarkedListboxRow()
+    {
+        var cut = Render<FlowSelect>(p => p
+            .Add(c => c.Options, Opts)
+            .Add(c => c.Value, (string?)null)
+            .Add(c => c.Placeholder, "Оберіть")
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value));
+
+        // Native <select>: a leading empty-value placeholder option, then the three real ones.
+        var nativeOptions = cut.FindAll(".fs-native option");
+        Assert.Equal(4, nativeOptions.Count);
+        Assert.Equal(string.Empty, nativeOptions[0].GetAttribute("value"));
+        Assert.Equal("Оберіть", nativeOptions[0].TextContent.Trim());
+
+        // Desktop listbox: only the real options, and with nothing selected NONE is checkmarked — the
+        // placeholder must never appear here as a fake, selected choice (the bug).
+        cut.Find(".fs-trigger").Click();
+        Assert.Equal(Opts.Count, cut.FindAll(".fs-opt").Count);
+        Assert.Empty(cut.FindAll(".fs-opt--sel"));
+        Assert.DoesNotContain("Оберіть", cut.Find(".fs-list").TextContent);
+    }
 }

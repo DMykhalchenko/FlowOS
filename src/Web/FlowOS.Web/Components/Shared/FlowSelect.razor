@@ -14,6 +14,15 @@
             name="@Name"
             disabled="@Disabled"
             @bind="CurrentValueAsString">
+        @* The native picker's own placeholder row (#2766). The desktop listbox below shows the
+           placeholder on the TRIGGER (SelectedLabel ?? Placeholder) and lists only real options — but the
+           native <select> has no trigger, so without this row it would silently show the first real option
+           as if chosen. This is the ONE place the placeholder belongs as an <option>; a page must not inject
+           it into Options (that put it in the desktop list too, checkmarked, as a fake choice). *@
+        @if (!string.IsNullOrEmpty(Placeholder))
+        {
+            <option value="">@Placeholder</option>
+        }
         @foreach (var o in Options)
         {
             <option value="@o.Value">@o.Label</option>

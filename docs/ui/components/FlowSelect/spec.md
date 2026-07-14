@@ -16,7 +16,7 @@ Washi select — a [FlowLineField](../FlowLineField/spec.md) sibling. Extends `I
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
 | `Options` | `IReadOnlyList<FlowSelectOption>` | `[]` | **EditorRequired.** The `(Value, Label)` choices — drives both the native `<select>` (touch) and the custom listbox (desktop). |
-| `Placeholder` | `string?` | `null` | Trigger text when nothing is selected. |
+| `Placeholder` | `string?` | `null` | Shown when nothing is selected: as the desktop **trigger** text, and as a leading empty **native `<option>`** so the touch picker has a prompt instead of defaulting to the first real option (#2766). Never list it in `Options` — that puts it in the desktop listbox as a real, checkmarked choice. |
 | `Name` | `string?` | `null` | Field name. |
 | `Disabled` | `bool` | `false` | Disabled. |
 | `Class` | `string?` | `null` | Extra CSS. |
