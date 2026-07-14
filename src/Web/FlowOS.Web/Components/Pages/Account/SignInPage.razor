@@ -76,6 +76,12 @@
         }
     </form>
 
+    @* #2734 — real distributable space, not a fixed margin: the gap above the toggle row is 1 part,
+       the gap below it (down toward the footer) is 2 parts, on any viewport height. See the ".auth-gap"
+       rules in SignInPage.razor.css and ".account-shell--stretch" in AccountLayout.razor.css, which is
+       what gives .auth-view real height to distribute on mobile. *@
+    <div class="auth-gap" aria-hidden="true"></div>
+
     @* Utility row at the forgot-password level (Smith 2026-07-06): language cycle-button on the LEFT,
        the forgot-password link on the right (sign-in only).
        #2656 — the theme toggle (owned by AccountLayout everywhere else, suppressed there for this
@@ -97,6 +103,8 @@
             <a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a>
         }
     </div>
+
+    <div class="auth-gap auth-gap--to-footer" aria-hidden="true"></div>
 
     <AuthDock>
         <button type="button" class="adk" @onclick="ToggleMode" aria-label="@ModeToggleLabel">

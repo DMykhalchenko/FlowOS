@@ -1,9 +1,25 @@
 /* ── Unified auth screen (TRC-UI-AUTH-001, TRC-UI-CONTROLS-001) ── */
 
+/* #2734 — the space between the fields and the toggle row, and the space from the toggle row down
+   toward the footer, must hold a real 1:2 ratio (owner ruling, live report 2026-07-14) — not two
+   independent fixed pixel values that only happen to look right at one viewport height. Real ratio
+   needs real distributable space, which needs .auth-view to actually STRETCH to the page's available
+   height instead of shrink-to-fit; AccountLayout supplies that height via .account-shell--stretch
+   (mobile only — this page's centered block already reads right on the ≥768px layout below). */
 .auth-view {
     display: flex;
     flex-direction: column;
+    flex: 1;
+    min-height: 0;
     gap: 16px;
+}
+
+.auth-gap {
+    flex: 1 1 0;
+}
+
+.auth-gap--to-footer {
+    flex: 2 1 0;
 }
 
 .auth-error {
@@ -35,8 +51,6 @@
     align-items: flex-start;
     justify-content: center;
     gap: 12px;
-    /* 16px above (view-gap) — a touch tighter than the 18px field rhythm, per Smith. */
-    margin-top: 0;
 }
 
 .auth-util .auth-forgot {
@@ -47,11 +61,13 @@
 
 /* #2656 — language switcher + theme toggle stacked, toggle 6px under the switcher (owner ruling,
    live on staging 2026-07-13). Was two separate controls in two different components/positions
-   (theme toggle top-right of the card via AccountLayout); now both live here as one unit. */
+   (theme toggle top-right of the card via AccountLayout); now both live here as one unit.
+   #2734 — align-items CENTER, not flex-start: the toggle must sit under the switcher's own centre
+   (near its EN|UA separator), not pinned to its left edge under "EN" alone. */
 .auth-lang-theme {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: 6px;
 }
 
@@ -129,6 +145,9 @@
     .auth-view { flex: 1; display: flex; flex-direction: column; }
     .auth-fields { flex: 0 0 auto; }
     .pw-forgot { display: block; }
+    /* The mobile 1:2 gap spacers (#2734) are inert here — this breakpoint keeps its own pre-existing
+       fixed 96px rhythm, unchanged by #2734. */
+    .auth-gap, .auth-gap--to-footer { flex: 0 0 0; }
     .auth-util { justify-content: center; margin-top: 96px; }
     .auth-util .auth-forgot { display: none; }
     .auth-foot {
