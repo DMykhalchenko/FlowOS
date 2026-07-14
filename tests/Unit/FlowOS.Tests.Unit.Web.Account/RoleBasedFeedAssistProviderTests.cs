@@ -84,6 +84,20 @@ public sealed class RoleBasedFeedAssistProviderTests
         Assert.Equal("/me/settings?active=disciplines", card.NavigateTo);
     }
 
+    // #2724 — «Практики» is hard-filtered by the practices the STUDIO welcomes, exactly as Discover is by
+    // the student's own. It had no entry in this table at all, so it fell through to the generic «nothing
+    // in your feed yet» — which says "there are no practitioners", when the truth is "none of the practices
+    // you welcome". The rule was already written for Discover (#2500) and simply never carried across.
+    [Fact]
+    public void Practitioners_Empty_SaysItIsTheStudiosPracticesThatFilter_AndLinksToThem()
+    {
+        var set = _provider.GetAssist(FeedRole.Practitioners, FeedGroupPolicy.PractitionersId, FeedAssistContext.Empty);
+
+        Assert.NotNull(set);
+        var card = Assert.Single(set.Cards);
+        Assert.Equal("/admin/settings/disciplines", card.NavigateTo);
+    }
+
     [Theory]
     [InlineData(FeedRole.Student, FeedGroupPolicy.ScheduleId)]   // student never owns schedule
     [InlineData(FeedRole.Host, FeedGroupPolicy.ActualId)]        // host actual is undefined here
