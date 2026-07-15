@@ -28,7 +28,11 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
 ## The law
 
 1. **The trigger is a `<label for>`, never a bare `<InputFile>`.** The native input is the mechanism;
-   the label is the control. Disabling, focus, and chrome all live on the label (#2487).
+   the label is the control. Disabling, focus, and chrome all live on the label (#2487). The input is
+   hidden via **`.fu ::deep .fu-input`** — `::deep` is REQUIRED and must not be removed (#2821): `<InputFile>`
+   is a child component, so Blazor CSS isolation never stamps FlowUpload's `b-*` scope on the `<input>` it
+   renders, and a plain scoped `.fu-input {}` matches nothing — the raw "Choose File" chrome then shows on
+   every platform. #2662 removed the `::deep` believing FlowUpload "owning" the input was enough; it is not.
 2. **A trigger is a canon primary: no fill.** component-canon — *"no fills on primary controls"*. It is
    glowing TAKE-coloured text (`.flow-button-primary`'s clothes), never a solid plate. The gallery's
    was a filled green plate until #2662; that was the one loud, filled button in a product whose
