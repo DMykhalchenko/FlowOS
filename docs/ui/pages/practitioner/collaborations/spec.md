@@ -5,7 +5,7 @@
 | **Route** | `/practitioner/collaborations` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/CollaborationsPage.razor` |
 | **Layout** | PractitionerGateLayout |
-| **Auth** | auth (gate) + `AuthorizationPolicies.Practitioner` (RequireRole Teacher, per #1847) |
+| **Auth** | `[Authorize]` (any authenticated) + `PractitionerGateLayout` (redirects only a Draft practitioner with zero disciplines to onboarding — a person with no practitioner profile, e.g. a pure Host, is allowed through). Corrected #2761: this route is **not** RequireRole-Teacher gated. |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-SHELL-001 |
@@ -30,7 +30,7 @@ Entirely hand-rolled: `.cl-card` per collaboration, `.cl-status-pill` status bad
 | State | Handling |
 |---|---|
 | initial loading | Plain text `@Localizer["Collaborations.Loading"]`, `aria-busy="true"` — no skeleton. |
-| empty | Title + hint text — **no CTA/link out** (unlike the empty states on `/practitioner/schedule` and `/practitioner/spaces`, which both link back *to this page*; this page's own empty state is a dead end since a practitioner can't self-initiate a collaboration — it can only be studio-invited). |
+| empty | Title + hint text. **No CTA for a practitioner** — a practitioner can't self-initiate a collaboration, it can only be studio-invited (studio → practitioner is the only invite direction the domain models; owner ruling 2026-07-15). The header's «Запросити» invite link (→ the Host-only «Практики» browse) is shown **only while the Host facet is active** (#2761): a Host viewing this page can invite a practitioner to their studio, a Teacher viewing the studios that invited *them* cannot. Gated via `ActiveFacetRoles.IsActiveAsync(Host)` per page-canon §1's gate rule — before this, the link rendered unconditionally and a pure Teacher who clicked it fell silently through to «Актуальне» (the Практики group is Host-only and a Teacher has no facet that owns it). |
 | mutation pending | Per-row `_busyId` disables that row's buttons and swaps the clicked action's label to "Saving…". |
 | mutation success | Inline status banner (`role="status"`, green/success styling) + the row's data updates in place from the transition response. |
 | mutation failure | Inline banner (**`role="alert"`**, correctly conditional on `_isSuccess`) showing the domain error localized through `DomainErrorLocalizer.Localize(ex.Message)`. |

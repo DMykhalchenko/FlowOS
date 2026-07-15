@@ -4,22 +4,33 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Practitioner.Domain.Collaborations
+@using FlowOS.Web.Components
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Practitioner
 @inject ICollaborationClient CollaborationClient
 @inject NavigationManager Navigation
+@inject ActiveFacetRoles FacetRoles
 @inject IStringLocalizer<AdminResource> Localizer
+@implements IDisposable
 
 <PageTitle>@Localizer["Collaborations.PageTitle"] — FlowOS</PageTitle>
 
 <div class="cl-shell">
     <header class="cl-header">
         <h1 class="cl-title">@Localizer["Collaborations.Title"]</h1>
-        @* #2552 — points straight at the «Практики» cell (#2543), the invite's actual home, instead of
-           routing through the now-retired slug-based form at /practitioner/collaborations/new. *@
-        <a class="cl-invite" href="@($"/me/feed?group={FeedGroupPolicy.PractitionersId}")">
-            <FlowIcon Name="add" Size="16" />@Localizer["Collaborations.Invite"]
-        </a>
+        @* «Запросити» opens the «Практики» cell (#2552/#2543) — the HOST-only browse where a studio invites
+           a practitioner. Inviting is a Host act (studio → practitioner is the only invite direction the
+           domain models; a practitioner only accepts, owner ruling 2026-07-15), so this is gated on the
+           ACTIVE Host facet (#2761). A pure Teacher — who on this page sees the studios that invited THEM —
+           never sees it, so the click can no longer fall silently through to «Актуальне» (the Практики group
+           is Host-only, and a Teacher has no facet that owns it). A Host stays Host-active on this route (the
+           practitioner/ reconcile only switches to a facet the person holds), so they do see it. *@
+        @if (_canInvite)
+        {
+            <a class="cl-invite" href="@($"/me/feed?group={FeedGroupPolicy.PractitionersId}")">
+                <FlowIcon Name="add" Size="16" />@Localizer["Collaborations.Invite"]
+            </a>
+        }
     </header>
 
     @if (State == CollaborationsPageState.Loading)
@@ -144,6 +155,11 @@
     private string? _endReason;
     private CollaborationsPageState State { get; set; } = CollaborationsPageState.Loading;
 
+    // Whether the «Запросити» (invite a practitioner) action is offered — only while the Host facet is
+    // active (#2761). Re-resolved on facet switch: the practitioner/ route reconciles a Teacher+Host person
+    // to Teacher, so their invite entry point lives on their Host feed, not here.
+    private bool _canInvite;
+
     private bool IsBusy(Guid id) => _busyId == id;
     private string ActionText(string label, Guid id) => _busyId == id ? Localizer["Collaborations.Saving"] : label;
 
@@ -155,6 +171,16 @@
         "Ended" => Localizer["Collaborations.StatusEnded"].Value,
         _ => status
     };
+
+    protected override void OnInitialized() => FacetRoles.Changed += OnFacetChanged;
+
+    private void OnFacetChanged() => _ = InvokeAsync(async () =>
+    {
+        await ResolveCanInviteAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => FacetRoles.Changed -= OnFacetChanged;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -168,9 +194,23 @@
             return;
         }
 
+        await ResolveCanInviteAsync();
+
         var list = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
         _collaborations = list.ToList();
         State = _collaborations.Count == 0 ? CollaborationsPageState.Empty : CollaborationsPageState.Loaded;
+    }
+
+    private async Task ResolveCanInviteAsync()
+    {
+        if (AuthenticationStateTask is null)
+        {
+            _canInvite = false;
+            return;
+        }
+
+        var user = (await AuthenticationStateTask).User;
+        _canInvite = await FacetRoles.IsActiveAsync(user, AppFacet.Host);
     }
 
     private async Task AcceptAsync(Guid id)
