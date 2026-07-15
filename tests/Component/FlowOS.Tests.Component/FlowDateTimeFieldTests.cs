@@ -36,6 +36,28 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
         Assert.Equal("2026-07-15T14:30", captured);
     }
 
+    // #2826 — the popup closes on an outside click via a transparent backdrop, replacing the wrapper
+    // @onfocusout whose blur-before-click race swallowed the first day click (the picker needed 2-3
+    // clicks). The backdrop is present only while open; clicking it closes the popup.
+    [Fact]
+    public void OutsideClick_Backdrop_ClosesPopup()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value));
+
+        Assert.Empty(cut.FindAll(".dtf-backdrop"));   // no catcher until open
+
+        cut.Find(".dtf-trigger").Click();
+        Assert.Single(cut.FindAll(".dtf-pop"));
+        Assert.Single(cut.FindAll(".dtf-backdrop"));  // catcher present while open
+
+        cut.Find(".dtf-backdrop").Click();
+        Assert.Empty(cut.FindAll(".dtf-pop"));         // an outside click closed it
+        Assert.Empty(cut.FindAll(".dtf-backdrop"));
+    }
+
     // §4a form primitive (#2197): an optional field label lets a datetime field self-label in a flat
     // line-field form (Membership validity range) instead of an external FlowField wrapper.
     [Fact]
