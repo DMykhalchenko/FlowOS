@@ -80,6 +80,18 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
             [StudentDiscover],
             ChangeDisciplines),
 
+        // #2798 — «Актуальне» is the active facet's own commitments (me/feed spec §36): in the Teacher/Host
+        // facet its content is the creator's led classes / studio events, so its EMPTY state must speak to a
+        // creator, not send them to find practitioners. An empty creator «Актуальне» means "no upcoming
+        // classes yet" — the same next-move as the «Розклад»/«Студія» empty states, so it reuses those cards
+        // rather than inventing a parallel one. FeedPage routes the ActualId group's assist by the RESOLVED
+        // active facet (the descriptor's static role is always Student — DefaultActiveFeedStore.ResolveActualFacet).
+        (FeedRole.Teacher, FeedGroupPolicy.ActualId) => new FeedAssistSet(
+            [PractitionerJoinStudio, CreateClass]),
+
+        (FeedRole.Host, FeedGroupPolicy.ActualId) => new FeedAssistSet(
+            [HostInviteTeacher, CreateClass]),
+
         // Conduct-a-class intention (#1886 catalog): join a studio + create a class.
         // «Профіль» (setup) dropped — not an intention-act.
         (FeedRole.Teacher, FeedGroupPolicy.ScheduleId) => new FeedAssistSet(

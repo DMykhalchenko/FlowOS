@@ -930,6 +930,11 @@
     // load, AFTER items are in, so it never races the cell's own load on the shared DbContext (#2453).
     private FeedEmptyReason _emptyReason = FeedEmptyReason.Unknown;
 
+    // #2798 — the active facet «Актуальне» is scoped to (the same derivation the feed store uses to swap
+    // its CONTENT). The ActualId group's descriptor role is always FeedRole.Student, so the empty assist
+    // must route by THIS instead, or a creator with no upcoming classes gets the student «find practitioners».
+    private FeedRole _actualFacet = FeedRole.Student;
+
     private async Task ResolveEmptyReasonAsync()
     {
         _emptyReason = FeedEmptyReason.Unknown;
@@ -1028,7 +1033,11 @@
         if (_active is null)
             return null;
 
-        var set = AssistProvider.GetAssist(_active.Role, _active.Id, context, _emptyReason);
+        // #2798 — «Актуальне» (ActualId) carries a static FeedRole.Student descriptor even when its content
+        // resolved to the Teacher/Host commitments for the active facet; route its assist by the resolved
+        // facet so a creator's empty «Актуальне» speaks to a creator, not the student «find practitioners».
+        var assistRole = _active.Id == FeedGroupPolicy.ActualId ? _actualFacet : _active.Role;
+        var set = AssistProvider.GetAssist(assistRole, _active.Id, context, _emptyReason);
         if (set is null)
             return null;
 
@@ -1083,7 +1092,10 @@
         if (honorRequestedGroup && RequestedGroup is not null)
             await SwitchToFacetOwningAsync(RequestedGroup);
 
-        _groups = FeedStore.GetGroups(_actorId.Value, _tenantId, await ResolveRolesAsync());
+        var roles = await ResolveRolesAsync();
+        _groups = FeedStore.GetGroups(_actorId.Value, _tenantId, roles);
+        // #2798 — the SAME derivation the store uses to swap «Актуальне» content, cached for the assist router.
+        _actualFacet = DefaultActiveFeedStore.ResolveActualFacet(roles, _tenantId.HasValue);
         // Label from each group's own LabelKey — the single source (#2120). A local id→label switch used
         // to duplicate this and silently fell through to the raw id for any group it forgot (my-teachers /
         // my-studios showed "my-studios" instead of «Мої студії»).
