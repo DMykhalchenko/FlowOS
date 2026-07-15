@@ -1747,36 +1747,6 @@
   <data name="Notifications.CorrelationKey.BookingRefPlaceholder" xml:space="preserve">
     <value>booking:…</value>
   </data>
-  <data name="NotificationPreferences.PageTitle" xml:space="preserve">
-    <value>Notification Preferences</value>
-  </data>
-  <data name="NotificationPreferences.Title" xml:space="preserve">
-    <value>Notification Preferences</value>
-  </data>
-  <data name="NotificationPreferences.ForbiddenBody" xml:space="preserve">
-    <value>Notification preferences require a selected studio context.</value>
-  </data>
-  <data name="NotificationPreferences.SelectClientAria" xml:space="preserve">
-    <value>Select client</value>
-  </data>
-  <data name="NotificationPreferences.MatrixAria" xml:space="preserve">
-    <value>Preference matrix</value>
-  </data>
-  <data name="NotificationPreferences.Heading" xml:space="preserve">
-    <value>Preferences</value>
-  </data>
-  <data name="NotificationPreferences.Intro" xml:space="preserve">
-    <value>Toggle to enable or disable notifications per type and channel. Mandatory types cannot be disabled.</value>
-  </data>
-  <data name="NotificationPreferences.MatrixRegionAria" xml:space="preserve">
-    <value>Notification preference matrix</value>
-  </data>
-  <data name="NotificationPreferences.ColType" xml:space="preserve">
-    <value>Notification Type</value>
-  </data>
-  <data name="NotificationPreferences.SaveFailed" xml:space="preserve">
-    <value>Failed to save.</value>
-  </data>
   <data name="Gamification.PageTitle" xml:space="preserve">
     <value>Gamification</value>
   </data>

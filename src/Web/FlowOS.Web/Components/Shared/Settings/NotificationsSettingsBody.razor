@@ -1,6 +1,7 @@
 @* Notification-preferences category body (#2143) — self-service opt-out, reusing the
-   NotificationPreference domain/application layer built for the admin matrix
-   (/admin/notifications/preferences). No static notification-type catalogue exists in the domain
+   NotificationPreference domain/application layer. (That layer was originally built for an admin
+   matrix at /admin/notifications/preferences; the fold orphaned that page and #2799 deleted it —
+   this self-service surface is the only preferences editor now.) No static notification-type catalogue exists in the domain
    (TemplateKey doubles as the type — RequestNotificationHandler's own comment). "collaboration.invited"
    (#2325) is the only type wired end to end today, and it only ever addresses the Teacher facet
    (studios invite practitioners, not students/hosts) — other roles see an honest empty state until

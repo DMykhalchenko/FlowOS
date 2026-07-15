@@ -24,15 +24,11 @@ public sealed class AdminFilterControlsGuardTests
 
     // Guard for #939: the notification-preferences matrix must use the washi FlowCheckbox, not a raw
     // <input type="checkbox"> (inconsistent, unstyled control).
-    [Fact]
-    public void NotificationPreferences_UseFlowCheckbox_NotRawInput()
-    {
-        var content = File.ReadAllText(Path.Combine(FindRepoRoot(),
-            "src/Web/FlowOS.Web/Components/Pages/Admin/Notifications/NotificationPreferencesPage.razor"));
-
-        Assert.Contains("<FlowCheckbox", content);
-        Assert.DoesNotContain("type=\"checkbox\"", content);
-    }
+    // ── NotificationPreferences_UseFlowCheckbox_NotRawInput: RETIRED (#2799) ──────────────────────
+    // It guarded /admin/notifications/preferences — the admin-edits-a-client's-preferences matrix. The
+    // /admin/* fold orphaned that page (reachable only by typing the URL), and self-service preferences
+    // (#2143) already let each person manage their own opt-outs from the settings surface, so the admin
+    // matrix was redundant. The page was deleted; a guard over a deleted file asserts nothing.
 
     // ── Attendance_LookupUsesClientPicker_NotRawBookingGuid: RETIRED (#2527) ──────────────────────
     // It guarded /admin/attendance's client-picker lookup. That surface is gone — and NOT folded into a
