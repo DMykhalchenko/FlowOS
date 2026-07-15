@@ -153,7 +153,7 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
 
     private sealed class NullFeedAssistProvider : IFeedAssistProvider
     {
-        public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context) => null;
+        public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context, FeedEmptyReason reason = FeedEmptyReason.Unknown) => null;
     }
 
     private sealed class NullStudentClient : IStudentClient

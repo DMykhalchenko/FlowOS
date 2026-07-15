@@ -1441,6 +1441,12 @@
   <data name="FeedAssist.Student.FindDetail" xml:space="preserve">
     <value>See who teaches nearby — and book your first class.</value>
   </data>
+  <data name="FeedAssist.Favorites.QuietTitle" xml:space="preserve">
+    <value>Nothing open right now</value>
+  </data>
+  <data name="FeedAssist.Favorites.QuietDetail" xml:space="preserve">
+    <value>The people you follow have no upcoming classes yet. Explore what else is on meanwhile.</value>
+  </data>
   <data name="FeedAssist.Practitioner.Headline" xml:space="preserve">
     <value>You have no classes yet</value>
   </data>

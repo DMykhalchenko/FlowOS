@@ -38,6 +38,7 @@
 @inject ActiveFacetState Facets
 @inject IJSRuntime JS
 @inject ActiveFacetRoles FacetRoles
+@inject FlowOS.Web.Student.IFollowClient FollowClient
 @implements IAsyncDisposable
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
@@ -923,6 +924,25 @@
     private FeedGroup? _active;
 
     private List<IEventFeedItem> _items = [];
+
+    // #2781 — WHY the active cell is empty, so its assist can say the true reason. A data signal only
+    // (the reason→card mapping stays in IFeedAssistProvider — FeedAssistRoutingGuardTests). Runs once per
+    // load, AFTER items are in, so it never races the cell's own load on the shared DbContext (#2453).
+    private FeedEmptyReason _emptyReason = FeedEmptyReason.Unknown;
+
+    private async Task ResolveEmptyReasonAsync()
+    {
+        _emptyReason = FeedEmptyReason.Unknown;
+        if (_actorId is null || _active is null || _items.Count > 0)
+            return;
+
+        // «Обране» is the one cell today with two empty causes: follows nobody vs follows people who are
+        // simply quiet. Everything else stays Unknown → its single default card.
+        if (_active.Role == FeedRole.Favorites)
+            _emptyReason = await FollowClient.FollowsAnyoneAsync(_actorId.Value, CancellationToken.None)
+                ? FeedEmptyReason.HasSourcesButQuiet
+                : FeedEmptyReason.NoSources;
+    }
     private Guid? _selectedSlot;
     // The NewStudents detail sheet (#2417) needs the full item, not just an id — no backend query
     // exists to re-fetch a single relationship by id, and the already-loaded item has everything
@@ -1008,7 +1028,7 @@
         if (_active is null)
             return null;
 
-        var set = AssistProvider.GetAssist(_active.Role, _active.Id, context);
+        var set = AssistProvider.GetAssist(_active.Role, _active.Id, context, _emptyReason);
         if (set is null)
             return null;
 
@@ -1323,6 +1343,7 @@
                 _ => NearestNow(_items, now),
             };
             _feedState = FeedState.Loaded;
+            await ResolveEmptyReasonAsync();
         }
         catch (Exception ex)
         {

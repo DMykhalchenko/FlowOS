@@ -27,6 +27,13 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     private static readonly FeedAssistCard StudentDiscover = new(
         "search", "FeedAssist.Ctx.Start", "FeedAssist.Student.FindTitle", "FeedAssist.Student.FindDetail", Routes.Discover);
 
+    // #2781 — an empty «Обране» when the student DOES follow people: the ones they follow simply have
+    // nothing open right now. The move is NOT "find more" (StudentDiscover, which is only right when they
+    // follow no one) — it is to look wider meanwhile, so it points at Discover with an honest "they're
+    // quiet" message rather than telling a subscribed student to go subscribe again.
+    private static readonly FeedAssistCard FavoritesQuiet = new(
+        "search", "FeedAssist.Ctx.Start", "FeedAssist.Favorites.QuietTitle", "FeedAssist.Favorites.QuietDetail", Routes.Discover);
+
     private static readonly FeedAssistCard PractitionerJoinStudio = new(
         "studio-collaboration", "FeedAssist.Ctx.Collab", "FeedAssist.Practitioner.JoinTitle", "FeedAssist.Practitioner.JoinDetail", Routes.FindSpace);
 
@@ -59,12 +66,12 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     private static readonly FeedAssistCard StudioWidenDisciplines = new(
         "search", "FeedAssist.Ctx.Team", "FeedAssist.Practitioners.EmptyTitle", "FeedAssist.Practitioners.EmptyDetail", Routes.StudioDisciplines);
 
-    public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context) =>
+    public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context, FeedEmptyReason reason = FeedEmptyReason.Unknown) =>
         context == FeedAssistContext.Empty
-            ? Empty(role, feedGroupId)
+            ? Empty(role, feedGroupId, reason)
             : EndOfFeed(role, feedGroupId);
 
-    private static FeedAssistSet? Empty(FeedRole role, string feedGroupId) => (role, feedGroupId) switch
+    private static FeedAssistSet? Empty(FeedRole role, string feedGroupId, FeedEmptyReason reason) => (role, feedGroupId) switch
     {
         // Participation intention (#1886 catalog): find events to join. Role-expansion (become
         // host/teacher) is dropped — that is onboarding, not the participation intention. A
@@ -101,8 +108,12 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         // one cause and one move, the same shape Discover's own empty state already has (#2500): you
         // haven't found anyone yet. Reuses the same StudentDiscover card Actual's empty state does —
         // the intention is identical (go to Discover), so it is the same card, not a second one.
+        // #2781 — «Обране» has TWO empty causes, and the assist must say which. Follows people who are
+        // quiet → «FavoritesQuiet» (don't tell them to find more); follows no one (or unknown) → the
+        // «find practitioners» StudentDiscover card, as before. This is the first cell to read the reason;
+        // the rest fall through Unknown to their single card.
         (FeedRole.Favorites, FeedGroupPolicy.FavoritesId) => new FeedAssistSet(
-            [StudentDiscover]),
+            [reason == FeedEmptyReason.HasSourcesButQuiet ? FavoritesQuiet : StudentDiscover]),
 
         // Declared practices, but nobody matches them yet. Unlike the unconfigured case above, this cell
         // CAN fill — the move is to welcome more practices, not to make a first declaration (#2724).

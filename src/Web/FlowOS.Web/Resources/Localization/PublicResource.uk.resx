@@ -1441,6 +1441,12 @@
   <data name="FeedAssist.Student.FindDetail" xml:space="preserve">
     <value>Хто веде поруч — і записатися на перше заняття.</value>
   </data>
+  <data name="FeedAssist.Favorites.QuietTitle" xml:space="preserve">
+    <value>Зараз нічого немає</value>
+  </data>
+  <data name="FeedAssist.Favorites.QuietDetail" xml:space="preserve">
+    <value>У тих, кого ви стежите, поки немає найближчих занять. Погляньте, що є ще.</value>
+  </data>
   <data name="FeedAssist.Practitioner.Headline" xml:space="preserve">
     <value>Ваших занять ще немає</value>
   </data>

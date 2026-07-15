@@ -548,7 +548,7 @@ public sealed class FeedPageTests : FlowOSTestContext
 
     private sealed class NullFeedAssistProvider : IFeedAssistProvider
     {
-        public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context) => null;
+        public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context, FeedEmptyReason reason = FeedEmptyReason.Unknown) => null;
     }
 
     // #2004 — EventDetail (rendered in the drill-in slot) needs these; free, non-booked state.
@@ -577,6 +577,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Task SetFollowingStudioAsync(PlatformActorId student, TenantId studio, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task SetFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     // #2276 — EventDetail's new host-only "Почати заняття" dock key needs this injected; the feed

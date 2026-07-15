@@ -19,6 +19,10 @@ public interface IFollowClient
     // Generalized actor→actor follow (#2189, FollowEdge) — any follower to any followed actor.
     Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken);
     Task SetFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, bool follow, CancellationToken cancellationToken);
+
+    // Does this actor follow ANYONE at all — an actor or a studio (#2781)? Window-independent, used to tell
+    // an empty «Обране» apart: follows nobody (→ find practitioners) vs follows people who are simply quiet.
+    Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken);
 }
 
 public sealed class FollowClient : IFollowClient
@@ -80,5 +84,17 @@ public sealed class FollowClient : IFollowClient
             await _follow.HandleAsync(new FollowActorCommand(follower, followed), cancellationToken).ConfigureAwait(false);
         else
             await _unfollow.HandleAsync(new UnfollowActorCommand(follower, followed), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken)
+    {
+        // Actor leg first — GetFollowedActorsAsync already subtracts blockers (#2643), which is the right
+        // reading here: someone you follow who blocked you back is no longer a live source for your feed.
+        var actors = await _edges.GetFollowedActorsAsync(follower, cancellationToken).ConfigureAwait(false);
+        if (actors.Count > 0)
+            return true;
+
+        var studios = await _edges.GetFollowedStudiosAsync(follower, cancellationToken).ConfigureAwait(false);
+        return studios.Count > 0;
     }
 }

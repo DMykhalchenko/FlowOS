@@ -92,6 +92,11 @@ public abstract class FlowOSTestContext : BunitContext
         // FlowEntityPicker (client/slot/product pickers) injects EntityPickerLoadGate (#2015).
         Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();
 
+        // FeedPage/EventDetail inject IFollowClient (FeedPage reads it for the «Обране» empty-reason #2781).
+        // A default no-op so any FeedPage-family test resolves it; a test needing real follow behaviour
+        // registers its own after base setup (last registration wins).
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient, NullFollowClientBase>();
+
         // AccountLayout/LandingLayout inject PersistentComponentState to survive the theme value
         // across the prerender → interactive-circuit transition (#2398). Real ASP.NET Core apps get
         // this from the hosting pipeline; bUnit doesn't wire one up, so register a real (empty)
@@ -244,5 +249,16 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken cancellationToken)
             => Task.FromResult(false);
+    }
+
+    private sealed class NullFollowClientBase : FlowOS.Web.Student.IFollowClient
+    {
+        public Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task SetFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> IsFollowingStudioAsync(PlatformActorId student, TenantId studio, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task SetFollowingStudioAsync(PlatformActorId student, TenantId studio, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task SetFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 }
