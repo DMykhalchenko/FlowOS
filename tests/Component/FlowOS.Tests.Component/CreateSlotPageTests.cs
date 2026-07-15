@@ -460,6 +460,37 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.DoesNotContain("series-until", cut.Markup);
     }
 
+    // #2778 — THE REGRESSION. A person who HOLDS Host but is wearing the TEACHER hat is a teacher right
+    // now, so series/masterclass must be coerced to a single class — "roles never mix" (#2061/#2072). The
+    // old gate read raw Host membership, so this exact person (Host member, Teacher-active) was wrongly
+    // served the recurrence section. Distinct from Teacher_RequestingSeriesType above: there the account
+    // is a Teacher; here it fully HOLDS Host and the gate must still follow the ACTIVE facet, not the hat
+    // in the wardrobe.
+    [Fact]
+    public void HostHolder_WearingTeacherFacet_RequestingSeries_IsCoercedToClass()
+    {
+        UseRealAuthorization();
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/admin/schedule/new?type=series");
+
+        // Holds BOTH facets; the Teacher hat is the one on.
+        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(AppFacet.Teacher);
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Owner-teaching"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
+            new Claim("tenant_id", _tenantId.ToString())
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<CreateSlotPage>());
+
+        Assert.DoesNotContain("series-count", cut.Markup);
+        Assert.DoesNotContain("series-until", cut.Markup);
+    }
+
     // #2763 — a Teacher with zero halls in the tenant has nowhere to place a class; the form must not
     // render at all until they onboard a space.
     [Fact]
@@ -510,6 +541,16 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo(type is null ? "/admin/schedule/new" : $"/admin/schedule/new?type={type}");
 
+        // #2778 — the page gates series/masterclass on the ACTIVE facet, not raw membership. Rendering "as
+        // a Host" means wearing the Host hat, so set the active facet to match the role under test; a
+        // Host-active render gets host powers, a Teacher-active one is coerced to a single class.
+        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(role switch
+        {
+            var r when r == FlowOSRoles.Host => AppFacet.Host,
+            var r when r == FlowOSRoles.Teacher => AppFacet.Teacher,
+            _ => AppFacet.Student,
+        });
+
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Teacher"),
@@ -527,6 +568,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo($"/admin/schedule/{slotId}/edit");
+
+        // Edit renders as a Host (#2778): wear the Host hat so the active-facet gate grants host powers.
+        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(AppFacet.Host);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -615,6 +659,11 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             var nav = Services.GetRequiredService<NavigationManager>();
             nav.NavigateTo($"/admin/schedule/new?type={type}");
         }
+
+        // Renders as a Host (#2778): the page gates series/masterclass on the ACTIVE facet, so put the
+        // Host hat on — otherwise the default (Student) facet coerces every type to a single class and
+        // trips the space-onboarding gate a Host never sees.
+        Services.GetRequiredService<FlowOS.Web.Components.ActiveFacetState>().SetFacet(AppFacet.Host);
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
