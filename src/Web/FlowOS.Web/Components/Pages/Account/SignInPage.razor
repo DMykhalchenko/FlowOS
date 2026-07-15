@@ -60,7 +60,8 @@
                        Autocomplete="@(_mode == AuthMode.Register ? "new-password" : "current-password")"
                        Required="true" />
 
-        @* Forgot at the password level — shown on desktop; on mobile it lives in the util row (below). *@
+        @* Forgot at the password level — directly under the password, right-aligned, on mobile and
+           desktop alike (#2816). *@
         @if (_mode == AuthMode.SignIn)
         {
             <div class="pw-forgot"><a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a></div>
@@ -76,19 +77,12 @@
         }
     </form>
 
-    @* #2734 — real distributable space, not a fixed margin: the gap above the toggle row is 1 part,
-       the gap below it (down toward the footer) is 2 parts, on any viewport height. See the ".auth-gap"
-       rules in SignInPage.razor.css and ".account-shell--stretch" in AccountLayout.razor.css, which is
-       what gives .auth-view real height to distribute on mobile. *@
-    <div class="auth-gap" aria-hidden="true"></div>
-
-    @* Utility row at the forgot-password level (Smith 2026-07-06): language cycle-button on the LEFT,
-       the forgot-password link on the right (sign-in only).
+    @* Utility block — language switcher + theme toggle only, centered, sitting BELOW the fields
+       (#2816, owner ruling 2026-07-15). The Forgot link is NOT here — it lives at the password
+       level (.pw-forgot above), on mobile as well as desktop.
        #2656 — the theme toggle (owned by AccountLayout everywhere else, suppressed there for this
-       page) sits directly under the language switcher, ~6px gap, per owner ruling live on staging
-       2026-07-13: "should sit UNDER the locale switcher... not next to it." Same
-       data-theme-toggle-driven app.js listener as the layout's copy — moving it here doesn't need
-       new wiring. *@
+       page) sits directly under the language switcher, ~6px gap. Same data-theme-toggle-driven
+       app.js listener as the layout's copy — moving it here doesn't need new wiring. *@
     <div class="auth-util">
         <div class="auth-lang-theme">
             <FlowLanguageSwitcher Separated="true" />
@@ -98,13 +92,7 @@
                 <span class="att-to-light"><FlowIcon Name="theme-toggle" Size="20" Decorative="true" /></span>
             </button>
         </div>
-        @if (_mode == AuthMode.SignIn)
-        {
-            <a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a>
-        }
     </div>
-
-    <div class="auth-gap auth-gap--to-footer" aria-hidden="true"></div>
 
     <AuthDock>
         <button type="button" class="adk" @onclick="ToggleMode" aria-label="@ModeToggleLabel">
