@@ -10,7 +10,7 @@
 
 The header's single account trigger — supersedes the flat logout/language/gear/theme row #2132 put in the top-bar, and (#2611) the display-only facet label `RoleFacetMenu` used to render alongside it (now **retired**, see [`RoleFacetMenu`](../RoleFacetMenu/spec.md)).
 
-**#2691 (owner ruling, live on staging 2026-07-13) reverses #2609/#2611's "neutral avatar, no aura" trigger.** The trigger now renders the **active facet's role icon** (§2653's family) instead of `FlowAvatar` — the header itself signals which role you're in. The popover opens with an **identity header row** (role icon + active facet label) instead of burying the active facet as one indicator row among the switchable ones — the shape a familiar account-switcher menu takes (identity up top, switch options below). Then, for multi-facet users, the **other** held facets below a hairline, **Налаштування**, a hairline, then **Вийти** (Sign out) at the bottom.
+**#2691 (owner ruling, live on staging 2026-07-13) reverses #2609/#2611's "neutral avatar, no aura" trigger.** The trigger now renders the **active facet's role icon** (§2653's family) instead of `FlowAvatar` — the header itself signals which role you're in. The popover opens with an **identity header row** (role icon + active facet label) instead of burying the active facet as one indicator row among the switchable ones — the shape a familiar account-switcher menu takes (identity up top, switch options below). Then, for multi-facet users, the **other** held facets below a hairline, **Налаштування** (→ `/me/settings`), then — for a **Host**-facet holder — **Налаштування студії** (→ `/admin/settings`, #2842), a hairline, then **Вийти** (Sign out) at the bottom.
 
 
 ## Refusal (#2715)
@@ -25,7 +25,8 @@ There is nowhere in a trigger menu to phrase an error, and nothing worth phrasin
 | Parameter | Type | Purpose |
 |---|---|---|
 | `AriaLabel` | string (required) | `aria-label` on the trigger and the popover. |
-| `SettingsLabel` | string (required) | Localized "Налаштування" text. |
+| `SettingsLabel` | string (required) | Localized "Налаштування" text (personal `/me/settings`). |
+| `StudioSettingsLabel` | string | Localized "Налаштування студії" — the host-only link to `/admin/settings` (#2842). |
 | `SignOutLabel` | string (required) | Localized "Вийти" text. |
 | `HeldFacets` | IReadOnlyList\<FacetOption\> (required) | The facets this user holds — must include the active one (its `Label` backs the header row); the switch section below renders only when `Count > 1`. |
 | `ActiveFacetValue` | AppFacet | The currently active facet — rendered as the popover's header row, never a button. |
