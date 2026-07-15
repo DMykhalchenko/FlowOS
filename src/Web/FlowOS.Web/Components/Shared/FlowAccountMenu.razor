@@ -55,6 +55,18 @@
                 <span class="s-crest"><FlowIcon Name="settings" Size="18" /></span>
                 <span>@SettingsLabel</span>
             </a>
+            @* #2842 — a host's STUDIO settings (payment providers · Telegram bot · spaces · …) live at
+               /admin/settings; the account menu only linked to /me/settings, so the whole studio-settings
+               drum was unreachable from the shell (a host could never find where to connect an acquirer).
+               Shown only to Host-facet holders — exactly the StudioStaff /admin/settings authorizes
+               (ActiveFacetRoles: Host ⇒ StudioStaff policy). *@
+            @if (HeldFacets.Any(f => f.Facet == AppFacet.Host))
+            {
+                <a class="fam-item" role="menuitem" href="/admin/settings" @onclick="Close">
+                    <span class="s-crest"><FlowIcon Name="role-host" Size="18" /></span>
+                    <span>@StudioSettingsLabel</span>
+                </a>
+            }
             <span class="fam-sep" aria-hidden="true"></span>
             <form method="post" action="/account/logout" class="fam-signout-form">
                 <button type="submit" class="fam-item fam-item--form" role="menuitem">
@@ -72,6 +84,7 @@
 
     [Parameter, EditorRequired] public string AriaLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SettingsLabel { get; set; } = string.Empty;
+    [Parameter] public string StudioSettingsLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SignOutLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public IReadOnlyList<FacetOption> HeldFacets { get; set; } = [];
     [Parameter] public AppFacet ActiveFacetValue { get; set; }

@@ -21,6 +21,7 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
             return Render<FlowAccountMenu>(p => p
                 .Add(c => c.AriaLabel, "Account")
                 .Add(c => c.SettingsLabel, "Settings")
+                .Add(c => c.StudioSettingsLabel, "Studio settings")
                 .Add(c => c.SignOutLabel, "Sign out")
                 .Add(c => c.HeldFacets, heldFacets ?? [])
                 .Add(c => c.ActiveFacetValue, activeFacet));
@@ -35,6 +36,7 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
             .AddChildContent<FlowAccountMenu>(m => m
                 .Add(c => c.AriaLabel, "Account")
                 .Add(c => c.SettingsLabel, "Settings")
+                .Add(c => c.StudioSettingsLabel, "Studio settings")
                 .Add(c => c.SignOutLabel, "Sign out")
                 .Add(c => c.HeldFacets, heldFacets ?? [])
                 .Add(c => c.ActiveFacetValue, activeFacet)))
@@ -62,6 +64,34 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
         Assert.Equal("menu", panel.GetAttribute("role"));
         Assert.Contains("/me/settings", cut.Find("a.fam-item").GetAttribute("href"));
         Assert.Contains("Sign out", cut.Find("form.fam-signout-form button").TextContent);
+    }
+
+    // #2842 — a Host-facet holder gets a link to the studio settings drum (/admin/settings), where the
+    // payment-provider connect + Telegram + spaces live; the menu previously only linked to /me/settings,
+    // orphaning the whole studio-settings drum from the shell.
+    [Fact]
+    public void HostFacetHolder_SeesStudioSettingsLink()
+    {
+        var cut = RenderMenu(heldFacets: [new(AppFacet.Host, "Host")], activeFacet: AppFacet.Host);
+
+        cut.Find(".fam-trigger").Click();
+
+        Assert.Contains(cut.FindAll("a.fam-item"), a => a.GetAttribute("href") == "/admin/settings");
+        Assert.Contains(cut.FindAll("a.fam-item"), a => a.GetAttribute("href") == "/me/settings");
+    }
+
+    // #2842 — a user without the Host facet never sees the studio-settings link (it is StudioStaff-gated:
+    // ActiveFacetRoles maps the Host facet to the StudioStaff policy /admin/settings authorizes).
+    [Fact]
+    public void NonHost_HasNoStudioSettingsLink()
+    {
+        var held = new List<FacetOption> { new(AppFacet.Student, "Student"), new(AppFacet.Teacher, "Teacher") };
+        var cut = RenderMenu(heldFacets: held, activeFacet: AppFacet.Student);
+
+        cut.Find(".fam-trigger").Click();
+
+        Assert.DoesNotContain(cut.FindAll("a.fam-item"), a => a.GetAttribute("href") == "/admin/settings");
+        Assert.Contains(cut.FindAll("a.fam-item"), a => a.GetAttribute("href") == "/me/settings");
     }
 
     [Fact]
