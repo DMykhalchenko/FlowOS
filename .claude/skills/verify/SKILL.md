@@ -19,12 +19,24 @@ podman exec flowos_db_1 pg_isready -U flowos  # → accepting connections
 Always set `ASPNETCORE_ENVIRONMENT=Development` — without it the app tries to write DataProtection keys to `/var/flowos` (no permission) and returns 500 on every request.
 
 ```bash
-# from repo root; run in background when screenshotting in the same session
+# 1) BUILD FIRST — a cold build takes ~2 min on this host, and .NET's terminal-logger writes
+#    NOTHING to a redirected (non-TTY) stream while it runs. Skip this and background a bare
+#    `dotnet run` and the log stays empty + the port stays unbound for the WHOLE build; a poll
+#    shorter than the build gives up, the orphan is later signal-killed, and .NET exits 144 —
+#    which reads as a crash, not "the build wasn't finished yet" (#2794).
+dotnet build src/Web/FlowOS.Web/FlowOS.Web.csproj          # ~2 min cold, seconds warm; watch it finish
+# 2) run with --no-build so it binds in SECONDS; backgrounded for same-session screenshotting:
 ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="http://0.0.0.0:5000" \
-  dotnet run --project src/Web/FlowOS.Web/FlowOS.Web.csproj > .tmp/devserver.log 2>&1 &
-# poll until up (also confirms DB connectivity — migrations run on startup):
+  dotnet run --no-build --project src/Web/FlowOS.Web/FlowOS.Web.csproj > .tmp/devserver.log 2>&1 &
+# 3) poll the PORT until it answers (migrations run on startup, so 200 also confirms the DB):
 curl -s --retry 40 --retry-delay 2 --retry-connrefused -o /dev/null -w "%{http_code}" http://<LAN-IP>:5000/   # → 200
 ```
+
+> **Why build-first (#2794).** With a bare `dotnet run`, step 3's ~80 s retry window is *shorter than the
+> ~2 min cold build*, so it times out before the server ever binds — the classic "dev server won't start
+> / exit-144, empty log" symptom (a backgrounded orphan that never became a server, then signal-killed).
+> Building first collapses the run to a few seconds so the poll always wins. If you must skip the separate
+> build, size the poll for a cold build (`--retry 90`) and expect a silent, empty log until it finishes.
 
 The dev server reads `appsettings.Development.json` which overrides `DataProtection.KeyPath` to `.flowos/dp-keys` (relative, writable).
 
@@ -133,9 +145,10 @@ assertion about the live DOM/CSS with a **PASS / FAIL / INCONCLUSIVE** verdict a
 podman run -d --rm --name flowos-cdp --network host docker.io/chromedp/headless-shell
 curl -s -X PUT "http://127.0.0.1:9222/json/new?about:blank" >/dev/null
 podman start flowos_db_1
+dotnet build src/Web/FlowOS.Web/FlowOS.Web.csproj    # build FIRST — see "Starting the dev server" (#2794)
 FLOWOS_SEED_PROFILE=demo ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="http://0.0.0.0:5000" \
-  dotnet run --project src/Web/FlowOS.Web/FlowOS.Web.csproj > .tmp/devserver.log 2>&1 &
-# 2) run the claims:
+  dotnet run --no-build --project src/Web/FlowOS.Web/FlowOS.Web.csproj > .tmp/devserver.log 2>&1 &
+# 2) run the claims (poll the port is up first, per "Starting the dev server"):
 node .claude/skills/verify/claims.js 9222 http://localhost:5000 .tmp/claims
 #   → .tmp/claims/claims-report.json  +  .tmp/claims/evidence-<claim>-<vp>-<theme>.png for every non-PASS
 ```
