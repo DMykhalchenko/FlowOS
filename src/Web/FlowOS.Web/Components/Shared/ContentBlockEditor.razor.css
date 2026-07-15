@@ -35,32 +35,19 @@
     padding: var(--space-3, 0.75rem);
 }
 
-.cbe-level-select {
-    width: auto;
-    padding: var(--space-1, 0.25rem) var(--space-2, 0.5rem);
-    border: 1px solid var(--line, #e0ddd8);
-    border-radius: var(--r-sm, 4px);
-    background: var(--paper-1, #fff);
-    font-size: var(--text-sm, 0.875rem);
-    color: var(--sumi, #2a2620);
-    min-height: 44px;
-}
-
+/* #2831 — the block-type and heading-level pickers are FlowSelect (§2) now, not raw <select>, so their
+   own chrome is gone from here. Each select is wrapped (.cbe-add-type / .cbe-level) so FlowSelect's
+   label + box stay one unit — the wrapper is the flex item, not the label and box separately. The add-row
+   select takes the free width and the Add button sits at its end (align-items:flex-end aligns to the box). */
 .cbe-add-row {
     display: flex;
     gap: var(--space-2, 0.5rem);
-    align-items: center;
+    align-items: flex-end;
     flex-wrap: wrap;
 }
 
-.cbe-type-select {
-    padding: var(--space-1, 0.25rem) var(--space-2, 0.5rem);
-    border: 1px solid var(--line, #e0ddd8);
-    border-radius: var(--r-sm, 4px);
-    background: var(--paper-1, #fff);
-    font-size: var(--text-sm, 0.875rem);
-    color: var(--sumi, #2a2620);
-    min-height: 44px;
+.cbe-add-type {
+    flex: 1 1 12rem;
 }
 
 @media (max-width: 375px) {
@@ -72,9 +59,5 @@
     .cbe-add-row {
         flex-direction: column;
         align-items: stretch;
-    }
-
-    .cbe-type-select {
-        width: 100%;
     }
 }
