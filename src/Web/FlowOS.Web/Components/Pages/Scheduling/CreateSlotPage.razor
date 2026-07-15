@@ -10,6 +10,7 @@
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Booking
+@using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Scheduling
@@ -17,7 +18,7 @@
 @inject IScheduleAdminClient ScheduleClient
 @inject IBookingAdminClient BookingClient
 @inject IPractitionerClient PractitionerClient
-@inject IClientPermissionCheck Permissions
+@inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
@@ -330,6 +331,10 @@
     // CreateMenu (which already offers «Додати подію» on a Teacher's feed). The page moved out of that
     // folder (PractitionerOrHost) so a Teacher can reach it at all; this flag then narrows what they can
     // do once here, since ?type= is a plain query param a Teacher could still type by hand.
+    //
+    // #2778 — the gate is the ACTIVE Host facet, not raw Host membership. A person who holds both facets
+    // but is wearing the Teacher hat is a teacher right now, so they get a teacher's single class only;
+    // "roles never mix" (#2061/#2072). This was the membership-vs-active-facet bug (#2762) on this page.
     private bool _isHost;
 
     // #2763 — a class happens somewhere, and a Teacher who has never onboarded a space has nowhere to
@@ -442,7 +447,7 @@
         if (_tenantId is not null)
         {
             var state = await AuthenticationStateTask!;
-            _isHost = await Permissions.IsAuthorizedAsync(state.User, AuthorizationPolicies.StudioStaff);
+            _isHost = await FacetRoles.IsActiveAsync(state.User, AppFacet.Host);
             // A Teacher may only create a single one-off class — coerce a hand-typed ?type= away from
             // series/masterclass rather than error, since the create-menu never offers them one anyway.
             if (!_isHost && _type != "class")
