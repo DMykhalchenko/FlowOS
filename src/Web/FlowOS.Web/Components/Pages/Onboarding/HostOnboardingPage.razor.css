@@ -16,6 +16,19 @@
         }
     }
 
+    /* #2683 (round 2) — the flex:1 above drops the dock to the card bottom via margin-top:auto ONLY when
+       the step FITS the viewport. The disciplines step (a long chip cloud) is taller than the card, so
+       margin-top:auto has no free space and the dock falls below the fold again — the exact step the bug
+       named, still broken after #2686. Pin it: sticky to the bottom so «Next» stays reachable over the
+       scrolling list (the dock's blur backdrop lets the list show through behind it). Desktop-only — on
+       mobile the shared .auth-dock is already position:fixed. */
+    @media (min-width: 768px) {
+        .ob-shell ::deep .auth-dock {
+            position: sticky;
+            bottom: 12px;
+        }
+    }
+
     .ob-title {
         margin: 0;
         font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
