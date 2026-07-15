@@ -16,6 +16,24 @@
     overflow: hidden;
 }
 
+/* #2827 — FlowMasterDetail's default wide split gives the MASTER a fixed 340px (it is built for a
+   narrow list→detail). The calendar's master is a full month GRID that ALSO carries its own 288px
+   day-panel (FlowCalendar's .fcal-shell--has-panel), so once a class opened EventDetail the 7-column
+   grid was crushed to ~52px (340 − 288) and the day numbers piled up. Invert the split here: the month
+   grid takes the flexible wide pane and EventDetail becomes the fixed one, so the grid keeps real width
+   (~600px master − 288px day-panel ≈ 312px of grid). Scoped to the calendar via ::deep — the global
+   FlowMasterDetail law is unchanged for its list→detail callers. */
+@media (min-width: 880px) {
+    .cal-shell ::deep .fmd.fmd-detail-open > .fmd-master {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .cal-shell ::deep .fmd.fmd-detail-open > .fmd-detail {
+        flex: 0 0 360px;
+    }
+}
+
 .cal-empty {
     text-align: center;
     font-family: var(--sans);
