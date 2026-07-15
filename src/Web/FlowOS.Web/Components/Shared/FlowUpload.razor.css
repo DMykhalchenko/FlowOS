@@ -60,8 +60,16 @@
    through the label and reachable by assistive tech. opacity:0 is load-bearing on iOS Safari specifically —
    WebKit renders its own "Choose File" chrome for <input type="file"> and does not reliably suppress it via
    clip/absolute-positioning alone, so without this the native control showed doubled beneath the styled
-   trigger on iOS (reported live, #2757). */
-.fu-input {
+   trigger on iOS (reported live, #2757).
+
+   #2821 — this rule must reach through `::deep`. `<InputFile>` is a CHILD COMPONENT: Blazor CSS isolation
+   stamps this component's `b-*` scope only on the plain elements in FlowUpload's own markup, never on the
+   <input> that InputFile renders — so a plain `.fu-input {…}` compiled to `.fu-input[b-…]` matched NOTHING
+   and the raw "Choose File" chrome showed on EVERY platform, doubled next to the styled trigger (the earlier
+   iOS-only framing was wrong; it was universal). `.fu ::deep .fu-input` scopes the ancestor `.fu` instead,
+   so the descendant input matches regardless of its own (absent) scope attribute. Verify with
+   getComputedStyle(input).opacity === '0', not a screenshot. */
+.fu ::deep .fu-input {
     position: absolute;
     width: 1px;
     height: 1px;

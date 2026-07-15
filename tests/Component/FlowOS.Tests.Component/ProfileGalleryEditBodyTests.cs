@@ -51,23 +51,24 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         Assert.Contains("fu-input", input.ClassName ?? string.Empty);
     }
 
-    // #2662 — THE ::deep HACK IS GONE, AND THAT IS THE POINT.
+    // #2821 — THE ::deep IS REQUIRED, and #2662's removal of it was the bug.
     //
-    // The old rule needed `::deep` (and, per #2487, a real scoped ANCESTOR to anchor it, or the Blazor tooling
-    // silently dropped it from the served bundle) for exactly one reason: the InputFile was a CHILD COMPONENT
-    // rendered inside Gallery's isolation scope, so Gallery's own CSS could not reach it.
-    //
-    // FlowUpload owns the input now, so the input is in FlowUpload's OWN scope and FlowUpload hides it with a
-    // plain scoped rule. No ::deep, nothing to anchor, nothing to silently drop. A whole class of CSS bug
-    // stopped existing because the control stopped being borrowed.
+    // #2662 believed that once FlowUpload OWNED the input, a plain scoped `.fu-input {}` would reach it and
+    // `::deep` could go. It cannot: `<InputFile>` is a CHILD COMPONENT whatever component hosts it, and Blazor
+    // CSS isolation never stamps the host's `b-*` scope on the <input> InputFile renders — so `.fu-input[b-…]`
+    // matched NOTHING and the raw "Choose File" chrome showed live on every platform, next to the canon
+    // "+ Add photo" trigger. Ownership was never the axis; being rendered by a child component is. The old
+    // test asserted the CSS *shape* (a plain rule, no ::deep) and never that the input was actually hidden, so
+    // it stayed green while the control was visibly broken. The hide must reach through `::deep` from the
+    // scope-carrying `.fu` ancestor.
     [Fact]
-    public void TheInputIsHiddenByItsOwnComponent_WithNoDeepHackAtAll()
+    public void TheInputIsHiddenThroughDeep_BecauseInputFileIsAChildComponent()
     {
         var css = File.ReadAllText(Path.Combine(
             FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowUpload.razor.css"));
 
-        Assert.Contains(".fu-input", css);
-        Assert.DoesNotContain("::deep", css);
+        Assert.Contains(".fu ::deep .fu-input", css);
+        Assert.Contains("opacity: 0", css);
     }
 
     [Fact]
