@@ -111,6 +111,31 @@ public sealed class FlowWrapperComponentTests : FlowOSTestContext
     }
 
     [Fact]
+    public void FlowIcon_SelfLabels_By_Default()
+    {
+        // Default: a standalone icon labels itself, so a screen reader can name it.
+        var cut = Render<FlowIcon>(parameters => parameters.Add(p => p.Name, "settings"));
+
+        Assert.Contains("role=\"img\"", cut.Markup);
+        Assert.Contains("aria-label=\"settings\"", cut.Markup);
+        Assert.DoesNotContain("aria-hidden", cut.Markup);
+    }
+
+    [Fact]
+    public void FlowIcon_Decorative_IsHidden_And_Unlabelled()
+    {
+        // #2790 — inside an already-labelled control the icon is redundant; Decorative hides it
+        // (aria-hidden) and drops role/aria-label so the parent announces once, not twice.
+        var cut = Render<FlowIcon>(parameters => parameters
+            .Add(p => p.Name, "theme-toggle")
+            .Add(p => p.Decorative, true));
+
+        Assert.Contains("aria-hidden=\"true\"", cut.Markup);
+        Assert.DoesNotContain("aria-label", cut.Markup);
+        Assert.DoesNotContain("role=\"img\"", cut.Markup);
+    }
+
+    [Fact]
     public void FlowButton_Renders_Icon_As_Inline_Svg_Not_Material_Ligature()
     {
         var cut = Render<FlowButton>(parameters => parameters
