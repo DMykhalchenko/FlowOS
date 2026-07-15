@@ -79,7 +79,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
             return null;
 
         var slot = await _slots.FindAsync(new ScheduleSlotId(slotId), tenant.Id, cancellationToken).ConfigureAwait(false);
-        if (slot is null || slot.Status != FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen)
+        if (slot is null || !slot.IsBookableAt(DateTimeOffset.UtcNow))
             return null;
 
         var confirmed = await _bookings.CountConfirmedForSlotAsync(tenant.Id, new SlotId(slotId), cancellationToken).ConfigureAwait(false);

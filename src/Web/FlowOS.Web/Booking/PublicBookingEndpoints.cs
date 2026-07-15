@@ -51,7 +51,7 @@ internal static class PublicBookingEndpoints
             if (tenantId is null) return Results.NotFound(new { error = "tenant.slug_not_found" });
 
             var slot = await slotRepo.FindAsync(new ScheduleSlotId(id), tenantId.Value, ct);
-            if (slot is null || slot.Status != FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen)
+            if (slot is null || !slot.IsBookableAt(DateTimeOffset.UtcNow))
                 return Results.NotFound();
 
             var confirmed = await bookingRepo.CountConfirmedForSlotAsync(tenantId.Value, new SlotId(id), ct);
@@ -106,7 +106,7 @@ internal static class PublicBookingEndpoints
             if (tenant is null) return Results.NotFound(new { error = "tenant.slug_not_found" });
 
             var slot = await slotRepo.FindAsync(new ScheduleSlotId(slotId), tenant.Id, ct).ConfigureAwait(false);
-            if (slot is null || slot.Status != FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen)
+            if (slot is null || !slot.IsBookableAt(DateTimeOffset.UtcNow))
                 return Results.NotFound(new { error = "schedule.slot_not_bookable" });
 
             var status = await tenantStatus.GetStatusAsync(tenant.Id, ct).ConfigureAwait(false);

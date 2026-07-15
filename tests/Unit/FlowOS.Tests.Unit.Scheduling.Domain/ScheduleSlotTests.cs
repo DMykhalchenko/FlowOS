@@ -480,4 +480,62 @@ public sealed class ScheduleSlotTests
 
         Assert.Equal("schedule.class_cancelled", ex.Message);
     }
+
+    // #2805 — a slot is bookable only while it is open AND has not yet begun. ScheduleSlotStatus has no
+    // terminal state, so a past class stays BookingOpen forever; the public/Telegram booking paths had no
+    // time guard and accepted a booking for a class that had already started.
+    private static ScheduleSlot OpenSlotWith(TimeRange range)
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", range, 10, "Hatha", Space);
+        slot.OpenBooking();
+        return slot;
+    }
+
+    [Fact]
+    public void IsBookableAt_OpenAndNotYetStarted_IsBookable()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var slot = OpenSlotWith(new TimeRange(now.AddHours(1), now.AddHours(2)));
+
+        Assert.True(slot.IsBookableAt(now));
+    }
+
+    [Fact]
+    public void IsBookableAt_OpenButAlreadyStarted_IsNotBookable()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var slot = OpenSlotWith(new TimeRange(now.AddHours(-1), now.AddHours(1)));
+
+        Assert.False(slot.IsBookableAt(now));
+    }
+
+    // Exactly at «зараз» the class has begun — booking is closed.
+    [Fact]
+    public void IsBookableAt_StartingExactlyNow_IsNotBookable()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var slot = OpenSlotWith(new TimeRange(now, now.AddHours(1)));
+
+        Assert.False(slot.IsBookableAt(now));
+    }
+
+    [Fact]
+    public void IsBookableAt_DraftInFuture_IsNotBookable()
+    {
+        var now = DateTimeOffset.UtcNow;
+        // Never opened → Draft: a future class not yet on sale is not bookable.
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", new TimeRange(now.AddHours(1), now.AddHours(2)), 10, "Hatha", Space);
+
+        Assert.False(slot.IsBookableAt(now));
+    }
+
+    [Fact]
+    public void IsBookableAt_CancelledInFuture_IsNotBookable()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var slot = OpenSlotWith(new TimeRange(now.AddHours(1), now.AddHours(2)));
+        slot.Cancel("ops.cancelled");
+
+        Assert.False(slot.IsBookableAt(now));
+    }
 }

@@ -142,6 +142,13 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         AddDomainEvent(new SlotInstructorAssigned(TenantId, Id, instructorId, DateTimeOffset.UtcNow));
     }
 
+    // #2805 — a slot is bookable only while it is open AND has not yet begun. ScheduleSlotStatus has no
+    // terminal state, so a past class stays BookingOpen forever; without the time half, the public booking
+    // path accepted a booking for a class that had already started. This is the one place the rule lives —
+    // every booking entry point asks it rather than re-checking Status alone.
+    public bool IsBookableAt(DateTimeOffset now) =>
+        Status == ScheduleSlotStatus.BookingOpen && TimeRange.StartUtc > now;
+
     // #1904: self-service claim by a practitioner — narrower than AssignInstructor (admin substitution):
     // only from BookingOpen, only when unassigned. Distinct event keeps "studio moved someone in" vs
     // "practitioner claimed it themselves" separately auditable.
