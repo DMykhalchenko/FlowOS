@@ -87,7 +87,7 @@ The **feed + calendar is the universal operational surface**. Domain modules (CR
 |---|---|
 | Shell home (`Стрічка`) · `Календар` · `Профіль` · settings (gear, tabs) · onboarding (role page) | Bookings · Attendance · CRM clients · Payments · Memberships · Notifications · new-students — surface as typed feeds in the calendar/Стрічка, drilled via day→day-feed→event detail, with next-move actions |
 | **Forms** — create/edit surfaces (`/admin/*/new`, `/admin/*/edit`, `/admin/payments/checkout`, the content block editor) | — a form is not a list; it has nothing to project (component-canon §4a) |
-| **Settings** (`/admin/settings*`, `/admin/notifications/preferences`) | — inline-saving line-rows in a ring; nothing to submit, nothing to project (§5a) |
+| **Settings** (`/admin/settings*`) | — inline-saving line-rows in a ring; nothing to submit, nothing to project (§5a) |
 | Public: `/p/{slug}`, `/s/{slug}/classes`, `/s/{slug}/book`, `/pages/…` · Auth · Errors | — |
 | ~~**`/admin/*` stays**~~ **RETIRED (#2473, smith 2026-07-11)** | **Every `/admin/*` management LIST becomes a feed cell** — see below |
 
