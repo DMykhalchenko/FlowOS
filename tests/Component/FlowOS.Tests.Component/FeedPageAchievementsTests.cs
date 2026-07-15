@@ -25,6 +25,12 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
 {
     private static readonly Guid TenantGuid = Guid.NewGuid();
 
+    // The FeedPage settles over several async renders (feed load + focus marker); bUnit's default
+    // 1s WaitForAssertion timeout is too short under CI-node load and flakes (#2796). Match the
+    // sibling FeedPage suite (FeedPageSpacesTests) — a generous ceiling the happy path never
+    // reaches, since WaitForAssertion returns the moment the assertion passes.
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+
     public FeedPageAchievementsTests()
     {
         var feedFocus = JSInterop.SetupModule($"./js/feed-focus.js?v={AssetVersion.Current}");
@@ -36,7 +42,7 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
     {
         var cut = RenderFeed(new AchievementsOnlyFeedStore([Item("Daria Koval", "First booking")]));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")), Wait);
         // Top line = WHO earned it: the question the cell exists to answer.
         Assert.Equal("Daria Koval", cut.Find(".fc-studio").TextContent.Trim());
         Assert.Contains("First booking", cut.Markup);
@@ -52,7 +58,7 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
     {
         var cut = RenderFeed(new AchievementsOnlyFeedStore([Item("Daria Koval", "First booking")]));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fc-card")), Wait);
         var card = cut.Find(".fc-card");
 
         Assert.Equal("article", card.GetAttribute("role"));
@@ -71,7 +77,7 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
 
         var cut = RenderFeed(new AchievementsOnlyFeedStore([old, recent, middle]));
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fd .fd-item").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fd .fd-item").Count), Wait);
         var rows = cut.FindAll(".fd .fd-item");
 
         Assert.Contains("Daria Koval", rows[0].TextContent);
@@ -90,7 +96,7 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
     {
         var cut = RenderFeed(new AchievementsOnlyFeedStore([]));
 
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd-empty")), Wait);
         Assert.Contains("No achievements unlocked", cut.Find(".fd-empty-msg").TextContent);
         Assert.Empty(cut.FindAll(".fd-empty-action"));
         Assert.Empty(cut.FindAll(".fd-item"));
@@ -118,8 +124,8 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(User(FlowOSRoles.Host))))
             .AddChildContent<FeedPage>());
 
-        cut.WaitForAssertion(() => Assert.Equal(AppFacet.Host, facets.Active));
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .fd-item")));
+        cut.WaitForAssertion(() => Assert.Equal(AppFacet.Host, facets.Active), Wait);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fd .fd-item")), Wait);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFeed(AchievementsOnlyFeedStore store)
