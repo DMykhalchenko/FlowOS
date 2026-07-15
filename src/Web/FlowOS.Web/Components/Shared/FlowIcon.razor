@@ -9,8 +9,9 @@
     <svg xmlns="http://www.w3.org/2000/svg"
          viewBox="@_solarIcon.ViewBox"
          width="@Size" height="@Size"
-         role="img"
-         aria-label="@Name"
+         role="@(Decorative ? null : "img")"
+         aria-label="@(Decorative ? null : Name)"
+         aria-hidden="@(Decorative ? "true" : null)"
          pointer-events="none">@((MarkupString)_solarIcon.Body)</svg>
 }
 else
@@ -24,8 +25,9 @@ else
      stroke-width="@_sw"
      stroke-linecap="round"
      stroke-linejoin="round"
-     role="img"
-     aria-label="@Name"
+     role="@(Decorative ? null : "img")"
+     aria-label="@(Decorative ? null : Name)"
+     aria-hidden="@(Decorative ? "true" : null)"
      pointer-events="none">
     @switch (Name)
     {
@@ -795,6 +797,12 @@ else
     [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
 
     [Parameter] public int Size { get; set; } = 20;
+
+    // #2790 — decorative icons inside an already-labelled control (an icon-button with its own
+    // aria-label) must be aria-hidden, or a screen reader double-announces (button label + icon
+    // label). Default false keeps every standalone icon self-labelled; opt in where the icon only
+    // decorates a labelled parent.
+    [Parameter] public bool Decorative { get; set; }
 
     private SolarIcon? _solarIcon;
 

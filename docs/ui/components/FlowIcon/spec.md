@@ -17,8 +17,11 @@ Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: curre
 |---|---|---|---|
 | `Name` | `string` | — | **EditorRequired.** Semantic name (`feed`, `calendar`, `profile`, `class`, `payment`, `students`, `bell`, `search`, `settings`, …). |
 | `Size` | `int` | `20` | Px. Optical tier: **sm ≤18** (minimal) · **md 19–27** (moderate) · **lg ≥28** (full detail). |
+| `Decorative` | `bool` | `false` | When `false` the SVG is self-labelled (`role="img" aria-label="{Name}"`) — the default, correct for a standalone icon. Set `true` when the icon only decorates an **already-labelled** parent (an icon-button with its own `aria-label`); it then renders `aria-hidden="true"` and drops `role`/`aria-label`, so a screen reader announces the parent once instead of the parent **and** the icon (#2790). |
 
 ## Behaviour (§8)
+
+- **A11y:** a `FlowIcon` labels itself by `Name` by default. Inside a labelled control the icon is redundant to that label and must be `Decorative="true"` — otherwise the control double-announces (its `aria-label` **and** the icon's). Standalone icons stay self-labelled (default).
 
 - Stroke-width context-driven; one accent fill permitted, otherwise no fills. `currentColor` — inherits state colour; optional take-glow only when the icon **is** the accent (never colour-as-meaning alone).
 - **Container shapes are one family:** type → **squircle** (thin contour, type colour); person → **nebula/circle** (not from the icon set — see [FlowAvatar](../FlowAvatar/spec.md)); shell-chrome / standalone / empty-state lead → **crest** (thin `currentColor` ring via the global `.s-crest` utility). **NavDock keeps bare icons.** Never containers on data-dense list rows.
