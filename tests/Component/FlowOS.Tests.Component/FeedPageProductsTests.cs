@@ -80,8 +80,8 @@ public sealed class FeedPageProductsTests : FlowOSTestContext
     {
         var cut = RenderFeed(new ProductsOnlyFeedStore([]));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-ct-new")));
-        Assert.Equal("/admin/shop/products/new", cut.Find(".fd-ct-new").GetAttribute("href"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-ct a.asr")));
+        Assert.Equal("/admin/shop/products/new", cut.Find(".fd-ct a.asr").GetAttribute("href"));
         Assert.Contains("No products yet", cut.Find(".fd-empty-msg").TextContent);
     }
 

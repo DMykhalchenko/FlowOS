@@ -81,8 +81,8 @@ public sealed class FeedPageContentTests : FlowOSTestContext
     {
         var cut = RenderFeed(new ContentOnlyFeedStore([]));
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-ct-new")));
-        Assert.Equal("/admin/content/new", cut.Find(".fd-ct-new").GetAttribute("href"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-ct a.asr")));
+        Assert.Equal("/admin/content/new", cut.Find(".fd-ct a.asr").GetAttribute("href"));
         Assert.Contains("No pages yet", cut.Find(".fd-empty-msg").TextContent);
         // No assist barrel: this cell offers its own create affordance, not the generic one.
         Assert.Empty(cut.FindAll(".fd-empty-action"));
