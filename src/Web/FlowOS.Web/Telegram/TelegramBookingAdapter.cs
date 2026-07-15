@@ -55,6 +55,12 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         if (slot is null)
             return new TelegramBookingResult(TelegramBookingOutcome.NotFound);
 
+        // #2805 — the same rule the web booking path enforces: a slot is bookable only while it is open AND
+        // has not yet started. This path checked only slot-existence, so it accepted a draft, cancelled, or
+        // already-started class. A non-bookable slot is unavailable, same as a missing one → NotFound.
+        if (!slot.IsBookableAt(DateTimeOffset.UtcNow))
+            return new TelegramBookingResult(TelegramBookingOutcome.NotFound);
+
         // Resolve-or-CREATE, the same three-step the web booking path takes (EventDetailClient, DEC-032).
         //
         // Not a nicety: anyone may now connect Telegram, not only a studio's existing customers (#2671).
