@@ -2,9 +2,22 @@
 
 Trace IDs: TRC-SCHEDULING-UX-001, TRC-EVENT-CALENDAR-001
 Related: #351, #321, #335
-Depends on: `docs/architecture/domain/scheduling-booking-blueprint.md`, `docs/ui/booking-flow-waitlist-availability.md`, `docs/ui/calendar-hoteling-spec.md`, `docs/ui/telegram-experience.md`
+Depends on: `docs/architecture/domain/scheduling-booking-blueprint.md`, `docs/ui/blueprints/booking-flow-waitlist-availability.md`, `docs/ui/blueprints/calendar-hoteling-spec.md`, `docs/ui/blueprints/telegram-experience.md`
 
 ---
+
+## ⚠ Reconciliation — 2026-07-16 (epic #2845)
+
+This blueprint predates the **feed-first IA** (page-canon §6; feed-is-home #2230) and its domain tables predate the scheduling domain's growth. A plan-first reconciliation against current code found most of Part A superseded. Read this before treating any section below as buildable:
+
+- **Part A — the guided 8-step wizard is SUPERSEDED. Do NOT build it.** The authenticated discovery→book journey shipped as the **feed**: `/me/feed` → `EventDetail` sheet (`/me/event/{slotId}`) → one-tap book with a pay-timing choice. A step-sequenced discovery→service→instructor→…→confirm wizard would *contradict* the shipped canon, not extend it. Part A is retained below as the historical UX record only.
+- **The domain tables (§ Domain grounding) are STALE.** `ScheduleSlot` now carries `HallId` (required — the Room/Space equivalent, #2530/#2534), `InstructorId` (+ a `StudioInstructor` roster, #2825), `RecurrenceGroupId`, `Discipline` (required, #2507), `PriceKopecks`, `Description`, `CoverImageUrl`. Only `ClassType` is genuinely absent. The "wizard degrades to date/time+capacity" premise is obsolete.
+- **Telegram diverged.** Booking is native **in-channel** (`TelegramBookingAdapter`), not a deep-link into a Web wizard. §B.4's handoff contract describes a path that was not taken.
+- **Open question O-1 (routes) is settled by the feed canon** — the authenticated surface is `/me/feed` + `/discover` + `/me/event/{slotId}`; `/s/{slug}/…` remains the *public/marketing* surface only.
+
+**What survives as live, unbuilt value** (scoped under epic #2845):
+1. **Part B — the public event calendar** (#2846). `/s/{slug}/classes` (`StudioClassesPage`) is still a flat date-grouped list; upgrading it to agenda/week/month tenant-branded discovery is real and does not conflict with the feed (it is the anonymous public surface).
+2. **Reschedule** (#2847) — A.5's cancel-then-rebook orchestration; never built, genuine user value.
 
 ## Purpose
 
@@ -33,6 +46,8 @@ When a wizard step needs a booking/waitlist/cancellation state, it **references*
 The wizard and calendar read only existing application-layer contracts. The table separates what the **code implements today** from what the **backend blueprint plans** — the wizard must degrade gracefully across that line.
 
 ### Implemented today (`src/Modules/Scheduling`, `src/Modules/Booking`)
+
+> **⚠ STALE (see Reconciliation banner).** The tables below are as-written for #351. Current reality: `ScheduleSlot` also has `HallId` (required), `InstructorId`, `RecurrenceGroupId`, `Discipline` (required), `PriceKopecks`, `Description`, `CoverImageUrl`; the command/query set is much larger (feed queries, recurring schedules, halls, cross-tenant client bookings). Only `ClassType` remains genuinely absent from the "Planned" table.
 
 | Element | Detail |
 |---|---|
@@ -63,6 +78,8 @@ All wizard and calendar reads are tenant-scoped. Public surfaces resolve the ten
 ---
 
 ## Part A — The guided scheduling wizard
+
+> **⚠ SUPERSEDED — do not build (see Reconciliation banner above).** The feed-first model replaced this wizard: `/me/feed` → `EventDetail` → one-tap book. This part is kept as the historical UX record; the reschedule sub-flow (A.5) is the one piece carried forward, as #2847.
 
 ### A.1 Principles
 
@@ -244,9 +261,9 @@ Reconcile these with `docs/ui/ui-page-map-and-plan.md` and `docs/product/informa
 ## References
 
 - `docs/architecture/domain/scheduling-booking-blueprint.md` — backend contracts, workflows, planned `ClassType`/`InstructorId`/`Room`
-- `docs/ui/booking-flow-waitlist-availability.md` — booking/waitlist/cancellation surfaces and copy
-- `docs/ui/calendar-hoteling-spec.md` — admin/practitioner calendars, hoteling, slot detail
-- `docs/ui/telegram-experience.md` — Telegram conversational UX and handoff stance
+- `docs/ui/blueprints/booking-flow-waitlist-availability.md` — booking/waitlist/cancellation surfaces and copy
+- `docs/ui/blueprints/calendar-hoteling-spec.md` — admin/practitioner calendars, hoteling, slot detail
+- `docs/ui/blueprints/telegram-experience.md` — Telegram conversational UX and handoff stance
 - `docs/ui/contracts/accessibility-responsive.md` — accessibility & responsive baseline
 - `docs/domain/invariants.md` — INV-SCH/BKG rules
 - `docs/product/information-architecture.md`, `docs/ui/ui-page-map-and-plan.md` — route reconciliation targets
