@@ -123,8 +123,11 @@
                    picker would ask the person to re-confirm a choice they already made by clicking the
                    day cell. Only the time is still theirs to set. *@
                 <FlowFieldRow>
+                    @* #2836 — no Min: a host can create a BACKDATED event (record a class that already
+                       happened, for attendance/history). The domain allows a past start, and booking
+                       already refuses a past slot (IsClaimable requires StartUtc > now), so a backdated
+                       event exists but is not newly bookable — recording, not scheduling. *@
                     <FlowDateTimeField Name="slot-start"
-                                       Min="@_minDateTime"
                                        Label="@Localizer["CreateSlot.Start"]"
                                        Prefilled="_prefilled"
                                        TimeOnlyMode="_prefilled"
@@ -381,8 +384,6 @@
 
     private TenantId? _tenantId;
     private CreateSlotState State { get; set; } = CreateSlotState.Ready;
-    private static readonly string _minDateTime =
-        DateTimeOffset.UtcNow.Date.ToString("yyyy-MM-dd'T'00:00", CultureInfo.InvariantCulture);
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"

@@ -55,6 +55,18 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("Title is required", cut.Markup);
     }
 
+    // #2836 — a host can create a BACKDATED event (recording a class that already happened): the Start
+    // field no longer caps past dates with a `min`. The domain allows a past start and booking still
+    // refuses a past slot (IsClaimable requires StartUtc > now), so it is recorded, not scheduled.
+    [Fact]
+    public void StartField_HasNoMin_SoBackdatingIsAllowed()
+    {
+        var cut = RenderPage();
+
+        Assert.False(cut.Find("input[name=slot-start]").HasAttribute("min"),
+            "the create-slot Start field must not cap past dates — backdating is allowed (#2836)");
+    }
+
     [Fact]
     public void Should_Preserve_Title_Value_When_Api_Returns_Error()
     {
