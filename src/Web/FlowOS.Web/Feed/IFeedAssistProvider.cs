@@ -5,5 +5,8 @@ namespace FlowOS.Web.Feed;
 // slot. Returns null for any (role, group, context) combination that has no assist.
 public interface IFeedAssistProvider
 {
-    FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context);
+    // `reason` (#2781) refines an EMPTY assist by WHY the cell is empty — the provider maps it to the true
+    // card (e.g. «Обране»: follows-nobody vs followed-but-quiet). Defaults to Unknown, which yields the
+    // cell's single default card, so every un-migrated cell is unaffected.
+    FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context, FeedEmptyReason reason = FeedEmptyReason.Unknown);
 }

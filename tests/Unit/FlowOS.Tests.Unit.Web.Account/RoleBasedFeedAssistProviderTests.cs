@@ -112,6 +112,23 @@ public sealed class RoleBasedFeedAssistProviderTests
         Assert.Equal("/discover", card.NavigateTo);
     }
 
+    // #2781 — an empty «Обране» has two causes and the assist must say which. Follows nobody (or unknown)
+    // → the «find practitioners» card; follows people who are quiet → a distinct message that does NOT
+    // tell an already-subscribed student to go find more.
+    [Theory]
+    [InlineData(FeedEmptyReason.Unknown, "FeedAssist.Student.FindTitle")]
+    [InlineData(FeedEmptyReason.NoSources, "FeedAssist.Student.FindTitle")]
+    [InlineData(FeedEmptyReason.HasSourcesButQuiet, "FeedAssist.Favorites.QuietTitle")]
+    public void Favorites_Empty_CardDependsOnReason(FeedEmptyReason reason, string expectedTitleKey)
+    {
+        var set = _provider.GetAssist(FeedRole.Favorites, FeedGroupPolicy.FavoritesId, FeedAssistContext.Empty, reason);
+
+        var card = Assert.Single(set!.Cards);
+        Assert.Equal(expectedTitleKey, card.TitleKey);
+        // Both cases still point at Discover — the difference is the MESSAGE, not the destination.
+        Assert.Equal("/discover", card.NavigateTo);
+    }
+
     [Theory]
     [InlineData(FeedRole.Student, FeedGroupPolicy.ScheduleId)]   // student never owns schedule
     [InlineData(FeedRole.Host, FeedGroupPolicy.ActualId)]        // host actual is undefined here
