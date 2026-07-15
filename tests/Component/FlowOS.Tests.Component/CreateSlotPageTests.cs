@@ -33,6 +33,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     private readonly FakeScheduleAdminClient _scheduleClient = new();
     private readonly FakeBookingAdminClient _bookingClient = new();
     private readonly FakeCrmAdminClient _crmClient = new();
+    private readonly FakePractitionerClient _practitionerClient = new();
 
     public CreateSlotPageTests()
     {
@@ -41,7 +42,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Services.AddSingleton<IScheduleAdminClient>(_scheduleClient);
         Services.AddSingleton<IBookingAdminClient>(_bookingClient);
         Services.AddSingleton<ICrmAdminClient>(_crmClient);
-        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient());
+        Services.AddSingleton<IPractitionerClient>(_practitionerClient);
     }
 
     [Fact]
@@ -114,6 +115,58 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         Assert.False(_scheduleClient.CreateCalled);
         Assert.Contains("Choose a discipline", cut.Markup);
+    }
+
+    // #2825 — the discipline select scopes to the host's OWN profile disciplines, not the whole platform
+    // taxonomy: a host teaches a handful of practices, and burying them under every platform discipline is
+    // both misleading and unusable. A host with a profile sees theirs; the taxonomy-only entries are absent.
+    [Fact]
+    public void Discipline_Dropdown_Shows_Host_Own_Disciplines_Not_Full_Taxonomy()
+    {
+        _practitionerClient.OwnProfile = new PractitionerProfileDto(
+            Guid.NewGuid(), Guid.NewGuid(), "Маргарита", "marharyta", "Active",
+            [new DisciplineDto("Hatha", "Yoga", "Earth"), new DisciplineDto("Vinyasa", "Yoga", "Wood")],
+            [], null, null, DateTimeOffset.UtcNow);
+
+        var cut = RenderPageWithActor();
+
+        Assert.Contains("Hatha", cut.Markup);
+        Assert.Contains("Vinyasa", cut.Markup);
+        Assert.DoesNotContain("Ashtanga Mysore", cut.Markup);   // taxonomy-only → hidden once the host has their own
+    }
+
+    // #2825 — a host who hasn't configured any disciplines still needs a fillable required field: the list
+    // falls back to the full taxonomy rather than rendering empty.
+    [Fact]
+    public void Discipline_Dropdown_Falls_Back_To_Taxonomy_When_Host_Has_No_Disciplines()
+    {
+        _practitionerClient.OwnProfile = new PractitionerProfileDto(
+            Guid.NewGuid(), Guid.NewGuid(), "New", "new-host", "Active",
+            [], [], null, null, DateTimeOffset.UtcNow);
+
+        var cut = RenderPageWithActor();
+
+        Assert.Contains("Ashtanga Mysore", cut.Markup);
+    }
+
+    // Renders the create page as a host whose principal carries the platform_actor_id claim, so the page
+    // resolves the actor and reads the host's own disciplines (#2825). Mirrors the existing claim helpers.
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPageWithActor()
+    {
+        UseRealAuthorization();
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/admin/schedule/new");
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Host"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
+            new Claim("tenant_id", _tenantId.ToString()),
+            new Claim("platform_actor_id", Guid.NewGuid().ToString())
+        ], "test"));
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<CreateSlotPage>());
     }
 
     [Fact]
@@ -599,6 +652,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
+        // #2825 — a hall is now preselected in create mode, so clear it to reach the no-space state the
+        // server-side guard defends (e.g. a direct form submit with the space emptied).
+        cut.Find("select[name=slot-hall]").Change(string.Empty);
         cut.Find("form").Submit();
 
         Assert.False(_scheduleClient.CreateCalled);
@@ -916,8 +972,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             new DisciplineTaxonomyEntry("Yin", "Water"),
         ];
 
+        // #2825 — when set, the discipline select scopes to this profile's disciplines instead of the
+        // full taxonomy. Null (default) → the page falls back to GetDisciplineTaxonomy().
+        public PractitionerProfileDto? OwnProfile { get; set; }
+
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+            => Task.FromResult(OwnProfile);
         public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<PractitionerProfileDto> ActivateProfileAsync(PractitionerProfileId profileId, CancellationToken cancellationToken)
