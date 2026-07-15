@@ -29,18 +29,13 @@
                            disabled="@Disabled"
                            value="@captured.HeadingText"
                            @onchange="@(e => captured.HeadingText = e.Value?.ToString())" />
-                    <label class="flow-sr-only" for="cbe-level-@captured.Order">@Localizer["ContentBlockEditor.HeadingLevel"]</label>
-                    <select id="cbe-level-@captured.Order"
-                            class="cbe-level-select"
-                            aria-label="@Localizer["ContentBlockEditor.HeadingLevel"]"
-                            disabled="@Disabled"
-                            value="@captured.HeadingLevel"
-                            @onchange="@(e => captured.HeadingLevel = int.TryParse(e.Value?.ToString(), out var lvl) ? lvl : 2)">
-                        <option value="1">H1</option>
-                        <option value="2">H2</option>
-                        <option value="3">H3</option>
-                        <option value="4">H4</option>
-                    </select>
+                    <div class="cbe-level">
+                        <FlowSelect Name="@($"cbe-level-{captured.Order}")"
+                                    Label="@Localizer["ContentBlockEditor.HeadingLevel"]"
+                                    Options="LevelOptions"
+                                    Disabled="@Disabled"
+                                    @bind-Value="captured.HeadingLevelText" />
+                    </div>
                 }
                 else if (captured.BlockType == "RichText")
                 {
@@ -138,19 +133,13 @@
     }
 
     <div class="cbe-add-row">
-        <label class="flow-sr-only" for="cbe-add-type">@Localizer["ContentBlockEditor.BlockType"]</label>
-        <select id="cbe-add-type"
-                class="cbe-type-select"
-                aria-label="@Localizer["ContentBlockEditor.BlockType"]"
-                disabled="@Disabled"
-                @bind="_addType">
-            <option value="Heading">@TypeLabel("Heading")</option>
-            <option value="RichText">@TypeLabel("RichText")</option>
-            <option value="Cta">@TypeLabel("Cta")</option>
-            <option value="Embed">@TypeLabel("Embed")</option>
-            <option value="Image">@TypeLabel("Image")</option>
-            <option value="Gallery">@TypeLabel("Gallery")</option>
-        </select>
+        <div class="cbe-add-type">
+            <FlowSelect Name="cbe-add-type"
+                        Label="@Localizer["ContentBlockEditor.BlockType"]"
+                        Options="TypeOptions"
+                        Disabled="@Disabled"
+                        @bind-Value="_addType" />
+        </div>
         <FlowButton Text="@Localizer["ContentBlockEditor.AddBlock"].Value" Icon="add" Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small"
                     Disabled="@Disabled" Click="AddBlock" />
     </div>
@@ -160,12 +149,29 @@
     [Parameter] public List<ContentBlockEditorItem> Blocks { get; set; } = [];
     [Parameter] public bool Disabled { get; set; }
 
-    private string _addType = "RichText";
+    private string? _addType = "RichText";
+
+    // H1–H4 are structural labels, not localized copy — the same in every language.
+    private static readonly IReadOnlyList<FlowSelectOption> LevelOptions =
+    [
+        new("1", "H1"), new("2", "H2"), new("3", "H3"), new("4", "H4"),
+    ];
+
+    // Block-type options carry the humanized, localized labels (never the raw enum name — #2023).
+    private IReadOnlyList<FlowSelectOption> TypeOptions =>
+    [
+        new("Heading", TypeLabel("Heading")),
+        new("RichText", TypeLabel("RichText")),
+        new("Cta", TypeLabel("Cta")),
+        new("Embed", TypeLabel("Embed")),
+        new("Image", TypeLabel("Image")),
+        new("Gallery", TypeLabel("Gallery")),
+    ];
 
     private void AddBlock()
     {
         var order = Blocks.Count + 1;
-        Blocks.Add(new ContentBlockEditorItem { BlockType = _addType, Order = order });
+        Blocks.Add(new ContentBlockEditorItem { BlockType = _addType ?? "RichText", Order = order });
     }
 
     private void MoveUp(ContentBlockEditorItem block)

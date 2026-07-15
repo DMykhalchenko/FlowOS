@@ -9,6 +9,14 @@ public sealed class ContentBlockEditorItem
     public string? HeadingText { get; set; }
     public int HeadingLevel { get; set; } = 2;
 
+    // FlowSelect binds a string; this maps the H1–H4 choice to the int level and back (#2831). An
+    // unparseable value falls back to H2, the default heading level.
+    public string HeadingLevelText
+    {
+        get => HeadingLevel.ToString();
+        set => HeadingLevel = int.TryParse(value, out var level) ? level : 2;
+    }
+
     public string? Markdown { get; set; }
 
     public string? CtaLabel { get; set; }
