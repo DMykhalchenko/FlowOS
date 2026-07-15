@@ -1192,6 +1192,9 @@
   <data name="SlotStatus.BookingOpen" xml:space="preserve">
     <value>Відкрито запис</value>
   </data>
+  <data name="SlotStatus.BookingClosed" xml:space="preserve">
+    <value>Запис закрито</value>
+  </data>
   <data name="SlotStatus.Cancelled" xml:space="preserve">
     <value>Скасовано</value>
   </data>
