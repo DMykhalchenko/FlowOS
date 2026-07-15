@@ -13,7 +13,7 @@
     var invalid = messages.Count > 0;
 }
 
-<div class="dtf @(Prefilled ? "dtf-prefilled" : "") @(invalid ? "dtf-invalid" : "")" @onfocusout="OnFocusOut">
+<div class="dtf @(Prefilled ? "dtf-prefilled" : "") @(invalid ? "dtf-invalid" : "")">
     @if (!string.IsNullOrWhiteSpace(Label))
     {
         <span class="dtf-label">@Label</span>
@@ -50,6 +50,18 @@
         <span class="dtf-value @(_date is null ? "dtf-value--empty" : "")">@TriggerLabel</span>
         <FlowIcon Name="@(TimeOnlyMode ? "schedule" : "calendar")" Size="16" />
     </button>
+
+    @* #2826 — an invisible full-screen backdrop closes the popup on an outside click, replacing the old
+       wrapper @onfocusout=Close. On a mouse click, focusout fired on the trigger BEFORE the day/nav
+       @onclick landed (the blur precedes the click), so Close() removed the popup and the first click
+       selected nothing — the user had to click 2-3 times. The backdrop sits just UNDER the popup
+       (z-index), so every inside interaction — days, month nav, the time input, Done — is untouched,
+       while any click outside closes. Rendered only while open (desktop only; mobile uses the native
+       input and never opens this popup). *@
+    @if (_open)
+    {
+        <div class="dtf-backdrop" @onclick="Close" aria-hidden="true"></div>
+    }
 
     @if (_open && TimeOnlyMode)
     {
@@ -243,8 +255,6 @@
     {
         if (e.Key == "Escape") Close();
     }
-
-    private void OnFocusOut(FocusEventArgs e) => Close();
 
     private static TimeOnly ParseTime(string value) =>
         TimeOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t : new TimeOnly(9, 0);

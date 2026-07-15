@@ -30,7 +30,7 @@
 
 ## States
 
-`default` · `focus` · `invalid` (`.dtf-invalid`) · `disabled` · `prefilled`. The popup closes on focus-out (`@onfocusout`).
+`default` · `focus` · `invalid` (`.dtf-invalid`) · `disabled` · `prefilled`. The popup closes on an **outside click** (a transparent full-screen `.dtf-backdrop` under the popup) or **Escape**. #2826 replaced the old `@onfocusout` close: on a mouse click, focus-out fired on the trigger *before* the day/nav `@onclick` landed, so the first click only closed the popup and selected nothing — the desktop picker needed 2-3 clicks. The backdrop leaves every inside interaction (days, month nav, the time input, Done) untouched.
 
 ## Discrepancies
 

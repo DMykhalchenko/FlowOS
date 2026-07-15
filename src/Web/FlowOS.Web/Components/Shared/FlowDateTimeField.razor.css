@@ -85,6 +85,16 @@
 .dtf-trigger:hover ::deep svg { color: var(--take); }
 
 /* ── Popup — a floating chrome surface (a dropdown, not page content: a plate is allowed here). ── */
+/* #2826 — transparent outside-click catcher; sits just UNDER the popup so inside clicks (days, month
+   nav, time input, Done) are untouched while any click outside closes. Replaces the old wrapper
+   @onfocusout=Close, whose blur-before-click race ate the first click. */
+.dtf-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: transparent;
+}
+
 .dtf-pop {
     position: absolute;
     z-index: 40;
