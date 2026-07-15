@@ -39,6 +39,12 @@ public sealed class R2MediaStore : IMediaStore
                 Key = ObjectKey(reference, variant),
                 InputStream = stream,
                 ContentType = content.ContentType,
+                // Workaround: Cloudflare R2 rejects the SDK's default streaming payload signature
+                // ("STREAMING-AWS4-HMAC-SHA256-PAYLOAD not implemented", #2800) — a second R2/AWS-SDK
+                // incompatibility beyond the checksum trailer #2751 already disabled. Sign with
+                // x-amz-content-sha256: UNSIGNED-PAYLOAD instead; integrity is covered by TLS.
+                // Remove when R2 implements the streaming (aws-chunked) signature.
+                DisablePayloadSigning = true,
             },
             cancellationToken);
     }

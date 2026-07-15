@@ -40,6 +40,23 @@ public sealed class R2MediaStoreTests
             Arg.Any<CancellationToken>());
     }
 
+    // #2800 — R2 rejects the SDK's default streaming payload signature
+    // ("STREAMING-AWS4-HMAC-SHA256-PAYLOAD not implemented"), which broke every upload live on
+    // staging. The put MUST disable payload signing (→ UNSIGNED-PAYLOAD, safe over TLS). This guards
+    // the fix in ordinary CI, where the RequiresR2 smoke test is skipped for lack of credentials — the
+    // exact gap that let this ship. If a refactor drops the flag, this fails without needing R2.
+    [Fact]
+    public async Task PutAsync_DisablesPayloadSigning_ForR2Compatibility()
+    {
+        var client = Substitute.For<IAmazonS3>();
+
+        await Store(client).PutAsync(Reference, MediaVariant.Original, new MediaContent([1, 2, 3], "image/png"));
+
+        await client.Received(1).PutObjectAsync(
+            Arg.Is<PutObjectRequest>(r => r.DisablePayloadSigning == true),
+            Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task GetAsync_ReturnsBytesAndContentType()
     {
