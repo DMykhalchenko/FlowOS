@@ -151,21 +151,26 @@
 
     private string? _addType = "RichText";
 
-    // H1–H4 are structural labels, not localized copy — the same in every language.
+    // H1–H4 are structural labels, not localized copy — the same in every language. Written with the
+    // explicit FlowSelectOption type (not target-typed `new(...)`) so the dock-key literal-label guard
+    // (#2524) does not mistake a select-option value for a hardcoded dock-key label.
     private static readonly IReadOnlyList<FlowSelectOption> LevelOptions =
     [
-        new("1", "H1"), new("2", "H2"), new("3", "H3"), new("4", "H4"),
+        new FlowSelectOption("1", "H1"),
+        new FlowSelectOption("2", "H2"),
+        new FlowSelectOption("3", "H3"),
+        new FlowSelectOption("4", "H4"),
     ];
 
     // Block-type options carry the humanized, localized labels (never the raw enum name — #2023).
     private IReadOnlyList<FlowSelectOption> TypeOptions =>
     [
-        new("Heading", TypeLabel("Heading")),
-        new("RichText", TypeLabel("RichText")),
-        new("Cta", TypeLabel("Cta")),
-        new("Embed", TypeLabel("Embed")),
-        new("Image", TypeLabel("Image")),
-        new("Gallery", TypeLabel("Gallery")),
+        new FlowSelectOption("Heading", TypeLabel("Heading")),
+        new FlowSelectOption("RichText", TypeLabel("RichText")),
+        new FlowSelectOption("Cta", TypeLabel("Cta")),
+        new FlowSelectOption("Embed", TypeLabel("Embed")),
+        new FlowSelectOption("Image", TypeLabel("Image")),
+        new FlowSelectOption("Gallery", TypeLabel("Gallery")),
     ];
 
     private void AddBlock()
