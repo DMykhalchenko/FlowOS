@@ -44,6 +44,29 @@ public sealed class RoleBasedFeedAssistProviderTests
         Assert.Equal(2, set!.Cards.Count);
     }
 
+    // #2798 — a creator's «Актуальне» empty state must speak to a creator (create a class / join a studio),
+    // not the student «find practitioners». Same next-move as «Розклад»/«Студія», so it reuses those cards.
+    [Fact]
+    public void TeacherActual_Empty_HasCreatorCards_NotStudentDiscover()
+    {
+        var set = _provider.GetAssist(FeedRole.Teacher, FeedGroupPolicy.ActualId, FeedAssistContext.Empty);
+
+        Assert.NotNull(set);
+        Assert.Equal(2, set!.Cards.Count);
+        Assert.Null(set.InlineLink); // no «change disciplines» — that is the student's move
+        Assert.Contains(set.Cards, c => c.NavigateTo == "/admin/schedule/new"); // create a class
+    }
+
+    [Fact]
+    public void HostActual_Empty_HasCreatorCards()
+    {
+        var set = _provider.GetAssist(FeedRole.Host, FeedGroupPolicy.ActualId, FeedAssistContext.Empty);
+
+        Assert.NotNull(set);
+        Assert.Equal(2, set!.Cards.Count);
+        Assert.Contains(set.Cards, c => c.NavigateTo == "/admin/schedule/new");
+    }
+
     [Fact]
     public void SecondaryFeed_Empty_HasSinglePrimaryCard()
     {
@@ -131,7 +154,7 @@ public sealed class RoleBasedFeedAssistProviderTests
 
     [Theory]
     [InlineData(FeedRole.Student, FeedGroupPolicy.ScheduleId)]   // student never owns schedule
-    [InlineData(FeedRole.Host, FeedGroupPolicy.ActualId)]        // host actual is undefined here
+    // #2798 — (Teacher|Host, ActualId) are now DEFINED (creator «Актуальне» empty assist), tested above.
     [InlineData(FeedRole.Teacher, "unknown-group")]
     [InlineData(FeedRole.Student, "")]
     public void UndefinedCombination_ReturnsNull(FeedRole role, string groupId)
