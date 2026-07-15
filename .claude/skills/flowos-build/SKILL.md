@@ -48,6 +48,8 @@ If the same tree/commit was already built and tested, the hook skips the redunda
 
 The `integration` stage does not write a stamp — it is a developer convenience and is never a hook gate. To run container tests before push, set `FLOWOS_HOOK_INTEGRATION=1`; the pre-push hook will run `./dev.ps1 integration` instead of `./dev.ps1 ci` when this variable is set.
 
+**`FLOWOS_HOOK_COMPONENT=1`** — a targeted, diff-routed **Component-project** gate on pre-push, much lighter than `FLOWOS_HOOK_CI=1` (the full suite) for UI work (flowos-ops#644). When set, and only when the push's diff vs `origin/main` touches `src/Web/**` or `tests/Component/**`, the hook runs `tests/Component/FlowOS.Tests.Component` and **blocks** on failure — catching the bUnit/Component red class that `./dev.ps1 fast` (pre-commit) routes around and the daemon CI otherwise catches minutes later. It is **opt-in, not default-on**: `dotnet test` on the Component project first builds all of `FlowOS.Web`, ~10s warm but minutes cold, so a default run would make some pushes slow and unpredictable — the exact thing `FLOWOS_HOOK_CI=0` avoids. Unset skips it silently.
+
 ## Offloading verbose output
 
 Build and test runs are the noisiest commands in this repo. Two mechanisms keep their bulk out of the main context:
