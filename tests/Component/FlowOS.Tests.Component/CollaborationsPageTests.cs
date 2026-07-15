@@ -9,6 +9,7 @@ using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
+using FlowOS.Web.Feed;
 using FlowOS.Web.Practitioner;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -108,6 +109,32 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.Equal(3, cut.FindAll(".fp.cl-actions .cl-btn").Count);
     }
 
+    // #2761 — «Запросити» opens the Host-only «Практики» browse (studio invites practitioner is the only
+    // invite direction; a practitioner only accepts). So it shows only while the Host facet is ACTIVE.
+    [Fact]
+    public void HostFacetActive_ShowsInviteButton()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient());
+        var cut = RenderPage(AppFacet.Host);
+
+        var invite = cut.Find(".cl-invite");
+        Assert.Equal($"/me/feed?group={FeedGroupPolicy.PractitionersId}", invite.GetAttribute("href"));
+    }
+
+    // A pure Teacher (or a Teacher-active host) viewing the studios that invited THEM must not see a Host
+    // invite action — the #2762 rule (a gate looks at what its effect looks at), and the reason the click
+    // could no longer fall silently through to «Актуальне».
+    [Theory]
+    [InlineData(AppFacet.Teacher)]
+    [InlineData(AppFacet.Student)]
+    public void NonHostFacetActive_HidesInviteButton(AppFacet facet)
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient());
+        var cut = RenderPage(facet);
+
+        Assert.Empty(cut.FindAll(".cl-invite"));
+    }
+
     [Fact]
     public void StatusPillRule_HasNoBackgroundOrPillRadius()
     {
@@ -119,13 +146,16 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         Assert.DoesNotContain("border-radius: 100px", rule);
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(AppFacet? activeFacet = null)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
+
+        if (activeFacet is { } facet)
+            Services.GetRequiredService<ActiveFacetState>().SetFacet(facet);
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
