@@ -1,25 +1,15 @@
 /* ── Unified auth screen (TRC-UI-AUTH-001, TRC-UI-CONTROLS-001) ── */
 
-/* #2734 — the space between the fields and the toggle row, and the space from the toggle row down
-   toward the footer, must hold a real 1:2 ratio (owner ruling, live report 2026-07-14) — not two
-   independent fixed pixel values that only happen to look right at one viewport height. Real ratio
-   needs real distributable space, which needs .auth-view to actually STRETCH to the page's available
-   height instead of shrink-to-fit; AccountLayout supplies that height via .account-shell--stretch
-   (mobile only — this page's centered block already reads right on the ≥768px layout below). */
+/* #2816 — the card is vertically centered as every other account page's is (no full-height stretch),
+   so the wordmark is not lifted to the top of the screen. flex:1 lets the ≥768px layout below fill
+   the account body (its dock drops to the bottom via margin-top:auto); on mobile the block is
+   content-sized and centered by AccountLayout's place-items:center. */
 .auth-view {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
     gap: 16px;
-}
-
-.auth-gap {
-    flex: 1 1 0;
-}
-
-.auth-gap--to-footer {
-    flex: 2 1 0;
 }
 
 .auth-error {
@@ -42,21 +32,14 @@
 /* The auth-action dock (.auth-dock / .adk) is now the shared <AuthDock> component;
    its styling lives in wwwroot/css/app.css. */
 
-/* Utility row — language+theme stack centered, Forgot pinned to the right (sign-in only) via
-   absolute positioning so it doesn't skew the centering (#2691, owner ruling live on staging
-   2026-07-13 — the stack reads centered on mobile too, not just the desktop breakpoint below). */
+/* Utility block — language+theme stack only, centered, sitting below the fields (#2816). The Forgot
+   link is no longer here; it lives at the password level (.pw-forgot). The top margin places this
+   block a little lower than the field rhythm so it reads as a distinct utility cluster, not another
+   field. */
 .auth-util {
-    position: relative;
     display: flex;
-    align-items: flex-start;
     justify-content: center;
-    gap: 12px;
-}
-
-.auth-util .auth-forgot {
-    position: absolute;
-    right: 0;
-    top: 0;
+    margin-top: 24px;
 }
 
 /* #2656 — language switcher + theme toggle stacked, toggle 6px under the switcher (owner ruling,
@@ -131,10 +114,10 @@
     z-index: 29;
 }
 
-/* Forgot link at the password level — desktop only (on mobile it lives in the util row, pinned to
-   the right of the centered language+theme stack). */
+/* Forgot link at the password level — directly under the password, right-aligned, on mobile and
+   desktop alike (#2816). */
 .pw-forgot {
-    display: none;
+    display: block;
     text-align: right;
     margin-top: 6px;
 }
@@ -144,12 +127,7 @@
 @media (min-width: 768px) {
     .auth-view { flex: 1; display: flex; flex-direction: column; }
     .auth-fields { flex: 0 0 auto; }
-    .pw-forgot { display: block; }
-    /* The mobile 1:2 gap spacers (#2734) are inert here — this breakpoint keeps its own pre-existing
-       fixed 96px rhythm, unchanged by #2734. */
-    .auth-gap, .auth-gap--to-footer { flex: 0 0 0; }
     .auth-util { justify-content: center; margin-top: 96px; }
-    .auth-util .auth-forgot { display: none; }
     .auth-foot {
         position: static;
         transform: none;
