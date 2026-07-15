@@ -199,7 +199,7 @@
 
     private RenderFragment AvatarVisual => @<FlowAvatar FirstLetter="@Initial"
         ImageSrc="@(string.IsNullOrEmpty(AvatarRef) ? null : $"/media/{AvatarRef}")"
-        Disciplines="@AuraWeights" Practice="@Practice" Size="192" />;
+        Disciplines="@AuraWeights" Practice="@Practice" Size="140" CorePortion="0.85" />;
 
     private void StartEditingLocation()
     {

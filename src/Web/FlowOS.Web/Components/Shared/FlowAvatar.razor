@@ -91,9 +91,14 @@
     [Parameter] public bool Ambient { get; set; }
     /// Довіра (0..1) → nebula saturation/brightness. Never rendered as a number.
     [Parameter] public double Trust { get; set; } = 0.75;
+    /// #2812 — core (photo/initial) size as a fraction of the avatar radius. Default 0.30 is the ratified
+    /// §7 small core inside a discipline nebula (everywhere). The profile hero passes a large value so the
+    /// photo fills the circle and the aura recedes to an edge halo — a deliberate profile-only deviation.
+    [Parameter] public double CorePortion { get; set; } = DefaultCorePortion;
 
     private const string Fallback = "sumi-4";
-    private const double CoreR = 15.0;   // core radius in the 0..100 viewBox (0.30 * 50)
+    private const double DefaultCorePortion = 0.30;
+    private double _coreR = 15.0;   // core radius in the 0..100 viewBox — set from CorePortion (50 * portion)
 
     private record Filament(string D, string Colour, string W, string O);
     private record Haze(string X, string Y, string R, string Colour, string O);
@@ -112,11 +117,12 @@
 
     protected override void OnParametersSet()
     {
-        _fontSizeStr = "18";                       // fits a serif capital inside the 30-unit core, in viewBox units
-        _coreRStr = CoreR.ToString("F1", CultureInfo.InvariantCulture);
-        _coreOuterStr = (CoreR * 1.15).ToString("F1", CultureInfo.InvariantCulture);
-        var img = CoreR * 2;
-        _imgXY = (50 - CoreR).ToString("F1", CultureInfo.InvariantCulture);
+        _coreR = 50.0 * CorePortion;
+        _fontSizeStr = (18.0 * CorePortion / DefaultCorePortion).ToString("F0", CultureInfo.InvariantCulture); // scale the initial with the core (18 fits the default 30-unit core)
+        _coreRStr = _coreR.ToString("F1", CultureInfo.InvariantCulture);
+        _coreOuterStr = Math.Min(_coreR * 1.15, 49.0).ToString("F1", CultureInfo.InvariantCulture); // clamp inside the 0..100 viewBox
+        var img = _coreR * 2;
+        _imgXY = (50 - _coreR).ToString("F1", CultureInfo.InvariantCulture);
         _imgWH = img.ToString("F1", CultureInfo.InvariantCulture);
 
         _svgDim = Ambient ? "100%" : Size.ToString(CultureInfo.InvariantCulture);
@@ -156,7 +162,7 @@
         {
             var theta = rng.NextDouble() * Math.Tau;
             var colour = Pick();
-            var r = CoreR * 0.85; var drift = 0.0;
+            var r = _coreR * 0.85; var drift = 0.0;
             var sb = new StringBuilder("M ");
             var pts = 0;
             // Stop well inside the 100x100 viewBox (flat edges sit at r=50): the blur (stdDeviation 3.3,
@@ -189,7 +195,7 @@
         for (var i = 0; i < hazeN; i++)
         {
             var a = rng.NextDouble() * Math.Tau;
-            var r = CoreR * (0.2 + rng.NextDouble() * 1.1);
+            var r = _coreR * (0.2 + rng.NextDouble() * 1.1);
             var x = 50 + Math.Cos(a) * r;
             var y = 50 + Math.Sin(a) * r;
             var rr = 6 + rng.NextDouble() * 10;

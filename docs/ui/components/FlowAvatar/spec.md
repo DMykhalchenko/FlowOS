@@ -23,6 +23,7 @@
 | `Practice` | `int` | `28` | ≈ accumulated events / mastery → nebula richness (base + additive per event × multipliers). Gates the aura in non-`Ambient` mode (`Practice > 0 && Disciplines.Count > 0`). |
 | `Ambient` | `bool` | `false` | Background mode (profile hero, §7): aura only, no core/initial, fills the container full-bleed. Shows a base cloud from the discipline selection alone even at zero `Practice` (novice-faint → master-strong), not gated on it like the default core. |
 | `Trust` | `double` | `0.75` | Довіра (0..1) → nebula saturation/brightness. Never rendered as a number. |
+| `CorePortion` | `double` | `0.30` | #2812 — core (photo/initial) radius as a fraction of the avatar radius. Default `0.30` is the ratified §7 small core inside the nebula (everywhere). A larger value makes the photo fill the circle and the aura recede to an edge halo — a deliberate **profile-hero-only** deviation (`Profile.razor` passes `0.85`); the initial scales with the core. |
 
 ## Behaviour
 
