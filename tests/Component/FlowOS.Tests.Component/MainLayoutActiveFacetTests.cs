@@ -29,6 +29,10 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
     // (the selected role persists until the next explicit switch).
     [InlineData("me/feed", null)]
     [InlineData("me/event/00000000-0000-0000-0000-000000000000", null)]
+    // #2771 — the bell is an account-level per-person surface (#2673); opening it must NOT reconcile the
+    // facet, or a Host/Teacher who taps the bell is silently demoted (it fell into the generic me/→Student
+    // rule). Same cross-facet category as settings/feed/event.
+    [InlineData("me/notifications", null)]
     [InlineData("discover", AppFacet.Student)]
     // #2752 — /practitioner/profile is SHARED between Teacher and Host (PractitionerProfilePage is
     // [Authorize(Policy=PractitionerOrHost)] and derives _isHost from the active facet itself), same

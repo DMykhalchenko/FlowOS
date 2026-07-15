@@ -198,6 +198,11 @@
         _ when path.StartsWith("me/settings", StringComparison.OrdinalIgnoreCase) => null,
         _ when path.StartsWith("me/feed", StringComparison.OrdinalIgnoreCase) => null,
         _ when path.StartsWith("me/event", StringComparison.OrdinalIgnoreCase) => null,
+        // The bell (#2673) is an ACCOUNT-level surface — it counts and shows the PERSON's notifications
+        // whichever hat they wear, exactly like /me/settings. So opening it must not reconcile the facet:
+        // without this line it fell into the generic `me/` → Student rule below and silently demoted a
+        // Host (or Teacher) who tapped the bell (#2771). Same shared-surface category as settings/feed/event.
+        _ when path.StartsWith("me/notifications", StringComparison.OrdinalIgnoreCase) => null,
         _ when path.StartsWith("practitioner/profile", StringComparison.OrdinalIgnoreCase) => null,
         _ when path.StartsWith("practitioner/", StringComparison.OrdinalIgnoreCase) => AppFacet.Teacher,
         _ when path.StartsWith("admin/", StringComparison.OrdinalIgnoreCase) => AppFacet.Host,
