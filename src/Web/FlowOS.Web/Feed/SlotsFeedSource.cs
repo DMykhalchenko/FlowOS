@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Scheduling;
@@ -28,16 +29,29 @@ internal sealed class SlotsFeedSource
         var slots = await _schedule
             .GetSlotsInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
 
+        var now = DateTimeOffset.UtcNow;
         return slots
-            .Select(s => (IEventFeedItem)new SlotFeedItem(s, LocalizeStatus(s.Status)))
+            .Select(s => (IEventFeedItem)new SlotFeedItem(s, LocalizeStatus(StatusKey(s.Status, s.StartUtc, now))))
             .ToList();
     }
 
+    // #2802: «Заняття» is a both-halves window — it deliberately shows classes the studio has already run.
+    // ScheduleSlotStatus has no terminal state (Draft/BookingOpen/Cancelled only), so a class stays
+    // BookingOpen forever and a PAST one kept rendering «Відкрито запис» — advertising open booking for a
+    // class that has already started. Booking is closed once the class begins, so a past booking-open slot
+    // reads «Запис закрито». This is a display state only: the aggregate is untouched, and the deeper gap —
+    // that the public booking path has no time guard and would accept a past slot — is tracked separately.
+    internal static string StatusKey(string status, DateTimeOffset startUtc, DateTimeOffset now) =>
+        status == nameof(ScheduleSlotStatus.BookingOpen) && startUtc <= now
+            ? "SlotStatus.BookingClosed"
+            : $"SlotStatus.{status}";
+
     // ScheduleSlotDto.Status is the raw enum name; it must not reach the UI unlocalized (the leak #2440
     // fixed for payment status).
-    private string LocalizeStatus(string status)
+    private string LocalizeStatus(string key)
     {
-        var localized = _localizer[$"SlotStatus.{status}"];
-        return localized.ResourceNotFound ? status : localized.Value;
+        var localized = _localizer[key];
+        // Fall back to the trailing segment (the raw status) rather than the full key on a missing resource.
+        return localized.ResourceNotFound ? key[(key.IndexOf('.') + 1)..] : localized.Value;
     }
 }

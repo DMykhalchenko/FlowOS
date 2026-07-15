@@ -1192,6 +1192,9 @@
   <data name="SlotStatus.BookingOpen" xml:space="preserve">
     <value>Open for booking</value>
   </data>
+  <data name="SlotStatus.BookingClosed" xml:space="preserve">
+    <value>Booking closed</value>
+  </data>
   <data name="SlotStatus.Cancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>
