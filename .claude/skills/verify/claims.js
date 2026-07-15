@@ -609,6 +609,42 @@ const CLAIMS = [
         : { verdict: 'FAIL', evidence: `The sheet opened but is BURIED — elementFromPoint at its centre hits "${hit.topMost}".` };
     },
   },
+  // #2764 — CSS PRESENT is not CSS APPLIED. The cover-image <input type="file"> is meant to be visually
+  // hidden behind the styled «Додати зображення» trigger. The #2757 hiding rule was correct CSS but
+  // scoped to CreateSlotPage — and InputFile renders its <input> from its OWN component, so the input
+  // never carried the page's b-* attribute and the rule never matched (fixed with ::deep in #2764). A
+  // screenshot review "confirmed the fix" once already while the raw control was still on screen; only a
+  // computed-style assertion catches this class (#2459). So: the input must be OFFSCREEN/invisible, not
+  // merely present. Reachable via route-facet reconciliation (/admin/* → Host), no seeded facet needed.
+  {
+    id: 'cover-file-input-is-visually-hidden',
+    kind: 'component',
+    description: 'The create-slot cover-image file input is visually hidden, not doubled raw beneath the trigger (#2764)',
+    route: '/admin/schedule/new?type=series',
+    account: 'host',
+    type: 'single',
+    viewports: ['desktop'],
+    async run(ctx) {
+      if (await ctx.exists('.disc-gate'))
+        return { verdict: 'INCONCLUSIVE', evidence: 'Disciplines gate — the create-slot form is unobservable for this account.' };
+      if (!await ctx.waitFor(`!!document.querySelector('.cs-cover-input')`, 6000))
+        return { verdict: 'INCONCLUSIVE', evidence: 'No .cs-cover-input on the page — form did not render or the control was removed.' };
+
+      const hidden = await ctx.evaluate(`(() => {
+        const el = document.querySelector('.cs-cover-input');
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        // Hidden by the visually-hidden idiom (opacity:0 + 1px clip) OR display:none — any is fine.
+        const invisible = cs.opacity === '0' || cs.display === 'none' || cs.visibility === 'hidden'
+          || (r.width <= 1 && r.height <= 1);
+        return JSON.stringify({ invisible, opacity: cs.opacity, position: cs.position, w: Math.round(r.width), h: Math.round(r.height) });
+      })()`);
+      const s = JSON.parse(hidden);
+      return s.invisible
+        ? { verdict: 'PASS', evidence: `Cover-image input is visually hidden (opacity=${s.opacity}, ${s.w}×${s.h}px, position=${s.position}).` }
+        : { verdict: 'FAIL', evidence: `Cover-image input is VISIBLE — the raw "Choose File" control is doubled beneath the styled trigger (opacity=${s.opacity}, ${s.w}×${s.h}px, position=${s.position}). The scoped rule is not reaching InputFile's element.` };
+    },
+  },
 ];
 
 // ── Preflight: is the server ALIVE, and is it THIS build? ──────────────────────────────────────
