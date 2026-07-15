@@ -3,6 +3,7 @@
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Modules.Scheduling.Domain.ValueObjects
@@ -118,39 +119,6 @@
                                Name="slot-title"
                                @bind-Value="_model.Title" />
 
-                @* Опис (#2247) — an optional longer class blurb, surfaced in EventDetail. *@
-                <FlowTextarea Label="@Localizer["CreateSlot.Description"]"
-                              Name="slot-description"
-                              @bind-Value="_description" />
-
-                @* Обкладинка заняття (#2095) — mirrors the Venues/Hall photo upload pattern exactly: pick a
-                   file, buffer it as a data-URI preview, upload via ScheduleClient.UploadSlotCoverImageAsync
-                   on save (same MediaUploadService pipeline as Hall.PhotoUrl), then carry the resulting URL
-                   into Create/UpdateSlotAsync. Rendered in the event-detail hero (page-canon §8a); a slot
-                   with none simply shows the hero's empty state. *@
-                <div class="cs-cover-wrap">
-                    <label class="cs-cover-label">@Localizer["CreateSlot.CoverImage"]</label>
-                    @if (_coverImagePreview is not null)
-                    {
-                        <img src="@_coverImagePreview" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-preview" />
-                    }
-                    else
-                    {
-                        <div class="cs-cover-placeholder" aria-hidden="true">
-                            <FlowIcon Name="image" Size="24" />
-                        </div>
-                    }
-                    <label class="flow-btn-link" for="cs-cover-input">
-                        <FlowIcon Name="image" Size="14" />
-                        @(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)
-                    </label>
-                    <InputFile id="cs-cover-input" class="cs-cover-input" accept="image/jpeg,image/png,image/webp" OnChange="HandleCoverImageFileAsync" />
-                    @if (!string.IsNullOrWhiteSpace(_coverImageNotice))
-                    {
-                        <p class="flow-inline-message flow-inline-message-error" role="alert">@_coverImageNotice</p>
-                    }
-                </div>
-
                 @* #2732 — arriving from the calendar (?date=) already fixed the day; a full date+time
                    picker would ask the person to re-confirm a choice they already made by clicking the
                    day cell. Only the time is still theirs to set. *@
@@ -160,7 +128,8 @@
                                        Label="@Localizer["CreateSlot.Start"]"
                                        Prefilled="_prefilled"
                                        TimeOnlyMode="_prefilled"
-                                       @bind-Value="_model.Start" />
+                                       @bind-Value="_model.Start"
+                                       @bind-Value:after="OnStartChanged" />
                     <FlowDateTimeField Name="slot-end"
                                        Label="@Localizer["CreateSlot.End"]"
                                        TimeOnlyMode="_prefilled"
@@ -224,6 +193,36 @@
                                        @bind-Value="_seriesUntil" />
                     }
                 }
+
+                @* Опис + Обкладинка (#2247/#2095) — OPTIONAL fields, placed AFTER the required cluster
+                   (Дисципліна · Назва · Початок/Кінець · Зал · Місткість, plus series config) per #2825:
+                   required before optional. *@
+                <FlowTextarea Label="@Localizer["CreateSlot.Description"]"
+                              Name="slot-description"
+                              @bind-Value="_description" />
+
+                <div class="cs-cover-wrap">
+                    <label class="cs-cover-label">@Localizer["CreateSlot.CoverImage"]</label>
+                    @if (_coverImagePreview is not null)
+                    {
+                        <img src="@_coverImagePreview" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-preview" />
+                    }
+                    else
+                    {
+                        <div class="cs-cover-placeholder" aria-hidden="true">
+                            <FlowIcon Name="image" Size="24" />
+                        </div>
+                    }
+                    <label class="flow-btn-link" for="cs-cover-input">
+                        <FlowIcon Name="image" Size="14" />
+                        @(_coverImagePreview is null ? Localizer["CreateSlot.AddCoverImage"].Value : Localizer["CreateSlot.ReplaceCoverImage"].Value)
+                    </label>
+                    <InputFile id="cs-cover-input" class="cs-cover-input" accept="image/jpeg,image/png,image/webp" OnChange="HandleCoverImageFileAsync" />
+                    @if (!string.IsNullOrWhiteSpace(_coverImageNotice))
+                    {
+                        <p class="flow-inline-message flow-inline-message-error" role="alert">@_coverImageNotice</p>
+                    }
+                </div>
             </EditForm>
 
             @* Учасники — the add-row toggles a FlowClientPicker over CRM search; each pick books the
@@ -294,6 +293,7 @@
     // the taxonomy slug carried to Scheduling, Element = the colour dot. Empty value = no discipline.
     private IReadOnlyList<FlowSelectOption> _disciplineOptions = [];
     private string? _selectedDiscipline;
+    private bool _disciplinesLoaded;
 
     // Ціна (#2154) — a UAH decimal typed by the user; converted to raw kopecks on save. Empty = no price.
     private string? _price;
@@ -404,7 +404,6 @@
         ResolveType();
         SetDefaultTimes();
         ApplyCalendarPrefill();
-        LoadDisciplines();
     }
 
     // ?type=class|series|masterclass — anything else falls back to class (§4a single-slot form).
@@ -422,14 +421,34 @@
     // The Web host reads the Practitioner discipline taxonomy (a platform-wide, non-tenant read) and maps
     // each entry to a FlowSelect option: value = the slug carried into the Scheduling command, Element =
     // the five-elements colour dot. Empty option keeps «no discipline» selectable (nullable string).
-    private void LoadDisciplines()
+    // #2825 — the discipline list is the host's OWN configured practices, not the whole platform taxonomy:
+    // a host teaches a handful of things, so offering every discipline on the platform (Hip Hop, Acro…)
+    // both misleads and buries their real ones. Read the host's practitioner-profile disciplines; a host
+    // who hasn't set any yet (or has no profile) falls back to the full taxonomy so the required field is
+    // never un-fillable. Same Name/Element shape either way, so the element colour dot is unchanged.
+    private async Task LoadDisciplinesAsync()
     {
-        // Same as the hall select (#2766): the empty state is FlowSelect's own Placeholder on the trigger,
-        // not a checkmarked «Оберіть дисципліну» row inside the list. A discipline is required to save
-        // (CanSave gates on it being non-empty), so there is no «no discipline» choice to offer back.
+        var actorId = await GetActorIdAsync();
+        if (actorId is not null
+            && await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None) is { Disciplines.Count: > 0 } profile)
+        {
+            _disciplineOptions = profile.Disciplines
+                .Select(d => new FlowSelectOption(d.Name, d.Name, d.Element))
+                .ToList();
+            return;
+        }
+
         _disciplineOptions = PractitionerClient.GetDisciplineTaxonomy()
             .Select(d => new FlowSelectOption(d.Name, d.Name, d.Element))
             .ToList();
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
 
     // The dock's Save validates the form (there is no inline submit button now) then creates.
@@ -452,6 +471,12 @@
             // series/masterclass rather than error, since the create-menu never offers them one anyway.
             if (!_isHost && _type != "class")
                 _type = "class";
+        }
+
+        if (_tenantId is not null && !_disciplinesLoaded)
+        {
+            _disciplinesLoaded = true;
+            await LoadDisciplinesAsync();
         }
 
         if (_tenantId is not null && !_hallsLoaded)
@@ -545,6 +570,15 @@
         // when nothing is selected. A placeholder-as-option showed «Оберіть простір» inside the open list,
         // checkmarked (it matched the empty CurrentValue) — a non-choice masquerading as a choice.
         _hallOptions = _halls.Select(h => new FlowSelectOption(h.Id.ToString(), h.Name)).ToList();
+
+        // #2825 — preselect the studio's default space in create mode so the required field starts
+        // satisfied (every studio has a hall by default; the host can still change it). Never override in
+        // edit mode — LoadForEditAsync sets the hall from the saved slot right after this.
+        if (!IsEdit && string.IsNullOrWhiteSpace(_selectedHallId) && _halls.Count > 0)
+        {
+            _selectedHallId = _halls[0].Id.ToString();
+            OnHallChanged();
+        }
     }
 
     // Picking a hall defaults Capacity to that hall's capacity when the user hasn't typed one yet.
@@ -565,6 +599,16 @@
         var start = new DateTimeOffset(now.Date, TimeSpan.Zero).AddHours(now.Hour + 1);
         _model.Start = start.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
         _model.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    }
+
+    // #2825 — when the user moves Start, snap End to a 1-hour window after it (the typical session length)
+    // so the End picker follows the Start rather than stranding the previous/default value behind it. Only
+    // fires on a real input change (@bind-Value:after), never on the programmatic prefill/edit-load sets.
+    private void OnStartChanged()
+    {
+        if (DateTimeOffset.TryParse(_model.Start, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var start))
+            _model.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
 
     // Calendar entry (?date=YYYY-MM-DD or ?on=…): keep the default time-of-day, move the date to the
