@@ -114,7 +114,7 @@ studios right. CTA returns to bounded width.
 | Region | Content | Source |
 |--------|---------|--------|
 | Hero | Avatar, practitioner name (serif), discipline chips, tier-trust badge | `GetPractitionerPublicProfile` |
-| About | Short bio / intention statement | profile projection |
+| About | The practitioner's «Про себе» bio (`.pub-bio`, under the identity cluster, centred, preserves line breaks). Built #2773 — `PublicPractitionerProfileDto.Bio` ← `PractitionerProfile.Bio`. Absent (no empty box) when unset. | profile projection |
 | Sessions | Upcoming bookable sessions across all studios — class name, time (num font), studio label, availability indicator, capacity | Scheduling read model via projection |
 | Where I teach | Studios the practitioner actively collaborates with (label only) | `StudioCollaboration` (Active) via projection |
 | Primary CTA | "Book a session" — scrolls to / opens the soonest bookable session, routing into `/book/{sessionId}` | — |

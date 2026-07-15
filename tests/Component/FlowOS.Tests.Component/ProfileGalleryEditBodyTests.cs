@@ -245,6 +245,7 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
             Disciplines: [],
             GalleryRefs: GalleryRefs,
             Location: null,
+            Bio: null,
             CreatedAtUtc: DateTimeOffset.UtcNow);
 
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId id, CancellationToken ct) =>
@@ -274,6 +275,8 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
             throw new NotSupportedException();
         public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
         public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId id, string? bio, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId id, string city, CancellationToken ct) =>
             throw new NotSupportedException();

@@ -119,7 +119,7 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
     {
         public Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, Guid? hostTenantId, CancellationToken ct) =>
             Task.FromResult<ProfileHeroDto?>(new ProfileHeroDto(
-                DisplayName: "Daria Koval", Location: null, PracticeYears: null, ClassCount: 0,
+                DisplayName: "Daria Koval", Location: null, Bio: null, PracticeYears: null, ClassCount: 0,
                 ShowPracticeTime: false, ShowGallery: false, GalleryRefs: [], AvatarRef: null,
                 DisciplineNames: [], PrimaryElement: "wood", AuraWeights: new Dictionary<string, double>(),
                 IsHost: false, Slug: "daria-koval", AttendedEvents: [], TaughtEvents: [], Halls: []));
@@ -153,7 +153,7 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
     {
         private static PractitionerProfileDto Profile() => new(
             Guid.NewGuid(), Guid.NewGuid(), "Daria Koval", "daria-koval", "Active",
-            Disciplines: [], GalleryRefs: [], Location: null, CreatedAtUtc: DateTimeOffset.UtcNow);
+            Disciplines: [], GalleryRefs: [], Location: null, Bio: null, CreatedAtUtc: DateTimeOffset.UtcNow);
 
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId id, CancellationToken ct) =>
             Task.FromResult<PractitionerProfileDto?>(Profile());
@@ -173,6 +173,8 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
             throw new NotSupportedException();
         public IReadOnlyList<DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
         public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId id, string? bio, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId id, string city, CancellationToken ct) =>
             Task.FromResult(Profile());

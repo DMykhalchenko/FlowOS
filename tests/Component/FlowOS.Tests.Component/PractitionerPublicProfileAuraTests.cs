@@ -54,7 +54,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     public void AuraAbsent_WhenNoDisciplines()
     {
         _client.Profile = new PublicPractitionerProfileDto(
-            Guid.NewGuid(), Guid.NewGuid(), "Teacher", "slug", [], []);
+            Guid.NewGuid(), Guid.NewGuid(), "Teacher", "slug", [], [], null);
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
 
@@ -116,7 +116,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
         _client.Profile = new PublicPractitionerProfileDto(
             Guid.NewGuid(), actorId, "Teacher", "slug",
-            [new DisciplineDto("Vinyasa", "Yoga", "Wood")], []);
+            [new DisciplineDto("Vinyasa", "Yoga", "Wood")], [], null);
         _avatars.Faces[actorId] = "p.abc.def";
 
         var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
@@ -143,7 +143,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
     private static PublicPractitionerProfileDto MakeProfile(string slug, string disciplineName, string element) =>
         new(Guid.NewGuid(), Guid.NewGuid(), "Teacher Daria", slug,
-            [new DisciplineDto(disciplineName, "Yoga", char.ToUpper(element[0]) + element[1..])], []);
+            [new DisciplineDto(disciplineName, "Yoga", char.ToUpper(element[0]) + element[1..])], [], null);
 
     private sealed class FakePublicProfileClient : IPractitionerClient
     {
@@ -166,6 +166,8 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
             => Task.FromResult<PractitionerProfileDto>(null!);
         public IReadOnlyList<DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken ct)
+            => Task.FromResult<PractitionerProfileDto>(null!);
+        public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto>(null!);
         public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto>(null!);

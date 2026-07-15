@@ -43,6 +43,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetPublicProfileBySlugHandler>();
         services.AddScoped<SetSlugHandler>();
         services.AddScoped<SetPractitionerLocationHandler>();
+        services.AddScoped<SetPractitionerBioHandler>();
         services.AddScoped<AddGalleryItemHandler>();
         services.AddScoped<RemoveGalleryItemHandler>();
 

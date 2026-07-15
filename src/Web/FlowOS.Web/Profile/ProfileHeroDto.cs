@@ -5,6 +5,9 @@ namespace FlowOS.Web.Profile;
 public sealed record ProfileHeroDto(
     string DisplayName,
     string? Location,
+    // The practitioner's self-declared «Про себе» text (#2773); null for a student hero (a student has no
+    // practitioner bio) and for a practitioner who hasn't written one.
+    string? Bio,
     int? PracticeYears,
     int ClassCount,
     bool ShowPracticeTime,

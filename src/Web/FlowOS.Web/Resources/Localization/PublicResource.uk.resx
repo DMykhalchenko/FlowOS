@@ -772,6 +772,21 @@
   <data name="ProfileGalleryEdit.Done" xml:space="preserve">
     <value>Готово</value>
   </data>
+  <data name="ProfileBioEdit.CategoryLabel" xml:space="preserve">
+    <value>Про себе</value>
+  </data>
+  <data name="ProfileBioEdit.Label" xml:space="preserve">
+    <value>Про себе і свою практику</value>
+  </data>
+  <data name="ProfileBioEdit.Hint" xml:space="preserve">
+    <value>До {0} символів. Залиште порожнім, щоб прибрати.</value>
+  </data>
+  <data name="ProfileBioEdit.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="ProfileBioEdit.SaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти. Спробуйте ще раз.</value>
+  </data>
   <data name="PractitionerPublic.ActionsAria" xml:space="preserve">
     <value>Швидкі дії</value>
   </data>

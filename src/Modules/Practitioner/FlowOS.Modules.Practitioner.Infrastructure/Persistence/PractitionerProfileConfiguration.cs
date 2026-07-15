@@ -36,6 +36,13 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
          .HasColumnName("location")
          .HasMaxLength(120);
 
+        b.Property(x => x.Bio)
+         .HasConversion(
+             bio => bio.HasValue ? bio.Value.Text : null,
+             raw => string.IsNullOrWhiteSpace(raw) ? null : new PractitionerBio(raw))
+         .HasColumnName("bio")
+         .HasMaxLength(PractitionerBio.MaxLength);
+
         b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
 
         b.Property(x => x.Slug)

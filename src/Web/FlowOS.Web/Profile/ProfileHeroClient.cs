@@ -113,6 +113,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         return new ProfileHeroDto(
             profile.DisplayName,
             profile.Location,
+            profile.Bio,
             WholeYearsSince(profile.CreatedAtUtc),
             classCount,
             ShowPracticeTime: true,
@@ -166,6 +167,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         return new ProfileHeroDto(
             profile.DisplayName,
             profile.Location,
+            Bio: null,
             WholeYearsSince(profile.CreatedAtUtc),
             classCount,
             ShowPracticeTime: true,

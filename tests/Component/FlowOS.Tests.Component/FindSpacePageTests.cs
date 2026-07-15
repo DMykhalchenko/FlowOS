@@ -30,7 +30,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         {
             Profile = new PractitionerProfileDto(
                 Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
-                [new DisciplineDto("Yoga", "Movement", "wood")], [], null, DateTimeOffset.UtcNow),
+                [new DisciplineDto("Yoga", "Movement", "wood")], [], null, null, DateTimeOffset.UtcNow),
         };
         var discoverClient = new FakeDiscoverClient
         {
@@ -52,7 +52,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         {
             Profile = new PractitionerProfileDto(
                 Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
-                [], [], null, DateTimeOffset.UtcNow),
+                [], [], null, null, DateTimeOffset.UtcNow),
         };
         Services.AddSingleton<IPractitionerClient>(practitionerClient);
         Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient());
@@ -70,7 +70,7 @@ public sealed class FindSpacePageTests : FlowOSTestContext
         {
             Profile = new PractitionerProfileDto(
                 Guid.NewGuid(), Guid.NewGuid(), "Practitioner", "practitioner", "Active",
-                [new DisciplineDto("Yoga", "Movement", "wood")], [], null, DateTimeOffset.UtcNow),
+                [new DisciplineDto("Yoga", "Movement", "wood")], [], null, null, DateTimeOffset.UtcNow),
         };
         Services.AddSingleton<IPractitionerClient>(practitionerClient);
         Services.AddSingleton<IDiscoverClient>(new FakeDiscoverClient { Results = [] });
@@ -134,6 +134,8 @@ public sealed class FindSpacePageTests : FlowOSTestContext
 
 
 
+        public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId id, string? bio, CancellationToken ct) =>
+            throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 

@@ -1,0 +1,124 @@
+@* «Про себе» category body (#2773) — the practitioner Profile's §4a bio editor. One FlowTextarea for the
+   self-declared "about me and my practice" text, persisted on the shared contextual dock's Save (a single
+   field, so unlike Галерея it IS a batch commit — Save is what writes it). Blank clears the bio. *@
+
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Practitioner.Domain.ValueObjects
+@using FlowOS.Web.Components
+@using FlowOS.Web.Practitioner
+@implements IDisposable
+@inject IPractitionerClient PractitionerClient
+@inject ShellDockState Dock
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<ProfileBioEditBody> Logger
+
+@if (_loading)
+{
+    <p class="pbe-loading" aria-busy="true">@Localizer["Common.Loading"]</p>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="@MessageClass" role="@(_isError ? "alert" : "status")">@_message</p>
+    }
+
+    <FlowTextarea Label="@Localizer["ProfileBioEdit.Label"]"
+                  Name="practitioner-bio"
+                  Rows="6"
+                  @bind-Value="_bio" />
+
+    <p class="pbe-hint">@Localizer["ProfileBioEdit.Hint", PractitionerBio.MaxLength]</p>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string? _bio;
+    private bool _loading = true;
+    private bool _isError;
+    private string? _message;
+
+    private string MessageClass => _isError ? "flow-inline-message flow-inline-message-error" : "flow-inline-message flow-inline-message-success";
+
+    protected override void OnInitialized()
+    {
+        Dock.Changed += OnDockChanged;
+        Dock.Enter(new DockContext(
+            OnSave: SaveAsync,
+            SaveLabel: Localizer["ProfileBioEdit.Save"],
+            OnClose: () => Nav.NavigateTo("/practitioner/profile"),
+            CloseLabel: Localizer["Disciplines.Close"],
+            CloseEnabled: true));
+        Dock.SetCanSave(true);
+    }
+
+    private void OnDockChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Dock.Changed -= OnDockChanged;
+        Dock.Exit();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null)
+                return;
+
+            var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+            _bio = profile?.Bio;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _message = null;
+        _isError = false;
+
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+        {
+            _isError = true;
+            _message = Localizer["ProfileBioEdit.SaveFailed"];
+            return;
+        }
+
+        try
+        {
+            await PractitionerClient.SetBioAsync(actorId.Value, _bio, CancellationToken.None);
+            Nav.NavigateTo("/practitioner/profile");
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Domain rejection (e.g. bio too long) — actionable, shown in place rather than lost.
+            _isError = true;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save practitioner bio for {ActorId}", actorId);
+            _isError = true;
+            _message = Localizer["ProfileBioEdit.SaveFailed"];
+        }
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+}
