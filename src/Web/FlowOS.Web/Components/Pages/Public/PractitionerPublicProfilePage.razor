@@ -84,6 +84,11 @@ else
                     <span class="pub-who-disc">@string.Join(" · ", Profile.Disciplines.Select(d => d.Name))</span>
                 }
             </div>
+            @* «Про себе» (#2773) — what a prospective student came to read. Absent (no empty box) when unset. *@
+            @if (!string.IsNullOrWhiteSpace(Profile.Bio))
+            {
+                <p class="pub-bio">@Profile.Bio</p>
+            }
         </div>
 
         @* FlowPlate — quick actions: Заняття · Студії · Поділитись *@

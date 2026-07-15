@@ -36,7 +36,7 @@ public sealed class ProfileMetaFormatterTests
 
     private static ProfileHeroDto Hero(
         string? location, int? years, int count, bool showPractice, bool showGallery, bool isHost) =>
-        new("Марія", location, years, count, showPractice, showGallery,
+        new("Марія", location, null, years, count, showPractice, showGallery,
             GalleryRefs: [], AvatarRef: null, DisciplineNames: ["Hatha"], PrimaryElement: "Water",
             AuraWeights: new Dictionary<string, double> { ["water"] = 1.0 },
             IsHost: isHost, Slug: "maria",

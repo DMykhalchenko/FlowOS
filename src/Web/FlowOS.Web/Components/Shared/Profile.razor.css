@@ -146,6 +146,19 @@
     margin-top: 2px;
 }
 
+/* «Про себе» bio (#2773) — the first below-hero block, centred to match the hero's centred identity
+   cluster. Keeps the author's line breaks and reads as body text, a step darker than the meta line. */
+.pf-bio {
+    position: relative;
+    z-index: 1;
+    font: var(--text-sm)/1.5 var(--sans);
+    color: var(--sumi-2);
+    margin: 14px auto 0;
+    max-width: 46ch;
+    text-align: center;
+    white-space: pre-wrap;
+}
+
 /* Role content below the hero (about text, host halls) + the role-scoped event list (#2131 — the
    action row is retired). Page-supplied fragments, styled across the isolation boundary with ::deep. */
 .pf-about-wrap {

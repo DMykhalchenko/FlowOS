@@ -9,7 +9,10 @@ public sealed record PublicPractitionerProfileDto(
     string DisplayName,
     string Slug,
     IReadOnlyList<DisciplineDto> Disciplines,
-    IReadOnlyList<string> GalleryRefs)
+    IReadOnlyList<string> GalleryRefs,
+    // The practitioner's «Про себе» bio (#2773) — the one field a bio exists FOR: read by a prospective
+    // student on the public profile. Null when unset.
+    string? Bio)
 {
     public static PublicPractitionerProfileDto From(PractitionerProfile profile) => new(
         profile.Id.Value,
@@ -17,5 +20,6 @@ public sealed record PublicPractitionerProfileDto(
         profile.DisplayName,
         profile.Slug.Value,
         profile.Disciplines.Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString())).ToList(),
-        profile.Gallery.Select(g => g.Key).ToList());
+        profile.Gallery.Select(g => g.Key).ToList(),
+        profile.Bio?.Text);
 }

@@ -7,7 +7,7 @@
 | **Canon** | [`../../page-canon.md`](../../page-canon.md) §5a · [`../../component-canon.md`](../../component-canon.md) §7 (avatar aura) |
 | **Vocabulary** | Profile |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | **ratified** (smith) — owner edit-form (§4a) **partly built**: «Галерея» category live (#2324, `ProfileGalleryEditBody`); «Фото» · «Основне» · «Дисципліни» remain unbuilt (avatar already has its own inline hero edit; Дисципліни already lives in `/practitioner/settings`) |
+| **Status** | **ratified** (smith) — owner edit-form (§4a) **partly built**: «Про себе» (bio, #2773 — `ProfileBioEditBody`, shown as the first below-hero block) + «Галерея» (#2324, `ProfileGalleryEditBody`) categories live; «Фото» · name/handle · «Дисципліни» remain unbuilt (avatar already has its own inline hero edit; Дисципліни already lives in `/practitioner/settings`) |
 
 The canonical **role-projection surface** — **one** presentational component rendered for **any role** (Учень · Практик · Хост) and either viewing angle (**own** = editable affordances; **peer** = read-only). It **grows with the role**, not a separate page per role. Shared by `/me/profile` (student variant) and `/practitioner/profile` (own-mode).
 
@@ -22,6 +22,7 @@ The canonical **role-projection surface** — **one** presentational component r
 | `ShowGallery` · `GalleryRefs` | bool/list | Horizontal `Gallery` drum — **practitioner & host only** (a student carries no gallery). |
 | `GalleryEditHref` · `GalleryEditLabel` | string? | Own-mode only (#2324): link into the §4a drum's Галерея category. `null` = no edit affordance (peer view). |
 | `OwnEditable` · `Location` · `OnAvatarSelected` · `OnLocationSaved` | — | Own-mode: avatar upload + inline location edit — **the only hero-inline edit affordances** (the fuller §4a edit form is reached separately; structured account config lives in settings). |
+| `Bio` | string? | The practitioner's «Про себе» text (#2773), rendered read-only as the first below-hero block. Absent (no empty box) when unset. Editing is NOT inline — it lives on the `/practitioner/profile/edit` «Про себе» category. |
 
 ## Behaviour (§5a / §7)
 

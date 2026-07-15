@@ -87,6 +87,15 @@
         </div>
     </div>
 
+    @* «Про себе» — the practitioner's self-declared bio (#2773). Per this component's spec it is the FIRST
+       below-hero block (Below-hero order: «про себе» → gallery → event list), not part of the identity
+       cluster. Plain descriptive text preserving the author's line breaks; absent (never an empty box)
+       when unset. *@
+    @if (!string.IsNullOrWhiteSpace(Bio))
+    {
+        <p class="pf-bio">@Bio</p>
+    }
+
     @if (AboutContent is not null)
     {
         <div class="pf-about-wrap">@AboutContent</div>
@@ -150,6 +159,10 @@
     // Own-mode editing (page-canon §5a: "own profile = editable"). Off for a peer/read-only view.
     [Parameter] public bool OwnEditable { get; set; }
     [Parameter] public string? Location { get; set; }
+
+    // The practitioner's «Про себе» bio (#2773) — rendered read-only under the identity cluster. Editing
+    // lives on the dedicated /practitioner/profile/edit «Про себе» category, not inline on the hero.
+    [Parameter] public string? Bio { get; set; }
     [Parameter] public bool AvatarBusy { get; set; }
     [Parameter] public EventCallback<InputFileChangeEventArgs> OnAvatarSelected { get; set; }
     [Parameter] public EventCallback<string> OnLocationSaved { get; set; }

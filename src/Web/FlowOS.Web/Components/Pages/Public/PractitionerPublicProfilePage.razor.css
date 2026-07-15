@@ -91,6 +91,19 @@
     z-index: 1;
 }
 
+/* «Про себе» bio (#2773) — centred descriptive paragraph under the identity cluster; keeps the author's
+   line breaks and stays readable at a comfortable measure. */
+.pub-bio {
+    margin: 12px auto 0;
+    max-width: 46ch;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--sumi-2);
+    white-space: pre-wrap;
+    position: relative;
+    z-index: 1;
+}
+
 .pub-role-badge {
     font-weight: 600;
     color: var(--ai);

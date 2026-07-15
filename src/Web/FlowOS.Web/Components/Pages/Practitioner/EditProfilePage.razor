@@ -18,6 +18,9 @@
     <SettingsShell Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["ProfileGalleryEdit.PageTitle"]">
         @switch (_active)
         {
+            case "bio":
+                <ProfileBioEditBody />
+                break;
             case "gallery":
                 <ProfileGalleryEditBody />
                 break;
@@ -26,10 +29,10 @@
 </div>
 
 @code {
-    private string _active = "gallery";
+    private string _active = "bio";
 
-    // One category today (Галерея, #2324) — a plain list so Фото/Основне/Дисципліни can be added here
-    // later without reshaping this page, the same way SettingsPage's own ring grew over time.
+    // «Про себе» (#2773) + Галерея (#2324) — a plain list so Фото/Дисципліни can be added here later
+    // without reshaping this page, the same way SettingsPage's own ring grew over time.
     private IReadOnlyList<SettingsCategory> _categories = [];
 
     [SupplyParameterFromQuery(Name = "active")]
@@ -37,8 +40,12 @@
 
     protected override void OnInitialized()
     {
-        _active = RequestedActive ?? "gallery";
-        _categories = [new SettingsCategory("gallery", Localizer["ProfileSocial.GalleryLabel"])];
+        _active = RequestedActive ?? "bio";
+        _categories =
+        [
+            new SettingsCategory("bio", Localizer["ProfileBioEdit.CategoryLabel"]),
+            new SettingsCategory("gallery", Localizer["ProfileSocial.GalleryLabel"]),
+        ];
     }
 
     private void SelectCategory(string id) => _active = id;

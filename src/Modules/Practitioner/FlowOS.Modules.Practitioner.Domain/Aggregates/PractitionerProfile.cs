@@ -37,6 +37,11 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     // Optional self-declared practice city, surfaced on the unified Profile hero (#1753).
     public Location? Location { get; private set; }
 
+    // Optional self-declared "about me and my practice" text, surfaced on the unified Profile hero (#2773).
+    // Same shape as Location: a nullable value object, set/cleared through the aggregate, never persisted
+    // as an empty string.
+    public PractitionerBio? Bio { get; private set; }
+
     // Source for derived practice-time ("практикує N років") on the hero — set once at creation.
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
@@ -123,6 +128,19 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     {
         EnsureNotDeleted();
         Location = null;
+    }
+
+    public void SetBio(PractitionerBio bio)
+    {
+        EnsureNotDeleted();
+        Bio = bio;
+        AddDomainEvent(new PractitionerBioSet(ActorId, Id, DateTimeOffset.UtcNow));
+    }
+
+    public void ClearBio()
+    {
+        EnsureNotDeleted();
+        Bio = null;
     }
 
     public void AddDiscipline(PractitionerDiscipline discipline)

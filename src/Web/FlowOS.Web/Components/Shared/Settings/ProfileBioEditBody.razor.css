@@ -1,0 +1,10 @@
+.pbe-loading {
+    color: var(--sumi-3);
+    font-size: 0.9rem;
+}
+
+.pbe-hint {
+    margin-top: 0.5rem;
+    color: var(--sumi-3);
+    font-size: 0.8rem;
+}

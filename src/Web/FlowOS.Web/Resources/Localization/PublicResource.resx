@@ -772,6 +772,21 @@
   <data name="ProfileGalleryEdit.Done" xml:space="preserve">
     <value>Done</value>
   </data>
+  <data name="ProfileBioEdit.CategoryLabel" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="ProfileBioEdit.Label" xml:space="preserve">
+    <value>About me and my practice</value>
+  </data>
+  <data name="ProfileBioEdit.Hint" xml:space="preserve">
+    <value>Up to {0} characters. Leave empty to remove.</value>
+  </data>
+  <data name="ProfileBioEdit.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="ProfileBioEdit.SaveFailed" xml:space="preserve">
+    <value>Couldn't save. Please try again.</value>
+  </data>
   <data name="PractitionerPublic.ActionsAria" xml:space="preserve">
     <value>Quick actions</value>
   </data>

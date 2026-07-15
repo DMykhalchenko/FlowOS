@@ -88,7 +88,7 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
     }
 
     private static PublicPractitionerProfileDto MakeProfile(string slug) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), "Someone", slug, [], []);
+        new(Guid.NewGuid(), Guid.NewGuid(), "Someone", slug, [], [], null);
 
     private static PublicContentPageDto MakePage(IReadOnlyList<ContentBlockDto> blocks) =>
         new("about", "About", blocks, null, null, null, DateTimeOffset.UtcNow);
@@ -130,6 +130,8 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
 
 
 
+        public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId id, string? bio, CancellationToken ct) =>
+            throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 

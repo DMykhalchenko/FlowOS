@@ -11,6 +11,7 @@ public sealed record PractitionerProfileDto(
     IReadOnlyList<DisciplineDto> Disciplines,
     IReadOnlyList<string> GalleryRefs,
     string? Location,
+    string? Bio,
     DateTimeOffset CreatedAtUtc)
 {
     public static PractitionerProfileDto From(PractitionerProfile profile) => new(
@@ -24,6 +25,7 @@ public sealed record PractitionerProfileDto(
             .ToList(),
         profile.Gallery.Select(g => g.Key).ToList(),
         profile.Location?.City,
+        profile.Bio?.Text,
         profile.CreatedAtUtc);
 }
 

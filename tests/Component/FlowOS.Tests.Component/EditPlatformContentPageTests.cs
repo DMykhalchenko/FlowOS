@@ -189,7 +189,7 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult<PractitionerProfileDto?>(new PractitionerProfileDto(
                 Guid.NewGuid(), actorId.Value, "Practitioner", "practitioner", "Active",
-                [new DisciplineDto("Yoga", "Movement", "wood")], [], null, DateTimeOffset.UtcNow));
+                [new DisciplineDto("Yoga", "Movement", "wood")], [], null, null, DateTimeOffset.UtcNow));
 
         public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
@@ -213,6 +213,8 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
 
 
 
+        public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId id, string? bio, CancellationToken ct) =>
+            throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
