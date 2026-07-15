@@ -2,7 +2,11 @@
 <html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@FlowOS.Web.ThemeCookie.Resolve(HttpContext)">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    @* interactive-widget=resizes-content (#2803): when the on-screen keyboard opens, the browser
+       shrinks the layout viewport instead of overlaying it, so `position:fixed; bottom:0` docks
+       (FlowDock — where Save lives) stay above the keyboard rather than behind it. Graceful fallback:
+       browsers without support (older iOS Safari) ignore the token and behave as before. *@
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <base href="/" />
     <link rel="icon" href="favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=@FlowOS.Web.AssetVersion.Current" />
