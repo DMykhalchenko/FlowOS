@@ -15,6 +15,17 @@
         @Inner()
     </div>
 }
+else if (Submit)
+{
+    @* A row that SUBMITS the <form method="post"> it sits inside (#2760). The third verb of the row law:
+       a row navigates (Href/GET), handles (OnClick/Blazor circuit), or submits (a full-page POST). The
+       last is what a facet activation needs — «стати викладачем» hits an endpoint that refreshes the
+       auth cookie, which a circuit callback cannot do. type="submit" works pre-interactive, before any
+       circuit connects, exactly when that POST must. Mutually exclusive with OnClick — a row is one act. *@
+    <button type="submit" class="asr">
+        @Inner()
+    </button>
+}
 else if (OnClick.HasDelegate)
 {
     <button type="button" class="asr" @onclick="OnClick" aria-haspopup="@(Menu ? "dialog" : null)">
@@ -49,6 +60,10 @@ else
     [Parameter] public string? Href { get; set; }
     /// Click handler — when set, renders a button instead of a link (e.g. opens a menu).
     [Parameter] public EventCallback OnClick { get; set; }
+    /// When true, the row is a <c>type="submit"</c> button that posts the surrounding <c>&lt;form&gt;</c>
+    /// (#2760) — the third row-law verb, for a full-page POST that must run pre-interactive (a facet
+    /// activation that refreshes the auth cookie). Mutually exclusive with <see cref="OnClick"/>.
+    [Parameter] public bool Submit { get; set; }
     /// When true, the row opens a menu/dialog (sets aria-haspopup).
     [Parameter] public bool Menu { get; set; }
     /// Optional trailing affordance (a «Змінити» button, a switch, a value). When set it REPLACES the

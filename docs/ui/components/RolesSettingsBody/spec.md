@@ -20,7 +20,11 @@ This is written down because its absence was invisible. The role lived only in `
 
 ## Behaviour — role activation visibility (#2232)
 
-The activation block lists **only the roles the user does not yet hold**. A role's card drops out the moment that role is active (no redundant "already active / go to X" card — navigation between held facets lives in the header's [`FlowAccountMenu`](../FlowAccountMenu/spec.md), not here — moved out by #2611). When **all** roles are active the entire activation block (title + cards + "all set" line) is hidden. Note: the standalone `ActivateFacetPage` (`/account`) still renders the older "already active" cards — a separate surface, not reconciled here.
+The activation block lists **only the roles the user does not yet hold**. A role's offer drops out the moment that role is active (no redundant "already active / go to X" row — navigation between held facets lives in the header's [`FlowAccountMenu`](../FlowAccountMenu/spec.md), not here — moved out by #2611). When **all** roles are active the entire activation block is hidden.
+
+**Each offer is an [`AssistRow`](../AssistRow/spec.md), on the same row law as the Колаборації row above it (#2760)** — an action is a row, not a bespoke card with its own `<h2>`, and the block carries **no** «Розширте присутність» heading of its own (the rows are self-explanatory, exactly as the Колаборації row needs no heading). The two offers use two different row shapes because their actions differ: **Teacher** activation is a full-page **POST** (`/account/activate-teacher` refreshes the auth cookie, which a circuit callback cannot) → an `AssistRow Submit` inside a `<form method="post">`; **Host** onboarding is a **navigation** → an `AssistRow Href="/onboarding/host"`. The activation offers still gate on **membership** (`HoldsAsync`), and correctly: an offer of a hat not yet worn is exactly the `HoldsAsync` case, unlike the active-facet gate on the Колаборації row.
+
+Note: the standalone `ActivateFacetPage` (`/activate`) still renders the older unstyled `facet-card` markup — a separate live surface (reached from `/practitioner/settings` when no profile exists), the same C-class divergence on another page, not reconciled by #2760.
 
 ## Behaviour — Collaborations link (#2325)
 

@@ -32,32 +32,31 @@
     @* Activation block — only the roles the user does NOT yet hold. Once a role is active its card
        drops out; switching between already-held facets now happens via the header's FlowAccountMenu
        (#2611), not here. When all roles are active the whole block disappears (#2232). *@
-    @if (!_hasTeacher || !_hasHost)
+    @* Each missing role is offered on the SAME row law as the Колаборації row above (§6a: an action is a
+       row, not a card with its own heading) — so the block needs no «Розширте присутність» title of its
+       own, exactly as Колаборації needs none (#2760). Teacher activation is a full-page POST (it refreshes
+       the auth cookie server-side, which a circuit callback cannot) → an AssistRow Submit inside the form;
+       host onboarding is a navigation → an AssistRow Href. *@
+    @if (!_hasTeacher)
     {
-        <h1 class="activate-title">@Localizer["Activate.Title"]</h1>
-        <p class="activate-subtitle">@Localizer["Activate.Subtitle"]</p>
+        <section class="roles-activate" aria-label="@Localizer["Activate.Teacher.Title"]">
+            <form method="post" action="/account/activate-teacher">
+                <AssistRow Icon="role-teacher"
+                           Title="@Localizer["Activate.Teacher.Title"]"
+                           Detail="@Localizer["Activate.Teacher.Desc"]"
+                           Submit="true" />
+            </form>
+        </section>
+    }
 
-        <div class="facet-cards">
-            @if (!_hasTeacher)
-            {
-                <div class="facet-card">
-                    <h2>@Localizer["Activate.Teacher.Title"]</h2>
-                    <p>@Localizer["Activate.Teacher.Desc"]</p>
-                    <form method="post" action="/account/activate-teacher">
-                        <button type="submit" class="facet-btn">@Localizer["Activate.Teacher.Action"]</button>
-                    </form>
-                </div>
-            }
-
-            @if (!_hasHost)
-            {
-                <div class="facet-card">
-                    <h2>@Localizer["Activate.Studio.Title"]</h2>
-                    <p>@Localizer["Activate.Studio.Desc"]</p>
-                    <a href="/onboarding/host" class="facet-btn">@Localizer["Activate.Studio.Action"]</a>
-                </div>
-            }
-        </div>
+    @if (!_hasHost)
+    {
+        <section class="roles-activate" aria-label="@Localizer["Activate.Studio.Title"]">
+            <AssistRow Icon="role-host"
+                       Title="@Localizer["Activate.Studio.Title"]"
+                       Detail="@Localizer["Activate.Studio.Desc"]"
+                       Href="/onboarding/host" />
+        </section>
     }
 </div>
 

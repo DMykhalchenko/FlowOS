@@ -27,6 +27,7 @@ Two things separate it from an event row, and both are deliberate:
 | `Detail` | `string?` | Detail line under the title. |
 | `Href` | `string?` | Navigation target — used when `OnClick` is not set. |
 | `OnClick` | `EventCallback` | When set, the row renders as a `<button>` instead of an `<a>`. |
+| `Submit` | `bool` | The row is a `<button type="submit">` that posts the surrounding `<form method="post">` (#2760) — the third row-law verb (navigate / handle / **submit**), for a full-page POST that must run *before* any circuit connects (a facet activation that refreshes the auth cookie server-side, which an `OnClick` circuit callback cannot). Mutually exclusive with `OnClick`. |
 | `Menu` | `bool` | The row opens a menu/dialog → `aria-haspopup="dialog"`. |
 | `Trailing` | `RenderFragment?` | **Replaces the chevron.** A «Змінити» button, a switch, a value — this is what turns a navigable row into an inline-action / self-saving settings row (§6a, and the settings law §5a: each row saves itself). |
 | `Static` | `bool` | **The row states a fact and offers no action.** No chevron, no link, no trailing control — see *The fact row* below. |
@@ -47,6 +48,7 @@ The wrapper is chosen from the parameters, and the choice is a correctness quest
 
 | shape | when | why |
 |---|---|---|
+| `<button type="submit">` | `Submit` is set | The row submits the `<form method="post">` it sits inside. A `type="submit"` posts with plain HTML, before any Blazor circuit connects — which is the whole point for a facet activation whose endpoint must refresh the auth cookie (a circuit callback cannot). Mutually exclusive with `OnClick`: a row is one act. |
 | `<button>` | `OnClick` is set | An action that stays on the page is a button, and `aria-haspopup` tells a screen reader it opens something. |
 | `<div class="asr asr--static">` | `Trailing` is set and there is no `Href` | The row itself is **not** interactive — the *trailing control* is. A `<button>` wrapper around a nested `<button>`/switch is invalid HTML, so the wrapper is inert and the control inside it does the acting. |
 | `<div class="asr asr--static">`, no chevron | `Static` is set | The **fact row** above. Inert wrapper, because there is nothing to act on — not even a trailing control. |

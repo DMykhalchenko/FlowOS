@@ -68,31 +68,36 @@ public sealed class RolesSettingsBodyTests : FlowOSTestContext
         // now lives in the header's FlowAccountMenu (#2611), not here.
         var cut = RenderFor(teacher: true, host: true);
 
-        Assert.Empty(cut.FindAll(".facet-card"));
-        Assert.Empty(cut.FindAll(".activate-title"));
+        Assert.Empty(cut.FindAll(".roles-activate"));
         Assert.Empty(cut.FindAll(".activate-allset"));
     }
 
     [Fact]
-    public void OneRoleActive_ShowsOnlyTheMissingRoleCard()
+    public void OneRoleActive_ShowsOnlyTheMissingRoleRow()
     {
-        // Teacher held, Host not: only the Host activation card shows — no teacher "already active" card.
+        // Teacher held, Host not: only the Host activation row shows (#2760 — the offer is an AssistRow,
+        // not a bespoke card). No teacher offer, because the teacher role is already held.
         var cut = RenderFor(teacher: true, host: false);
 
-        var cards = cut.FindAll(".facet-card");
-        Assert.Single(cards);
-        Assert.Empty(cut.FindAll(".facet-card--active"));
+        Assert.Single(cut.FindAll(".roles-activate"));
         Assert.Contains("/onboarding/host", cut.Markup);
-        Assert.DoesNotContain("/practitioner/profile", cut.Markup);
+        Assert.DoesNotContain("/account/activate-teacher", cut.Markup);
     }
 
     [Fact]
-    public void NoRolesActive_ShowsBothActivationCards()
+    public void NoRolesActive_ShowsBothActivationRows_AndNoHeadingBlock()
     {
         var cut = RenderFor(teacher: false, host: false);
 
-        Assert.Equal(2, cut.FindAll(".facet-card").Count);
-        Assert.Single(cut.FindAll(".activate-title"));
+        // Both offers, each on the row law (#2760): teacher = a POST-submitting AssistRow inside the
+        // activation form, host = a navigating AssistRow. And NO «Розширте присутність» heading — the
+        // rows are self-explanatory, exactly as the Колаборації row above needs no heading of its own.
+        Assert.Equal(2, cut.FindAll(".roles-activate").Count);
+        Assert.Empty(cut.FindAll(".activate-title"));
+
+        var teacherForm = cut.Find(".roles-activate form[action='/account/activate-teacher']");
+        Assert.Equal("submit", teacherForm.QuerySelector("button.asr")!.GetAttribute("type"));
+        Assert.Contains("/onboarding/host", cut.Markup);
     }
 
     // active defaults to Teacher so the activation-card tests (which gate on role MEMBERSHIP, not the active
