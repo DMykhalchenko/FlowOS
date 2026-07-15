@@ -147,7 +147,12 @@
         // up. So the SHELL drops the context on navigation, and a sheet that forgets can no longer poison the
         // page after it. Sheets still Exit() on dispose (that is what makes the dock revert when a sheet
         // closes WITHOUT navigating); this is the floor beneath them, not a replacement.
-        Dock.Exit();
+        //
+        // #2822 — but ONLY a FOREIGN dock. A blanket Exit() here also wiped the dock the destination
+        // editor had just Enter()ed for itself (this handler and the new surface's OnInitialized race,
+        // and the Exit landed last), so /practitioner/profile/edit reached by a click showed the nav-dock
+        // with no Save key — the bio could not be saved. ExitIfForeign keeps a dock this route set itself.
+        Dock.ExitIfForeign();
 
         if (_actorId.HasValue
             && e.Location.Contains("/me/notifications", StringComparison.OrdinalIgnoreCase))
