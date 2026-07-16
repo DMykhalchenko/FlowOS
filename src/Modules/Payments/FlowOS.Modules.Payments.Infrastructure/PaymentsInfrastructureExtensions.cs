@@ -38,6 +38,11 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<AcceptPaymentHandler>();
         services.AddScoped<RefundPaymentHandler>();
         services.AddScoped<RecordOfflinePaymentHandler>();
+        // #2872 — the PrivatBank «Термінал» (NFC POS) charge handlers (InitiatePosCharge /
+        // MarkPosChargeCompleted / MarkPosChargeFailed) are intentionally NOT registered here yet: their
+        // production caller is the Web-layer NFC POS client (#2871). Registering them now would make them
+        // orphaned handlers — the exact "registered but nobody resolves it" defect OrphanedHandlerGuardTests
+        // guards against — so #2871 registers them together with the caller that resolves them.
 
         services.AddHttpClient<MonobankPublicKeyCache>();
         services.AddSingleton<IMonobankPublicKeyCache>(sp =>
