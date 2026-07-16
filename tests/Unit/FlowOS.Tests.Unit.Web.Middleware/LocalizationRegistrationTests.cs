@@ -13,13 +13,13 @@ namespace FlowOS.Tests.Unit.Web.Middleware;
 public sealed class LocalizationRegistrationTests
 {
     [Fact]
-    public void ConfigureRequestLocalization_SupportsEnAndUk_DefaultsToEn()
+    public void ConfigureRequestLocalization_SupportsEnAndUk_DefaultsToUk()
     {
         var options = new RequestLocalizationOptions();
 
         LocalizationExtensions.ConfigureRequestLocalization(options);
 
-        Assert.Equal("en", options.DefaultRequestCulture.Culture.Name);
+        Assert.Equal("uk", options.DefaultRequestCulture.Culture.Name);
         Assert.Equal(["en", "uk"], options.SupportedCultures!.Select(c => c.Name));
         Assert.Equal(["en", "uk"], options.SupportedUICultures!.Select(c => c.Name));
     }

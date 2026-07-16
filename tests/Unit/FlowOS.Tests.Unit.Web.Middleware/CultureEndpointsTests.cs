@@ -18,7 +18,7 @@ public sealed class CultureEndpointsTests
     [InlineData(null)]
     [InlineData("  ")]
     public void ResolveCulture_FallsBackToDefault_ForUnsupportedOrBlank(string? input)
-        => Assert.Equal("en", CultureEndpoints.ResolveCulture(input));
+        => Assert.Equal("uk", CultureEndpoints.ResolveCulture(input));
 
     [Theory]
     [InlineData("/calendar", "/calendar")]
