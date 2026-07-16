@@ -904,6 +904,18 @@
   <data name="CreateProduct.Name" xml:space="preserve">
     <value>Name</value>
   </data>
+  <data name="CreateProduct.AddPhoto" xml:space="preserve">
+    <value>Add photo</value>
+  </data>
+  <data name="CreateProduct.PhotoAlt" xml:space="preserve">
+    <value>Product photo</value>
+  </data>
+  <data name="CreateProduct.PhotoTooLarge" xml:space="preserve">
+    <value>File too large (max 5 MB).</value>
+  </data>
+  <data name="CreateProduct.PhotoUploadError" xml:space="preserve">
+    <value>Could not load the photo. Try another file.</value>
+  </data>
   <data name="CreateProduct.NamePlaceholder" xml:space="preserve">
     <value>Product name</value>
   </data>

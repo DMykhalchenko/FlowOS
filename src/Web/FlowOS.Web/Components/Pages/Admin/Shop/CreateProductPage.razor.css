@@ -1,0 +1,29 @@
+/* #2857 — product photo block: a small square preview (or a placeholder tile) beside the FlowUpload
+   control, leading the create/edit form. Dimensions mirror the hall form's photo block. */
+.cp-photo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.cp-photo-preview,
+.cp-photo-placeholder {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--r-md);
+    flex: none;
+}
+
+.cp-photo-preview {
+    object-fit: cover;
+}
+
+.cp-photo-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    color: var(--sumi-3);
+}

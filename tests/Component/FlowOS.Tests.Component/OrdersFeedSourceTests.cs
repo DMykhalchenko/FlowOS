@@ -105,6 +105,7 @@ public sealed class OrdersFeedSourceTests
         public Task<IReadOnlyList<ProductDto>> GetAllProductsAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<ProductDto?> GetProductForEditAsync(TenantId tenantId, Guid productId, CancellationToken ct) => throw new NotSupportedException();
         public Task<ProductDto> CreateProductAsync(TenantId tenantId, string name, string category, long priceKopecks, int stock, bool isAvailable, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ProductDto> SetProductImageAsync(TenantId tenantId, Guid productId, string contentType, Stream stream, CancellationToken ct) => throw new NotSupportedException();
         public Task<ProductDto> UpdateProductAsync(TenantId tenantId, Guid productId, string name, string category, long priceKopecks, int stock, bool isAvailable, CancellationToken ct) => throw new NotSupportedException();
         public Task<ProductDto> DiscontinueProductAsync(TenantId tenantId, Guid productId, CancellationToken ct) => throw new NotSupportedException();
         public Task<PagedResult<OrderDto>> GetOrdersAsync(TenantId tenantId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();

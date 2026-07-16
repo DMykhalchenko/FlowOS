@@ -25,6 +25,12 @@ h1 { font-family:var(--serif); font-size:var(--text-2xl); margin:0; }
 .row .field { flex:1; }
 button.submit { margin-top:8px; font:14px var(--sans); font-weight:normal; color:var(--take); background:none; border:none; cursor:pointer; }
 .fix-note { font-size:11px; color:var(--take); margin-top:16px; }
+/* #2857 — product photo: preview + upload lead the form (a product's image is its most
+   recognizable attribute). Mirrors the hall form's photo block; the same FlowUpload control. */
+.photo-wrap { display:flex; align-items:center; gap:14px; margin-bottom:20px; }
+.photo-preview, .photo-placeholder { width:72px; height:72px; border-radius:var(--r-md); flex:none; object-fit:cover; }
+.photo-placeholder { display:flex; align-items:center; justify-content:center; background:var(--paper-1); border:1px solid var(--line-1); color:var(--sumi-3); }
+.upload-btn { font:13px var(--sans); color:var(--take); background:none; border:1px solid var(--line-1); border-radius:var(--r-pill); padding:8px 14px; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -37,6 +43,10 @@ button.submit { margin-top:8px; font:14px var(--sans); font-weight:normal; color
   <a class="back-link" href="#">‹ До товарів</a>
 </div>
 <div class="flow-content">
+  <div class="photo-wrap">
+    <div class="photo-placeholder" aria-hidden="true">🖼</div>
+    <button type="button" class="upload-btn">Додати фото</button>
+  </div>
   <div class="field"><label>Назва</label><input placeholder="Килимок для йоги"></div>
   <div class="field"><label>Категорія</label><input class="err" placeholder=""><div class="verr">Категорія обов'язкова</div></div>
   <div class="row">
