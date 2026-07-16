@@ -38,6 +38,21 @@ file sealed class FakePaymentRepository : IPaymentRepository
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
+// #2872 — a seedable connection store so the POS handler tests can exercise "connection Connected" vs
+// "no connection" without touching the real repository.
+file sealed class FakePosConnectionRepository : IPaymentProviderConnectionRepository
+{
+    private readonly List<PaymentProviderConnection> _store = [];
+    public FakePosConnectionRepository(params PaymentProviderConnection[] seed) => _store.AddRange(seed);
+
+    public Task<PaymentProviderConnection?> FindAsync(TenantId tenantId, PaymentProvider provider, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.Provider == provider));
+    public Task<IReadOnlyList<PaymentProviderConnection>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<PaymentProviderConnection>>(_store.Where(c => c.TenantId == tenantId).ToList());
+    public Task AddAsync(PaymentProviderConnection connection, CancellationToken ct) { _store.Add(connection); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
 file sealed class FakeMonobankApiClient : IMonobankApiClient
 {
     public string InvoiceId { get; set; } = "inv_fake";
@@ -119,6 +134,80 @@ public sealed class PaymentApplicationTests
 {
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly PaymentClientId Client = new(Guid.NewGuid());
+
+    // ── PrivatBank «Термінал» (NFC POS) in-person charge (#2872) ──────────
+
+    private static readonly PosOperationToken PosToken = new("jwt-operation-token");
+
+    private static PaymentProviderConnection ConnectedTerminal() =>
+        PaymentProviderConnection.Connect(Tenant, PaymentProvider.PrivatBankTerminal,
+            new ProviderCredential("cipher"), null, Guid.NewGuid(), DateTimeOffset.UtcNow);
+
+    [Fact]
+    public async Task InitiatePosCharge_NoConnection_Refuses()
+    {
+        var handler = new InitiatePosChargeHandler(new FakePaymentRepository(), new FakePosConnectionRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-1", 85000, "Mat", PosToken), CancellationToken.None));
+        Assert.Equal("payment.pos_provider_not_connected", ex.Message);
+    }
+
+    [Fact]
+    public async Task InitiatePosCharge_Connected_CreatesPendingPayment_CarryingTheToken()
+    {
+        var payments = new FakePaymentRepository();
+        var handler = new InitiatePosChargeHandler(payments, new FakePosConnectionRepository(ConnectedTerminal()));
+
+        var id = await handler.HandleAsync(
+            new InitiatePosChargeCommand(Tenant, Client, "order-ok", 85000, "Mat", PosToken), CancellationToken.None);
+
+        var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.NotNull(payment);
+        Assert.Equal(PaymentStatus.Pending, payment!.Status);
+        Assert.Equal(PosToken, payment.PosOperationToken);
+    }
+
+    [Fact]
+    public async Task InitiatePosCharge_DuplicateOrder_Refuses()
+    {
+        var payments = new FakePaymentRepository();
+        var handler = new InitiatePosChargeHandler(payments, new FakePosConnectionRepository(ConnectedTerminal()));
+        await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-dup", 85000, "Mat", PosToken), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-dup", 85000, "Mat", PosToken), CancellationToken.None));
+        Assert.Equal("payment.order_already_recorded", ex.Message);
+    }
+
+    [Fact]
+    public async Task MarkPosChargeCompleted_SettlesTheCharge()
+    {
+        var payments = new FakePaymentRepository();
+        var id = await new InitiatePosChargeHandler(payments, new FakePosConnectionRepository(ConnectedTerminal()))
+            .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-c", 85000, "Mat", PosToken), CancellationToken.None);
+
+        await new MarkPosChargeCompletedHandler(payments)
+            .HandleAsync(new MarkPosChargeCompletedCommand(Tenant, id, "bank-ref-77"), CancellationToken.None);
+
+        var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
+        Assert.Equal("bank-ref-77", payment.CallbackData);
+    }
+
+    [Fact]
+    public async Task MarkPosChargeFailed_FailsTheCharge()
+    {
+        var payments = new FakePaymentRepository();
+        var id = await new InitiatePosChargeHandler(payments, new FakePosConnectionRepository(ConnectedTerminal()))
+            .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-f", 85000, "Mat", PosToken), CancellationToken.None);
+
+        await new MarkPosChargeFailedHandler(payments)
+            .HandleAsync(new MarkPosChargeFailedCommand(Tenant, id, "terminal.declined"), CancellationToken.None);
+
+        var payment = await payments.FindAsync(id, Tenant, CancellationToken.None);
+        Assert.Equal(PaymentStatus.Failed, payment!.Status);
+    }
 
     // ── GenerateLiqPayCheckoutHandler ─────────────────────────────────────
 

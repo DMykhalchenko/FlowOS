@@ -28,6 +28,11 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public DateTimeOffset? RefundedAt { get; private set; }
     public string? RefundReason { get; private set; }
 
+    // #2872 — the PrivatBank «Термінал» (NFC POS) operation token, recorded when the in-person charge is
+    // handed to the terminal app and kept so the check.php/reverse.php calls can correlate the operation
+    // across the app-to-app round-trip. Null for every non-POS payment.
+    public PosOperationToken? PosOperationToken { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 
@@ -140,6 +145,56 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         CallbackData = callbackData;
         FailedAt = now;
         _events.Add(new MonobankPaymentFailed(TenantId, Id, OrderId, MonobankInvoiceId.Value, failureCode, now));
+    }
+
+    // #2872 — the in-person PrivatBank «Термінал» (NFC POS) charge is realtime and BANK-CONFIRMED, so it
+    // models like the online (Monobank) flow and NOT the manual Accept: Create (Pending) → record the
+    // operation token as the terminal handoff starts → MarkPosChargeCompleted/Failed on the check.php
+    // result. The order must NOT be fulfilled before completion — a token in flight is not money received.
+    public void InitiatePosCharge(PosOperationToken token, DateTimeOffset now)
+    {
+        if (Status != PaymentStatus.Pending)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        if (PosOperationToken is not null)
+            throw new InvalidOperationException("payment.pos_charge_already_initiated");
+
+        PosOperationToken = token;
+        _events.Add(new PosChargeInitiated(TenantId, Id, OrderId, now));
+    }
+
+    public void MarkPosChargeCompleted(string bankReference, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(bankReference);
+
+        // Idempotent: check.php can be polled more than once, and a terminal state is sticky — a late
+        // result never flips an already-settled charge.
+        if (Status != PaymentStatus.Pending)
+            return;
+
+        if (PosOperationToken is null)
+            throw new InvalidOperationException("payment.pos_charge_not_initiated");
+
+        Status = PaymentStatus.Completed;
+        CallbackData = bankReference;
+        CompletedAt = now;
+        _events.Add(new PosChargeCompleted(TenantId, Id, OrderId, now));
+    }
+
+    public void MarkPosChargeFailed(string failureCode, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
+
+        if (Status != PaymentStatus.Pending)
+            return; // idempotent, same as completion
+
+        if (PosOperationToken is null)
+            throw new InvalidOperationException("payment.pos_charge_not_initiated");
+
+        Status = PaymentStatus.Failed;
+        FailureCode = failureCode;
+        FailedAt = now;
+        _events.Add(new PosChargeFailed(TenantId, Id, OrderId, failureCode, now));
     }
 
     public void MarkRefunded(string reason, DateTimeOffset now)

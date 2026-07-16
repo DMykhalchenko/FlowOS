@@ -85,6 +85,12 @@ public sealed class PaymentsDbContext : DbContext
              .IsUnique()
              .HasFilter("monobank_invoice_id IS NOT NULL")
              .HasDatabaseName("uq_payments_monobank_invoice_id");
+            // #2872 — the PrivatBank «Термінал» (NFC POS) operation token; nullable (only POS charges set
+            // it). A JWT, so it can be long — 2048 leaves headroom.
+            b.Property(p => p.PosOperationToken)
+             .HasConversion(t => t.HasValue ? t.Value.Value : null, raw => raw != null ? new PosOperationToken(raw) : (PosOperationToken?)null)
+             .HasColumnName("pos_operation_token")
+             .HasMaxLength(2048);
             b.Property(p => p.CreatedAt).HasColumnName("created_at");
             b.Property(p => p.CompletedAt).HasColumnName("completed_at");
             b.Property(p => p.FailedAt).HasColumnName("failed_at");
