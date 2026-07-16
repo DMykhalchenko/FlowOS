@@ -11,8 +11,18 @@ public class SeedingTests
     [InlineData("demo")]
     [InlineData("dev-rich")]
     [InlineData("multi-tenant")]
+    [InlineData("reference")]
     public void SeedProfile_KnownProfiles_SelectScenarios(string profile)
         => Assert.NotEmpty(SeedProfile.ScenariosFor(profile));
+
+    // #2819 — the reference («эталон») profile maps to exactly the single-studio «Сінтез» scenario.
+    [Fact]
+    public void SeedProfile_Reference_SelectsOnlySyntez()
+    {
+        var scenarios = SeedProfile.ScenariosFor("reference");
+        Assert.Single(scenarios);
+        Assert.Contains("reference-syntez", scenarios);
+    }
 
     [Theory]
     [InlineData("demo")]

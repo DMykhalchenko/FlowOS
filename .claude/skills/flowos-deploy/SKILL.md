@@ -60,3 +60,23 @@ Never add a GitHub Actions workflow for build/deploy. Operational detail: `docs/
 > commands are the fallback. Deploy secrets live in the flowos-ops **SOPS** store
 > (`secrets/*.sops.env`, decrypted on the deploy host — not in committed files; this machine is the
 > age authority). See flowos-ops `docs/runbooks/deploy-and-secrets.md`.
+
+## Drop + reseed staging with a seed profile (#2819)
+
+The standard staging deploy **keeps the database** (named volumes persist across `down`), and the
+seeders are **idempotent** (they skip a tenant whose slug already exists) — so redeploying alone never
+reseeds changed data. To wipe staging and reseed it from a specific `FLOWOS_SEED_PROFILE` (e.g. the
+reference «эталон» profile `reference` → the single «Сінтез» studio), on the VPS:
+
+```bash
+# DESTRUCTIVE — drops the ENTIRE staging DB (all in-flight QA data). Coordinate before running.
+export FLOWOS_SEED_PROFILE=reference                 # or set it in the VPS .env so it persists
+podman-compose -f compose.staging.yaml down -v       # -v drops the flowos_staging_pgdata volume
+podman-compose -f compose.staging.yaml up -d          # empty DB → SeedRunner seeds the chosen profile on boot
+```
+
+`down -v` removes the `flowos_staging_pgdata` named volume (the whole staging DB); the next `up` boots
+an empty DB and the SeedRunner runs the profile's scenarios on startup. `compose.staging.yaml` reads
+`FLOWOS_SEED_PROFILE: ${FLOWOS_SEED_PROFILE:-demo}`, so set the var (env or `.env`) **before `up`** or
+it falls back to `demo`. SeedRunner refuses to seed under `ASPNETCORE_ENVIRONMENT=Production`, so this
+is staging-only.

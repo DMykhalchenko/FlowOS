@@ -22,6 +22,9 @@ internal static class SeedProfile
             "demo-studios-with-schedule",
         ],
         "multi-tenant" => ["content-hub-showcase"],
+        // #2819 — the single-studio REFERENCE («эталон») profile: «Сінтез» / Маргарита Михальченко,
+        // Хатха-йога on a 6-month schedule. Kept separate from "demo" so staging can carry only it.
+        "reference" => ["reference-syntez"],
         _ => [],
     };
 }
