@@ -15,7 +15,7 @@ The **Стрічка feed ring** — the actor's **feed inventory** rendered as 
 
 - **Horizontal ring of feed tabs** — a tonal panel separated from the drum by tone + a soft shadow. The **active tab is centred and full**; neighbours **peek** (receding via `rotateY`, a barrel turned sideways); the ring **wraps** (after the last comes the first); **snap ratchet** (по одному by default); **fixed vertical stripe separators** between labels (the peek `rotateY` carries the movement, not the stripes).
 - **Label with the activity indicator floating above it** — each feed's `Count` renders **above the label, out of flow**, so it never lifts the label (all labels share one baseline). The indicator **rides the ring's `rotateY` perspective**, receding *with* its feed — a peek feed carries its indicator back in space. No sub-text; colour is never the only signal.
-- **Default active = «Актуальне» (week ±)** — `_active = _groups[0]`; `FeedGroupPolicy` orders the consumer feed first.
+- **«Актуальне» is the fixed centre anchor (#2902)** — it is the **physical centre** of the ring in every facet and the **default active cell** on entry, resolved **by id** (`_groups.First(g => g.Id == "actual")`), never by list position. `FeedGroupPolicy.Resolve` lays the ring out **centre-anchored**: Актуальне at the middle, the remaining cells ranked by operational frequency and fanned out **alternating sides outward** from centre, so the two highest-frequency cells are its immediate neighbours (one swipe each side) and frequency falls off symmetrically toward the wrap seam at the back. The order is a stable fan-out over an **explicit per-facet rank list** — deterministic across refreshes and circuits, never registration/fold order (which left Актуальне flanked by the last-folded admin cell, #2506→#2536).
 - **Activating a tab displaces the current** — `ActivateAsync(id)` swaps `_active`, resets the search query, and **lazily loads that feed's content on selection** (`LoadActiveAsync` calls the group's loader for `now … now+90d`). Content is not fetched until its feed becomes active.
 - `prefers-reduced-motion` → the ring flattens to a plain strip (delegated to `FlowRing`).
 
@@ -33,7 +33,7 @@ EventCallbacks: `OnActivate`. Slots: none — cells are data-driven. Geometry pa
 
 ## Ratified feed inventory
 
-Which feeds a facet sees is resolved by **`FeedGroupPolicy.Resolve(roles)`** (pure, no I/O) — consumer feeds first, then creator surfaces, then relationship feeds. *(Refreshed against `Feed/FeedGroupPolicy.cs` in the canon-rot sweep #2460 — the old "7 feeds / built 4" snapshot was stale.)*
+Which feeds a facet sees is resolved by **`FeedGroupPolicy.Resolve(roles)`** (pure, no I/O). The output is **centre-anchored** (#2902): «Актуальне» at the physical centre, the rest fanned out by operational-frequency rank (see the anchor bullet in *Ring behaviour* above). *(The `## Built` table below still lists the pre-#2473 inventory; the folded `/admin/*` list cells — «Заняття»/«Бронювання»/«Клієнти»/«Оплати»/«Товари»/… — are ALSO resolved for the practitioner facets and carry ranks in the per-facet order lists. Full authoritative inventory + ranks live in `Feed/FeedGroupPolicy.cs`; this table is a partial illustration pending a canon-rot refresh.)*
 
 ### Built
 
@@ -48,11 +48,11 @@ Which feeds a facet sees is resolved by **`FeedGroupPolicy.Resolve(roles)`** (pu
 | `studio` | Host | «Студія» | creator / studio events | yes |
 | `payments` | Teacher **or** Host | «Оплати» | money owed + received (#2326) | no |
 
-Per-facet ring composition (from `FeedGroupPolicy`):
-- **Student** → `[actual, discover, favorites]`
-- **Teacher** → `+ [schedule, spaces, new-students, payments]`
-- **Host** → `+ [studio, payments]`
-- Multi-facet actors get the union in the policy order (everyone is a Student consumer first); `payments` is added once for either practitioner facet.
+Per-facet rank order (rank 0 = centre anchor; the ring is then fanned out from it — this is the frequency ranking, NOT the left-to-right layout, which alternates outward from centre):
+- **Student** (3 cells, ring == dock, #2903) → rank `[actual, favorites, discover]`
+- **Teacher** → rank `[actual, schedule, new-students, spaces, payments, clients, slots, bookings, waitlist, orders, products, memberships, content, achievements, discover, favorites]`
+- **Host** → rank `[actual, payments, clients, slots, studio, bookings, waitlist, orders, products, memberships, content, notifications, achievements, practitioners, discover, favorites]`
+- Roles never mix (`ActiveFacetRoles.EffectiveRolesAsync` = Student + at most one creator facet); `actual` is resolved for every facet (everyone is a consumer) and is always the anchor. The frequency ranking differs per facet — a host lives in Оплати/Клієнти, a teacher in Розклад/Нові учні — but the **anchor law is identical**: Актуальне centred, frequency fanning outward.
 
 ### Ratified — UNBUILT (2, separate feeds)
 

@@ -145,6 +145,30 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.NotEqual(def.Find(".fr-active-label").TextContent, disc.Find(".fr-active-label").TextContent);
     }
 
+    // #2902 — «Актуальне» is the default active cell resolved BY ID, never by list position. The ring is
+    // now laid out centre-anchored, so «Актуальне» sits MID-list (a low-frequency cell is _groups[0]); a
+    // default of _groups[0] would open the ring on that edge cell. This store returns «Актуальне» at a
+    // non-zero index to prove the page finds it by id.
+    [Fact]
+    public void Feed_DefaultActive_IsActual_EvenWhenNotFirstInTheRing()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new ActualNotFirstFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+
+        // Active on init is «Актуальне» (its item shows), not the edge cell at index 0.
+        cut.WaitForAssertion(() => Assert.Contains("Actual Item", cut.Markup));
+        Assert.DoesNotContain("Edge Item", cut.Markup);
+    }
+
     // TRC-FEED-PROJECTION-001 / #2283 — the drum's «зараз» focus is positional (whichever row centres),
     // so the row nearest now must be marked for feed-focus.js to land the initial scroll on it. Exactly
     // one row carries the marker, and it is the one closest to now on EITHER side — the boundary between
@@ -562,6 +586,33 @@ public sealed class FeedPageTests : FlowOSTestContext
             new TestEventItem(Guid.NewGuid(), "Studio Class", DateTimeOffset.UtcNow.AddHours(1),
                 DateTimeOffset.UtcNow.AddHours(2), "My Studio", DisciplineElement: null, CapacityTotal: 0,
                 CapacityBooked: null, BookingId: null),
+        ];
+    }
+
+    // #2902 — returns «Актуальне» at index 1 (an edge cell is index 0), so a page defaulting to _groups[0]
+    // would open on «Edge Item». Both cells are ordinary event feeds so either can render its item.
+    private sealed class ActualNotFirstFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Items("Actual Item"));
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public IReadOnlyList<FeedGroup> GetGroups(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
+        [
+            new FeedGroup(FeedGroupPolicy.FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites,
+                (_, _) => Task.FromResult(Items("Edge Item"))),
+            new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
+                (_, _) => Task.FromResult(Items("Actual Item"))),
+        ];
+
+        private static IReadOnlyList<IEventFeedItem> Items(string title) =>
+        [
+            new TestEventItem(Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
+                "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null),
         ];
     }
 
