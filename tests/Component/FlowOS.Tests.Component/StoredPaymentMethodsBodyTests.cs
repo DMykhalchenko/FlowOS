@@ -39,7 +39,7 @@ public sealed class StoredPaymentMethodsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Empty(cut.FindAll(".spm-rows .spm-row"));
-            Assert.NotEmpty(cut.FindAll("p.spm-muted"));
+            Assert.NotEmpty(cut.FindAll(".fes"));  // empty state is FlowEmptyState now (#2900)
         });
     }
 
@@ -64,7 +64,7 @@ public sealed class StoredPaymentMethodsBodyTests : FlowOSTestContext
         {
             Assert.True(client.RevokeCalled);
             Assert.Empty(cut.FindAll(".spm-rows .spm-row"));
-            Assert.NotEmpty(cut.FindAll("p.spm-muted"));
+            Assert.NotEmpty(cut.FindAll(".fes"));  // empty state is FlowEmptyState now (#2900)
         });
     }
 
