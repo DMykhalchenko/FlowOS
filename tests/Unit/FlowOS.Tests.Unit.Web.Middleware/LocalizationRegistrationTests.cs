@@ -25,16 +25,18 @@ public sealed class LocalizationRegistrationTests
     }
 
     [Fact]
-    public void ConfigureRequestLocalization_ProviderOrder_IsUserSettingThenCookieThenAcceptLanguage()
+    public void ConfigureRequestLocalization_ProviderOrder_IsUserSettingThenCookie_NoAcceptLanguage()
     {
         var options = new RequestLocalizationOptions();
 
         LocalizationExtensions.ConfigureRequestLocalization(options);
 
+        // Accept-Language is intentionally NOT a provider (#2909): an en-locale browser must not
+        // override the uk default. English is opt-in via the switcher's cookie.
         Assert.Collection(options.RequestCultureProviders,
             p => Assert.IsType<UserSettingRequestCultureProvider>(p),
-            p => Assert.IsType<CookieRequestCultureProvider>(p),
-            p => Assert.IsType<AcceptLanguageHeaderRequestCultureProvider>(p));
+            p => Assert.IsType<CookieRequestCultureProvider>(p));
+        Assert.DoesNotContain(options.RequestCultureProviders, p => p is AcceptLanguageHeaderRequestCultureProvider);
     }
 
     [Theory]
