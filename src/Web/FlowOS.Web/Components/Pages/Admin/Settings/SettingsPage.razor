@@ -7,6 +7,7 @@
    every other category and forcing "disciplines" active, instead of the old redirect-to-a-different-
    page approach. Avoids a redirect loop: AdminDisciplineGateLayout would otherwise bounce this same
    route back to itself via the /admin/settings/disciplines deep-link stub. *@
+@using System.Security.Claims
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components
@@ -84,6 +85,8 @@ else
     private string _active = "studio";
     private bool _hardGateActive;
     private bool _initialized;
+    private TenantId? _tenantId;
+    private string? _studioName;
     private IReadOnlyList<SettingsCategory> _categories = [];
 
     [SupplyParameterFromQuery(Name = "active")]
@@ -91,7 +94,13 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        _tenantId = AuthenticationStateTask is null ? null : ResolveTenantId((await AuthenticationStateTask).User);
         _hardGateActive = await ResolveHardGateAsync();
+        // The studio name for the «Студія: {name}» owner-section heading (#2908). Loaded here, serialized
+        // before the shell mounts, so it never races the gate's or a body's query on the shared context
+        // (#2453) — and via the scope-isolated client (ADR-0014) it wouldn't anyway.
+        if (_tenantId is { } tid)
+            _studioName = (await StudioSettings.GetAsync(tid, CancellationToken.None))?.Name;
         _active = _hardGateActive ? "disciplines" : (RequestedActive ?? "studio");
         RefreshCategories();
         _initialized = true;
@@ -99,18 +108,27 @@ else
 
     private void RefreshCategories()
     {
-        var ids = new List<(string Id, string Label)>
+        // Owner-grouped (#2908): personal categories under «Ваш акаунт» (PLATFORM-scoped — about the
+        // human), then the studio categories under «Студія: {name}» (TENANT-scoped — ADR-0009). One ring,
+        // one entry, but the ownership boundary stays legible. The data model is untouched — each body
+        // still resolves its own platform/tenant-scoped client; only the entry + visual surface merged.
+        var account = Common["Settings.SectionAccount"].Value;
+        var studio = string.IsNullOrWhiteSpace(_studioName)
+            ? Common["Settings.SectionStudio"].Value
+            : Common["Settings.SectionStudioNamed", _studioName].Value;
+
+        var ids = new List<(string Id, string Label, string Section)>
         {
-            ("security", Common["Disciplines.SectionSecurity"]),
-            ("studio", Localizer["Settings.StudioLabel"]),
-            ("spaces", Localizer["Settings.SpacesLabel"]),
-            ("disciplines", Common["Disciplines.SectionDisciplines"]),
-            ("telegram", Localizer["Settings.TelegramLabel"]),
-            ("payments", Common["Settings.Section.Payments"]),
-            ("subscription", Common["Settings.Section.Subscription"]),
-            ("notifications", Common["Settings.Section.Notifications"]),
-            ("appearance", Common["Settings.Row.Appearance"]),
-            ("privacy", Common["Settings.Section.Privacy"]),
+            ("security", Common["Disciplines.SectionSecurity"], account),
+            ("appearance", Common["Settings.Row.Appearance"], account),
+            ("privacy", Common["Settings.Section.Privacy"], account),
+            ("studio", Localizer["Settings.StudioLabel"], studio),
+            ("spaces", Localizer["Settings.SpacesLabel"], studio),
+            ("disciplines", Common["Disciplines.SectionDisciplines"], studio),
+            ("telegram", Localizer["Settings.TelegramLabel"], studio),
+            ("payments", Common["Settings.Section.Payments"], studio),
+            ("subscription", Common["Settings.Section.Subscription"], studio),
+            ("notifications", Common["Settings.Section.Notifications"], studio),
         };
 
         _categories = ids
@@ -118,7 +136,8 @@ else
                 x.Id,
                 x.Label,
                 Filled: false,
-                Locked: _hardGateActive && x.Id != "disciplines"))
+                Locked: _hardGateActive && x.Id != "disciplines",
+                Section: x.Section))
             .ToList();
     }
 
@@ -129,13 +148,16 @@ else
         _active = id;
     }
 
+    private static TenantId? ResolveTenantId(ClaimsPrincipal user)
+    {
+        var value = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new TenantId(guid) : null;
+    }
+
     private async Task<bool> ResolveHardGateAsync()
     {
-        if (AuthenticationStateTask is null) return false;
-        var state = await AuthenticationStateTask;
-        var value = state.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
-            ?? state.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
-        if (value is null || !Guid.TryParse(value, out var guid)) return false;
-        return await Gate.IsGateActiveAsync(new TenantId(guid), StudioSettings, CancellationToken.None);
+        if (_tenantId is not { } tid) return false;
+        return await Gate.IsGateActiveAsync(tid, StudioSettings, CancellationToken.None);
     }
 }

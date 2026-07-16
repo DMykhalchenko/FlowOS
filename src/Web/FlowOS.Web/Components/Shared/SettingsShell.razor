@@ -11,10 +11,20 @@
     <FlowMasterDetail DetailOpen="true">
         <Master>
             @* The wide master list — a secondary group nav beside the detail (the RING above is the one
-               ARIA tablist; this list is a plain navigation, not a second tablist). *@
+               ARIA tablist; this list is a plain navigation, not a second tablist). When categories carry
+               owner-boundary Sections (a host's merged personal + studio ring, #2908), they are grouped
+               under a quiet section heading with a hairline divider so the platform-vs-tenant boundary
+               stays legible; a single-owner ring (all Sections null, or just one) renders flat with no
+               heading. *@
             <ul class="ss-list" aria-label="@EffectiveAriaLabel">
+                @{ string? renderedSection = null; }
                 @foreach (var c in Categories)
                 {
+                    @if (_showSections && c.Section != renderedSection)
+                    {
+                        renderedSection = c.Section;
+                        <li class="ss-section" aria-hidden="true">@c.Section</li>
+                    }
                     <li>
                         <button type="button"
                                 class="ss-li @(c.Id == ActiveId ? "is-active" : null) @(c.Locked ? "is-locked" : null)"
@@ -45,10 +55,18 @@
 
     private IReadOnlyList<FlowRingItem> _ringItems = [];
 
-    protected override void OnParametersSet() =>
+    // Owner-boundary section headings render only when the ring genuinely spans two owners (a host's
+    // merged personal + studio ring, #2908). A single-owner ring — every personal facet — has one section
+    // or none, and a lone «Ваш акаунт» heading over the whole list is noise, so it stays flat.
+    private bool _showSections;
+
+    protected override void OnParametersSet()
+    {
         _ringItems = Categories
             .Select(c => new FlowRingItem(c.Id, c.Label, Filled: c.Filled, Locked: c.Locked))
             .ToList();
+        _showSections = Categories.Select(c => c.Section).Where(s => s is not null).Distinct().Count() > 1;
+    }
 
     private string EffectiveAriaLabel => AriaLabel ?? Localizer["Settings.Title"];
 
