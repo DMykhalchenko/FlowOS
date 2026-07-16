@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Notifications.Application.Commands;
@@ -89,6 +90,13 @@ public sealed class RequestNotificationHandler
     // by the person.
     private async Task<bool> IsChannelConfiguredAsync(RequestNotificationCommand command, CancellationToken cancellationToken)
     {
+        // #2860 — a non-opt-outable (Transactional) type is always-on BY DEFINITION: the preference center
+        // shows it always-on and offers no toggle, so the delivery gate must not honour a stale stored
+        // opt-out either, or "always on" would be a lie the moment someone had turned it off before the
+        // classification existed. Bypass the preference lookup for these entirely.
+        if (!NotificationTaxonomy.Classify(command.TemplateKey).IsOptOutable)
+            return true;
+
         // Already validated above — a ref that names nobody never reaches here.
         RecipientRef.TryParse(command.RecipientRef, out var recipient);
 

@@ -571,6 +571,21 @@
   <data name="Notifications.NothingToConfigureYet" xml:space="preserve">
     <value>Nothing to configure yet — the notifications you receive are sent to you by default. Options appear here as more of them arrive.</value>
   </data>
+  <data name="Notifications.Category.Transactional" xml:space="preserve">
+    <value>Transactional · always on</value>
+  </data>
+  <data name="Notifications.Category.Operational" xml:space="preserve">
+    <value>Operational</value>
+  </data>
+  <data name="Notifications.Category.Marketing" xml:space="preserve">
+    <value>Marketing</value>
+  </data>
+  <data name="Notifications.AlwaysOn" xml:space="preserve">
+    <value>Always</value>
+  </data>
+  <data name="Notifications.ConnectTelegramHint" xml:space="preserve">
+    <value>Connect Telegram above to receive these.</value>
+  </data>
   <data name="Notifications.Email.Title" xml:space="preserve">
     <value>Email</value>
   </data>

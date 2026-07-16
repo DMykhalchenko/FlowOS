@@ -1,0 +1,88 @@
+# NotificationsSettingsBody — spec
+
+| field | value |
+|---|---|
+| **Type** | `NotificationsSettingsBody` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/NotificationsSettingsBody.razor` |
+| **Status** | **live** — the «Сповіщення» category body of the settings surface |
+| **Archetype** | Settings (page-canon §5a) — inline-saving line-rows, no dock |
+| **Canon** | page-canon §5a (settings, inline-save rows) · component-canon §4a (`AssistRow` line-rows) · blueprint `notifications-ux.md` §Communication Preferences |
+
+## Purpose
+
+The self-service communication-preference editor: **where** a person's notifications go (the delivery
+rows) and **which** ones they receive (the preference rows). It is the only preferences editor in the
+product — the old `/admin/notifications/preferences` matrix was orphaned by the `/admin/*` fold and deleted
+(#2799).
+
+## Layout — category × channel, honestly (#2860)
+
+The blueprint asks for a **category × channel matrix** (`notifications-ux.md` §Communication Preferences).
+Today every notification type is delivered on **exactly one** channel (booking/waitlist → Telegram,
+collaboration → Email), so a full 2-D grid would be almost all empty cells. The honest rendering of the
+same intent is **category-grouped rows, each carrying its own delivery channel** — a column collapses to a
+per-row channel label until a type becomes deliverable on more than one channel, at which point the row
+grows real per-channel cells without changing this structure.
+
+Order, top to bottom:
+
+1. **Delivery rows** (unchanged, render first — *where*, above *which*, #2570):
+   - **Telegram** `AssistRow` — Connected → Disconnect (with a confirm step); connectable → a Connect
+     deep-link; no working bot → an honest "unavailable" detail, no action.
+   - **Email** `AssistRow` (`Static`) — the address the person signed in with; no action (nothing to bind).
+2. **Preference sections**, one per taxonomy `NotificationCategory` that has ≥1 delivered type for this
+   person, in order **Transactional → Operational → Marketing**. Each section is a small eyebrow header
+   (`.ns-cat`) followed by its type rows (`AssistRow`, `Icon="bell"`, title + channel-label detail):
+   - **Transactional** rows show an **always-on** indicator in the trailing slot (not a toggle) —
+     transparency, never editable off (blueprint line 46; taxonomy `IsOptOutable == false`). *booking.confirmed*
+     is the one always-on receipt today (#2860 split ruling).
+   - **Operational / Marketing** rows show a `FlowCheckbox` toggle that persists via the existing
+     preference command (opt-out for Operational; opt-in for Marketing). *collaboration.invited* and
+     *telegram.waitlist.promoted* are Operational (opt-out-able).
+
+## Connected-channel gating (#2860 AC)
+
+A preference cell is a **live** toggle only when its delivery channel is actually reachable for this
+person. A Telegram-delivered row whose Telegram is **not connected** renders its toggle **disabled** with a
+"connect Telegram first" hint (`.ns-gate-hint`) — the setting is not lost, it simply cannot take effect
+until the channel exists, and the Connect action is the delivery row directly above. Email is always
+reachable (the person's own address), so Email rows never gate. A **Transactional** row on an unconnected
+channel still shows always-on, plus the same connect hint (it *will* arrive once connected).
+
+## States
+
+- **Loading** — `aria-busy` muted line.
+- **Telegram**: connected · connectable · unavailable (three honest details, never one hopeful one).
+- **Per-row saving** — the row's checkbox is `Disabled` while its write is in flight.
+- **Channel not connected** — Telegram rows' toggles disabled + hint; Transactional shows always-on + hint.
+- **Save error** — a single inline `role="status"` message line (shared by the toggles and the disconnect).
+- **Empty** — a person who is nobody's client and holds no Teacher facet has no delivered types: the
+  delivery rows still render (the surface is not empty), and a single `.ns-note` states there is nothing to
+  configure yet (#2658 — no blank-slate layout under content that disproves it).
+
+## Behaviour
+
+- Preferences are **per-notification-type**, grouped visually by category (#2860 decision — no new
+  category-level aggregate). Toggling a row writes that one type's preference; a category is "off" when its
+  member rows are.
+- Preference scope follows **where the notification is addressed** (#2678): a person-addressed type
+  (`collaboration.invited`, `actor:<guid>`) saves against the **person** (platform preference, no tenant); a
+  studio-addressed type (`booking.confirmed`, `telegram.waitlist.promoted`, `client:<guid>`) saves against
+  the **studio**.
+- Default is **enabled** for Operational (opt-out model); Marketing defaults **off** (opt-in) — both derived
+  from the taxonomy classification, not re-decided here.
+
+## Canon cross-references
+
+- **§5a** page-canon — settings surface: inline-saving line-rows, tone separation, **no Save/Guide/Close
+  dock**, no full-width buttons.
+- **§4a** component-canon — `AssistRow` is the line-row primitive; do not invent a parallel row.
+- **blueprint** `notifications-ux.md` §Communication Preferences (category × channel, transactional
+  always-on, channel availability from connected accounts) and its category table (waitlist = Operational).
+
+## Discrepancies / deferred
+
+- **True 2-D grid** deferred until a type is deliverable on >1 channel — structurally ready (row → cells).
+- **Tenant-level defaults** (a studio pre-setting categories/channels) is a separate feature (#2863); this
+  body edits the person's own preferences only.
+- **Quiet hours / digest cadence** rows are separate features (#2861/#2862) — not in this body yet.

@@ -265,6 +265,27 @@ public sealed class NotificationsHandlerTests
         Assert.Equal("notification.channel_not_configured", ex.Message);
     }
 
+    // #2860 — a Transactional (non-opt-outable) type ignores a stored opt-out. The preference center shows
+    // booking.confirmed always-on and offers no toggle, so the delivery gate must be always-on too — even
+    // for a preference row left disabled from before the classification existed, or "always on" is a lie.
+    [Fact]
+    public async Task RequestNotification_TransactionalType_IsSentEvenWithAStoredOptOut()
+    {
+        var repo = new FakeNotificationRepository();
+        var preferences = new FakeNotificationPreferenceRepository();
+        var recipientRef = $"client:{Guid.NewGuid()}";
+        await preferences.AddAsync(
+            NotificationPreference.Create(
+                Tenant, recipientRef, "booking.confirmed", NotificationChannel.Telegram, isEnabled: false, isMandatory: false),
+            CancellationToken.None);
+
+        var dto = await Handler(repo, preferences).HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.Telegram, "booking.confirmed", recipientRef, "booking:1"),
+            CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
+    }
+
     // #2678 — THE SWITCH A TEACHER COULD NOT HAVE.
     //
     // `collaboration.invited` is addressed `actor:<guid>` and written under the tenant of the studio doing
