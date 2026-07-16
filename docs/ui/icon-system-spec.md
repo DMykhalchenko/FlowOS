@@ -153,7 +153,7 @@ Status (paired with text, never colour alone):
 Role icons (header account menu, #2653, reworked #2691/#2692) — an outlined flame glyph (owner
 reference: a thin-line teardrop contour + one inner curl stroke, not a solid fill or the original
 bulb-and-rays) is the shared motif for the two PERSON facets, in a container that names the role:
-  role-teacher      (open palm holding the flame in a shallow bowl — a lit lamp)
+  role-teacher      (open palm holding a diya — a shallow clay oil lamp with a rising flame; #2828)
   role-student      (person's bust, the flame near the head — an "idea!" reading)
   role-host         (a lighthouse — lamp room + light rays atop a tapered tower, standing over
                      the water — deliberately its own glyph, not the flame: Host is
