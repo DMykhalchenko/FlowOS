@@ -26,8 +26,24 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 4
 .ob-group { margin-bottom:18px; }
 .ob-group label { display:block; font-size:var(--text-sm); color:var(--sumi-2); margin-bottom:6px; }
 .ob-text-input { width:100%; border:none; border-bottom:1px solid var(--line-1); background:transparent; color:var(--sumi); font:var(--text-base) var(--sans); padding:8px 2px; outline:none; }
-.ob-option { display:flex; align-items:center; gap:8px; padding:8px 0; font-size:var(--text-sm); }
-.ob-checkbox-input { accent-color: var(--take); width:16px; height:16px; }
+/* Step-3 disciplines: a flat feed line-row list (component-canon §6a — "lists, pickers … are the flat
+   line-row form of the same law … if you reach for a box, stop"), NOT the old wrapping pill/checkbox
+   grid. Each discipline is a tonal line-row separated by hairlines; a selected row tones in its ELEMENT
+   colour (§2 — colour is the signal, the element itself is never labelled) and shows a check. */
+.ob-disc-list { display:flex; flex-direction:column; }
+.ob-disc-row { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%;
+  padding:12px 2px; min-height:44px; text-align:left; cursor:pointer; font:var(--text-base) var(--sans);
+  color:var(--sumi-2); background:transparent; border:none; border-bottom:1px solid var(--line-1); }
+.ob-disc-row:hover { color:var(--sumi); }
+.ob-disc-check { display:inline-flex; opacity:0; transition:opacity .12s; }
+.ob-disc-check svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.2; }
+.ob-disc-row.on { font-weight:600; }
+.ob-disc-row.on .ob-disc-check { opacity:1; }
+.ob-disc-row.on.el-wood  { color:var(--wood);  background:color-mix(in srgb, var(--wood) 8%, transparent); }
+.ob-disc-row.on.el-fire  { color:var(--fire);  background:color-mix(in srgb, var(--fire) 8%, transparent); }
+.ob-disc-row.on.el-earth { color:var(--earth); background:color-mix(in srgb, var(--earth) 8%, transparent); }
+.ob-disc-row.on.el-metal { color:var(--metal); background:color-mix(in srgb, var(--metal) 8%, transparent); }
+.ob-disc-row.on.el-water { color:var(--water); background:color-mix(in srgb, var(--water) 8%, transparent); }
 .auth-dock { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line-1); border-radius:var(--r-lg); overflow:hidden; margin-top:24px; }
 .auth-dock button { border:none; background:var(--paper-1); color:var(--sumi-2); font:13px var(--sans); padding:14px 8px; cursor:pointer; border-right:1px solid var(--line-1); }
 .auth-dock button:last-child { border-right:none; }
@@ -76,13 +92,14 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 4
       </div>
 
       <div class="state-panel" data-state="step3">
-        <h1 class="page-title">What do you teach?</h1>
-        <p class="step-note">Step 3 of 3 — checkbox grid (not the canon DisciplinePicker chip, see Discrepancies)</p>
-        <div class="ob-group">
-          <label class="ob-option"><input type="checkbox" class="ob-checkbox-input"> Yoga</label>
-          <label class="ob-option"><input type="checkbox" class="ob-checkbox-input" checked> Pilates</label>
-          <label class="ob-option"><input type="checkbox" class="ob-checkbox-input"> Martial Arts</label>
-          <label class="ob-option"><input type="checkbox" class="ob-checkbox-input"> Dance</label>
+        <h1 class="page-title">What disciplines does your space welcome?</h1>
+        <p class="step-note">Step 3 of 3 — flat feed line-row list (§6a); selected rows tone in their element colour</p>
+        <div class="ob-disc-list" role="group" aria-label="Disciplines">
+          <button type="button" class="ob-disc-row el-wood"><span>Yoga</span><span class="ob-disc-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
+          <button type="button" class="ob-disc-row el-water on" aria-pressed="true"><span>Pilates</span><span class="ob-disc-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
+          <button type="button" class="ob-disc-row el-fire on" aria-pressed="true"><span>Martial Arts</span><span class="ob-disc-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
+          <button type="button" class="ob-disc-row el-earth"><span>Dance</span><span class="ob-disc-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
+          <button type="button" class="ob-disc-row el-metal"><span>Breathwork</span><span class="ob-disc-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg></span></button>
         </div>
         <div class="auth-dock">
           <button>Back</button>

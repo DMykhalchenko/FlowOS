@@ -88,24 +88,29 @@ else if (_step == 3)
         <h1 class="ob-title">What disciplines does your space welcome?</h1>
         <p class="ob-subtitle">You can update this at any time from studio settings.</p>
 
-        @foreach (var group in _groups)
-        {
-            <div class="ob-group">
-                <div class="ob-options">
-                    @foreach (var entry in group)
-                    {
-                        var name = entry.Name;
-                        var isChecked = _selectedDisciplines.Contains(name);
-                        <label class="ob-option @(isChecked ? "ob-option--checked" : "")">
-                            <input type="checkbox" class="ob-checkbox-input"
-                                   checked="@isChecked"
-                                   @onchange="@(() => ToggleDiscipline(name))" />
-                            <span class="ob-option-text">@name</span>
-                        </label>
-                    }
-                </div>
-            </div>
-        }
+        @* #2815 — a flat feed line-row list (component-canon §6a), not a wrapping pill/checkbox grid.
+           Ordered by taxonomy Element; a selected row tones in its element colour (§2, colour is the
+           signal — the element itself is never labelled) and shows a check. *@
+        <div class="ob-disc-list" role="group" aria-label="Disciplines">
+            @foreach (var group in _groups)
+            {
+                @foreach (var entry in group)
+                {
+                    var name = entry.Name;
+                    var element = entry.Element.ToLowerInvariant();
+                    var isChecked = _selectedDisciplines.Contains(name);
+                    <button type="button"
+                            class="ob-disc-row el-@element @(isChecked ? "on" : null)"
+                            aria-pressed="@isChecked.ToString().ToLowerInvariant()"
+                            @onclick="@(() => ToggleDiscipline(name))">
+                        <span class="ob-disc-name">@name</span>
+                        <span class="ob-disc-check" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg>
+                        </span>
+                    </button>
+                }
+            }
+        </div>
 
         <AuthDock AriaLabel="Studio setup">
             <button type="button" class="adk" @onclick="@(() => _step = 2)">
