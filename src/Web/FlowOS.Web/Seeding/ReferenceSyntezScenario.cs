@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
+using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -111,6 +112,14 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
             .HandleAsync(new CreateHallCommand(tenantId, "Головний зал", 12,
                 Equipment: "Килимки · чаша · дошка з цвяхами · чайна церемонія",
                 PhotoUrl: hallPhoto, DisciplinesWelcomed: ["Hatha"]), cancellationToken)
+            .ConfigureAwait(false);
+
+        // #2866 — the admin disciplines gate reads the TENANT-level place_characteristics
+        // (GetDisciplinesWelcomedAsync), not the hall's DisciplinesWelcomed above. Without this the эталон
+        // host — the whole point of the reference profile — is redirected to the onboarding gate on every
+        // /admin/* route. Mirror the studio's disciplines at the tenant level so its admin surfaces open.
+        await services.GetRequiredService<SetDisciplinesWelcomedHandler>()
+            .HandleAsync(new SetDisciplinesWelcomedCommand(tenantId, ["Hatha"], HostName), cancellationToken)
             .ConfigureAwait(false);
 
         var instructorDto = await services.GetRequiredService<CreateStudioInstructorHandler>()
