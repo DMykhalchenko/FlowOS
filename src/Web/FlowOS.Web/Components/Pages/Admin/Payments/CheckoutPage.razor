@@ -70,16 +70,16 @@
                 <div class="flow-panel flow-state-panel" aria-label="@Localizer["Checkout.ResultAria"]">
                     <p class="flow-inline-message flow-inline-message-success">@Localizer["Checkout.Generated", _checkoutResult.PaymentId]</p>
                     <p class="flow-muted">@Localizer["Checkout.RedirectHint"]</p>
-                    <div class="flow-form-stack">
-                        <label>
-                            @Localizer["Checkout.Data"]
-                            <textarea class="flow-textarea" readonly>@_checkoutResult.Data</textarea>
-                        </label>
-                        <label>
-                            @Localizer["Checkout.Signature"]
-                            <textarea class="flow-textarea" readonly>@_checkoutResult.Signature</textarea>
-                        </label>
-                    </div>
+                    @* #2869 — the real LiqPay checkout: a native form POST to LiqPay's hosted page, which
+                       renders card + Apple Pay + Google Pay (paytypes) on the payer's supported device.
+                       Opens in a new tab so the Blazor Server circuit survives the navigation; LiqPay
+                       returns the payer to result_url. A plain browser form submit — no script, so
+                       script-src 'self' is unaffected, and form-action is unset (POST allowed). *@
+                    <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8" target="_blank" rel="noopener">
+                        <input type="hidden" name="data" value="@_checkoutResult.Data" />
+                        <input type="hidden" name="signature" value="@_checkoutResult.Signature" />
+                        <button type="submit" class="flow-btn-publish">@Localizer["Checkout.Pay"]</button>
+                    </form>
                 </div>
             }
 

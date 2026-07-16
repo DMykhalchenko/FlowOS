@@ -1115,7 +1115,10 @@
     <value>Оплату сформовано. Ідентифікатор платежу: {0}</value>
   </data>
   <data name="Checkout.RedirectHint" xml:space="preserve">
-    <value>Перенаправте клієнта на LiqPay, використовуючи дані та підпис нижче.</value>
+    <value>Відкриє LiqPay у новій вкладці — картка, Apple Pay і Google Pay на підтримуваних пристроях.</value>
+  </data>
+  <data name="Checkout.Pay" xml:space="preserve">
+    <value>Сплатити через LiqPay</value>
   </data>
   <data name="Checkout.Data" xml:space="preserve">
     <value>Дані</value>

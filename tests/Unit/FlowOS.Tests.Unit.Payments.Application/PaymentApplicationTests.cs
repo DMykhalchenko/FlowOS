@@ -136,6 +136,20 @@ public sealed class PaymentApplicationTests
         Assert.NotEqual(Guid.Empty, result.PaymentId);
     }
 
+    // #2869 — the LiqPay payload offers the wallet methods so Apple Pay (apay) and Google Pay (gpay)
+    // appear on a supported device, alongside card. The data is base64-encoded JSON, so decode and check.
+    [Fact]
+    public async Task GenerateCheckout_Payload_OffersAppleAndGooglePay()
+    {
+        var result = await new GenerateLiqPayCheckoutHandler(new FakePaymentRepository(), new FakeSignatureService(), new FakePaymentProviderCredentialResolver())
+            .HandleAsync(new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-wallets", 10000, "Membership", "https://cb", "https://ret"), CancellationToken.None);
+
+        var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(result.Data));
+        Assert.Contains("\"paytypes\"", json);
+        Assert.Contains("apay", json);
+        Assert.Contains("gpay", json);
+    }
+
     [Fact]
     public async Task GenerateCheckout_DuplicateOrderId_Throws()
     {

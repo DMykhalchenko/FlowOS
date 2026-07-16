@@ -58,6 +58,10 @@ public sealed class GenerateLiqPayCheckoutHandler
             // log's original prose named action:subscribe, which was a factual error in the API mechanism,
             // not a deliberate design choice).
             action = "pay",
+            // #2869 — offer the wallet methods explicitly. LiqPay renders only the ones the payer's
+            // device/browser supports, so apay (Apple Pay, Safari/iOS) and gpay (Google Pay, Chrome/
+            // Android) appear alongside card without excluding anyone. Card stays first as the default.
+            paytypes = "card,apay,gpay,privat24,liqpay",
             recurringbytoken = command.SaveCard ? 1 : (int?)null,
             amount = amountHryvnias.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
             currency = "UAH",

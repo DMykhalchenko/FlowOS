@@ -1115,7 +1115,10 @@
     <value>Checkout generated. Payment ID: {0}</value>
   </data>
   <data name="Checkout.RedirectHint" xml:space="preserve">
-    <value>Redirect the client to LiqPay using the data and signature below.</value>
+    <value>Opens LiqPay in a new tab — card, Apple Pay and Google Pay on supported devices.</value>
+  </data>
+  <data name="Checkout.Pay" xml:space="preserve">
+    <value>Pay via LiqPay</value>
   </data>
   <data name="Checkout.Data" xml:space="preserve">
     <value>Data</value>
