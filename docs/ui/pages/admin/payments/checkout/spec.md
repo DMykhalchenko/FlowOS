@@ -21,7 +21,7 @@ Manually generate a LiqPay checkout for a client — order id, amount, descripti
 
 ## Behaviour
 
-Submit is gated by a computed `CanSubmit` (client selected + all text fields non-empty + amount parses as a positive integer of kopecks). On success, renders the generated `Data`/`Signature` payload in two read-only textareas plus a "redirect hint" — this is a manual-integration surface, not an automatic redirect to LiqPay.
+Submit is gated by a computed `CanSubmit` (client selected + all text fields non-empty + amount parses as a positive integer of kopecks). On success (#2869), it renders a real **LiqPay checkout form** — a native `POST` to LiqPay's hosted checkout (`https://www.liqpay.ua/api/3/checkout`) carrying the generated `Data`/`Signature`, with a «Сплатити через LiqPay» submit that opens LiqPay in a new tab (the Blazor Server circuit survives the navigation; LiqPay returns the payer to `result_url`). LiqPay's hosted page renders card **and Apple Pay / Google Pay** on a supported device — the wallet methods are enabled by the payload's `paytypes=card,apay,gpay,privat24,liqpay`. It is no longer a raw-data debug surface. (Known IA follow-up: this is still an admin-initiated checkout; a customer-facing entry point to online payment is a separate surface.)
 
 ## Required states (page-canon §8)
 
@@ -29,7 +29,7 @@ Submit is gated by a computed `CanSubmit` (client selected + all text fields non
 |---|---|
 | forbidden | Dedicated `flow-state-panel` (no tenant resolved) |
 | validation failure | **Gap** — submit button just stays disabled; no per-field inline errors (contrast `/admin/shop/products/new`, which uses `DataAnnotationsValidator`) |
-| mutation success | Inline success message + generated `Data`/`Signature` shown in read-only textareas |
+| mutation success | Inline success message + a LiqPay checkout **form** (native POST to LiqPay, opens in a new tab) — card + Apple Pay + Google Pay via `paytypes` (#2869) |
 | mutation failure | Inline `flow-inline-message-error` (domain error localized, or generic) |
 
 ## Discrepancies / backlog
