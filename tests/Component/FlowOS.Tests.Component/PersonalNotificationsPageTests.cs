@@ -44,10 +44,35 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("Booking · Confirmed", cut.Markup);
+            Assert.Contains("Booking confirmed", cut.Markup); // #2907 human label, not the raw title-cased key
             // Not the ErrorContent, which is what the page used to render for exactly this person.
             Assert.DoesNotContain("Something went wrong", cut.Markup);
             Assert.Equal(actorId, _notificationsClient.LastActorId);
+        });
+    }
+
+    // #2907 — §8: a raw dotted template key must NEVER reach the inbox. A mapped key shows its human label
+    // (asserted above); an UNMAPPED key degrades to the generic «Notification» title, not «Mystery · Unknown
+    // Thing» and not the raw «mystery.unknown_thing». This is the guarantee the old FormatTemplateKey broke —
+    // it title-cased whatever key it was handed, leaking the dotted vocabulary to the user.
+    [Fact]
+    public void AnUnmappedTemplateKey_ShowsGenericTitle_NeverTheRawDottedKey()
+    {
+        var actorId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(), NotificationChannel.Email.ToString(), "mystery.unknown_thing",
+                $"actor:{actorId}", "x:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Notification", cut.Markup);
+            Assert.DoesNotContain("mystery", cut.Markup);
+            Assert.DoesNotContain("Unknown Thing", cut.Markup);
         });
     }
 
@@ -82,7 +107,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("Booking · Confirmed", cut.Markup);
+            Assert.Contains("Booking confirmed", cut.Markup); // #2907 human label, not the raw title-cased key
             Assert.DoesNotContain("Collaboration · Invited", cut.Markup);
             Assert.Equal(actorId, _notificationsClient.LastActorId);
         });
@@ -108,7 +133,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
     }
 
     // #2864 — tapping a card marks THAT notification read (server-scoped) and deep-links to the surface its
-    // subject lives on (booking.confirmed → /me/bookings).
+    // subject lives on (booking.confirmed → /me/feed, «Актуальне» — #2907/#2903).
     [Fact]
     public void TappingACard_MarksItRead_AndDeepLinksToTheSubjectSurface()
     {
@@ -130,7 +155,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Contains(notificationId, _notificationsClient.MarkedOneIds);
-            Assert.EndsWith("/me/bookings", nav.Uri);
+            Assert.EndsWith("/me/feed", nav.Uri); // #2907/#2903 — booking deep-links land on «Актуальне» in the feed
         });
     }
 

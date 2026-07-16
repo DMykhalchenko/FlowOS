@@ -107,7 +107,8 @@ public sealed class NotificationsFeedSourceTests
             recipientRef, displayName, status, DateTimeOffset.UtcNow.AddDays(-1));
 
     private static NotificationsFeedSource Source(params TenantNotificationView[] views) =>
-        new(new FakeNotificationsAdminClient(views), Localizer<PublicResource>(), Localizer<AdminResource>(), Localizer<SharedResource>());
+        new(new FakeNotificationsAdminClient(views), Localizer<PublicResource>(), Localizer<SharedResource>(),
+            new NotificationLabelResolver(Localizer<SharedResource>(), Localizer<AdminResource>()));
 
     private static IStringLocalizer<T> Localizer<T>()
     {

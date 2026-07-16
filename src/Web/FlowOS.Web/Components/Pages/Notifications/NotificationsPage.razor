@@ -7,6 +7,7 @@
 @using FlowOS.Web.Notifications
 @inject IPersonalNotificationsClient NotificationsClient
 @inject IStringLocalizer<SharedResource> Localizer
+@inject INotificationLabelResolver LabelResolver
 @inject NavigationManager Nav
 
 <PageTitle>@Localizer["MyNotifications.PageTitle"] - FlowOS</PageTitle>
@@ -49,7 +50,7 @@
                     <div class="mn-card @(notification.IsRead ? "mn-card--read" : "")">
                         <button type="button" class="mn-card-open" @onclick="() => OnOpenAsync(notification)">
                             <span class="mn-card-header">
-                                <span class="mn-template">@FormatTemplateKey(notification.TemplateKey)</span>
+                                <span class="mn-template">@LabelResolver.Label(notification.TemplateKey)</span>
                             </span>
                             <span class="mn-card-meta">
                                 <span class="mn-channel">@notification.Channel</span>
@@ -182,16 +183,6 @@
         1 => Localizer["MyNotifications.Yesterday"],
         _ => day.ToString("d MMMM", CultureInfo.CurrentCulture)
     };
-
-    private static string FormatTemplateKey(string key)
-    {
-        if (string.IsNullOrWhiteSpace(key))
-            return key;
-
-        var segments = key.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var readable = segments.Select(s => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(s.Replace('_', ' ')));
-        return string.Join(" · ", readable);
-    }
 
     private async Task<ClaimsPrincipal> GetUserAsync()
     {

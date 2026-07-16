@@ -69,6 +69,10 @@ public abstract class FlowOSTestContext : BunitContext
         // no-op stub so any test that renders MainLayout doesn't require the full notifications stack.
         Services.AddScoped<IPersonalNotificationsClient, NullPersonalNotificationsClient>();
 
+        // #2907 — the inbox + «Сповіщення» feed cell resolve a notification's human label through this;
+        // the real resolver only needs the localizers (already registered above), so use it as-is.
+        Services.AddScoped<FlowOS.Web.Notifications.INotificationLabelResolver, FlowOS.Web.Notifications.NotificationLabelResolver>();
+
         // FeedPage injects INotificationsAdminClient for the «Сповіщення» send sheet (#2514); register a
         // no-op stub so any test rendering FeedPage doesn't need the full Notifications client chain.
         Services.AddScoped<FlowOS.Web.Notifications.INotificationsAdminClient, NullNotificationsAdminClient>();
