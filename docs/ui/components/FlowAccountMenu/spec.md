@@ -10,7 +10,9 @@
 
 The header's single account trigger — supersedes the flat logout/language/gear/theme row #2132 put in the top-bar, and (#2611) the display-only facet label `RoleFacetMenu` used to render alongside it (now **retired**, see [`RoleFacetMenu`](../RoleFacetMenu/spec.md)).
 
-**#2691 (owner ruling, live on staging 2026-07-13) reverses #2609/#2611's "neutral avatar, no aura" trigger.** The trigger now renders the **active facet's role icon** (§2653's family) instead of `FlowAvatar` — the header itself signals which role you're in. The popover opens with an **identity header row** (role icon + active facet label) instead of burying the active facet as one indicator row among the switchable ones — the shape a familiar account-switcher menu takes (identity up top, switch options below). Then, for multi-facet users, the **other** held facets below a hairline, **Налаштування** (→ `/me/settings`), then — for a **Host**-facet holder — **Налаштування студії** (→ `/admin/settings`, #2842), a hairline, then **Вийти** (Sign out) at the bottom.
+**#2691 (owner ruling, live on staging 2026-07-13) reverses #2609/#2611's "neutral avatar, no aura" trigger.** The trigger now renders the **active facet's role icon** (§2653's family) instead of `FlowAvatar` — the header itself signals which role you're in. The popover opens with an **identity header row** (role icon + active facet label) instead of burying the active facet as one indicator row among the switchable ones — the shape a familiar account-switcher menu takes (identity up top, switch options below). Then, for multi-facet users, the **other** held facets below a hairline; then — for any facet the user does **not** yet hold — an **activation row** (**#2890**: «стати викладачем» / «відкрити студію»); then **Налаштування** (→ `/me/settings`), then — for a **Host**-facet holder — **Налаштування студії** (→ `/admin/settings`, #2842), a hairline, then **Вийти** (Sign out) at the bottom.
+
+**#2890 — activation moved here from the retired «Роль і студії» settings category.** Activating a facet is a quick identity action, not a setting — the same reasoning that moved the *switch* here (#2611). The menu now offers, for each facet the account does **not** hold, its activation: **«стати викладачем»** is a full-page **POST** `<form action="/account/activate-teacher">` (it refreshes the auth cookie server-side, which a circuit callback cannot — same reason as the sign-out form), and **«відкрити студію»** is a plain `<a href="/onboarding/host">`. An account holding every facet sees no activation section (mirrors the switch section vanishing at one facet). The teacher **Колаборації** working link did **not** move here — it becomes a teacher-feed assist row (§6a); the account menu carries identity/activation, not a facet's working surfaces.
 
 
 ## Refusal (#2715)
@@ -30,6 +32,7 @@ There is nowhere in a trigger menu to phrase an error, and nothing worth phrasin
 | `SignOutLabel` | string (required) | Localized "Вийти" text. |
 | `HeldFacets` | IReadOnlyList\<FacetOption\> (required) | The facets this user holds — must include the active one (its `Label` backs the header row); the switch section below renders only when `Count > 1`. |
 | `ActiveFacetValue` | AppFacet | The currently active facet — rendered as the popover's header row, never a button. |
+| `ActivatableFacets` | IReadOnlyList\<FacetActivation\> | Facets the user does **not** yet hold, each with its activation mechanism (#2890) — Teacher = POST `/account/activate-teacher`, Host = link `/onboarding/host`. Empty when the account holds every facet (no activation section renders). |
 
 ## Behaviour
 

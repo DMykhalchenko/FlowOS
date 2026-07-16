@@ -98,6 +98,17 @@
                     }
                 </CreateMenu>
             }
+            @* #2890 — the teacher «Колаборації» working link, re-homed here from the retired «Роль і студії»
+               settings category as a persistent teacher-feed assist row (page-canon §1/§6a). Teacher-only
+               (a host does not run teaching collaborations); _active.Role is already active-facet-derived,
+               so this is the active-Teacher gate (#2762) without a raw-claim read. *@
+            @if (_active?.Role == FeedRole.Teacher)
+            {
+                <AssistRow Icon="studio-collaboration"
+                           Title="@Shared["Roles.Collaborations.Title"]"
+                           Detail="@Shared["Roles.Collaborations.Detail"]"
+                           Href="/practitioner/collaborations" />
+            }
             @if (ResolveAssist(FeedAssistContext.Empty) is { } assist)
             {
                 <FlowFeedAssist InlineLinkText="@assist.LinkText"
@@ -143,6 +154,15 @@
                         <AssistRow Icon="achievement" Title="@Localizer["Feed.EventTypeMasterclass"]" Href="@CreateHref("masterclass")" />
                     }
                 </CreateMenu>
+            }
+
+            @* #2890 — teacher «Колаборації» assist row (persistent, same as on the empty feed above). *@
+            @if (_active?.Role == FeedRole.Teacher)
+            {
+                <AssistRow Icon="studio-collaboration"
+                           Title="@Shared["Roles.Collaborations.Title"]"
+                           Detail="@Shared["Roles.Collaborations.Detail"]"
+                           Href="/practitioner/collaborations" />
             }
 
             @if (_active?.Role == FeedRole.NewStudents)

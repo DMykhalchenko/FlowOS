@@ -9,15 +9,19 @@
 .panel{position:absolute;top:44px;right:4px;min-width:210px;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:var(--paper-1);border:1px solid var(--line-1);box-shadow:0 8px 28px rgba(0,0,0,.14)}
 .item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;font-size:13.5px;font-weight:500;color:var(--sumi-2)}
 .item.current{justify-content:space-between;color:var(--take)}
+.item.activate{color:var(--take)}
 .item .crest{width:18px;text-align:center;font-size:14px}
 .sep{height:1px;margin:4px 6px;background:var(--line-1)}
 </style></head><body><button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme===`dark`?`light`:`dark`">◐</button>
-<h1>FlowAccountMenu</h1><p class="sub">The header's single account trigger (#2609, extended #2611) — avatar opens a popover: facet switch (multi-facet only) · Налаштування · Вийти. No wordmark-adjacent role label anymore.</p>
+<h1>FlowAccountMenu</h1><p class="sub">The header's single account trigger (#2609, #2611, #2890) — avatar opens a popover: identity + facet switch (multi-facet only) · activation of un-held facets (#2890) · Налаштування · Вийти.</p>
 <div class="topbar"><span class="brand">flow<span class="os">OS</span></span><span class="right"><span class="bell">🔔</span><span class="avatar">D</span></span></div>
 <div class="wrap">
   <div class="panel">
     <span class="item current">🎓 Учень <span>✓</span></span>
     <span class="item">📚 Викладач</span>
+    <div class="sep"></div>
+    <!-- activation of a facet the account does NOT hold yet (#2890) — here: Host not held -->
+    <span class="item activate">＋ Відкрити студію</span>
     <div class="sep"></div>
     <span class="item">⚙ Налаштування</span>
     <div class="sep"></div>

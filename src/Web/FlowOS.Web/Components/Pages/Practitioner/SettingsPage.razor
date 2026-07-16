@@ -25,9 +25,6 @@
             case "security":
                 <SecuritySettingsBody />
                 break;
-            case "role":
-                <RolesSettingsBody />
-                break;
             case "disciplines":
                 @if (_loading)
                 {
@@ -128,7 +125,6 @@
         var ids = new List<(string Id, string Label)>
         {
             ("security", Localizer["Disciplines.SectionSecurity"]),
-            ("role", Localizer["Disciplines.SectionRole"]),
             ("disciplines", Localizer["Disciplines.SectionDisciplines"]),
             ("practice", Localizer["Disciplines.SectionPractice"]),
             ("trust", Localizer["Settings.Section.Trust"]),

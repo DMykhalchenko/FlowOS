@@ -3,12 +3,10 @@
 | field | value |
 |---|---|
 | **Type** | `RolesSettingsBody` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/RolesSettingsBody.razor` *(path corrected — canon-rot sweep #2460; the component is alive, only the recorded path was dead)* |
-| **Status** | **folded** → see [`Profile`](../Profile/spec.md) |
+| **Source** | ~~`src/Web/FlowOS.Web/Components/Shared/Settings/RolesSettingsBody.razor`~~ — **deleted (#2890)** |
+| **Status** | **RETIRED / deleted (#2890)** — the «Роль і студії» settings category is gone. |
 
-Settings-drum CONTENT (role activation), not a primitive — see #1890.
-
-This component is **not a separate blueprint** — its behaviour is documented under **[Profile](../Profile/spec.md)**. Retire/migrate per the consolidation (component-canon; #1881 summary).
+> ⚠ **This component no longer exists.** #2890 finished the consolidation begun by #2611 (the facet SWITCH): facet **activation** («стати викладачем» / «відкрити студію») moved into the header **`FlowAccountMenu`** — it is a quick identity action, not a setting — and the teacher **«Колаборації»** link moved to a **teacher-feed assist row** (page-canon §1/§6a). With both, the settings category held nothing, so it was removed from all three settings surfaces and this component was deleted. A live spec for deleted UI is bait (cf. `DisciplinePicker`); this page is kept only as the historical record. See **[`FlowAccountMenu`](../FlowAccountMenu/spec.md)** for where activation lives now.
 
 ## Behaviour — the chosen role LASTS (#2583)
 

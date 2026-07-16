@@ -25,9 +25,6 @@
             case "security":
                 <SecuritySettingsBody />
                 break;
-            case "role":
-                <RolesSettingsBody />
-                break;
             case "disciplines":
                 @if (ShellGate.HardGateActive)
                 {
@@ -123,7 +120,6 @@
         var ids = new List<(string Id, string Label)>
         {
             ("security", Localizer["Disciplines.SectionSecurity"]),
-            ("role", Localizer["Disciplines.SectionRole"]),
         };
         ids.Add(("disciplines", Localizer["Disciplines.SectionDisciplines"]));
         ids.Add(("payments", Localizer["Settings.Section.PaymentMethods"]));

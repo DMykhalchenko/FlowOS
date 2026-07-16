@@ -357,6 +357,74 @@ public sealed class FeedPageTests : FlowOSTestContext
         ];
     }
 
+    // #2890 — the teacher «Колаборації» working link, re-homed from the retired «Роль і студії» settings
+    // category as a persistent teacher-feed assist row. Teacher-only: a host feed must NOT show it.
+    [Fact]
+    public void TeacherFeed_ShowsCollaborationsAssistRow()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new EmptyTeacherFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var facets = Services.GetRequiredService<ActiveFacetState>();
+        facets.SetFacet(AppFacet.Teacher);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains(cut.FindAll("a"), a => a.GetAttribute("href") == "/practitioner/collaborations"));
+    }
+
+    [Fact]
+    public void HostFeed_DoesNotShowCollaborationsRow()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new EmptyCreatorFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var facets = Services.GetRequiredService<ActiveFacetState>();
+        facets.SetFacet(AppFacet.Host);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        // The Host creator feed shows «Додати подію», never Колаборації (a teacher-only working surface).
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.asr")));
+        Assert.DoesNotContain(cut.FindAll("a"), a => a.GetAttribute("href") == "/practitioner/collaborations");
+    }
+
+    private sealed class EmptyTeacherFeedStore : IActiveFeedStore
+    {
+        private static readonly Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> Empty =
+            (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId) => Empty;
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) => Empty;
+
+        public IReadOnlyList<FeedGroup> GetGroups(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
+        [
+            new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: true, FeedRole.Teacher, Empty),
+        ];
+    }
+
     private sealed class ShuffledActualFeedStore : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
