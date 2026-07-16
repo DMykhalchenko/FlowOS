@@ -86,6 +86,7 @@ Per-form field sets (from the эталон mockups):
 - **Membership:** Назва · Тип (segmented: За кількістю / Безліміт) · Занять/Строк (two-up) · Ціна · Дисципліни (chips) · Клієнт (optional).
 - **Product:** Фото · Назва · Опис · Ціна/На складі (two-up) · Статус (segmented: В продажу / Прихований).
 - The **same pattern** covers add-teacher/instructor, payment, collaboration, and studio/hall forms — they reuse the shell (flat line-fields + action dock + optional Учасники/context-prefill); no bespoke layout.
+- **First PUBLIC instance — `ConversionForm` (#2635).** The public locale-density conversion form ([`components/ConversionForm/`](components/ConversionForm/spec.md)) reuses §4a's *visual language* (flat line-fields; a foot action with the dock geometry — blurred `--dock`, radius 16, take-coloured confirm) but is **outside the authenticated shell**, so its action is a **standalone foot action**, not a `ShellDockState` dock key. §4a's dock is shell-based; an unauthenticated page has no shell. This adaptation is intentional and scoped to public §4a surfaces.
 
 Canonical render: [`components/FlowCreatePanel/mockup.html`](components/FlowCreatePanel/mockup.html) (event create + edit and the client / membership / product family, plus the two context-prefill variants).
 

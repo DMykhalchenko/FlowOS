@@ -37,6 +37,7 @@ using FlowOS.Web.Admin;
 using FlowOS.Web.Badges;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Public;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Gamification;
@@ -395,6 +396,7 @@ app.UseAntiforgery();
 app.UseMiddleware<TenantIdEnricherMiddleware>();
 
 app.MapAccountEndpoints();
+app.MapConversionEndpoints();
 app.MapInvitationEndpoints();
 app.MapCultureEndpoints();
 app.MapTenantIntegrationAdminEndpoints();

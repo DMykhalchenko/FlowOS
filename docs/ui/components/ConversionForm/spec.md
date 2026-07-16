@@ -1,0 +1,59 @@
+# ConversionForm — public locale-density conversion form — component spec
+
+Trace IDs: TRC-GROWTH-001, TRC-SEO-001 · Issue: #2635 · Parent: #453
+
+## Purpose — the locale-density play, not "request access"
+
+A **public, unauthenticated** lead-capture form whose job is the **locale-density play** (owner decision, 2026-07-15; `docs/product/target-audience.md` §Coverage map, `growth-and-external-integrations.md` §16): capture a **practitioner by locale** in a city where FlowOS has **no density yet**.
+
+FlowOS scales **opposite** to ordinary SaaS — a presence feed (relationship × slots) is dead unless, in *one* locale, several practitioners + hosts + students arrive at once. So the one lead worth capturing on a public surface is a practitioner in a low-density city: capturing *them*, keyed on **city**, is what «locally, up to density» needs.
+
+**This is explicitly NOT** a studio sales lead, a generic «contact us», or a «request access» form. Those are the pre-pivot motion that #1410 retired (the landing's primary CTA now leads to the free practitioner kernel — a person starts *using* FlowOS; that is the real conversion). A «request access» form would quietly re-introduce the retired model in the one place a visitor meets us. Building it that way is the anti-goal.
+
+## Scope — platform-level, not per-tenant (resolves the body's open question)
+
+The form is a **single shared platform-level** surface, **not** a per-tenant instance. The locale-density job settles the question the issue body left open: the lead is not converting *toward a studio* — there is, by definition, no density (no studio) in their locale yet. The captured lead is a **platform-owned** record keyed by locale, feeding the platform's coverage-map expansion. No tenant/role gating on submission (it is unauthenticated); the record carries **no `TenantId`** — it is platform-scoped, like other platform-level growth data.
+
+## Archetype — §4a Form, adapted for a public standalone page
+
+It is the **Form archetype** (`component-canon.md` §4a): flat line-fields under a header, a bottom action, ≤ ~560px, no bordered card, no full-width button. **Adaptation:** §4a's action lives on the shell's `ShellDockState` dock — but this page is **public, outside the authenticated shell**, so it uses §4a's *visual language* (flat line-fields; a foot action with the dock geometry — blurred `--dock`, radius 16, take-coloured confirm key in the thumb-zone) as a **standalone** foot action, not a `ShellDock` key. This is the first public instance of §4a; the adaptation is intentional and recorded in §4a's cross-reference.
+
+## Component inventory
+
+Public page (`[AllowAnonymous]`, mobile-first) · header (eyebrow · serif title · subtitle) · four flat line-fields — **Ім'я · Email · Місто · Практика** (`Місто` is the crux, with a hint explaining why locale is asked) · a standalone foot action «Залишити контакт» (take confirm). On success the form is replaced **in place** by the submitted state.
+
+## Behaviour
+
+- **Fields:** name (required), email (required, validated), **city/locale** (required — the capture key), discipline (select; optional). No studio/business/payment fields.
+- **Submit** creates a **platform-owned lead record** (locale + practitioner contact + discipline) and attaches the **first-touch attribution** already captured by #2634 (`AttributionCookie` — UTM/referrer), the same first-touch context attached to `FlowOSUser`/`Booking`. Attribution is read server-side from the cookie, never a form field.
+- **Submitted confirmation** is **locale-density-specific**, not a generic «thanks»: it tells the practitioner they are *first in their locale* and FlowOS reaches out when density is near — because that is the true next step, and a generic thanks would misrepresent the offer.
+- **Idempotency / abuse:** a public unauthenticated POST — rate-limit / dedupe by (email, city) so a double-submit does not create duplicate leads. (Detail deferred to implementation; flagged here so it is not forgotten.)
+
+## Required states (frontend-ux Step 3 — full set)
+
+| State | Handling |
+|---|---|
+| default / hover / focus-visible | line-field underline; focus grows the line to `--take` (§0 — the line is alive) |
+| active / disabled | submit disabled until name + email + city are non-empty & email parses |
+| loading | submit shows a spinner/«Надсилаємо…» while the POST is in flight (no double-submit) |
+| validation failure | per-field inline (`--ouchre` line + message), never toast-only (§4a) |
+| submitted | form replaced in place by the locale-density confirmation |
+| error-with-retry | a failed POST shows an inline error + keeps the entered values so the practitioner can retry |
+
+## Accessibility & mobile (frontend-ux Step 4)
+
+- ≤ ~560px column; body ≥ 16px (no iOS zoom); touch targets ≥ 44px; submit in the thumb-zone.
+- AA contrast in **both** themes (tokens only — no hardcoded hex); status by text + colour, never colour alone.
+- Native `<input type="email">` / native select on touch. No hover-only affordance.
+- Verified at 390px and 1440px, both themes (screenshots in the PR).
+
+## Canon cross-reference
+
+Add to `component-canon.md` §4a as the **first public instance** of the Form archetype (public lead capture), noting the standalone-foot-action adaptation (no `ShellDock` on an unauthenticated page).
+
+## Resolved in implementation (#2635)
+
+- **Persistence:** a `ConversionLead` aggregate in the **Platform** module — actor-less *and* tenant-less (implements neither `IPlatformOwned` nor `ITenantOwned`, the same marker-less shape as `Tenant`), because the visitor has no account and their locale has no studio. Fields: `Name`, `Email` (validated VO), `City` (the capture key), optional `Discipline`, first-touch `AttributionInfo?`, `SubmittedAtUtc`. Table `platform.conversion_leads`.
+- **Route:** `/bring-flowos` — a static-SSR page under `LandingLayout` (`[AllowAnonymous]`), posting to the `POST /public/conversion` endpoint (PRG: `?done=1` on success, `?error=<fields>` + preserved values on validation failure). Attribution is read server-side from the `flowos-attribution` cookie, never a form field.
+- **Entry point:** a quiet link in the landing footer («Немає нас у вашому місті?» / "Not in your city yet?") — deliberately secondary, so it never competes with the practitioner-first primary CTA (#1410).
+- **Dedupe:** idempotent by `(Email, City)` — the application handler checks first, backed by a DB unique index `uq_conversion_leads_email_city`; a double-submit returns the same success state, never a duplicate lead.

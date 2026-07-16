@@ -1,0 +1,30 @@
+using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.Modules.Platform.Application.Conversion;
+using FlowOS.Modules.Platform.Domain.Conversion;
+
+namespace FlowOS.Tests.Unit.Platform.Application;
+
+internal sealed class FakeConversionLeadRepository : IConversionLeadRepository
+{
+    private readonly List<ConversionLead> _stored = [];
+
+    public IReadOnlyList<ConversionLead> Stored => _stored;
+    public int SaveCount { get; private set; }
+
+    // Mirrors ConversionLeadRepository: email is already normalized by the VO, city compared case-insensitively.
+    public Task<ConversionLead?> FindByEmailAndCityAsync(Email email, string city, CancellationToken cancellationToken)
+        => Task.FromResult(_stored.FirstOrDefault(
+            l => l.Email == email && string.Equals(l.City, city, StringComparison.OrdinalIgnoreCase)));
+
+    public Task AddAsync(ConversionLead lead, CancellationToken cancellationToken)
+    {
+        _stored.Add(lead);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        SaveCount++;
+        return Task.CompletedTask;
+    }
+}

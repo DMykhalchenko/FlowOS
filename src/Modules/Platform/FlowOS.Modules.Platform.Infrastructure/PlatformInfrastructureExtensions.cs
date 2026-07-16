@@ -1,8 +1,10 @@
+using FlowOS.Modules.Platform.Application.Conversion;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Privacy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Auth;
+using FlowOS.Modules.Platform.Infrastructure.Conversion;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Places;
 using FlowOS.Modules.Platform.Infrastructure.Privacy;
@@ -96,6 +98,9 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<RequestDataExportHandler>();
         services.AddScoped<RequestAccountDeletionHandler>();
         services.AddScoped<GetMyPrivacyRequestsQueryHandler>();
+
+        services.AddScoped<IConversionLeadRepository, ConversionLeadRepository>();
+        services.AddScoped<CaptureConversionLeadHandler>();
 
         AddSocialProviders(services, configuration);
 

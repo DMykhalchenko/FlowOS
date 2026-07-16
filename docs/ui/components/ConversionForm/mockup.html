@@ -1,0 +1,98 @@
+<!-- Mockup for docs/ui/components/ConversionForm/spec.md — the public locale-density conversion form (#2635).
+     NOT a "request access / contact sales" form (that motion was retired by #1410). Its job is the
+     locale-density play: capture a PRACTITIONER by LOCALE in a city where FlowOS has no density yet
+     (target-audience.md §Coverage map). §4a Form archetype (flat line-fields + foot action), adapted for a
+     PUBLIC standalone page — no shell, no ShellDock. -->
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup — ConversionForm (locale-density)</title>
+<link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+
+/* Public standalone surface — one mobile-width column, generous rhythm, ≤560px (a lead form is narrower
+   than an admin create form). No shell chrome. */
+.cf-shell { max-width:560px; margin:0 auto; min-height:100vh; padding:56px 22px 120px; }
+.cf-head { margin-bottom:32px; }
+.cf-eyebrow { font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.08em; color:var(--sumi-3); margin:0 0 8px; }
+.cf-title { font-family:var(--serif); font-size:26px; line-height:1.15; margin:0 0 10px; }
+.cf-sub { font-size:14px; color:var(--sumi-2); margin:0; line-height:1.5; }
+
+/* §4a flat line-fields: label (10px uppercase) · value · hairline underline. Lines, not boxes (§0). */
+.cf-field { margin-bottom:22px; }
+.cf-field label { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--sumi-3); margin-bottom:6px; }
+.cf-field input, .cf-field select { width:100%; font:16px var(--sans); color:var(--sumi); background:transparent; border:none; border-bottom:1px solid var(--line-1); border-radius:0; padding:7px 2px; }
+.cf-field input::placeholder { color:var(--sumi-4); }
+.cf-field input:focus, .cf-field select:focus { outline:none; border-bottom-color:var(--take); }
+.cf-field.err input { border-bottom-color:var(--ouchre); }
+.cf-field .cf-err { color:var(--ouchre); font-size:11px; margin-top:5px; }
+.cf-hint { font-size:12px; color:var(--sumi-3); margin:-14px 0 22px; line-height:1.45; }
+
+/* Foot action — §4a action-dock geometry adapted for a public page (no ShellDock): a single take-coloured
+   confirm key, dock-blurred, radius 16, sitting in the thumb-zone. Not a full-width bar (§4a), not a
+   bordered card. */
+.cf-dock { position:fixed; left:50%; transform:translateX(-50%); bottom:22px; width:calc(100% - 44px); max-width:516px;
+           background:var(--dock); backdrop-filter:blur(12px); border-radius:16px; padding:6px; display:flex; }
+.cf-dock button { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; border:none; background:transparent;
+                  color:var(--take); font:14px var(--sans); padding:12px; cursor:pointer; border-radius:12px; }
+.cf-dock button:disabled { color:var(--sumi-4); cursor:default; }
+.cf-dock .cf-key-icon { font-size:15px; }
+
+/* Submitted state — a LOCALE-DENSITY confirmation, not a generic "thanks". It tells the practitioner what
+   happens next: they are first in their locale, and FlowOS reaches out when density is near. */
+.cf-done { text-align:center; padding:24px 8px; }
+.cf-done-mark { width:52px; height:52px; margin:0 auto 18px; border-radius:50%; background:var(--take-lo); color:var(--take);
+                display:flex; align-items:center; justify-content:center; font-size:24px; }
+.cf-done-title { font-family:var(--serif); font-size:21px; margin:0 0 10px; }
+.cf-done-body { font-size:14px; color:var(--sumi-2); line-height:1.55; margin:0; }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+
+<div class="cf-shell">
+  <div class="cf-head">
+    <div class="cf-eyebrow">FlowOS</div>
+    <h1 class="cf-title">Приведіть FlowOS у своє місто</h1>
+    <p class="cf-sub">FlowOS росте локально — там, де вже зібралася спільнота. Якщо у вашому місті нас ще немає, залиште контакт: ми напишемо, щойно поруч набереться щільність практиків.</p>
+  </div>
+
+  <div class="cf-field"><label>Ім'я</label><input placeholder="Маргарита"></div>
+  <div class="cf-field"><label>Email</label><input type="email" placeholder="you@example.com"></div>
+  <div class="cf-field"><label>Місто</label><input placeholder="Львів"></div>
+  <p class="cf-hint">Місто — головне. Саме за локацією ми розуміємо, де вже майже є щільність, щоб покликати вас першими.</p>
+  <div class="cf-field"><label>Практика</label>
+    <select><option>Оберіть напрям</option><option>Хатха-йога</option><option>Пілатес</option><option>Коучинг</option><option>Інше</option></select>
+  </div>
+
+  <div class="cf-dock">
+    <button type="submit"><span class="cf-key-icon">✓</span><span>Залишити контакт</span></button>
+  </div>
+</div>
+
+<!-- SUBMITTED STATE (shown after a successful submit — replaces the form in place) -->
+<!--
+<div class="cf-shell">
+  <div class="cf-done">
+    <div class="cf-done-mark">✓</div>
+    <div class="cf-done-title">Ви перші у своєму місті</div>
+    <p class="cf-done-body">Дякуємо. Ми зберегли ваш контакт за локацією і напишемо, щойно поруч набереться щільність практиків, хостів і учнів — щоб стрічка ожила з першого дня.</p>
+  </div>
+</div>
+-->
+
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+</script>
+</body>
+</html>
