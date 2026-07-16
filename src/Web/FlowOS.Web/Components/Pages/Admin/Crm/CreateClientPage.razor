@@ -36,14 +36,15 @@
                     @* «Запросити як учня» (invite → register → link) is a deferred feature gated on #2168;
                        it renders locked so «Без акаунту» — a plain no-account CRM Client — stays the only
                        creatable type. The create call below is unchanged regardless. *@
-                    <div class="cc-seg-field">
-                        <span class="cc-seg-label">@Localizer["CreateClient.Type"]</span>
-                        <FlowSegmented Items="@TypeLabels"
-                                       ActiveIndex="0"
-                                       LockedIndex="1"
-                                       LockedHint="@Localizer["CreateClient.InviteSoon"]"
-                                       Filled="true" />
-                    </div>
+                    @* #2832 — canon §4a structure: FlowSegmented carries its OWN eyebrow label (like the
+                       FlowLineFields below), not a per-page .cc-seg-label wrapper. Same wording, canon shape
+                       — matches CreateMembership/CreateProduct/CreateSlot. *@
+                    <FlowSegmented Label="@Localizer["CreateClient.Type"]"
+                                   Items="@TypeLabels"
+                                   ActiveIndex="0"
+                                   LockedIndex="1"
+                                   LockedHint="@Localizer["CreateClient.InviteSoon"]"
+                                   Filled="true" />
                     <div class="flow-field-row">
                         <FlowLineField Label="@Localizer["CreateClient.FirstName"]"
                                        Name="first-name"
