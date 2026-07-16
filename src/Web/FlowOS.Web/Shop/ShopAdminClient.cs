@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Media;
 using FlowOS.Modules.Shop.Application.Commands;
 using FlowOS.Modules.Shop.Application.Queries;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
@@ -34,6 +35,7 @@ public interface IShopAdminClient
     Task<IReadOnlyList<ProductDto>> GetAllProductsAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task<ProductDto?> GetProductForEditAsync(TenantId tenantId, Guid productId, CancellationToken cancellationToken);
     Task<ProductDto> CreateProductAsync(TenantId tenantId, string name, string category, long priceKopecks, int stock, bool isAvailable, CancellationToken cancellationToken);
+    Task<ProductDto> SetProductImageAsync(TenantId tenantId, Guid productId, string contentType, Stream stream, CancellationToken cancellationToken);
     Task<ProductDto> UpdateProductAsync(TenantId tenantId, Guid productId, string name, string category, long priceKopecks, int stock, bool isAvailable, CancellationToken cancellationToken);
     Task<ProductDto> DiscontinueProductAsync(TenantId tenantId, Guid productId, CancellationToken cancellationToken);
     Task<PagedResult<OrderDto>> GetOrdersAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken);
@@ -100,6 +102,30 @@ public sealed class ShopAdminClient : IShopAdminClient
     public Task<ProductDto> CreateProductAsync(TenantId tenantId, string name, string category, long priceKopecks, int stock, bool isAvailable, CancellationToken cancellationToken)
         => InScopeAsync<CreateProductHandler, ProductDto>(
             h => h.HandleAsync(new CreateProductCommand(tenantId, name, category, priceKopecks, stock, isAvailable), cancellationToken));
+
+    // #2857 — the UI's door to the product-image backend that already existed (the endpoint,
+    // SetProductImageCommand/Handler, and ProductDto.ImageRef were built and unit-tested, but nothing
+    // reached them). Mirrors the tenant photo upload in HostCalendarClient/ShopEndpoints: buffer the
+    // stream, upload it tenant-scoped via MediaUploadService, then set the resulting MediaRef on the
+    // product. Resolves BOTH services from ONE fresh child scope (ADR-0014) rather than constructor-
+    // injecting the circuit-scoped DbContext they hang off.
+    public async Task<ProductDto> SetProductImageAsync(
+        TenantId tenantId, Guid productId, string contentType, Stream stream, CancellationToken cancellationToken)
+    {
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var uploads = scope.ServiceProvider.GetRequiredService<MediaUploadService>();
+        var handler = scope.ServiceProvider.GetRequiredService<SetProductImageHandler>();
+
+        var image = await uploads
+            .UploadAsync(new MediaContent(buffer.ToArray(), contentType), MediaScope.ForTenant(tenantId), cancellationToken)
+            .ConfigureAwait(false);
+        return await handler
+            .HandleAsync(new SetProductImageCommand(tenantId, new ProductId(productId), image), cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     public Task<ProductDto> UpdateProductAsync(TenantId tenantId, Guid productId, string name, string category, long priceKopecks, int stock, bool isAvailable, CancellationToken cancellationToken)
         => InScopeAsync<UpdateProductHandler, ProductDto>(

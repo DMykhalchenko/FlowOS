@@ -61,6 +61,25 @@
                the EditContext field-validation wiring from #2192, so inline validation survives 1:1. *@
             <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
                 <DataAnnotationsValidator />
+                @* #2857 — the product photo leads the form (a product's image is its most recognizable
+                   attribute). Buffered on pick and previewed inline; the upload runs on Save, once the
+                   product has an id. Same canon FlowUpload as the hall form — its default accept IS the
+                   server's image allowlist, so the picker can't offer a type the server would reject. *@
+                <div class="cp-photo">
+                    @if (_photoPreview is not null)
+                    {
+                        <img src="@_photoPreview" alt="@Localizer["CreateProduct.PhotoAlt"]" class="cp-photo-preview" />
+                    }
+                    else
+                    {
+                        <div class="cp-photo-placeholder" aria-hidden="true">
+                            <FlowIcon Name="image" Size="28" />
+                        </div>
+                    }
+                    <FlowUpload Label="@Localizer["CreateProduct.AddPhoto"].Value"
+                                OnUpload="HandlePhotoFileAsync"
+                                Error="@_photoError" />
+                </div>
                 <FlowLineField Label="@Localizer["CreateProduct.Name"]"
                                Name="product-name"
                                @bind-Value="_model.Name" />
@@ -104,6 +123,14 @@
     private bool _forbidden;
     private TenantId? _tenantId;
     private bool _isAvailable = true;
+
+    // #2857 — product photo, buffered on pick and uploaded on Save. A create can't upload until it has
+    // the new product's id (SetProductImageCommand needs a ProductId), so the bytes wait here until then.
+    private byte[]? _pendingPhotoBytes;
+    private string? _pendingPhotoContentType;
+    private string? _photoPreview;
+    private string? _photoError;
+    private const long MaxPhotoBytes = 5 * 1024 * 1024;
 
     private readonly CreateProductModel _model = new();
     private EditContext _editContext = default!;
@@ -150,6 +177,31 @@
         _model.PriceText = Money.FromKopecks(product.PriceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
         _model.StockText = product.StockCount.ToString(CultureInfo.InvariantCulture);
         _isAvailable = product.IsAvailable;
+        // Edit prefill: the existing image is served at /media/{ref}; a newly picked file replaces it.
+        _photoPreview = product.ImageRef is not null ? $"/media/{product.ImageRef}" : null;
+    }
+
+    private async Task HandlePhotoFileAsync(InputFileChangeEventArgs e)
+    {
+        _photoError = null;
+        var file = e.File;
+        if (file.Size > MaxPhotoBytes)
+        {
+            _photoError = Localizer["CreateProduct.PhotoTooLarge"];
+            return;
+        }
+        try
+        {
+            using var ms = new MemoryStream();
+            await file.OpenReadStream(MaxPhotoBytes).CopyToAsync(ms);
+            _pendingPhotoBytes = ms.ToArray();
+            _pendingPhotoContentType = file.ContentType;
+            _photoPreview = $"data:{file.ContentType};base64,{Convert.ToBase64String(_pendingPhotoBytes)}";
+        }
+        catch
+        {
+            _photoError = Localizer["CreateProduct.PhotoUploadError"];
+        }
     }
 
     // The dock's Save validates the form (there is no inline submit button now) then saves.
@@ -182,15 +234,25 @@
 
         try
         {
+            Guid productId;
             if (IsEdit)
             {
                 await ShopClient.UpdateProductAsync(
                     _tenantId.Value, ProductId, _model.Name!, _model.Category!, priceKopecks, stock, _isAvailable, CancellationToken.None);
+                productId = ProductId;
             }
             else
             {
-                await ShopClient.CreateProductAsync(
+                var created = await ShopClient.CreateProductAsync(
                     _tenantId.Value, _model.Name!, _model.Category!, priceKopecks, stock, _isAvailable, CancellationToken.None);
+                productId = created.Id;
+            }
+
+            // #2857 — attach the picked photo once the product exists (a create only now has its id).
+            if (_pendingPhotoBytes is not null && _pendingPhotoContentType is not null)
+            {
+                using var ms = new MemoryStream(_pendingPhotoBytes);
+                await ShopClient.SetProductImageAsync(_tenantId.Value, productId, _pendingPhotoContentType, ms, CancellationToken.None);
             }
 
             Navigation.NavigateTo("/admin/shop/products");

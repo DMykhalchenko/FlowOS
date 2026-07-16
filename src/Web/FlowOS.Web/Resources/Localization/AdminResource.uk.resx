@@ -904,6 +904,18 @@
   <data name="CreateProduct.Name" xml:space="preserve">
     <value>Назва</value>
   </data>
+  <data name="CreateProduct.AddPhoto" xml:space="preserve">
+    <value>Додати фото</value>
+  </data>
+  <data name="CreateProduct.PhotoAlt" xml:space="preserve">
+    <value>Фото товару</value>
+  </data>
+  <data name="CreateProduct.PhotoTooLarge" xml:space="preserve">
+    <value>Файл надто великий (макс. 5 МБ).</value>
+  </data>
+  <data name="CreateProduct.PhotoUploadError" xml:space="preserve">
+    <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
+  </data>
   <data name="CreateProduct.NamePlaceholder" xml:space="preserve">
     <value>Назва товару</value>
   </data>

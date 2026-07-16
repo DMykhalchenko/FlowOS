@@ -66,6 +66,33 @@ public sealed class CreateProductPageTests : FlowOSTestContext
         });
     }
 
+    // #2857 — the create form must expose a photo-upload control. The whole image backend
+    // (SetProductImageCommand/Handler, the endpoint, ProductDto.ImageRef) existed and was tested, but no
+    // UI reached it — an unreachable door. This asserts the door is now rendered: FlowUpload emits a
+    // file input (.fu-input), and the block leads the form with a placeholder until a file is picked.
+    [Fact]
+    public void Create_RendersPhotoUploadControl()
+    {
+        var cut = RenderCreateProductPage(Guid.NewGuid());
+
+        Assert.NotNull(cut.Find("input.fu-input"));
+        Assert.NotNull(cut.Find(".cp-photo-placeholder"));
+    }
+
+    // #2857 — edit mode prefills the preview from the product's existing image, served at /media/{ref}.
+    [Fact]
+    public void Edit_WithImage_PrefillsPhotoPreview()
+    {
+        var tenantId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _shopClient.ProductForEdit = new ProductDto(id, "Yoga Mat", "Equipment", 50000, 7, true, "prod-key");
+
+        var cut = RenderEditProductPage(tenantId, id);
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("/media/prod-key", cut.Find("img.cp-photo-preview").GetAttribute("src")));
+    }
+
     // ── Edit mode (#1414) ────────────────────────────────────────────────
 
     [Fact]
@@ -188,6 +215,16 @@ public sealed class CreateProductPageTests : FlowOSTestContext
             CreatedIsAvailable = isAvailable;
             CreateCalled = true;
             return Task.FromResult(new ProductDto(Guid.NewGuid(), name, category, priceKopecks, stock, isAvailable, null));
+        }
+
+        public bool SetImageCalled { get; private set; }
+        public Guid? LastSetImageProductId { get; private set; }
+
+        public Task<ProductDto> SetProductImageAsync(TenantId tenantId, Guid productId, string contentType, Stream stream, CancellationToken cancellationToken)
+        {
+            SetImageCalled = true;
+            LastSetImageProductId = productId;
+            return Task.FromResult(new ProductDto(productId, "X", "Y", 100, 1, true, "img-key"));
         }
 
         public Task<ProductDto?> GetProductForEditAsync(TenantId tenantId, Guid productId, CancellationToken cancellationToken)
