@@ -3,7 +3,16 @@ using FlowOS.Modules.Platform.Domain.Identity;
 namespace FlowOS.Web.Feed;
 
 // Resolves which feed groups an actor sees from their facet roles (claims). Pure — no I/O.
-// Order: consumer feed first (Актуальне), then creator surfaces, then relationship feeds.
+//
+// Ordering law (#2902, ratified with owner): «Актуальне» is the fixed PHYSICAL CENTRE of the ring in
+// every facet and the default active cell on entry; the remaining cells are ranked by operational
+// frequency and laid out ALTERNATING sides outward from centre, so the highest-frequency cells become
+// «Актуальне»'s immediate neighbours (one swipe each side) and frequency falls off symmetrically toward
+// the wrap seam at the back. The order is a stable fan-out over an explicit per-facet rank list — never
+// registration/fold order, which is what left «Актуальне» flanked by the last-folded admin cell and the
+// host hunting for the heart of the feed every session (#2506→#2536). The rank lists differ per facet
+// because a cell's frequency does (a host lives in Оплати/Клієнти, a teacher in Розклад/Нові учні); the
+// ANCHOR LAW is identical in all three — Актуальне centred, frequency fanning outward.
 public static class FeedGroupPolicy
 {
     public const string ActualId = "actual";
@@ -129,6 +138,70 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(ClientsId, "Feed.GroupClients", AllowsCreate: true, FeedRole.Clients));
 
-        return groups;
+        return ArrangeAroundCentre(groups, RankOrderFor(roles));
+    }
+
+    // Per-facet rank order (index = rank; index 0 is the centre anchor «Актуальне»). The sequence within a
+    // tier is the deterministic, documented left/right consumption order the fan-out reads — NOT data-driven.
+    // Roles never mix in production (ActiveFacetRoles.EffectiveRolesAsync yields Student + AT MOST one creator
+    // facet), so Host wins over Teacher when a test resolves every facet at once (FeedGroupLabelTests); any
+    // cell not named here is appended after the ranked ones in registration order rather than dropped.
+
+    // Host lives in money and people first (Оплати/Клієнти), then the day's operational lists, then the
+    // catalogue/settings-ish cells, then the consumer relationship feeds it shares with the student facet.
+    private static readonly string[] HostRankOrder =
+    [
+        ActualId, PaymentsId, ClientsId, SlotsId, StudioId, BookingsId, WaitlistId,
+        OrdersId, ProductsId, MembershipsId, ContentId, NotificationsId, AchievementsId,
+        PractitionersId, DiscoverId, FavoritesId,
+    ];
+
+    // Teacher lives in their own teaching first (Розклад/Нові учні/Простори), then the shared studio
+    // operational cells, then the consumer relationship feeds. No Студія/Сповіщення/Практики (host-only).
+    private static readonly string[] TeacherRankOrder =
+    [
+        ActualId, ScheduleId, NewStudentsId, SpacesId, PaymentsId, ClientsId, SlotsId,
+        BookingsId, WaitlistId, OrdersId, ProductsId, MembershipsId, ContentId,
+        AchievementsId, DiscoverId, FavoritesId,
+    ];
+
+    // Student is three cells (ring == dock, #2903): Актуальне centred, Обране and Досліджуй one swipe each side.
+    private static readonly string[] StudentRankOrder = [ActualId, FavoritesId, DiscoverId];
+
+    private static string[] RankOrderFor(IReadOnlyCollection<string> roles) =>
+        roles.Contains(FlowOSRoles.Host) ? HostRankOrder
+        : roles.Contains(FlowOSRoles.Teacher) ? TeacherRankOrder
+        : StudentRankOrder;
+
+    // Sorts the resolved cells by their rank position, then fans them out from the centre anchor: the
+    // rank-1 pair become the anchor's immediate neighbours (right then left), rank-2 the next ring out, and
+    // so on — so «Актуальне» sits at the physical centre and one swipe each side reaches the busiest cells.
+    // A cell absent from the rank list keeps a stable position after the ranked ones (registration order).
+    private static IReadOnlyList<FeedGroupDescriptor> ArrangeAroundCentre(
+        List<FeedGroupDescriptor> groups, string[] rankOrder)
+    {
+        int Rank(FeedGroupDescriptor d)
+        {
+            var i = Array.IndexOf(rankOrder, d.Id);
+            return i < 0 ? rankOrder.Length + groups.IndexOf(d) : i;
+        }
+
+        var ranked = groups.OrderBy(Rank).ToList();
+        if (ranked.Count <= 1)
+            return ranked;
+
+        // ranked[0] is the centre anchor; alternate the rest outward — odd rank index to the right side,
+        // even to the left (reversed so the left side reads centre-outward too).
+        var left = new List<FeedGroupDescriptor>();
+        var right = new List<FeedGroupDescriptor>();
+        for (var i = 1; i < ranked.Count; i++)
+        {
+            if (i % 2 == 1)
+                right.Add(ranked[i]);
+            else
+                left.Add(ranked[i]);
+        }
+        left.Reverse();
+        return [.. left, ranked[0], .. right];
     }
 }

@@ -1152,11 +1152,14 @@
         // to duplicate this and silently fell through to the raw id for any group it forgot (my-teachers /
         // my-studios showed "my-studios" instead of «Мої студії»).
         _tabs = [.. _groups.Select(g => new FlowFeedTab(g.Id, Localizer[g.LabelKey].Value))];
-        // Default active is the first group («Актуальне», §6a); a ?group= query pre-activates a
-        // specific group so the Discover redirect page can land here with Discover already open (#1986).
-        // A role switch always resets to the role's default (honorRequestedGroup: false).
+        // Default active is «Актуальне» — the fixed centre anchor (#2902, §6a), resolved by id, NOT by
+        // list position: the ring is now laid out centre-anchored (Актуальне physically mid-ring with
+        // frequency fanning outward), so _groups[0] is a low-frequency EDGE cell, not the anchor. A ?group=
+        // query pre-activates a specific group so a folded-route redirect lands with that cell already open
+        // (#1986/#2479). A role switch always resets to this default (honorRequestedGroup: false).
+        var defaultGroup = _groups.FirstOrDefault(g => g.Id == FeedGroupPolicy.ActualId) ?? _groups.FirstOrDefault();
         _active = _groups.Count > 0
-            ? (honorRequestedGroup ? _groups.FirstOrDefault(g => g.Id == RequestedGroup) ?? _groups[0] : _groups[0])
+            ? (honorRequestedGroup ? _groups.FirstOrDefault(g => g.Id == RequestedGroup) ?? defaultGroup : defaultGroup)
             : null;
         _activeId = _active?.Id;
         _query = string.Empty;
