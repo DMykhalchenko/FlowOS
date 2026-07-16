@@ -24,15 +24,25 @@ public sealed class NotificationTaxonomyTests
         }
     }
 
+    // #2860 split ruling: only booking.confirmed is a non-negotiable receipt (always-on); a collaboration
+    // invite and a waitlist promotion are useful but mute-able, so they are Operational.
+    [Fact]
+    public void BookingConfirmed_IsTheOneAlwaysOnReceipt_Transactional()
+    {
+        var classification = NotificationTaxonomy.Classify("booking.confirmed");
+        Assert.Equal(NotificationCategory.Transactional, classification.Category);
+        Assert.False(classification.IsOptOutable);
+    }
+
     [Theory]
-    [InlineData("booking.confirmed")]
     [InlineData("collaboration.invited")]
     [InlineData("telegram.waitlist.promoted")]
-    public void TheThreeSentToday_AreRegisteredAsTransactional(string templateKey)
+    public void CollaborationAndWaitlist_AreOperational_AndStayOptOutable(string templateKey)
     {
         Assert.True(NotificationTaxonomy.IsRegistered(templateKey));
         var classification = NotificationTaxonomy.Classify(templateKey);
-        Assert.Equal(NotificationCategory.Transactional, classification.Category);
+        Assert.Equal(NotificationCategory.Operational, classification.Category);
+        Assert.True(classification.IsOptOutable);
     }
 
     [Fact]

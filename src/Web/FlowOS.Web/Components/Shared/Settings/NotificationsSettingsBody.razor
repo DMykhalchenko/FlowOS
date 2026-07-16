@@ -8,6 +8,7 @@
    #1964/#1965/#1967 add more triggers; this component's shape doesn't change when they do. *@
 
 @using System.Security.Claims
+@using FlowOS.Modules.Notifications.Domain.Taxonomy
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Notifications
@@ -101,23 +102,47 @@ else
         <p class="ns-note" role="status">@Shared["Notifications.NothingToConfigureYet"]</p>
     }
 
-    <div class="ns-list">
-        @foreach (var type in _types)
-        {
-            var isSaving = _saving.Contains(type.Key);
-            @* The channel named here must be the channel it SAVES on, or the row is decoration again — the
-               #2659 lesson, and this label once said «Email» while the toggle wrote Telegram. It is read off
-               the row itself now, so the two cannot drift apart: `collaboration.invited` is delivered on
-               Email, the student's two on Telegram, and each row says which. *@
-            <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value" Detail="@ChannelLabel(type.Channel)">
-                <Trailing>
-                    <FlowCheckbox Value="@GetEnabled(type.Key)"
-                                  Disabled="@isSaving"
-                                  ValueChanged="@(v => OnToggleAsync(type, v))" />
-                </Trailing>
-            </AssistRow>
-        }
-    </div>
+    @* #2860 — the preference rows GROUPED BY taxonomy category (Transactional → Operational → Marketing),
+       instead of one flat list. A category with no delivered type for this person is simply absent — no
+       empty header. Transactional rows show an always-on indicator (never a toggle); operational/marketing
+       rows toggle, and a toggle whose channel is not connected is disabled with a connect hint. The channel
+       named on each row is the channel it SAVES on (#2659), read off the row so label and target cannot
+       drift. *@
+    @foreach (var category in CategoryOrder)
+    {
+        var rows = _types.Where(t => Classify(t).Category == category).ToList();
+        if (rows.Count == 0) { continue; }
+
+        <div class="ns-cat">@Shared[CategoryLabelKey(category)]</div>
+        <div class="ns-list">
+            @foreach (var type in rows)
+            {
+                var classification = Classify(type);
+                var connected = IsChannelConnected(type.Channel);
+                <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value" Detail="@ChannelLabel(type.Channel)">
+                    <Trailing>
+                        @if (!classification.IsOptOutable)
+                        {
+                            <span class="ns-alwayson">@Shared["Notifications.AlwaysOn"]</span>
+                        }
+                        else
+                        {
+                            <FlowCheckbox Value="@GetEnabled(type.Key)"
+                                          Disabled="@(_saving.Contains(type.Key) || !connected)"
+                                          ValueChanged="@(v => OnToggleAsync(type, v))" />
+                        }
+                    </Trailing>
+                </AssistRow>
+                @* Only nudge to connect when there is actually something to connect TO. When the studio has
+                   no bot at all (unavailable — no DeepLink), the delivery row above already says so, and a
+                   "connect above" hint would point at an action that does not exist (#2658/#2677 lesson). *@
+                @if (!connected && _telegram?.DeepLink is not null)
+                {
+                    <p class="ns-gate-hint" role="note">@Shared["Notifications.ConnectTelegramHint"]</p>
+                }
+            }
+        </div>
+    }
 }
 
 @code {
@@ -301,6 +326,27 @@ else
 
         _loading = false;
     }
+
+    // #2860 — sections render in this fixed order; a category with no delivered type is skipped.
+    private static readonly NotificationCategory[] CategoryOrder =
+        [NotificationCategory.Transactional, NotificationCategory.Operational, NotificationCategory.Marketing];
+
+    // The taxonomy is the single source of truth (#2859): a Transactional row is always-on (IsOptOutable
+    // false → no toggle), the rest toggle.
+    private static NotificationClassification Classify(NotificationTypeOption type) =>
+        NotificationTaxonomy.Classify(type.Key);
+
+    // A toggle is live only where its delivery channel is actually reachable (#2860 AC). Email is always
+    // reachable (the person's own address); Telegram is reachable only once connected.
+    private bool IsChannelConnected(NotificationChannel channel) =>
+        channel != NotificationChannel.Telegram || _telegram?.IsConnected == true;
+
+    private static string CategoryLabelKey(NotificationCategory category) => category switch
+    {
+        NotificationCategory.Transactional => "Notifications.Category.Transactional",
+        NotificationCategory.Marketing => "Notifications.Category.Marketing",
+        _ => "Notifications.Category.Operational",
+    };
 
     // No explicit preference row = enabled (opt-out model), mirroring RequestNotificationHandler's own default.
     private bool GetEnabled(string type) => !_enabled.TryGetValue(type, out var value) || value;

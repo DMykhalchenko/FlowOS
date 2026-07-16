@@ -17,16 +17,18 @@ public static class NotificationTaxonomy
 
     private static readonly Dictionary<string, NotificationClassification> Catalog = new(StringComparer.Ordinal)
     {
-        // A booking you made is confirmed — a receipt of your own action.
+        // A booking you made is confirmed — a receipt of your own action. The one true always-on receipt of
+        // today's three: you should not be able to book a class and then not be told it went through.
         ["booking.confirmed"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
-        // You were invited to collaborate — a direct, addressed action you must always be able to see.
-        ["collaboration.invited"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        // You were invited to collaborate — addressed to you, but a person may reasonably mute collaboration
+        // invites, so it is Operational (opt-out-able), not a non-negotiable receipt. (#2860 split ruling.)
+        ["collaboration.invited"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
-        // You moved off the waitlist into the class — a booking state-change with a deadline attached. (The
-        // key still carries the telegram. prefix it was first sent under; renaming it is delivery-affecting
-        // and out of this feature's scope — it is classified here under its real key.)
-        ["telegram.waitlist.promoted"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+        // You moved off the waitlist into the class — useful, but a person may reasonably mute waitlist
+        // pings, so it too is Operational, not always-on. (#2860 split ruling.) The key still carries the
+        // telegram. prefix it was first sent under; renaming it is delivery-affecting and out of scope.
+        ["telegram.waitlist.promoted"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
     };
 
     // The notification types the product sends today (the registered set) — for tests and admin surfaces.

@@ -50,7 +50,11 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var labels = cut.Markup;
         Assert.Contains("Booking confirmed", labels);
         Assert.Contains("A seat freed up for you", labels);
-        Assert.Equal(2, cut.FindAll("input[type=checkbox]").Count);
+
+        // #2860 — booking.confirmed is Transactional (always-on, no toggle); the waitlist promotion is
+        // Operational (a live toggle). So the client sees ONE checkbox (waitlist) and one always-on row.
+        Assert.Single(cut.FindAll("input[type=checkbox]"));
+        Assert.Single(cut.FindAll(".ns-alwayson"));
     }
 
     [Fact]
@@ -130,23 +134,69 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
 
         var cut = RenderFor(teacher: false, isClient: true, actorId: actorId, tenantId: tenantId);
+        // #2860 — the client's one live toggle is the Operational waitlist row (booking.confirmed is now
+        // always-on and shows no checkbox). It is still the tenant-scoped Telegram write path this guards.
         cut.FindAll("input[type=checkbox]")[0].Change(false);
 
         // The tenant comes from the CLIENT ROW, not from a claim — a student has no tenant claim at all, which
         // is why this page used to be empty for them (#2659).
         Assert.Equal(FakeCrm.TenantIdValue, _client.LastSetTenantId);
         Assert.Equal($"client:{ClientId}", _client.LastSetRecipientId);   // NOT actor:
-        Assert.Equal("booking.confirmed", _client.LastSetNotificationType);
+        Assert.Equal("telegram.waitlist.promoted", _client.LastSetNotificationType);
         Assert.Equal(NotificationChannel.Telegram, _client.LastSetChannel); // NOT Email
         Assert.False(_client.LastSetIsEnabled);
+    }
+
+    // #2860 — booking.confirmed is Transactional: always-on, shown with the always-on indicator and NO
+    // toggle, so a person cannot turn off the receipt of a booking they made.
+    [Fact]
+    public void BookingConfirmed_IsAlwaysOn_WithNoToggle()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        // The Transactional category header renders, and its row carries the always-on chip.
+        Assert.Contains("Transactional", cut.Markup);
+        Assert.Single(cut.FindAll(".ns-alwayson"));
+        // Only the Operational waitlist toggle exists — never one for booking.confirmed.
+        Assert.Single(cut.FindAll("input[type=checkbox]"));
+    }
+
+    // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. Disconnected, the
+    // waitlist toggle is disabled and a connect hint appears (the setting is not lost — the channel is).
+    [Fact]
+    public void AnUnconnectedTelegramChannel_DisablesTheRowToggle_AndShowsAConnectHint()
+    {
+        var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
+
+        var waitlistToggle = cut.FindAll("input[type=checkbox]").Single();
+        Assert.True(waitlistToggle.HasAttribute("disabled"));
+        Assert.NotEmpty(cut.FindAll(".ns-gate-hint"));
+    }
+
+    // Email is always reachable (the person's own address), so a teacher's collaboration toggle is never
+    // gated — it is live with no connect hint regardless of Telegram.
+    [Fact]
+    public void AnEmailDeliveredRow_IsNeverGated_EvenWithTelegramDisconnected()
+    {
+        var cut = RenderFor(teacher: true, isClient: false, telegramConnected: false);
+
+        var toggle = cut.FindAll("input[type=checkbox]").Single();
+        Assert.False(toggle.HasAttribute("disabled"));
+        Assert.Empty(cut.FindAll(".ns-gate-hint"));
     }
 
     private static readonly Guid ClientId = Guid.NewGuid();
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(
-        bool teacher, bool isClient = false, Guid? actorId = null, Guid? tenantId = null)
+        bool teacher, bool isClient = false, Guid? actorId = null, Guid? tenantId = null,
+        bool telegramConnected = true)
     {
         Services.AddSingleton<FlowOS.Web.CRM.ICrmAdminClient>(new FakeCrm(isClient ? ClientId : null));
+        // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. The base context
+        // reports it disconnected; connect it here so the Telegram rows are live (the default), and flip it to
+        // exercise the gated state.
+        Services.RemoveAll<FlowOS.Web.Telegram.ITelegramConnectClient>();
+        Services.AddSingleton<FlowOS.Web.Telegram.ITelegramConnectClient>(new FakeTelegram(telegramConnected));
 
         var claims = new List<Claim>
         {
@@ -232,6 +282,17 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         public Task<NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct)
             => throw new NotSupportedException();
+    }
+
+    // #2860 — connected vs connectable Telegram, to exercise the channel-availability gating.
+    private sealed class FakeTelegram(bool connected) : FlowOS.Web.Telegram.ITelegramConnectClient
+    {
+        public Task<FlowOS.Web.Telegram.TelegramConnectionDto> GetAsync(Guid tenantId, Guid actorId, CancellationToken ct)
+            => Task.FromResult(connected
+                ? new FlowOS.Web.Telegram.TelegramConnectionDto(true, null)
+                : new FlowOS.Web.Telegram.TelegramConnectionDto(false, "https://t.me/flowos_bot?start=x"));
+
+        public Task<bool> DisconnectAsync(Guid tenantId, Guid actorId, CancellationToken ct) => Task.FromResult(true);
     }
 
     // #2659 — the settings page must address the recipient the SENDER uses: a studio-local CRM client.

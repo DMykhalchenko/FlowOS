@@ -27,3 +27,40 @@
     line-height: 1.5;
     color: var(--sumi-3, #897e6c);
 }
+
+/* #2860 — a taxonomy-category eyebrow above each group of preference rows. Same muted eyebrow treatment
+   as the settings surface, carrying the rows' 16px inset so it reads as a section header of the list. */
+.ns-cat {
+    padding: 18px 16px 6px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-xs, 11px);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sumi-3, #897e6c);
+}
+
+/* A Transactional row is always-on: it shows this positive indicator instead of a toggle. `--take` is the
+   mastery-map bamboo green already used for an "ok" status on the studio settings body. */
+.ns-alwayson {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-xs, 11px);
+    color: var(--take);
+}
+
+.ns-alwayson::before {
+    content: "\2713"; /* ✓ */
+}
+
+/* The hint under a preference row whose delivery channel is not connected — the toggle is disabled and this
+   says why, pointing at the Connect action in the delivery row above. Muted, carrying the row inset. */
+.ns-gate-hint {
+    margin: -2px 0 6px;
+    padding: 0 16px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-xs, 11px);
+    line-height: 1.4;
+    color: var(--sumi-3, #897e6c);
+}

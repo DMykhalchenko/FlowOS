@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotificationsSettingsBody — mockup (#2860)</title>
+<style>
+  :root{
+    --washi:#f4efe4; --sumi:#2b2620; --sumi-3:#897e6c; --line:#e0d8c6;
+    --sans:'Zen Kaku Gothic New',system-ui,sans-serif; --ok:#3f7d5b; --lit:#b98a2e;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --washi:#1c1915; --sumi:#efe8d8; --sumi-3:#9a8f7c; --line:#332e26; }
+  }
+  body{ margin:0; background:var(--washi); color:var(--sumi); font-family:var(--sans); }
+  .wrap{ max-width:520px; margin:0 auto; padding:24px 16px 64px; }
+  h1{ font-size:15px; font-weight:600; margin:0 0 4px; }
+  .sub{ color:var(--sumi-3); font-size:12px; margin:0 0 20px; }
+  .two{ display:grid; gap:28px; grid-template-columns:1fr; }
+  @media(min-width:900px){ .two{ grid-template-columns:1fr 1fr; } }
+  .panel-label{ font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--sumi-3); margin:0 0 8px; }
+  .list{ display:flex; flex-direction:column; }
+  .row{ display:flex; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--line); }
+  .row:last-child{ border-bottom:0; }
+  .ico{ width:22px; height:22px; flex:0 0 22px; border-radius:6px; background:color-mix(in srgb,var(--sumi) 8%,transparent); display:grid; place-items:center; font-size:12px; color:var(--sumi-3); }
+  .body{ flex:1; min-width:0; }
+  .title{ font-size:14px; }
+  .detail{ font-size:12px; color:var(--sumi-3); margin-top:2px; }
+  .trail{ flex:0 0 auto; }
+  .cat{ font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--sumi-3); padding:18px 16px 6px; }
+  /* an inline action (connect/disconnect) */
+  .action{ font-size:12px; color:var(--sumi); background:none; border:0; border-bottom:1px solid var(--sumi-3); padding:0 0 1px; cursor:pointer; }
+  .action.link{ color:var(--lit); border-color:var(--lit); text-decoration:none; }
+  /* always-on chip */
+  .alwayson{ font-size:11px; color:var(--ok); display:inline-flex; align-items:center; gap:4px; }
+  .alwayson::before{ content:"✓"; }
+  /* toggle */
+  .sw{ width:38px; height:22px; border-radius:12px; background:var(--ok); position:relative; }
+  .sw.off{ background:color-mix(in srgb,var(--sumi) 22%,transparent); }
+  .sw.disabled{ opacity:.4; }
+  .sw::after{ content:""; position:absolute; top:2px; left:18px; width:18px; height:18px; border-radius:50%; background:#fff; }
+  .sw.off::after{ left:2px; }
+  .hint{ font-size:11px; color:var(--lit); margin-top:3px; }
+  .note{ padding:12px 16px; font-size:13px; color:var(--sumi-3); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Сповіщення — preference center (#2860)</h1>
+  <p class="sub">Category-grouped rows, one delivery channel each. Left: Telegram connected. Right: Telegram not connected (gated).</p>
+
+  <div class="two">
+    <!-- ===== Telegram CONNECTED ===== -->
+    <div>
+      <p class="panel-label">Telegram connected</p>
+      <div class="list">
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Під’єднано</div></div><div class="trail"><button class="action">Від’єднати</button></div></div>
+        <div class="row"><div class="ico">✉︎</div><div class="body"><div class="title">Email</div><div class="detail">s2.student@demo.flowos.ua</div></div></div>
+      </div>
+
+      <div class="cat">Транзакційні · завжди увімкнено</div>
+      <div class="list">
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Бронювання підтверджено</div><div class="detail">Telegram</div></div><div class="trail"><span class="alwayson">Завжди</span></div></div>
+      </div>
+
+      <div class="cat">Операційні</div>
+      <div class="list">
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Просування з черги</div><div class="detail">Telegram</div></div><div class="trail"><div class="sw"></div></div></div>
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Запрошення до співпраці</div><div class="detail">Email</div></div><div class="trail"><div class="sw"></div></div></div>
+      </div>
+    </div>
+
+    <!-- ===== Telegram NOT connected ===== -->
+    <div>
+      <p class="panel-label">Telegram not connected</p>
+      <div class="list">
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Telegram</div><div class="detail">Не під’єднано</div></div><div class="trail"><a class="action link" href="#">Під’єднати</a></div></div>
+        <div class="row"><div class="ico">✉︎</div><div class="body"><div class="title">Email</div><div class="detail">s2.student@demo.flowos.ua</div></div></div>
+      </div>
+
+      <div class="cat">Транзакційні · завжди увімкнено</div>
+      <div class="list">
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Бронювання підтверджено</div><div class="detail">Telegram</div><div class="hint">Під’єднайте Telegram, щоб отримувати</div></div><div class="trail"><span class="alwayson">Завжди</span></div></div>
+      </div>
+
+      <div class="cat">Операційні</div>
+      <div class="list">
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Просування з черги</div><div class="detail">Telegram</div><div class="hint">Під’єднайте Telegram, щоб керувати</div></div><div class="trail"><div class="sw off disabled"></div></div></div>
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Запрошення до співпраці</div><div class="detail">Email</div></div><div class="trail"><div class="sw"></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
