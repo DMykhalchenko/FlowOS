@@ -51,7 +51,7 @@
         <Master>
     @if (_actorId is null && _initialized)
     {
-        <p class="me-empty">@Localizer["Feed.NoContext"]</p>
+        <FlowEmptyState Message="@Localizer["Feed.NoContext"]" />
     }
     else if (_actorId is not null)
     {
@@ -70,8 +70,7 @@
         }
         else if (_feedState == FeedState.Error)
         {
-            <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
-            <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
+            <FlowErrorState Title="@Localizer["Feed.Error"]" OnRetry="LoadActiveAsync" RetryText="@Localizer["Feed.Retry"]" />
         }
         else if (_items.Count == 0 && _active?.Role is not (FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients))
         {
@@ -326,9 +325,10 @@
                     <AssistRow Icon="payment" Title="@AdminLocalizer["PaymentList.NewCheckout"]" Href="/admin/payments/checkout" />
                     @if (_items.Count == 0)
                     {
-                        <div class="fd-empty">
-                            <p class="fd-empty-msg">@AdminLocalizer["Payments.Empty"]</p>
-                        </div>
+                        @* #2900 — the payments cell is the canon-sanctioned exception to §6a's assist-row law
+                           (payments is carved out of the assist-barrel), so its empty renders FlowEmptyState:
+                           a centred block owning the vertical fill, not a lone line stranded over the void. *@
+                        <FlowEmptyState Icon="payment" Message="@AdminLocalizer["Payments.Empty"]" />
                     }
                     else
                     {

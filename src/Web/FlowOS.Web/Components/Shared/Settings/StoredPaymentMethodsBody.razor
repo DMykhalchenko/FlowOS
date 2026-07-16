@@ -23,7 +23,8 @@
 }
 else if (_methods.Count == 0)
 {
-    <p class="spm-muted">@Shared["StoredCards.Empty"]</p>
+    @* #2900 — settings-body empty reuses FlowEmptyState (compact — no page-level fill). *@
+    <FlowEmptyState Compact="true" Icon="payment" Message="@Shared["StoredCards.Empty"]" />
 }
 else
 {

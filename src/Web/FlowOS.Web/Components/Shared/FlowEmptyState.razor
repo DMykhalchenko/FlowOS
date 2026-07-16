@@ -1,0 +1,37 @@
+@* #2900 — the ONE empty state for page/settings/detail surfaces: crest line-icon + message + the one
+   relevant action (component-canon §4), a single centred block that OWNS the vertical fill so no surface
+   strands a lone message over a void (the host «Оплати» blank-void). NOT for inside a feed drum — §6a keeps
+   the assist-row law there; the payments cell is the one canon-sanctioned exception (see spec Discrepancies). *@
+<div class="fes @(Compact ? "fes--compact" : null)">
+    <span class="fes-icon s-crest" aria-hidden="true">
+        <FlowIcon Name="@Icon" Size="34" />
+    </span>
+    <p class="fes-msg">@Message</p>
+    @if (!string.IsNullOrEmpty(ActionText))
+    {
+        @if (!string.IsNullOrEmpty(ActionHref))
+        {
+            <a class="fes-action" href="@ActionHref">@ActionText</a>
+        }
+        else
+        {
+            <button type="button" class="fes-action" @onclick="OnAction">@ActionText</button>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string Icon { get; set; } = "info";
+
+    [Parameter, EditorRequired] public string Message { get; set; } = string.Empty;
+
+    [Parameter] public string? ActionText { get; set; }
+
+    [Parameter] public string? ActionHref { get; set; }
+
+    [Parameter] public EventCallback OnAction { get; set; }
+
+    // #2900 — Compact drops the page-level vertical fill for inline/settings contexts (a settings body's
+    // empty is a small section, not a full-viewport void), so the same primitive fits both surfaces.
+    [Parameter] public bool Compact { get; set; }
+}

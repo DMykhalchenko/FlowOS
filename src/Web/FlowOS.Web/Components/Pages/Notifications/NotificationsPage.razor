@@ -28,17 +28,14 @@
     }
     else if (State == PageState.Error)
     {
-        <div class="mn-empty-state" role="alert">
-            <p class="mn-empty">@Localizer["MyNotifications.ErrorTitle"]</p>
-            <p class="mn-empty-hint">@Localizer["MyNotifications.ErrorBody"]</p>
-        </div>
+        @* #2900 — the inbox had no retry before; FlowErrorState adds one that re-runs the load. *@
+        <FlowErrorState Title="@Localizer["MyNotifications.ErrorTitle"]"
+                        Body="@Localizer["MyNotifications.ErrorBody"]"
+                        OnRetry="LoadAsync" />
     }
     else if (_notifications.Count == 0)
     {
-        <div class="mn-empty-state">
-            <p class="mn-empty">@Localizer["MyNotifications.EmptyTitle"]</p>
-            <p class="mn-empty-hint">@Localizer["MyNotifications.EmptyBody"]</p>
-        </div>
+        <FlowEmptyState Icon="bell" Message="@Localizer["MyNotifications.EmptyTitle"]" />
     }
     else
     {

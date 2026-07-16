@@ -49,8 +49,9 @@ public sealed class StudentPaymentsCategoryReachableTests : FlowOSTestContext
             .AddChildContent<SettingsPage>());
 
         // The body renders at all (before #2571 the switch had no matching case for someone card-less,
-        // so nothing rendered) — and it renders its EMPTY state, which is the normal first state.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".spm-muted")));
+        // so nothing rendered) — and it renders its EMPTY state, which is the normal first state. The empty
+        // state is now the shared FlowEmptyState primitive (.fes), not the bespoke .spm-muted line (#2900).
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fes")));
     }
 
     private Task<AuthenticationState> AuthState()
