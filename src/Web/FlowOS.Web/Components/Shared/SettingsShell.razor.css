@@ -28,6 +28,25 @@
     gap: 2px;
 }
 
+/* Owner-boundary section heading (#2908) — a quiet eyebrow marking «Ваш акаунт» / «Студія: {name}»,
+   preceded by the same hairline the account menu uses (--line-1) so the platform-vs-tenant boundary
+   reads at a glance. The first heading carries no top rule (it sits at the list top). */
+.ss-section {
+    margin: 6px 6px 2px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line-1);
+    font: 700 10px/1 var(--sans);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-4);
+}
+
+.ss-section:first-child {
+    margin-top: 0;
+    padding-top: 2px;
+    border-top: none;
+}
+
 .ss-li {
     width: 100%;
     padding: 10px 12px;

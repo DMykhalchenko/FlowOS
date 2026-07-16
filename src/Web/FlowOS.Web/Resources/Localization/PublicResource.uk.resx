@@ -844,6 +844,15 @@
   <data name="Settings.Section.Notifications" xml:space="preserve">
     <value>Сповіщення</value>
   </data>
+  <data name="Settings.SectionAccount" xml:space="preserve">
+    <value>Ваш акаунт</value>
+  </data>
+  <data name="Settings.SectionStudioNamed" xml:space="preserve">
+    <value>Студія: {0}</value>
+  </data>
+  <data name="Settings.SectionStudio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
   <data name="Settings.Section.Privacy" xml:space="preserve">
     <value>Приватність</value>
   </data>

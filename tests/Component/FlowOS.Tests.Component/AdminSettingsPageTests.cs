@@ -153,9 +153,27 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         // fitting, for a test about a race).
         await cut.InvokeAsync(gate.ReleaseGate);
 
-        // Once the gate has resolved, the shell renders and the studio body loads — sequentially.
+        // Once the gate has resolved, the shell renders and the studio body loads — sequentially. Two
+        // GetAsync calls now, both AFTER the gate (so the in-flight GetCalls==0 invariant above is
+        // untouched): #2908's studio-name fetch for the «Студія: {name}» owner-section heading (awaited in
+        // OnInitializedAsync before the shell mounts), then the studio body's own load. Both go through the
+        // scope-isolated client (ADR-0014), so neither shares the gate's context even were they concurrent.
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), Liveness);
-        cut.WaitForAssertion(() => Assert.Equal(1, gate.GetCalls), Liveness);
+        cut.WaitForAssertion(() => Assert.Equal(2, gate.GetCalls), Liveness);
+    }
+
+    // #2908 — the host's ring merges personal + studio categories under owner-boundary sections so the
+    // platform-vs-tenant boundary (ADR-0009) stays legible even though the entry and visual surface are one:
+    // «Ваш акаунт» (personal) and «Студія: {name}» (the studio's own name), split by the account-menu hairline.
+    [Fact]
+    public void HostRing_GroupsCategoriesIntoOwnerSections()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")), Liveness);
+
+        var sections = cut.FindAll(".ss-section").Select(s => s.TextContent).ToList();
+        Assert.Contains("Your account", sections);
+        Assert.Contains("Studio: Studio", sections); // FakeStudioSettingsClient.Name = "Studio"
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? activeQuery = null)

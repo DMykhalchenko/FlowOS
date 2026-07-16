@@ -17,7 +17,7 @@ The **settings surface itself**: a full-width group **ring** over the active cat
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `Categories` | `IReadOnlyList<SettingsCategory>` | — | **EditorRequired.** The role's categories: `Id`, `Label`, `Filled` (✓ when complete), `Locked` (a gated sibling). |
+| `Categories` | `IReadOnlyList<SettingsCategory>` | — | **EditorRequired.** The role's categories: `Id`, `Label`, `Filled` (✓ when complete), `Locked` (a gated sibling), `Section` (the owner-boundary group, #2908). |
 | `ActiveId` | `string?` | `null` | The open category. |
 | `OnActivate` | `EventCallback<string>` | — | Raised when a category is picked (ring or list). A `Locked` category never raises it. |
 | `AriaLabel` | `string` | «Налаштування» | Names both the ring (tablist) and the master list. |
@@ -29,6 +29,7 @@ The **settings surface itself**: a full-width group **ring** over the active cat
 - **Master–detail** (`FlowMasterDetail`, `DetailOpen` always true) — **wide (≥ 880px)**: the category list beside the body; **narrow**: ring + body only. A CSS breakpoint, never `if (IsMobile)`.
 - **One tablist, one nav.** The **ring** is the ARIA tablist; the wide master list is a **plain navigation** (`aria-current="page"` on the active row), deliberately *not* a second tablist — two tablists for one selection would be a screen-reader trap.
 - **Locked categories** show inert in both (disabled button, no activation) — a gate is visible, not hidden.
+- **Owner-boundary sections (#2908).** When a ring genuinely spans two owners — a host's merged personal + studio ring, where the single «Налаштування» entry now lands (see `FlowAccountMenu`) — the master list groups categories under a quiet eyebrow heading (`.ss-section`) with the account-menu hairline (`--line-1`) between groups: «Ваш акаунт» (PLATFORM-scoped, about the human) and «Студія: {name}» (TENANT-scoped, about the studio — ADR-0009). The boundary stays legible even though the entry and visual surface are merged; the data model is untouched (each body keeps its own platform/tenant client). A **single-owner ring** (every personal facet: one distinct `Section`, or none) renders flat — a lone «Ваш акаунт» heading over the whole list is noise. The **ring** (the drum) stays a flat sequence of all cells; sections live in the wide master list only.
 
 ## States
 
