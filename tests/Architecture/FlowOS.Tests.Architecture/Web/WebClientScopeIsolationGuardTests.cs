@@ -106,7 +106,7 @@ public sealed class WebClientScopeIsolationGuardTests
     private static readonly HashSet<string> FeedSourcesNotYetMigrated = new(StringComparer.Ordinal)
     {
         "DiscoveryFeedSource", "PractitionerDiscoveryFeedSource",
-        "FollowedActorsIntentFeedSource", "FollowedStudiosFeedSource", "FollowedPeopleFeedSource",
+        "FollowedActorsIntentFeedSource", "FollowedStudiosFeedSource",
         "HostFeedSource", "HostCommitmentFeedSource",
         "TeacherFeedSource", "TeacherCommitmentFeedSource",
         "NewStudentsFeedSource",

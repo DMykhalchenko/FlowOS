@@ -7,6 +7,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Feed;
@@ -20,48 +21,55 @@ namespace FlowOS.Web.Feed;
 // and does NOT discipline-filter their classes (you follow the PERSON, so you want all their public
 // classes). Followed studios keep their own slot leg (FollowedStudiosFeedSource) — the two are merged by
 // the caller.
+//
+// #2867 — ADR-0014 scope isolation. This source runs on a Blazor circuit while the components around it
+// (the feed's other cells, the header bell) load. It USED to constructor-inject circuit-scoped repos and
+// handlers, so its GetFollowedActorsAsync raced the circuit's shared RelationshipsDbContext, threw "A
+// second operation was started on this context instance", and SafeLoadAsync swallowed it: «Обране»
+// silently went empty — reintroducing the exact symptom #2820 fixed. The earlier "sequential awaits are
+// safe" note was wrong: the hazard is not concurrency WITHIN this method (its awaits are sequential), it
+// is ANOTHER circuit component touching the SAME DbContext at the same time. Fix (like StudioSettingsClient):
+// resolve every DbContext-touching dependency from ONE fresh child scope per call, so this source never
+// shares the circuit's DbContext. Its own awaits stay sequential, so the single child-scope DbContext is
+// safe. IStringLocalizer holds no DbContext and stays injected directly.
 internal sealed class FollowedPeopleFeedSource
 {
-    private readonly IEdgeRepository _edges;
-    private readonly IPractitionerClient _practitioners;
-    private readonly GetPublicOpenSlotsHandler _slots;
-    private readonly ITenantRepository _tenants;
-    private readonly IBookingRepository _bookings;
-    private readonly IPersonAvatarClient _personAvatar;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly IStringLocalizer<PublicResource> _localizer;
 
     public FollowedPeopleFeedSource(
-        IEdgeRepository edges,
-        IPractitionerClient practitioners,
-        GetPublicOpenSlotsHandler slots,
-        ITenantRepository tenants,
-        IBookingRepository bookings,
-        IPersonAvatarClient personAvatar,
+        IServiceScopeFactory scopeFactory,
         IStringLocalizer<PublicResource> localizer)
     {
-        _edges = edges;
-        _practitioners = practitioners;
-        _slots = slots;
-        _tenants = tenants;
-        _bookings = bookings;
-        _personAvatar = personAvatar;
+        _scopeFactory = scopeFactory;
         _localizer = localizer;
     }
 
     public async Task<IReadOnlyList<PractitionerFeedItemDto>> GetAsync(
         PlatformActorId followerId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        var followed = await _edges.GetFollowedActorsAsync(followerId, cancellationToken).ConfigureAwait(false);
+        // One fresh child scope for the whole cell load: every dependency below hangs off a scoped
+        // DbContext, and resolving them here gives this source its OWN DbContext instances instead of the
+        // circuit's shared ones (ADR-0014, #2867). The awaits stay sequential, so this single scope is safe.
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var edges = sp.GetRequiredService<IEdgeRepository>();
+        var practitioners = sp.GetRequiredService<IPractitionerClient>();
+        var slotsHandler = sp.GetRequiredService<GetPublicOpenSlotsHandler>();
+        var tenants = sp.GetRequiredService<ITenantRepository>();
+        var bookings = sp.GetRequiredService<IBookingRepository>();
+        var personAvatar = sp.GetRequiredService<IPersonAvatarClient>();
+
+        var followed = await edges.GetFollowedActorsAsync(followerId, cancellationToken).ConfigureAwait(false);
         if (followed.Count == 0) return [];
 
         // Resolve each followed actor's practitioner profile. A followed actor with no practitioner
         // profile (you followed someone who does not teach) simply produces no person card — there is no
-        // profile to show. Sequential awaits (not concurrent) so the circuit's scoped DbContext is safe
-        // (ADR-0014 hazard is concurrent operations, not sequential ones).
+        // profile to show.
         var byActor = new Dictionary<Guid, Modules.Practitioner.Application.Queries.PractitionerProfileDto>();
         foreach (var actor in followed)
         {
-            var profile = await _practitioners.GetOwnProfileAsync(actor, cancellationToken).ConfigureAwait(false);
+            var profile = await practitioners.GetOwnProfileAsync(actor, cancellationToken).ConfigureAwait(false);
             if (profile is not null)
                 byActor.TryAdd(profile.ActorId, profile);
         }
@@ -70,7 +78,7 @@ internal sealed class FollowedPeopleFeedSource
 
         // Their upcoming public classes — NOT discipline-filtered (you follow the person, so all their
         // public classes count), then narrowed to the followed set.
-        var slots = await _slots
+        var slots = await slotsHandler
             .HandleAsync(new GetPublicOpenSlotsQuery(from, to, null), cancellationToken)
             .ConfigureAwait(false);
 
@@ -79,7 +87,7 @@ internal sealed class FollowedPeopleFeedSource
             .ToList();
 
         // Face comes from the PERSON, one call for the whole cell (#2681).
-        var faces = await _personAvatar
+        var faces = await personAvatar
             .GetManyAsync([.. byActor.Keys.Select(id => new PlatformActorId(id))], cancellationToken)
             .ConfigureAwait(false);
 
@@ -87,14 +95,14 @@ internal sealed class FollowedPeopleFeedSource
         var studioNames = new Dictionary<Guid, string>();
         foreach (var tenantId in eligible.Select(s => s.TenantId).Distinct())
         {
-            var t = await _tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+            var t = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
             if (t is not null) studioNames[tenantId] = t.Name;
         }
 
         var upcoming = new Dictionary<Guid, List<PractitionerClassDto>>();
         foreach (var s in eligible.OrderBy(s => s.StartUtc))
         {
-            var booked = await _bookings
+            var booked = await bookings
                 .CountConfirmedForSlotAsync(new TenantId(s.TenantId), new Modules.Booking.Domain.ValueObjects.SlotId(s.SlotId), cancellationToken)
                 .ConfigureAwait(false);
             var list = upcoming.TryGetValue(s.InstructorActorId!.Value, out var existing) ? existing : upcoming[s.InstructorActorId!.Value] = [];
