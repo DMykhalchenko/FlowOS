@@ -25,8 +25,8 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         {
             Assert.NotEmpty(cut.FindAll("section.ps-grp"));
             Assert.Empty(cut.FindAll(".flow-panel"));
-            // Two credential fields — one per not-connected provider.
-            Assert.Equal(2, cut.FindAll(".ps-grp .lf input.lf-input").Count);
+            // Four credential fields: Monobank + LiqPay one each, PrivatBank Terminal two (clid + key, #2870).
+            Assert.Equal(4, cut.FindAll(".ps-grp .lf input.lf-input").Count);
             Assert.Empty(cut.FindAll(".ps-rows .ps-row"));
         });
     }
@@ -47,8 +47,8 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
             // Masked payout display renders; no raw IBAN/PAN or credential ever appears in markup.
             Assert.Contains("IBAN •• 4821", cut.Markup);
             Assert.DoesNotContain("CipherText", cut.Markup);
-            // Only LiqPay (not connected) still shows a credential field.
-            Assert.Single(cut.FindAll(".ps-grp .lf input.lf-input"));
+            // The still-not-connected providers show their connect fields: LiqPay (1) + PrivatBank Terminal (2).
+            Assert.Equal(3, cut.FindAll(".ps-grp .lf input.lf-input").Count);
         });
     }
 
@@ -58,7 +58,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         var client = new FakePaymentProviderConnectionsClient([]);
         var cut = RenderWith(client);
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ps-grp .lf input.lf-input").Count));
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".ps-grp .lf input.lf-input").Count));
 
         var input = cut.FindAll(".ps-grp .lf input.lf-input")[0];
         await cut.InvokeAsync(() => input.Change("secret-token"));
@@ -68,6 +68,35 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ps-rows .ps-row")));
         Assert.True(client.ConnectCalled);
+    }
+
+    // #2870 — PrivatBank Terminal is the only provider with a two-part secret. Its group renders TWO
+    // credential fields (clid + signing key), and Connect encodes the pair into the ONE opaque credential
+    // the connection stores — so the connect/rotate/status shape stays identical to the single-secret
+    // providers. Guards both the render and the encoding.
+    [Fact]
+    public async Task PrivatBankTerminal_RendersTwoFields_AndConnectEncodesThePair()
+    {
+        var client = new FakePaymentProviderConnectionsClient([]);
+        var cut = RenderWith(client);
+
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".ps-grp .lf input.lf-input").Count));
+
+        // The PrivatBank Terminal group is last (Providers order: Monobank, LiqPay, PrivatBankTerminal),
+        // and has two fields. Re-find fresh after each change so no handler goes stale across re-renders.
+        Assert.Equal(2, cut.FindAll("section.ps-grp")[2].QuerySelectorAll("input.lf-input").Length);
+        await cut.InvokeAsync(() => cut.FindAll("section.ps-grp")[2].QuerySelectorAll("input.lf-input")[0].Change("4444555566"));    // clid
+        await cut.InvokeAsync(() => cut.FindAll("section.ps-grp")[2].QuerySelectorAll("input.lf-input")[1].Change("sk_live_abc123")); // signing key
+
+        var connectButton = cut.FindAll("section.ps-grp")[2].QuerySelectorAll("button")
+            .First(b => b.TextContent.Contains("Connect", StringComparison.Ordinal));
+        await cut.InvokeAsync(() => connectButton.Click());
+
+        cut.WaitForAssertion(() => Assert.Equal(PaymentProvider.PrivatBankTerminal, client.LastProvider));
+        // Both parts survived as the one encoded credential the connection persists.
+        var decoded = PrivatBankTerminalCredential.Decode(client.LastCredential!);
+        Assert.Equal("4444555566", decoded.Clid);
+        Assert.Equal("sk_live_abc123", decoded.SigningKey);
     }
 
     [Fact]
@@ -142,6 +171,8 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
 
         public bool ConnectCalled { get; private set; }
         public bool RotateCalled { get; private set; }
+        public PaymentProvider? LastProvider { get; private set; }
+        public string? LastCredential { get; private set; }
         public PaymentsAdminResult DisconnectResult { get; set; } = PaymentsAdminResult.Ok();
 
         public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(Guid tenantId, CancellationToken ct)
@@ -150,6 +181,8 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         public Task<PaymentsAdminResult> ConnectAsync(Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken ct)
         {
             ConnectCalled = true;
+            LastProvider = provider;
+            LastCredential = credential;
             _connections = _connections
                 .Where(c => c.Provider != provider.ToString())
                 .Append(new PaymentProviderConnectionDto(
