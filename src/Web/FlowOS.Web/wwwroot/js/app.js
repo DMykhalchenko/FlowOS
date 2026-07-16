@@ -27,3 +27,13 @@ document.addEventListener('click', function (e) {
 
     window.flowosTheme.set(window.flowosTheme.get() === 'dark' ? 'light' : 'dark');
 });
+
+// #2861 — the browser's IANA timezone (e.g. "Europe/Kyiv"), for quiet-hours capture. Falls back to "UTC"
+// if the runtime cannot resolve one. Called from NotificationsSettingsBody via IJSRuntime.
+window.flowosResolvedTimeZone = function () {
+    try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    } catch (e) {
+        return 'UTC';
+    }
+};

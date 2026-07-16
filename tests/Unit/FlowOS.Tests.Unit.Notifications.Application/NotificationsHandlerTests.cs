@@ -126,6 +126,18 @@ internal sealed class FakePlatformNotificationPreferenceRepository : IPlatformNo
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
+internal sealed class FakeQuietHoursRepository : IQuietHoursRepository
+{
+    private readonly List<PlatformQuietHours> _store = [];
+
+    public FakeQuietHoursRepository(params PlatformQuietHours[] seed) => _store.AddRange(seed);
+
+    public Task<PlatformQuietHours?> FindAsync(PlatformActorId actorId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(q => q.ActorId == actorId));
+    public Task AddAsync(PlatformQuietHours quietHours, CancellationToken ct) { _store.Add(quietHours); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
 public sealed class NotificationsHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
@@ -136,10 +148,12 @@ public sealed class NotificationsHandlerTests
     private static RequestNotificationHandler Handler(
         FakeNotificationRepository repo,
         FakeNotificationPreferenceRepository? preferences = null,
-        FakePlatformNotificationPreferenceRepository? platformPreferences = null)
+        FakePlatformNotificationPreferenceRepository? platformPreferences = null,
+        FakeQuietHoursRepository? quietHours = null)
         => new(repo,
                preferences ?? new FakeNotificationPreferenceRepository(),
-               platformPreferences ?? new FakePlatformNotificationPreferenceRepository());
+               platformPreferences ?? new FakePlatformNotificationPreferenceRepository(),
+               quietHours ?? new FakeQuietHoursRepository());
 
     [Fact]
     public async Task RequestNotification_ValidInput_ReturnsRequestedDto()
@@ -284,6 +298,49 @@ public sealed class NotificationsHandlerTests
             CancellationToken.None);
 
         Assert.Equal("Requested", dto.Status);
+    }
+
+    // #2861 — a Normal actor-addressed notification requested INSIDE the recipient's quiet-hours window is
+    // created immediately (the in-app record always exists) but carries a future DeferUntilUtc, so the
+    // dispatch sweep holds it until the window ends.
+    [Fact]
+    public async Task RequestNotification_NormalActorNotification_InsideQuietHours_IsCreatedButDeferred()
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+
+        // A window that certainly contains "now": from an hour ago to an hour from now, evaluated in UTC.
+        var now = DateTimeOffset.UtcNow;
+        var start = TimeOnly.FromTimeSpan(now.Subtract(TimeSpan.FromHours(1)).TimeOfDay);
+        var end = TimeOnly.FromTimeSpan(now.Add(TimeSpan.FromHours(1)).TimeOfDay);
+        var quietHours = new FakeQuietHoursRepository(
+            PlatformQuietHours.Create(new PlatformActorId(actor), isEnabled: true, start, end, "UTC"));
+
+        // collaboration.invited is Operational/Normal (deferrable) and actor-addressed.
+        await Handler(repo, quietHours: quietHours).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+            CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.NotNull(stored.DeferUntilUtc);
+        Assert.True(stored.DeferUntilUtc > now);
+    }
+
+    // Quiet hours OFF (or none set) never defers — the notification is due immediately.
+    [Fact]
+    public async Task RequestNotification_WithNoQuietHours_IsNotDeferred()
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+
+        await Handler(repo).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+            CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.Null(stored.DeferUntilUtc);
     }
 
     // #2678 — THE SWITCH A TEACHER COULD NOT HAVE.

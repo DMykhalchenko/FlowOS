@@ -147,6 +147,16 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct)
             => throw new NotSupportedException();
+
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>> GetQuietHoursAsync(
+            Guid actorId, string fallbackTimeZoneId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>.Success(
+                QuietHoursDto.Disabled(fallbackTimeZoneId)));
+
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>> SetQuietHoursAsync(
+            Guid actorId, bool isEnabled, TimeOnly start, TimeOnly end, string timeZoneId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>.Success(
+                new QuietHoursDto(isEnabled, start, end, timeZoneId)));
     }
 
     private sealed class NullWaitlistClient : FlowOS.Web.Booking.IWaitlistClient

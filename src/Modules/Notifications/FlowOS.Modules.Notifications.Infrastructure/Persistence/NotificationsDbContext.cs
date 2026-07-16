@@ -15,6 +15,7 @@ public sealed class NotificationsDbContext : DbContext
     public DbSet<NotificationRequest> Notifications => Set<NotificationRequest>();
     public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
     public DbSet<PlatformNotificationPreference> PlatformNotificationPreferences => Set<PlatformNotificationPreference>();
+    public DbSet<PlatformQuietHours> QuietHours => Set<PlatformQuietHours>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -45,6 +46,7 @@ public sealed class NotificationsDbContext : DbContext
             b.Property(n => n.RetryCount).HasColumnName("retry_count");
             b.Property(n => n.IsRead).HasColumnName("is_read").HasDefaultValue(false);
             b.Property(n => n.ReadAtUtc).HasColumnName("read_at_utc");
+            b.Property(n => n.DeferUntilUtc).HasColumnName("defer_until_utc");
             b.Ignore(n => n.DomainEvents);
 
             b.HasIndex(nameof(NotificationRequest.TenantId)).HasDatabaseName("ix_notification_requests_tenant_id");
@@ -113,6 +115,22 @@ public sealed class NotificationsDbContext : DbContext
                 nameof(PlatformNotificationPreference.Channel))
              .IsUnique()
              .HasDatabaseName("ix_platform_notification_preferences_unique");
+        });
+
+        // #2861 — a person's quiet-hours window. Tenant-agnostic (IPlatformOwned), keyed by the actor: one
+        // window per person, so ActorId IS the key. Times stored as `time`, timezone as a validated IANA id.
+        builder.Entity<PlatformQuietHours>(b =>
+        {
+            b.ToTable("platform_quiet_hours", "notifications");
+            b.HasKey(q => q.ActorId);
+            b.Property(q => q.ActorId)
+             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+             .HasColumnName("actor_id");
+            b.Property(q => q.IsEnabled).HasColumnName("is_enabled");
+            b.Property(q => q.Start).HasColumnName("start_local");
+            b.Property(q => q.End).HasColumnName("end_local");
+            b.Property(q => q.TimeZoneId).HasColumnName("time_zone_id").HasMaxLength(64).HasDefaultValue("UTC");
+            b.Ignore(q => q.DomainEvents);
         });
     }
 }

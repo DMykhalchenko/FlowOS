@@ -8,6 +8,7 @@
    #1964/#1965/#1967 add more triggers; this component's shape doesn't change when they do. *@
 
 @using System.Security.Claims
+@using FlowOS.Modules.Notifications.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.Taxonomy
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using FlowOS.Web.Errors
@@ -19,6 +20,7 @@
 @inject FlowOS.Web.CRM.ICrmAdminClient Crm
 @inject IStringLocalizer<SharedResource> Shared
 @inject FlowOS.Web.Components.ActiveFacetRoles FacetRoles
+@inject Microsoft.JSInterop.IJSRuntime JS
 
 @if (_loading)
 {
@@ -143,6 +145,38 @@ else
             }
         </div>
     }
+
+    @* #2861 — quiet hours: during this window non-urgent notifications are held and delivered after it;
+       urgent ones still come through, and the in-app list is unaffected (timing only). Inline-save, like the
+       rest of the settings surface. *@
+    <div class="ns-cat">@Shared["Notifications.QuietHours.Title"]</div>
+    <div class="ns-list ns-quiet-hours">
+        <AssistRow Icon="bell"
+                   Title="@Shared["Notifications.QuietHours.Enable"].Value"
+                   Detail="@Shared["Notifications.QuietHours.Hint"].Value">
+            <Trailing>
+                <FlowCheckbox Value="@_quietHours.IsEnabled"
+                              Disabled="@_qhSaving"
+                              ValueChanged="@OnQuietHoursEnabledAsync" />
+            </Trailing>
+        </AssistRow>
+        @if (_quietHours.IsEnabled)
+        {
+            <div class="ns-qh-window">
+                <label class="ns-qh-field">
+                    <span>@Shared["Notifications.QuietHours.From"]</span>
+                    <input type="time" value="@_quietHours.Start.ToString("HH\\:mm")"
+                           disabled="@_qhSaving" @onchange="OnQuietHoursStartAsync" />
+                </label>
+                <label class="ns-qh-field">
+                    <span>@Shared["Notifications.QuietHours.To"]</span>
+                    <input type="time" value="@_quietHours.End.ToString("HH\\:mm")"
+                           disabled="@_qhSaving" @onchange="OnQuietHoursEndAsync" />
+                </label>
+            </div>
+            <p class="ns-gate-hint" role="note">@Shared["Notifications.QuietHours.TimeZone"] @_quietHours.TimeZoneId</p>
+        }
+    </div>
 }
 
 @code {
@@ -167,6 +201,12 @@ else
     private TelegramConnectionDto? _telegram;
     private bool _disconnecting;
     private bool _busy;
+
+    // #2861 — the person's quiet-hours window. Starts as the disabled default; the browser's timezone is
+    // captured after first render (OnAfterRenderAsync) so a first save records the real zone.
+    private QuietHoursDto _quietHours = QuietHoursDto.Disabled("UTC");
+    private bool _qhSaving;
+    private bool _quietHoursTimeZoneResolved;
 
     // Three honest states, never one hopeful one: connected; connectable; or the studio has no working
     // bot, in which case there is nothing to connect TO and saying "Connect" would be a lie.
@@ -324,7 +364,31 @@ else
             }
         }
 
+        // #2861 — the person's quiet-hours window (their own, tenant-agnostic). The persisted row carries its
+        // own timezone; a never-set person reads the disabled default, whose zone is fixed up to the browser's
+        // after first render.
+        var quietHours = await NotificationsClient.GetQuietHoursAsync(_actorId, "UTC", CancellationToken.None);
+        if (quietHours.Kind == NotificationsAdminResultKind.Success)
+            _quietHours = quietHours.Value!;
+
         _loading = false;
+    }
+
+    // The browser's IANA timezone is only reachable via JS, which is only available after the first render on
+    // Blazor Server. Capture it once and, if quiet hours were never set (still the disabled default), show and
+    // save in the person's real zone rather than UTC.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _quietHoursTimeZoneResolved)
+            return;
+        _quietHoursTimeZoneResolved = true;
+
+        var tz = await JS.InvokeAsync<string>("flowosResolvedTimeZone");
+        if (!string.IsNullOrWhiteSpace(tz) && !_quietHours.IsEnabled && _quietHours.TimeZoneId != tz)
+        {
+            _quietHours = _quietHours with { TimeZoneId = tz };
+            StateHasChanged();
+        }
     }
 
     // #2860 — sections render in this fixed order; a category with no delivered type is skipped.
@@ -382,6 +446,43 @@ else
         finally
         {
             _saving.Remove(type.Key);
+        }
+    }
+
+    // #2861 — quiet-hours inline save. Each control writes the whole window (the domain upserts it); an
+    // invalid window (empty, bad zone) comes back as a localized message rather than a silent no-op.
+    private Task OnQuietHoursEnabledAsync(bool isEnabled)
+        => SaveQuietHoursAsync(isEnabled, _quietHours.Start, _quietHours.End);
+
+    private Task OnQuietHoursStartAsync(ChangeEventArgs e)
+        => TimeOnly.TryParse(e.Value?.ToString(), out var start)
+            ? SaveQuietHoursAsync(_quietHours.IsEnabled, start, _quietHours.End)
+            : Task.CompletedTask;
+
+    private Task OnQuietHoursEndAsync(ChangeEventArgs e)
+        => TimeOnly.TryParse(e.Value?.ToString(), out var end)
+            ? SaveQuietHoursAsync(_quietHours.IsEnabled, _quietHours.Start, end)
+            : Task.CompletedTask;
+
+    private async Task SaveQuietHoursAsync(bool isEnabled, TimeOnly start, TimeOnly end)
+    {
+        if (_qhSaving)
+            return;
+        _qhSaving = true;
+        _message = null;
+        try
+        {
+            var result = await NotificationsClient.SetQuietHoursAsync(
+                _actorId, isEnabled, start, end, _quietHours.TimeZoneId, CancellationToken.None);
+
+            if (result.Kind == NotificationsAdminResultKind.Success)
+                _quietHours = result.Value!;
+            else
+                _message = result.Message ?? Shared["Notifications.SaveFailed"];
+        }
+        finally
+        {
+            _qhSaving = false;
         }
     }
 

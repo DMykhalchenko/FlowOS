@@ -598,6 +598,24 @@
   <data name="Notifications.ConnectTelegramHint" xml:space="preserve">
     <value>Connect Telegram above to receive these.</value>
   </data>
+  <data name="Notifications.QuietHours.Title" xml:space="preserve">
+    <value>Quiet hours</value>
+  </data>
+  <data name="Notifications.QuietHours.Enable" xml:space="preserve">
+    <value>Pause non-urgent notifications</value>
+  </data>
+  <data name="Notifications.QuietHours.Hint" xml:space="preserve">
+    <value>Held until the window ends. Urgent ones still arrive; the in-app list is unaffected.</value>
+  </data>
+  <data name="Notifications.QuietHours.From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Notifications.QuietHours.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Notifications.QuietHours.TimeZone" xml:space="preserve">
+    <value>Times in</value>
+  </data>
   <data name="Notifications.Email.Title" xml:space="preserve">
     <value>Email</value>
   </data>

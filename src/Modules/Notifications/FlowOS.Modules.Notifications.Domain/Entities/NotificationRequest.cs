@@ -26,6 +26,11 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
     public bool IsRead { get; private set; }
     public DateTimeOffset? ReadAtUtc { get; private set; }
 
+    // #2861 — quiet hours. When set, a channel dispatch is held until this instant; null delivers as soon as
+    // due. Timing only — the record is created regardless (the in-app centre shows it immediately), so this
+    // never affects the in-app surface, only when Email/Telegram go out.
+    public DateTimeOffset? DeferUntilUtc { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
 
@@ -41,7 +46,8 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         string templateKey,
         string recipientRef,
         string correlationKey,
-        DateTimeOffset requestedAtUtc)
+        DateTimeOffset requestedAtUtc,
+        DateTimeOffset? deferUntilUtc)
     {
         Id = id;
         TenantId = tenantId;
@@ -50,6 +56,7 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         RecipientRef = recipientRef;
         CorrelationKey = correlationKey;
         RequestedAtUtc = requestedAtUtc;
+        DeferUntilUtc = deferUntilUtc;
         Status = NotificationDeliveryStatus.Requested;
     }
 
@@ -60,7 +67,8 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         string recipientRef,
         string correlationKey,
         bool channelConfigured,
-        bool duplicateRequest)
+        bool duplicateRequest,
+        DateTimeOffset? deferUntilUtc = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(templateKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(recipientRef);
@@ -74,7 +82,7 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
 
         var requestedAtUtc = DateTimeOffset.UtcNow;
         var notification = new NotificationRequest(
-            NotificationId.New(), tenantId, channel, templateKey, recipientRef, correlationKey, requestedAtUtc);
+            NotificationId.New(), tenantId, channel, templateKey, recipientRef, correlationKey, requestedAtUtc, deferUntilUtc);
 
         notification.AddDomainEvent(new NotificationRequested(
             tenantId, notification.Id, channel, templateKey, recipientRef, requestedAtUtc, correlationKey));

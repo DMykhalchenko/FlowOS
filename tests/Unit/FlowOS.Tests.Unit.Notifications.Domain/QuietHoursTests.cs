@@ -1,0 +1,106 @@
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Notifications.Domain;
+
+// #2861 — the quiet-hours window value object and the deferral policy. Times are evaluated in UTC here for
+// determinism, with one timezone case to prove the conversion actually happens.
+public sealed class QuietHoursTests
+{
+    [Fact]
+    public void Create_RejectsAnInvalidTimezone()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => QuietHoursWindow.Create(new TimeOnly(22, 0), new TimeOnly(7, 0), "Not/AZone"));
+        Assert.Equal("notification.quiet_hours_invalid_timezone", ex.Message);
+    }
+
+    [Fact]
+    public void Create_RejectsAnEmptyWindow()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => QuietHoursWindow.Create(new TimeOnly(22, 0), new TimeOnly(22, 0), "UTC"));
+        Assert.Equal("notification.quiet_hours_empty_window", ex.Message);
+    }
+
+    [Fact]
+    public void Contains_SameDayWindow_IncludesInside_ExcludesOutside()
+    {
+        var window = QuietHoursWindow.Create(new TimeOnly(9, 0), new TimeOnly(17, 0), "UTC");
+
+        Assert.True(window.Contains(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero)));
+        Assert.False(window.Contains(new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero)));
+        Assert.False(window.Contains(new DateTimeOffset(2026, 1, 1, 17, 0, 0, TimeSpan.Zero))); // end is exclusive
+    }
+
+    [Fact]
+    public void Contains_MidnightCrossingWindow_IncludesBothSidesOfMidnight()
+    {
+        var window = QuietHoursWindow.Create(new TimeOnly(22, 0), new TimeOnly(7, 0), "UTC");
+
+        Assert.True(window.Contains(new DateTimeOffset(2026, 1, 1, 23, 0, 0, TimeSpan.Zero)));  // evening
+        Assert.True(window.Contains(new DateTimeOffset(2026, 1, 1, 2, 0, 0, TimeSpan.Zero)));   // early morning
+        Assert.False(window.Contains(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero))); // midday
+    }
+
+    [Fact]
+    public void EndsAtUtc_MidnightCrossingWindow_ReturnsTomorrowsEnd_FromTheEveningSide()
+    {
+        var window = QuietHoursWindow.Create(new TimeOnly(22, 0), new TimeOnly(7, 0), "UTC");
+        var now = new DateTimeOffset(2026, 1, 1, 23, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(new DateTimeOffset(2026, 1, 2, 7, 0, 0, TimeSpan.Zero), window.EndsAtUtc(now));
+    }
+
+    [Fact]
+    public void EndsAtUtc_MidnightCrossingWindow_ReturnsTodaysEnd_FromTheMorningSide()
+    {
+        var window = QuietHoursWindow.Create(new TimeOnly(22, 0), new TimeOnly(7, 0), "UTC");
+        var now = new DateTimeOffset(2026, 1, 2, 2, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(new DateTimeOffset(2026, 1, 2, 7, 0, 0, TimeSpan.Zero), window.EndsAtUtc(now));
+    }
+
+    [Fact]
+    public void Contains_HonoursTheTimezone_NotTheUtcClock()
+    {
+        // 22:00–07:00 in Kyiv (UTC+2 in January). 21:00 UTC == 23:00 Kyiv → inside; 06:00 UTC == 08:00 Kyiv → outside.
+        var window = QuietHoursWindow.Create(new TimeOnly(22, 0), new TimeOnly(7, 0), "Europe/Kyiv");
+
+        Assert.True(window.Contains(new DateTimeOffset(2026, 1, 1, 21, 0, 0, TimeSpan.Zero)));
+        Assert.False(window.Contains(new DateTimeOffset(2026, 1, 1, 6, 0, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
+    public void DeferUntil_NoWindow_DeliversNow()
+    {
+        Assert.Null(QuietHoursPolicy.DeferUntil(null, NotificationPriority.Normal, DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
+    public void DeferUntil_Critical_BypassesTheWindow()
+    {
+        var window = QuietHoursWindow.Create(new TimeOnly(0, 0), new TimeOnly(23, 59), "UTC"); // almost all day
+        Assert.Null(QuietHoursPolicy.DeferUntil(window, NotificationPriority.Critical, new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
+    public void DeferUntil_NormalInsideWindow_DefersToTheWindowEnd()
+    {
+        var window = QuietHoursWindow.Create(new TimeOnly(9, 0), new TimeOnly(17, 0), "UTC");
+        var now = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(new DateTimeOffset(2026, 1, 1, 17, 0, 0, TimeSpan.Zero),
+            QuietHoursPolicy.DeferUntil(window, NotificationPriority.Normal, now));
+    }
+
+    [Fact]
+    public void DeferUntil_NormalOutsideWindow_DeliversNow()
+    {
+        var window = QuietHoursWindow.Create(new TimeOnly(9, 0), new TimeOnly(17, 0), "UTC");
+        var now = new DateTimeOffset(2026, 1, 1, 20, 0, 0, TimeSpan.Zero);
+
+        Assert.Null(QuietHoursPolicy.DeferUntil(window, NotificationPriority.Normal, now));
+    }
+}

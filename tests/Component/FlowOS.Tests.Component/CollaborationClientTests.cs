@@ -164,7 +164,8 @@ public sealed class CollaborationClientTests
         new RequestNotificationHandler(
             notifications ?? new FakeNotificationRepository(),
             new FakeNotificationPreferenceRepository(),
-            new FakePlatformNotificationPreferenceRepository()),
+            new FakePlatformNotificationPreferenceRepository(),
+            new FakeQuietHoursRepository()),
         NullLogger<CollaborationClient>.Instance);
 
     private sealed class FakeStudioCollaborationRepository : IStudioCollaborationRepository
@@ -306,6 +307,13 @@ public sealed class CollaborationClientTests
         public Task<PlatformNotificationPreference?> FindAsync(PlatformActorId actorId, string notificationType, NotificationChannel channel, CancellationToken ct) => Task.FromResult<PlatformNotificationPreference?>(null);
         public Task<IReadOnlyList<PlatformNotificationPreference>> GetByActorAsync(PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(PlatformNotificationPreference preference, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeQuietHoursRepository : IQuietHoursRepository
+    {
+        public Task<PlatformQuietHours?> FindAsync(PlatformActorId actorId, CancellationToken ct) => Task.FromResult<PlatformQuietHours?>(null);
+        public Task AddAsync(PlatformQuietHours quietHours, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
 }

@@ -57,6 +57,20 @@ public interface INotificationsAdminClient
         bool isEnabled,
         CancellationToken cancellationToken);
 
+    // #2861 — the person's quiet-hours window. Per-actor and tenant-agnostic, like the platform preferences.
+    Task<NotificationsAdminResult<QuietHoursDto>> GetQuietHoursAsync(
+        Guid actorId,
+        string fallbackTimeZoneId,
+        CancellationToken cancellationToken);
+
+    Task<NotificationsAdminResult<QuietHoursDto>> SetQuietHoursAsync(
+        Guid actorId,
+        bool isEnabled,
+        TimeOnly start,
+        TimeOnly end,
+        string timeZoneId,
+        CancellationToken cancellationToken);
+
     Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPreferenceAsync(
         Guid tenantId,
         string recipientId,
@@ -264,6 +278,51 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
                         ? message
                         : "This action was refused.");
             }
+        }
+    }
+
+    // #2861 — read the person's quiet-hours window; a person who never set one reads back the disabled
+    // default (in their own timezone) so the UI has values to show. Repository read, no handler.
+    public async Task<NotificationsAdminResult<QuietHoursDto>> GetQuietHoursAsync(
+        Guid actorId,
+        string fallbackTimeZoneId,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var quietHours = await scope.ServiceProvider
+            .GetRequiredService<IQuietHoursRepository>()
+            .FindAsync(new PlatformActorId(actorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return NotificationsAdminResult<QuietHoursDto>.Success(
+            quietHours is null ? QuietHoursDto.Disabled(fallbackTimeZoneId) : QuietHoursDto.From(quietHours));
+    }
+
+    public async Task<NotificationsAdminResult<QuietHoursDto>> SetQuietHoursAsync(
+        Guid actorId,
+        bool isEnabled,
+        TimeOnly start,
+        TimeOnly end,
+        string timeZoneId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var quietHours = await scope.ServiceProvider
+                .GetRequiredService<SetQuietHoursHandler>()
+                .HandleAsync(
+                    new SetQuietHoursCommand(new PlatformActorId(actorId), isEnabled, start, end, timeZoneId),
+                    cancellationToken).ConfigureAwait(false);
+
+            return NotificationsAdminResult<QuietHoursDto>.Success(quietHours);
+        }
+        // The window's own guards — an invalid timezone, an empty (start == end) window — surface as
+        // dot-namespaced refusals; localize them into a sentence rather than leak the code (as #2708 did).
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return NotificationsAdminResult<QuietHoursDto>.ValidationError(
+                DomainErrorLocalizer.TryLocalize(ex.Message, out var message) ? message : "This action was refused.");
         }
     }
 

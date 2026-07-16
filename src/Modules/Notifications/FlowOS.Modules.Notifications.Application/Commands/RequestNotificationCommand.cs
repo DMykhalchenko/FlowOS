@@ -20,15 +20,18 @@ public sealed class RequestNotificationHandler
     private readonly INotificationRepository _repository;
     private readonly INotificationPreferenceRepository _preferences;
     private readonly IPlatformNotificationPreferenceRepository _platformPreferences;
+    private readonly IQuietHoursRepository _quietHours;
 
     public RequestNotificationHandler(
         INotificationRepository repository,
         INotificationPreferenceRepository preferences,
-        IPlatformNotificationPreferenceRepository platformPreferences)
+        IPlatformNotificationPreferenceRepository platformPreferences,
+        IQuietHoursRepository quietHours)
     {
         _repository = repository;
         _preferences = preferences;
         _platformPreferences = platformPreferences;
+        _quietHours = quietHours;
     }
 
     public async Task<NotificationDto> HandleAsync(RequestNotificationCommand command, CancellationToken cancellationToken)
@@ -50,7 +53,8 @@ public sealed class RequestNotificationHandler
         var channelConfiguredTask = IsChannelConfiguredAsync(command, cancellationToken);
         var duplicateRequestTask = _repository.ExistsForCorrelationAsync(
             command.TenantId, command.RecipientRef, command.CorrelationKey, command.Channel, command.TemplateKey, cancellationToken);
-        await Task.WhenAll(channelConfiguredTask, duplicateRequestTask).ConfigureAwait(false);
+        var deferUntilTask = ResolveQuietHoursDeferUntilAsync(command, cancellationToken);
+        await Task.WhenAll(channelConfiguredTask, duplicateRequestTask, deferUntilTask).ConfigureAwait(false);
 
         var notification = NotificationRequest.Create(
             command.TenantId,
@@ -59,7 +63,8 @@ public sealed class RequestNotificationHandler
             command.RecipientRef,
             command.CorrelationKey,
             channelConfiguredTask.Result,
-            duplicateRequestTask.Result);
+            duplicateRequestTask.Result,
+            deferUntilTask.Result);
 
         // The in-memory ExistsForCorrelationAsync check above is a fast path only, not the real guard —
         // two concurrent requests for the same (tenant, recipient, correlation, channel, template) can
@@ -112,5 +117,29 @@ public sealed class RequestNotificationHandler
             command.TenantId, command.RecipientRef, command.TemplateKey, command.Channel, cancellationToken)
             .ConfigureAwait(false);
         return preference is null || preference.IsEnabled;
+    }
+
+    // #2861 — quiet hours defers Normal/Low dispatch to after the recipient's window; Critical bypasses. The
+    // record is still created; only DeferUntilUtc is set, and the dispatch query holds the row until then.
+    //
+    // Scope: applied here for ACTOR-addressed notifications, where the person is named directly. A
+    // client-addressed notification (`client:<guid>`, the studio's Telegram booking/waitlist path) names a
+    // studio-local CRM row, and resolving it to the person needs CRM — which this module must not reference.
+    // That resolution is a follow-up (it belongs in the Web composition layer); until then a client-addressed
+    // notification is never deferred, which is safe (it delivers, just not held), never suppressed.
+    private async Task<DateTimeOffset?> ResolveQuietHoursDeferUntilAsync(
+        RequestNotificationCommand command, CancellationToken cancellationToken)
+    {
+        RecipientRef.TryParse(command.RecipientRef, out var recipient);
+        if (!recipient.IsActor)
+            return null;
+
+        var priority = NotificationTaxonomy.Classify(command.TemplateKey).Priority;
+        if (priority == NotificationPriority.Critical)
+            return null;
+
+        var quietHours = await _quietHours.FindAsync(new PlatformActorId(recipient.Id), cancellationToken)
+            .ConfigureAwait(false);
+        return QuietHoursPolicy.DeferUntil(quietHours?.ActiveWindow, priority, DateTimeOffset.UtcNow);
     }
 }
