@@ -36,6 +36,7 @@
 @inject IStringLocalizer<AdminResource> AdminLocalizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ActiveFacetState Facets
+@inject ShellDockState Dock
 @inject IJSRuntime JS
 @inject ActiveFacetRoles FacetRoles
 @inject FlowOS.Web.Student.IFollowClient FollowClient
@@ -57,7 +58,7 @@
     {
         @if (_tabs.Count > 0)
         {
-            <FlowFeedGroupBar Tabs="_tabs" ActiveId="@_activeId" OnActivate="ActivateAsync" />
+            <FlowFeedGroupBar Tabs="_tabs" ActiveId="@_activeId" AnchorId="@FeedGroupPolicy.ActualId" OnActivate="ActivateAsync" />
         }
 
         @if (_feedState == FeedState.Loading && _showSkeleton)
@@ -1111,7 +1112,12 @@
                 i.StudioName.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
                 (i.InstructorName ?? string.Empty).Contains(_query, StringComparison.OrdinalIgnoreCase))];
 
-    protected override void OnInitialized() => Facets.Changed += OnFacetChanged;
+    protected override void OnInitialized()
+    {
+        Facets.Changed += OnFacetChanged;
+        // Return-to-anchor (#2904): the Стрічка dock key raises this while already on /me/feed.
+        Dock.FeedHomeRequested += OnFeedHomeRequested;
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -1221,6 +1227,7 @@
     public async ValueTask DisposeAsync()
     {
         Facets.Changed -= OnFacetChanged;
+        Dock.FeedHomeRequested -= OnFeedHomeRequested;
         _skeletonDelayCts?.Cancel();
         _skeletonDelayCts?.Dispose();
         if (_module is null)
@@ -1247,6 +1254,27 @@
         _welcomed.Clear();
         await LoadActiveAsync();
         _centrePending = true;
+    }
+
+    // Return-to-anchor (#2904): tapping Стрічка while already on /me/feed brings the feed home —
+    // re-centre the ring on «Актуальне» and scroll the drum back to «зараз». If a different cell is
+    // active, switch to the anchor (ActivateAsync loads it and arms the centre-scroll); if «Актуальне»
+    // is already active but scrolled away, just re-arm the centre-scroll. Instant: the scroll itself is
+    // prefers-reduced-motion-aware in feed-focus.js (centreNow, #2283).
+    private void OnFeedHomeRequested() => _ = InvokeAsync(GoToAnchorAsync);
+
+    private async Task GoToAnchorAsync()
+    {
+        var anchor = _groups.FirstOrDefault(g => g.Id == FeedGroupPolicy.ActualId);
+        if (anchor is null)
+            return;
+
+        if (_activeId != anchor.Id)
+            await ActivateAsync(anchor.Id);
+        else
+            _centrePending = true;
+
+        StateHasChanged();
     }
 
     private async Task LoadActiveAsync()

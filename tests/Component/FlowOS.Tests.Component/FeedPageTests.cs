@@ -169,6 +169,34 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.DoesNotContain("Edge Item", cut.Markup);
     }
 
+    // #2904 — dock return-to-anchor: the Стрічка key raises ShellDockState.RequestFeedHome() while
+    // already on /me/feed; the page re-centres the ring on «Актуальне». Started on Discover via ?group=,
+    // the signal brings it home to «Актуальне».
+    [Fact]
+    public void DockReturnToAnchor_ReCentresOnActual()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TwoGroupFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", FeedGroupPolicy.DiscoverId));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+        cut.WaitForAssertion(() => Assert.Contains("Discover Item", cut.Markup)); // started on Discover
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.InvokeAsync(() => dock.RequestFeedHome());
+
+        cut.WaitForAssertion(() => Assert.Contains("Actual Item", cut.Markup));    // brought home
+        Assert.DoesNotContain("Discover Item", cut.Markup);
+    }
+
     // TRC-FEED-PROJECTION-001 / #2283 — the drum's «зараз» focus is positional (whichever row centres),
     // so the row nearest now must be marked for feed-focus.js to land the initial scroll on it. Exactly
     // one row carries the marker, and it is the one closest to now on EITHER side — the boundary between

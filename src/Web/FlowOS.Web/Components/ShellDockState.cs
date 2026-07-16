@@ -24,6 +24,14 @@ public sealed class ShellDockState
 
     public event Action? Changed;
 
+    // Dock return-to-anchor (#2904): the Стрічка dock key raises this when tapped while already on
+    // /me/feed (a same-page nav is a no-op), and FeedPage handles it by re-centring the ring on
+    // «Актуальне» and scrolling the drum to «зараз» — the «tap active tab = go home» convention. Distinct
+    // from Changed (the contextual-dock re-render signal); this is a one-shot action, carries no state.
+    public event Action? FeedHomeRequested;
+
+    public void RequestFeedHome() => FeedHomeRequested?.Invoke();
+
     public void Enter(DockContext context)
     {
         Current = context;
