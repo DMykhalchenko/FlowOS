@@ -62,6 +62,38 @@ public sealed class ProfileComponentTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".pf-av-edit"));
         Assert.Empty(cut.FindAll("input[type=file]"));
         Assert.Empty(cut.FindAll(".pf-loc-add"));
+        Assert.Empty(cut.FindAll("a.pf-edit"));
+    }
+
+    // #2823 — a page that supplies EditHref (the practitioner profile) folds every per-field edit behind
+    // ONE «Edit» button → the §4a drum, and shows the city read-only; no scattered inline location editor.
+    [Fact]
+    public void OwnMode_WithEditHref_ShowsSingleEditButton_AndReadOnlyCity_NoInlineLocationEditor()
+    {
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Daria Koval")
+            .Add(c => c.OwnEditable, true)
+            .Add(c => c.Location, "Kyiv")
+            .Add(c => c.EditHref, "/practitioner/profile/edit"));
+
+        Assert.Equal("/practitioner/profile/edit", cut.Find("a.pf-edit").GetAttribute("href"));
+        Assert.Equal("Kyiv", cut.Find(".pf-loc-line").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".pf-loc-add"));
+        Assert.Empty(cut.FindAll(".pf-loc-edit"));
+    }
+
+    // The student profile (no EditHref, no edit drum) keeps its inline location editor — #2823 must not
+    // regress the shared component's other consumer.
+    [Fact]
+    public void OwnMode_WithoutEditHref_KeepsInlineLocationEditor()
+    {
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Ivan Les")
+            .Add(c => c.OwnEditable, true)
+            .Add(c => c.OnLocationSaved, EventCallback.Factory.Create<string>(this, static _ => { })));
+
+        Assert.NotEmpty(cut.FindAll(".pf-loc-add"));
+        Assert.Empty(cut.FindAll("a.pf-edit"));
     }
 
     [Fact]

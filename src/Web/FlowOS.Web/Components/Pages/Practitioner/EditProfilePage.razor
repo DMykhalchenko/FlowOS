@@ -18,7 +18,7 @@
     <SettingsShell Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["ProfileGalleryEdit.PageTitle"]">
         @switch (_active)
         {
-            case "bio":
+            case "main":
                 <ProfileBioEditBody />
                 break;
             case "gallery":
@@ -40,10 +40,12 @@
 
     protected override void OnInitialized()
     {
-        _active = RequestedActive ?? "bio";
+        // #2823 — «Основне» (bio + city/location) is the default primary category; «bio» is accepted as a
+        // legacy alias so the old ?active=bio deep-links still land here.
+        _active = RequestedActive is null or "bio" ? "main" : RequestedActive;
         _categories =
         [
-            new SettingsCategory("bio", Localizer["ProfileBioEdit.CategoryLabel"]),
+            new SettingsCategory("main", Localizer["ProfileMainEdit.CategoryLabel"]),
             new SettingsCategory("gallery", Localizer["ProfileSocial.GalleryLabel"]),
         ];
     }

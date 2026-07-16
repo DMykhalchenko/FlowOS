@@ -769,6 +769,15 @@
   <data name="ProfileSocial.EditGallery" xml:space="preserve">
     <value>Редагувати галерею</value>
   </data>
+  <data name="ProfileSocial.EditProfile" xml:space="preserve">
+    <value>Редагувати</value>
+  </data>
+  <data name="ProfileSocial.LocationLabel" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="ProfileMainEdit.CategoryLabel" xml:space="preserve">
+    <value>Основне</value>
+  </data>
   <data name="ProfileGalleryEdit.PageTitle" xml:space="preserve">
     <value>Редагування галереї</value>
   </data>
