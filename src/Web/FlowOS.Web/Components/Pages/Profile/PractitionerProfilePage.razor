@@ -61,19 +61,14 @@ else
              GalleryRefs="_hero.GalleryRefs"
              GalleryLabel="@Localizer["ProfileSocial.GalleryLabel"].Value"
              GalleryAlt="@Localizer["ProfileSocial.GalleryAlt", _hero.DisplayName].Value"
-             GalleryEditHref="/practitioner/profile/edit?active=gallery"
-             GalleryEditLabel="@Localizer["ProfileSocial.EditGallery"].Value"
              OwnEditable="true"
              Location="@_hero.Location"
              Bio="@_hero.Bio"
              AvatarBusy="_avatarBusy"
              OnAvatarSelected="HandleAvatarSelectedAsync"
-             OnLocationSaved="HandleLocationSavedAsync"
              AvatarEditLabel="@Localizer["ProfileSocial.EditAvatar"].Value"
-             LocationAddLabel="@Localizer["ProfileSocial.AddLocation"].Value"
-             LocationEditLabel="@Localizer["ProfileSocial.EditLocation"].Value"
-             LocationPlaceholder="@Localizer["ProfileSocial.LocationPlaceholder"].Value"
-             LocationSaveLabel="@Localizer["ProfileSocial.LocationSave"].Value">
+             EditHref="/practitioner/profile/edit"
+             EditLabel="@Localizer["ProfileSocial.EditProfile"].Value">
         <AboutContent>
             @* Host halls (name · capacity) sit above the gallery (#2150). «Про себе» bio text needs a
                profile-bio field in the read-model — deferred. *@
@@ -288,11 +283,4 @@ else
     private string MessageClass => _messageKind == MessageKind.ClientRejection
         ? "flow-inline-message flow-inline-message-warning"
         : "flow-inline-message flow-inline-message-error";
-
-    private async Task HandleLocationSavedAsync(string city)
-    {
-        if (_actorId is null) return;
-        await PractitionerClient.SetLocationAsync(_actorId.Value, city, CancellationToken.None);
-        await ReloadHeroAsync();
-    }
 }

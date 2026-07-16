@@ -64,7 +64,20 @@
             <p class="pf-meta pf-meta--second">@MetaSecondary</p>
         }
 
-        @if (OwnEditable && OnLocationSaved.HasDelegate)
+        @* #2823 — consolidated own-profile editing. A page that provides EditHref (the practitioner
+           profile) folds every per-field edit behind ONE «Edit» button (→ the §4a drum): the city shows
+           read-only here and is edited in the drum's «Основне» category. Pages WITHOUT EditHref (the
+           student profile, which has no edit drum) keep the inline location editor below unchanged — the
+           two paths are mutually exclusive, so no page shows both. *@
+        @if (OwnEditable && EditHref is not null)
+        {
+            @if (!string.IsNullOrWhiteSpace(Location))
+            {
+                <p class="pf-loc-line">@Location</p>
+            }
+            <a class="pf-edit" href="@EditHref">@EffectiveEditLabel</a>
+        }
+        else if (OwnEditable && OnLocationSaved.HasDelegate)
         {
             @if (_editingLocation)
             {
@@ -160,6 +173,12 @@
     [Parameter] public bool OwnEditable { get; set; }
     [Parameter] public string? Location { get; set; }
 
+    /// <summary>Own-mode consolidated edit entry (#2823): when set, the hero shows a single «Edit» button
+    /// → the §4a drum and the city read-only, instead of the scattered inline editors. Null keeps the
+    /// legacy inline location editor (e.g. the student profile, which has no edit drum).</summary>
+    [Parameter] public string? EditHref { get; set; }
+    [Parameter] public string? EditLabel { get; set; }
+
     // The practitioner's «Про себе» bio (#2773) — rendered read-only under the identity cluster. Editing
     // lives on the dedicated /practitioner/profile/edit «Про себе» category, not inline on the hero.
     [Parameter] public string? Bio { get; set; }
@@ -172,6 +191,7 @@
     [Parameter] public string? LocationPlaceholder { get; set; }
     [Parameter] public string? LocationSaveLabel { get; set; }
 
+    private string EffectiveEditLabel => EditLabel ?? Localizer["ProfileSocial.EditProfile"];
     private string EffectiveGalleryEditLabel => GalleryEditLabel ?? Localizer["ProfileSocial.EditGallery"];
     private string EffectiveAvatarEditLabel => AvatarEditLabel ?? Localizer["ProfileSocial.EditAvatar"];
     private string EffectiveLocationAddLabel => LocationAddLabel ?? Localizer["ProfileSocial.AddLocation"];

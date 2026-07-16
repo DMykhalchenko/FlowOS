@@ -173,7 +173,9 @@
     font-family: var(--serif);
     font-size: 13px;
     color: var(--sumi-2);
-    margin: 28px 4px 6px;
+    /* #2823 — was 28px; the oversized top gap (between the gallery/edit block and «Викладає в») broke the
+       page rhythm. Tightened once the scattered inline editors were folded behind the single «Edit». */
+    margin: 14px 4px 6px;
 }
 
 .pf-list-wrap ::deep .pf-list-empty {
@@ -237,6 +239,24 @@
     opacity: 0;
     pointer-events: none;
 }
+
+/* #2823 — consolidated own-profile: read-only city line + one «Edit» text-link (→ the §4a drum). */
+.pf-loc-line {
+    margin: 6px 0 0;
+    font: var(--text-sm)/1.4 var(--sans);
+    color: var(--sumi-3);
+}
+
+.pf-edit {
+    display: inline-block;
+    margin-top: 8px;
+    font: var(--text-sm)/1.4 var(--sans);
+    color: var(--take);
+    text-decoration: none;
+}
+
+.pf-edit:hover { text-decoration: underline; }
+.pf-edit:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
 
 .pf-loc-add {
     position: relative;

@@ -1,6 +1,7 @@
-@* «Про себе» category body (#2773) — the practitioner Profile's §4a bio editor. One FlowTextarea for the
-   self-declared "about me and my practice" text, persisted on the shared contextual dock's Save (a single
-   field, so unlike Галерея it IS a batch commit — Save is what writes it). Blank clears the bio. *@
+@* «Основне» category body (#2773 bio + #2823 city/location) — the practitioner Profile's §4a Basics editor:
+   a line-field for the city + a FlowTextarea for the self-declared "about me and my practice" text, both
+   persisted on the shared contextual dock's Save (a batch commit — Save writes both). Blank bio clears it;
+   the city is set/updated (#2823 moved location editing off the profile hero into this drum). *@
 
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -25,6 +26,11 @@ else
         <p class="@MessageClass" role="@(_isError ? "alert" : "status")">@_message</p>
     }
 
+    @* #2823 — city/location, moved here from the profile hero's retired inline «+ Add city» editor. *@
+    <FlowLineField Label="@Localizer["ProfileSocial.LocationLabel"]"
+                   Name="practitioner-city"
+                   @bind-Value="_location" />
+
     <FlowTextarea Label="@Localizer["ProfileBioEdit.Label"]"
                   Name="practitioner-bio"
                   Rows="6"
@@ -38,6 +44,7 @@ else
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private string? _bio;
+    private string? _location;
     private bool _loading = true;
     private bool _isError;
     private string? _message;
@@ -74,6 +81,7 @@ else
 
             var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
             _bio = profile?.Bio;
+            _location = profile?.Location;
         }
         finally
         {
@@ -97,6 +105,11 @@ else
         try
         {
             await PractitionerClient.SetBioAsync(actorId.Value, _bio, CancellationToken.None);
+            // #2823 — city set/updated when provided (the Location VO is non-empty; clearing is not a path
+            // the retired inline add/edit editor offered either, so an empty field just leaves it unchanged).
+            var city = _location?.Trim();
+            if (!string.IsNullOrEmpty(city))
+                await PractitionerClient.SetLocationAsync(actorId.Value, city, CancellationToken.None);
             Nav.NavigateTo("/practitioner/profile");
         }
         catch (InvalidOperationException ex)

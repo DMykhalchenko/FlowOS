@@ -769,6 +769,15 @@
   <data name="ProfileSocial.EditGallery" xml:space="preserve">
     <value>Edit gallery</value>
   </data>
+  <data name="ProfileSocial.EditProfile" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="ProfileSocial.LocationLabel" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="ProfileMainEdit.CategoryLabel" xml:space="preserve">
+    <value>Basics</value>
+  </data>
   <data name="ProfileGalleryEdit.PageTitle" xml:space="preserve">
     <value>Edit gallery</value>
   </data>

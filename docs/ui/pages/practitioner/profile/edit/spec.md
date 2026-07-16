@@ -9,19 +9,19 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface** (`SettingsShell` reused): a ring over the active category's inline body; no page-level primary action, each category saves itself. |
 | **Mockup** | *(none authored — a single-category page reusing `SettingsShell`'s existing shell, not a new visual surface; per AGENTS.md "never invent a parallel mockup/artifact")* |
 | **Эталон** | `docs/ui/components/Profile/spec.md` §4a, page-canon §5a |
-| **Status** | live — ships **Про себе** (#2773) + **Галерея** (#2324) categories |
+| **Status** | live — ships **Основне** (bio #2773 + city/location **#2823**) + **Галерея** (#2324) categories |
 
 ## Purpose
 
-`/practitioner/profile`'s own-mode **§4a edit-form drum** — the structured owner surface for editable profile fields beyond the hero's own inline quick-edits (avatar, location). Per `docs/ui/components/Profile/spec.md`, the full ratified drum is **Фото · Основне · Дисципліни · Галерея**; this page ships **Про себе** (the bio slice of Основне, #2773 — a single FlowTextarea persisted on the dock's Save, blank clears it) and **Галерея** (#2324). The rest are unbuilt: avatar already has its own inline hero edit, Дисципліни already lives in `/practitioner/settings`, and the name/handle slice of Основне has no dedicated editor yet — none are decided here.
+`/practitioner/profile`'s own-mode **§4a edit-form drum** — the structured owner surface for editable profile fields beyond the hero's own inline quick-edits (avatar, location). Per `docs/ui/components/Profile/spec.md`, the full ratified drum is **Фото · Основне · Дисципліни · Галерея**; this page ships **Основне** (bio #2773 + city/location **#2823** — one body: a FlowTextarea for the bio and a line-field for the city, both persisted on the dock's Save; blank bio clears it, the city is set/updated when provided) and **Галерея** (#2324). The rest are unbuilt: avatar already has its own inline hero edit, Дисципліни already lives in `/practitioner/settings`, and the name/handle slice of Основне has no editor yet — none are decided here.
 
 ## Entry point
 
-Reached from an own-mode edit link on `/practitioner/profile`'s gallery section (`Profile.razor`'s `GalleryEditHref`, visible even when the gallery is empty — see `docs/ui/components/Profile/spec.md`'s Behaviour section). `/practitioner/media-library` is also a deep-link fallback into this page (`?active=gallery`), mirroring the `#1890` settings-drum redirect pattern.
+Reached from the **single «Редагувати» button** on `/practitioner/profile` (#2823 — `Profile.razor`'s `EditHref`), replacing the old per-field edit links. `/practitioner/media-library` is also a deep-link fallback into this page (`?active=gallery`), mirroring the `#1890` settings-drum redirect pattern.
 
 ## Component inventory
 
-`SettingsShell` (`FlowRing Variant="Settings"` + `FlowMasterDetail`, the same shared shell `/practitioner/settings`/`/me/settings`/`/admin/settings` already use — §4a is one canonical editing-surface pattern, not settings-specific despite the component's historical naming) · `ProfileBioEditBody` (`bio`, the default category — one `FlowTextarea`, dock-Save persists, blank clears) · `ProfileGalleryEditBody` (`gallery`).
+`SettingsShell` (`FlowRing Variant="Settings"` + `FlowMasterDetail`, the same shared shell `/practitioner/settings`/`/me/settings`/`/admin/settings` already use — §4a is one canonical editing-surface pattern, not settings-specific despite the component's historical naming) · `ProfileBioEditBody` (`main` = «Основне», the default category — a `FlowTextarea` for bio + a line-field for the city, dock-Save persists both via `SetBioAsync` + `SetLocationAsync`, blank clears each; #2823) · `ProfileGalleryEditBody` (`gallery`).
 
 ## Behaviour
 

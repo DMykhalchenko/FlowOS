@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/practitioner/profile` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/PractitionerProfilePage.razor` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Profile/PractitionerProfilePage.razor` |
 | **Layout** | PractitionerGateLayout |
 | **Auth** | auth (gate) + `AuthorizationPolicies.Practitioner` (RequireRole Teacher, per #1847) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |
@@ -13,7 +13,7 @@
 
 ## Purpose
 
-The **Профіль** dock destination for a practitioner (Teacher or Host facet) — own-mode edit surface (page-canon §5a). Shares the `<Profile>` projection component with the anonymous public page and the student variant, gated here to `OwnEditable="true"`. Lets the actor set an avatar and a location inline on the hero, and (#2324) reach the gallery via an edit-entry link into `/practitioner/profile/edit` — see `./edit/spec.md` and `docs/ui/components/Profile/spec.md`'s §4a section.
+The **Профіль** dock destination for a practitioner (Teacher or Host facet) — own-mode edit surface (page-canon §5a). Shares the `<Profile>` projection component with the anonymous public page and the student variant, gated here to `OwnEditable="true"`. Lets the actor set an avatar inline; the city shows **read-only** and a **single «Редагувати» button** (#2823) opens the §4a drum (`/practitioner/profile/edit`) for bio, location, and gallery — the scattered per-field inline editors («+ Add city», «Edit gallery») were retired by #2823 (one Edit entry, not many). See `./edit/spec.md` and `docs/ui/components/Profile/spec.md`'s §4a section.
 
 **The avatar here is the PERSON's — there is only one face (#2681, owner ruling 2026-07-14: «залишаємо одне обличчя»).** This page's upload used to write `PractitionerProfile.Avatar` while `/me/profile` wrote `FlowOSUser.AvatarRef`, so a practitioner had **two faces on two screens**, each screen internally consistent and neither aware of the other: change your photo here, and the one on `/me/profile` still looked back at you — and vice versa. The image was never role-scoped (both uploads wrote it under `MediaScope.ForPlatform(actorId)`, keyed to the human); only the pointer was. Both screens now read and write the same person pointer via `IPersonAvatarClient`, and `PractitionerProfile.Avatar` is gone from the domain. A role is a **facet** of a human (ADR-0016, #2583) — a facet has no face of its own.
 
