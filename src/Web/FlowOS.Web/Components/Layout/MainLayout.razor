@@ -48,6 +48,7 @@
                                          StudioSettingsLabel="@Localizer["Nav.StudioSettings"]"
                                          SignOutLabel="@Localizer["Header.SignOut"]"
                                          HeldFacets="_facets"
+                                         ActivatableFacets="_activatable"
                                          ActiveFacetValue="_activeFacet" />
                     </Authorized>
                 </AuthorizeView>
@@ -82,6 +83,7 @@
     private CancellationTokenSource? _cts;
 
     private List<FacetOption> _facets = [];
+    private List<FacetActivation> _activatable = [];
     private AppFacet _activeFacet;
 
     protected override async Task OnInitializedAsync()
@@ -260,12 +262,24 @@
 
     private async Task BuildFacetsAsync(ClaimsPrincipal user)
     {
+        var isTeacher = await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.Practitioner);
+        var isHost = await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.StudioStaff);
+
         var held = new List<FacetOption> { new(AppFacet.Student, Localizer["Facet.Student"]) };
-        if (await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.Practitioner))
+        if (isTeacher)
             held.Add(new(AppFacet.Teacher, Localizer["Facet.Teacher"]));
-        if (await Permissions.IsAuthorizedAsync(user, AuthorizationPolicies.StudioStaff))
+        if (isHost)
             held.Add(new(AppFacet.Host, Localizer["Facet.Host"]));
         _facets = held;
+
+        // #2890 — the facets NOT yet held, offered for activation in the account menu (moved out of the
+        // retired «Роль і студії» settings category). Student is always held, so only Teacher/Host appear.
+        var activatable = new List<FacetActivation>();
+        if (!isTeacher)
+            activatable.Add(new(AppFacet.Teacher, Localizer["Activate.Teacher.Title"], IsPost: true, "/account/activate-teacher"));
+        if (!isHost)
+            activatable.Add(new(AppFacet.Host, Localizer["Activate.Studio.Title"], IsPost: false, "/onboarding/host"));
+        _activatable = activatable;
 
         if (ActiveFacet.Active is { } live)
         {

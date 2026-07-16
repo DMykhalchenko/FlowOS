@@ -50,6 +50,34 @@
                     }
                 }
             }
+            @* #2890 — activation of facets the user does NOT hold yet (moved here from the retired
+               «Роль і студії» settings category). Teacher activation is a full-page POST (it refreshes the
+               auth cookie server-side — a circuit callback cannot), same idiom as the sign-out form below;
+               Host is a plain nav link. Nothing renders when the account holds every facet. *@
+            @if (ActivatableFacets.Count > 0)
+            {
+                <span class="fam-sep" aria-hidden="true"></span>
+                @foreach (var option in ActivatableFacets)
+                {
+                    var activation = option;
+                    @if (activation.IsPost)
+                    {
+                        <form method="post" action="@activation.Target" class="fam-signout-form">
+                            <button type="submit" class="fam-item fam-item--form" role="menuitem">
+                                <span class="s-crest"><FlowIcon Name="@FacetIcon(activation.Facet)" Size="18" /></span>
+                                <span>@activation.Label</span>
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="fam-item" role="menuitem" href="@activation.Target" @onclick="Close">
+                            <span class="s-crest"><FlowIcon Name="@FacetIcon(activation.Facet)" Size="18" /></span>
+                            <span>@activation.Label</span>
+                        </a>
+                    }
+                }
+            }
             <span class="fam-sep" aria-hidden="true"></span>
             <a class="fam-item" role="menuitem" href="/me/settings" @onclick="Close">
                 <span class="s-crest"><FlowIcon Name="settings" Size="18" /></span>
@@ -87,6 +115,8 @@
     [Parameter] public string StudioSettingsLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string SignOutLabel { get; set; } = string.Empty;
     [Parameter, EditorRequired] public IReadOnlyList<FacetOption> HeldFacets { get; set; } = [];
+    // #2890 — facets the user does NOT hold yet, offered for activation (moved here from «Роль і студії»).
+    [Parameter] public IReadOnlyList<FacetActivation> ActivatableFacets { get; set; } = [];
     [Parameter] public AppFacet ActiveFacetValue { get; set; }
 
     private bool _open;

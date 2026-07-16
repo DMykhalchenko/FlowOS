@@ -14,7 +14,8 @@ namespace FlowOS.Tests.Component;
 public sealed class FlowAccountMenuTests : FlowOSTestContext
 {
     private IRenderedComponent<FlowAccountMenu> RenderMenu(
-        IReadOnlyList<FacetOption>? heldFacets = null, AppFacet activeFacet = AppFacet.Student, bool withAuthState = false)
+        IReadOnlyList<FacetOption>? heldFacets = null, AppFacet activeFacet = AppFacet.Student, bool withAuthState = false,
+        IReadOnlyList<FacetActivation>? activatableFacets = null)
     {
         if (!withAuthState)
         {
@@ -24,6 +25,7 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
                 .Add(c => c.StudioSettingsLabel, "Studio settings")
                 .Add(c => c.SignOutLabel, "Sign out")
                 .Add(c => c.HeldFacets, heldFacets ?? [])
+                .Add(c => c.ActivatableFacets, activatableFacets ?? [])
                 .Add(c => c.ActiveFacetValue, activeFacet));
         }
 
@@ -39,6 +41,7 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
                 .Add(c => c.StudioSettingsLabel, "Studio settings")
                 .Add(c => c.SignOutLabel, "Sign out")
                 .Add(c => c.HeldFacets, heldFacets ?? [])
+                .Add(c => c.ActivatableFacets, activatableFacets ?? [])
                 .Add(c => c.ActiveFacetValue, activeFacet)))
             .FindComponent<FlowAccountMenu>();
     }
@@ -193,6 +196,52 @@ public sealed class FlowAccountMenuTests : FlowOSTestContext
         Assert.Contains("role-student", crestIcons);
         Assert.Contains("role-teacher", crestIcons);
         Assert.Contains("role-host", crestIcons);
+    }
+
+    // #2890 — facet ACTIVATION moved here from the retired «Роль і студії» settings category. Teacher
+    // activation is a full-page POST form (refreshes the auth cookie); Host is a plain nav link.
+    [Fact]
+    public void ActivatableTeacher_RendersAPostFormToActivateTeacher()
+    {
+        var cut = RenderMenu(
+            heldFacets: [new(AppFacet.Student, "Student")],
+            activatableFacets: [new(AppFacet.Teacher, "Become a teacher", IsPost: true, "/account/activate-teacher")]);
+
+        cut.Find(".fam-trigger").Click();
+
+        var form = cut.FindAll("form").Single(f => f.GetAttribute("action") == "/account/activate-teacher");
+        Assert.Equal("post", form.GetAttribute("method"));
+        Assert.Contains("Become a teacher", form.QuerySelector("button[type=submit]")!.TextContent);
+    }
+
+    [Fact]
+    public void ActivatableHost_RendersALinkToOnboardingHost()
+    {
+        var cut = RenderMenu(
+            heldFacets: [new(AppFacet.Student, "Student")],
+            activatableFacets: [new(AppFacet.Host, "Open a studio", IsPost: false, "/onboarding/host")]);
+
+        cut.Find(".fam-trigger").Click();
+
+        Assert.Contains(cut.FindAll("a.fam-item"), a => a.GetAttribute("href") == "/onboarding/host");
+    }
+
+    [Fact]
+    public void NoActivatableFacets_RendersNoActivationRows()
+    {
+        // A user holding every facet has nothing to activate.
+        var held = new List<FacetOption>
+        {
+            new(AppFacet.Student, "Student"),
+            new(AppFacet.Teacher, "Teacher"),
+            new(AppFacet.Host, "Host"),
+        };
+        var cut = RenderMenu(heldFacets: held, activeFacet: AppFacet.Student, activatableFacets: []);
+
+        cut.Find(".fam-trigger").Click();
+
+        Assert.DoesNotContain(cut.FindAll("form"), f => f.GetAttribute("action") == "/account/activate-teacher");
+        Assert.DoesNotContain(cut.FindAll("a.fam-item"), a => a.GetAttribute("href") == "/onboarding/host");
     }
 
     [Fact]

@@ -10,3 +10,8 @@ public enum AppFacet
 
 // A selectable facet with its display label, passed to RoleFacetMenu (keeps the component i18n-free).
 public sealed record FacetOption(AppFacet Facet, string Label);
+
+// A facet the account does NOT yet hold, offered for activation in the header account menu (#2890 —
+// moved out of the retired «Роль і студії» settings category). Teacher activation is a full-page POST
+// (IsPost — it refreshes the auth cookie, which a circuit callback cannot); Host is a plain nav link.
+public sealed record FacetActivation(AppFacet Facet, string Label, bool IsPost, string Target);

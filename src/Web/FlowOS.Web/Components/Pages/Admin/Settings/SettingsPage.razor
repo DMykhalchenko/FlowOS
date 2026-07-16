@@ -42,9 +42,6 @@ else
         case "security":
             <SecuritySettingsBody />
             break;
-        case "role":
-            <RolesSettingsBody />
-            break;
         case "studio":
             <StudioSettingsBody />
             break;
@@ -101,7 +98,6 @@ else
         var ids = new List<(string Id, string Label)>
         {
             ("security", Common["Disciplines.SectionSecurity"]),
-            ("role", Common["Disciplines.SectionRole"]),
             ("studio", Localizer["Settings.StudioLabel"]),
             ("spaces", Localizer["Settings.SpacesLabel"]),
             ("disciplines", Common["Disciplines.SectionDisciplines"]),
