@@ -44,6 +44,21 @@ public sealed class SystemPageTouchTargetGuardTests
         Assert.DoesNotContain("min-height: 38px", content);
     }
 
+    [Theory]
+    // #2888 — feed-first IA has no dashboard: the 404/500 action must land on the feed home, never
+    // the retired /admin/schedule route (redirects/gates for non-hosts and anon), and must not carry
+    // the retired "dashboard" vocabulary (GoToDashboard → GoToFeed).
+    [InlineData("Errors/NotFoundPage.razor", "NotFound.GoToFeed")]
+    [InlineData("Errors/ServerErrorPage.razor", "ServerError.GoToFeed")]
+    public void ErrorPageAction_LandsOnFeed_NotRetiredDashboard(string razor, string localizationKey)
+    {
+        var content = Read(razor);
+        Assert.Contains("href=\"/me/feed\"", content);
+        Assert.DoesNotContain("/admin/schedule", content);
+        Assert.Contains(localizationKey, content);
+        Assert.DoesNotContain("GoToDashboard", content);
+    }
+
     [Fact]
     // #1782 — assist barrel cards (FlowFeedAssist) are the action planes of the empty / end-of-feed
     // state; each must meet the 44px touch target.

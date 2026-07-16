@@ -1561,8 +1561,8 @@
   <data name="NotFound.Body" xml:space="preserve">
     <value>Сторінка, яку ви шукаєте, не існує або була переміщена.</value>
   </data>
-  <data name="NotFound.GoToDashboard" xml:space="preserve">
-    <value>Перейти до панелі</value>
+  <data name="NotFound.GoToFeed" xml:space="preserve">
+    <value>До стрічки</value>
   </data>
   <data name="Forbidden.PageTitle" xml:space="preserve">
     <value>Доступ заборонено — FlowOS</value>
@@ -1588,8 +1588,8 @@
   <data name="ServerError.Body" xml:space="preserve">
     <value>Сталася неочікувана помилка. Спробуйте оновити сторінку або повернутися за мить.</value>
   </data>
-  <data name="ServerError.GoToDashboard" xml:space="preserve">
-    <value>Перейти до панелі</value>
+  <data name="ServerError.GoToFeed" xml:space="preserve">
+    <value>До стрічки</value>
   </data>
   <data name="Onboarding.PageTitle" xml:space="preserve">
     <value>Що хочете практикувати? — FlowOS</value>

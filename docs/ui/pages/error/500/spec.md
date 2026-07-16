@@ -21,7 +21,7 @@ Identical shell to `/error/404` — code numeral, `<h1>`, body, single action li
 
 ## Behaviour
 
-Static: code · title · body · one action link "go to dashboard" → `/admin/schedule`.
+Static: code · title · body · one action link "go to feed" (uk «До стрічки») → `/me/feed`, the feed-first home (#2888).
 
 ## Required states (page-canon §8)
 
@@ -29,5 +29,5 @@ This page *is* the generic unhandled-failure surface; it does not itself branch 
 
 ## Discrepancies / backlog
 
-- Shares the exact same "go to dashboard → `/admin/schedule`, regardless of role/auth" issue as `/error/404` (see [`../404/spec.md`](../404/spec.md) Discrepancies) — an anonymous or non-Admin authenticated visitor lands somewhere they may not have access to. `/error/403`'s `<AuthorizeView>` pattern is the better reference (see [`../403/spec.md`](../403/spec.md)).
+- **Resolved (#2888):** the action pointed to `/admin/schedule` "go to dashboard" regardless of role/auth (shared with `/error/404`); it now targets `/me/feed`, the feed-first home, labelled "go to feed" / «До стрічки». See [`../404/spec.md`](../404/spec.md) Discrepancies for the full note (and the still-open `/account/sign-out` Cancel).
 - No distinct copy/action for "this failure might be transient — retry" vs. a hard failure; a single static message covers all 500s.

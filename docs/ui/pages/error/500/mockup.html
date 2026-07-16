@@ -32,9 +32,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="error-code">500</div>
       <h1 class="error-title">Something went wrong</h1>
       <p class="error-body">An unexpected error occurred. Please try again in a moment.</p>
-      <a class="flow-link" href="#">Go to dashboard</a>
-      <p class="gap-note">Discrepancy: shares the hardcoded <code>/admin/schedule</code> target
-      with /error/404 and /account/sign-out — see /error/403 for the role-aware reference pattern.
+      <a class="flow-link" href="#">Go to feed</a>
+      <p class="gap-note">Resolved (#2888): target is now <code>/me/feed</code>, the feed-first
+      home (shared fix with /error/404). /account/sign-out's Cancel still hardcodes /admin/schedule.
       No distinct "this may be transient — retry" copy either.</p>
     </div>
   </div>
