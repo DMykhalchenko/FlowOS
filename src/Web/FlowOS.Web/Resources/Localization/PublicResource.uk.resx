@@ -661,6 +661,18 @@
   <data name="ProfileSocial.RecentClassesEmpty" xml:space="preserve">
     <value>Ще немає відвіданих занять.</value>
   </data>
+  <data name="ProfileMembership.Eyebrow" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="ProfileMembership.FactDetail" xml:space="preserve">
+    <value>{0} візитів · до {1}</value>
+  </data>
+  <data name="ProfileMembership.EmptyContext" xml:space="preserve">
+    <value>Абонемента ще немає</value>
+  </data>
+  <data name="ProfileMembership.EmptyTitle" xml:space="preserve">
+    <value>Знайти студію</value>
+  </data>
   <data name="ProfileSocial.AttendedMark" xml:space="preserve">
     <value>Відвідано</value>
   </data>
@@ -822,45 +834,6 @@
   </data>
   <data name="PractitionerPublic.FollowFailed" xml:space="preserve">
     <value>Не вдалося змінити підписку. Спробуйте ще раз.</value>
-  </data>
-  <data name="MyBookings.PageTitle" xml:space="preserve">
-    <value>Мої записи — FlowOS</value>
-  </data>
-  <data name="MyBookings.Title" xml:space="preserve">
-    <value>Мої записи</value>
-  </data>
-  <data name="MyBookings.TabsLabel" xml:space="preserve">
-    <value>Особистий кабінет</value>
-  </data>
-  <data name="MyBookings.TabUpcoming" xml:space="preserve">
-    <value>Найближчі</value>
-  </data>
-  <data name="MyBookings.TabHistory" xml:space="preserve">
-    <value>Історія</value>
-  </data>
-  <data name="MyBookings.TabMembership" xml:space="preserve">
-    <value>Абонемент</value>
-  </data>
-  <data name="MyBookings.NoContext" xml:space="preserve">
-    <value>Увійдіть, щоб побачити ваші бронювання.</value>
-  </data>
-  <data name="MyBookings.Loading" xml:space="preserve">
-    <value>Завантаження…</value>
-  </data>
-  <data name="MyBookings.EmptyUpcoming" xml:space="preserve">
-    <value>Немає найближчих записів.</value>
-  </data>
-  <data name="MyBookings.EmptyUpcomingHint" xml:space="preserve">
-    <value>Перегляньте заняття та запишіться на сесію.</value>
-  </data>
-  <data name="MyBookings.StatusConfirmed" xml:space="preserve">
-    <value>Підтверджено</value>
-  </data>
-  <data name="MyBookings.TabFeed" xml:space="preserve">
-    <value>Стрічка</value>
-  </data>
-  <data name="MyBookings.TabSettings" xml:space="preserve">
-    <value>Налаштування</value>
   </data>
   <data name="Settings.PageTitle" xml:space="preserve">
     <value>Налаштування акаунту — FlowOS</value>
@@ -1521,45 +1494,6 @@
   </data>
   <data name="Feed.ToCalendarSub" xml:space="preserve">
     <value>далі — історія у календарі</value>
-  </data>
-  <data name="MyHistory.PageTitle" xml:space="preserve">
-    <value>Історія записів — FlowOS</value>
-  </data>
-  <data name="MyHistory.EmptyPast" xml:space="preserve">
-    <value>Немає минулих записів.</value>
-  </data>
-  <data name="MyHistory.EmptyPastHint" xml:space="preserve">
-    <value>Завершені та скасовані записи з’являтимуться тут.</value>
-  </data>
-  <data name="MyHistory.StatusCancelled" xml:space="preserve">
-    <value>Скасовано</value>
-  </data>
-  <data name="MyHistory.StatusAttended" xml:space="preserve">
-    <value>Відвідано</value>
-  </data>
-  <data name="MyMembership.PageTitle" xml:space="preserve">
-    <value>Мій абонемент — FlowOS</value>
-  </data>
-  <data name="MyMembership.Title" xml:space="preserve">
-    <value>Мій абонемент</value>
-  </data>
-  <data name="MyMembership.NoActive" xml:space="preserve">
-    <value>Немає активного абонемента.</value>
-  </data>
-  <data name="MyMembership.NoActiveHint" xml:space="preserve">
-    <value>Зверніться до своєї студії, щоб придбати план абонемента.</value>
-  </data>
-  <data name="MyMembership.BrowseStudios" xml:space="preserve">
-    <value>Переглянути студії</value>
-  </data>
-  <data name="MyMembership.StatusActive" xml:space="preserve">
-    <value>Активний</value>
-  </data>
-  <data name="MyMembership.VisitsLeft" xml:space="preserve">
-    <value>відвідувань залишилось</value>
-  </data>
-  <data name="MyMembership.ValidUntil" xml:space="preserve">
-    <value>дійсний до</value>
   </data>
   <data name="NotFound.PageTitle" xml:space="preserve">
     <value>Сторінку не знайдено — FlowOS</value>

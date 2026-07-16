@@ -21,6 +21,20 @@ The Student's own-mode Профіль dock destination — thin route wrapper ar
 
 `Profile` (shared component — frosted-avatar hero with discipline-colour nebula aura, own-mode inline-editable location) + the «Останні заняття» `ListContent` list of `ProfileEventRow`s with `Focus="ProfileEventFocus.Teacher"`, `Completed="true"` (`✓ відвідано`) and the date as the row detail. The retired three-action `Actions` row (Заняття / Викладачі / Поділитись) is gone from the live page.
 
+**Membership fact-row (#2903).** The `ListContent` also carries the student's active membership(s),
+moved here when `/me/membership` folded (that page is now a redirect). Rendered as an `AssistRow`
+under a «Абонемент» eyebrow, in the shared feed row-law (component-canon §6a), NOT the retired
+`.me-card--membership` box:
+
+- **Populated:** one `Static` `AssistRow` per active studio membership (a student holds at most one
+  per studio, cross-tenant) — title `Абонемент · N візитів · до D MMM`, studio name as the context
+  eyebrow. `Static` because a membership is a fact the student cannot change from this row.
+- **Empty:** one navigable `AssistRow` → `/discover` («Абонемента ще немає · Знайти студію») — a row
+  with a real destination, never a hint stranded under the hero.
+
+Task 05 (#2905) slims the profile to a pure identity hero and re-homes «Останні заняття»; this task
+only **adds** the membership fact-row, and its placement survives that slimming as a hero fact.
+
 ## Behaviour
 
 - Resolves the caller's `PlatformActorId`, then fetches `IProfileHeroClient.GetStudentHeroAsync`.
@@ -28,6 +42,7 @@ The Student's own-mode Профіль dock destination — thin route wrapper ar
 - Meta lines are built by `ProfileMetaFormatter.Build(hero, ProfileRole.Student, Localizer)` — the student-specific formatting (attended-classes count instead of practice-time + classes-conducted) lives entirely in that formatter, not in this page.
 - Own-mode inline editing is enabled only for **location** (`OnLocationSaved` wired to `StudentClient.SetLocationAsync`) — avatar upload is not wired here (`OnAvatarSelected` has no handler, so `Profile`'s upload affordance doesn't render for a student, per its own `HasDelegate` guard).
 - «Останні заняття» renders `_hero.AttendedEvents`; an empty collection shows a quiet in-list `ProfileSocial.RecentClassesEmpty` line, not a boxed empty panel.
+- **Membership fact-row (#2903):** fetches `IStudentMembershipClient.GetActiveMembershipsAsync` (cross-tenant) and renders one `Static` `AssistRow` per active membership, or a single navigable `→ /discover` row when there are none. Guarded so a membership-query failure degrades to no fact-row rather than blanking the profile.
 
 ## Required states (page-canon §8)
 

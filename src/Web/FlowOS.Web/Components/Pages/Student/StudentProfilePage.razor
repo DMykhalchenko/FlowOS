@@ -7,10 +7,12 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Memberships
 @using FlowOS.Web.Profile
 @using FlowOS.Web.Student
 @inject IProfileHeroClient HeroClient
 @inject IStudentClient StudentClient
+@inject IStudentMembershipClient MembershipClient
 @inject IPersonAvatarClient PersonAvatar
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
@@ -70,6 +72,37 @@ else
              LocationPlaceholder="@Localizer["ProfileSocial.LocationPlaceholder"].Value"
              LocationSaveLabel="@Localizer["ProfileSocial.LocationSave"].Value">
         <ListContent>
+            @* Membership fact-row (#2903) — moved here when /me/membership folded (now a redirect).
+               A membership is a fact, not an event, so it is a Static AssistRow (component-canon §6a),
+               not a feed row. Shown only once the query has resolved: a failure renders nothing rather
+               than lying with the empty «find a studio» affordance. *@
+            @if (_membershipsLoaded)
+            {
+                <section class="pf-list" aria-label="@Localizer["ProfileMembership.Eyebrow"]">
+                    <p class="pf-list-eb">@Localizer["ProfileMembership.Eyebrow"]</p>
+                    @if (_memberships.Count == 0)
+                    {
+                        <AssistRow Icon="search"
+                                   Context="@Localizer["ProfileMembership.EmptyContext"].Value"
+                                   Title="@Localizer["ProfileMembership.EmptyTitle"].Value"
+                                   Href="/discover" />
+                    }
+                    else
+                    {
+                        <div role="list">
+                            @foreach (var m in _memberships)
+                            {
+                                <AssistRow Icon="membership"
+                                           Static="true"
+                                           Context="@m.TenantName"
+                                           Title="@m.Membership.PlanName"
+                                           Detail="@MembershipDetail(m)" />
+                            }
+                        </div>
+                    }
+                </section>
+            }
+
             <section class="pf-list" aria-label="@Localizer["ProfileSocial.RecentClasses"]">
                 <p class="pf-list-eb">@Localizer["ProfileSocial.RecentClasses"]</p>
                 @* «Останні заняття» — the student's completed events, teacher-focus (#2150 read-model). *@
@@ -115,6 +148,16 @@ else
     private IReadOnlyList<string> _metaPrimary = [];
     private string? _metaSecondary;
 
+    // #2903 — active memberships folded from the retired /me/membership page. _membershipsLoaded gates
+    // the whole section: false (default / on query failure) renders nothing rather than the misleading
+    // empty «find a studio» affordance; true renders the fact-row(s) or the discover row for genuine zero.
+    private List<StudioMembershipDto> _memberships = [];
+    private bool _membershipsLoaded;
+
+    private string MembershipDetail(StudioMembershipDto m) =>
+        Localizer["ProfileMembership.FactDetail", m.Membership.RemainingVisits,
+            m.Membership.ValidUntil.ToLocalTime().ToString("d MMM yyyy")];
+
     private string? DisciplineLine =>
         _hero is { DisciplineNames.Count: > 0 } ? string.Join(" · ", _hero.DisciplineNames) : null;
 
@@ -148,7 +191,28 @@ else
 
         _actorId = new PlatformActorId(guid);
         await ReloadHeroAsync();
+        await LoadMembershipsAsync(auth);
         _loading = false;
+    }
+
+    // Cross-tenant membership fetch (#2903). Keyed on NameIdentifier — the same user id the retired
+    // /me/membership page used (MembershipClientId), NOT the PlatformActorId. Guarded: a failure leaves
+    // _membershipsLoaded false so the section simply doesn't render (spec.md — degrade, don't blank).
+    private async Task LoadMembershipsAsync(AuthenticationState auth)
+    {
+        var userIdValue = auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (userIdValue is null || !Guid.TryParse(userIdValue, out var userGuid))
+            return;
+
+        try
+        {
+            _memberships = (await MembershipClient.GetActiveMembershipsAsync(userGuid, CancellationToken.None)).ToList();
+            _membershipsLoaded = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load memberships for actor {ActorId}", _actorId);
+        }
     }
 
     private async Task ReloadHeroAsync()
