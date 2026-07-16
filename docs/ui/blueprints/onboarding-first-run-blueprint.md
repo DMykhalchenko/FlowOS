@@ -8,6 +8,22 @@ Parent: #321
 
 ---
 
+## ⚠ Reconciliation — 2026-07-16 (#2854)
+
+A plan-first reconciliation against current code found this blueprint's centerpiece **superseded**. FlowOS did not build the `/admin/setup` model — it shipped a different onboarding. Read this before treating any phase below as buildable:
+
+- **Phase 2 — the 9-step `/admin/setup` guided wizard is SUPERSEDED. Do NOT build it.** What shipped instead: a lightweight **4-step host wizard at `/onboarding/host`** (studio name → location → disciplines → first space) that provisions a **fully-active** tenant in one POST (`/account/complete-host-onboarding` → `ProvisionStudioForUserAsync`), landing at `/admin/crm`.
+- **The tenant setup-state model was decided AGAINST.** `Tenant.Create` is **Active-on-create** (`TenantStatus` = {Active, Suspended, Deactivated}); there is no Draft/Configuring state and no setup-progress model. The blueprint's "single most important follow-up" (build the setup-state + activation-gating model) was not done — FlowOS committed the other direction: tenant is always Active, onboarding is UI/facet-driven. `TenantCreated` / `TenantSettingsConfigured` / `ConfigureTenantSettings` remain **unimplemented** (this part of the reality section below is still accurate).
+- **Phase 1 — registration is identity-only, not tenant-coupled.** Every account starts a **Student**; becoming a host is a separate deliberate act, and a whole **facet-activation** subsystem (`/activate`, `ActivateFacetPage`) exists that this blueprint predates. `tenant-select` was never built.
+- **Phase 3 — there is no `/admin/dashboard` first-run.** Home is the **feed** (`/me/feed`, feed-is-home #2230); there is no guided-empty-state dashboard and no resume-setup banner. The real first-run gate is the **disciplines hard-gate** (`ShellGateState.HardGateActive`) — which the blueprint never mentions and which gates **shell navigation**, not tenant activation.
+- **Sample data** exists only server-side (`FLOWOS_SEED_PROFILE` = demo / dev-rich / reference-эталон); there is no in-product "add sample data" offer.
+
+**Open product questions (for Smith — NOT scoped into build issues here):**
+1. Should there be an **in-product "add sample data" offer** at first-run (opt-in, tenant-scoped, bulk-removable, via module commands)? Today only ops-side seed profiles exist.
+2. Should a **new-host first-run nudge / "next steps"** surface exist after `/onboarding/host` lands the owner at an empty `/admin/crm`? Currently there is no guidance.
+
+Everything below is retained as the historical UX record; treat the `/admin/setup`-wizard, setup-state, and `/admin/dashboard` sections as superseded per the above.
+
 ## Purpose
 
 Define the UX for how a new studio becomes an operating FlowOS tenant: the
@@ -167,6 +183,8 @@ public booking" as a UI-derived flag until the domain models it (see gap above).
 
 ## Phase 2 — Setup wizard
 
+> **⚠ SUPERSEDED — do not build (see Reconciliation banner).** The `/admin/setup` wizard was never built; onboarding shipped as the 4-step `/onboarding/host` wizard provisioning an active tenant in one POST. Kept as the historical UX record.
+
 Route group: **`/admin/setup`** (guided shell), with each step deep-linkable
 (`/admin/setup/{step}`) and also reachable from its canonical `/admin/settings/*`
 home after onboarding. The wizard is the *guided ordering* over those settings pages,
@@ -227,6 +245,8 @@ The review step is the only place that calls `ActivateTenantCommand`. It must:
 ---
 
 ## Phase 3 — First-run experience
+
+> **⚠ SUPERSEDED — see Reconciliation banner.** There is no `/admin/dashboard`; home is the feed (`/me/feed`, #2230) and the host wizard lands the owner at `/admin/crm`. No resume-setup banner exists. The real first-run gate is the disciplines hard-gate (`ShellGateState`). Whether a first-run nudge should exist is an open product question (banner).
 
 After activation (or first sign-in into a still-configuring tenant), the StudioOwner
 lands on `/admin/dashboard` (default workspace entry per `information-architecture.md`).
