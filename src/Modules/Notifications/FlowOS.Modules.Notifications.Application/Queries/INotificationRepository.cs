@@ -46,6 +46,11 @@ public interface INotificationRepository
     Task<IReadOnlyList<NotificationRequest>> GetByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken);
     Task<int> GetUnreadCountByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, CancellationToken cancellationToken);
     Task MarkReadByRecipientRefsAsync(IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken);
+    // Marks ONE notification read — but only if it belongs to the recipient (its RecipientRef is in the
+    // set the caller derived from the authenticated identity), the same isolation as the mark-all above:
+    // a person cannot dismiss a notification that was never theirs. Returns the rows touched (0 or 1) so
+    // the caller knows whether it was in fact the recipient's (and not already read).
+    Task<int> MarkReadByIdForRecipientRefsAsync(NotificationId id, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken);
     // Persists a newly-created NotificationRequest, returning false (instead of throwing) if it
     // violates the DB's filtered unique index on pending (Requested) correlations — the real guard
     // against two concurrent RequestNotificationCommand calls both passing ExistsForCorrelationAsync

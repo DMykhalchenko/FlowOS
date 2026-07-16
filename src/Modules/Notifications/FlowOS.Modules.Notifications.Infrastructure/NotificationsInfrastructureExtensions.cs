@@ -38,6 +38,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<GetNotificationsByRecipientQueryHandler>();
         services.AddScoped<GetUnreadNotificationCountByRecipientQueryHandler>();
         services.AddScoped<MarkNotificationsReadByRecipientHandler>();
+        services.AddScoped<MarkNotificationReadByRecipientHandler>();
 
         return services;
     }

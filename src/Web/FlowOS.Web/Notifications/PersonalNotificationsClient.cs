@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 
 namespace FlowOS.Web.Notifications;
 
@@ -25,6 +26,12 @@ public interface IPersonalNotificationsClient
 
     Task<NotificationsAdminResult<bool>> MarkMyNotificationsReadAsync(
         Guid actorId, CancellationToken cancellationToken);
+
+    // #2864 — mark ONE notification read (recipient-scoped, like the mark-all above). Value is true when a
+    // previously-unread notification the caller owns was marked; false when the id was not theirs or already
+    // read — so the caller need not re-fetch to know it took.
+    Task<NotificationsAdminResult<bool>> MarkOneReadAsync(
+        Guid actorId, Guid notificationId, CancellationToken cancellationToken);
 }
 
 // #1964 — the personal "my notifications" surface. Direct Web-composition of the Notifications module's
@@ -86,6 +93,22 @@ public sealed class PersonalNotificationsClient : IPersonalNotificationsClient
             .ConfigureAwait(false);
 
         return NotificationsAdminResult<bool>.Success(true);
+    }
+
+    public async Task<NotificationsAdminResult<bool>> MarkOneReadAsync(
+        Guid actorId, Guid notificationId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var refs = await ResolveRecipientRefsAsync(sp, actorId, cancellationToken).ConfigureAwait(false);
+        var marked = await sp.GetRequiredService<MarkNotificationReadByRecipientHandler>()
+            .HandleAsync(
+                new MarkNotificationReadByRecipientCommand(new NotificationId(notificationId), refs, DateTimeOffset.UtcNow),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return NotificationsAdminResult<bool>.Success(marked);
     }
 
     // Every ref this person is addressed by, anywhere.

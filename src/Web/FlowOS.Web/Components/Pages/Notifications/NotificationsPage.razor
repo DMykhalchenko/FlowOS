@@ -7,6 +7,7 @@
 @using FlowOS.Web.Notifications
 @inject IPersonalNotificationsClient NotificationsClient
 @inject IStringLocalizer<SharedResource> Localizer
+@inject NavigationManager Nav
 
 <PageTitle>@Localizer["MyNotifications.PageTitle"] - FlowOS</PageTitle>
 
@@ -47,18 +48,26 @@
             <div class="mn-list">
                 @foreach (var n in group.Items)
                 {
-                    <div class="mn-card">
-                        <div class="mn-card-header">
-                            <span class="mn-template">@FormatTemplateKey(n.TemplateKey)</span>
-                            @if (!n.IsRead)
-                            {
-                                <span class="mn-unread-dot" aria-label="@Localizer["MyNotifications.Unread"]"></span>
-                            }
-                        </div>
-                        <div class="mn-card-meta">
-                            <span class="mn-channel">@n.Channel</span>
-                            <span class="mn-time">@n.RequestedAtUtc.ToLocalTime().ToString("t", CultureInfo.CurrentCulture)</span>
-                        </div>
+                    var notification = n;
+                    <div class="mn-card @(notification.IsRead ? "mn-card--read" : "")">
+                        <button type="button" class="mn-card-open" @onclick="() => OnOpenAsync(notification)">
+                            <span class="mn-card-header">
+                                <span class="mn-template">@FormatTemplateKey(notification.TemplateKey)</span>
+                            </span>
+                            <span class="mn-card-meta">
+                                <span class="mn-channel">@notification.Channel</span>
+                                <span class="mn-time">@notification.RequestedAtUtc.ToLocalTime().ToString("t", CultureInfo.CurrentCulture)</span>
+                            </span>
+                        </button>
+                        @if (!notification.IsRead)
+                        {
+                            <button type="button" class="mn-card-mark"
+                                    @onclick="() => MarkReadOnlyAsync(notification)"
+                                    aria-label="@Localizer["MyNotifications.MarkRead"]"
+                                    title="@Localizer["MyNotifications.MarkRead"]">
+                                <span class="mn-unread-dot" aria-hidden="true"></span>
+                            </button>
+                        }
                     </div>
                 }
             </div>
@@ -133,6 +142,31 @@
         {
             _isMarkingRead = false;
         }
+    }
+
+    // #2864 — tap a card: mark it read, then deep-link to where its subject lives (if any).
+    private async Task OnOpenAsync(NotificationDto n)
+    {
+        await MarkReadInternalAsync(n);
+
+        var target = NotificationTarget.Resolve(n.TemplateKey);
+        if (target is not null)
+            Nav.NavigateTo(target);
+    }
+
+    // The explicit per-item control: mark read without navigating.
+    private Task MarkReadOnlyAsync(NotificationDto n) => MarkReadInternalAsync(n);
+
+    private async Task MarkReadInternalAsync(NotificationDto n)
+    {
+        if (_actorId is null || n.IsRead) return;
+
+        await NotificationsClient.MarkOneReadAsync(_actorId.Value, n.Id, CancellationToken.None);
+
+        // Reflect the read state locally without a refetch — the bell's unread count reconciles from the
+        // server on its own poll (MainLayout), and a navigation may follow immediately.
+        _notifications = _notifications.Select(x => x.Id == n.Id ? x with { IsRead = true } : x).ToList();
+        _grouped = GroupByDay(_notifications);
     }
 
     private IReadOnlyList<DayGroup> GroupByDay(IReadOnlyList<NotificationDto> notifications)

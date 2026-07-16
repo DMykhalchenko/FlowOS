@@ -94,6 +94,19 @@ public sealed class NotificationRepository : INotificationRepository
                   .SetProperty(n => n.ReadAtUtc, readAtUtc),
                   cancellationToken);
 
+    // The id is filtered TOGETHER with the recipient-ref set, so an id that is not this person's touches
+    // nothing (the isolation is the Where, exactly as in the mark-all above). ExecuteUpdate for parity with
+    // the bulk mark-all — the entity's MarkRead guard is redundant here since the Where already excludes
+    // already-read rows.
+    public Task<int> MarkReadByIdForRecipientRefsAsync(
+        NotificationId id, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken cancellationToken)
+        => _db.Notifications
+              .Where(n => n.Id == id && !n.IsRead && recipientRefs.Contains(n.RecipientRef))
+              .ExecuteUpdateAsync(s => s
+                  .SetProperty(n => n.IsRead, true)
+                  .SetProperty(n => n.ReadAtUtc, readAtUtc),
+                  cancellationToken);
+
     public async Task<bool> TryAddAsync(NotificationRequest notification, CancellationToken cancellationToken)
     {
         _db.Notifications.Add(notification);

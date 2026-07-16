@@ -113,6 +113,8 @@ public abstract class FlowOSTestContext : BunitContext
             => Task.FromResult(NotificationsAdminResult<int>.Success(0));
         public Task<NotificationsAdminResult<bool>> MarkMyNotificationsReadAsync(Guid actorId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<bool>.Success(true));
+        public Task<NotificationsAdminResult<bool>> MarkOneReadAsync(Guid actorId, Guid notificationId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<bool>.Success(true));
     }
 
     // Renders nothing and sends nothing — a test that exercises the send sheet registers its own.

@@ -71,11 +71,11 @@
     flex-direction: column;
 }
 
+/* #2864 — a row now: the open action fills the width, the per-item mark-read control sits at the end. */
 .mn-card {
-    padding: 14px 2px;
     display: flex;
-    flex-direction: column;
-    gap: 6px;
+    align-items: center;
+    gap: 8px;
     position: relative;
 }
 
@@ -89,10 +89,35 @@
     background: var(--line, rgba(42,38,32,.10));
 }
 
+/* The whole card body is a real button (drill-in) reset to a plain tappable row — no fill, no border. */
+.mn-card-open {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 2px;
+    background: none;
+    border: none;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.mn-card-open:hover .mn-template {
+    color: var(--take, #5e7a3f);
+}
+
+.mn-card-open:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: -2px;
+    border-radius: 8px;
+}
+
 .mn-card-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
 }
 
@@ -101,6 +126,37 @@
     font-size: 15px;
     font-weight: 600;
     color: var(--sumi, #2a2620);
+    transition: color .12s ease;
+}
+
+/* Read cards recede — the subject stays legible, the weight drops. */
+.mn-card--read .mn-template {
+    color: var(--sumi-3, #897e6c);
+    font-weight: 500;
+}
+
+/* Explicit per-item mark-read control (the unread dot as its own button). */
+.mn-card-mark {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    border-radius: 999px;
+}
+
+.mn-card-mark:hover {
+    background: var(--paper-2, #f0ede8);
+}
+
+.mn-card-mark:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: 2px;
 }
 
 .mn-unread-dot {

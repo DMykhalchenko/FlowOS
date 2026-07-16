@@ -63,6 +63,15 @@ internal sealed class FakeNotificationRepository : INotificationRepository
             n.MarkRead(readAtUtc);
         return Task.CompletedTask;
     }
+    public Task<int> MarkReadByIdForRecipientRefsAsync(
+        NotificationId id, IReadOnlyCollection<string> recipientRefs, DateTimeOffset readAtUtc, CancellationToken ct)
+    {
+        var target = _store.FirstOrDefault(n =>
+            n.Id == id && !n.IsRead && recipientRefs.Contains(n.RecipientRef));
+        if (target is null) return Task.FromResult(0);
+        target.MarkRead(readAtUtc);
+        return Task.FromResult(1);
+    }
     public Task<bool> TryAddAsync(NotificationRequest n, CancellationToken ct)
     {
         // Mirrors the DB's filtered unique index (pending correlation) in-memory, for the race test.
@@ -172,6 +181,46 @@ public sealed class NotificationsHandlerTests
             CancellationToken.None);
 
         Assert.Equal("Requested", dto.Status);
+    }
+
+    // #2864 — a person marks ONE of their notifications read. It returns true and the notification is read.
+    [Fact]
+    public async Task MarkOneReadByRecipient_MarksTheCallersOwnUnreadNotification()
+    {
+        var repo = new FakeNotificationRepository();
+        var mine = $"actor:{Guid.NewGuid()}";
+        await Handler(repo).HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.Email, "booking.confirmed", mine, "booking:1"),
+            CancellationToken.None);
+        var notification = (await repo.GetByRecipientRefsAsync([mine], CancellationToken.None)).Single();
+
+        var marked = await new MarkNotificationReadByRecipientHandler(repo).HandleAsync(
+            new MarkNotificationReadByRecipientCommand(notification.Id, [mine], DateTimeOffset.UtcNow),
+            CancellationToken.None);
+
+        Assert.True(marked);
+        Assert.True(notification.IsRead);
+    }
+
+    // #2864 — the refs ARE the scope. A real notification id whose recipient is not among the caller's refs
+    // is not theirs to mark: it stays unread and the handler reports nothing was marked.
+    [Fact]
+    public async Task MarkOneReadByRecipient_RefusesANotificationNotAddressedToTheCaller()
+    {
+        var repo = new FakeNotificationRepository();
+        var mine = $"actor:{Guid.NewGuid()}";
+        var someoneElse = $"actor:{Guid.NewGuid()}";
+        await Handler(repo).HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.Email, "booking.confirmed", someoneElse, "booking:1"),
+            CancellationToken.None);
+        var theirs = (await repo.GetByRecipientRefsAsync([someoneElse], CancellationToken.None)).Single();
+
+        var marked = await new MarkNotificationReadByRecipientHandler(repo).HandleAsync(
+            new MarkNotificationReadByRecipientCommand(theirs.Id, [mine], DateTimeOffset.UtcNow),
+            CancellationToken.None);
+
+        Assert.False(marked);
+        Assert.False(theirs.IsRead);
     }
 
     // Still refused: a ref that names NOBODY. That was always the guard's stated job — it had merely
