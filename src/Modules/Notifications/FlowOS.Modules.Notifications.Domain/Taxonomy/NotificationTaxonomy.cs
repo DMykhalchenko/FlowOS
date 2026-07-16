@@ -1,0 +1,41 @@
+namespace FlowOS.Modules.Notifications.Domain.Taxonomy;
+
+// The single source of truth mapping each notification TemplateKey to its NotificationClassification
+// (Category + Priority). Platform-defined and tenant-agnostic (blueprint §Taxonomy, #2859): the preference
+// matrix (#2860), quiet hours (#2861) and digest batching (#2862) all read THIS catalog rather than
+// re-deciding the classification per feature.
+//
+// Only the REGISTERED keys — the notification types the product actually sends, mirrored one-for-one by
+// the Email.<key>.* templates — are classified explicitly. An unregistered key (the admin "send" tool and
+// the POST /notifications/request API both accept an arbitrary string) falls back to Operational/Normal:
+// delivered and opt-out-able — exactly today's behaviour — so this feature changes no delivery outcome. A
+// safe default matters: an unknown key must never become silently opt-in-only (suppressed) or always-on.
+public static class NotificationTaxonomy
+{
+    private static readonly NotificationClassification Default =
+        new(NotificationCategory.Operational, NotificationPriority.Normal);
+
+    private static readonly Dictionary<string, NotificationClassification> Catalog = new(StringComparer.Ordinal)
+    {
+        // A booking you made is confirmed — a receipt of your own action.
+        ["booking.confirmed"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+
+        // You were invited to collaborate — a direct, addressed action you must always be able to see.
+        ["collaboration.invited"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+
+        // You moved off the waitlist into the class — a booking state-change with a deadline attached. (The
+        // key still carries the telegram. prefix it was first sent under; renaming it is delivery-affecting
+        // and out of this feature's scope — it is classified here under its real key.)
+        ["telegram.waitlist.promoted"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
+    };
+
+    // The notification types the product sends today (the registered set) — for tests and admin surfaces.
+    public static IReadOnlyCollection<string> RegisteredKeys { get; } = Catalog.Keys.ToArray();
+
+    public static bool IsRegistered(string templateKey) => Catalog.ContainsKey(templateKey);
+
+    // Every key resolves: a registered key to its explicit classification, any other to the safe
+    // Operational/Normal default.
+    public static NotificationClassification Classify(string templateKey) =>
+        Catalog.TryGetValue(templateKey, out var classification) ? classification : Default;
+}
