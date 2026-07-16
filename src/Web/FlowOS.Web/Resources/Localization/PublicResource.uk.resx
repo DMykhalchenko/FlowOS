@@ -655,11 +655,8 @@
   <data name="ProfileSocial.NoProfile" xml:space="preserve">
     <value>Профіль практика ще не налаштований.</value>
   </data>
-  <data name="ProfileSocial.RecentClasses" xml:space="preserve">
-    <value>Останні заняття</value>
-  </data>
-  <data name="ProfileSocial.RecentClassesEmpty" xml:space="preserve">
-    <value>Ще немає відвіданих занять.</value>
+  <data name="ProfileSocial.AllClasses" xml:space="preserve">
+    <value>Всі заняття</value>
   </data>
   <data name="ProfileMembership.Eyebrow" xml:space="preserve">
     <value>Абонемент</value>

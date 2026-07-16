@@ -27,7 +27,15 @@
 
 @if (_loading)
 {
-    <p class="sp-state" aria-busy="true">@Localizer["ProfileSocial.Loading"]</p>
+    @* #2905 — skeleton hero matching the shared Profile's centred identity cluster, so the loading
+       state reserves the hero's shape (zero layout shift) instead of a bare «Loading…» line. Sibling
+       pages (event/, reflection/) do the same. *@
+    <div class="sp-skel-hero" aria-busy="true" aria-label="@Localizer["ProfileSocial.Loading"]">
+        <div class="sp-skel sp-skel--avatar"></div>
+        <div class="sp-skel sp-skel--name"></div>
+        <div class="sp-skel sp-skel--role"></div>
+        <div class="sp-skel sp-skel--meta"></div>
+    </div>
 }
 else if (_hero is null)
 {
@@ -103,29 +111,13 @@ else
                 </section>
             }
 
-            <section class="pf-list" aria-label="@Localizer["ProfileSocial.RecentClasses"]">
-                <p class="pf-list-eb">@Localizer["ProfileSocial.RecentClasses"]</p>
-                @* «Останні заняття» — the student's completed events, teacher-focus (#2150 read-model). *@
-                @if (_hero.AttendedEvents.Count == 0)
-                {
-                    <p class="pf-list-empty">@Localizer["ProfileSocial.RecentClassesEmpty"]</p>
-                }
-                else
-                {
-                    <div role="list">
-                        @foreach (var e in _hero.AttendedEvents)
-                        {
-                            <ProfileEventRow Focus="ProfileEventFocus.Teacher"
-                                             Completed="true"
-                                             CompletedLabel="@Localizer["ProfileSocial.AttendedMark"].Value"
-                                             Element="@e.DisciplineElement"
-                                             Initial="@RowInitial(RowEssence(e))"
-                                             Context="@RowContext(e)"
-                                             Title="@RowEssence(e)"
-                                             Detail="@RowDate(e.StartUtc)" />
-                        }
-                    </div>
-                }
+            @* #2905 — the student's attended classes now live in «Актуальне»'s scroll-back (where #2903
+               routes History), so the profile no longer duplicates them as a ProfileEventRow list — a
+               count is identity, a list is a feed. One link-row into the ring replaces the list. *@
+            <section class="pf-list" aria-label="@Localizer["ProfileSocial.AllClasses"]">
+                <AssistRow Icon="feed"
+                           Title="@Localizer["ProfileSocial.AllClasses"].Value"
+                           Href="/me/feed" />
             </section>
         </ListContent>
     </Profile>
@@ -160,27 +152,6 @@ else
 
     private string? DisciplineLine =>
         _hero is { DisciplineNames.Count: > 0 } ? string.Join(" · ", _hero.DisciplineNames) : null;
-
-    // Teacher-focus row essence = the person who taught it; falls back to the studio when no named
-    // instructor. Context = «studio · class», the activity dropping to the eyebrow (#2097).
-    private static string RowEssence(ProfileEventItemDto e) =>
-        string.IsNullOrWhiteSpace(e.InstructorDisplayName) ? e.StudioName : e.InstructorDisplayName;
-
-    private static string? RowContext(ProfileEventItemDto e)
-    {
-        var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(e.InstructorDisplayName) && !string.IsNullOrWhiteSpace(e.StudioName))
-            parts.Add(e.StudioName);
-        if (!string.IsNullOrWhiteSpace(e.Title))
-            parts.Add(e.Title);
-        return parts.Count > 0 ? string.Join(" · ", parts) : null;
-    }
-
-    private static string RowInitial(string s) =>
-        string.IsNullOrEmpty(s) ? "?" : s[..1].ToUpperInvariant();
-
-    private static string RowDate(DateTimeOffset utc) =>
-        utc.ToLocalTime().ToString("d MMM · HH:mm");
 
     protected override async Task OnInitializedAsync()
     {
