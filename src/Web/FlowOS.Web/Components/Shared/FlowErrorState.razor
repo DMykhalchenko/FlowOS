@@ -1,0 +1,34 @@
+@* #2900 — the ONE recoverable-failure state: crest line-icon + serif title + muted body + a Retry that
+   re-runs the surface's own load (component-canon §4/§6b). Visually consistent with the shell ErrorBoundary
+   fallback (serif title + muted body) but semantically distinct — this is a surface's OWN load failure where
+   retrying is meaningful, not the unrecoverable circuit crash. Distinct from FlowEmptyState (empty ≠ failure). *@
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="fer" role="alert">
+    <span class="fer-icon s-crest" aria-hidden="true">
+        <FlowIcon Name="@Icon" Size="34" />
+    </span>
+    <h2 class="fer-title">@Title</h2>
+    @if (!string.IsNullOrEmpty(Body))
+    {
+        <p class="fer-body">@Body</p>
+    }
+    @if (OnRetry.HasDelegate)
+    {
+        <button type="button" class="fer-retry" @onclick="OnRetry">
+            @(RetryText ?? Shared["Common.Retry"].Value)
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter] public string Icon { get; set; } = "warning-triangle";
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter] public string? Body { get; set; }
+
+    [Parameter] public EventCallback OnRetry { get; set; }
+
+    [Parameter] public string? RetryText { get; set; }
+}

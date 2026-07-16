@@ -1,0 +1,53 @@
+/* #2900 — component-canon §4 empty state. A single centred block that owns the vertical fill: the message
+   sits in the middle of the available space, so a surface never shows a lone line stranded at the top with a
+   void beneath it (the host «Оплати» blank-void). Tokens are theme-aware — verified light + dark. */
+.fes {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    min-height: 40vh;
+    padding: var(--space-6) var(--space-4);
+    text-align: center;
+}
+
+/* Inline/settings contexts: no page-level fill — a settings section's empty is small, not a viewport void. */
+.fes--compact {
+    min-height: 0;
+    padding: var(--space-6) var(--space-4);
+}
+
+/* Empty-tier crest icon — quiet, --sumi-2, the thin-ring optical tier (canon line 150/152). */
+.fes-icon {
+    color: var(--sumi-2);
+}
+
+.fes-msg {
+    margin: 0;
+    max-width: 40ch;
+    font-family: var(--sans);
+    font-size: var(--text-base);
+    line-height: 1.4;
+    color: var(--sumi-2);
+}
+
+/* The one relevant action — take COLOUR only, no fill/glow (control-language §3). ≥44px touch target. */
+.fes-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: none;
+    background: none;
+    font-family: var(--sans);
+    font-size: var(--text-base);
+    color: var(--take);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.fes-action:hover {
+    color: var(--take);
+    opacity: 0.85;
+}

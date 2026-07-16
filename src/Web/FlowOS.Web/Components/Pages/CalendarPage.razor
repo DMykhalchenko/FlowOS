@@ -19,7 +19,10 @@
 <div class="cal-shell">
     @if (_actorId is null && _initialized)
     {
-        <p class="cal-empty">@Localizer["Feed.NoContext"]</p>
+        @* #2900 — the «no context» dead-end line becomes a centred FlowEmptyState (icon + message), no
+           longer a lone string over a void. Calendar = grid projection of the feed, so it mirrors the feed's
+           no-context state (task 08 formalizes that parity). *@
+        <FlowEmptyState Icon="calendar" Message="@Localizer["Feed.NoContext"]" />
     }
     else if (_actorId is not null)
     {
