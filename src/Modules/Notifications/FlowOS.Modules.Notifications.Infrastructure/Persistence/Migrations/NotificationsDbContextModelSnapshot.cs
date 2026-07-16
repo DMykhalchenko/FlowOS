@@ -120,6 +120,21 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                     b.ToTable("notification_preferences", "notifications");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Notifications.Domain.Aggregates.PlatformDigestPreference", b =>
+                {
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<int>("Cadence")
+                        .HasColumnType("integer")
+                        .HasColumnName("cadence");
+
+                    b.HasKey("ActorId");
+
+                    b.ToTable("platform_digest_preferences", "notifications");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Notifications.Domain.Aggregates.PlatformNotificationPreference", b =>
                 {
                     b.Property<Guid>("Id")
@@ -216,6 +231,12 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
                         .HasColumnName("failure_code");
+
+                    b.Property<bool>("IsDigest")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_digest");
 
                     b.Property<bool>("IsRead")
                         .ValueGeneratedOnAdd()

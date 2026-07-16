@@ -109,5 +109,9 @@ public sealed class NotificationsFeedSourceTests
             => Task.FromResult(NotificationsAdminResult<QuietHoursDto>.Success(QuietHoursDto.Disabled(fallbackTimeZoneId)));
         public Task<NotificationsAdminResult<QuietHoursDto>> SetQuietHoursAsync(Guid actorId, bool isEnabled, TimeOnly start, TimeOnly end, string timeZoneId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<QuietHoursDto>.Success(new QuietHoursDto(isEnabled, start, end, timeZoneId)));
+        public Task<NotificationsAdminResult<DigestPreferenceDto>> GetDigestCadenceAsync(Guid actorId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<DigestPreferenceDto>.Success(DigestPreferenceDto.Default()));
+        public Task<NotificationsAdminResult<DigestPreferenceDto>> SetDigestCadenceAsync(Guid actorId, FlowOS.Modules.Notifications.Domain.ValueObjects.DigestCadence cadence, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<DigestPreferenceDto>.Success(new DigestPreferenceDto(cadence)));
     }
 }

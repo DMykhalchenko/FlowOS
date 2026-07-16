@@ -616,6 +616,21 @@
   <data name="Notifications.QuietHours.TimeZone" xml:space="preserve">
     <value>Час у поясі</value>
   </data>
+  <data name="Notifications.Digest.Title" xml:space="preserve">
+    <value>Дайджест</value>
+  </data>
+  <data name="Notifications.Digest.Enable" xml:space="preserve">
+    <value>Щоденний дайджест</value>
+  </data>
+  <data name="Notifications.Digest.Hint" xml:space="preserve">
+    <value>Об'єднувати неважливі оновлення в один щоденний лист замість окремих повідомлень.</value>
+  </data>
+  <data name="Notifications.Digest.Subject" xml:space="preserve">
+    <value>Ваш дайджест FlowOS</value>
+  </data>
+  <data name="Notifications.Digest.Header" xml:space="preserve">
+    <value>У вас {0} оновлень:</value>
+  </data>
   <data name="Notifications.Email.Title" xml:space="preserve">
     <value>Email</value>
   </data>

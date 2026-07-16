@@ -31,6 +31,11 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
     // never affects the in-app surface, only when Email/Telegram go out.
     public DateTimeOffset? DeferUntilUtc { get; private set; }
 
+    // #2862 — digest batching. A digest-eligible notification is held (DeferUntilUtc = next cadence boundary)
+    // AND flagged so the normal per-item dispatch workers skip it and the digest worker batches it into one
+    // message. Never changes the in-app record — the item still shows individually there.
+    public bool IsDigest { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
 
@@ -47,7 +52,8 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         string recipientRef,
         string correlationKey,
         DateTimeOffset requestedAtUtc,
-        DateTimeOffset? deferUntilUtc)
+        DateTimeOffset? deferUntilUtc,
+        bool isDigest)
     {
         Id = id;
         TenantId = tenantId;
@@ -57,6 +63,7 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         CorrelationKey = correlationKey;
         RequestedAtUtc = requestedAtUtc;
         DeferUntilUtc = deferUntilUtc;
+        IsDigest = isDigest;
         Status = NotificationDeliveryStatus.Requested;
     }
 
@@ -68,7 +75,8 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         string correlationKey,
         bool channelConfigured,
         bool duplicateRequest,
-        DateTimeOffset? deferUntilUtc = null)
+        DateTimeOffset? deferUntilUtc = null,
+        bool isDigest = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(templateKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(recipientRef);
@@ -82,7 +90,7 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
 
         var requestedAtUtc = DateTimeOffset.UtcNow;
         var notification = new NotificationRequest(
-            NotificationId.New(), tenantId, channel, templateKey, recipientRef, correlationKey, requestedAtUtc, deferUntilUtc);
+            NotificationId.New(), tenantId, channel, templateKey, recipientRef, correlationKey, requestedAtUtc, deferUntilUtc, isDigest);
 
         notification.AddDomainEvent(new NotificationRequested(
             tenantId, notification.Id, channel, templateKey, recipientRef, requestedAtUtc, correlationKey));

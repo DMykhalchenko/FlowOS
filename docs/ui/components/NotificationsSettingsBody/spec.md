@@ -93,6 +93,24 @@ module must not reference — so those are not yet deferred (they deliver, never
 belongs in the Web composition layer and is a follow-up; the window, policy, storage, and dispatch filter
 are all channel-agnostic and ready for it.
 
+## Digest (#2862)
+
+Below quiet hours, a **Digest** section with a single inline-save toggle (**Daily digest**, off/daily). When
+on, a person's *digest-eligible* notifications are held to a daily boundary and **batched into one email**
+instead of arriving individually.
+
+- **Eligibility is by taxonomy**: only **Low-priority Operational** types are batchable (blueprint §Digest).
+  Critical/Transactional and Normal always deliver individually. Enforced by `DigestPolicy.IsEligible`.
+- **Delivery-only, never in-app**: the in-app centre still lists each item individually — digest batches the
+  *email channel*, it does not group the record (AC #3).
+- **Email-first (documented follow-up)**: the Email sender takes an arbitrary body, so a combined digest
+  email composes naturally (`DigestDispatchWorker`). The Telegram sender accepts only a templateKey (no body
+  path), so a Telegram digest needs a new sender method — deferred. The mechanism is otherwise channel-
+  agnostic.
+- **Dormant until Low-priority types exist**: today every registered type is Normal, so nothing is eligible
+  yet — the digest activates when Low-priority notifications arrive (e.g. the first-run nudges, #2876). The
+  cadence preference, eligibility, hold-to-boundary and batching worker are all built and unit-tested.
+
 ## Canon cross-references
 
 - **§5a** page-canon — settings surface: inline-saving line-rows, tone separation, **no Save/Guide/Close

@@ -165,7 +165,8 @@ public sealed class CollaborationClientTests
             notifications ?? new FakeNotificationRepository(),
             new FakeNotificationPreferenceRepository(),
             new FakePlatformNotificationPreferenceRepository(),
-            new FakeQuietHoursRepository()),
+            new FakeQuietHoursRepository(),
+            new FakeDigestPreferenceRepository()),
         NullLogger<CollaborationClient>.Instance);
 
     private sealed class FakeStudioCollaborationRepository : IStudioCollaborationRepository
@@ -314,6 +315,13 @@ public sealed class CollaborationClientTests
     {
         public Task<PlatformQuietHours?> FindAsync(PlatformActorId actorId, CancellationToken ct) => Task.FromResult<PlatformQuietHours?>(null);
         public Task AddAsync(PlatformQuietHours quietHours, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeDigestPreferenceRepository : IDigestPreferenceRepository
+    {
+        public Task<PlatformDigestPreference?> FindAsync(PlatformActorId actorId, CancellationToken ct) => Task.FromResult<PlatformDigestPreference?>(null);
+        public Task AddAsync(PlatformDigestPreference preference, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
     }
 }
