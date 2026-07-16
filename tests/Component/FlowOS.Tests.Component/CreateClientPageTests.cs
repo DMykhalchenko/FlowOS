@@ -57,6 +57,11 @@ public sealed class CreateClientPageTests : FlowOSTestContext
         var options = cut.FindAll(".seg-item");
         Assert.Equal(2, options.Count);
 
+        // #2832 — the «Тип» label is FlowSegmented's OWN §4a eyebrow (.seg-label), not a per-page
+        // .cc-seg-label wrapper — canon structure, matching CreateMembership/CreateProduct/CreateSlot.
+        Assert.Empty(cut.FindAll(".cc-seg-label"));
+        Assert.Contains(cut.FindAll(".seg-label"), l => l.TextContent.Trim().Length > 0);
+
         var invite = options[1];
         Assert.Contains("seg-locked", invite.ClassList);
         Assert.True(invite.HasAttribute("disabled"));
