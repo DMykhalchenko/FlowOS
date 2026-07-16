@@ -76,6 +76,31 @@ public sealed class ConversionFormEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task Post_WithOverLongName_RedirectsToError_AndPersistsNothing()
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.PostAsync("/public/conversion", new FormUrlEncodedContent(
+        [
+            new("Name", new string('a', 5000)),
+            new("Email", "you@example.com"),
+            new("City", "Lviv"),
+            new("Discipline", ""),
+        ]));
+
+        // Over-length must be a graceful field error, never an uncaught DbUpdateException → 500.
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var location = response.Headers.Location?.OriginalString ?? string.Empty;
+        Assert.StartsWith("/bring-flowos?error=", location);
+        Assert.Contains("name", location);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(0, await db.ConversionLeads.CountAsync());
+    }
+
+    [Fact]
     public async Task Post_TwiceForSameEmailAndCity_IsIdempotent()
     {
         using var client = _factory.CreateClient(

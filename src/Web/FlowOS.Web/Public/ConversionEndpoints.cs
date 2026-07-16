@@ -1,6 +1,9 @@
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.Modules.Platform.Application.Conversion;
+using FlowOS.Modules.Platform.Domain.Conversion;
 using FlowOS.Web.Account;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FlowOS.Web.Public;
 
@@ -34,10 +37,14 @@ public static class ConversionEndpoints
         // the [FromForm] binder makes any record parameter mandatory regardless of its C# default (#2168).
         var discipline = ctx.Request.HasFormContentType ? ctx.Request.Form["Discipline"].ToString().Trim() : string.Empty;
 
+        // Validate presence AND length up front so an over-length value (a long paste, or a crafted POST past
+        // the <select>) is a graceful field error, not an uncaught DbUpdateException (22001) → 500. The
+        // aggregate re-checks the same limits as the authoritative backstop.
         var invalid = new List<string>();
-        if (name.Length == 0) invalid.Add("name");
-        if (!Email.TryCreate(email, out _)) invalid.Add("email");
-        if (city.Length == 0) invalid.Add("city");
+        if (name.Length is 0 or > ConversionLead.MaxNameLength) invalid.Add("name");
+        if (!Email.TryCreate(email, out var parsedEmail) || parsedEmail.Value.Length > ConversionLead.MaxEmailLength) invalid.Add("email");
+        if (city.Length is 0 or > ConversionLead.MaxCityLength) invalid.Add("city");
+        if (discipline.Length > ConversionLead.MaxDisciplineLength) invalid.Add("discipline");
 
         if (invalid.Count > 0)
             return Results.Redirect(BuildErrorRedirect(invalid, name, email, city, discipline));
@@ -52,6 +59,13 @@ public static class ConversionEndpoints
             // The aggregate is the single validation authority; if it rejects something the light checks
             // above let through, fall back to the same retry state rather than a 500.
             return Results.Redirect(BuildErrorRedirect(["email"], name, email, city, discipline));
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // A concurrent double-submit lost the race to the (email, lower(city)) unique index after both
+            // passed the handler's dedupe check. The lead now exists, so this is the idempotent-success case,
+            // not an error — show the same confirmation the winning request gets.
+            return Results.Redirect($"{Page}?done=1");
         }
 
         return Results.Redirect($"{Page}?done=1");

@@ -76,4 +76,49 @@ public class ConversionLeadTests
 
         Assert.Equal("conversion.city_required", ex.Message);
     }
+
+    [Fact]
+    public void Capture_Throws_WhenNameTooLong()
+    {
+        var name = new string('a', ConversionLead.MaxNameLength + 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => ConversionLead.Capture(name, "you@example.com", "Lviv", null, null, Now));
+
+        Assert.Equal("conversion.name_too_long", ex.Message);
+    }
+
+    [Fact]
+    public void Capture_Throws_WhenCityTooLong()
+    {
+        var city = new string('a', ConversionLead.MaxCityLength + 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => ConversionLead.Capture("Margaret", "you@example.com", city, null, null, Now));
+
+        Assert.Equal("conversion.city_too_long", ex.Message);
+    }
+
+    [Fact]
+    public void Capture_Throws_WhenDisciplineTooLong()
+    {
+        var discipline = new string('a', ConversionLead.MaxDisciplineLength + 1);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => ConversionLead.Capture("Margaret", "you@example.com", "Lviv", discipline, null, Now));
+
+        Assert.Equal("conversion.discipline_too_long", ex.Message);
+    }
+
+    [Fact]
+    public void Capture_AcceptsValues_AtTheLengthLimit()
+    {
+        var name = new string('a', ConversionLead.MaxNameLength);
+        var city = new string('b', ConversionLead.MaxCityLength);
+
+        var lead = ConversionLead.Capture(name, "you@example.com", city, null, null, Now);
+
+        Assert.Equal(name, lead.Name);
+        Assert.Equal(city, lead.City);
+    }
 }

@@ -140,15 +140,15 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             b.Property(l => l.Id)
              .HasConversion(id => id.Value, raw => new ConversionLeadId(raw))
              .HasColumnName("id");
-            b.Property(l => l.Name).HasColumnName("name").HasMaxLength(200);
+            b.Property(l => l.Name).HasColumnName("name").HasMaxLength(ConversionLead.MaxNameLength);
             // Email is a validated, normalized (lower-cased) VO — stored values are always parseable, so the
             // reverse conversion's Email.Create cannot throw on read.
             b.Property(l => l.Email)
              .HasConversion(email => email.Value, raw => Email.Create(raw))
              .HasColumnName("email")
-             .HasMaxLength(256);
-            b.Property(l => l.City).HasColumnName("city").HasMaxLength(200);
-            b.Property(l => l.Discipline).HasColumnName("discipline").HasMaxLength(100);
+             .HasMaxLength(ConversionLead.MaxEmailLength);
+            b.Property(l => l.City).HasColumnName("city").HasMaxLength(ConversionLead.MaxCityLength);
+            b.Property(l => l.Discipline).HasColumnName("discipline").HasMaxLength(ConversionLead.MaxDisciplineLength);
             b.Property(l => l.Attribution)
              .HasColumnName("attribution")
              .HasColumnType("jsonb")
@@ -158,11 +158,11 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             b.Property(l => l.SubmittedAtUtc).HasColumnName("submitted_at_utc");
             b.Ignore(l => l.DomainEvents);
 
-            // (Email, City) dedupe — the application handler checks this first, this index is the DB-level
-            // backstop against a concurrent double-submit racing past that check.
-            b.HasIndex(nameof(ConversionLead.Email), nameof(ConversionLead.City))
-             .IsUnique()
-             .HasDatabaseName("uq_conversion_leads_email_city");
+            // (Email, City) dedupe backstop is a FUNCTIONAL unique index on (email, lower(city)) — created
+            // via raw SQL in the migration, because a lower(city) expression index cannot be expressed in the
+            // EF fluent API. It is deliberately absent from the model here so the model/snapshot stay
+            // consistent with what EF can represent; the migration owns it. Case-insensitive so it matches the
+            // handler's case-insensitive dedupe check (a concurrent "Kyiv"/"kyiv" race is caught here too).
         });
     }
 }

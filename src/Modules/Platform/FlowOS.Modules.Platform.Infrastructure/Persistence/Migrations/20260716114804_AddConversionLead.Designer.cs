@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(PlatformDbContext))]
-    [Migration("20260716104354_AddConversionLead")]
+    [Migration("20260716114804_AddConversionLead")]
     partial class AddConversionLead
     {
         /// <inheritdoc />
@@ -119,10 +119,6 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnName("submitted_at_utc");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("Email", "City")
-                        .IsUnique()
-                        .HasDatabaseName("uq_conversion_leads_email_city");
 
                     b.ToTable("conversion_leads", "platform");
                 });

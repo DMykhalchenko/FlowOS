@@ -15,6 +15,14 @@ namespace FlowOS.Modules.Platform.Domain.Conversion;
 // marker-less shape as Tenant in this module (an aggregate that owns neither an actor nor a tenant).
 public sealed class ConversionLead : IHasDomainEvents
 {
+    // Column caps, enforced here AND used by the EF mapping so the two never drift. A public,
+    // unauthenticated POST is exactly where an over-length value arrives, and without a domain guard it
+    // would only surface as a DbUpdateException (22001) at SaveChanges — a 500, not a field error.
+    public const int MaxNameLength = 200;
+    public const int MaxEmailLength = 256;
+    public const int MaxCityLength = 200;
+    public const int MaxDisciplineLength = 100;
+
     private readonly List<object> _domainEvents = [];
 
     public ConversionLeadId Id { get; private set; }
@@ -62,15 +70,23 @@ public sealed class ConversionLead : IHasDomainEvents
         var trimmedName = name?.Trim() ?? string.Empty;
         if (trimmedName.Length == 0)
             throw new InvalidOperationException("conversion.name_required");
+        if (trimmedName.Length > MaxNameLength)
+            throw new InvalidOperationException("conversion.name_too_long");
 
         if (!Email.TryCreate(email, out var parsedEmail))
             throw new InvalidOperationException("conversion.email_invalid");
+        if (parsedEmail.Value.Length > MaxEmailLength)
+            throw new InvalidOperationException("conversion.email_too_long");
 
         var trimmedCity = city?.Trim() ?? string.Empty;
         if (trimmedCity.Length == 0)
             throw new InvalidOperationException("conversion.city_required");
+        if (trimmedCity.Length > MaxCityLength)
+            throw new InvalidOperationException("conversion.city_too_long");
 
         var normalizedDiscipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
+        if (normalizedDiscipline is { Length: > MaxDisciplineLength })
+            throw new InvalidOperationException("conversion.discipline_too_long");
 
         var lead = new ConversionLead(
             ConversionLeadId.New(), trimmedName, parsedEmail, trimmedCity, normalizedDiscipline, attribution, now);

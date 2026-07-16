@@ -29,12 +29,13 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     table.PrimaryKey("PK_conversion_leads", x => x.id);
                 });
 
-            migrationBuilder.CreateIndex(
-                name: "uq_conversion_leads_email_city",
-                schema: "platform",
-                table: "conversion_leads",
-                columns: new[] { "email", "city" },
-                unique: true);
+            // (email, city) dedupe backstop — FUNCTIONAL unique index on lower(city) so it is
+            // case-insensitive, matching the handler's case-insensitive dedupe check ("Kyiv" == "kyiv").
+            // Raw SQL because a lower(city) expression index cannot be expressed in the EF fluent API, so it
+            // lives here rather than in the model/snapshot. email is already stored lower-cased (Email VO).
+            migrationBuilder.Sql(
+                "CREATE UNIQUE INDEX uq_conversion_leads_email_city " +
+                "ON platform.conversion_leads (email, lower(city));");
         }
 
         /// <inheritdoc />

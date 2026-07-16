@@ -11,8 +11,10 @@ internal sealed class FakeConversionLeadRepository : IConversionLeadRepository
     public IReadOnlyList<ConversionLead> Stored => _stored;
     public int SaveCount { get; private set; }
 
+    // Mirrors ConversionLeadRepository: email is already normalized by the VO, city compared case-insensitively.
     public Task<ConversionLead?> FindByEmailAndCityAsync(Email email, string city, CancellationToken cancellationToken)
-        => Task.FromResult(_stored.FirstOrDefault(l => l.Email == email && l.City == city));
+        => Task.FromResult(_stored.FirstOrDefault(
+            l => l.Email == email && string.Equals(l.City, city, StringComparison.OrdinalIgnoreCase)));
 
     public Task AddAsync(ConversionLead lead, CancellationToken cancellationToken)
     {

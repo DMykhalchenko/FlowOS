@@ -41,6 +41,22 @@ public class CaptureConversionLeadHandlerTests
     }
 
     [Fact]
+    public async Task Handle_IsIdempotent_OnSameEmailAndCaseVariantCity()
+    {
+        var repository = new FakeConversionLeadRepository();
+        var handler = new CaptureConversionLeadHandler(repository);
+
+        await handler.HandleAsync(
+            new CaptureConversionLeadCommand("Margaret", "you@example.com", "Kyiv", null, null), CancellationToken.None);
+        // Same person, same city, different casing — must not mint a second lead.
+        await handler.HandleAsync(
+            new CaptureConversionLeadCommand("Margaret", "you@example.com", "kyiv", null, null), CancellationToken.None);
+
+        Assert.Single(repository.Stored);
+        Assert.Equal(1, repository.SaveCount);
+    }
+
+    [Fact]
     public async Task Handle_CreatesSeparateLeads_ForSameEmailInDifferentCities()
     {
         var repository = new FakeConversionLeadRepository();

@@ -45,7 +45,7 @@
         <form id="cf-form" method="post" action="/public/conversion" class="cf-form" data-conversion-form>
             <div class="cf-field @(Failed("name") ? "err" : null)">
                 <label for="cf-name">@L["Conversion.NameLabel"]</label>
-                <input id="cf-name" name="Name" value="@Name" required
+                <input id="cf-name" name="Name" value="@Name" required maxlength="200"
                        autocomplete="name" placeholder="@L["Conversion.NamePlaceholder"]"
                        aria-describedby="@(Failed("name") ? "cf-name-err" : null)" />
                 @if (Failed("name"))
@@ -56,7 +56,7 @@
 
             <div class="cf-field @(Failed("email") ? "err" : null)">
                 <label for="cf-email">@L["Conversion.EmailLabel"]</label>
-                <input id="cf-email" name="Email" type="email" value="@Email" required
+                <input id="cf-email" name="Email" type="email" value="@Email" required maxlength="256"
                        autocomplete="email" placeholder="@L["Conversion.EmailPlaceholder"]"
                        aria-describedby="@(Failed("email") ? "cf-email-err" : null)" />
                 @if (Failed("email"))
@@ -67,7 +67,7 @@
 
             <div class="cf-field @(Failed("city") ? "err" : null)">
                 <label for="cf-city">@L["Conversion.CityLabel"]</label>
-                <input id="cf-city" name="City" value="@City" required
+                <input id="cf-city" name="City" value="@City" required maxlength="200"
                        autocomplete="address-level2" placeholder="@L["Conversion.CityPlaceholder"]"
                        aria-describedby="cf-city-hint @(Failed("city") ? "cf-city-err" : null)" />
                 @if (Failed("city"))

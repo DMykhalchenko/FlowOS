@@ -117,10 +117,6 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Email", "City")
-                        .IsUnique()
-                        .HasDatabaseName("uq_conversion_leads_email_city");
-
                     b.ToTable("conversion_leads", "platform");
                 });
 
