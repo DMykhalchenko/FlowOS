@@ -41,6 +41,7 @@ public sealed class NotificationRepository : INotificationRepository
         var nowUtc = DateTimeOffset.UtcNow;
         return _db.Notifications
               .Where(n => n.Channel == channel
+                  && !n.IsDigest   // #2862 — digest-batched items are delivered by the digest worker, not one-by-one here
                   && (n.DeferUntilUtc == null || n.DeferUntilUtc <= nowUtc)
                   && (n.Status == NotificationDeliveryStatus.Requested
                       || (n.Status == NotificationDeliveryStatus.Failed && n.RetryCount < maxRetryCount)))

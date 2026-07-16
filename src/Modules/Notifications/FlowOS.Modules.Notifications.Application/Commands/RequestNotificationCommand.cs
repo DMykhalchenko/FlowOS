@@ -21,17 +21,20 @@ public sealed class RequestNotificationHandler
     private readonly INotificationPreferenceRepository _preferences;
     private readonly IPlatformNotificationPreferenceRepository _platformPreferences;
     private readonly IQuietHoursRepository _quietHours;
+    private readonly IDigestPreferenceRepository _digestPreferences;
 
     public RequestNotificationHandler(
         INotificationRepository repository,
         INotificationPreferenceRepository preferences,
         IPlatformNotificationPreferenceRepository platformPreferences,
-        IQuietHoursRepository quietHours)
+        IQuietHoursRepository quietHours,
+        IDigestPreferenceRepository digestPreferences)
     {
         _repository = repository;
         _preferences = preferences;
         _platformPreferences = platformPreferences;
         _quietHours = quietHours;
+        _digestPreferences = digestPreferences;
     }
 
     public async Task<NotificationDto> HandleAsync(RequestNotificationCommand command, CancellationToken cancellationToken)
@@ -53,8 +56,9 @@ public sealed class RequestNotificationHandler
         var channelConfiguredTask = IsChannelConfiguredAsync(command, cancellationToken);
         var duplicateRequestTask = _repository.ExistsForCorrelationAsync(
             command.TenantId, command.RecipientRef, command.CorrelationKey, command.Channel, command.TemplateKey, cancellationToken);
-        var deferUntilTask = ResolveQuietHoursDeferUntilAsync(command, cancellationToken);
-        await Task.WhenAll(channelConfiguredTask, duplicateRequestTask, deferUntilTask).ConfigureAwait(false);
+        var deferralTask = ResolveDeferralAsync(command, cancellationToken);
+        await Task.WhenAll(channelConfiguredTask, duplicateRequestTask, deferralTask).ConfigureAwait(false);
+        var (deferUntilUtc, isDigest) = deferralTask.Result;
 
         var notification = NotificationRequest.Create(
             command.TenantId,
@@ -64,7 +68,8 @@ public sealed class RequestNotificationHandler
             command.CorrelationKey,
             channelConfiguredTask.Result,
             duplicateRequestTask.Result,
-            deferUntilTask.Result);
+            deferUntilUtc,
+            isDigest);
 
         // The in-memory ExistsForCorrelationAsync check above is a fast path only, not the real guard —
         // two concurrent requests for the same (tenant, recipient, correlation, channel, template) can
@@ -119,27 +124,43 @@ public sealed class RequestNotificationHandler
         return preference is null || preference.IsEnabled;
     }
 
-    // #2861 — quiet hours defers Normal/Low dispatch to after the recipient's window; Critical bypasses. The
-    // record is still created; only DeferUntilUtc is set, and the dispatch query holds the row until then.
+    // #2861/#2862 — resolve when (and how) this notification's channel dispatch is held. The record is always
+    // created; this only sets DeferUntilUtc and the IsDigest flag, which the dispatch queries honour.
     //
-    // Scope: applied here for ACTOR-addressed notifications, where the person is named directly. A
-    // client-addressed notification (`client:<guid>`, the studio's Telegram booking/waitlist path) names a
-    // studio-local CRM row, and resolving it to the person needs CRM — which this module must not reference.
-    // That resolution is a follow-up (it belongs in the Web composition layer); until then a client-addressed
-    // notification is never deferred, which is safe (it delivers, just not held), never suppressed.
-    private async Task<DateTimeOffset?> ResolveQuietHoursDeferUntilAsync(
+    // Two holds, digest taking precedence over quiet hours:
+    //   · DIGEST (#2862): a digest-eligible type (Low + Operational) whose recipient set a Daily cadence is
+    //     held to the next daily boundary AND flagged IsDigest, so the digest worker batches it into one
+    //     message rather than the per-item workers sending it.
+    //   · QUIET HOURS (#2861): otherwise, a Normal/Low type requested inside the recipient's window is held to
+    //     the window's end; Critical bypasses.
+    //
+    // Scope: both apply here for ACTOR-addressed notifications, where the person is named directly. A
+    // client-addressed notification (`client:<guid>`) resolves to the person only through CRM, which this
+    // module must not reference — so it is never held (delivered, not suppressed); that resolution is a
+    // follow-up in the Web composition layer.
+    private async Task<(DateTimeOffset? DeferUntilUtc, bool IsDigest)> ResolveDeferralAsync(
         RequestNotificationCommand command, CancellationToken cancellationToken)
     {
         RecipientRef.TryParse(command.RecipientRef, out var recipient);
         if (!recipient.IsActor)
-            return null;
+            return (null, false);
 
-        var priority = NotificationTaxonomy.Classify(command.TemplateKey).Priority;
-        if (priority == NotificationPriority.Critical)
-            return null;
+        var actorId = new PlatformActorId(recipient.Id);
+        var classification = NotificationTaxonomy.Classify(command.TemplateKey);
+        var nowUtc = DateTimeOffset.UtcNow;
 
-        var quietHours = await _quietHours.FindAsync(new PlatformActorId(recipient.Id), cancellationToken)
-            .ConfigureAwait(false);
-        return QuietHoursPolicy.DeferUntil(quietHours?.ActiveWindow, priority, DateTimeOffset.UtcNow);
+        if (DigestPolicy.IsEligible(classification))
+        {
+            var digest = await _digestPreferences.FindAsync(actorId, cancellationToken).ConfigureAwait(false);
+            var digestAt = DigestPolicy.NextDeliveryUtc(digest?.Cadence ?? DigestCadence.Off, nowUtc);
+            if (digestAt is not null)
+                return (digestAt, true);
+        }
+
+        if (classification.Priority == NotificationPriority.Critical)
+            return (null, false);
+
+        var quietHours = await _quietHours.FindAsync(actorId, cancellationToken).ConfigureAwait(false);
+        return (QuietHoursPolicy.DeferUntil(quietHours?.ActiveWindow, classification.Priority, nowUtc), false);
     }
 }

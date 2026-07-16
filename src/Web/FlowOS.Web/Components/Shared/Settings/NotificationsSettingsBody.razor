@@ -177,6 +177,21 @@ else
             <p class="ns-gate-hint" role="note">@Shared["Notifications.QuietHours.TimeZone"] @_quietHours.TimeZoneId</p>
         }
     </div>
+
+    @* #2862 — digest: batch low-priority updates into one daily email instead of separate messages.
+       Inline-save toggle (off / daily). *@
+    <div class="ns-cat">@Shared["Notifications.Digest.Title"]</div>
+    <div class="ns-list ns-digest">
+        <AssistRow Icon="mail"
+                   Title="@Shared["Notifications.Digest.Enable"].Value"
+                   Detail="@Shared["Notifications.Digest.Hint"].Value">
+            <Trailing>
+                <FlowCheckbox Value="@(_digestCadence == DigestCadence.Daily)"
+                              Disabled="@_digestSaving"
+                              ValueChanged="@OnDigestToggleAsync" />
+            </Trailing>
+        </AssistRow>
+    </div>
 }
 
 @code {
@@ -207,6 +222,10 @@ else
     private QuietHoursDto _quietHours = QuietHoursDto.Disabled("UTC");
     private bool _qhSaving;
     private bool _quietHoursTimeZoneResolved;
+
+    // #2862 — the person's digest cadence (Off / Daily).
+    private DigestCadence _digestCadence = DigestCadence.Off;
+    private bool _digestSaving;
 
     // Three honest states, never one hopeful one: connected; connectable; or the studio has no working
     // bot, in which case there is nothing to connect TO and saying "Connect" would be a lie.
@@ -371,6 +390,11 @@ else
         if (quietHours.Kind == NotificationsAdminResultKind.Success)
             _quietHours = quietHours.Value!;
 
+        // #2862 — the person's digest cadence.
+        var digest = await NotificationsClient.GetDigestCadenceAsync(_actorId, CancellationToken.None);
+        if (digest.Kind == NotificationsAdminResultKind.Success)
+            _digestCadence = digest.Value!.Cadence;
+
         _loading = false;
     }
 
@@ -483,6 +507,28 @@ else
         finally
         {
             _qhSaving = false;
+        }
+    }
+
+    // #2862 — digest inline save (off / daily).
+    private async Task OnDigestToggleAsync(bool daily)
+    {
+        if (_digestSaving)
+            return;
+        _digestSaving = true;
+        _message = null;
+        try
+        {
+            var cadence = daily ? DigestCadence.Daily : DigestCadence.Off;
+            var result = await NotificationsClient.SetDigestCadenceAsync(_actorId, cadence, CancellationToken.None);
+            if (result.Kind == NotificationsAdminResultKind.Success)
+                _digestCadence = result.Value!.Cadence;
+            else
+                _message = result.Message ?? Shared["Notifications.SaveFailed"];
+        }
+        finally
+        {
+            _digestSaving = false;
         }
     }
 

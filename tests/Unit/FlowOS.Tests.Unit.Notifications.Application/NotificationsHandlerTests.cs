@@ -138,6 +138,18 @@ internal sealed class FakeQuietHoursRepository : IQuietHoursRepository
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
+internal sealed class FakeDigestPreferenceRepository : IDigestPreferenceRepository
+{
+    private readonly List<PlatformDigestPreference> _store = [];
+
+    public FakeDigestPreferenceRepository(params PlatformDigestPreference[] seed) => _store.AddRange(seed);
+
+    public Task<PlatformDigestPreference?> FindAsync(PlatformActorId actorId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p => p.ActorId == actorId));
+    public Task AddAsync(PlatformDigestPreference preference, CancellationToken ct) { _store.Add(preference); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
 public sealed class NotificationsHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
@@ -149,11 +161,13 @@ public sealed class NotificationsHandlerTests
         FakeNotificationRepository repo,
         FakeNotificationPreferenceRepository? preferences = null,
         FakePlatformNotificationPreferenceRepository? platformPreferences = null,
-        FakeQuietHoursRepository? quietHours = null)
+        FakeQuietHoursRepository? quietHours = null,
+        FakeDigestPreferenceRepository? digestPreferences = null)
         => new(repo,
                preferences ?? new FakeNotificationPreferenceRepository(),
                platformPreferences ?? new FakePlatformNotificationPreferenceRepository(),
-               quietHours ?? new FakeQuietHoursRepository());
+               quietHours ?? new FakeQuietHoursRepository(),
+               digestPreferences ?? new FakeDigestPreferenceRepository());
 
     [Fact]
     public async Task RequestNotification_ValidInput_ReturnsRequestedDto()

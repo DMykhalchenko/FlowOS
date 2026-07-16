@@ -71,6 +71,16 @@ public interface INotificationsAdminClient
         string timeZoneId,
         CancellationToken cancellationToken);
 
+    // #2862 — the person's digest cadence (off / daily). Per-actor, tenant-agnostic.
+    Task<NotificationsAdminResult<DigestPreferenceDto>> GetDigestCadenceAsync(
+        Guid actorId,
+        CancellationToken cancellationToken);
+
+    Task<NotificationsAdminResult<DigestPreferenceDto>> SetDigestCadenceAsync(
+        Guid actorId,
+        DigestCadence cadence,
+        CancellationToken cancellationToken);
+
     Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPreferenceAsync(
         Guid tenantId,
         string recipientId,
@@ -324,6 +334,32 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
             return NotificationsAdminResult<QuietHoursDto>.ValidationError(
                 DomainErrorLocalizer.TryLocalize(ex.Message, out var message) ? message : "This action was refused.");
         }
+    }
+
+    // #2862 — read the person's digest cadence; a person who never set one reads back Off. Repository read.
+    public async Task<NotificationsAdminResult<DigestPreferenceDto>> GetDigestCadenceAsync(
+        Guid actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var preference = await scope.ServiceProvider
+            .GetRequiredService<IDigestPreferenceRepository>()
+            .FindAsync(new PlatformActorId(actorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return NotificationsAdminResult<DigestPreferenceDto>.Success(
+            preference is null ? DigestPreferenceDto.Default() : DigestPreferenceDto.From(preference));
+    }
+
+    public async Task<NotificationsAdminResult<DigestPreferenceDto>> SetDigestCadenceAsync(
+        Guid actorId, DigestCadence cadence, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var preference = await scope.ServiceProvider
+            .GetRequiredService<SetDigestCadenceHandler>()
+            .HandleAsync(new SetDigestCadenceCommand(new PlatformActorId(actorId), cadence), cancellationToken)
+            .ConfigureAwait(false);
+
+        return NotificationsAdminResult<DigestPreferenceDto>.Success(preference);
     }
 
     public async Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPreferenceAsync(

@@ -157,6 +157,16 @@ public abstract class FlowOSTestContext : BunitContext
             Guid actorId, bool isEnabled, TimeOnly start, TimeOnly end, string timeZoneId, CancellationToken ct)
             => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>.Success(
                 new QuietHoursDto(isEnabled, start, end, timeZoneId)));
+
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<DigestPreferenceDto>> GetDigestCadenceAsync(
+            Guid actorId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<DigestPreferenceDto>.Success(
+                DigestPreferenceDto.Default()));
+
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<DigestPreferenceDto>> SetDigestCadenceAsync(
+            Guid actorId, FlowOS.Modules.Notifications.Domain.ValueObjects.DigestCadence cadence, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<DigestPreferenceDto>.Success(
+                new DigestPreferenceDto(cadence)));
     }
 
     private sealed class NullWaitlistClient : FlowOS.Web.Booking.IWaitlistClient

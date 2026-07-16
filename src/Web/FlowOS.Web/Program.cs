@@ -116,6 +116,8 @@ builder.Services.AddScoped<FlowOS.Modules.Notifications.Application.IEmailSender
     FlowOS.Modules.Notifications.Infrastructure.Email.SmtpEmailSender>();
 builder.Services.AddScoped<FlowOS.Web.Notifications.IEmailTemplateResolver, FlowOS.Web.Notifications.EmailTemplateResolver>();
 builder.Services.AddHostedService<FlowOS.Web.Notifications.EmailNotificationDispatchWorker>();
+// #2862 — batches digest-flagged notifications into one email per recipient (the per-item workers skip them).
+builder.Services.AddHostedService<FlowOS.Web.Notifications.DigestDispatchWorker>();
 // #2602 — the clock behind the waitlist: a promotion that lapses must free its seat for the next person,
 // and nobody opening a page is what makes that happen.
 builder.Services.AddHostedService<FlowOS.Web.Booking.WaitlistPromotionExpiryWorker>();
