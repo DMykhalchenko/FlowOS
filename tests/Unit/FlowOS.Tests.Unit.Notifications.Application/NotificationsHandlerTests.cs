@@ -150,6 +150,20 @@ internal sealed class FakeDigestPreferenceRepository : IDigestPreferenceReposito
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
+// #2863 — the tenant's notification defaults, one row per tenant. A tenant with no seeded row returns null,
+// so the handler falls back to the taxonomy's own default (Operational on).
+internal sealed class FakeTenantNotificationDefaultsRepository : ITenantNotificationDefaultsRepository
+{
+    private readonly List<TenantNotificationDefaults> _store = [];
+
+    public FakeTenantNotificationDefaultsRepository(params TenantNotificationDefaults[] seed) => _store.AddRange(seed);
+
+    public Task<TenantNotificationDefaults?> FindAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(d => d.TenantId == tenantId));
+    public Task AddAsync(TenantNotificationDefaults defaults, CancellationToken ct) { _store.Add(defaults); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
 public sealed class NotificationsHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
@@ -162,12 +176,14 @@ public sealed class NotificationsHandlerTests
         FakeNotificationPreferenceRepository? preferences = null,
         FakePlatformNotificationPreferenceRepository? platformPreferences = null,
         FakeQuietHoursRepository? quietHours = null,
-        FakeDigestPreferenceRepository? digestPreferences = null)
+        FakeDigestPreferenceRepository? digestPreferences = null,
+        FakeTenantNotificationDefaultsRepository? tenantDefaults = null)
         => new(repo,
                preferences ?? new FakeNotificationPreferenceRepository(),
                platformPreferences ?? new FakePlatformNotificationPreferenceRepository(),
                quietHours ?? new FakeQuietHoursRepository(),
-               digestPreferences ?? new FakeDigestPreferenceRepository());
+               digestPreferences ?? new FakeDigestPreferenceRepository(),
+               tenantDefaults ?? new FakeTenantNotificationDefaultsRepository());
 
     [Fact]
     public async Task RequestNotification_ValidInput_ReturnsRequestedDto()
@@ -309,6 +325,71 @@ public sealed class NotificationsHandlerTests
 
         var dto = await Handler(repo, preferences).HandleAsync(
             new RequestNotificationCommand(Tenant, NotificationChannel.Telegram, "booking.confirmed", recipientRef, "booking:1"),
+            CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
+    }
+
+    // #2863 — with no preference of their own, a recipient inherits the SENDING studio's tenant default. A
+    // studio that has turned Operational off by default suppresses an opt-out-able type for such a recipient.
+    [Fact]
+    public async Task RequestNotification_NoPreference_TenantDefaultOperationalOff_Throws()
+    {
+        var repo = new FakeNotificationRepository();
+        var tenantDefaults = new FakeTenantNotificationDefaultsRepository(
+            TenantNotificationDefaults.Create(Tenant, operationalEnabled: false));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Handler(repo, tenantDefaults: tenantDefaults).HandleAsync(Cmd(), CancellationToken.None));
+        Assert.Equal("notification.channel_not_configured", ex.Message);
+    }
+
+    // #2863 — an explicit preference of the recipient's own ALWAYS wins over the tenant default. The studio
+    // defaults Operational off, but the recipient opted this type back on, so it sends.
+    [Fact]
+    public async Task RequestNotification_ExplicitPreferenceEnabled_OverridesTenantDefaultOff()
+    {
+        var repo = new FakeNotificationRepository();
+        var recipientRef = $"client:{Guid.NewGuid()}";
+        var preferences = new FakeNotificationPreferenceRepository();
+        await preferences.AddAsync(
+            NotificationPreference.Create(
+                Tenant, recipientRef, "attendance.present", NotificationChannel.Telegram, isEnabled: true, isMandatory: false),
+            CancellationToken.None);
+        var tenantDefaults = new FakeTenantNotificationDefaultsRepository(
+            TenantNotificationDefaults.Create(Tenant, operationalEnabled: false));
+
+        var dto = await Handler(repo, preferences, tenantDefaults: tenantDefaults)
+            .HandleAsync(Cmd(recipientRef), CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
+    }
+
+    // #2863 — a tenant that never set defaults has no row, so the taxonomy's own default (Operational on)
+    // applies and nothing changes: an unconfigured tenant preserves the prior opt-out delivery behaviour.
+    [Fact]
+    public async Task RequestNotification_NoTenantDefaultsRow_DefaultsToEnabled()
+    {
+        var repo = new FakeNotificationRepository();
+
+        var dto = await Handler(repo, tenantDefaults: new FakeTenantNotificationDefaultsRepository())
+            .HandleAsync(Cmd(), CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
+    }
+
+    // #2863 — a tenant default can no more mute a Transactional receipt than the recipient can: the always-on
+    // rule bypasses the tenant-default lookup entirely, even when the studio has Operational off.
+    [Fact]
+    public async Task RequestNotification_TransactionalType_IgnoresTenantDefaultOff()
+    {
+        var repo = new FakeNotificationRepository();
+        var tenantDefaults = new FakeTenantNotificationDefaultsRepository(
+            TenantNotificationDefaults.Create(Tenant, operationalEnabled: false));
+
+        var dto = await Handler(repo, tenantDefaults: tenantDefaults).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Telegram, "booking.confirmed", $"client:{Guid.NewGuid()}", "booking:1"),
             CancellationToken.None);
 
         Assert.Equal("Requested", dto.Status);

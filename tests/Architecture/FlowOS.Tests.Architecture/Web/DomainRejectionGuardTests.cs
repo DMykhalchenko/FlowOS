@@ -84,6 +84,9 @@ public sealed class DomainRejectionGuardTests
     {
         ["PaymentsSettingsBody.razor"] = Path.Combine("Payments", "PaymentProviderConnectionsClient.cs"),
         ["PrivacySettingsBody.razor"] = Path.Combine("Privacy", "PrivacyRequestClient.cs"),
+        // #2863 — TenantNotificationDefaultsBody's one mutation (SetTenantDefaultsAsync) is caught in the
+        // client, which maps any domain refusal to a NotificationsAdminResult the body renders as a message.
+        ["TenantNotificationDefaultsBody.razor"] = Path.Combine("Notifications", "NotificationsAdminClient.cs"),
     };
 
     private static IEnumerable<string> WebSourceFiles()

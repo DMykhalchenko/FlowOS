@@ -22,19 +22,22 @@ public sealed class RequestNotificationHandler
     private readonly IPlatformNotificationPreferenceRepository _platformPreferences;
     private readonly IQuietHoursRepository _quietHours;
     private readonly IDigestPreferenceRepository _digestPreferences;
+    private readonly ITenantNotificationDefaultsRepository _tenantDefaults;
 
     public RequestNotificationHandler(
         INotificationRepository repository,
         INotificationPreferenceRepository preferences,
         IPlatformNotificationPreferenceRepository platformPreferences,
         IQuietHoursRepository quietHours,
-        IDigestPreferenceRepository digestPreferences)
+        IDigestPreferenceRepository digestPreferences,
+        ITenantNotificationDefaultsRepository tenantDefaults)
     {
         _repository = repository;
         _preferences = preferences;
         _platformPreferences = platformPreferences;
         _quietHours = quietHours;
         _digestPreferences = digestPreferences;
+        _tenantDefaults = tenantDefaults;
     }
 
     public async Task<NotificationDto> HandleAsync(RequestNotificationCommand command, CancellationToken cancellationToken)
@@ -100,28 +103,44 @@ public sealed class RequestNotificationHandler
     // by the person.
     private async Task<bool> IsChannelConfiguredAsync(RequestNotificationCommand command, CancellationToken cancellationToken)
     {
+        var classification = NotificationTaxonomy.Classify(command.TemplateKey);
+
         // #2860 — a non-opt-outable (Transactional) type is always-on BY DEFINITION: the preference center
         // shows it always-on and offers no toggle, so the delivery gate must not honour a stale stored
         // opt-out either, or "always on" would be a lie the moment someone had turned it off before the
-        // classification existed. Bypass the preference lookup for these entirely.
-        if (!NotificationTaxonomy.Classify(command.TemplateKey).IsOptOutable)
+        // classification existed. Bypass the preference AND tenant-default lookups entirely — a tenant cannot
+        // mute a person's own receipt any more than the person can (#2863).
+        if (!classification.IsOptOutable)
             return true;
 
         // Already validated above — a ref that names nobody never reaches here.
         RecipientRef.TryParse(command.RecipientRef, out var recipient);
 
+        // The recipient's OWN explicit preference wins wherever it can exist (#2678): platform-scoped for a
+        // person-addressed notification, tenant-scoped for a client-addressed one. Only when none is set does
+        // the tenant default get a say.
         if (recipient.IsActor)
         {
             var platformPreference = await _platformPreferences.FindAsync(
                 new PlatformActorId(recipient.Id), command.TemplateKey, command.Channel, cancellationToken)
                 .ConfigureAwait(false);
-            return platformPreference is null || platformPreference.IsEnabled;
+            if (platformPreference is not null)
+                return platformPreference.IsEnabled;
+        }
+        else
+        {
+            var preference = await _preferences.FindAsync(
+                command.TenantId, command.RecipientRef, command.TemplateKey, command.Channel, cancellationToken)
+                .ConfigureAwait(false);
+            if (preference is not null)
+                return preference.IsEnabled;
         }
 
-        var preference = await _preferences.FindAsync(
-            command.TenantId, command.RecipientRef, command.TemplateKey, command.Channel, cancellationToken)
-            .ConfigureAwait(false);
-        return preference is null || preference.IsEnabled;
+        // #2863 — no explicit preference, so inherit the SENDING studio's tenant default for this category.
+        // A studio that never set one has no row, and the taxonomy's own default (Operational on) applies —
+        // exactly the prior behaviour, so an unconfigured tenant changes no delivery outcome.
+        var tenantDefaults = await _tenantDefaults.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
+        return tenantDefaults?.IsEnabledByDefault(classification) ?? true;
     }
 
     // #2861/#2862 — resolve when (and how) this notification's channel dispatch is held. The record is always

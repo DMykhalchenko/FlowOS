@@ -148,6 +148,14 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct)
             => throw new NotSupportedException();
 
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>> GetTenantDefaultsAsync(Guid tenantId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>.Success(
+                FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto.Default));
+
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>> SetTenantDefaultsAsync(Guid tenantId, bool operationalEnabled, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>.Success(
+                new FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto(operationalEnabled)));
+
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>> GetQuietHoursAsync(
             Guid actorId, string fallbackTimeZoneId, CancellationToken ct)
             => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>.Success(

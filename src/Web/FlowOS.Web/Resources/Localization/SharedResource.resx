@@ -631,6 +631,15 @@
   <data name="Notifications.Digest.Header" xml:space="preserve">
     <value>You have {0} update(s):</value>
   </data>
+  <data name="Notifications.TenantDefaults.Title" xml:space="preserve">
+    <value>Studio defaults</value>
+  </data>
+  <data name="Notifications.TenantDefaults.Operational" xml:space="preserve">
+    <value>Operational notifications on by default</value>
+  </data>
+  <data name="Notifications.TenantDefaults.OperationalHint" xml:space="preserve">
+    <value>Reminders and nudges are on for members who haven't set their own preference. Receipts always send; promos stay opt-in.</value>
+  </data>
   <data name="Notifications.Email.Title" xml:space="preserve">
     <value>Email</value>
   </data>
