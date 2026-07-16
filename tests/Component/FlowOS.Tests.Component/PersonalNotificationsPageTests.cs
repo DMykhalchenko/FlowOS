@@ -107,6 +107,62 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.True(_notificationsClient.MarkReadCalled));
     }
 
+    // #2864 — tapping a card marks THAT notification read (server-scoped) and deep-links to the surface its
+    // subject lives on (booking.confirmed → /me/bookings).
+    [Fact]
+    public void TappingACard_MarksItRead_AndDeepLinksToTheSubjectSurface()
+    {
+        var actorId = Guid.NewGuid();
+        var notificationId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                notificationId, NotificationChannel.Email.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-open")));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.Find("button.mn-card-open").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains(notificationId, _notificationsClient.MarkedOneIds);
+            Assert.EndsWith("/me/bookings", nav.Uri);
+        });
+    }
+
+    // #2864 — the explicit per-item control marks read WITHOUT navigating, and the control then disappears
+    // (the card is read).
+    [Fact]
+    public void PerItemMarkControl_MarksRead_WithoutNavigating()
+    {
+        var actorId = Guid.NewGuid();
+        var notificationId = Guid.NewGuid();
+        _notificationsClient.NotificationsByActor[actorId] =
+        [
+            new NotificationDto(
+                notificationId, NotificationChannel.Email.ToString(), "booking.confirmed",
+                $"actor:{actorId}", "booking:1", "Requested", DateTimeOffset.UtcNow, IsRead: false)
+        ];
+
+        var cut = RenderStudentPage(actorId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.mn-card-mark")));
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var before = nav.Uri;
+        cut.Find("button.mn-card-mark").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains(notificationId, _notificationsClient.MarkedOneIds);
+            Assert.Equal(before, nav.Uri);
+            Assert.Empty(cut.FindAll("button.mn-card-mark"));
+        });
+    }
+
     // A signed-in person with an actor and NO tenant — i.e. every student in the product. There is
     // deliberately no overload that adds a tenant claim: the page must not be able to depend on one again.
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderStudentPage(Guid actorId)
@@ -128,6 +184,7 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
         public Dictionary<Guid, IReadOnlyList<NotificationDto>> NotificationsByActor { get; } = [];
         public bool MarkReadCalled { get; private set; }
         public Guid? LastActorId { get; private set; }
+        public List<Guid> MarkedOneIds { get; } = [];
 
         public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetMyNotificationsAsync(
             Guid actorId, CancellationToken cancellationToken)
@@ -147,6 +204,14 @@ public sealed class PersonalNotificationsPageTests : FlowOSTestContext
             Guid actorId, CancellationToken cancellationToken)
         {
             MarkReadCalled = true;
+            return Task.FromResult(NotificationsAdminResult<bool>.Success(true));
+        }
+
+        public Task<NotificationsAdminResult<bool>> MarkOneReadAsync(
+            Guid actorId, Guid notificationId, CancellationToken cancellationToken)
+        {
+            LastActorId = actorId;
+            MarkedOneIds.Add(notificationId);
             return Task.FromResult(NotificationsAdminResult<bool>.Success(true));
         }
     }

@@ -388,6 +388,9 @@
   <data name="MyNotifications.Unread" xml:space="preserve">
     <value>Unread</value>
   </data>
+  <data name="MyNotifications.MarkRead" xml:space="preserve">
+    <value>Mark read</value>
+  </data>
   <data name="MyNotifications.Today" xml:space="preserve">
     <value>Today</value>
   </data>
