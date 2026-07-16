@@ -199,6 +199,23 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                     b.ToTable("platform_quiet_hours", "notifications");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Notifications.Domain.Aggregates.TenantNotificationDefaults", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<bool>("OperationalEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("operational_enabled");
+
+                    b.HasKey("TenantId");
+
+                    b.ToTable("tenant_notification_defaults", "notifications");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Notifications.Domain.Entities.NotificationRequest", b =>
                 {
                     b.Property<Guid>("Id")

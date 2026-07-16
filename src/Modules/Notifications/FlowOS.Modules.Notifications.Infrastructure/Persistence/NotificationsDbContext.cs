@@ -17,6 +17,7 @@ public sealed class NotificationsDbContext : DbContext
     public DbSet<PlatformNotificationPreference> PlatformNotificationPreferences => Set<PlatformNotificationPreference>();
     public DbSet<PlatformQuietHours> QuietHours => Set<PlatformQuietHours>();
     public DbSet<PlatformDigestPreference> DigestPreferences => Set<PlatformDigestPreference>();
+    public DbSet<TenantNotificationDefaults> TenantNotificationDefaults => Set<TenantNotificationDefaults>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -145,6 +146,19 @@ public sealed class NotificationsDbContext : DbContext
              .HasColumnName("actor_id");
             b.Property(p => p.Cadence).HasColumnName("cadence");
             b.Ignore(p => p.DomainEvents);
+        });
+
+        // #2863 — a studio's tenant-level notification defaults. Tenant-scoped (ITenantOwned), keyed by the
+        // TenantId: exactly one defaults row per tenant, so TenantId IS the key.
+        builder.Entity<TenantNotificationDefaults>(b =>
+        {
+            b.ToTable("tenant_notification_defaults", "notifications");
+            b.HasKey(d => d.TenantId);
+            b.Property(d => d.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(d => d.OperationalEnabled).HasColumnName("operational_enabled").HasDefaultValue(true);
+            b.Ignore(d => d.DomainEvents);
         });
     }
 }

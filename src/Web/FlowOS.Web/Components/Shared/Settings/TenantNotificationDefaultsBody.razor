@@ -1,0 +1,92 @@
+@* Tenant-level notification defaults (#2863) — the studio's baseline for the notifications IT sends,
+   inherited by any recipient who has expressed no preference of their own. Admin-only by placement: it is
+   rendered only from the StudioStaff-gated /admin/settings page, above the admin's own personal preferences.
+
+   One switch, deliberately: Operational on/off is the single axis a studio actually controls. Transactional
+   receipts are always-on and Marketing stays opt-in — both are non-overridable taxonomy rules the domain
+   enforces (TenantNotificationDefaults.IsEnabledByDefault), so neither is offered here. Default channels and
+   default quiet-hours are separate axes, filed as follow-ups. Inline-save §5a, like the rest of settings. *@
+
+@using FlowOS.Modules.Notifications.Application.Queries
+@using FlowOS.Web.Notifications
+@using FlowOS.Web.Security
+@inject INotificationsAdminClient NotificationsClient
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (_loading)
+{
+    <p class="tnd-muted" aria-busy="true">@Shared["Common.Loading"]</p>
+}
+else if (_tenantId != Guid.Empty)
+{
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="status">@_message</p>
+    }
+    <div class="tnd-cat">@Shared["Notifications.TenantDefaults.Title"]</div>
+    <div class="tnd-list">
+        <AssistRow Icon="bell"
+                   Title="@Shared["Notifications.TenantDefaults.Operational"].Value"
+                   Detail="@Shared["Notifications.TenantDefaults.OperationalHint"].Value">
+            <Trailing>
+                <FlowCheckbox Value="@_defaults.OperationalEnabled"
+                              Disabled="@_saving"
+                              ValueChanged="@OnOperationalToggleAsync" />
+            </Trailing>
+        </AssistRow>
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private TenantNotificationDefaultsDto _defaults = TenantNotificationDefaultsDto.Default;
+    private Guid _tenantId;
+    private bool _loading = true;
+    private bool _saving;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null) { _loading = false; return; }
+
+        var state = await AuthenticationStateTask;
+        var tenantValue = state.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? state.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+
+        // Staff carry the tenant claim; without one there is no studio to configure, so render nothing.
+        if (tenantValue is null || !Guid.TryParse(tenantValue, out _tenantId))
+        {
+            _loading = false;
+            return;
+        }
+
+        var result = await NotificationsClient.GetTenantDefaultsAsync(_tenantId, CancellationToken.None);
+        if (result.Kind == NotificationsAdminResultKind.Success)
+            _defaults = result.Value!;
+
+        _loading = false;
+    }
+
+    private async Task OnOperationalToggleAsync(bool operationalEnabled)
+    {
+        if (_saving) return;
+        _saving = true;
+        _message = null;
+        try
+        {
+            var result = await NotificationsClient.SetTenantDefaultsAsync(
+                _tenantId, operationalEnabled, CancellationToken.None);
+
+            if (result.Kind == NotificationsAdminResultKind.Success)
+                _defaults = result.Value!;
+            else
+                _message = result.Message ?? Shared["Notifications.SaveFailed"];
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

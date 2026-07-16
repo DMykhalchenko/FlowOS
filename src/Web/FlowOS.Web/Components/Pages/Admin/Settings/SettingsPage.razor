@@ -61,6 +61,10 @@ else
             <SettingsStubBody Title="@Common["Settings.Section.Subscription"]" Message="@Common["Settings.Stub.Subscription"]" />
             break;
         case "notifications":
+            @* #2863 — the studio's tenant-level defaults sit above the admin's own personal preferences.
+               Admin-only by placement: this page is StudioStaff-gated, so the tenant-defaults body is never
+               reached by a student/practitioner settings page. *@
+            <TenantNotificationDefaultsBody />
             <NotificationsSettingsBody />
             break;
         case "appearance":

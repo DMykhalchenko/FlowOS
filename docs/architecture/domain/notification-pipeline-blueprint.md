@@ -215,6 +215,7 @@ This list is extensible. New subscriptions are registered in the Notifications c
 - Notification queries are always tenant-scoped.
 - Tenant channel configuration is isolated: tenant A's Telegram bot cannot send on behalf of tenant B.
 - Quiet-hours policy is tenant-configurable; recipient preference overrides tenant default.
+- Tenant defaults (`TenantNotificationDefaults`, keyed by `TenantId`) set the baseline a recipient inherits when they have no preference of their own (#2863). The inheritance is: recipient's explicit preference → tenant default → taxonomy default. The taxonomy rules are non-overridable at the tenant layer — Transactional stays always-on and Marketing stays opt-in — so the one axis a studio controls is whether Operational is on by default. Default channels (#2895) and default quiet-hours (#2896) are the remaining axes.
 - Audit logs are tenant-scoped and access-controlled.
 
 ---

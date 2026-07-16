@@ -89,6 +89,17 @@ public interface INotificationsAdminClient
         bool isEnabled,
         CancellationToken cancellationToken);
 
+    // #2863 — the studio's tenant-level notification defaults (StudioOwner/Admin). Tenant-scoped: the
+    // defaults a recipient inherits when they have expressed no preference of their own.
+    Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> GetTenantDefaultsAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken);
+
+    Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> SetTenantDefaultsAsync(
+        Guid tenantId,
+        bool operationalEnabled,
+        CancellationToken cancellationToken);
+
     Task<NotificationsAdminResult<int>> GetUnreadCountAsync(
         Guid tenantId,
         CancellationToken cancellationToken);
@@ -399,6 +410,44 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
                         ? message
                         : "This action was refused.");
             }
+        }
+    }
+
+    // #2863 — read the tenant's notification defaults; a studio that never set them reads the effective
+    // baseline (Operational on) so the admin surface has values to show. Repository read, no handler.
+    public async Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> GetTenantDefaultsAsync(
+        Guid tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var defaults = await scope.ServiceProvider
+            .GetRequiredService<ITenantNotificationDefaultsRepository>()
+            .FindAsync(new TenantId(tenantId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(
+            defaults is null ? TenantNotificationDefaultsDto.Default : TenantNotificationDefaultsDto.From(defaults));
+    }
+
+    public async Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> SetTenantDefaultsAsync(
+        Guid tenantId, bool operationalEnabled, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var defaults = await scope.ServiceProvider
+                .GetRequiredService<SetTenantNotificationDefaultsHandler>()
+                .HandleAsync(new SetTenantNotificationDefaultsCommand(new TenantId(tenantId), operationalEnabled), cancellationToken)
+                .ConfigureAwait(false);
+
+            return NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(defaults);
+        }
+        // The aggregate has no refusal today, but a future tenant-default invariant would surface here as a
+        // dot-namespaced code — caught into a sentence so it never reaches the circuit's ErrorBoundary
+        // (#2715), the same net the surface's other mutations rely on.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return NotificationsAdminResult<TenantNotificationDefaultsDto>.ValidationError(
+                DomainErrorLocalizer.TryLocalize(ex.Message, out var message) ? message : "This action was refused.");
         }
     }
 

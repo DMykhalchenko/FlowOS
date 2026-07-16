@@ -317,6 +317,12 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         public Task<NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct)
             => throw new NotSupportedException();
 
+        public Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> GetTenantDefaultsAsync(Guid tenantId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(TenantNotificationDefaultsDto.Default));
+
+        public Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> SetTenantDefaultsAsync(Guid tenantId, bool operationalEnabled, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(new TenantNotificationDefaultsDto(operationalEnabled)));
+
         // #2861 — quiet hours.
         public QuietHoursDto QuietHours { get; set; } = QuietHoursDto.Disabled("UTC");
         public bool? LastQuietHoursEnabled { get; private set; }

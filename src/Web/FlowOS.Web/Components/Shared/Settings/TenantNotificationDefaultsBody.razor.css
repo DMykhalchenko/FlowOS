@@ -1,0 +1,24 @@
+/* #2863 — mirrors the notification settings body's category header + list rhythm (ns-cat / ns-list),
+   scoped here so this admin-only body carries the same §5a spacing as the personal preferences below it. */
+.tnd-muted {
+    margin: 0;
+    padding: 40px 20px;
+    text-align: center;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+    color: var(--sumi-3, #897e6c);
+}
+
+.tnd-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.tnd-cat {
+    padding: 18px 16px 6px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-xs, 11px);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sumi-3, #897e6c);
+}
