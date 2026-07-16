@@ -78,6 +78,52 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("outbox_messages", "flowos");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Conversion.ConversionLead", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Attribution")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("attribution");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("city");
+
+                    b.Property<string>("Discipline")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("discipline");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email", "City")
+                        .IsUnique()
+                        .HasDatabaseName("uq_conversion_leads_email_city");
+
+                    b.ToTable("conversion_leads", "platform");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Identity.FlowOSRole", b =>
                 {
                     b.Property<Guid>("Id")

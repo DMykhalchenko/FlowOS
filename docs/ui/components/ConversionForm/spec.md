@@ -51,8 +51,9 @@ Public page (`[AllowAnonymous]`, mobile-first) · header (eyebrow · serif title
 
 Add to `component-canon.md` §4a as the **first public instance** of the Form archetype (public lead capture), noting the standalone-foot-action adaptation (no `ShellDock` on an unauthenticated page).
 
-## Open / deferred
+## Resolved in implementation (#2635)
 
-- Exact lead persistence shape (a `ConversionLead` platform record + migration) — implementation.
-- Rate-limit/dedupe policy for the public POST — implementation.
-- The public **route** and its entry point (where the landing links to it) — implementation, per the practitioner-first landing (#1410 §16).
+- **Persistence:** a `ConversionLead` aggregate in the **Platform** module — actor-less *and* tenant-less (implements neither `IPlatformOwned` nor `ITenantOwned`, the same marker-less shape as `Tenant`), because the visitor has no account and their locale has no studio. Fields: `Name`, `Email` (validated VO), `City` (the capture key), optional `Discipline`, first-touch `AttributionInfo?`, `SubmittedAtUtc`. Table `platform.conversion_leads`.
+- **Route:** `/bring-flowos` — a static-SSR page under `LandingLayout` (`[AllowAnonymous]`), posting to the `POST /public/conversion` endpoint (PRG: `?done=1` on success, `?error=<fields>` + preserved values on validation failure). Attribution is read server-side from the `flowos-attribution` cookie, never a form field.
+- **Entry point:** a quiet link in the landing footer («Немає нас у вашому місті?» / "Not in your city yet?") — deliberately secondary, so it never competes with the practitioner-first primary CTA (#1410).
+- **Dedupe:** idempotent by `(Email, City)` — the application handler checks first, backed by a DB unique index `uq_conversion_leads_email_city`; a double-submit returns the same success state, never a duplicate lead.

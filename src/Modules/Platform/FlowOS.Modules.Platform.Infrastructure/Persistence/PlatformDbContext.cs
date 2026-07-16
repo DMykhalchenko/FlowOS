@@ -1,6 +1,8 @@
 using FlowOS.BuildingBlocks.Domain.Attribution;
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Conversion;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Places;
 using FlowOS.Modules.Platform.Domain.Privacy;
@@ -21,6 +23,7 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
     public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
     public DbSet<PlaceCharacteristics> PlaceCharacteristics => Set<PlaceCharacteristics>();
     public DbSet<PrivacyRequest> PrivacyRequests => Set<PrivacyRequest>();
+    public DbSet<ConversionLead> ConversionLeads => Set<ConversionLead>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -128,6 +131,38 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
              .IsUnique()
              .HasFilter("status = 'Requested'")
              .HasDatabaseName("uq_privacy_requests_actor_type_pending");
+        });
+
+        builder.Entity<ConversionLead>(b =>
+        {
+            b.ToTable("conversion_leads", "platform");
+            b.HasKey(l => l.Id);
+            b.Property(l => l.Id)
+             .HasConversion(id => id.Value, raw => new ConversionLeadId(raw))
+             .HasColumnName("id");
+            b.Property(l => l.Name).HasColumnName("name").HasMaxLength(200);
+            // Email is a validated, normalized (lower-cased) VO — stored values are always parseable, so the
+            // reverse conversion's Email.Create cannot throw on read.
+            b.Property(l => l.Email)
+             .HasConversion(email => email.Value, raw => Email.Create(raw))
+             .HasColumnName("email")
+             .HasMaxLength(256);
+            b.Property(l => l.City).HasColumnName("city").HasMaxLength(200);
+            b.Property(l => l.Discipline).HasColumnName("discipline").HasMaxLength(100);
+            b.Property(l => l.Attribution)
+             .HasColumnName("attribution")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                 v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
+            b.Property(l => l.SubmittedAtUtc).HasColumnName("submitted_at_utc");
+            b.Ignore(l => l.DomainEvents);
+
+            // (Email, City) dedupe — the application handler checks this first, this index is the DB-level
+            // backstop against a concurrent double-submit racing past that check.
+            b.HasIndex(nameof(ConversionLead.Email), nameof(ConversionLead.City))
+             .IsUnique()
+             .HasDatabaseName("uq_conversion_leads_email_city");
         });
     }
 }

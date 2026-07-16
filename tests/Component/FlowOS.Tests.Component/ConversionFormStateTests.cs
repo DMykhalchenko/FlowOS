@@ -1,0 +1,58 @@
+using FlowOS.Web.Components.Pages.Public;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Tests.Component;
+
+// Render-state guards for the public locale-density conversion form (#2635): the form / submitted /
+// validation-failure-with-retry states are driven entirely by query parameters (static SSR + PRG), so
+// they are testable by navigating and rendering. Mirrors RegisterFormStateTests.
+public sealed class ConversionFormStateTests : FlowOSTestContext
+{
+    [Fact]
+    public void Default_RendersAllFields_AndNoErrors()
+    {
+        Navigate("/bring-flowos");
+        var cut = Render<ConversionFormPage>();
+
+        Assert.NotNull(cut.Find("input[name=Name]"));
+        Assert.NotNull(cut.Find("input[name=Email]"));
+        Assert.NotNull(cut.Find("input[name=City]"));
+        Assert.NotNull(cut.Find("select[name=Discipline]"));
+        Assert.NotNull(cut.Find("#cf-submit"));
+        Assert.Empty(cut.FindAll(".cf-err"));
+        Assert.Empty(cut.FindAll(".cf-done"));
+    }
+
+    [Fact]
+    public void Done_RendersConfirmation_AndHidesForm()
+    {
+        Navigate("/bring-flowos?done=1");
+        var cut = Render<ConversionFormPage>();
+
+        Assert.NotNull(cut.Find(".cf-done"));
+        Assert.Empty(cut.FindAll("form"));
+    }
+
+    [Fact]
+    public void Error_MarksFailedFields_AndKeepsEnteredValues()
+    {
+        Navigate("/bring-flowos?error=name,city&name=Margaret&city=Lviv&email=you%40example.com&discipline=Yoga");
+        var cut = Render<ConversionFormPage>();
+
+        // Only the two named fields are marked invalid.
+        Assert.Equal(2, cut.FindAll(".cf-field.err").Count);
+        Assert.NotNull(cut.Find("#cf-name-err"));
+        Assert.NotNull(cut.Find("#cf-city-err"));
+        Assert.Empty(cut.FindAll("#cf-email-err"));
+
+        // The retry state keeps everything the visitor already typed.
+        Assert.Equal("Margaret", cut.Find("input[name=Name]").GetAttribute("value"));
+        Assert.Equal("Lviv", cut.Find("input[name=City]").GetAttribute("value"));
+        Assert.Equal("you@example.com", cut.Find("input[name=Email]").GetAttribute("value"));
+    }
+
+    private void Navigate(string relativeUrl)
+        => Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"http://localhost{relativeUrl}");
+}

@@ -316,6 +316,9 @@
   <data name="Home.SignIn" xml:space="preserve">
     <value>Увійти</value>
   </data>
+  <data name="Home.BringToCity" xml:space="preserve">
+    <value>Немає нас у вашому місті?</value>
+  </data>
   <data name="Home.GetStarted" xml:space="preserve">
     <value>Почати</value>
   </data>
@@ -2017,5 +2020,86 @@
   </data>
   <data name="SecuritySettings.Status.PasswordChanged" xml:space="preserve">
     <value>Пароль оновлено.</value>
+  </data>
+  <data name="Conversion.PageTitle" xml:space="preserve">
+    <value>Приведіть FlowOS у своє місто — FlowOS</value>
+  </data>
+  <data name="Conversion.MetaDescription" xml:space="preserve">
+    <value>FlowOS росте локально — там, де вже зібралася спільнота. Якщо у вашому місті нас ще немає, залиште контакт: ми напишемо, щойно поруч набереться щільність практиків.</value>
+  </data>
+  <data name="Conversion.HomeAriaLabel" xml:space="preserve">
+    <value>Головна FlowOS</value>
+  </data>
+  <data name="Conversion.Eyebrow" xml:space="preserve">
+    <value>FlowOS</value>
+  </data>
+  <data name="Conversion.Title" xml:space="preserve">
+    <value>Приведіть FlowOS у своє місто</value>
+  </data>
+  <data name="Conversion.Subtitle" xml:space="preserve">
+    <value>FlowOS росте локально — там, де вже зібралася спільнота. Якщо у вашому місті нас ще немає, залиште контакт: ми напишемо, щойно поруч набереться щільність практиків.</value>
+  </data>
+  <data name="Conversion.NameLabel" xml:space="preserve">
+    <value>Ім'я</value>
+  </data>
+  <data name="Conversion.NamePlaceholder" xml:space="preserve">
+    <value>Маргарита</value>
+  </data>
+  <data name="Conversion.EmailLabel" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Conversion.EmailPlaceholder" xml:space="preserve">
+    <value>you@example.com</value>
+  </data>
+  <data name="Conversion.CityLabel" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="Conversion.CityPlaceholder" xml:space="preserve">
+    <value>Львів</value>
+  </data>
+  <data name="Conversion.CityHint" xml:space="preserve">
+    <value>Місто — головне. Саме за локацією ми розуміємо, де вже майже є щільність, щоб покликати вас першими.</value>
+  </data>
+  <data name="Conversion.DisciplineLabel" xml:space="preserve">
+    <value>Практика</value>
+  </data>
+  <data name="Conversion.DisciplinePlaceholder" xml:space="preserve">
+    <value>Оберіть напрям</value>
+  </data>
+  <data name="Conversion.DisciplineYoga" xml:space="preserve">
+    <value>Йога</value>
+  </data>
+  <data name="Conversion.DisciplinePilates" xml:space="preserve">
+    <value>Пілатес</value>
+  </data>
+  <data name="Conversion.DisciplineCoaching" xml:space="preserve">
+    <value>Коучинг</value>
+  </data>
+  <data name="Conversion.DisciplineOther" xml:space="preserve">
+    <value>Інше</value>
+  </data>
+  <data name="Conversion.Submit" xml:space="preserve">
+    <value>Залишити контакт</value>
+  </data>
+  <data name="Conversion.Submitting" xml:space="preserve">
+    <value>Надсилаємо…</value>
+  </data>
+  <data name="Conversion.DoneTitle" xml:space="preserve">
+    <value>Ви перші у своєму місті</value>
+  </data>
+  <data name="Conversion.DoneBody" xml:space="preserve">
+    <value>Дякуємо. Ми зберегли ваш контакт за локацією і напишемо, щойно поруч набереться щільність практиків, хостів і учнів — щоб стрічка ожила з першого дня.</value>
+  </data>
+  <data name="Conversion.BackHome" xml:space="preserve">
+    <value>На головну</value>
+  </data>
+  <data name="Conversion.ErrorName" xml:space="preserve">
+    <value>Будь ласка, вкажіть ім'я.</value>
+  </data>
+  <data name="Conversion.ErrorEmail" xml:space="preserve">
+    <value>Будь ласка, вкажіть коректний email.</value>
+  </data>
+  <data name="Conversion.ErrorCity" xml:space="preserve">
+    <value>Будь ласка, вкажіть місто.</value>
   </data>
 </root>

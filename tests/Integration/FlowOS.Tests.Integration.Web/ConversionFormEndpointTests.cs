@@ -1,0 +1,174 @@
+using System.Net;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Web;
+
+/// <summary>
+/// End-to-end coverage for #2635: the public locale-density conversion form. An anonymous POST to
+/// /public/conversion captures a platform-owned ConversionLead (no tenant, no actor) and PRG-redirects
+/// to /bring-flowos?done=1; a validation failure redirects to ?error=... with no lead persisted; a
+/// double-submit for the same (email, city) is idempotent. PlatformDbContext runs on EF in-memory, so
+/// the test needs no Postgres container. (The DB-level unique index backstop is only exercisable against
+/// real Postgres — the in-memory idempotency here is the handler's own dedupe check.)
+/// </summary>
+public sealed class ConversionFormEndpointTests : IDisposable
+{
+    private readonly ConversionWebFactory _factory = new();
+
+    public void Dispose() => _factory.Dispose();
+
+    [Fact]
+    public async Task Post_CapturesLead_AndRedirectsToDoneState()
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.PostAsync("/public/conversion", new FormUrlEncodedContent(
+        [
+            new("Name", "Margaret"),
+            new("Email", "Practitioner@Example.com"),
+            new("City", "Lviv"),
+            new("Discipline", "Yoga"),
+        ]));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/bring-flowos?done=1", response.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var lead = Assert.Single(await db.ConversionLeads.ToListAsync());
+        Assert.Equal("Margaret", lead.Name);
+        Assert.Equal("practitioner@example.com", lead.Email.Value);
+        Assert.Equal("Lviv", lead.City);
+        Assert.Equal("Yoga", lead.Discipline);
+    }
+
+    [Fact]
+    public async Task Post_WithMissingCity_RedirectsToError_AndPersistsNothing()
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await client.PostAsync("/public/conversion", new FormUrlEncodedContent(
+        [
+            new("Name", "Margaret"),
+            new("Email", "you@example.com"),
+            new("City", ""),
+            new("Discipline", ""),
+        ]));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var location = response.Headers.Location?.OriginalString ?? string.Empty;
+        Assert.StartsWith("/bring-flowos?error=", location);
+        Assert.Contains("city", location);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(0, await db.ConversionLeads.CountAsync());
+    }
+
+    [Fact]
+    public async Task Post_TwiceForSameEmailAndCity_IsIdempotent()
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        FormUrlEncodedContent Body() => new(
+        [
+            new KeyValuePair<string, string>("Name", "Margaret"),
+            new KeyValuePair<string, string>("Email", "you@example.com"),
+            new KeyValuePair<string, string>("City", "Lviv"),
+            new KeyValuePair<string, string>("Discipline", ""),
+        ]);
+
+        var first = await client.PostAsync("/public/conversion", Body());
+        var second = await client.PostAsync("/public/conversion", Body());
+
+        Assert.Equal("/bring-flowos?done=1", first.Headers.Location?.OriginalString);
+        Assert.Equal("/bring-flowos?done=1", second.Headers.Location?.OriginalString);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(1, await db.ConversionLeads.CountAsync());
+    }
+}
+
+internal sealed class ConversionWebFactory : WebApplicationFactory<Program>
+{
+    private readonly string _keyRoot =
+        Path.Combine(Path.GetTempPath(), "flowos-conversion-tests", Guid.NewGuid().ToString("N"));
+
+    private readonly string _platformDbName = "platform-" + Guid.NewGuid().ToString("N");
+
+    private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
+    {
+        ["ConnectionStrings:Platform"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Attendance"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Booking"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:CRM"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:ContentHub"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Gamification"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Integrations"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:LearningPaths"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Memberships"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Notifications"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Payments"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Scheduling"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Shop"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Telegram"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+    };
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Test");
+        builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(FakeConnectionStrings));
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddDataProtection()
+                .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
+                .SetApplicationName("FlowOS");
+
+            // The conversion endpoint only touches PlatformDbContext — swap it to EF in-memory so the test
+            // needs no Postgres container. Dedicated internal provider avoids the "single database provider"
+            // clash with the still-registered Npgsql provider. See RegisterDefaultFacetEndpointTests.
+            var inMemoryProvider = new ServiceCollection()
+                .AddEntityFrameworkInMemoryDatabase()
+                .BuildServiceProvider();
+            SwapToInMemory<PlatformDbContext>(services, inMemoryProvider, _platformDbName);
+        });
+    }
+
+    private static void SwapToInMemory<TContext>(
+        IServiceCollection services, IServiceProvider inMemoryProvider, string dbName)
+        where TContext : DbContext
+    {
+        var descriptors = services
+            .Where(d => d.ServiceType == typeof(TContext)
+                        || (d.ServiceType.IsGenericType
+                            && d.ServiceType.GetGenericArguments() is [var arg]
+                            && arg == typeof(TContext)))
+            .ToList();
+        foreach (var descriptor in descriptors)
+            services.Remove(descriptor);
+
+        services.AddDbContext<TContext>(options => options
+            .UseInMemoryDatabase(dbName)
+            .UseInternalServiceProvider(inMemoryProvider));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(_keyRoot))
+            Directory.Delete(_keyRoot, recursive: true);
+    }
+}
