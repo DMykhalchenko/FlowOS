@@ -5,7 +5,7 @@ namespace FlowOS.Web.Feed;
 
 // «Відстежувані» — the followed actors' upcoming public Intents (#2188, TRC-FOLLOW-001 §7). Uses the
 // generalized, type-agnostic FollowEdge (#2187), distinct from the student→teacher edge that drives
-// FollowedTeachersFeedSource — a follower may follow any actor. Web-layer join: Relationships yields the
+// FollowedPeopleFeedSource (the #2820 person-first Обране leg) — a follower may follow any actor. Web-layer join: Relationships yields the
 // followed actor ids, DiscoveryFeedSource yields their public open slots (the interim Намір surface until
 // a first-class Intent read model lands — #452) scoped to that set. Non-practitioner followees simply
 // contribute no slots.

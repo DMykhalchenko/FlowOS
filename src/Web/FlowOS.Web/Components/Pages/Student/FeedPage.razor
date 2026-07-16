@@ -225,6 +225,37 @@
                     }
                 </div>
             }
+            else if (_active?.Role == FeedRole.Favorites)
+            {
+                @* Обране (#2820, person-first owner ruling) — a MIXED relationship cell, not a time axis. Its
+                   rows are the PEOPLE you follow (person cards — even one with no upcoming class still shows,
+                   carrying «Поки без занять», which is the whole point of #2820: a follow you can see) plus
+                   the CLASSES of the studios you follow (slot cards). Its own branch because the tap is
+                   type-routed: a person opens PractitionerDetail, a class opens EventDetail — the generic
+                   drum wires only OpenItem → EventDetail, which a person row has no slot to drill into. No
+                   «зараз» marker: it leads with people, and a person is not an event in time. *@
+                <div class="fd" role="list" aria-label="@Localizer["Feed.GroupFavorites"]" @ref="_drum">
+                    @{ var rows = _items.ToList(); }
+                    @for (var i = 0; i < rows.Count; i++)
+                    {
+                        var item = rows[i];
+                        @if (DayLabel(rows, i) is { } day)
+                        {
+                            <div class="fd-day" role="separator" aria-label="@day">@day</div>
+                        }
+                        <div class="fd-item" role="listitem">
+                            @if (item is PractitionerFeedItemDto person)
+                            {
+                                <FlowCard Item="@person" OnOpen="@(() => OpenPractitioner(person))" BeltManaged="true" />
+                            }
+                            else
+                            {
+                                <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" />
+                            }
+                        </div>
+                    }
+                </div>
+            }
             else if (_active?.Role == FeedRole.Spaces)
             {
                 @* «Простори» (#2322, folded onto the standard row law by #2429): unclaimed slots, no
@@ -1322,6 +1353,13 @@
                     // unscheduled, never omitted. Relevance, not the clock (page-canon §6c A).
                     : _active.Role is FeedRole.Discover or FeedRole.Practitioners
                         ? [.. items.OrderByDescending(i => i is PractitionerFeedItemDto { HasUpcoming: true }).ThenBy(i => i.FeedTime)]
+                    // Обране (#2820, person-first): the PEOPLE you follow first — a relationship, whoever
+                    // teaches soonest leading, the unscheduled never omitted — then the CLASSES of the
+                    // studios you follow. People before slots; within people, an upcoming class first.
+                    : _active.Role == FeedRole.Favorites
+                        ? [.. items.OrderByDescending(i => i is PractitionerFeedItemDto)
+                                   .ThenByDescending(i => i is PractitionerFeedItemDto { HasUpcoming: true })
+                                   .ThenBy(i => i.FeedTime)]
                         : [.. items.OrderBy(i => i.FeedTime)];
             _nowItemId = _active.Role switch
             {
@@ -1332,6 +1370,9 @@
                 // Same reason as Discover: «Практики» is a relationship feed of people, and a person has
                 // no «зараз» (#2543).
                 FeedRole.Practitioners => null,
+                // Обране (#2820) leads with PEOPLE, and a person has no «зараз» — no row is marked, exactly
+                // as for Discover. The studio slots below simply follow in time order without a boundary.
+                FeedRole.Favorites => null,
                 // The boundary row: the first SETTLED payment — the top of the history half.
                 FeedRole.Payments => _items.FirstOrDefault(i => !IsPending(i))?.Id,
                 // Everything is in the past, so the newest row IS the one nearest «зараз» — take it

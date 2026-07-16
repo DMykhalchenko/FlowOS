@@ -19,9 +19,10 @@ who-sees-whose-intentions visibility concern, not a visual-canon task and not a 
 The premise "zero traces in domain or UI" is only half true. A follow concept **already ships**,
 built on the existing relationship graph, and is semantically overloaded onto it:
 
-- `src/Web/FlowOS.Web/Feed/FollowedTeachersFeedSource.cs` — *"Follow is the student→teacher edge"* —
-  reads `IEdgeRepository.GetTeachersForStudentAsync` (the `StudentTeacherEdge` aggregate) and folds
-  those actors' upcoming public slots into Актуальне's «відстежувані» half (`DefaultActiveFeedStore.ActualAsync`).
+- `src/Web/FlowOS.Web/Feed/FollowedPeopleFeedSource.cs` (superseded `FollowedTeachersFeedSource` in #2820) —
+  *"Follow is the student→teacher edge"* — reads the followed-actor set and, for Актуальне's «відстежувані»
+  half, folds those actors' upcoming public slots (`DefaultActiveFeedStore`). As of #2820 the **Обране**
+  leg it feeds is person-first: it projects the followed *people* as person cards, not just their slots.
 - `FollowedStudiosFeedSource.cs` does the same over `StudentStudioEdge`.
 - `GetStudentFeedQuery.cs` — *"surfaces upcoming slots whose instructor is linked to a teacher the student follows."*
 
@@ -174,7 +175,7 @@ the module's current shape.
 
 ## 7. Feed projection — folded into Актуальне «відстежувані», composed in the Web root
 
-No module→module reference (ADR-0010). A new Web source parallels `FollowedTeachersFeedSource` but is
+No module→module reference (ADR-0010). A new Web source parallels `FollowedPeopleFeedSource` but is
 actor-type-agnostic:
 
 ```

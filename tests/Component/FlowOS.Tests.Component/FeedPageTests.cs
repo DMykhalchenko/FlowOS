@@ -202,10 +202,12 @@ public sealed class FeedPageTests : FlowOSTestContext
     [Fact]
     public void Feed_ReCentresOnGroupSwitch()
     {
-        // Two TIME-AXIS cells on purpose (#2519): Discover is now a relationship feed of people and has
-        // no «зараз» to centre on — a person is not an event in time — so switching INTO it correctly
-        // centres nothing. Re-centring is a property of the time axis, and the test must exercise it on
-        // cells that have one, or it asserts a behaviour the canon does not claim.
+        // Two TIME-AXIS cells on purpose (#2519): a relationship feed of people has no «зараз» to centre
+        // on — a person is not an event in time — so switching INTO one correctly centres nothing. Both
+        // Discover and, since #2820, Обране (person-first) are such feeds, so neither is a valid
+        // re-centre target; this store's second cell is a plain student time-axis cell instead.
+        // Re-centring is a property of the time axis, and the test must exercise it on cells that have
+        // one, or it asserts a behaviour the canon does not claim.
         Services.AddScoped<IActiveFeedStore>(_ => new TwoTimeAxisFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
@@ -223,6 +225,35 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Favorites Item", cut.Markup));
         cut.WaitForAssertion(() => Assert.Equal(2, _feedFocus.Invocations["centreNow"].Count));
+    }
+
+    // #2820 — Обране is PERSON-FIRST. A followed PERSON with no upcoming class must still render (as a
+    // person card carrying «Поки без занять»), NOT be dropped: the old lens showed only a followed
+    // actor's upcoming slots, so following a teacher with an empty schedule produced an empty cell and
+    // the follow read as broken. The mixed cell renders that class-less person AND a followed studio's
+    // class slot side by side — the regression that #2820 fixes.
+    [Fact]
+    public void FavoritesGroup_RendersClasslessFollowedPerson_AlongsideStudioClass()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new MixedFavoritesFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() =>
+        {
+            // the class-less followed PERSON is present, not dropped — the #2820 fix
+            Assert.Contains("Followed Person", cut.Markup);
+            Assert.Contains("Поки без занять", cut.Markup);
+            // and the followed STUDIO's class still renders in the same cell
+            Assert.Contains("Studio Class", cut.Markup);
+        });
     }
 
     // TRC-FEED-PROJECTION-001 / #1947 — Актуальне must load a week ± window (page-canon.md §6), not
@@ -404,10 +435,10 @@ public sealed class FeedPageTests : FlowOSTestContext
         ];
     }
 
-    // Two student groups — Актуальне (index 0) + Discover — with distinguishable items, so a test can
-    // tell which group is active by which item title rendered (#1986 ring + ?group= pre-activation).
-    // Two cells that BOTH carry a time axis, so switching between them re-centres «зараз» (#2519 —
-    // TwoGroupFeedStore's second cell is Discover, which no longer has one).
+    // Two cells that BOTH carry a time axis, so switching between them re-centres «зараз» (#2519). The
+    // second cell is a plain student time-axis cell (FeedRole.Student, generic drum): the two feeds a
+    // student actually rings between — Discover (#2519) and Обране (#2820, person-first) — are both
+    // relationship feeds with no «зараз», so neither can stand in for the re-centre target here.
     private sealed class TwoTimeAxisFeedStore : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
@@ -422,7 +453,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         [
             new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                 (_, _) => Task.FromResult(Items("Actual Item"))),
-            new FeedGroup(FeedGroupPolicy.FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites,
+            new FeedGroup(FeedGroupPolicy.FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Student,
                 (_, _) => Task.FromResult(Items("Favorites Item"))),
         ];
 
@@ -430,6 +461,39 @@ public sealed class FeedPageTests : FlowOSTestContext
         [
             new TestEventItem(Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
                 "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null),
+        ];
+    }
+
+    // #2820 — Обране is a MIXED, person-first cell: the followed PEOPLE (person cards, even class-less)
+    // plus the followed STUDIOS' class slots. A single Favorites group carrying one of each proves both
+    // legs render through the dedicated Favorites branch and the class-less person is not dropped.
+    private sealed class MixedFavoritesFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Mixed());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public IReadOnlyList<FeedGroup> GetGroups(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
+        [
+            new FeedGroup(FeedGroupPolicy.FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites,
+                (_, _) => Task.FromResult(Mixed())),
+        ];
+
+        private static IReadOnlyList<IEventFeedItem> Mixed() =>
+        [
+            // A followed PERSON with NO upcoming class — the row FlowCard fills from the person card, its
+            // Title falling back to «Поки без занять» (PractitionerFeedItemDto, #2696).
+            new PractitionerFeedItemDto(
+                Guid.NewGuid(), "Followed Person", AvatarRef: null, Disciplines: ["Hatha"], Element: null,
+                City: "Київ", Classes: [], ProfileCreatedUtc: DateTimeOffset.UtcNow, SubLine: "Поки без занять"),
+            // A followed STUDIO's upcoming class — a plain slot card.
+            new TestEventItem(Guid.NewGuid(), "Studio Class", DateTimeOffset.UtcNow.AddHours(1),
+                DateTimeOffset.UtcNow.AddHours(2), "My Studio", DisciplineElement: null, CapacityTotal: 0,
+                CapacityBooked: null, BookingId: null),
         ];
     }
 
