@@ -23,3 +23,12 @@
 .cm-options ::deep .asr:last-child {
     border-bottom: none;
 }
+
+/* #2834 — the trigger row's bottom hairline separates the create affordance («Додати подію») from the
+   feed below. Inside FlowMasterDetail the trigger .asr is the SOLE child of .fmd-master, so AssistRow's
+   own `.asr:last-child { border-bottom: none }` suppresses it — the divider vanished when CreateMenu
+   moved onto FlowMasterDetail (#2467). Restore it here, scoped to .fmd-master so the option rows in
+   .cm-options keep their own last-child rule above. */
+.cm ::deep .fmd-master .asr {
+    border-bottom: 1px solid var(--line-1);
+}
