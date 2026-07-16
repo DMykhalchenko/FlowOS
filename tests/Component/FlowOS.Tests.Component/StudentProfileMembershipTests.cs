@@ -81,6 +81,21 @@ public sealed class StudentProfileMembershipTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.asr[href='/discover']"));
     }
 
+    // #2905 — the student profile is a pure identity hero: the attended-classes stream lives in
+    // «Актуальне», so the profile shows ONE «Всі заняття →» link-row into /me/feed, NOT a duplicate
+    // ProfileEventRow list. Guards against a revert re-hanging the event list on the profile.
+    [Fact]
+    public void StudentProfile_ShowsAllClassesLinkRow_NotAProfileEventRowList()
+    {
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pf-hero")));
+        Assert.NotNull(cut.Find("a.asr[href='/me/feed']"));
+        // No ProfileEventRow (.per) list and no retired «Останні заняття» empty line on the student page.
+        Assert.Empty(cut.FindAll(".per"));
+        Assert.Empty(cut.FindAll(".pf-list-empty"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(

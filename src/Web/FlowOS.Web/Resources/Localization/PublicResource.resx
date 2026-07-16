@@ -655,11 +655,8 @@
   <data name="ProfileSocial.NoProfile" xml:space="preserve">
     <value>Your practitioner profile isn't set up yet.</value>
   </data>
-  <data name="ProfileSocial.RecentClasses" xml:space="preserve">
-    <value>Recent classes</value>
-  </data>
-  <data name="ProfileSocial.RecentClassesEmpty" xml:space="preserve">
-    <value>No attended classes yet.</value>
+  <data name="ProfileSocial.AllClasses" xml:space="preserve">
+    <value>All classes</value>
   </data>
   <data name="ProfileMembership.Eyebrow" xml:space="preserve">
     <value>Membership</value>
