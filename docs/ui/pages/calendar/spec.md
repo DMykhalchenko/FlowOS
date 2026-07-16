@@ -15,6 +15,16 @@
 
 The **Календар** dock destination — "the desktop with links" (page-canon §4): a month grid where each day carries type-spines, drilled in steps (date → the day's classes as feed rows → selecting a class opens its **EventDetail**, #2245). This page is a thin host: it resolves the caller's actor identity, hands a `LoadItems` delegate to the shared `FlowCalendar` component (which owns grid rendering, the day-panel, and per-item states — component-canon §5), and wraps it in a `FlowMasterDetail` (`Sheet="true"`) whose `Detail` slot renders `EventDetail` on the selected slot — the same item-open pattern as `pages/me/feed`.
 
+## Parity — the calendar is the grid projection of the feed (#2906)
+
+**Календар is not a third archetype. It is one of two projections of the same data.** Стрічка and Календар read from the **same `IActiveFeedStore`** (the feed's `GetAggregateLoader`), open the **same `EventDetail`** in the **same `FlowMasterDetail`**, and the feed's «в календар» terminus flows **into** this grid. The feed is the «зараз» axis (linear); the calendar is the month grid. **Same data source, two projections** — so a fix to the feed's data, states, or vocabulary is mirrored here rather than diverging. Concretely, the parity rule binds:
+
+- **Data source.** The grid loads `FeedStore.GetAggregateLoader(actor, tenant, roles)` — the actor's OWN events across every facet feed (bookings as a student ∪ classes taught ∪ studio events hosted), never a calendar-private query. It respects «Актуальне»'s **own-commitments rule**: tracked/followed open slots never leak onto the calendar (they are stripped in `AggregateAsync` via `ShouldStripTrackedContent` — the calendar shows what you are committed to, not what you follow). Guarded by `DefaultActiveFeedStoreMergeTests`.
+- **Item-open pattern.** A day-panel row is a `FlowCard` (the §6 feed row law); selecting one opens `EventDetail` in the `FlowMasterDetail` `Detail` slot — identical to `pages/me/feed`.
+- **State contracts.** The «no context» dead-end is a `FlowEmptyState` (#2900), the **same** primitive and message (`Feed.NoContext`) the feed uses for the same state — not a calendar-local string over a void. The day-panel's role-specific create-trigger is a shared **`AssistRow`** (#2906) — the very component the feed's create-menu uses — so «Створити заняття»/«Знайти заняття» read in one vocabulary with the feed, not a calendar-local copy.
+
+This section is the source of truth for the parity rule: when the feed's order, empty/error, «зараз» semantics, or create-trigger vocabulary change, mirror them here.
+
 ## Component inventory
 
 `FlowCalendar<TItem>` (generic over `IEventFeedItem`) — the consolidated calendar (component-canon §5: rounded day cells, fixed-position day number, up to 5 stacked type-spines + `+N` overflow, today/active-date tone lift; date → day-panel → class-select drill-in). The day-panel lists that day's classes as **feed rows** (component-canon §6: person-focus, element-tinted avatar, flat list) plus a **role-specific assist row** — teacher/host: «Створити заняття»; student: «Знайти заняття». Selecting a class raises `OnItemSelected`; this page holds the selected slot id and renders `EventDetail` in the `FlowMasterDetail` `Detail` slot (#2245).
@@ -26,7 +36,7 @@ The **Календар** dock destination — "the desktop with links" (page-can
 - Resolves the caller's `PlatformActorId` from the `FlowClaimTypes.PlatformActorId` claim on `OnParametersSetAsync`.
 - If resolved: renders `FlowCalendar` (inside a `FlowMasterDetail`) with `LoadItems="FeedStore.GetAggregateLoader(...)"` (the same `IActiveFeedStore` the Стрічка tabs use), a `Role` resolved from the actor's claims (Creator for teacher/host, else Consumer), and a localized empty message (`Calendar.Empty`).
 - Selecting a class (`OnItemSelected`) sets `_selectedSlot`; the `Detail` slot renders `<EventDetail SlotId=... OnClose=... OnBookingChanged=... />`. Closing (dock «Закрити») clears the selection.
-- If unresolved (claim missing after the auth check has already passed): shows a plain `Feed.NoContext` message instead of the grid.
+- If unresolved (claim missing after the auth check has already passed): shows a **`FlowEmptyState`** (icon + `Feed.NoContext` message, #2900) instead of the grid — the same no-context primitive the feed uses (see *Parity* above), not a lone string over a void.
 - All data loading, month navigation, the day-panel, and drill-in interaction is owned by `FlowCalendar` — this page has no loading/error handling of its own beyond the identity-resolution branch above and the selected-slot state.
 
 ## Required states (page-canon §8)
