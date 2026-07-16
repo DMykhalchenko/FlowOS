@@ -32,10 +32,10 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <div class="error-code">404</div>
       <h1 class="error-title">Page not found</h1>
       <p class="error-body">The page you're looking for doesn't exist or may have been moved.</p>
-      <a class="flow-link" href="#">Go to dashboard</a>
-      <p class="gap-note">Discrepancy: target is hardcoded to <code>/admin/schedule</code>
-      regardless of role/auth — shared with /error/500 and /account/sign-out's Cancel. Contrast
-      with /error/403, which is role-aware.</p>
+      <a class="flow-link" href="#">Go to feed</a>
+      <p class="gap-note">Resolved (#2888): target is now <code>/me/feed</code>, the feed-first
+      home (there is no dashboard). Anon visitors are redirected to sign-in. /account/sign-out's
+      Cancel still hardcodes /admin/schedule (separate fix).</p>
     </div>
   </div>
 </div>

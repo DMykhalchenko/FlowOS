@@ -1561,8 +1561,8 @@
   <data name="NotFound.Body" xml:space="preserve">
     <value>The page you're looking for doesn't exist or has been moved.</value>
   </data>
-  <data name="NotFound.GoToDashboard" xml:space="preserve">
-    <value>Go to dashboard</value>
+  <data name="NotFound.GoToFeed" xml:space="preserve">
+    <value>Go to feed</value>
   </data>
   <data name="Forbidden.PageTitle" xml:space="preserve">
     <value>Access denied — FlowOS</value>
@@ -1588,8 +1588,8 @@
   <data name="ServerError.Body" xml:space="preserve">
     <value>An unexpected error occurred. Try refreshing the page or come back in a moment.</value>
   </data>
-  <data name="ServerError.GoToDashboard" xml:space="preserve">
-    <value>Go to dashboard</value>
+  <data name="ServerError.GoToFeed" xml:space="preserve">
+    <value>Go to feed</value>
   </data>
   <data name="Onboarding.PageTitle" xml:space="preserve">
     <value>What do you want to practice? — FlowOS</value>

@@ -21,7 +21,7 @@ The dedicated 404 surface. Also reused as the "not found" render target for othe
 
 ## Behaviour
 
-Static: code · title · body · one action link labelled "go to dashboard" → `/admin/schedule`.
+Static: code · title · body · one action link labelled "go to feed" (uk «До стрічки») → `/me/feed`, the feed-first home (#2888).
 
 ## Required states (page-canon §8)
 
@@ -31,5 +31,5 @@ Static: code · title · body · one action link labelled "go to dashboard" → 
 
 ## Discrepancies / backlog
 
-- The single action always points to `/admin/schedule`, regardless of the visiting user's role or auth state — an anonymous visitor or a non-Admin authenticated user (Student/Practitioner) lands on an Admin route they can't necessarily use. Shares this exact issue with `/error/500` (identical link) and `/account/sign-out`'s Cancel action (see [`../../account/sign-out/spec.md`](../../account/sign-out/spec.md)) — a single role-aware "home" helper would fix all three at once. Cross-reference: FlowOS#1864 (orphan/gap route reconciliation) covers nav-target correctness generally; this specific "go to dashboard" destination-per-role question may belong there.
-- `[AllowAnonymous]` is correct (an anonymous visitor can legitimately 404), but the "go to dashboard" label implies an authenticated destination — copy and target disagree for anon visitors.
+- **Resolved (#2888):** the action previously pointed to `/admin/schedule` regardless of role/auth — an anon or non-Admin visitor landed on an Admin route they couldn't use, and "go to dashboard" named a concept feed-first IA retired. It now targets `/me/feed` (the feed-first home, page-canon §6 — there is no dashboard), labelled "go to feed" / «До стрічки». An anonymous visitor who taps it is redirected to sign-in, which is the correct "home" for someone with no session, so copy and target no longer disagree for anon.
+- Still open: `/account/sign-out`'s Cancel action hardcodes the same retired `/admin/schedule` (out of scope for #2888) — a single role-aware "home" helper would consolidate it. Cross-reference: FlowOS#1864 (orphan/gap route reconciliation).
