@@ -89,52 +89,74 @@
         color: var(--sumi-3, #897e6c);
     }
 
-    .ob-options {
+    /* #2815 — step-3 disciplines as a flat feed line-row list (component-canon §6a), not a wrapping
+       pill/checkbox grid (which was a box-not-line violation). */
+    .ob-disc-list {
         display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
+        flex-direction: column;
     }
 
-    .ob-option {
-        display: inline-flex;
+    .ob-disc-row {
+        display: flex;
         align-items: center;
-        gap: 6px;
-        padding: 7px 14px;
-        border-radius: 100px;
-        border: 1.5px solid var(--sumi-4, #b3a68d);
-        background: var(--paper, #f7f0e3);
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 13px;
-        color: var(--sumi-2, #574f43);
-        cursor: pointer;
-        transition: background .12s, border-color .12s;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        padding: 12px 2px;
         min-height: 44px;
-        user-select: none;
+        text-align: left;
+        cursor: pointer;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 15px;
+        color: var(--sumi-2, #574f43);
+        background: transparent;
+        border: none;
+        border-bottom: 1px solid var(--line-1, #e7ddc9);
+        transition: color .12s, background .12s;
     }
 
-    .ob-option:hover {
+    .ob-disc-row:hover {
+        color: var(--sumi, #2a2620);
+    }
+
+    .ob-disc-row:focus-visible {
+        outline: none;
+        color: var(--sumi, #2a2620);
         background: var(--paper-2, #f3ecdd);
-        border-color: var(--take-line, rgba(94,122,63,.3));
     }
 
-    .ob-option--checked {
-        background: var(--take-lo, rgba(94,122,63,.12));
-        border-color: var(--take, #5e7a3f);
-        color: var(--take, #5e7a3f);
-        font-weight: 600;
-    }
-
-    .ob-checkbox-input {
-        position: absolute;
+    .ob-disc-check {
+        display: inline-flex;
         opacity: 0;
-        width: 0;
-        height: 0;
-        pointer-events: none;
+        transition: opacity .12s;
     }
 
-    .ob-option-text {
-        line-height: 1;
+    .ob-disc-check svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
     }
+
+    .ob-disc-row.on {
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .ob-disc-row.on .ob-disc-check {
+        opacity: 1;
+    }
+
+    /* Selected rows tone in their element colour (theme-aware washi tokens, #2458 — mirrors
+       DisciplineChips). An unrecognized element falls back to the plain .on tone above. */
+    .ob-disc-row.on.el-wood  { color: var(--wood);  background: color-mix(in srgb, var(--wood) 8%, transparent); }
+    .ob-disc-row.on.el-fire  { color: var(--fire);  background: color-mix(in srgb, var(--fire) 8%, transparent); }
+    .ob-disc-row.on.el-earth { color: var(--earth); background: color-mix(in srgb, var(--earth) 8%, transparent); }
+    .ob-disc-row.on.el-metal { color: var(--metal); background: color-mix(in srgb, var(--metal) 8%, transparent); }
+    .ob-disc-row.on.el-water { color: var(--water); background: color-mix(in srgb, var(--water) 8%, transparent); }
 
     .ob-error {
         margin: 0;

@@ -53,7 +53,7 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task Step3_RendersDisciplineCheckboxes_NoFormYet()
+    public async Task Step3_RendersDisciplineRows_NoFormYet()
     {
         var authState = BuildAuthState();
         var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
@@ -68,8 +68,39 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
 
         // #2564 — disciplines is no longer the terminal step; the submitting form lives on step 4.
         Assert.DoesNotContain("action=\"/account/complete-host-onboarding\"", cut.Markup);
-        Assert.Equal(3, cut.FindAll("input[type=checkbox]").Count);
+        // #2815 — disciplines render as flat feed line-rows (§6a), not checkbox chips. One row per
+        // discipline in the taxonomy, each toneable by its element on selection.
+        Assert.Empty(cut.FindAll("input[type=checkbox]"));
+        Assert.Equal(3, cut.FindAll("button.ob-disc-row").Count);
         Assert.Contains("Next", cut.Markup);
+    }
+
+    [Fact]
+    public async Task Step3_DisciplineRow_TogglesSelected_WithElementTone()
+    {
+        var authState = BuildAuthState();
+        var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
+
+        await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
+        cut.Find("input[type=text]").Input("Studio");
+        cut.Find("button.adk-confirm").Click();
+        await cut.WaitForStateAsync(() => cut.Markup.Contains("Where is your studio?"));
+        cut.Find("button.adk-confirm").Click();
+        await cut.WaitForStateAsync(() => cut.Markup.Contains("What disciplines"));
+
+        var row = cut.FindAll("button.ob-disc-row").First();
+        Assert.Equal("false", row.GetAttribute("aria-pressed"));
+        // Element class is present so the selected state can tone in the element colour (§2).
+        Assert.Contains("el-", row.GetAttribute("class"));
+
+        row.Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var toggled = cut.FindAll("button.ob-disc-row").First();
+            Assert.Equal("true", toggled.GetAttribute("aria-pressed"));
+            Assert.Contains("on", toggled.GetAttribute("class")!.Split(' '));
+        });
     }
 
     // #2564 — the wizard's new terminal step: the host names their first space instead of discovering
