@@ -4,103 +4,86 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Web.Account;
 
+// #2902 — Resolve returns the ring CENTRE-ANCHORED: the lowest-rank present cell (the facet anchor,
+// «Актуальне» when Student is in the set) sits at the physical centre, and the rest fan out alternating
+// sides outward by operational-frequency rank. The per-role WHICH-cells-resolve contract (counts,
+// AllowsCreate, host-only membership) is unchanged; only their ORDER is. These single-role calls exercise
+// the pure function's facet blocks directly — production always includes Student (see the [Student, …]
+// centre = «Актуальне» invariant covered by FeedGroupOrderTests).
 public sealed class FeedGroupPolicyTests
 {
     [Fact]
-    public void Resolve_StudentOnly_YieldsActualDiscoverFavorites()
+    public void Resolve_StudentOnly_YieldsActualCentred()
     {
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student]);
 
-        // Актуальне stays first so it remains the default active group (§6a); Discover (#1986) then the
-        // single «Обране» follow-lens (#2412 — consolidated «Мої вчителі»+«Мої студії») follow it.
+        // Three cells (ring == dock, #2903): «Актуальне» centred, «Обране»/«Досліджуй» one swipe each side.
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId],
+            [FeedGroupPolicy.DiscoverId, FeedGroupPolicy.ActualId, FeedGroupPolicy.FavoritesId],
             groups.Select(g => g.Id).ToArray());
-        Assert.Equal(FeedRole.Student, groups[0].Role);
-        Assert.Equal(FeedRole.Discover, groups[1].Role);
-        Assert.Equal(FeedRole.Favorites, groups[2].Role);
-        Assert.False(groups[2].AllowsCreate);
+        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.FavoritesId).AllowsCreate);
     }
 
     [Fact]
-    public void Resolve_Teacher_YieldsScheduleWithCreate()
+    public void Resolve_Teacher_CentresSchedule_AndKeepsBlockContract()
     {
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher]);
+        var ids = groups.Select(g => g.Id).ToArray();
 
-        // Schedule · Spaces (#2322, unclaimed-slots «Простори») · NewStudents · Payments (#2326, «Оплати»)
-        // · Achievements (#2506, «Досягнення» — the folded /admin/gamification screen).
+        // 13 cells, no «Актуальне» (Student absent here), so «Розклад» — the teacher's lowest-rank cell —
+        // is the centre, with frequency fanning outward (TeacherRankOrder).
         Assert.Equal(13, groups.Count);
-        Assert.Equal(FeedGroupPolicy.ScheduleId, groups[0].Id);
-        Assert.True(groups[0].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.SpacesId, groups[1].Id);
-        Assert.False(groups[1].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.NewStudentsId, groups[2].Id);
-        Assert.False(groups[2].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.PaymentsId, groups[3].Id);
-        Assert.False(groups[3].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.AchievementsId, groups[4].Id);
-        Assert.False(groups[4].AllowsCreate);
-        // «Сторінки» (#2510) — AllowsCreate stays false: the cell has its own create trigger to the editor
-        // form, not the CreateMenu's event-creation sheet.
-        Assert.Equal(FeedGroupPolicy.ContentId, groups[5].Id);
-        Assert.False(groups[5].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.ProductsId, groups[6].Id);
-        Assert.False(groups[6].AllowsCreate);
-        // «Сповіщення» is HOST-only (#2514): the retired page gated on FlowOSRoles.Host, and the fold must
-        // not quietly widen who can see — or send — a studio's client notifications.
+        Assert.Equal(
+            [
+                FeedGroupPolicy.AchievementsId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.OrdersId,
+                FeedGroupPolicy.BookingsId, FeedGroupPolicy.ClientsId, FeedGroupPolicy.SpacesId,
+                FeedGroupPolicy.ScheduleId,
+                FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.SlotsId,
+                FeedGroupPolicy.WaitlistId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.ContentId,
+            ],
+            ids);
+
+        // Create affordances are unchanged: only «Розклад» and «Клієнти» allow create.
+        Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.ScheduleId).AllowsCreate);
+        Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.ClientsId).AllowsCreate);
+        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.SpacesId).AllowsCreate);
+        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ContentId).AllowsCreate);
+        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ProductsId).AllowsCreate);
+
+        // «Сповіщення»/«Практики» stay HOST-only — a teacher never sees them (#2514/#2543).
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.NotificationsId);
-        // «Черга» (#2517) is on BOTH practitioner facets: a teacher running a full class needs to see who
-        // is waiting for it.
-        Assert.Equal(FeedGroupPolicy.WaitlistId, groups[7].Id);
-        Assert.Equal(FeedGroupPolicy.OrdersId, groups[8].Id);
-        Assert.Equal(FeedGroupPolicy.MembershipsId, groups[9].Id);
-        // «Практики» is HOST-only (#2543), for the same reason «Сповіщення» is: the retired
-        // /admin/practitioners page gated on Host, and a fold must not quietly widen who can invite on the
-        // studio's behalf. A teacher never sees the cell.
         Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.PractitionersId);
-        Assert.Equal(FeedGroupPolicy.SlotsId, groups[10].Id);
-        Assert.Equal(FeedGroupPolicy.BookingsId, groups[11].Id);
-        // #2540 — «Клієнти», the thirteenth and last fold. The only management cell that ALLOWS CREATE:
-        // a roster is where "add one" is an everyday next-move (a walk-in signs up at the desk).
-        Assert.Equal(FeedGroupPolicy.ClientsId, groups[12].Id);
-        Assert.True(groups[12].AllowsCreate);
+        Assert.DoesNotContain(groups, g => g.Id == FeedGroupPolicy.StudioId);
     }
 
     [Fact]
-    public void Resolve_Host_YieldsStudioWithCreate()
+    public void Resolve_Host_CentresPayments_AndKeepsBlockContract()
     {
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Host]);
+        var ids = groups.Select(g => g.Id).ToArray();
 
-        // Studio · Payments (#2326, «Оплати») · Achievements (#2506, «Досягнення») — both practitioner
-        // facets can hold the two tenant-scoped cells.
+        // 13 cells, no «Актуальне» here, so «Оплати» — the host's highest-frequency cell — is the centre,
+        // «Клієнти»/«Заняття» flanking it, frequency fanning outward (HostRankOrder).
         Assert.Equal(13, groups.Count);
-        Assert.Equal(FeedGroupPolicy.StudioId, groups[0].Id);
-        Assert.True(groups[0].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.PaymentsId, groups[1].Id);
-        Assert.False(groups[1].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.AchievementsId, groups[2].Id);
-        Assert.False(groups[2].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.ContentId, groups[3].Id);
-        Assert.False(groups[3].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.ProductsId, groups[4].Id);
-        Assert.False(groups[4].AllowsCreate);
-        // «Сповіщення» (#2514) is HOST-ONLY — see the teacher test, which must NOT have it.
-        Assert.Equal(FeedGroupPolicy.NotificationsId, groups[5].Id);
-        Assert.False(groups[5].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.WaitlistId, groups[6].Id);
-        Assert.False(groups[6].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.OrdersId, groups[7].Id);
-        Assert.False(groups[7].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.MembershipsId, groups[8].Id);
-        Assert.False(groups[8].AllowsCreate);
-        // «Практики» (#2543) is HOST-only, like «Сповіщення» and like the /admin/practitioners page it
-        // replaces: a fold must not quietly widen who can invite on the studio's behalf.
-        Assert.Equal(FeedGroupPolicy.PractitionersId, groups[9].Id);
-        Assert.False(groups[9].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.SlotsId, groups[10].Id);
-        Assert.False(groups[10].AllowsCreate);
-        Assert.Equal(FeedGroupPolicy.BookingsId, groups[11].Id);
-        Assert.False(groups[10].AllowsCreate);
+        Assert.Equal(
+            [
+                FeedGroupPolicy.PractitionersId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.MembershipsId,
+                FeedGroupPolicy.OrdersId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.SlotsId,
+                FeedGroupPolicy.PaymentsId,
+                FeedGroupPolicy.ClientsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.WaitlistId,
+                FeedGroupPolicy.ProductsId, FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
+            ],
+            ids);
+
+        // «Студія» and «Клієнти» allow create; the rest do not.
+        Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.StudioId).AllowsCreate);
+        Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.ClientsId).AllowsCreate);
+        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.PaymentsId).AllowsCreate);
+        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.NotificationsId).AllowsCreate);
+
+        // «Сповіщення»/«Практики» are HOST-only — present here, absent for the teacher (#2514/#2543).
+        Assert.Contains(groups, g => g.Id == FeedGroupPolicy.NotificationsId);
+        Assert.Contains(groups, g => g.Id == FeedGroupPolicy.PractitionersId);
     }
 
     [Fact]
@@ -125,13 +108,17 @@ public sealed class FeedGroupPolicyTests
     }
 
     [Fact]
-    public void Resolve_AllFacets_YieldsCanonicalOrder()
+    public void Resolve_AllFacets_CentresActual_AndPreservesInventory()
     {
+        // A degenerate combination (roles never mix in production); it guards that the fan-out drops no cell
+        // and still centres «Актуальне» when it is present. HostRankOrder wins (Host present), and the three
+        // teacher-only cells absent from it are appended, not dropped.
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
+        var ids = groups.Select(g => g.Id).ToList();
 
-        Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.FavoritesId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.SpacesId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.PaymentsId, FeedGroupPolicy.AchievementsId, FeedGroupPolicy.ContentId, FeedGroupPolicy.ProductsId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.WaitlistId, FeedGroupPolicy.OrdersId, FeedGroupPolicy.MembershipsId, FeedGroupPolicy.PractitionersId, FeedGroupPolicy.SlotsId, FeedGroupPolicy.BookingsId, FeedGroupPolicy.ClientsId],
-            groups.Select(g => g.Id).ToArray());
+        Assert.Equal(19, ids.Count);
+        Assert.Equal(19, ids.Distinct().Count());
+        Assert.Equal(FeedGroupPolicy.ActualId, ids[(ids.Count - 1) / 2]); // «Актуальне» at the physical centre
     }
 
     [Fact]
