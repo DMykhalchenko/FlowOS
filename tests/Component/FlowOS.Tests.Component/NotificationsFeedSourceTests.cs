@@ -29,14 +29,46 @@ public sealed class NotificationsFeedSourceTests
         Assert.DoesNotContain("client:", item.StudioName);
     }
 
-    // An unresolvable recipient (a deleted client, or a non-client ref like "actor:<guid>", #2325) keeps its
-    // raw ref rather than rendering an empty line: better a technical string than a lie about who was sent to.
+    // #2835 — an unresolvable recipient (a deleted client, or an actor whose profile is gone) shows a GENERIC
+    // label, NEVER the raw typed ref: §8 forbids a raw GUID reaching the UI, and "actor:<guid>" is exactly
+    // that. (Supersedes the old "keeps its raw ref" behaviour — a technical string is still a §8 violation.)
     [Fact]
-    public async Task GetAsync_AnUnresolvableRecipient_KeepsItsRawRef_RatherThanGoingBlank()
+    public async Task GetAsync_AnUnresolvableRecipient_ShowsAGenericLabel_NeverTheRawRef()
     {
         var source = Source(View("actor:1234", displayName: null, "Requested"));
 
-        Assert.Equal("actor:1234", Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None)).StudioName);
+        var name = Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None)).StudioName;
+        Assert.DoesNotContain("actor:", name);
+        Assert.DoesNotContain("1234", name);
+        Assert.False(string.IsNullOrWhiteSpace(name));
+    }
+
+    // #2835 — a DISPATCHED template key (collaboration.invited) renders its human label, never the raw dotted
+    // key. It lives in the shared Notifications.Type.* vocabulary, not the admin send-form table — the cell
+    // used to look only at the latter and so leaked the raw key for exactly the notifications people receive.
+    [Fact]
+    public async Task GetAsync_ADispatchedTemplateKey_RendersItsLabel_NeverTheRawKey()
+    {
+        var source = Source(new TenantNotificationView(
+            Guid.NewGuid(), NotificationChannel.Email.ToString(), "collaboration.invited",
+            "actor:1234", "Ruslan T.", "Requested", DateTimeOffset.UtcNow.AddDays(-1)));
+
+        var title = Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None)).Title;
+        Assert.DoesNotContain("collaboration.invited", title);
+        Assert.False(string.IsNullOrWhiteSpace(title));
+    }
+
+    // #2835 — a key in NEITHER table degrades to a generic title, still never a raw dotted key.
+    [Fact]
+    public async Task GetAsync_AnUnknownTemplateKey_DegradesToAGenericTitle_NeverTheRawKey()
+    {
+        var source = Source(new TenantNotificationView(
+            Guid.NewGuid(), NotificationChannel.Telegram.ToString(), "some.unregistered.key",
+            "client:1", "Daria Koval", "Requested", DateTimeOffset.UtcNow.AddDays(-1)));
+
+        var title = Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None)).Title;
+        Assert.DoesNotContain("some.unregistered.key", title);
+        Assert.False(string.IsNullOrWhiteSpace(title));
     }
 
     [Fact]
@@ -75,7 +107,7 @@ public sealed class NotificationsFeedSourceTests
             recipientRef, displayName, status, DateTimeOffset.UtcNow.AddDays(-1));
 
     private static NotificationsFeedSource Source(params TenantNotificationView[] views) =>
-        new(new FakeNotificationsAdminClient(views), Localizer<PublicResource>(), Localizer<AdminResource>());
+        new(new FakeNotificationsAdminClient(views), Localizer<PublicResource>(), Localizer<AdminResource>(), Localizer<SharedResource>());
 
     private static IStringLocalizer<T> Localizer<T>()
     {
