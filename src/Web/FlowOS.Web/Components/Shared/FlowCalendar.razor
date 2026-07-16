@@ -160,53 +160,22 @@
                         }
                     }
 
-                    @* Role-specific assist — the last menu item(s) (§5). Consumer (student) jumps to
-                       discovery. Creator (teacher/host) gets the SAME three event-type choices the
-                       feed's CreateMenu offers (Заняття · Серія · Майстер-клас, #2732) — the calendar
-                       is a creator's desktop too, so it must not offer a narrower create path than the
-                       feed does. Each launches the create form pre-dated to this day (?date=) and typed
-                       (?type=), reusing the feed's own localized labels/icons — one vocabulary, not two. *@
+                    @* Role-specific assist — the last menu item(s) (§5), on the SHARED AssistRow row-law
+                       (#2906): the calendar is the grid projection of the feed, so its create-triggers use
+                       the very component the feed's CreateMenu does — one vocabulary, not a calendar-local
+                       copy. Consumer (student) jumps to discovery. Creator (teacher/host) gets the SAME
+                       three event-type choices the feed offers (Заняття · Серія · Майстер-клас, #2732) —
+                       the calendar is a creator's desktop too, so it must not offer a narrower create path.
+                       Each launches the create form pre-dated to this day (?date=) and typed (?type=). *@
                     @if (Role == CalendarRole.Creator)
                     {
-                        <button type="button" class="fcal-assist" @onclick="@(() => OpenCreate("class"))">
-                            <span class="fcal-type-squircle fcal-type-squircle--assist" aria-hidden="true">
-                                <FlowIcon Name="schedule" Size="16" />
-                            </span>
-                            <span class="fcal-type-info">
-                                <span class="fcal-type-name">@Localizer["Feed.EventTypeClass"]</span>
-                            </span>
-                            <FlowIcon Name="chevron-right" Size="14" />
-                        </button>
-                        <button type="button" class="fcal-assist" @onclick="@(() => OpenCreate("series"))">
-                            <span class="fcal-type-squircle fcal-type-squircle--assist" aria-hidden="true">
-                                <FlowIcon Name="recurring" Size="16" />
-                            </span>
-                            <span class="fcal-type-info">
-                                <span class="fcal-type-name">@Localizer["Feed.EventTypeSeries"]</span>
-                            </span>
-                            <FlowIcon Name="chevron-right" Size="14" />
-                        </button>
-                        <button type="button" class="fcal-assist" @onclick="@(() => OpenCreate("masterclass"))">
-                            <span class="fcal-type-squircle fcal-type-squircle--assist" aria-hidden="true">
-                                <FlowIcon Name="achievement" Size="16" />
-                            </span>
-                            <span class="fcal-type-info">
-                                <span class="fcal-type-name">@Localizer["Feed.EventTypeMasterclass"]</span>
-                            </span>
-                            <FlowIcon Name="chevron-right" Size="14" />
-                        </button>
+                        <AssistRow Icon="schedule" Title="@Localizer["Feed.EventTypeClass"]" OnClick="@(() => OpenCreate("class"))" />
+                        <AssistRow Icon="recurring" Title="@Localizer["Feed.EventTypeSeries"]" OnClick="@(() => OpenCreate("series"))" />
+                        <AssistRow Icon="achievement" Title="@Localizer["Feed.EventTypeMasterclass"]" OnClick="@(() => OpenCreate("masterclass"))" />
                     }
                     else
                     {
-                        <button type="button" class="fcal-assist" @onclick="OpenFind">
-                            <span class="fcal-type-squircle fcal-type-squircle--assist" aria-hidden="true">
-                                <FlowIcon Name="search" Size="16" />
-                            </span>
-                            <span class="fcal-type-info">
-                                <span class="fcal-type-name">@Localizer["Calendar.FindClass"]</span>
-                            </span>
-                            <FlowIcon Name="chevron-right" Size="14" />
-                        </button>
+                        <AssistRow Icon="search" Title="@Localizer["Calendar.FindClass"]" OnClick="OpenFind" />
                     }
                 </div>
             </div>

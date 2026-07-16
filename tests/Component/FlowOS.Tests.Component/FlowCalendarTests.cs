@@ -299,11 +299,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
         await cut.Find(".fcal-cell--today").ClickAsync(new());
 
-        var assistRows = cut.FindAll(".fcal-assist");
+        var assistRows = cut.FindAll(".asr");
         Assert.Equal(3, assistRows.Count);
         Assert.Equal(
             ["Class", "Class series", "Masterclass"],
-            assistRows.Select(r => r.QuerySelector(".fcal-type-name")!.TextContent));
+            assistRows.Select(r => r.QuerySelector(".asr-title")!.TextContent));
 
         await assistRows[0].ClickAsync(new());
 
@@ -322,8 +322,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
         await cut.Find(".fcal-cell--today").ClickAsync(new());
 
-        var assist = cut.Find(".fcal-assist");
-        Assert.Equal("Find a class", assist.QuerySelector(".fcal-type-name")!.TextContent);
+        var assist = cut.Find(".asr");
+        Assert.Equal("Find a class", assist.QuerySelector(".asr-title")!.TextContent);
 
         await assist.ClickAsync(new());
 
@@ -341,10 +341,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cell = cut.FindAll(".fcal-cell").First(c => c.GetAttribute("role") == "button");
         await cell.ClickAsync(new());
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fcal-assist").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".asr").Count));
         Assert.Equal(
             ["Class", "Class series", "Masterclass"],
-            cut.FindAll(".fcal-assist").Select(r => r.QuerySelector(".fcal-type-name")!.TextContent));
+            cut.FindAll(".asr").Select(r => r.QuerySelector(".asr-title")!.TextContent));
     }
 
     // ── Header period label (§5) ────────────────────────────────────────────────

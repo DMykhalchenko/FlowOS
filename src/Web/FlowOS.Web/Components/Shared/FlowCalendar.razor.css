@@ -383,59 +383,9 @@
     text-align: center;
 }
 
-.fcal-assist {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    width: 100%;
-    padding: var(--space-4) var(--space-4);
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid var(--line-1);
-    cursor: pointer;
-    text-align: left;
-    transition: background .1s ease;
-    min-height: 48px;
-}
-
-.fcal-assist:last-child { border-bottom: none; }
-.fcal-assist:hover { background: var(--take-lo); }
-.fcal-assist:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
-
-/* The assist row's name takes the take accent — it is an action, not a typed feed. */
-.fcal-assist .fcal-type-name { color: var(--take); }
-
-/* Squircle type icon — thin solid contour, element colour (TRC-ICON-ADAPTER-001) */
-.fcal-type-squircle {
-    width: 32px;
-    height: 32px;
-    border-radius: 33%;
-    border: 1.5px solid var(--sumi-3);
-    background: var(--paper-1);
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--sumi-2);
-}
-
-.fcal-type-squircle--assist { border-color: var(--take); background: var(--take-lo); color: var(--take); }
-
-.fcal-type-info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.fcal-type-name {
-    font-family: var(--sans);
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--sumi);
-    line-height: 1.1;
-}
+/* The day-panel's role-specific assist rows now render through the shared AssistRow component (#2906)
+   — the same create-trigger vocabulary the feed uses — so the bespoke .fcal-assist / .fcal-type-*
+   day-menu styles that lived here are retired. */
 
 /* ── Week — the animated scroll-timeline drum barrel (§4a · §6a) ─────────────
    The same barrel as the Стрічка feed (FeedPage .fd): a scroll-driven wheel where the row centred in
