@@ -55,6 +55,50 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
         Assert.Equal("Розклад", cut.Find(".fr-active-label").TextContent);
     }
 
+    // #2904 — the position-indicator dots: one per resolved cell, so the side-fade doesn't read as
+    // «that's all» on a long ring. The anchor («Актуальне») dot and the active dot carry their own marks.
+    [Fact]
+    public void Dots_RenderOnePerTab_WithAnchorAndActiveMarked()
+    {
+        var cut = Render<FlowFeedGroupBar>(ps => ps
+            .Add(p => p.Tabs, ThreeTabs)
+            .Add(p => p.ActiveId, "schedule")
+            .Add(p => p.AnchorId, "actual"));
+
+        Assert.Equal(3, cut.FindAll(".fgb-dot").Count);          // one per cell — the density cue
+        Assert.Single(cut.FindAll(".fgb-dot--anchor"));          // «Актуальне» is the single anchor dot
+        Assert.Single(cut.FindAll(".fgb-dot--on"));              // the active cell's dot is filled
+
+        // The anchor dot and the active dot are DIFFERENT dots here (active = schedule, anchor = actual).
+        var anchor = cut.Find(".fgb-dot--anchor");
+        Assert.DoesNotContain("fgb-dot--on", anchor.GetAttribute("class"));
+    }
+
+    [Fact]
+    public void Dots_AnchorAndActive_AreTheSameDot_WhenActualIsActive()
+    {
+        var cut = Render<FlowFeedGroupBar>(ps => ps
+            .Add(p => p.Tabs, ThreeTabs)
+            .Add(p => p.ActiveId, "actual")
+            .Add(p => p.AnchorId, "actual"));
+
+        var anchor = cut.Find(".fgb-dot--anchor");
+        Assert.Contains("fgb-dot--on", anchor.GetAttribute("class")); // fully lit: anchor AND active
+    }
+
+    // A single-cell ring (a student before any follows, or a lone facet) needs no density cue — the dots
+    // row is suppressed rather than showing one lonely dot.
+    [Fact]
+    public void Dots_Suppressed_WhenSingleTab()
+    {
+        var cut = Render<FlowFeedGroupBar>(ps => ps
+            .Add(p => p.Tabs, new[] { new FlowFeedTab("actual", "Актуальне", 1) })
+            .Add(p => p.ActiveId, "actual")
+            .Add(p => p.AnchorId, "actual"));
+
+        Assert.Empty(cut.FindAll(".fgb-dots"));
+    }
+
     // #2497 — the toolbar is SEARCH ONLY now. «Створити» used to live here and open its own scrim +
     // sheet, rendered inside the feed's FlowMasterDetail master: a new stacking context, so the sheet sat
     // UNDER the nav-dock whatever z-index it declared (component-canon §6b now forbids it — a detail sheet

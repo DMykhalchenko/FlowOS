@@ -70,9 +70,13 @@
         else
         {
             <div class="dk-wrap">
+                @* Return-to-anchor (#2904): tapping Стрічка while already on /me/feed re-centres the ring
+                   on «Актуальне» + scrolls the drum to «зараз» rather than a no-op same-page nav. Off the
+                   feed the key navigates as before (preventDefault only when it is the current page). *@
                 <a href="/me/feed"
                    class="dk-key @(IsActive("/me/feed") ? "is-on" : "")"
-                   aria-current="@(IsActive("/me/feed") ? "page" : null)">
+                   aria-current="@(IsActive("/me/feed") ? "page" : null)"
+                   @onclick="OnFeedKeyClick" @onclick:preventDefault="@IsActive("/me/feed")">
                     <div class="dk-inner">
                         <FlowIcon Name="feed" Size="22" />
                         <span>@Localizer["Nav.Feed"]</span>
@@ -146,6 +150,15 @@
         var auth = await AuthState;
         var isPractitioner = await Permissions.IsAuthorizedAsync(auth.User, AuthorizationPolicies.PractitionerOrHost);
         _fallbackProfileHref = isPractitioner ? "/practitioner/profile" : "/me/profile";
+    }
+
+    // Return-to-anchor (#2904): only act when the feed is ALREADY the current page — then the click's
+    // default (a same-page nav that does nothing) is prevented and the feed re-centres instead. Off the
+    // feed this is a no-op and the <a href> navigates normally.
+    private void OnFeedKeyClick()
+    {
+        if (IsActive("/me/feed"))
+            Dock.RequestFeedHome();
     }
 
     private void OnDockChanged() => InvokeAsync(StateHasChanged);

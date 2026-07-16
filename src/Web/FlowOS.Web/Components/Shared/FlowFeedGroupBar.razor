@@ -11,9 +11,28 @@
           PrevPeekLabel="@EffectivePrevLabel"
           NextPeekLabel="@EffectiveNextLabel" />
 
+@* Position-indicator dots (#2904) — a quiet meta row so the side-fade doesn't read as «that's all»
+   on a 13-cell ring. NOT a linear counter (the ring is centre-symmetric, #2902): the anchor dot
+   («Актуальне») dominates by size + --take, the active dot is filled, the rest are faded meta tone.
+   aria-hidden — the ring itself carries the tab semantics; the dots are decorative density. *@
+@if (Tabs.Count > 1)
+{
+    <div class="fgb-dots" aria-hidden="true">
+        @foreach (var t in Tabs)
+        {
+            var cls = "fgb-dot";
+            if (t.Id == AnchorId) cls += " fgb-dot--anchor";
+            if (t.Id == ActiveId) cls += " fgb-dot--on";
+            <span class="@cls"></span>
+        }
+    </div>
+}
+
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<FlowFeedTab> Tabs { get; set; } = [];
     [Parameter] public string? ActiveId { get; set; }
+    // The centre-anchor id («Актуальне»); its indicator dot is drawn larger + --take-tinted (#2904).
+    [Parameter] public string? AnchorId { get; set; }
     [Parameter] public EventCallback<string> OnActivate { get; set; }
 
     // Optional label overrides; when null they fall back to the localized defaults (#2557 — the
