@@ -14,6 +14,8 @@
 
 It is ten lines long and has exactly one parameter, and that is the spec's point: **it is not a layout primitive**. It has no gap, no column config, no responsive props to reach for. A form that needs a different shape does not configure this component; it obeys §4a, which does not have that shape.
 
+**Responsive (the one exception, CSS-only — #2887).** A two-up row that pairs **datetime** fields (`.dtf`) collapses to a single column below the `sm` breakpoint (dropping the vertical divider): two full datetime values (`16 Jul 2026, 13:00`) do not fit side by side on a phone, and side-by-side they clipped. This is **not a prop** — it is keyed off the row's own content (`.flow-field-two:has(::deep .dtf)`), so it stays true to "not a layout primitive": the caller configures nothing, and numeric pairs (short values) keep the two-up at every width (§4a).
+
 ## API
 
 | parameter | type | notes |

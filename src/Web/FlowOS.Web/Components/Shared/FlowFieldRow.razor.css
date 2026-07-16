@@ -50,3 +50,23 @@
 .flow-field-two ::deep .dtf:last-child {
     padding-left: 16px;
 }
+
+/* #2887 — the collapse this file's top comment always claimed but never implemented. Two full datetime
+   values ("16 Jul 2026, 13:00") do not fit side by side on a phone, so a two-up row that PAIRS DATETIME
+   fields (.dtf) stacks to one column below the sm breakpoint and drops the vertical divider. Keyed off
+   the row's own content (:has), never a prop — numeric pairs (Місткість/Ціна, Занять/Строк), whose
+   values are short, keep the two-up at every width (§4a). */
+@media (max-width: 639px) {
+    .flow-field-two:has(.dtf) {
+        flex-direction: column;
+    }
+
+    .flow-field-two:has(.dtf) ::deep .dtf:first-child {
+        border-right: none;
+        padding-right: 0;
+    }
+
+    .flow-field-two:has(.dtf) ::deep .dtf:last-child {
+        padding-left: 0;
+    }
+}
