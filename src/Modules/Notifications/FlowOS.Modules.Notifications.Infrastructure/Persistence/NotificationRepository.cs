@@ -32,14 +32,23 @@ public sealed class NotificationRepository : INotificationRepository
 
     public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(
         NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken cancellationToken)
-        => _db.Notifications
+    {
+        // #2861 — a quiet-hours-deferred row (DeferUntilUtc in the future) is not yet due; it becomes
+        // visible on the first sweep after its window ends (the workers poll every 30s, so no scheduler is
+        // needed). "now" is read here rather than passed in so the interface — and its many fakes — stay
+        // unchanged. Deferral never changes Status, so the pending-correlation unique index (status = 1) and
+        // the retry logic are untouched.
+        var nowUtc = DateTimeOffset.UtcNow;
+        return _db.Notifications
               .Where(n => n.Channel == channel
+                  && (n.DeferUntilUtc == null || n.DeferUntilUtc <= nowUtc)
                   && (n.Status == NotificationDeliveryStatus.Requested
                       || (n.Status == NotificationDeliveryStatus.Failed && n.RetryCount < maxRetryCount)))
               .OrderBy(n => n.RequestedAtUtc)
               .Take(batchSize)
               .ToListAsync(cancellationToken)
               .ContinueWith(t => (IReadOnlyList<NotificationRequest>)t.Result, TaskScheduler.Default);
+    }
 
     public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken cancellationToken)
         => _db.Notifications.CountAsync(n => n.TenantId == tenantId && !n.IsRead, cancellationToken);

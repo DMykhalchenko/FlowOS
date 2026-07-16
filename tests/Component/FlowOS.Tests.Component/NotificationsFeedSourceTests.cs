@@ -105,5 +105,9 @@ public sealed class NotificationsFeedSourceTests
         public Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPreferenceAsync(Guid tenantId, string recipientId, string notificationType, NotificationChannel channel, bool isEnabled, CancellationToken ct) => throw new NotSupportedException();
         public Task<NotificationsAdminResult<int>> GetUnreadCountAsync(Guid tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<NotificationsAdminResult<QuietHoursDto>> GetQuietHoursAsync(Guid actorId, string fallbackTimeZoneId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<QuietHoursDto>.Success(QuietHoursDto.Disabled(fallbackTimeZoneId)));
+        public Task<NotificationsAdminResult<QuietHoursDto>> SetQuietHoursAsync(Guid actorId, bool isEnabled, TimeOnly start, TimeOnly end, string timeZoneId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<QuietHoursDto>.Success(new QuietHoursDto(isEnabled, start, end, timeZoneId)));
     }
 }

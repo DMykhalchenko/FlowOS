@@ -33,6 +33,9 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Services.RemoveAll<IAuthorizationService>();
         Services.AddAuthorizationCore(options =>
             options.AddPolicy(AuthorizationPolicies.Practitioner, p => p.RequireRole(FlowOSRoles.Teacher)));
+        // #2861 — the body reads the browser timezone via JS in OnAfterRenderAsync; in loose mode the call
+        // returns default (null) and the component keeps its loaded timezone, which is all these tests need.
+        JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
     [Fact]
@@ -53,7 +56,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         // #2860 — booking.confirmed is Transactional (always-on, no toggle); the waitlist promotion is
         // Operational (a live toggle). So the client sees ONE checkbox (waitlist) and one always-on row.
-        Assert.Single(cut.FindAll("input[type=checkbox]"));
+        Assert.Single(cut.FindAll(".ns-list:not(.ns-quiet-hours) input[type=checkbox]"));
         Assert.Single(cut.FindAll(".ns-alwayson"));
     }
 
@@ -78,7 +81,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: true, isClient: false);
 
-        Assert.Single(cut.FindAll("input[type=checkbox]"));
+        Assert.Single(cut.FindAll(".ns-list:not(.ns-quiet-hours) input[type=checkbox]"));
         Assert.Contains("someone@flowos.ua", cut.Markup);
         Assert.DoesNotContain("No channel can reach you", cut.Markup);
     }
@@ -92,7 +95,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var actorId = Guid.NewGuid();
 
         var cut = RenderFor(teacher: true, isClient: false, actorId: actorId);
-        cut.FindAll("input[type=checkbox]")[0].Change(false);
+        cut.FindAll(".ns-list:not(.ns-quiet-hours) input[type=checkbox]")[0].Change(false);
 
         Assert.Equal(actorId, _client.LastPlatformSetActorId);
         Assert.Equal("collaboration.invited", _client.LastPlatformSetNotificationType);
@@ -111,7 +114,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: false, isClient: false);
 
-        Assert.Empty(cut.FindAll("input[type=checkbox]"));
+        Assert.Empty(cut.FindAll(".ns-list:not(.ns-quiet-hours) input[type=checkbox]"));
     }
 
     [Fact]
@@ -136,7 +139,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         var cut = RenderFor(teacher: false, isClient: true, actorId: actorId, tenantId: tenantId);
         // #2860 — the client's one live toggle is the Operational waitlist row (booking.confirmed is now
         // always-on and shows no checkbox). It is still the tenant-scoped Telegram write path this guards.
-        cut.FindAll("input[type=checkbox]")[0].Change(false);
+        cut.FindAll(".ns-list:not(.ns-quiet-hours) input[type=checkbox]")[0].Change(false);
 
         // The tenant comes from the CLIENT ROW, not from a claim — a student has no tenant claim at all, which
         // is why this page used to be empty for them (#2659).
@@ -158,7 +161,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.Contains("Transactional", cut.Markup);
         Assert.Single(cut.FindAll(".ns-alwayson"));
         // Only the Operational waitlist toggle exists — never one for booking.confirmed.
-        Assert.Single(cut.FindAll("input[type=checkbox]"));
+        Assert.Single(cut.FindAll(".ns-list:not(.ns-quiet-hours) input[type=checkbox]"));
     }
 
     // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. Disconnected, the
@@ -168,7 +171,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: false, isClient: true, telegramConnected: false);
 
-        var waitlistToggle = cut.FindAll("input[type=checkbox]").Single();
+        var waitlistToggle = cut.FindAll(".ns-list:not(.ns-quiet-hours) input[type=checkbox]").Single();
         Assert.True(waitlistToggle.HasAttribute("disabled"));
         Assert.NotEmpty(cut.FindAll(".ns-gate-hint"));
     }
@@ -180,9 +183,28 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: true, isClient: false, telegramConnected: false);
 
-        var toggle = cut.FindAll("input[type=checkbox]").Single();
+        var toggle = cut.FindAll(".ns-list:not(.ns-quiet-hours) input[type=checkbox]").Single();
         Assert.False(toggle.HasAttribute("disabled"));
         Assert.Empty(cut.FindAll(".ns-gate-hint"));
+    }
+
+    // #2861 — enabling quiet hours persists it (server-side) and reveals the from/to window; the section is
+    // present for every person (it is their own, tenant-agnostic setting).
+    [Fact]
+    public void EnablingQuietHours_PersistsIt_AndRevealsTheWindow()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        cut.WaitForAssertion(() => Assert.Contains("Quiet hours", cut.Markup));
+        Assert.Empty(cut.FindAll("input[type=time]"));   // off → no window yet
+
+        cut.Find(".ns-quiet-hours input[type=checkbox]").Change(true);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.LastQuietHoursEnabled);
+            Assert.Equal(2, cut.FindAll("input[type=time]").Count);   // from + to appear
+        });
     }
 
     private static readonly Guid ClientId = Guid.NewGuid();
@@ -282,6 +304,26 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
         public Task<NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct)
             => throw new NotSupportedException();
+
+        // #2861 — quiet hours.
+        public QuietHoursDto QuietHours { get; set; } = QuietHoursDto.Disabled("UTC");
+        public bool? LastQuietHoursEnabled { get; private set; }
+        public TimeOnly LastQuietHoursStart { get; private set; }
+        public TimeOnly LastQuietHoursEnd { get; private set; }
+
+        public Task<NotificationsAdminResult<QuietHoursDto>> GetQuietHoursAsync(
+            Guid actorId, string fallbackTimeZoneId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<QuietHoursDto>.Success(QuietHours));
+
+        public Task<NotificationsAdminResult<QuietHoursDto>> SetQuietHoursAsync(
+            Guid actorId, bool isEnabled, TimeOnly start, TimeOnly end, string timeZoneId, CancellationToken ct)
+        {
+            LastQuietHoursEnabled = isEnabled;
+            LastQuietHoursStart = start;
+            LastQuietHoursEnd = end;
+            QuietHours = new QuietHoursDto(isEnabled, start, end, timeZoneId);
+            return Task.FromResult(NotificationsAdminResult<QuietHoursDto>.Success(QuietHours));
+        }
     }
 
     // #2860 — connected vs connectable Telegram, to exercise the channel-availability gating.

@@ -72,6 +72,27 @@ channel still shows always-on, plus the same connect hint (it *will* arrive once
 - Default is **enabled** for Operational (opt-out model); Marketing defaults **off** (opt-in) — both derived
   from the taxonomy classification, not re-decided here.
 
+## Quiet hours (#2861)
+
+Below the preference sections, a **Quiet hours** section (its own `.ns-cat` eyebrow) lets a person pause
+non-urgent notifications during a nightly window:
+
+- An **enable** toggle (inline-save). When on, two native `<input type="time">` fields (**From** / **To**)
+  reveal, each saving on change, plus a muted line naming the timezone the window is read in.
+- **Timezone** is the browser's own IANA zone (`Intl…timeZone`, captured via JS after first render), so a
+  window means the same wall-clock time to the person who set it. A never-set person defaults to *off*,
+  22:00–07:00, in their browser zone.
+- Effect: a **Normal/Low** notification requested inside the window is created immediately (the in-app
+  list is unaffected — timing only) but its **channel dispatch** is held until the window ends; **Critical**
+  bypasses. Deferral is by taxonomy **Priority** (#2859), not category.
+
+**Scope limitation (documented follow-up):** deferral is applied at request time for **actor-addressed**
+notifications (the person is named directly). A **client-addressed** notification (the studio's Telegram
+booking/waitlist path, `client:<guid>`) resolves to the person only through CRM, which the Notifications
+module must not reference — so those are not yet deferred (they deliver, never suppressed). Resolving them
+belongs in the Web composition layer and is a follow-up; the window, policy, storage, and dispatch filter
+are all channel-agnostic and ready for it.
+
 ## Canon cross-references
 
 - **§5a** page-canon — settings surface: inline-saving line-rows, tone separation, **no Save/Guide/Close

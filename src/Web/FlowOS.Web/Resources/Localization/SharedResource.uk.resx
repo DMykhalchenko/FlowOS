@@ -598,6 +598,24 @@
   <data name="Notifications.ConnectTelegramHint" xml:space="preserve">
     <value>Під'єднайте Telegram вище, щоб їх отримувати.</value>
   </data>
+  <data name="Notifications.QuietHours.Title" xml:space="preserve">
+    <value>Тихі години</value>
+  </data>
+  <data name="Notifications.QuietHours.Enable" xml:space="preserve">
+    <value>Призупинити несрочні сповіщення</value>
+  </data>
+  <data name="Notifications.QuietHours.Hint" xml:space="preserve">
+    <value>Затримуються до кінця вікна. Термінові все одно надходять; список у застосунку не змінюється.</value>
+  </data>
+  <data name="Notifications.QuietHours.From" xml:space="preserve">
+    <value>Від</value>
+  </data>
+  <data name="Notifications.QuietHours.To" xml:space="preserve">
+    <value>До</value>
+  </data>
+  <data name="Notifications.QuietHours.TimeZone" xml:space="preserve">
+    <value>Час у поясі</value>
+  </data>
   <data name="Notifications.Email.Title" xml:space="preserve">
     <value>Email</value>
   </data>
