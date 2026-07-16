@@ -5,6 +5,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Web.Practitioner;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Notifications;
@@ -131,17 +132,18 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
 
         if (notifications.Count == 0) return [];
 
-        // RecipientRef is a TYPED ref ("client:<guid>"). Resolve the client ones to real names in a single
-        // CRM read — a row that says "client:8f3a…" names nobody. Other prefixes (e.g. "actor:<guid>",
-        // #2325) have no CRM row and keep their raw ref rather than being dropped.
+        // RecipientRef is a TYPED ref. Resolve the human name behind it so a raw GUID never reaches the cell
+        // (§8, #2835): a "client:<guid>" via CRM (one batched read), an "actor:<guid>" via the person's
+        // practitioner profile — collaboration.invited names the invited teacher that way (#2325/#2678), and
+        // before this that row rendered the literal "actor:<guid>".
         var clientIds = notifications
-            .Select(n => ParseClientId(n.RecipientRef))
+            .Select(n => ParseTypedId(n.RecipientRef, "client:"))
             .Where(id => id.HasValue)
             .Select(id => id!.Value)
             .Distinct()
             .ToList();
 
-        var namesById = new Dictionary<Guid, string>();
+        var clientNamesById = new Dictionary<Guid, string>();
         if (clientIds.Count > 0)
         {
             var clients = await scope.ServiceProvider
@@ -150,27 +152,55 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
                 .ConfigureAwait(false);
 
             foreach (var c in clients)
-                namesById[c.Id] = $"{c.FirstName} {c.LastName}".Trim();
+                clientNamesById[c.Id] = $"{c.FirstName} {c.LastName}".Trim();
+        }
+
+        var actorIds = notifications
+            .Select(n => ParseTypedId(n.RecipientRef, "actor:"))
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
+            .Distinct()
+            .ToList();
+
+        var actorNamesById = new Dictionary<Guid, string>();
+        if (actorIds.Count > 0)
+        {
+            // No batched actor→name read exists (unlike the CRM one above); the window is small, so resolve
+            // each distinct actor once. Sequential on purpose — one scope, one DbContext, no concurrent ops.
+            var practitioners = scope.ServiceProvider.GetRequiredService<IPractitionerClient>();
+            foreach (var actorId in actorIds)
+            {
+                var profile = await practitioners
+                    .GetOwnProfileAsync(new PlatformActorId(actorId), cancellationToken).ConfigureAwait(false);
+                if (profile is not null && !string.IsNullOrWhiteSpace(profile.DisplayName))
+                    actorNamesById[actorId] = profile.DisplayName;
+            }
         }
 
         return notifications
             .Select(n => new TenantNotificationView(
                 n.Id, n.Channel, n.TemplateKey, n.RecipientRef,
-                ResolveName(n.RecipientRef, namesById),
+                ResolveName(n.RecipientRef, clientNamesById, actorNamesById),
                 n.Status, n.RequestedAtUtc))
             .ToList();
     }
 
-    private static Guid? ParseClientId(string recipientRef) =>
-        recipientRef.StartsWith("client:", StringComparison.Ordinal)
-            && Guid.TryParse(recipientRef["client:".Length..], out var id)
+    private static Guid? ParseTypedId(string recipientRef, string prefix) =>
+        recipientRef.StartsWith(prefix, StringComparison.Ordinal)
+            && Guid.TryParse(recipientRef[prefix.Length..], out var id)
                 ? id
                 : null;
 
-    private static string? ResolveName(string recipientRef, IReadOnlyDictionary<Guid, string> namesById)
+    private static string? ResolveName(
+        string recipientRef,
+        IReadOnlyDictionary<Guid, string> clientNamesById,
+        IReadOnlyDictionary<Guid, string> actorNamesById)
     {
-        var id = ParseClientId(recipientRef);
-        return id.HasValue && namesById.TryGetValue(id.Value, out var name) ? name : null;
+        if (ParseTypedId(recipientRef, "client:") is { } clientId && clientNamesById.TryGetValue(clientId, out var clientName))
+            return clientName;
+        if (ParseTypedId(recipientRef, "actor:") is { } actorId && actorNamesById.TryGetValue(actorId, out var actorName))
+            return actorName;
+        return null;
     }
 
     public async Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetPendingAsync(

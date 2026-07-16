@@ -863,6 +863,7 @@
             <FlowSelect Name="feed-notification-template" Value="@_sendTemplateKey"
                         ValueExpression="@(() => _sendTemplateKey)"
                         ValueChanged="@((string? v) => _sendTemplateKey = v)"
+                        Placeholder="@AdminLocalizer["Notifications.ChooseTemplate"]"
                         Options="NotificationTemplateOptions" Disabled="@_sendSubmitting" />
 
             @if (_tenantId is { } sendTenant)
@@ -1690,11 +1691,11 @@
     private static readonly IReadOnlyList<FlowSelectOption> NotificationChannelOptions =
         [.. Enum.GetValues<NotificationChannel>().Select(c => new FlowSelectOption(c.ToString(), c.ToString()))];
 
+    // #2835 — the placeholder is FlowSelect's OWN Placeholder param, not a fake empty-value Option: injecting
+    // it here left the desktop trigger blank (no option matched the null value) and put a checkmarkable empty
+    // row in the listbox. FlowSelect renders the placeholder on the trigger and as the native prompt itself.
     private IReadOnlyList<FlowSelectOption> NotificationTemplateOptions =>
-    [
-        new FlowSelectOption(string.Empty, AdminLocalizer["Notifications.ChooseTemplate"]),
-        .. NotificationTemplates.All.Select(t => new FlowSelectOption(t.Key, AdminLocalizer[t.LabelKey]))
-    ];
+        [.. NotificationTemplates.All.Select(t => new FlowSelectOption(t.Key, AdminLocalizer[t.LabelKey]))];
 
     private NotificationTemplateDescriptor? SelectedSendTemplate =>
         NotificationTemplates.All.FirstOrDefault(t => t.Key == _sendTemplateKey);

@@ -631,6 +631,12 @@
   <data name="Notifications.Digest.Header" xml:space="preserve">
     <value>У вас {0} оновлень:</value>
   </data>
+  <data name="Notifications.GenericTitle" xml:space="preserve">
+    <value>Сповіщення</value>
+  </data>
+  <data name="Notifications.RecipientUnknown" xml:space="preserve">
+    <value>Отримувач</value>
+  </data>
   <data name="Notifications.TenantDefaults.Title" xml:space="preserve">
     <value>Типові налаштування студії</value>
   </data>
