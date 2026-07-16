@@ -433,6 +433,18 @@
   <data name="PaymentsSettings.CredentialLabelLiqPay" xml:space="preserve">
     <value>Приватний ключ</value>
   </data>
+  <data name="PaymentsSettings.ProviderLabelPrivatBankTerminal" xml:space="preserve">
+    <value>PrivatBank Термінал</value>
+  </data>
+  <data name="PaymentsSettings.CredentialLabelPrivatBankClid" xml:space="preserve">
+    <value>ID мерчанта (clid)</value>
+  </data>
+  <data name="PaymentsSettings.CredentialLabelPrivatBankKey" xml:space="preserve">
+    <value>Ключ підпису</value>
+  </data>
+  <data name="PaymentsSettings.ConnectIntroPrivatBankTerminal" xml:space="preserve">
+    <value>Приймайте оплату картою та Apple Pay / Google Pay офлайн через застосунок «Термінал» ПриватБанку. Введіть ID мерчанта та ключ підпису з «Приват24 для бізнесу».</value>
+  </data>
   <data name="PaymentsSettings.CredentialLabelGeneric" xml:space="preserve">
     <value>Обліковий ключ</value>
   </data>

@@ -53,6 +53,9 @@ public sealed class PaymentProviderCredentialResolver : IPaymentProviderCredenti
         {
             PaymentProvider.Monobank => "Monobank:Token",
             PaymentProvider.LiqPay => "LiqPay:PrivateKey",
+            // #2870 — the dev/demo fallback carries the encoded clid+key pair as one string, same shape
+            // the tenant connection stores (PrivatBankTerminalCredential.Encode). Never a real merchant.
+            PaymentProvider.PrivatBankTerminal => "PrivatBankTerminal:Credential",
             _ => throw new InvalidOperationException("payment.provider_not_supported"),
         };
         return new ResolvedProviderCredential(_configuration[configKey] ?? string.Empty, IsPlatformFallback: true);

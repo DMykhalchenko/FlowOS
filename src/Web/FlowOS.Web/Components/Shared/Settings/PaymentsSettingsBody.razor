@@ -71,9 +71,17 @@ else
                                        Type="password"
                                        Value="@row.CredentialInput"
                                        OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)" />
+                        @if (provider == PaymentProvider.PrivatBankTerminal)
+                        {
+                            <FlowLineField Label="@Shared["PaymentsSettings.CredentialLabelPrivatBankKey"]"
+                                           Name="@($"rotate-{provider}-key")"
+                                           Type="password"
+                                           Value="@row.SecondaryInput"
+                                           OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)" />
+                        }
                         <div class="ps-actions">
                             <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Rotating"] : Shared["PaymentsSettings.RotateConfirm"])"
-                                        Disabled="@(row.IsBusy || string.IsNullOrWhiteSpace(row.CredentialInput))"
+                                        Disabled="@(row.IsBusy || !CredentialComplete(provider, row))"
                                         Click="@(() => RotateAsync(provider))" />
                         </div>
                     </div>
@@ -92,9 +100,18 @@ else
                                Type="password"
                                Value="@row.CredentialInput"
                                OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)" />
+                @* #2870 — PrivatBank Terminal carries a two-part secret; the second field is the signing key. *@
+                @if (provider == PaymentProvider.PrivatBankTerminal)
+                {
+                    <FlowLineField Label="@Shared["PaymentsSettings.CredentialLabelPrivatBankKey"]"
+                                   Name="@($"connect-{provider}-key")"
+                                   Type="password"
+                                   Value="@row.SecondaryInput"
+                                   OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)" />
+                }
                 <div class="ps-actions">
                     <FlowButton Text="@(row.IsBusy ? Shared["PaymentsSettings.Connecting"] : Shared["PaymentsSettings.Connect"])"
-                                Disabled="@(row.IsBusy || string.IsNullOrWhiteSpace(row.CredentialInput))"
+                                Disabled="@(row.IsBusy || !CredentialComplete(provider, row))"
                                 Click="@(() => ConnectAsync(provider))" />
                 </div>
             }
@@ -106,7 +123,7 @@ else
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private static readonly PaymentProvider[] Providers = [PaymentProvider.Monobank, PaymentProvider.LiqPay];
+    private static readonly PaymentProvider[] Providers = [PaymentProvider.Monobank, PaymentProvider.LiqPay, PaymentProvider.PrivatBankTerminal];
 
     private readonly Dictionary<PaymentProvider, RowState> _rows = Providers.ToDictionary(p => p, _ => new RowState());
     private bool _loading = true;
@@ -140,17 +157,18 @@ else
     private async Task ConnectAsync(PaymentProvider provider)
     {
         var row = _rows[provider];
-        if (row.IsBusy || string.IsNullOrWhiteSpace(row.CredentialInput)) return;
+        if (row.IsBusy || !CredentialComplete(provider, row)) return;
         row.IsBusy = true;
         row.Message = null;
         StateHasChanged();
 
         try
         {
-            var result = await PaymentsClient.ConnectAsync(_tenantId, provider, row.CredentialInput, _actorId, CancellationToken.None);
+            var result = await PaymentsClient.ConnectAsync(_tenantId, provider, EncodeCredential(provider, row), _actorId, CancellationToken.None);
             if (result.Success)
             {
                 row.CredentialInput = string.Empty;
+                row.SecondaryInput = string.Empty;
                 await ReloadAsync();
             }
             else
@@ -168,17 +186,18 @@ else
     private async Task RotateAsync(PaymentProvider provider)
     {
         var row = _rows[provider];
-        if (row.IsBusy || string.IsNullOrWhiteSpace(row.CredentialInput)) return;
+        if (row.IsBusy || !CredentialComplete(provider, row)) return;
         row.IsBusy = true;
         row.Message = null;
         StateHasChanged();
 
         try
         {
-            var result = await PaymentsClient.RotateAsync(_tenantId, provider, row.CredentialInput, CancellationToken.None);
+            var result = await PaymentsClient.RotateAsync(_tenantId, provider, EncodeCredential(provider, row), CancellationToken.None);
             if (result.Success)
             {
                 row.CredentialInput = string.Empty;
+                row.SecondaryInput = string.Empty;
                 row.ShowRotateField = false;
                 await ReloadAsync();
             }
@@ -279,6 +298,7 @@ else
     {
         PaymentProvider.Monobank => "Monobank",
         PaymentProvider.LiqPay => "LiqPay",
+        PaymentProvider.PrivatBankTerminal => Shared["PaymentsSettings.ProviderLabelPrivatBankTerminal"],
         _ => provider.ToString(),
     };
 
@@ -286,6 +306,8 @@ else
     {
         PaymentProvider.Monobank => Shared["PaymentsSettings.CredentialLabelMonobank"],
         PaymentProvider.LiqPay => Shared["PaymentsSettings.CredentialLabelLiqPay"],
+        // For PrivatBank Terminal this is the FIRST field — the clid; the key is a second field (#2870).
+        PaymentProvider.PrivatBankTerminal => Shared["PaymentsSettings.CredentialLabelPrivatBankClid"],
         _ => Shared["PaymentsSettings.CredentialLabelGeneric"],
     };
 
@@ -293,8 +315,22 @@ else
     {
         PaymentProvider.Monobank => Shared["PaymentsSettings.ConnectIntroMonobank"],
         PaymentProvider.LiqPay => Shared["PaymentsSettings.ConnectIntroLiqPay"],
+        PaymentProvider.PrivatBankTerminal => Shared["PaymentsSettings.ConnectIntroPrivatBankTerminal"],
         _ => string.Empty,
     };
+
+    // #2870 — every provider but PrivatBank Terminal is a single secret; the Terminal needs both the clid
+    // (CredentialInput) and the signing key (SecondaryInput). The pair is encoded into the one opaque
+    // credential the connect/rotate handlers persist (PrivatBankTerminalCredential), so nothing else in
+    // the settings/connection flow changes shape.
+    private static bool CredentialComplete(PaymentProvider provider, RowState row) =>
+        !string.IsNullOrWhiteSpace(row.CredentialInput)
+        && (provider != PaymentProvider.PrivatBankTerminal || !string.IsNullOrWhiteSpace(row.SecondaryInput));
+
+    private static string EncodeCredential(PaymentProvider provider, RowState row) =>
+        provider == PaymentProvider.PrivatBankTerminal
+            ? PrivatBankTerminalCredential.Create(row.CredentialInput, row.SecondaryInput).Encode()
+            : row.CredentialInput;
 
     private string MapError(string? errorCode) => errorCode switch
     {
@@ -310,6 +346,8 @@ else
     {
         public PaymentProviderConnectionDto? Connection { get; set; }
         public string CredentialInput { get; set; } = string.Empty;
+        // #2870 — the second secret for PrivatBank Terminal (signing key); CredentialInput holds the clid.
+        public string SecondaryInput { get; set; } = string.Empty;
         public string PayoutMaskedInput { get; set; } = string.Empty;
         public string PayoutRecipientInput { get; set; } = string.Empty;
         public bool ShowRotateField { get; set; }

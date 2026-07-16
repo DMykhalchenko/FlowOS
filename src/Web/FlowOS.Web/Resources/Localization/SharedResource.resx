@@ -433,6 +433,18 @@
   <data name="PaymentsSettings.CredentialLabelLiqPay" xml:space="preserve">
     <value>Private key</value>
   </data>
+  <data name="PaymentsSettings.ProviderLabelPrivatBankTerminal" xml:space="preserve">
+    <value>PrivatBank Terminal</value>
+  </data>
+  <data name="PaymentsSettings.CredentialLabelPrivatBankClid" xml:space="preserve">
+    <value>Merchant ID (clid)</value>
+  </data>
+  <data name="PaymentsSettings.CredentialLabelPrivatBankKey" xml:space="preserve">
+    <value>Signing key</value>
+  </data>
+  <data name="PaymentsSettings.ConnectIntroPrivatBankTerminal" xml:space="preserve">
+    <value>Accept card and Apple Pay / Google Pay in person through the PrivatBank «Термінал» app. Enter the merchant ID and signing key from Privat24 for Business.</value>
+  </data>
   <data name="PaymentsSettings.CredentialLabelGeneric" xml:space="preserve">
     <value>Credential</value>
   </data>
