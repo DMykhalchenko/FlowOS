@@ -32,7 +32,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly PractitionerDiscoveryFeedSource _practitionerDiscovery;
     private readonly FlowOS.Web.Student.IStudentClient _students;
     private readonly FlowOS.Web.Admin.IStudioSettingsClient _studio;
-    private readonly FollowedTeachersFeedSource _followedTeachers;
+    private readonly FollowedPeopleFeedSource _followedPeople;
     private readonly FollowedStudiosFeedSource _followedStudios;
     private readonly FollowedActorsIntentFeedSource _followedActors;
     private readonly ILogger<DefaultActiveFeedStore> _logger;
@@ -62,7 +62,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         PractitionerDiscoveryFeedSource practitionerDiscovery,
         FlowOS.Web.Student.IStudentClient students,
         FlowOS.Web.Admin.IStudioSettingsClient studio,
-        FollowedTeachersFeedSource followedTeachers,
+        FollowedPeopleFeedSource followedPeople,
         FollowedStudiosFeedSource followedStudios,
         FollowedActorsIntentFeedSource followedActors,
         ILogger<DefaultActiveFeedStore> logger)
@@ -91,7 +91,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _practitionerDiscovery = practitionerDiscovery;
         _students = students;
         _studio = studio;
-        _followedTeachers = followedTeachers;
+        _followedPeople = followedPeople;
         _followedStudios = followedStudios;
         _followedActors = followedActors;
         _logger = logger;
@@ -419,13 +419,16 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // empty rather than blanking the whole lens.
     private async Task<IReadOnlyList<IEventFeedItem>> FavoritesAsync(PlatformActorId studentId, DateTimeOffset from, DateTimeOffset to)
     {
-        var teachers = await SafeLoadAsync("favorites:followed-teachers", () => FollowedTeachersAsync(studentId, from, to)).ConfigureAwait(false);
+        // #2820 — the people leg now projects the followed PEOPLE as person cards (even those with no
+        // upcoming class), not their slots; the studios leg keeps its slot cards. A mixed cell: the
+        // people you follow, and the classes of the studios you follow.
+        var people = await SafeLoadAsync("favorites:followed-people", () => FollowedPeopleAsync(studentId, from, to)).ConfigureAwait(false);
         var studios = await SafeLoadAsync("favorites:followed-studios", () => FollowedStudiosAsync(studentId, from, to)).ConfigureAwait(false);
-        return teachers.Concat(studios).DistinctBy(i => i.Id).ToList();
+        return people.Concat(studios).DistinctBy(i => i.Id).ToList();
     }
 
-    private async Task<IReadOnlyList<IEventFeedItem>> FollowedTeachersAsync(PlatformActorId studentId, DateTimeOffset from, DateTimeOffset to)
-        => await _followedTeachers.GetAsync(studentId, from, to, CancellationToken.None).ConfigureAwait(false);
+    private async Task<IReadOnlyList<IEventFeedItem>> FollowedPeopleAsync(PlatformActorId studentId, DateTimeOffset from, DateTimeOffset to)
+        => await _followedPeople.GetAsync(studentId, from, to, CancellationToken.None).ConfigureAwait(false);
 
     private async Task<IReadOnlyList<IEventFeedItem>> FollowedStudiosAsync(PlatformActorId studentId, DateTimeOffset from, DateTimeOffset to)
         => await _followedStudios.GetAsync(studentId, from, to, CancellationToken.None).ConfigureAwait(false);
