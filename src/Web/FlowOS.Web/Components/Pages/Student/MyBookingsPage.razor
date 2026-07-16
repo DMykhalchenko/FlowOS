@@ -1,91 +1,13 @@
 @page "/me/bookings"
 @attribute [Authorize]
-@using FlowOS.Modules.Booking.Domain.ValueObjects
-@using FlowOS.Web.Booking
-@using FlowOS.Web.Localization
-@inject IStudentBookingClient BookingClient
-@inject IStringLocalizer<PublicResource> Localizer
+@inject NavigationManager Nav
 
-<PageTitle>@Localizer["MyBookings.PageTitle"]</PageTitle>
-
-<div class="me-shell">
-    <header class="me-header">
-        <h1 class="me-title">@Localizer["MyBookings.Title"]</h1>
-        <nav class="me-tabs" aria-label="@Localizer["MyBookings.TabsLabel"]">
-            <a class="me-tab me-tab--active" href="/me/bookings" aria-current="page">@Localizer["MyBookings.TabUpcoming"]</a>
-            <a class="me-tab" href="/me/history">@Localizer["MyBookings.TabHistory"]</a>
-            <a class="me-tab" href="/me/membership">@Localizer["MyBookings.TabMembership"]</a>
-            <a class="me-tab" href="/me/feed">@Localizer["MyBookings.TabFeed"]</a>
-            <a class="me-tab" href="/me/settings">@Localizer["MyBookings.TabSettings"]</a>
-        </nav>
-    </header>
-
-    @if (_state == PageState.NoContext)
-    {
-        <p class="me-empty">@Localizer["MyBookings.NoContext"]</p>
-    }
-    else if (_state == PageState.Loading)
-    {
-        <p class="me-empty" aria-busy="true">@Localizer["MyBookings.Loading"]</p>
-    }
-    else if (_bookings.Count == 0)
-    {
-        <div class="me-empty-state">
-            <p class="me-empty">@Localizer["MyBookings.EmptyUpcoming"]</p>
-            <p class="me-empty-hint">@Localizer["MyBookings.EmptyUpcomingHint"]</p>
-            <a class="me-empty-action" href="/discover">@Localizer["MyMembership.BrowseStudios"]</a>
-        </div>
-    }
-    else
-    {
-        <div class="me-cards">
-            @foreach (var b in _bookings)
-            {
-                <div class="me-card">
-                    <div class="me-card-studio">@b.TenantName</div>
-                    <div class="me-card-time">@b.StartUtc.ToLocalTime().ToString("dddd, d MMMM · HH:mm") – @b.EndUtc.ToLocalTime().ToString("HH:mm")</div>
-                    <div class="me-card-title">@b.SlotTitle</div>
-                    <div class="me-card-status">
-                        <span class="me-status-pill me-status-pill--confirmed">@Localizer["MyBookings.StatusConfirmed"]</span>
-                    </div>
-                </div>
-            }
-        </div>
-    }
-</div>
+@* Folded into the feed-ring (#2903, ratifies #2061). A student's own upcoming confirmed bookings are
+   already the future half of «Актуальне» (DefaultActiveFeedStore.ActualAsync), so the standalone
+   .me-tabs list was a duplicate. The route survives only as a redirect so inbound deep-links
+   (notifications' booking/waitlist targets, NotificationTarget.cs) keep resolving. *@
 
 @code {
-    [CascadingParameter]
-    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-
-    private List<EnrichedBookingDto> _bookings = [];
-    private PageState _state = PageState.Loading;
-
-    protected override async Task OnParametersSetAsync()
-    {
-        _state = PageState.Loading;
-
-        if (AuthenticationStateTask is null)
-        {
-            _state = PageState.NoContext;
-            return;
-        }
-
-        var auth = await AuthenticationStateTask;
-        var userId = auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (userId is null)
-        {
-            _state = PageState.NoContext;
-            return;
-        }
-
-        // Cross-tenant by design (#2017) — a student's bookings span studios, no single tenant claim.
-        var bookings = await BookingClient.GetUpcomingBookingsAsync(
-            new ClientId(Guid.Parse(userId)), CancellationToken.None);
-
-        _bookings = bookings.ToList();
-        _state = PageState.Loaded;
-    }
-
-    private enum PageState { Loading, NoContext, Loaded }
+    protected override void OnInitialized() =>
+        Nav.NavigateTo("/me/feed", replace: true);
 }

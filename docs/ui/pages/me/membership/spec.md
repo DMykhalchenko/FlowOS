@@ -6,36 +6,43 @@
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/MyMembershipPage.razor` |
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
-| **Archetype** | Tenant-Mobile / Tenant-Desktop |
-| **Mockup** | `./mockup.html` |
-| **Эталон** | N/A |
-| **Status** | scaffolded — spec pending → this pass |
+| **Archetype** | **Redirect** → `/me/profile` (membership is a fact-row on the profile) |
+| **Mockup** | N/A — retired with the standalone page (was `./mockup.html`) |
+| **Эталон** | page-canon §5a · component-canon §6a (AssistRow, `Static`) |
+| **Status** | folded onto the profile (#2903) |
 
 ## Purpose
 
-**Ratified IA note (2026-07-02):** standalone page, same `.me-tabs` family as `/me/bookings`/`/me/history` — code-verified, no feed-system involvement. Shows the caller's single active membership (plan, remaining visits, expiry), if any.
+**Folded (#2903, ratifies #2061 / smith 2026-07-06).** Unlike bookings/history, a membership is a
+**single nullable object with no time axis** — a 0-1-row feed cell would lie about the axis (the
+same rule that keeps Товари/Сторінки off the ring). So it does **not** dissolve into «Актуальне»; it
+**moves** onto the student profile as a static **fact-row**, and `/me/membership` survives **only as
+a redirect** to `/me/profile` to preserve inbound links.
 
 ## Component inventory
 
-Same `.me-tabs` link-nav (Membership tab active) as its siblings. Content is a single `.me-card--membership` stat card (plan name, status pill, a two-stat row: remaining visits / valid-until date) — not a list, since a client has at most one active membership per this page's model.
+None on this route — it is a redirect (`OnInitialized` → `Nav.NavigateTo("/me/profile", replace:
+true)`). The membership itself renders on `/me/profile` as one `AssistRow` per active studio
+membership with `Static="true"` (component-canon §6a — the fact row: it states something true and
+offers nothing to press, because there is nothing to change from that row):
+
+- **Populated:** `Абонемент · N візитів · до D MMM` (studio name as the context eyebrow). A student
+  can hold one membership per studio (`IStudentMembershipClient.GetActiveMembershipsAsync` is
+  cross-tenant), so 1..n fact-rows.
+- **Empty:** a single navigable `AssistRow` (not `Static`) linking to `/discover` — «Абонемента ще
+  немає · Знайти студію». It is a real row with a home, never a lone hint stranded under the hero.
+
+The `.me-tabs`/`.me-card--membership` vocabulary and this page's `.razor.css` are deleted.
 
 ## Behaviour
 
-- Same tenant/client resolution pattern as `/me/bookings`/`/me/history`.
-- Fetches `GetActiveMembershipAsync` — a single nullable result, not a paged list (no pagination gap here, unlike its siblings, because there's nothing to paginate).
-- Renders the plan name, an `Active` status pill (always — the client only ever returns an *active* membership or `null`, never an expired one to display "expired" state for), remaining-visits count, and the localized valid-until date.
+- On init, redirects to `/me/profile` (replace). The profile fetches the active memberships
+  (`GetActiveMembershipsAsync`) and renders the fact-row(s) / empty affordance.
 
 ## Required states (page-canon §8)
 
-| State | Handling |
-|---|---|
-| initial loading | Plain "Loading…" text, `aria-busy` — identical pattern to its siblings. |
-| identity/tenant missing | Plain `MyBookings.NoContext` text (shared key). |
-| empty data (no active membership) | Empty message + hint (`MyMembership.NoActive` / `NoActiveHint`) + a `MyMembership.BrowseStudios` action link to `/discover` (`.me-empty-action`) — satisfies the empty-state law (page-canon §8: "the one relevant next action"). |
-| partial failure | **Not handled** — same gap as `/me/bookings`/`/me/history`. |
+Not applicable to the redirect. The profile owns the membership fact-row's populated/empty states.
 
 ## Discrepancies / backlog
 
-- ~~**Empty state has no next action.**~~ **STALE.** `MyMembershipPage.razor:35` has `<a class="me-empty-action" href="/discover">@Localizer["MyMembership.BrowseStudios"]</a>` — a real "Browse Studios" link to `/discover`, satisfying page-canon §8's "one relevant next action" empty-state law. Caught during #2425's canon spot-check (part of #2421, 2026-07-11).
-- **No history of past/expired memberships** — the page only ever shows the single current active membership or nothing; there is no equivalent of `/me/history`'s past-tense view for memberships that have lapsed.
-- Same status-pill-always-"Active" pattern and `.me-card`-vs-canon-vocabulary question noted on the sibling pages applies here too (not re-derived).
+- None. Superseded IA note (2026-07-02, "standalone `.me-tabs` page") is retired by #2903.

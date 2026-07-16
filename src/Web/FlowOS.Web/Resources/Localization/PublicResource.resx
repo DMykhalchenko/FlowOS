@@ -661,6 +661,18 @@
   <data name="ProfileSocial.RecentClassesEmpty" xml:space="preserve">
     <value>No attended classes yet.</value>
   </data>
+  <data name="ProfileMembership.Eyebrow" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="ProfileMembership.FactDetail" xml:space="preserve">
+    <value>{0} visits · until {1}</value>
+  </data>
+  <data name="ProfileMembership.EmptyContext" xml:space="preserve">
+    <value>No membership yet</value>
+  </data>
+  <data name="ProfileMembership.EmptyTitle" xml:space="preserve">
+    <value>Find a studio</value>
+  </data>
   <data name="ProfileSocial.AttendedMark" xml:space="preserve">
     <value>Attended</value>
   </data>
@@ -822,45 +834,6 @@
   </data>
   <data name="PractitionerPublic.FollowFailed" xml:space="preserve">
     <value>Could not change the subscription. Please try again.</value>
-  </data>
-  <data name="MyBookings.PageTitle" xml:space="preserve">
-    <value>My bookings — FlowOS</value>
-  </data>
-  <data name="MyBookings.Title" xml:space="preserve">
-    <value>My bookings</value>
-  </data>
-  <data name="MyBookings.TabsLabel" xml:space="preserve">
-    <value>Personal area</value>
-  </data>
-  <data name="MyBookings.TabUpcoming" xml:space="preserve">
-    <value>Upcoming</value>
-  </data>
-  <data name="MyBookings.TabHistory" xml:space="preserve">
-    <value>History</value>
-  </data>
-  <data name="MyBookings.TabMembership" xml:space="preserve">
-    <value>Membership</value>
-  </data>
-  <data name="MyBookings.NoContext" xml:space="preserve">
-    <value>Please sign in to see your bookings.</value>
-  </data>
-  <data name="MyBookings.Loading" xml:space="preserve">
-    <value>Loading…</value>
-  </data>
-  <data name="MyBookings.EmptyUpcoming" xml:space="preserve">
-    <value>No upcoming bookings.</value>
-  </data>
-  <data name="MyBookings.EmptyUpcomingHint" xml:space="preserve">
-    <value>Browse classes and book a session.</value>
-  </data>
-  <data name="MyBookings.StatusConfirmed" xml:space="preserve">
-    <value>Confirmed</value>
-  </data>
-  <data name="MyBookings.TabFeed" xml:space="preserve">
-    <value>Feed</value>
-  </data>
-  <data name="MyBookings.TabSettings" xml:space="preserve">
-    <value>Settings</value>
   </data>
   <data name="Settings.PageTitle" xml:space="preserve">
     <value>Account Settings — FlowOS</value>
@@ -1521,45 +1494,6 @@
   </data>
   <data name="Feed.ToCalendarSub" xml:space="preserve">
     <value>history continues in the calendar</value>
-  </data>
-  <data name="MyHistory.PageTitle" xml:space="preserve">
-    <value>Booking history — FlowOS</value>
-  </data>
-  <data name="MyHistory.EmptyPast" xml:space="preserve">
-    <value>No past bookings.</value>
-  </data>
-  <data name="MyHistory.EmptyPastHint" xml:space="preserve">
-    <value>Completed and cancelled bookings will appear here.</value>
-  </data>
-  <data name="MyHistory.StatusCancelled" xml:space="preserve">
-    <value>Cancelled</value>
-  </data>
-  <data name="MyHistory.StatusAttended" xml:space="preserve">
-    <value>Attended</value>
-  </data>
-  <data name="MyMembership.PageTitle" xml:space="preserve">
-    <value>My membership — FlowOS</value>
-  </data>
-  <data name="MyMembership.Title" xml:space="preserve">
-    <value>My membership</value>
-  </data>
-  <data name="MyMembership.NoActive" xml:space="preserve">
-    <value>No active membership.</value>
-  </data>
-  <data name="MyMembership.NoActiveHint" xml:space="preserve">
-    <value>Contact your studio to purchase a membership plan.</value>
-  </data>
-  <data name="MyMembership.BrowseStudios" xml:space="preserve">
-    <value>Browse studios</value>
-  </data>
-  <data name="MyMembership.StatusActive" xml:space="preserve">
-    <value>Active</value>
-  </data>
-  <data name="MyMembership.VisitsLeft" xml:space="preserve">
-    <value>visits left</value>
-  </data>
-  <data name="MyMembership.ValidUntil" xml:space="preserve">
-    <value>valid until</value>
   </data>
   <data name="NotFound.PageTitle" xml:space="preserve">
     <value>Page not found — FlowOS</value>

@@ -6,37 +6,39 @@
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/MyBookingsPage.razor` |
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
-| **Archetype** | Tenant-Mobile / Tenant-Desktop |
-| **Mockup** | `./mockup.html` |
-| **Эталон** | N/A |
-| **Status** | scaffolded — spec pending → this pass |
+| **Archetype** | **Redirect** → `/me/feed` (the ring's «Актуальне») |
+| **Mockup** | N/A — retired with the standalone page (was `./mockup.html`) |
+| **Эталон** | feed-spec §8 · component-canon §6a |
+| **Status** | folded into the feed-ring (#2903) |
 
 ## Purpose
 
-**Ratified IA note (2026-07-02, Danylo/Zenbook/Tesseract):** this is a genuine **standalone list page**, not a `FeedGroupPolicy` feed-group tab — code-verified: it has its own hand-rolled tab-nav (`.me-tabs`, plain `<a>` links, not `FlowFeedGroupBar`) and its own client (`IStudentBookingClient`), with no involvement from `FeedGroupPolicy`/`FlowFeed`/`FlowCard` at all. It lists the caller's upcoming confirmed bookings.
+**Folded (#2903, ratifies #2061 / smith 2026-07-06).** The upcoming-bookings list is no longer a
+standalone `.me-tabs` page. A student's own confirmed bookings are **already** the future half of
+«Актуальне» (`DefaultActiveFeedStore.ActualAsync` merges the own-commitments source above «зараз»
+with tracked open slots), so the data has a home in the ring; a second dedicated list was the
+duplicate the fold removes. The route survives **only as a redirect** to `/me/feed` so inbound
+links (notifications' `booking`/`waitlist` deep-links, `NotificationTarget.cs`) keep resolving.
+
+The `.me-tabs` layer this page hand-rolled — a third navigation surface (five English destinations)
+competing with the dock and the feed-ring on the same screen — is deleted entirely, not re-homed
+into a shared strip: the layer goes away, the dock and the ring are the navigation.
 
 ## Component inventory
 
-A hand-rolled `.me-tabs` link-nav (Upcoming · History · Membership · Feed · Settings — five destinations across this facet, all sharing the identical nav markup, see Discrepancies) and a plain `.me-card` list — **not** `FlowCard`/`FlowFeedItem`, **not** the feed-barrel perspective/`FlowDrum` vocabulary (component-canon §0 law 3, §6). See Discrepancies.
+None — the page is a redirect (`OnInitialized` → `Nav.NavigateTo("/me/feed", replace: true)`),
+renders no markup. The former `.me-tabs`/`.me-card` vocabulary and this page's `.razor.css` are gone.
 
 ## Behaviour
 
-- Resolves tenant + the caller's `ClientId` (`ClaimTypes.NameIdentifier`) from the cascading auth state.
-- Fetches `IStudentBookingClient.GetUpcomingBookingsAsync(clientId, cancellationToken)` — no page parameter exists on this call today (see Discrepancies for the prior, now-inaccurate description of this behaviour).
-- Renders each booking as a static card: date/time range, slot title, a status pill (`Confirmed` only — this page's data is filtered to upcoming/confirmed, so no other status ever renders here).
+- On init, redirects to `/me/feed` (replace, so it leaves no back-button trap). No auth/tenant
+  resolution of its own — the destination handles it.
 
 ## Required states (page-canon §8)
 
-| State | Handling |
-|---|---|
-| initial loading | Plain "Loading…" text, `aria-busy`, no skeleton. |
-| identity/tenant missing | Plain `MyBookings.NoContext` text — no distinction from a genuine load failure. |
-| empty data | Dedicated empty message + a hint line (two-line empty state, close to but not exactly page-canon §8's "message + one relevant action" — the hint is copy, not an action). |
-| partial failure | **Not handled** — no try/catch around the client call; an exception from `GetUpcomingBookingsAsync` is unhandled at this layer (falls through to the app shell's `ErrorBoundary`, per component-canon §10 — an unstyled fallback, not this page's own inline error+retry pattern). |
+Not applicable — a redirect has no states. The bookings themselves render inside «Актуальне», which
+carries the feed's own empty/loading/error handling (feed-spec §8).
 
 ## Discrepancies / backlog
 
-- ~~**No pagination UI** despite the client call already taking a page parameter...~~ **STALE — the described mechanism no longer exists.** `IStudentBookingClient.GetUpcomingBookingsAsync(ClientId, CancellationToken)` (`StudentBookingClient.cs:28-29`) takes no page/tenant parameters at all today — it fetches every cross-tenant booking for the client, filters to `Confirmed` + future, and returns the full result with no server-side pagination. Caught during #2425's canon spot-check (part of #2421, 2026-07-11). **Real, different discrepancy in its place**: this is an unbounded fetch-then-filter with no page cap — naturally bounded by "a student's actual future bookings," so lower-severity than the old claim implied, but worth revisiting if that assumption stops holding (e.g. a very long-tenured, very active student).
-- **No error state** — unlike `/admin/crm` and similar admin list pages (which show an inline error + Retry), a failed fetch here has no page-level handling at all; relies entirely on the shell `ErrorBoundary`.
-- **Cards use `.me-card`, not `FlowCard`/`FlowFeedItem`** — this facet's own Стрічка (`/me/feed`) uses the canonical feed-item vocabulary two routes away; these list pages use a separate, simpler card style. Not necessarily wrong (these are genuinely non-feed pages per the IA ratification), but worth deciding whether the visual language should still borrow from `FlowFeedItem`'s line-row pattern (component-canon §6) rather than an independent `.me-card` box style, which reads closer to "card" than the canon's "lines, not boxes" law (component-canon §0 law 3).
-- **The five-page `.me-tabs` nav is duplicated verbatim** across `/me/bookings`, `/me/history`, `/me/membership` (identical markup, only the `aria-current`/`--active` class differs) — a shared tab-strip component would remove this triplication; currently each page reimplements it.
+- None. Superseded IA note (2026-07-02, "genuine standalone list page") is retired by #2903.

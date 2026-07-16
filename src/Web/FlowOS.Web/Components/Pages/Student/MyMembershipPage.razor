@@ -1,100 +1,13 @@
 @page "/me/membership"
 @attribute [Authorize]
-@using FlowOS.Web.Localization
-@using FlowOS.Web.Memberships
-@inject IStudentMembershipClient MembershipClient
-@inject IStringLocalizer<PublicResource> Localizer
+@inject NavigationManager Nav
 
-<PageTitle>@Localizer["MyMembership.PageTitle"]</PageTitle>
-
-<div class="me-shell">
-    <header class="me-header">
-        <h1 class="me-title">@Localizer["MyMembership.Title"]</h1>
-        <nav class="me-tabs" aria-label="@Localizer["MyBookings.TabsLabel"]">
-            <a class="me-tab" href="/me/bookings">@Localizer["MyBookings.TabUpcoming"]</a>
-            <a class="me-tab" href="/me/history">@Localizer["MyBookings.TabHistory"]</a>
-            <a class="me-tab me-tab--active" href="/me/membership" aria-current="page">@Localizer["MyBookings.TabMembership"]</a>
-            <a class="me-tab" href="/me/feed">@Localizer["MyBookings.TabFeed"]</a>
-            <a class="me-tab" href="/me/settings">@Localizer["MyBookings.TabSettings"]</a>
-        </nav>
-    </header>
-
-    @if (_state == PageState.NoContext)
-    {
-        <p class="me-empty">@Localizer["MyBookings.NoContext"]</p>
-    }
-    else if (_state == PageState.Loading)
-    {
-        <p class="me-empty" aria-busy="true">@Localizer["MyBookings.Loading"]</p>
-    }
-    else if (_memberships.Count == 0)
-    {
-        <div class="me-empty-state">
-            <p class="me-empty">@Localizer["MyMembership.NoActive"]</p>
-            <p class="me-empty-hint">@Localizer["MyMembership.NoActiveHint"]</p>
-            <a class="me-empty-action" href="/discover">@Localizer["MyMembership.BrowseStudios"]</a>
-        </div>
-    }
-    else
-    {
-        <div class="me-memberships">
-            @foreach (var studio in _memberships)
-            {
-                <div class="me-card me-card--membership">
-                    <div class="me-card-studio">@studio.TenantName</div>
-                    <div class="me-card-plan">@studio.Membership.PlanName</div>
-                    <div class="me-card-status">
-                        <span class="me-status-pill me-status-pill--active">@Localizer["MyMembership.StatusActive"]</span>
-                    </div>
-                    <div class="me-card-stats">
-                        <div class="me-stat">
-                            <span class="me-stat-value">@studio.Membership.RemainingVisits</span>
-                            <span class="me-stat-label">@Localizer["MyMembership.VisitsLeft"]</span>
-                        </div>
-                        <div class="me-stat-divider"></div>
-                        <div class="me-stat">
-                            <span class="me-stat-value">@studio.Membership.ValidUntil.ToLocalTime().ToString("d MMM yyyy")</span>
-                            <span class="me-stat-label">@Localizer["MyMembership.ValidUntil"]</span>
-                        </div>
-                    </div>
-                </div>
-            }
-        </div>
-    }
-</div>
+@* Folded onto the profile (#2903, ratifies #2061). A membership is a single nullable object with no
+   time axis, so unlike bookings/history it does NOT dissolve into «Актуальне» — it moves onto the
+   student profile as a static fact-row (page-canon §5a). The route survives only as a redirect to
+   /me/profile to preserve inbound links. *@
 
 @code {
-    [CascadingParameter]
-    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-
-    private List<StudioMembershipDto> _memberships = [];
-    private PageState _state = PageState.Loading;
-
-    protected override async Task OnParametersSetAsync()
-    {
-        _state = PageState.Loading;
-
-        if (AuthenticationStateTask is null)
-        {
-            _state = PageState.NoContext;
-            return;
-        }
-
-        var auth = await AuthenticationStateTask;
-        var userId = auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (userId is null)
-        {
-            _state = PageState.NoContext;
-            return;
-        }
-
-        // Cross-tenant by design (#2017) — a student can hold an active membership per studio.
-        var memberships = await MembershipClient.GetActiveMembershipsAsync(
-            Guid.Parse(userId), CancellationToken.None);
-
-        _memberships = memberships.ToList();
-        _state = PageState.Loaded;
-    }
-
-    private enum PageState { Loading, NoContext, Loaded }
+    protected override void OnInitialized() =>
+        Nav.NavigateTo("/me/profile", replace: true);
 }
