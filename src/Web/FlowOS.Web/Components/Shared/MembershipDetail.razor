@@ -80,7 +80,7 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { new(Localizer["Detail.Close"].Value, "close", CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
 
         keys.Add(new DockKey(Shared["Common.Edit"].Value, "edit", EditAsync, Enabled: !_busy));
 

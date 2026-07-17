@@ -43,4 +43,4 @@ Worth recording *how* it was caught, because it is the argument for live verific
 ## Discrepancies / backlog
 
 - **Overlaps `FlowAppView`** (toolbar + master + inspector = FlowMasterDetail + a toolbar row). Consolidate: `FlowAppView` = `FlowMasterDetail` + `Toolbar` slot. (#1885)
-- The "tonal fading separator" must be tone, not a hairline (§2). Verify. (#1885)
+- ~~The "tonal fading separator" must be tone, not a hairline (§2). Verify. (#1885)~~ **Resolved (#2910):** the wide detail pane now sits on a `--paper-2` tone step (§Behaviour); the `::before` gradient hairline — the forbidden "divider line" — is removed. Boundary is by tone alone.

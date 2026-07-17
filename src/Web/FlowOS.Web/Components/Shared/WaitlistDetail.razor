@@ -77,12 +77,16 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { new(Localizer["Detail.Close"].Value, "close", CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
 
         // Only a QUEUED entry can be removed. A promoted or removed one is history; offering the key would
         // be offering an action that does nothing — the same lie as a chevron that opens nothing (#2506).
+        // Leaving the queue revokes a commitment (your position) — a destructive act in the family grammar
+        // (§6b), so it takes DockKeyKind.Danger + the `cancel` glyph like every other revocation
+        // (OrderDetail/SlotDetail Cancel, MembershipDetail Suspend), never `close` (reserved wording, and
+        // it is not an exit) and never Primary (which reads as a benign confirm).
         if (IsQueued)
-            keys.Add(new DockKey(Localizer["Waitlist.Leave"].Value, "close", RemoveAsync, DockKeyKind.Primary, Enabled: !_busy));
+            keys.Add(new DockKey(Localizer["Waitlist.Leave"].Value, "cancel", RemoveAsync, DockKeyKind.Danger, Enabled: !_busy));
 
         Dock.Enter(new DockContext(
             OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,

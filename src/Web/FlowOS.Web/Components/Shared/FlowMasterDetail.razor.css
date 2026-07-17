@@ -116,20 +116,14 @@
         display: block;
     }
 
+    /* Boundary is a TONE STEP, not a line (spec.md §Behaviour, #1885/#46): the detail sits on a
+       --paper-2 step from the master's --paper — §2 «boundaries by tone». The old ::before gradient
+       hairline was the forbidden "divider line"; the tone difference alone carries the boundary, the
+       same way the narrow sheet already reads on --paper-2 against the master band. */
     .fmd-detail {
         flex: 1;
         position: relative;
         padding-left: 24px;
-    }
-
-    /* tonal fading separator (no hard border) */
-    .fmd-detail::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 8%;
-        bottom: 8%;
-        width: 1px;
-        background: linear-gradient(to bottom, transparent, var(--line-1) 14% 86%, transparent);
+        background: var(--paper-2);
     }
 }

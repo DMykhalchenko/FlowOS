@@ -77,7 +77,7 @@
 
     private void RefreshDock()
     {
-        var keys = new List<DockKey> { new(Localizer["Detail.Close"].Value, "close", CloseAsync) };
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
 
         if (!IsCancelled)
         {
