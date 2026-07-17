@@ -1698,6 +1698,16 @@ a {
     padding-right: 0;
 }
 
+/* The calendar's period+toggle header is sticky (FlowCalendar .fcal-header, #2938) — same law as the
+   feed and settings rings: sticky positioning alone only pins it to the top of the STILL-PADDED scroll
+   container, so it travelled ~16px through .flow-content's padding-top before settling (#2962). Zero the
+   top padding so it pins flush under the app header from the first pixel of scroll. Only padding-top —
+   the calendar keeps its own centred max-width + side gutters (.cal-shell), so it is not the full-bleed
+   edge-to-edge surface the feed/settings rings are; the dock/bottom padding also stays. */
+.flow-content:has(.cal-shell) {
+    padding-top: 0;
+}
+
 .flow-app-view {
     display: grid;
     grid-template-rows: auto 1fr;

@@ -406,9 +406,14 @@
     gap: var(--space-4);
     /* Long bottom lead-out so the last row can still roll to centre. */
     padding-block: 0 26vh;
-    /* Soft top/bottom edge fade so rows emerge and roll off. */
-    -webkit-mask: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 72px), transparent);
-    mask: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 72px), transparent);
+    /* Bottom-only roll-off (#2962). The TOP fade is gone: #2938 pinned an opaque .fcal-header above this
+       list, so the top boundary is now that header — a 28px top transparent-fade only ghosted the rows
+       scrolling UP under it (they went semi-transparent just below the header before vanishing). The
+       opaque pinned header occludes them cleanly instead. Keep the bottom lead-out fade (last row rolls
+       off above the nav-dock). Mirrors the feed drum (.fd), whose rows also vanish cleanly under the
+       opaque pinned search rather than fading into a ghost band. */
+    -webkit-mask: linear-gradient(to bottom, #000 calc(100% - 72px), transparent);
+    mask: linear-gradient(to bottom, #000 calc(100% - 72px), transparent);
 }
 /* An empty week keeps the barrel element (canon §6a) but drops the 26vh drum lead-out, so it
    collapses to the quiet note instead of leaving a tall empty block (#2243). */
