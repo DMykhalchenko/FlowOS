@@ -3,6 +3,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
 @inject IPersonalNotificationsClient NotificationsClient
+@inject FlowOS.Web.Notifications.FirstRunNudgeService FirstRunNudge
 @inject FlowOS.Web.Components.ShellGateState ShellGate
 @inject FlowOS.Web.Components.ShellDockState Dock
 @inject FlowOS.Web.Components.ActiveFacetState ActiveFacet
@@ -105,6 +106,10 @@
             _actorId = actorId;
             await RefreshUnreadCountAsync();
             _ = StartPollingAsync();
+            // #2876 — seed this facet's first-run "next step" nudges into the centre, once ever. Fire and
+            // forget: the service opens its own scope, is idempotent, and never throws, so a person's first
+            // screen is never blocked or broken by onboarding guidance.
+            _ = FirstRunNudge.EnsureAsync(actorId, _activeFacet);
         }
     }
 
@@ -256,6 +261,10 @@
         {
             _activeFacet = facet;
             _ = InvokeAsync(StateHasChanged);
+            // #2876 — switching INTO a facet for the first time is also a "first run" of that role, so seed
+            // its nudges too. Idempotent, so a return to a facet already seeded is a no-op.
+            if (_actorId is { } actorId)
+                _ = FirstRunNudge.EnsureAsync(actorId, facet);
         }
     }
 

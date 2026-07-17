@@ -1,3 +1,4 @@
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Web.Localization;
 using Microsoft.Extensions.Localization;
 
@@ -26,6 +27,15 @@ internal sealed class NotificationLabelResolver : INotificationLabelResolver
             ["collaboration.invited"] = "Notifications.Type.CollaborationInvited",
             ["booking.confirmed"] = "Notifications.Type.BookingConfirmed",
             ["telegram.waitlist.promoted"] = "Notifications.Type.WaitlistPromoted",
+
+            // #2876 — first-run nudge labels. The card renders only this label (no body), so each reads as
+            // the action to take. host/teacher create-class share one label (same step, different facet).
+            [NudgeTemplateKeys.StudentCompleteProfile] = "Notifications.Nudge.CompleteProfile",
+            [NudgeTemplateKeys.StudentFindClass] = "Notifications.Nudge.FindClass",
+            [NudgeTemplateKeys.TeacherSetDisciplines] = "Notifications.Nudge.SetDisciplines",
+            [NudgeTemplateKeys.TeacherCreateClass] = "Notifications.Nudge.CreateClass",
+            [NudgeTemplateKeys.HostCreateClass] = "Notifications.Nudge.CreateClass",
+            [NudgeTemplateKeys.HostInviteClients] = "Notifications.Nudge.InviteClients",
         };
 
     private readonly IStringLocalizer<SharedResource> _shared;

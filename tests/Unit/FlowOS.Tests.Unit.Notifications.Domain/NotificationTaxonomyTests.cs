@@ -45,6 +45,24 @@ public sealed class NotificationTaxonomyTests
         Assert.True(classification.IsOptOutable);
     }
 
+    // #2876 — every first-run nudge is Operational + Low: opt-outable in the preference centre (never a
+    // Transactional always-on receipt) and the lowest-urgency class, so quiet hours defer it and a digest
+    // may batch it. Pins the AC classification for all six keys at once.
+    [Fact]
+    public void EveryFirstRunNudge_IsOperationalAndLow_AndOptOutable()
+    {
+        Assert.NotEmpty(NudgeTemplateKeys.All);
+
+        foreach (var key in NudgeTemplateKeys.All)
+        {
+            Assert.True(NotificationTaxonomy.IsRegistered(key));
+            var classification = NotificationTaxonomy.Classify(key);
+            Assert.Equal(NotificationCategory.Operational, classification.Category);
+            Assert.Equal(NotificationPriority.Low, classification.Priority);
+            Assert.True(classification.IsOptOutable);
+        }
+    }
+
     [Fact]
     public void TransactionalTypes_AreNotOptOutable_AndNotOptInOnly()
     {

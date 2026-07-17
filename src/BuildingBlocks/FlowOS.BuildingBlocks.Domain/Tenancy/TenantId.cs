@@ -4,6 +4,12 @@ public readonly record struct TenantId(Guid Value)
 {
     public static TenantId New() => new(Guid.NewGuid());
 
+    // A platform-scoped sentinel (Guid.Empty) for records owned by the platform itself rather than any one
+    // studio — e.g. a first-run onboarding nudge (#2876) addressed to a person who may have no home tenant
+    // (a student is a client of studios, not a member of one). Not a real tenant: never use it to scope a
+    // studio's business data, only platform-to-person records that are retrieved by recipient, not tenant.
+    public static TenantId Platform => new(Guid.Empty);
+
     public static TenantId Parse(string value)
     {
         return new TenantId(Guid.Parse(value));

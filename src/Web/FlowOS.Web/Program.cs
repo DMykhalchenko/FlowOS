@@ -205,6 +205,8 @@ builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>(
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
 // #2907 — one human-label resolver shared by the inbox and the «Сповіщення» feed cell (§8: no raw key to UI).
 builder.Services.AddScoped<FlowOS.Web.Notifications.INotificationLabelResolver, FlowOS.Web.Notifications.NotificationLabelResolver>();
+// #2876 — first-run "next step" nudge seeder, invoked from MainLayout after the active facet resolves.
+builder.Services.AddScoped<FlowOS.Web.Notifications.FirstRunNudgeService>();
 builder.Services.AddScoped<IContentAdminClient, ContentAdminClient>();
 builder.Services.AddScoped<IPublicContentClient, PublicContentClient>();
 builder.Services.AddScoped<IPlatformContentAdminClient, PlatformContentAdminClient>();

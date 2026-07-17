@@ -577,6 +577,21 @@
   <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
     <value>Для вас звільнилося місце</value>
   </data>
+  <data name="Notifications.Nudge.CompleteProfile" xml:space="preserve">
+    <value>Заповніть профіль</value>
+  </data>
+  <data name="Notifications.Nudge.FindClass" xml:space="preserve">
+    <value>Знайдіть перше заняття</value>
+  </data>
+  <data name="Notifications.Nudge.SetDisciplines" xml:space="preserve">
+    <value>Оберіть свої напрями</value>
+  </data>
+  <data name="Notifications.Nudge.CreateClass" xml:space="preserve">
+    <value>Створіть перше заняття</value>
+  </data>
+  <data name="Notifications.Nudge.InviteClients" xml:space="preserve">
+    <value>Запросіть першого клієнта</value>
+  </data>
   <data name="Notifications.Channel.Telegram" xml:space="preserve">
     <value>Telegram</value>
   </data>
