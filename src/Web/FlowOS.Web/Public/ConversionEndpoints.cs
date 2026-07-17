@@ -19,7 +19,11 @@ public static class ConversionEndpoints
     {
         app.MapPost("/public/conversion", HandleConversion)
            .AllowAnonymous()
-           .DisableAntiforgery();
+           .DisableAntiforgery()
+           // #2886 — a tight per-IP throttle (the "conversion" policy): a genuine single submission is never
+           // blocked, but a bot flooding unique (email, city) leads is 429'd before the handler runs, so no
+           // lead is persisted. Toggle via RateLimiting:Conversion:Enabled.
+           .RequireRateLimiting("conversion");
 
         return app;
     }

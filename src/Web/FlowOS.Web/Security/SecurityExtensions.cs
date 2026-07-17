@@ -12,7 +12,7 @@ internal static class SecurityExtensions
         IConfiguration configuration)
     {
         services.AddFlowOsAuthentication(configuration);
-        services.AddFlowOsRateLimiting();
+        services.AddFlowOsRateLimiting(configuration);
         services.AddFlowOsCors(configuration);
         return services;
     }
@@ -54,8 +54,18 @@ internal static class SecurityExtensions
         return services;
     }
 
-    private static IServiceCollection AddFlowOsRateLimiting(this IServiceCollection services)
+    private static IServiceCollection AddFlowOsRateLimiting(
+        this IServiceCollection services, IConfiguration configuration)
     {
+        // #2886 — the public conversion-lead form gets its OWN, much tighter per-IP cap than the general
+        // "anonymous" browsing limit: a genuine practitioner submits ONE lead (a retry or two after a field
+        // error at most), so a low ceiling is invisible to them but stops a bot flooding UNIQUE (email, city)
+        // rows past the (email, lower(city)) dedupe index. Config-driven + toggleable (RateLimiting:Conversion:*).
+        var conversionSection = configuration.GetSection("RateLimiting:Conversion");
+        var conversionEnabled = conversionSection.GetValue("Enabled", true);
+        var conversionPermitLimit = conversionSection.GetValue("PermitLimit", 5);
+        var conversionWindowMinutes = conversionSection.GetValue("WindowMinutes", 10);
+
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -85,6 +95,24 @@ internal static class SecurityExtensions
                 {
                     PermitLimit = 300,
                     Window = TimeSpan.FromMinutes(1),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
+
+            // #2886 — the conversion-lead endpoint: a tight per-IP cap (default 5 / 10 min), far below the
+            // 60/min anonymous browsing limit. Toggle off with RateLimiting:Conversion:Enabled=false, which
+            // makes the policy a pass-through (no limiter) so the endpoint stays reachable with the control
+            // disabled. The 429 short-circuits BEFORE the handler, so a throttled burst persists no leads.
+            options.AddPolicy("conversion", context =>
+            {
+                var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                if (!conversionEnabled)
+                    return RateLimitPartition.GetNoLimiter(ip);
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = conversionPermitLimit,
+                    Window = TimeSpan.FromMinutes(conversionWindowMinutes),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });

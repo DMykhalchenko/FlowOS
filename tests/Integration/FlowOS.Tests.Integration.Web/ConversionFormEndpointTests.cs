@@ -100,6 +100,41 @@ public sealed class ConversionFormEndpointTests : IDisposable
         Assert.Equal(0, await db.ConversionLeads.CountAsync());
     }
 
+    // #2886 — a burst from one source is throttled BEFORE the handler runs, so the over-threshold requests
+    // persist no leads. The default "conversion" policy permits 5 per 10-minute window per IP; the 6th distinct
+    // submission in the same window is rejected — the limiter's 429 is surfaced through the app's uniform
+    // UseStatusCodePagesWithRedirects as a redirect to /error/429 (not the ?done=1 success state), and exactly
+    // 5 leads land. The genuine first submission is never blocked. All requests share one rate-limit partition
+    // here (TestServer's single RemoteIpAddress).
+    [Fact]
+    public async Task Post_BurstFromOneSource_IsThrottled_WithoutPersistingBeyondTheLimit()
+    {
+        const int permitLimit = 5;   // matches the "conversion" policy default
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var locations = new List<string>();
+        for (var i = 0; i < permitLimit + 1; i++)
+        {
+            var response = await client.PostAsync("/public/conversion", new FormUrlEncodedContent(
+            [
+                new("Name", "Margaret"),
+                new("Email", $"bot{i}@example.com"),   // distinct (email, city) so the dedupe index never hides one
+                new("City", "Lviv"),
+                new("Discipline", ""),
+            ]));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            locations.Add(response.Headers.Location?.OriginalString ?? string.Empty);
+        }
+
+        Assert.Equal("/bring-flowos?done=1", locations[0]);          // the genuine first submission is never blocked
+        Assert.Contains("/error/429", locations[permitLimit]);      // the over-threshold one is rejected, not "done"
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(permitLimit, await db.ConversionLeads.CountAsync());   // the throttled request persisted nothing
+    }
+
     [Fact]
     public async Task Post_TwiceForSameEmailAndCity_IsIdempotent()
     {
