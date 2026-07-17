@@ -29,6 +29,16 @@ public static class NotificationTaxonomy
         // pings, so it too is Operational, not always-on. (#2860 split ruling.) The key still carries the
         // telegram. prefix it was first sent under; renaming it is delivery-affecting and out of scope.
         ["telegram.waitlist.promoted"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
+        // #2876 — first-run "next step" nudges. Operational/Low, uniformly: onboarding guidance is helpful
+        // but never a receipt, so it must be opt-outable (Operational) and the lowest-urgency class (Low),
+        // so quiet hours defer it and a digest may batch it. NudgeTemplateKeys is the shared key source.
+        [NudgeTemplateKeys.StudentCompleteProfile] = new(NotificationCategory.Operational, NotificationPriority.Low),
+        [NudgeTemplateKeys.StudentFindClass] = new(NotificationCategory.Operational, NotificationPriority.Low),
+        [NudgeTemplateKeys.TeacherSetDisciplines] = new(NotificationCategory.Operational, NotificationPriority.Low),
+        [NudgeTemplateKeys.TeacherCreateClass] = new(NotificationCategory.Operational, NotificationPriority.Low),
+        [NudgeTemplateKeys.HostCreateClass] = new(NotificationCategory.Operational, NotificationPriority.Low),
+        [NudgeTemplateKeys.HostInviteClients] = new(NotificationCategory.Operational, NotificationPriority.Low),
     };
 
     // The notification types the product sends today (the registered set) — for tests and admin surfaces.

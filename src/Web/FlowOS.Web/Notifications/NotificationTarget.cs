@@ -1,3 +1,5 @@
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
+
 namespace FlowOS.Web.Notifications;
 
 // #2864 — where a notification's subject lives, so the center's cards deep-link instead of sitting inert.
@@ -21,6 +23,15 @@ public static class NotificationTarget
 
         return templateKey switch
         {
+            // #2876 — each first-run nudge deep-links to the surface that COMPLETES its step, so opening the
+            // card takes the person straight to the action (and marks the nudge read). Routes verified real.
+            NudgeTemplateKeys.StudentCompleteProfile => "/me/profile",
+            NudgeTemplateKeys.StudentFindClass => "/me/feed",
+            NudgeTemplateKeys.TeacherSetDisciplines => "/practitioner/settings/disciplines",
+            NudgeTemplateKeys.TeacherCreateClass => "/admin/schedule/new",
+            NudgeTemplateKeys.HostCreateClass => "/admin/schedule/new",
+            NudgeTemplateKeys.HostInviteClients => "/admin/crm/new",
+
             "collaboration.invited" => "/practitioner/collaborations",
             _ when templateKey.Contains("booking", StringComparison.Ordinal) => "/me/feed",
             _ when templateKey.Contains("waitlist", StringComparison.Ordinal) => "/me/feed",
