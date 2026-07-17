@@ -80,6 +80,9 @@ public abstract class FlowOSTestContext : BunitContext
         // FeedPage injects IWaitlistClient for the «Черга» join sheet (#2517); same reason.
         Services.AddScoped<FlowOS.Web.Booking.IWaitlistClient, NullWaitlistClient>();
 
+        // EventDetail injects IRescheduleClient for the «Перенести» step (#2847).
+        Services.AddScoped<FlowOS.Web.Booking.IRescheduleClient, NullRescheduleClient>();
+
         // MainLayout injects ShellGateState (drives the dock hard-gate lock). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
         // FlowDock injects ShellDockState (drives the contextual dock). Concrete, no deps.
@@ -179,6 +182,18 @@ public abstract class FlowOSTestContext : BunitContext
             Guid actorId, FlowOS.Modules.Notifications.Domain.ValueObjects.DigestCadence cadence, CancellationToken ct)
             => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<DigestPreferenceDto>.Success(
                 new DigestPreferenceDto(cadence)));
+    }
+
+    private sealed class NullRescheduleClient : FlowOS.Web.Booking.IRescheduleClient
+    {
+        public Task<IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto>> GetCandidateSlotsAsync(
+            Guid tenantId, Guid excludeSlotId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Modules.Scheduling.Application.Queries.AvailableSlotDto>>([]);
+
+        public Task<FlowOS.Web.Booking.RescheduleOutcome> RescheduleAsync(
+            Guid originalSlotId, Guid originalBookingId, Guid newSlotId,
+            FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId actor, string email, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Web.Booking.RescheduleOutcome.Rescheduled);
     }
 
     private sealed class NullWaitlistClient : FlowOS.Web.Booking.IWaitlistClient

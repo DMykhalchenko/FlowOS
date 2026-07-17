@@ -1,0 +1,255 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Booking;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
+
+namespace FlowOS.Tests.Component;
+
+// Reschedule is an orchestrated cancel-then-rebook (#2847), not a domain command. Its whole correctness
+// is the ORDERING and the branch it takes when the new booking can't be made: the new booking is created
+// FIRST, and the original is released ONLY on its success — so a full or failed new slot never costs the
+// student the spot they already hold. These tests drive the real handlers over fake repositories through
+// RescheduleClient's own IServiceScopeFactory, so the domain guards (Booking.Confirm's class_is_full,
+// Booking.Cancel's window) run for real.
+public sealed class RescheduleClientTests
+{
+    [Fact]
+    public async Task Reschedule_NewSlotHasCapacity_BooksNewThenReleasesOriginal()
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
+        var client = BuildClient(slots, bookings, new FakeClients());
+
+        var outcome = await client.RescheduleAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+        // New booking created for the new slot...
+        var added = Assert.Single(bookings.Added);
+        Assert.Equal(new BookingSlotId(newSlot.Value), added.SlotId);
+        // ...and only then the original released, stamped with the reschedule reason (a move, not an abandonment).
+        Assert.Equal(BookingStatus.Cancelled, bookings.Seeded[originalBookingId].Status);
+        Assert.Equal("reschedule", bookings.Seeded[originalBookingId].CancellationReasonCode);
+    }
+
+    [Fact]
+    public async Task Reschedule_NewSlotFull_KeepsOriginal_AndMakesNoBooking()
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot, capacity: 1));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot)) { ConfirmedForNewSlot = 1 };
+        var client = BuildClient(slots, bookings, new FakeClients());
+
+        var outcome = await client.RescheduleAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.NewSlotFull, outcome);
+        Assert.Empty(bookings.Added);                                            // no new booking made
+        Assert.Equal(BookingStatus.Confirmed, bookings.Seeded[originalBookingId].Status); // original untouched
+    }
+
+    [Fact]
+    public async Task Reschedule_NewBookingFailsForOtherReason_KeepsOriginalIntact()
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot));
+        // A duplicate active booking on the new slot makes Confirm throw booking.duplicate_active_booking
+        // — a non-capacity failure. The original must survive.
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot)) { HasActiveOnNewSlot = true };
+        var client = BuildClient(slots, bookings, new FakeClients());
+
+        var outcome = await client.RescheduleAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.NewBookingFailed, outcome);
+        Assert.Empty(bookings.Added);
+        Assert.Equal(BookingStatus.Confirmed, bookings.Seeded[originalBookingId].Status);
+    }
+
+    [Fact]
+    public async Task Reschedule_OriginalAlreadyStarted_BooksNewButReportsOriginalNotReleased()
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        // Original slot is in the PAST: even with the reschedule window waiver (window = 0), Booking.Cancel
+        // refuses a class that has already started (now > start). The new booking still lands; the student
+        // is told the original could not be released rather than silently left holding both.
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot, startOffset: TimeSpan.FromHours(-2)), SeedSlot(tenantId, newSlot));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
+        var client = BuildClient(slots, bookings, new FakeClients());
+
+        var outcome = await client.RescheduleAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.OriginalNotReleased, outcome);
+        Assert.Single(bookings.Added);                                          // new booking WAS created (new-first)
+        Assert.Equal(BookingStatus.Confirmed, bookings.Seeded[originalBookingId].Status);
+    }
+
+    private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IScheduleSlotRepository>(slots);
+        services.AddSingleton<IStudioInstructorRepository>(new ThrowingInstructors());
+        services.AddSingleton<IHallRepository>(new NullHalls());
+        services.AddSingleton<IBookingRepository>(bookings);
+        services.AddSingleton<IClientRepository>(clients);
+        // Explicit factories so the optional IMembershipValidationPort ctor arg stays null without DI trying
+        // to resolve it, and each handler is scope-resolvable exactly as production registers it.
+        services.AddScoped(sp => new GetEventDetailHandler(
+            sp.GetRequiredService<IScheduleSlotRepository>(), sp.GetRequiredService<IStudioInstructorRepository>(), sp.GetRequiredService<IHallRepository>()));
+        services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
+        services.AddScoped(sp => new CreateBookingHandler(sp.GetRequiredService<IBookingRepository>()));
+        services.AddScoped(sp => new CancelBookingHandler(sp.GetRequiredService<IBookingRepository>()));
+
+        var provider = services.BuildServiceProvider();
+        return new RescheduleClient(provider.GetRequiredService<IServiceScopeFactory>());
+    }
+
+    private static ScheduleSlot SeedSlot(TenantId tenantId, ScheduleSlotId slotId, int capacity = 10, TimeSpan? startOffset = null)
+    {
+        var start = DateTimeOffset.UtcNow + (startOffset ?? TimeSpan.FromDays(1));
+        var slot = ScheduleSlot.Create(tenantId, "Vinyasa Flow", new TimeRange(start, start.AddHours(1)), capacity, "Vinyasa", HallId.New());
+        typeof(ScheduleSlot).GetProperty(nameof(ScheduleSlot.Id))!.SetValue(slot, slotId);
+        return slot;
+    }
+
+    private static Booking SeedConfirmed(TenantId tenantId, BookingId bookingId, ScheduleSlotId slotId)
+    {
+        var booking = Booking.Create(tenantId, new BookingClientId(Guid.NewGuid()), new BookingSlotId(slotId.Value), tenantSuspended: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        typeof(Booking).GetProperty(nameof(Booking.Id))!.SetValue(booking, bookingId);
+        booking.ClearDomainEvents();
+        return booking;
+    }
+
+    private sealed class FakeSlots(params ScheduleSlot[] seeded) : IScheduleSlotRepository
+    {
+        private readonly Dictionary<ScheduleSlotId, ScheduleSlot> _byId = seeded.ToDictionary(s => s.Id);
+
+        public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken ct)
+            => Task.FromResult(_byId.GetValueOrDefault(id));
+
+        public Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByTenantIdsAndDateRangeAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByInstructorIdsAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetByInstructorIdsAndDateRangeAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetActiveByTenantAndDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(ScheduleSlot slot, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeBookings(params Booking[] seeded) : IBookingRepository
+    {
+        public Dictionary<BookingId, Booking> Seeded { get; } = seeded.ToDictionary(b => b.Id);
+        public List<Booking> Added { get; } = [];
+        public int ConfirmedForNewSlot { get; set; }
+        public bool HasActiveOnNewSlot { get; set; }
+
+        public Task<Booking?> FindAsync(BookingId id, TenantId tenantId, CancellationToken ct)
+            => Task.FromResult(Seeded.GetValueOrDefault(id));
+
+        // The seeded original is on its own slot; a positive count / active flag models the NEW slot only.
+        public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct)
+            => Task.FromResult(Seeded.Values.Any(b => b.SlotId == slotId && b.Status == BookingStatus.Confirmed) ? 0 : ConfirmedForNewSlot);
+
+        public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, BookingClientId clientId, BookingSlotId slotId, CancellationToken ct)
+            => Task.FromResult(HasActiveOnNewSlot);
+
+        public Task AddAsync(Booking booking, CancellationToken ct)
+        {
+            Added.Add(booking);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<Booking>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Booking>> GetByClientAsync(TenantId tenantId, BookingClientId clientId, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Booking>> GetByClientAcrossTenantsAsync(BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountConfirmedByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Booking>> GetBySlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeClients : IClientRepository
+    {
+        public List<Client> Added { get; } = [];
+
+        public Task<Client?> FindByLinkedActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken ct) => Task.FromResult<Client?>(null);
+        public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken ct) => Task.FromResult<Client?>(null);
+
+        public Task AddAsync(Client client, CancellationToken ct)
+        {
+            Added.Add(client);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+
+        public Task<Client?> FindAsync(CrmClientId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<CrmClientId> ids, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<Client>>([]);
+        public Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken ct) => Task.FromResult<IReadOnlyList<Client>>([]);
+    }
+
+    private sealed class ThrowingInstructors : IStudioInstructorRepository
+    {
+        public Task<StudioInstructor?> FindAsync(StudioInstructorId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudioInstructor>> GetByLinkedActorIdsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<StudioInstructor>> GetByIdsAsync(IReadOnlyList<StudioInstructorId> ids, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(StudioInstructor instructor, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class NullHalls : IHallRepository
+    {
+        public Task<Hall?> FindAsync(HallId id, TenantId tenantId, CancellationToken ct) => Task.FromResult<Hall?>(null);
+        public Task<IReadOnlyList<Hall>> GetByTenantAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(Hall hall, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+        public Task DeleteAsync(Hall hall, CancellationToken ct) => throw new NotSupportedException();
+    }
+}

@@ -13,9 +13,12 @@
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Scheduling
+@using FlowOS.Web.Booking
 @using FlowOS.Web.Security
+@using FlowOS.Modules.Scheduling.Application.Queries
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IEventDetailClient Client
+@inject IRescheduleClient Reschedule
 @inject FlowOS.Web.Student.IFollowClient Follow
 @inject FlowOS.Web.Attendance.IAttendanceAdminClient AttendanceClient
 @inject IStringLocalizer<PublicResource> Localizer
@@ -201,6 +204,38 @@
             </div>
         }
 
+        @* #2847 — reschedule STEP (never a nested sheet, detail-sheet family §1): the candidate slots live
+           in the body, the dock confirms. Only bookable future slots appear; the original is excluded. *@
+        @if (_step == Step.Reschedule)
+        {
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.RescheduleStepAria"]">
+                <p class="ev-step-hint">@Localizer["Detail.RescheduleHint"]</p>
+                @if (_rescheduleLoading)
+                {
+                    <p class="ev-step-hint">@Localizer["Detail.RescheduleLoading"]</p>
+                }
+                else if (_rescheduleCandidates.Count == 0)
+                {
+                    <p class="ev-step-hint">@Localizer["Detail.RescheduleNoSlots"]</p>
+                }
+                else
+                {
+                    <div class="ev-resched-list" role="radiogroup" aria-label="@Localizer["Detail.RescheduleStepAria"]">
+                        @foreach (var slot in _rescheduleCandidates)
+                        {
+                            <button type="button"
+                                    class="ev-resched-opt @(_selectedNewSlotId == slot.Id ? "is-selected" : "")"
+                                    role="radio" aria-checked="@(_selectedNewSlotId == slot.Id ? "true" : "false")"
+                                    @onclick="@(() => SelectNewSlot(slot.Id))">
+                                <span class="ev-resched-title">@slot.Title</span>
+                                <span class="ev-resched-when">@slot.StartUtc.ToLocalTime().ToString("ddd, d MMM · HH:mm")</span>
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
         @* #2278/#2488 — the host's roster confirm. It used to be a nested .ev-scrim/.ev-sheet — a sheet
            inside a sheet — which FlowMasterDetail's detail pane (position:fixed; z-index:1, a NEW STACKING
            CONTEXT) buried under the nav-dock: its own z-index:41 meant "41 within a layer that is itself
@@ -292,7 +327,7 @@
     private bool _ownsThisClass;
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Booking, Cancel, Conduct }
+    private enum Step { None, Booking, Cancel, Conduct, Reschedule }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -308,6 +343,11 @@
     private Guid? _myBookingId;
     private string _cancelReason = string.Empty;
     private bool _notify = true;
+
+    // #2847 — reschedule step state: the tenant's candidate slots to move to, and the one picked.
+    private IReadOnlyList<AvailableSlotDto> _rescheduleCandidates = [];
+    private Guid? _selectedNewSlotId;
+    private bool _rescheduleLoading;
 
     // #2278 — class-conduct roster sheet state.
     private bool _conductLoading;
@@ -454,6 +494,12 @@
                         DockKeyKind.Primary, Enabled: !_conductBusy));
                 }
             }
+            else if (_step == Step.Reschedule)
+            {
+                // A move, not a destructive act — Primary, and enabled only once a new slot is picked.
+                keys.Add(new DockKey(Localizer["Detail.RescheduleHere"].Value, "schedule", ConfirmReschedule, DockKeyKind.Primary,
+                    Enabled: _selectedNewSlotId is not null && !_busy));
+            }
             else
             {
                 keys.Add(new DockKey(Localizer["Detail.Confirm"].Value, "check", ConfirmCancel, DockKeyKind.Danger,
@@ -485,7 +531,14 @@
             // must never share a glyph with the dismissal key above it: "cancel" (circled X) reads as
             // void/undo, distinct from "back-arrow"'s plain navigation.
             if (_myBookingId is not null)
+            {
                 keys.Add(new DockKey(Localizer["Detail.Cancel"].Value, "cancel", OpenCancelFromDock, DockKeyKind.Danger, Enabled: !_busy));
+                // #2847 — «Перенести» is a move, not a destructive key: Primary, shown only for a FUTURE
+                // booking. Cancel refuses a class that has already begun, so offering a move on a started
+                // class would offer an action the aggregate refuses (detail-sheet law: keys = the guards).
+                if (_model.StartUtc > DateTimeOffset.UtcNow)
+                    keys.Add(new DockKey(Localizer["Detail.Reschedule"].Value, "schedule", OpenRescheduleFromDock, DockKeyKind.Primary, Enabled: !_busy));
+            }
             // #2523 — no booking key on a class the viewer RUNS. Not «Записатися» and not «Долучитись»
             // either: joining the waitlist for your own class is the same nonsense one step removed. The
             // sheet says why (below) rather than silently omitting the key, so the absence reads as a rule
@@ -512,6 +565,55 @@
     private Task OpenSheetFromDock() { if (_busy) return Task.CompletedTask; EnterStep(Step.Booking); return Task.CompletedTask; }
     private Task OpenCancelFromDock() { if (_busy) return Task.CompletedTask; EnterStep(Step.Cancel); return Task.CompletedTask; }
 
+    // #2847 — opens the reschedule step and loads the tenant's candidate slots (its own async load, unlike
+    // the synchronous Booking/Cancel steps). The original slot is excluded; only bookable future slots come
+    // back (a full slot cannot be a move target — the orchestration still guards the fill-in-between race).
+    private async Task OpenRescheduleFromDock()
+    {
+        if (_busy || _model is null || _actor is null || _myBookingId is null) return;
+        _notice = null;
+        _selectedNewSlotId = null;
+        _rescheduleCandidates = [];
+        _rescheduleLoading = true;
+        _step = Step.Reschedule;
+        RefreshDock();
+        StateHasChanged();
+
+        var now = DateTimeOffset.UtcNow;
+        _rescheduleCandidates = await Reschedule.GetCandidateSlotsAsync(_model.TenantId, SlotId, now, now.AddDays(30), CancellationToken.None);
+        _rescheduleLoading = false;
+        StateHasChanged();
+    }
+
+    private void SelectNewSlot(Guid slotId)
+    {
+        _selectedNewSlotId = slotId;
+        RefreshDock();
+    }
+
+    // The dock's «Перенести сюди» confirms the step. new-booking-FIRST orchestration lives in the client;
+    // here we only surface the honest outcome and refresh the feed.
+    private async Task ConfirmReschedule()
+    {
+        if (_myBookingId is null || _selectedNewSlotId is null || _busy) return;
+        if (_actor is null) { _notice = Localizer["Detail.LoginRequired"]; return; }
+        var newSlot = _selectedNewSlotId.Value;
+        _step = Step.None;
+        _busy = true;
+        RefreshDock(); StateHasChanged();
+        var outcome = await Reschedule.RescheduleAsync(SlotId, _myBookingId.Value, newSlot, _actor.Value, _email, CancellationToken.None);
+        _busy = false;
+        _notice = outcome switch
+        {
+            RescheduleOutcome.Rescheduled => Localizer["Detail.RescheduleSuccess"],
+            RescheduleOutcome.NewSlotFull => Localizer["Detail.RescheduleNewSlotFull"],
+            RescheduleOutcome.OriginalNotReleased => Localizer["Detail.RescheduleOriginalNotReleased"],
+            _ => Localizer["Detail.RescheduleFailed"],
+        };
+        await LoadAsync();
+        await OnBookingChanged.InvokeAsync();
+    }
+
     private void EnterStep(Step step)
     {
         _notice = null;
@@ -530,6 +632,7 @@
     {
         _step = Step.None;
         _payTiming = null;
+        _selectedNewSlotId = null;
         RefreshDock();
         StateHasChanged();
         return Task.CompletedTask;

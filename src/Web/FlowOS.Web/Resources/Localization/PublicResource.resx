@@ -1700,6 +1700,36 @@
   <data name="Detail.JoinWaitlist" xml:space="preserve">
     <value>Join the waitlist</value>
   </data>
+  <data name="Detail.Reschedule" xml:space="preserve">
+    <value>Reschedule</value>
+  </data>
+  <data name="Detail.RescheduleHere" xml:space="preserve">
+    <value>Reschedule here</value>
+  </data>
+  <data name="Detail.RescheduleStepAria" xml:space="preserve">
+    <value>Choose a new time to move your booking to</value>
+  </data>
+  <data name="Detail.RescheduleHint" xml:space="preserve">
+    <value>Pick another class to move your booking to. Your current spot is kept until the new booking is confirmed.</value>
+  </data>
+  <data name="Detail.RescheduleLoading" xml:space="preserve">
+    <value>Loading available times…</value>
+  </data>
+  <data name="Detail.RescheduleNoSlots" xml:space="preserve">
+    <value>No other open classes to move to right now.</value>
+  </data>
+  <data name="Detail.RescheduleSuccess" xml:space="preserve">
+    <value>Booking moved.</value>
+  </data>
+  <data name="Detail.RescheduleNewSlotFull" xml:space="preserve">
+    <value>That class filled up — your original booking is unchanged.</value>
+  </data>
+  <data name="Detail.RescheduleFailed" xml:space="preserve">
+    <value>Couldn't move the booking — your original is unchanged.</value>
+  </data>
+  <data name="Detail.RescheduleOriginalNotReleased" xml:space="preserve">
+    <value>New booking made, but the original couldn't be released — please cancel it manually.</value>
+  </data>
   <data name="Detail.Close" xml:space="preserve">
     <value>Close</value>
   </data>

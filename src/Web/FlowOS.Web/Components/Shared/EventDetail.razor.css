@@ -249,6 +249,25 @@
     box-shadow: 0 0 5px var(--take-glow);
 }
 
+/* #2847 — reschedule candidate rows. Same "the chosen row reads chosen, the dock confirms" law as the
+   pay-timing options above; a two-line row (class · when) so the picker names a real slot, not a GUID. */
+.ev-resched-list { display: flex; flex-direction: column; max-height: 320px; overflow-y: auto; }
+.ev-resched-opt {
+    width: 100%; appearance: none; background: none; border: 0; cursor: pointer;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: 13px 10px; font: inherit; position: relative; text-align: left; border-radius: 8px;
+}
+.ev-resched-opt::after {
+    content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 1px; background: var(--line);
+}
+.ev-resched-opt:last-of-type::after { display: none; }
+.ev-resched-opt:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.ev-resched-opt.is-selected { background: color-mix(in srgb, var(--take) 10%, transparent); }
+.ev-resched-opt.is-selected::after { display: none; }
+.ev-resched-title { font-family: var(--serif); font-size: 15px; color: var(--sumi); }
+.ev-resched-opt.is-selected .ev-resched-title { color: var(--take); }
+.ev-resched-when { font-size: 12px; color: var(--sumi-3); }
+
 /* #2278/#2488 — the roster. Its two buttons are gone with the sheet that held them: «Розпочати заняття»
    was a ceremony (a class that was not cancelled has already happened) and «Завершити» is now the step's
    dock confirm, like every other step's. Deleted rather than left behind — commented-out or unreachable
