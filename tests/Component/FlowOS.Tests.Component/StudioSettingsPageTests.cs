@@ -166,6 +166,31 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.True(_settingsClient.UpdateCalled));
     }
 
+    // #2943 — auto-save legibility. A row that saves itself with no acknowledgement read as «nothing
+    // saved» (owner reported it on staging). A successful commit now shows a quiet «Збережено» via the
+    // shared flow-inline-message-success affordance — without reintroducing a «Зберегти» submit dock.
+    [Fact]
+    public void EditingAValidField_ShowsSavedConfirmation_WithoutASubmitDock()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", "1 St", "Kyiv", "123", null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        var cut = RenderStudioSettingsPage(tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=telephone]")));
+
+        cut.Find("input[name=telephone]").Change("+380 44 000 0000");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("flow-inline-message-success", cut.Markup);
+            // No return of a submit dock, and the success is not rendered as an error.
+            Assert.DoesNotContain("ssb-msg--save", cut.Markup);
+            Assert.DoesNotContain("flow-page-empty", cut.Markup);
+        });
+    }
+
     // #2648 — THE CRASH NO TEST COULD SEE, found by typing a bad phone number into the live app.
     //
     // `Tenant.UpdateStudioSettings` throws `tenant.invalid_telephone`, and this body caught exactly two

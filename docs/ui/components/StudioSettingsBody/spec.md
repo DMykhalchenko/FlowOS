@@ -75,7 +75,11 @@ Per-field, **inline**: the erroring line-field shows its line + floating label i
 - `tenant.invalid_gbp_url` → inline on the **GBP URL** line-field.
 - `tenant.invalid_timezone` → inline on the **Timezone** select.
 
-This replaces the single top-of-form `flow-inline-message` banner that covered the whole section. **A rejection the surface cannot attribute to one field** (an unknown domain code) renders as `.ssb-msg--save` above the group — it belongs to the group, not to whichever input happened to be touched last (#2648). **Save success is silent**: the value is simply there, which is the only signal an inline-saving row needs.
+This replaces the single top-of-form `flow-inline-message` banner that covered the whole section. **A rejection the surface cannot attribute to one field** (an unknown domain code) renders as `.ssb-msg--save` above the group — it belongs to the group, not to whichever input happened to be touched last (#2648).
+
+**Save success is a quiet confirmation, not silence (#2943 — reverses the earlier "silence is the only signal" decision).** The owner reported on staging that a row that saves itself with *no* acknowledgement reads as «nothing saved / no way to save» — the absence of a `Зберегти` button and the absence of any "saved" signal compound into "did anything happen?". After a successful commit the group shows a brief **«Збережено»** using the shared `flow-inline-message flow-inline-message-success` affordance (the same one `PaymentsSettingsBody` already uses — one settings vocabulary, not a per-row invention), cleared at the start of the next save. This is **not** a return of the submit dock (§5a still forbids it): it reports a save that *already happened* on the change that left the row, it does not trigger one.
+
+**Save-model reconciliation vs the edit-hall sheet (#2942, DoD of #2943).** The apparent inconsistency — this settings body auto-saves per row while `VenuesPage`'s edit-hall `.ven-sheet` (#2942) has an explicit «Зберегти» — is **by archetype, not a defect to unify away**: a **settings category** is §5a (a ring of inline-saving line-rows, no dock, each row commits itself — now with the quiet «Збережено» above), whereas an **edit FORM** is §4a (a create/edit surface that batches its fields and submits via a bottom action-dock). Two archetypes, one rule each; the fix for #2943 is the missing *legibility* of the auto-save, never converting either surface to the other's model.
 
 ## States
 

@@ -58,6 +58,16 @@
         {
             <p class="ssb-msg ssb-msg--save" role="alert">@_saveError</p>
         }
+        else if (_savedMessage is not null)
+        {
+            @* #2943 — auto-save legibility. #2648 retired the «Зберегти» dock (each row saves itself),
+               but with no confirmation the surface read as «nothing saved». A quiet «Збережено» after a
+               commit, then cleared at the start of the next save. Same affordance the sibling
+               PaymentsSettingsBody already uses (flow-inline-message-success) — one settings vocabulary,
+               not a new per-row invention. NOT a return of the submit dock: this reports a save that
+               already happened, it does not trigger one. *@
+            <p class="flow-inline-message flow-inline-message-success" role="status">@_savedMessage</p>
+        }
 
         <section class="ssb-grp" aria-label="@Localizer["StudioSettings.BusinessInfo"]">
             <div class="ssb-grp-head">
@@ -211,6 +221,7 @@
     private string? _tzError;
     private string? _phoneError;
     private string? _saveError;
+    private string? _savedMessage;
     private bool _tzMenuOpen;
 
     private static readonly IReadOnlyList<TimeZoneInfo> TimeZones =
@@ -349,6 +360,7 @@
         _tzError = null;
         _phoneError = null;
         _saveError = null;
+        _savedMessage = null;
 
         var rejection = await DomainAction.TryAsync(async () =>
         {
@@ -365,7 +377,11 @@
             await LoadAsync();
         });
 
-        if (rejection is null) return;
+        if (rejection is null)
+        {
+            _savedMessage = Localizer["StudioSettings.Saved"].Value;
+            return;
+        }
 
         // The message is the localizer's — the same sentence the HTTP path has always shown for this code.
         // #2648 added a duplicate resx string for the phone before noticing the translation already existed;
@@ -402,6 +418,7 @@
         if (_tenantId is null || _settings is null) return;
 
         _saveError = null;
+        _savedMessage = null;
         var actor = await ResolveActorAsync();
 
         var rejection = await DomainAction.TryAsync(() => SettingsClient.SetDisciplinesWelcomedAsync(
@@ -412,6 +429,8 @@
 
         if (rejection is not null)
             _saveError = rejection.IsKnown ? rejection.Message : Localizer["StudioSettings.SaveError"].Value;
+        else
+            _savedMessage = Localizer["StudioSettings.Saved"].Value;
     }
 
     private List<string> NapMissingFields(StudioSettingsDto settings)
@@ -458,6 +477,7 @@
 
         _isProviderSaving = true;
         _saveError = null;
+        _savedMessage = null;
         try
         {
             var actor = await ResolveActorAsync();
@@ -470,6 +490,7 @@
             }
 
             await LoadAsync();
+            _savedMessage = Localizer["StudioSettings.Saved"].Value;
         }
         finally
         {

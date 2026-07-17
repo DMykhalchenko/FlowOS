@@ -1948,6 +1948,9 @@
   <data name="StudioSettings.SaveError" xml:space="preserve">
     <value>An unexpected error occurred.</value>
   </data>
+  <data name="StudioSettings.Saved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
   <data name="StudioSettings.SocialUpdated" xml:space="preserve">
     <value>Social sign-in updated.</value>
   </data>

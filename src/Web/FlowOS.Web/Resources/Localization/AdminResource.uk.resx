@@ -1948,6 +1948,9 @@
   <data name="StudioSettings.SaveError" xml:space="preserve">
     <value>Сталася неочікувана помилка.</value>
   </data>
+  <data name="StudioSettings.Saved" xml:space="preserve">
+    <value>Збережено</value>
+  </data>
   <data name="StudioSettings.SocialUpdated" xml:space="preserve">
     <value>Соціальний вхід оновлено.</value>
   </data>
