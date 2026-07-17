@@ -149,6 +149,50 @@
 
     .bk-success-box .bk-slot-card { width: 100%; text-align: left; }
 
+    /* #2950 — booking payment-timing step */
+    .bk-pay-step { margin: 18px 0 4px; }
+
+    .bk-pay-price {
+        margin: 0 0 10px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 15px;
+        color: var(--sumi, #2a2620);
+    }
+
+    .bk-pay-options { display: flex; gap: 10px; }
+
+    .bk-pay-opt {
+        flex: 1;
+        padding: 12px 14px;
+        border: 1.5px solid var(--line-1, rgba(42,38,32,.1));
+        border-radius: 12px;
+        background: transparent;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi, #2a2620);
+        cursor: pointer;
+    }
+
+    .bk-pay-opt.is-selected {
+        border-color: var(--take, #5e7a3f);
+        background: var(--take-lo, rgba(94,122,63,.06));
+        color: var(--take, #5e7a3f);
+    }
+
+    .bk-pay-required {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .bk-pay-prompt {
+        margin: 16px 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 15px;
+        color: var(--sumi, #2a2620);
+    }
+
     @media (max-width: 480px) {
         .bk-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
     }
