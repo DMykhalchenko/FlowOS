@@ -70,13 +70,26 @@ reference «эталон» profile `reference` → the single «Сінтез» s
 
 ```bash
 # DESTRUCTIVE — drops the ENTIRE staging DB (all in-flight QA data). Coordinate before running.
-export FLOWOS_SEED_PROFILE=reference                 # or set it in the VPS .env so it persists
+# Set BOTH vars in the VPS .env (~/flowos/.env) before `up` — a shell `export` is silently ignored
+# because podman-compose lets a value present in .env win over the same variable exported in the shell.
+FLOWOS_SEED_PROFILE=reference        # the profile to seed the empty DB with (else falls back to demo)
+FLOWOS_APPLY_MIGRATIONS=true         # REQUIRED on a fresh volume — see below
 podman-compose -f compose.staging.yaml down -v       # -v drops the flowos_staging_pgdata volume
-podman-compose -f compose.staging.yaml up -d          # empty DB → SeedRunner seeds the chosen profile on boot
+podman-compose -f compose.staging.yaml up -d          # empty DB → migrations apply, then SeedRunner seeds the profile
 ```
 
 `down -v` removes the `flowos_staging_pgdata` named volume (the whole staging DB); the next `up` boots
-an empty DB and the SeedRunner runs the profile's scenarios on startup. `compose.staging.yaml` reads
-`FLOWOS_SEED_PROFILE: ${FLOWOS_SEED_PROFILE:-demo}`, so set the var (env or `.env`) **before `up`** or
-it falls back to `demo`. SeedRunner refuses to seed under `ASPNETCORE_ENVIRONMENT=Production`, so this
-is staging-only.
+an empty DB. `compose.staging.yaml` reads `FLOWOS_SEED_PROFILE: ${FLOWOS_SEED_PROFILE:-demo}`, so set
+the var (env or `.env`) **before `up`** or it falls back to `demo`.
+
+**`FLOWOS_APPLY_MIGRATIONS=true` is not optional on a fresh volume.** Scenario seeding runs *inside* the
+`if (applyMigrations)` block in `src/Web/FlowOS.Web/Program.cs` — and in Staging `applyMigrations` is
+true only when `FLOWOS_APPLY_MIGRATIONS=true`. So on an empty volume with the flag unset (the staging
+`.env`'s steady state), the app boots against a **schema-less DB and runs neither migrations nor
+seeding** — the drop leaves staging broken and empty, not reseeded. The flag makes the fresh boot apply
+every module's migrations first, *then* seed. (A normal redeploy keeps the DB, so the flag stays unset
+there and the idempotent seeders no-op.) After a successful reseed you may leave `FLOWOS_SEED_PROFILE`
+at the new profile (that becomes staging's steady state) and either keep `FLOWOS_APPLY_MIGRATIONS=true`
+(migrations stay current across auto-deploys — sensible during active QA) or revert it to unset to
+restore the transient-per-deploy posture. SeedRunner refuses to seed under
+`ASPNETCORE_ENVIRONMENT=Production`, so this is staging-only.
