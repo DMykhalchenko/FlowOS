@@ -48,7 +48,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _sendOpen || _wlJoinOpen)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -813,142 +813,28 @@
                              CanCancel="@orderItem.CanCancel"
                              OnCancelled="OrderCancelled" OnClose="ClearSelection" />
             }
+            @* The nested create-menus (#2964) — «Записати платіж»/«Надіслати»/«Записати в чергу». They used
+               to be bespoke `.pay-*` sheets opened over the feed's FlowMasterDetail master, the exact
+               stacking-context trap the family law forbids (component-canon §6b, law 1). They are create
+               forms — no item exists to open until submitted — but the chrome is the family's: form body in
+               the pane, confirm on the morphed dock. *@
+            else if (_recordOpen && _tenantId is { } recTenant && _actorId is { } recActor)
+            {
+                <RecordPaymentSheet TenantId="@recTenant.Value" ActorId="@recActor.Value"
+                                    OnRecorded="SheetActionDone" OnClose="ClearSelection" />
+            }
+            else if (_sendOpen && _tenantId is { } sendTenant)
+            {
+                <SendNotificationSheet TenantId="@sendTenant.Value"
+                                       OnSent="SheetActionDone" OnClose="ClearSelection" />
+            }
+            else if (_wlJoinOpen && _tenantId is { } wlTenant)
+            {
+                <JoinWaitlistSheet TenantId="@wlTenant.Value"
+                                   OnJoined="SheetActionDone" OnClose="ClearSelection" />
+            }
         </Detail>
     </FlowMasterDetail>
-
-    @* «Записати в чергу» — the waitlist join form (#2517), moved off the retired page intact. Same sheet
-       chrome as «Записати»/«Надіслати»: one sheet look across the folded cells, not a third one. *@
-    @if (_wlJoinOpen && _tenantId is { } wlTenant)
-    {
-        <div class="pay-scrim" @onclick="CloseWaitlistJoin"></div>
-        <div class="pay-sheet" role="dialog" aria-label="@Localizer["Feed.WaitlistJoin"]">
-            <div class="pay-grip" aria-hidden="true"></div>
-            <div class="pay-sheet-title">@Localizer["Feed.WaitlistJoin"]</div>
-
-            <FlowClientPicker TenantId="@wlTenant"
-                              Selected="@_wlJoinClient"
-                              SelectedChanged="@((ClientDto? c) => _wlJoinClient = c)"
-                              Label="@AdminLocalizer["Waitlist.Client"]" />
-            <FlowSlotPicker TenantId="@wlTenant"
-                            Selected="@_wlJoinSlot"
-                            SelectedChanged="@((ScheduleSlotDto? sl) => _wlJoinSlot = sl)"
-                            Label="@AdminLocalizer["Waitlist.Slot"]" />
-
-            @if (!string.IsNullOrWhiteSpace(_wlJoinMessage))
-            {
-                <p class="flow-inline-message flow-inline-message-error" role="status">@_wlJoinMessage</p>
-            }
-
-            <div class="pay-sheet-acts">
-                <button type="button" class="pay-ghost" @onclick="CloseWaitlistJoin">@AdminLocalizer["Payments.Close"]</button>
-                <button type="button" class="pay-confirm" disabled="@(!CanJoinWaitlist)" @onclick="JoinWaitlistAsync">
-                    @Localizer["Feed.WaitlistJoin"]
-                </button>
-            </div>
-        </div>
-    }
-
-    @* «Надіслати» — the notification send form (#2514). The retired /admin/notifications page carried this
-       form inline; it has no route of its own, and a fold PR is not where a new route gets invented, so it
-       becomes a sheet on the cell — the same shape «Записати» already established. It reuses the `.pay-*`
-       sheet chrome deliberately: one sheet look, not a second one. *@
-    @if (_sendOpen)
-    {
-        <div class="pay-scrim" @onclick="CloseSendSheet"></div>
-        <div class="pay-sheet" role="dialog" aria-label="@Localizer["Feed.NotificationsSend"]">
-            <div class="pay-grip" aria-hidden="true"></div>
-            <div class="pay-sheet-title">@Localizer["Feed.NotificationsSend"]</div>
-
-            <FlowSelect Name="feed-notification-channel" @bind-Value="_sendChannel"
-                        Options="NotificationChannelOptions" Disabled="@_sendSubmitting" />
-            <FlowSelect Name="feed-notification-template" Value="@_sendTemplateKey"
-                        ValueExpression="@(() => _sendTemplateKey)"
-                        ValueChanged="@((string? v) => _sendTemplateKey = v)"
-                        Placeholder="@AdminLocalizer["Notifications.ChooseTemplate"]"
-                        Options="NotificationTemplateOptions" Disabled="@_sendSubmitting" />
-
-            @if (_tenantId is { } sendTenant)
-            {
-                <FlowClientPicker TenantId="@sendTenant"
-                                  Selected="@_sendClient"
-                                  SelectedChanged="@((ClientDto? c) => _sendClient = c)"
-                                  Label="@AdminLocalizer["Notifications.Recipient"]" />
-            }
-
-            @if (SelectedSendTemplate?.RequiresCorrelationKey == true)
-            {
-                <FlowLineField Label="@AdminLocalizer[SelectedSendTemplate.CorrelationKeyLabelKey].Value" Name="send-correlation" maxlength="200"
-                               Value="@_sendCorrelationKey"
-                               OnValueChange="@(e => _sendCorrelationKey = e.Value?.ToString() ?? string.Empty)" />
-            }
-
-            @if (!string.IsNullOrWhiteSpace(_sendMessage))
-            {
-                <p class="flow-inline-message flow-inline-message-error" role="status">@_sendMessage</p>
-            }
-
-            <div class="pay-sheet-acts">
-                <button type="button" class="pay-ghost" @onclick="CloseSendSheet">@AdminLocalizer["Payments.Close"]</button>
-                <button type="button" class="pay-confirm" disabled="@(!CanSendNotification)" @onclick="SendNotificationAsync">
-                    @Localizer["Feed.NotificationsSend"]
-                </button>
-            </div>
-        </div>
-    }
-
-    @* «Записати» (Record) — the group-level trigger's own sheet, the last `.pay-*` surface left after
-       #2434 moved Accept onto PaymentDetail's dock. It stays a sheet rather than an item-open drill-in
-       because no payment exists to open until this form is submitted. *@
-    @if (_recordOpen)
-    {
-        <div class="pay-scrim" @onclick="CloseRecord"></div>
-        <div class="pay-sheet" role="dialog" aria-label="@AdminLocalizer["Payments.Record"]">
-            <div class="pay-grip" aria-hidden="true"></div>
-            <div class="pay-sheet-title">@AdminLocalizer["Payments.Record"]</div>
-            @* #2941 — the §4a form pattern: flat FlowLineField line-fields (floating labels), not raw
-               placeholder-as-label inputs. component-canon §4a names payment among the forms that reuse
-               this shell ("flat line-fields + action dock … no bespoke layout"). *@
-            <FlowLineField Label="@AdminLocalizer["Payments.ClientPlaceholder"].Value" Name="pay-client" maxlength="200"
-                           Value="@_recordClient"
-                           OnValueChange="@(e => _recordClient = e.Value?.ToString() ?? string.Empty)" />
-            <FlowLineField Label="@AdminLocalizer["Payments.DescPlaceholder"].Value" Name="pay-desc" maxlength="200"
-                           Value="@_recordDesc"
-                           OnValueChange="@(e => _recordDesc = e.Value?.ToString() ?? string.Empty)" />
-            <FlowLineField Label="@AdminLocalizer["Payments.AmountPlaceholder"].Value" Name="pay-amount" Type="number" min="1" max="99999"
-                           Value="@(_recordAmtHrn > 0 ? _recordAmtHrn.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)"
-                           OnValueChange="@(e => { if (decimal.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v)) _recordAmtHrn = v; })" />
-
-            @* Method picker — title + subtitle option rows with a radio indicator (§2 radio, --take accent).
-               role=radiogroup/radio so it reads as a single-select to assistive tech, not three buttons. *@
-            <div class="pay-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.Record"]">
-                @foreach (var (id, label, sub) in PaymentMethods)
-                {
-                    var methodId = id;
-                    <button type="button" class="pay-opt @(_recordMethod == methodId ? "pay-opt--on" : "")"
-                            role="radio" aria-checked="@(_recordMethod == methodId)"
-                            @onclick="@(() => _recordMethod = methodId)">
-                        <span class="pay-opt-body">
-                            <span class="pay-opt-label">@label</span>
-                            <span class="pay-opt-sub">@sub</span>
-                        </span>
-                        <span class="pay-opt-rd" aria-hidden="true"></span>
-                    </button>
-                }
-            </div>
-
-            @if (_paymentNotice is not null)
-            {
-                <p class="pay-notice" role="alert">@_paymentNotice</p>
-            }
-
-            <div class="pay-sheet-acts">
-                <button type="button" class="pay-ghost" @onclick="CloseRecord">@AdminLocalizer["Payments.Close"]</button>
-                <button type="button" class="pay-confirm" disabled="@(!CanRecord)" @onclick="ConfirmRecordAsync">
-                    @(_paymentBusy ? "…" : AdminLocalizer["Payments.RecordShort"])
-                </button>
-            </div>
-        </div>
-    }
 </div>
 
 @code {
@@ -1066,23 +952,9 @@
     // is a pure CSS scroll-timeline effect (`.fd` in FeedPage.razor.css) — no per-row state here.
     private readonly HashSet<Guid> _welcomed = [];
 
-    // «Записати» (Record) sheet state — the only «Оплати» sheet left after #2434 moved Accept onto
-    // PaymentDetail's dock.
+    // «Записати платіж» open-flag (#2964) — the form itself lives in RecordPaymentSheet, rendered in the
+    // detail pane; this only tells FlowMasterDetail to open.
     private bool _recordOpen;
-    private string _recordClient = string.Empty;
-    private string _recordDesc = string.Empty;
-    private decimal _recordAmtHrn;
-    private string? _recordMethod;
-    private bool _paymentBusy;
-    private string? _paymentNotice;
-    private bool CanRecord => !_paymentBusy && !string.IsNullOrWhiteSpace(_recordDesc) && _recordAmtHrn >= 1 && _recordMethod is not null;
-
-    private (string Id, string Label, string Sub)[] PaymentMethods =>
-    [
-        ("cash",   AdminLocalizer["Payments.MethodCash"],   AdminLocalizer["Payments.MethodCashSub"]),
-        ("pos",    AdminLocalizer["Payments.MethodPos"],    AdminLocalizer["Payments.MethodPosSub"]),
-        ("online", AdminLocalizer["Payments.MethodOnline"], AdminLocalizer["Payments.MethodOnlineSub"]),
-    ];
 
     // The assist set for the active feed, keys resolved to display text. FeedPage holds no
     // role→assist mapping of its own — that is the provider's job (FeedAssistRoutingGuardTests).
@@ -1666,140 +1538,28 @@
         await LoadActiveAsync();
     }
 
-    // ── «Записати в чергу» — the join form, as a group-level trigger + sheet (#2517) ─────────────
-    // NOT a redirect to /admin/bookings/new: that form creates a BOOKING, which is a different act — you
-    // join a waitlist precisely because a booking is impossible (the class is full). The retired page's own
-    // join form (client picker + slot picker) moves here intact, in the «Записати» sheet shape.
+    // ── «Записати в чергу» — the join form (#2517), moved into JoinWaitlistSheet (#2964) ─────────
+    // NOT a redirect to /admin/bookings/new: that form creates a BOOKING, a different act — you join a
+    // waitlist precisely because a booking is impossible (the class is full). The form now lives in the
+    // detail pane (the create counterpart of WaitlistDetail); this only opens it.
     private bool _wlJoinOpen;
-    private bool _wlJoinBusy;
-    private string? _wlJoinMessage;
-    private ClientDto? _wlJoinClient;
-    private ScheduleSlotDto? _wlJoinSlot;
-
-    private bool CanJoinWaitlist => !_wlJoinBusy && _tenantId is not null && _wlJoinClient is not null && _wlJoinSlot is not null;
 
     private void OpenWaitlistJoin()
     {
-        _wlJoinMessage = null;
+        if (_tenantId is null) return;
+        ClearSelection();
         _wlJoinOpen = true;
     }
 
-    private void CloseWaitlistJoin() => _wlJoinOpen = false;
-
-    private async Task JoinWaitlistAsync()
-    {
-        if (!CanJoinWaitlist || _tenantId is null || _wlJoinClient is null || _wlJoinSlot is null) return;
-
-        _wlJoinBusy = true;
-        _wlJoinMessage = null;
-        try
-        {
-            await WaitlistClient.JoinAsync(
-                _tenantId.Value,
-                new FlowOS.Modules.Booking.Domain.ValueObjects.ClientId(_wlJoinClient.Id),
-                new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(_wlJoinSlot.Id),
-                _wlJoinSlot.Capacity,
-                CancellationToken.None);
-
-            _wlJoinOpen = false;
-            _wlJoinClient = null;
-            _wlJoinSlot = null;
-            await LoadActiveAsync();
-        }
-        catch (InvalidOperationException ex)
-        {
-            _wlJoinMessage = DomainErrorLocalizer.Localize(ex.Message);
-        }
-        catch
-        {
-            _wlJoinMessage = Shared["Common.UnexpectedError"];
-        }
-        finally
-        {
-            _wlJoinBusy = false;
-        }
-    }
-
-    // ── «Надіслати» — the notification send sheet (#2514) ────────────────────────────────────────
+    // ── «Надіслати» — the notification send form (#2514), moved into SendNotificationSheet (#2964) ──
     private bool _sendOpen;
-    private bool _sendSubmitting;
-    private string? _sendMessage;
-    private string _sendChannel = NotificationChannel.Telegram.ToString();
-    private string? _sendTemplateKey;
-    private string _sendCorrelationKey = string.Empty;
-    private ClientDto? _sendClient;
-
-    private static readonly IReadOnlyList<FlowSelectOption> NotificationChannelOptions =
-        [.. Enum.GetValues<NotificationChannel>().Select(c => new FlowSelectOption(c.ToString(), c.ToString()))];
-
-    // #2835 — the placeholder is FlowSelect's OWN Placeholder param, not a fake empty-value Option: injecting
-    // it here left the desktop trigger blank (no option matched the null value) and put a checkmarkable empty
-    // row in the listbox. FlowSelect renders the placeholder on the trigger and as the native prompt itself.
-    private IReadOnlyList<FlowSelectOption> NotificationTemplateOptions =>
-        [.. NotificationTemplates.All.Select(t => new FlowSelectOption(t.Key, AdminLocalizer[t.LabelKey]))];
-
-    private NotificationTemplateDescriptor? SelectedSendTemplate =>
-        NotificationTemplates.All.FirstOrDefault(t => t.Key == _sendTemplateKey);
-
-    // A correlation key is required only by the templates that declare they need one — the same rule the
-    // retired form enforced. Submitting without it produced a domain ArgumentException, not a message.
-    private bool CanSendNotification =>
-        !_sendSubmitting
-        && _tenantId is not null
-        && _sendClient is not null
-        && !string.IsNullOrWhiteSpace(_sendTemplateKey)
-        && (SelectedSendTemplate?.RequiresCorrelationKey != true || !string.IsNullOrWhiteSpace(_sendCorrelationKey));
 
     private void OpenSendSheet()
     {
-        _sendMessage = null;
+        if (_tenantId is null) return;
+        ClearSelection();
         _sendOpen = true;
     }
-
-    private void CloseSendSheet() => _sendOpen = false;
-
-    private async Task SendNotificationAsync()
-    {
-        if (!CanSendNotification || _tenantId is null || _sendClient is null) return;
-
-        _sendSubmitting = true;
-        _sendMessage = null;
-        try
-        {
-            var input = new NotificationRequestInput(
-                Enum.Parse<NotificationChannel>(_sendChannel),
-                _sendTemplateKey!,
-                // The typed recipient ref the module stores; the cell reads it back and resolves the name.
-                $"client:{_sendClient.Id}",
-                SelectedSendTemplate?.RequiresCorrelationKey == true ? _sendCorrelationKey : string.Empty);
-
-            var result = await NotificationsClient.RequestAsync(_tenantId.Value.Value, input, CancellationToken.None);
-            if (result.Kind != NotificationsAdminResultKind.Success)
-            {
-                _sendMessage = result.Message;
-                return;
-            }
-
-            _sendOpen = false;
-            _sendTemplateKey = null;
-            _sendCorrelationKey = string.Empty;
-            _sendClient = null;
-            await LoadActiveAsync();
-        }
-        catch (InvalidOperationException ex)
-        {
-            _sendMessage = DomainErrorLocalizer.Localize(ex.Message);
-        }
-        catch
-        {
-            _sendMessage = Shared["Common.UnexpectedError"];
-        }
-        finally
-        {
-            _sendSubmitting = false;
-        }
-    }
-
     private void ClearSelection()
     {
         _selectedBooking = null;
@@ -1812,6 +1572,18 @@
         _selectedSpace = null;
         _selectedPractitioner = null;
         _selectedPayment = null;
+        _recordOpen = false;
+        _sendOpen = false;
+        _wlJoinOpen = false;
+    }
+
+    // Shared «done» for the three create-menu sheets (#2964): the detail pane closes and the active group
+    // reloads, so a just-recorded payment / sent notification / new waitlist entry is reflected. Mirrors the
+    // old bespoke handlers' success path (set flag false + LoadActiveAsync), now driven from the component.
+    private async Task SheetActionDone()
+    {
+        ClearSelection();
+        await LoadActiveAsync();
     }
 
     // The in-place drill-in doesn't remount the drum the way the old full-page nav did, so a booking /
@@ -1922,36 +1694,14 @@
         ClearSelection();
     }
 
-    // Record reloads the active group instead: a newly-recorded offline payment's resulting status
-    // depends on RecordOfflinePaymentHandler's own logic, not a fixed outcome this page should assume.
-    private void OpenRecord() { _paymentNotice = null; _recordOpen = true; }
-    private void CloseRecord() { _recordOpen = false; _paymentNotice = null; }
-
-    private async Task ConfirmRecordAsync()
+    // «Записати платіж» (#2964): open the create form in the detail pane. Guarded on tenant + actor — the
+    // «Оплати» cell is a Host-facet surface, but the pane must not open onto nothing. RecordPaymentSheet
+    // owns the form, the submit, and the reload-on-done (SheetActionDone).
+    private void OpenRecord()
     {
-        if (!CanRecord || _tenantId is null || _actorId is null) return;
-        _paymentBusy = true;
-        _paymentNotice = null;
-        var orderId = $"manual:{Guid.NewGuid():N}";
-        var amountKopecks = (long)Math.Round(_recordAmtHrn * 100);
-        try
-        {
-            var displayName = string.IsNullOrWhiteSpace(_recordClient) ? null : _recordClient.Trim();
-            // clientId: the retired page's own behaviour, carried over as-is (not this task's to redesign)
-            // — RecordOfflinePaymentCommand takes a PaymentClientId, and the retired page passed the
-            // recording practitioner's own actor id there rather than a real CRM client id.
-            await PaymentClient.RecordOfflineAsync(
-                _tenantId.Value.Value, _actorId.Value.Value, orderId, amountKopecks,
-                _recordDesc.Trim(), _recordMethod!, displayName,
-                CancellationToken.None);
-            _recordOpen = false;
-            _recordClient = string.Empty; _recordDesc = string.Empty;
-            _recordAmtHrn = 0; _recordMethod = null;
-            await LoadActiveAsync();
-        }
-        catch (InvalidOperationException ex) { _paymentNotice = DomainErrorLocalizer.Localize(ex.Message); }
-        catch { _paymentNotice = Shared["Common.UnexpectedError"]; }
-        finally { _paymentBusy = false; }
+        if (_tenantId is null || _actorId is null) return;
+        ClearSelection();
+        _recordOpen = true;
     }
 
 }

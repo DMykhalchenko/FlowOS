@@ -2,7 +2,7 @@
 
 | field | value |
 |---|---|
-| **Members** | `EventDetail` · `BookingDetail` · `ClientDetail` · `SlotDetail` · `WaitlistDetail` · `OrderDetail` · `MembershipDetail` · `PractitionerDetail` · `PaymentDetail` · `SpaceDetail` · `StudentDetail` |
+| **Members** | *Item-open:* `EventDetail` · `BookingDetail` · `ClientDetail` · `SlotDetail` · `WaitlistDetail` · `OrderDetail` · `MembershipDetail` · `PractitionerDetail` · `PaymentDetail` · `SpaceDetail` · `StudentDetail`. *Create-form (§6b nested menu):* `RecordPaymentSheet` · `SendNotificationSheet` · `JoinWaitlistSheet` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/*Detail.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — master-detail (item-open detail) · §6 (the feed-item row law) · §1 (danger + touch) |
 | **Status** | spec-done (#2621) — **one spec for the family**, not one per member |
@@ -33,6 +33,18 @@ That is precisely how it kept being re-broken. Writing eleven leaf specs would h
 | `OrderDetail` | «Замовлення» | **Скасувати** *(Danger)* | `Order.Cancel` **refuses a Pending order** — the row offered it anyway until #2520 |
 | `WaitlistDetail` | «Черга» | Покинути чергу | queue position |
 | `PractitionerDetail` | «Discover» / «Практики» | Стежити / Не стежити | follow edge |
+
+## Create-form members (#2964)
+
+Three surfaces are **create forms**, not item-open details: a feed cell's `AssistRow` "+" opens them (§6b — *a nested menu uses the same `FlowMasterDetail`*), and there is no existing item to render — the sheet **is** the form. They still obey the law above: they render in the detail pane (never a nested `.pay-*`/bespoke sheet), and the create action lives on the dock, never an inline `.pay-sheet-acts` row.
+
+| sheet | opens from | dock keys (beyond «Закрити») | notes |
+|---|---|---|---|
+| `RecordPaymentSheet` | «Записати платіж» (Payments cell «+») | **Записати** (`check`, `Primary`) — disabled until amount + method chosen | client/desc/amount `FlowLineField`s + a method radiogroup in the body (#2941 controls); records offline |
+| `SendNotificationSheet` | «Надіслати» (Notifications cell «+») | **Надіслати** (`check`, `Primary`) — disabled until channel/template/recipient valid | `FlowSelect` channel+template, `FlowClientPicker` recipient, optional correlation `FlowLineField` |
+| `JoinWaitlistSheet` | «Записати в чергу» (Waitlist cell «+») | **Записати** (`check`, `Primary`) — disabled until client + slot chosen | `FlowClientPicker` + `FlowSlotPicker` |
+
+Before #2964 these three shared a page-local `.pay-*` bespoke chrome (own scrim + rounded card + grip + inline acts row) — the exact stacking-context / parallel-implementation the family law forbids; #2941 had already migrated their *controls* to forms canon, and #2964 finished the job by moving the *chrome* into the family.
 
 ## Discrepancies
 

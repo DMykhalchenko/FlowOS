@@ -1,0 +1,163 @@
+@* SendNotificationSheet — «Надіслати», the notification-send form (#2514, #2964). The retired
+   /admin/notifications page carried this form inline; it has no route of its own, so #2514 made it a
+   bespoke `.pay-*` sheet on the «Сповіщення» cell. #2964 moves it into the detail-sheet family: the form
+   controls (already §4a per #2941) live in the detail-pane body, «Надіслати»/«Назад» on the always-present
+   dock — never an inline `.pay-sheet-acts` row, never a sheet inside the feed's master (component-canon
+   §6b, law 1). *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Modules.CRM.Application.Queries
+@using FlowOS.Modules.Notifications.Domain.ValueObjects
+@using FlowOS.Web.CRM
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Notifications
+@inject INotificationsAdminClient NotificationsClient
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<SendNotificationSheet> Logger
+@implements IDisposable
+
+<div class="sns-shell">
+    <header class="sns-hero">
+        <h1 class="sns-hero-title">@Localizer["Feed.NotificationsSend"]</h1>
+    </header>
+
+    <FlowSelect Name="feed-notification-channel" Value="@_channel"
+                ValueExpression="@(() => _channel)"
+                ValueChanged="@((string? v) => { _channel = v ?? NotificationChannel.Telegram.ToString(); })"
+                Options="NotificationChannelOptions" Disabled="@_busy" />
+    <FlowSelect Name="feed-notification-template" Value="@_templateKey"
+                ValueExpression="@(() => _templateKey)"
+                ValueChanged="@((string? v) => { _templateKey = v; RefreshDock(); })"
+                Placeholder="@AdminLocalizer["Notifications.ChooseTemplate"]"
+                Options="NotificationTemplateOptions" Disabled="@_busy" />
+
+    <FlowClientPicker TenantId="TenantVo"
+                      Selected="@_client"
+                      SelectedChanged="@((ClientDto? c) => { _client = c; RefreshDock(); })"
+                      Label="@AdminLocalizer["Notifications.Recipient"]" />
+
+    @if (SelectedTemplate?.RequiresCorrelationKey == true)
+    {
+        <FlowLineField Label="@AdminLocalizer[SelectedTemplate.CorrelationKeyLabelKey].Value" Name="send-correlation" maxlength="200"
+                       Value="@_correlationKey"
+                       OnValueChange="@(e => { _correlationKey = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
+    }
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    // The pickers want the TenantId value object; target-typed `new` avoids the type-vs-property name clash.
+    private FlowOS.BuildingBlocks.Domain.Tenancy.TenantId TenantVo => new(TenantId);
+
+    // Raised after a notification is queued — the feed reloads the active group.
+    [Parameter] public EventCallback OnSent { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private string _channel = NotificationChannel.Telegram.ToString();
+    private string? _templateKey;
+    private string _correlationKey = string.Empty;
+    private ClientDto? _client;
+    private bool _busy;
+    private string? _notice;
+    private bool _entered;
+
+    private static readonly IReadOnlyList<FlowSelectOption> NotificationChannelOptions =
+        [.. Enum.GetValues<NotificationChannel>().Select(c => new FlowSelectOption(c.ToString(), c.ToString()))];
+
+    // #2835 — the placeholder is FlowSelect's OWN Placeholder param, not a fake empty-value Option.
+    private IReadOnlyList<FlowSelectOption> NotificationTemplateOptions =>
+        [.. NotificationTemplates.All.Select(t => new FlowSelectOption(t.Key, AdminLocalizer[t.LabelKey]))];
+
+    private NotificationTemplateDescriptor? SelectedTemplate =>
+        NotificationTemplates.All.FirstOrDefault(t => t.Key == _templateKey);
+
+    // A correlation key is required only by the templates that declare they need one — the same rule the
+    // retired form enforced. Submitting without it produced a domain ArgumentException, not a message.
+    private bool CanSend =>
+        !_busy
+        && _client is not null
+        && !string.IsNullOrWhiteSpace(_templateKey)
+        && (SelectedTemplate?.RequiresCorrelationKey != true || !string.IsNullOrWhiteSpace(_correlationKey));
+
+    protected override void OnParametersSet()
+    {
+        if (_entered)
+            return;
+
+        _entered = true;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>
+        {
+            DockKey.Exit(Localizer, CloseAsync),
+            new(Localizer["Feed.NotificationsSend"].Value, "send", ConfirmAsync, DockKeyKind.Primary, Enabled: CanSend),
+        };
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task ConfirmAsync()
+    {
+        if (!CanSend || _client is null)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            var input = new NotificationRequestInput(
+                Enum.Parse<NotificationChannel>(_channel),
+                _templateKey!,
+                // The typed recipient ref the module stores; the cell reads it back and resolves the name.
+                $"client:{_client.Id}",
+                SelectedTemplate?.RequiresCorrelationKey == true ? _correlationKey : string.Empty);
+
+            var result = await NotificationsClient.RequestAsync(TenantId, input, CancellationToken.None);
+            if (result.Kind != NotificationsAdminResultKind.Success)
+            {
+                _notice = result.Message;
+                _busy = false;
+                RefreshDock();
+                StateHasChanged();
+                return;
+            }
+
+            _busy = false;
+            await OnSent.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Requesting notification for tenant {TenantId} failed", TenantId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit();
+}

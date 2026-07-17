@@ -235,7 +235,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     }
 
     [Fact]
-    public void ClickingRecordTrigger_OpensRecordSheet_AndConfirming_CallsRecordOfflineAsync()
+    public async Task ClickingRecordTrigger_OpensRecordSheet_AndConfirming_CallsRecordOfflineAsync()
     {
         var store = new PaymentsOnlyFeedStore([]);
         var paymentClient = new FakePaymentClient();
@@ -245,20 +245,29 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
         cut.Find(".fd-pay button.asr").Click();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pay-sheet")));
+        // #2964 — the record form is a detail-sheet-family member now: it opens in the pane, not a bespoke
+        // `.pay-sheet`, and «Записати» is a dock key, not an inline `.pay-confirm` button.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
 
-        // #2941 — the record sheet's fields are FlowLineField now (§4a); they fire on change, keyed by name.
+        // #2941 — the record sheet's fields are FlowLineField (§4a); they fire on change, keyed by name.
         cut.Find("input[name='pay-desc']").Change("Cash for a drop-in");   // description
         cut.Find("input[name='pay-amount']").Change("300");                // amount (UAH)
-        cut.Find(".pay-opt").Click();
-        cut.Find(".pay-confirm").Click();
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        // The record key is disabled until the form is valid — the sheet body owns those inputs.
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && !k.Enabled);
+        cut.Find(".rps-opt").Click();
+
+        var recordKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        Assert.True(recordKey.Enabled);
+        await cut.InvokeAsync(() => recordKey.OnClick());
 
         cut.WaitForAssertion(() =>
         {
             Assert.True(paymentClient.RecordCalled);
             Assert.Equal(TenantGuid, paymentClient.LastRecordTenantId);
             Assert.Equal(30000, paymentClient.LastRecordAmountKopecks);
-            Assert.Empty(cut.FindAll(".pay-sheet"));
+            Assert.Empty(cut.FindComponents<RecordPaymentSheet>()); // sheet closed
         });
     }
 

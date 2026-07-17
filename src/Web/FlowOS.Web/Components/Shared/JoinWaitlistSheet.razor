@@ -1,0 +1,124 @@
+@* JoinWaitlistSheet — «Записати в чергу», the waitlist-join form (#2517, #2964). NOT a redirect to
+   /admin/bookings/new: that form creates a BOOKING, a different act — you join a waitlist precisely because
+   a booking is impossible (the class is full). The retired page's own join form (client picker + slot
+   picker) was moved into a bespoke `.pay-*` sheet by #2517; #2964 moves it into the detail-sheet family,
+   the create counterpart of WaitlistDetail: pickers in the detail-pane body, «Записати в чергу»/«Назад» on
+   the always-present dock, never an inline `.pay-sheet-acts` row (component-canon §6b, law 1/2). *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Booking.Domain.ValueObjects
+@using FlowOS.Modules.CRM.Application.Queries
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Booking
+@using FlowOS.Web.CRM
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@inject IWaitlistClient WaitlistClient
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<JoinWaitlistSheet> Logger
+@implements IDisposable
+
+<div class="jws-shell">
+    <header class="jws-hero">
+        <h1 class="jws-hero-title">@Localizer["Feed.WaitlistJoin"]</h1>
+    </header>
+
+    <FlowClientPicker TenantId="TenantVo"
+                      Selected="@_client"
+                      SelectedChanged="@((ClientDto? c) => { _client = c; RefreshDock(); })"
+                      Label="@AdminLocalizer["Waitlist.Client"]" />
+    <FlowSlotPicker TenantId="TenantVo"
+                    Selected="@_slot"
+                    SelectedChanged="@((ScheduleSlotDto? sl) => { _slot = sl; RefreshDock(); })"
+                    Label="@AdminLocalizer["Waitlist.Slot"]" />
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    // The pickers want the TenantId value object; target-typed `new` avoids the type-vs-property name clash.
+    private TenantId TenantVo => new(TenantId);
+
+    // Raised after a successful join — the feed reloads the active group.
+    [Parameter] public EventCallback OnJoined { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ClientDto? _client;
+    private ScheduleSlotDto? _slot;
+    private bool _busy;
+    private string? _notice;
+    private bool _entered;
+
+    private bool CanJoin => !_busy && _client is not null && _slot is not null;
+
+    protected override void OnParametersSet()
+    {
+        if (_entered)
+            return;
+
+        _entered = true;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey>
+        {
+            DockKey.Exit(Localizer, CloseAsync),
+            new(Localizer["Feed.WaitlistJoin"].Value, "check", ConfirmAsync, DockKeyKind.Primary, Enabled: CanJoin),
+        };
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task ConfirmAsync()
+    {
+        if (!CanJoin || _client is null || _slot is null)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await WaitlistClient.JoinAsync(
+                TenantVo,
+                new ClientId(_client.Id),
+                new SlotId(_slot.Id),
+                _slot.Capacity,
+                CancellationToken.None);
+            _busy = false;
+            await OnJoined.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Joining waitlist for tenant {TenantId} failed", TenantId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit();
+}
