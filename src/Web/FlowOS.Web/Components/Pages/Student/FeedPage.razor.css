@@ -45,12 +45,32 @@
        the content top regardless of how deeply FlowMasterDetail nests it — no cancel offset needed. */
     position: sticky;
     top: 0;
+    z-index: 2;
+    /* Opaque plate (#2940): the drum is pulled up behind the ring, so a transparent band let the
+       scrolling rows — avatars and the :hover highlight — bleed THROUGH the ring. The search plate
+       below (.ftb) was already --paper-1 + z-index for exactly this reason; the ring band had neither.
+       z-index:2 keeps it above both the drum and the dots band (z-index:1) it sits flush against. */
+    background: var(--paper-1);
     /* Thin band, SYMMETRIC padding so the tabs sit balanced (Smith 2026-07-07) — this ring-flush is
        independent of the drum-vs-flat feed body, and the settings ring mirrors it (#2271/#2263). A
        hairline (mask-faded at the ends by the ring's own side-fade) separates it from the feed below. */
     padding-top: 5px;
     padding-bottom: 5px;
     border-bottom: 1px solid var(--line-1);
+}
+
+/* Position-indicator dots (#2904) belong to the ring, so they PIN WITH it (#2936): sticky right under
+   the ring band, opaque, and tight against it — not a loose row in normal flow that scrolls away while
+   the ring stays (which read as a gap opening between the ring and the search, and dots sliding off on
+   their own). The search plate (.ftb) pins just below this. */
+.me-shell ::deep .fgb-dots {
+    position: sticky;
+    top: 38px;
+    z-index: 1;
+    background: var(--paper-1);
+    margin-top: 0;
+    padding-top: 4px;
+    padding-bottom: 6px;
 }
 
 /* The toolbar is an opaque --paper-1 plate; lift it above the drum (which is pulled up behind it via
@@ -61,7 +81,10 @@
        only the ring stayed (#1984). top = the ring's rendered height (.fr: 10px symmetric padding + a
        ~37px active cell ≈ 39px, per the ring-flush); a hair under so the two --paper-1 plates meet flush. */
     position: sticky;
-    top: 39px;
+    /* Pins below BOTH the ring (top:0, ~38px) and the now-pinned indicator-dots band (~17px), so the
+       three plates stack flush with no gap (#2936). Was 39px — the ring height only — which left the
+       dots row (#2904) shoved between the ring and the search. */
+    top: 55px;
     z-index: 1;
     /* Opaque plate so rows scrolling up vanish cleanly UNDER the search (the feed's top boundary);
        no drop-shadow — the drum no longer tucks under it, and shadow-for-depth is off-canon (§0.2). */
