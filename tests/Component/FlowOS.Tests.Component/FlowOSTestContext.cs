@@ -73,6 +73,11 @@ public abstract class FlowOSTestContext : BunitContext
         // the real resolver only needs the localizers (already registered above), so use it as-is.
         Services.AddScoped<FlowOS.Web.Notifications.INotificationLabelResolver, FlowOS.Web.Notifications.NotificationLabelResolver>();
 
+        // #2876 — MainLayout injects the first-run nudge seeder. The real service is safe under test: it
+        // opens its own scope and swallows a missing RequestNotificationHandler, so its EnsureAsync no-ops
+        // rather than throwing when a test renders MainLayout without the full Notifications write chain.
+        Services.AddScoped<FlowOS.Web.Notifications.FirstRunNudgeService>();
+
         // FeedPage injects INotificationsAdminClient for the «Сповіщення» send sheet (#2514); register a
         // no-op stub so any test rendering FeedPage doesn't need the full Notifications client chain.
         Services.AddScoped<FlowOS.Web.Notifications.INotificationsAdminClient, NullNotificationsAdminClient>();
