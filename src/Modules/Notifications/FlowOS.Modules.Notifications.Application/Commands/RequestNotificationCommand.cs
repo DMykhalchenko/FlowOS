@@ -55,13 +55,18 @@ public sealed class RequestNotificationHandler
 
         // ChannelConfigured / DuplicateRequest used to be caller-supplied and every caller hardcoded
         // them (true/false) — computed here instead so no future call site can get this wrong.
-        // Independent lookups, run concurrently.
-        var channelConfiguredTask = IsChannelConfiguredAsync(command, cancellationToken);
-        var duplicateRequestTask = _repository.ExistsForCorrelationAsync(
-            command.TenantId, command.RecipientRef, command.CorrelationKey, command.Channel, command.TemplateKey, cancellationToken);
-        var deferralTask = ResolveDeferralAsync(command, cancellationToken);
-        await Task.WhenAll(channelConfiguredTask, duplicateRequestTask, deferralTask).ConfigureAwait(false);
-        var (deferUntilUtc, isDigest) = deferralTask.Result;
+        //
+        // #2953 — these three lookups MUST run SEQUENTIALLY, not under Task.WhenAll. They are all backed by
+        // the one scoped NotificationsDbContext (through the injected repositories), and EF Core forbids two
+        // operations on a single context concurrently — running them in parallel threw «A second operation
+        // was started on this context instance before a previous operation completed» on every request.
+        // FirstRunNudgeService caught and logged it, so the first-run nudge was NEVER delivered, silently
+        // (the root of #2945). Three small awaited reads cost nothing measurable; a shared context is not
+        // parallelisable. Do NOT reintroduce the concurrency without giving each lookup its own scope.
+        var channelConfigured = await IsChannelConfiguredAsync(command, cancellationToken).ConfigureAwait(false);
+        var duplicateRequest = await _repository.ExistsForCorrelationAsync(
+            command.TenantId, command.RecipientRef, command.CorrelationKey, command.Channel, command.TemplateKey, cancellationToken).ConfigureAwait(false);
+        var (deferUntilUtc, isDigest) = await ResolveDeferralAsync(command, cancellationToken).ConfigureAwait(false);
 
         var notification = NotificationRequest.Create(
             command.TenantId,
@@ -69,8 +74,8 @@ public sealed class RequestNotificationHandler
             command.TemplateKey,
             command.RecipientRef,
             command.CorrelationKey,
-            channelConfiguredTask.Result,
-            duplicateRequestTask.Result,
+            channelConfigured,
+            duplicateRequest,
             deferUntilUtc,
             isDigest);
 
