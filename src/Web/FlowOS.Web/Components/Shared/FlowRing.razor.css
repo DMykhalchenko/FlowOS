@@ -1,8 +1,9 @@
 /* FlowRing — flat horizontal wrap-ring shared by the Стрічка feed-group bar (component-canon §6a) and
    the settings drum (§4a). Active cell centred + take colour; ±1 neighbours recede via scale + opacity
    (NOT rotateY/perspective — §6a: rotation must never distort the text you read). On ratchet the whole
-   track slides one step (translateX keyframe) so the ring ROTATES, flat. Edges fade via mask; fixed
-   stripe separators. All motion is class-based — no inline style (CSP strips inline styles). */
+   track slides one step (translateX keyframe) so the ring ROTATES, flat. Edge labels fade into the
+   band via a .fr::after overlay — NOT a mask on .fr, which would fade its occluding background too
+   (#2959); fixed stripe separators. All motion is class-based — no inline style (CSP strips inline). */
 .fr {
     position: relative;
     padding: 11px 0 12px;
@@ -13,9 +14,25 @@
        between active/peek is colour + scale, never a size difference between the two surfaces. */
     --fr-step: 141px;
     /* No box-shadow (canon §2 / smith): the ring sits flush with the header, not a floating panel. */
-    -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-            mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
     overflow: hidden;
+}
+
+/* Label edge-fade (#2959). The ring pins as a sticky OCCLUDER over the scrolling drum (FeedPage /
+   SettingsShell make .fr sticky + --paper-1). A `mask` on .fr itself — the old approach — faded the
+   whole element INCLUDING its opaque background, so the masked side regions went transparent and the
+   scrolling rows (avatars, :hover) bled THROUGH the band at the edges (#2936/#2940 made it opaque but
+   left this mask on). Instead, fade only the LABELS into the band: an overlay that paints the band
+   colour over the ±1 peek cells at the edges and is transparent through the centred active cell. The
+   band background stays fully opaque, so rows are occluded cleanly. The overlay sits on the stationary
+   .fr (not the translating .fr-track), so the fade stays at the band edges while labels slide under it
+   on ratchet. */
+.fr::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(90deg, var(--paper-1), transparent 12%, transparent 88%, var(--paper-1));
 }
 
 /* The track carries the cells; it slides on ratchet (the ring rotation). */
