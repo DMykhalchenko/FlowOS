@@ -335,6 +335,25 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
 
                     b.ToTable("stored_payment_methods", "payments");
                 });
+
+            modelBuilder.Entity("FlowOS.Modules.Payments.Domain.Aggregates.TenantPaymentPolicy", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("TimingPolicy")
+                        .HasColumnType("integer")
+                        .HasColumnName("timing_policy");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("TenantId");
+
+                    b.ToTable("tenant_payment_policies", "payments");
+                });
 #pragma warning restore 612, 618
         }
     }

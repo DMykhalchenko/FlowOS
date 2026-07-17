@@ -19,6 +19,10 @@ public interface IPaymentProviderConnectionsClient
         Guid tenantId, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken);
 
     Task<PaymentsAdminResult> DisconnectAsync(Guid tenantId, PaymentProvider provider, CancellationToken cancellationToken);
+
+    // #2949 — the studio's booking payment-timing policy (required/optional/off). Read defaults to Off.
+    Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken);
+    Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken);
 }
 
 public sealed record PaymentsAdminResult(bool Success, string? ErrorCode = null)
@@ -34,19 +38,34 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
     private readonly RotatePaymentProviderCredentialHandler _rotate;
     private readonly UpdatePayoutDestinationHandler _updatePayout;
     private readonly DisconnectPaymentProviderHandler _disconnect;
+    private readonly GetPaymentTimingPolicyQueryHandler _getPolicy;
+    private readonly SetPaymentTimingPolicyHandler _setPolicy;
 
     public PaymentProviderConnectionsClient(
         GetPaymentProviderConnectionsQueryHandler getConnections,
         ConnectPaymentProviderHandler connect,
         RotatePaymentProviderCredentialHandler rotate,
         UpdatePayoutDestinationHandler updatePayout,
-        DisconnectPaymentProviderHandler disconnect)
+        DisconnectPaymentProviderHandler disconnect,
+        GetPaymentTimingPolicyQueryHandler getPolicy,
+        SetPaymentTimingPolicyHandler setPolicy)
     {
         _getConnections = getConnections;
         _connect = connect;
         _rotate = rotate;
         _updatePayout = updatePayout;
         _disconnect = disconnect;
+        _getPolicy = getPolicy;
+        _setPolicy = setPolicy;
+    }
+
+    public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+        => _getPolicy.HandleAsync(new GetPaymentTimingPolicyQuery(new TenantId(tenantId)), cancellationToken);
+
+    public async Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken)
+    {
+        await _setPolicy.HandleAsync(new SetPaymentTimingPolicyCommand(new TenantId(tenantId), policy), cancellationToken);
+        return PaymentsAdminResult.Ok();
     }
 
     public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(Guid tenantId, CancellationToken cancellationToken)

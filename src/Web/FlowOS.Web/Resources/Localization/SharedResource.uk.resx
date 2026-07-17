@@ -400,6 +400,27 @@
   <data name="PaymentsSettings.State" xml:space="preserve">
     <value>Стан</value>
   </data>
+  <data name="PaymentsSettings.TimingHeading" xml:space="preserve">
+    <value>Оплата бронювання</value>
+  </data>
+  <data name="PaymentsSettings.TimingIntro" xml:space="preserve">
+    <value>Коли учень бронює платне заняття — як відбувається оплата?</value>
+  </data>
+  <data name="PaymentsSettings.TimingLabel" xml:space="preserve">
+    <value>Час оплати</value>
+  </data>
+  <data name="PaymentsSettings.TimingOff" xml:space="preserve">
+    <value>Оплата в студії (без онлайн-оплати)</value>
+  </data>
+  <data name="PaymentsSettings.TimingOptional" xml:space="preserve">
+    <value>Учень обирає: онлайн або в студії</value>
+  </data>
+  <data name="PaymentsSettings.TimingRequired" xml:space="preserve">
+    <value>Обовʼязкова онлайн-передоплата</value>
+  </data>
+  <data name="PaymentsSettings.TimingSaved" xml:space="preserve">
+    <value>Час оплати збережено.</value>
+  </data>
   <data name="PaymentsSettings.StateConnected" xml:space="preserve">
     <value>Під'єднано</value>
   </data>

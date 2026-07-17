@@ -13,6 +13,7 @@ public sealed class PaymentsDbContext : DbContext
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<PaymentProviderConnection> PaymentProviderConnections => Set<PaymentProviderConnection>();
     public DbSet<StoredPaymentMethod> StoredPaymentMethods => Set<StoredPaymentMethod>();
+    public DbSet<TenantPaymentPolicy> TenantPaymentPolicies => Set<TenantPaymentPolicy>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -147,6 +148,18 @@ public sealed class PaymentsDbContext : DbContext
              .IsUnique()
              .HasFilter("status = 0")
              .HasDatabaseName("uq_stored_payment_methods_active_token");
+        });
+
+        // #2949 — a singleton per tenant: TenantId IS the key (no surrogate id), one policy row per studio.
+        builder.Entity<TenantPaymentPolicy>(b =>
+        {
+            b.ToTable("tenant_payment_policies", "payments");
+            b.HasKey(p => p.TenantId);
+            b.Property(p => p.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(p => p.TimingPolicy).HasColumnName("timing_policy");
+            b.Property(p => p.UpdatedAt).HasColumnName("updated_at");
         });
     }
 }

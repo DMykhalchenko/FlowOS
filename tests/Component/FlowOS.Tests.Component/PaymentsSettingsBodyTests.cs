@@ -178,6 +178,18 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(Guid tenantId, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>(_connections);
 
+        // #2949 — booking payment-timing policy.
+        public PaymentTimingPolicy TimingPolicy { get; set; } = PaymentTimingPolicy.Off;
+
+        public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken ct)
+            => Task.FromResult(TimingPolicy);
+
+        public Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken ct)
+        {
+            TimingPolicy = policy;
+            return Task.FromResult(PaymentsAdminResult.Ok());
+        }
+
         public Task<PaymentsAdminResult> ConnectAsync(Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken ct)
         {
             ConnectCalled = true;

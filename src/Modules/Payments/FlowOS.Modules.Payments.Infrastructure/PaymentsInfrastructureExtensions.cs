@@ -71,6 +71,11 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GetPaymentProviderConnectionsQueryHandler>();
         services.AddScoped<GetPaymentProviderConnectionQueryHandler>();
 
+        // #2949 — per-studio booking payment-timing policy (required/optional/off).
+        services.AddScoped<ITenantPaymentPolicyRepository, TenantPaymentPolicyRepository>();
+        services.AddScoped<SetPaymentTimingPolicyHandler>();
+        services.AddScoped<GetPaymentTimingPolicyQueryHandler>();
+
         services.AddScoped<IStoredPaymentMethodRepository, StoredPaymentMethodRepository>();
         services.AddScoped<IProviderTokenHasher, Sha256ProviderTokenHasher>();
         services.AddScoped<SaveStoredPaymentMethodHandler>();
