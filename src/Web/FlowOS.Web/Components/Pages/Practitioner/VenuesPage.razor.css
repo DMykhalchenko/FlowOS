@@ -386,30 +386,23 @@
 
 .ven-dk-btn--save:disabled { background: var(--paper-2); color: var(--sumi-3); text-shadow: none; box-shadow: none; border-color: var(--line-1); cursor: default; }
 
+/* #2942 — destructive dock key (delete-confirm), same dock shape as --save but the --fire danger tone. */
+.ven-dk-btn--danger {
+    background: color-mix(in srgb, var(--fire) 12%, transparent);
+    color: var(--fire);
+    border: 1.5px solid var(--fire);
+    font-weight: 700;
+}
+
+.ven-dk-btn--danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--fire) 20%, transparent);
+}
+
+.ven-dk-btn--danger:disabled { opacity: .55; cursor: default; }
+
 .ven-dk-btn--save:focus-visible,
-.ven-dk-btn--close:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
-
-/* ── Delete confirmation ─────────────────────────────────────── */
-
-.ven-sheet-acts { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) 0; }
-
-.ven-ghost { appearance: none; border: 0; background: none; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; color: var(--sumi-3); padding: 10px 4px; }
-.ven-confirm {
-    appearance: none; border: 0; cursor: pointer; font: inherit;
-    background: var(--take-lo); color: var(--take);
-    font-size: 15px; font-weight: 700; text-shadow: 0 0 8px var(--take-glow);
-    box-shadow: inset 0 -2px 0 -1px var(--take);
-    padding: 12px 28px; border-radius: 13px; min-height: 48px;
-}
-.ven-confirm:disabled { background: var(--paper-deep); color: var(--sumi-3); text-shadow: none; box-shadow: none; cursor: default; }
-.ven-danger {
-    appearance: none; border: 0; cursor: pointer; font: inherit;
-    background: var(--ouchre-lo); color: var(--ouchre);
-    font-size: 15px; font-weight: 700;
-    box-shadow: inset 0 -2px 0 -1px var(--ouchre);
-    padding: 12px 28px; border-radius: 13px; min-height: 48px;
-}
-.ven-danger:disabled { opacity: .5; cursor: default; }
+.ven-dk-btn--close:focus-visible,
+.ven-dk-btn--danger:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
 
 @media (min-width: 720px) {
     .ven-sheet {

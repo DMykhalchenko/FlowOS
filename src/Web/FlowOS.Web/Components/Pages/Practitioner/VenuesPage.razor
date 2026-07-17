@@ -189,12 +189,17 @@
             <p class="ven-notice" role="alert">@_notice</p>
         }
 
-        <div class="ven-sheet-acts">
-            <button type="button" class="ven-ghost" @onclick="CloseDelete">@Localizer["Venues.Cancel"]</button>
-            <button type="button" class="ven-danger" disabled="@_busy" @onclick="ConfirmDeleteAsync">
-                @(_busy ? "…" : Localizer["Venues.Delete"])
+        @* #2942 — the same ratified FlowPlate dock language as the create/edit sheet above (its Close/Save
+           dock), not hand-rolled plate-less buttons: one dock grammar across this page's sheets. *@
+        <FlowPlate Class="ven-dock">
+            <button type="button" class="ven-dk-btn ven-dk-btn--close" @onclick="CloseDelete">
+                <FlowIcon Name="close" Size="17" /><span>@Localizer["Venues.Cancel"]</span>
             </button>
-        </div>
+            <button type="button" class="ven-dk-btn ven-dk-btn--danger" disabled="@_busy" @onclick="ConfirmDeleteAsync">
+                <FlowIcon Name="trash" Size="17" />
+                <span>@(_busy ? "…" : Localizer["Venues.Delete"])</span>
+            </button>
+        </FlowPlate>
     </div>
 }
 
