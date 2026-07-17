@@ -489,6 +489,84 @@ public sealed class NotificationsHandlerTests
         Assert.Null(stored.DeferUntilUtc);
     }
 
+    // A window from an hour ago to an hour from now, in UTC — certain to contain "now".
+    private static (TimeOnly Start, TimeOnly End) WindowAroundNow()
+    {
+        var now = DateTimeOffset.UtcNow;
+        return (TimeOnly.FromTimeSpan(now.Subtract(TimeSpan.FromHours(1)).TimeOfDay),
+                TimeOnly.FromTimeSpan(now.Add(TimeSpan.FromHours(1)).TimeOfDay));
+    }
+
+    private static FakeTenantNotificationDefaultsRepository TenantDefaultsWithQuietHours(
+        bool enabled, TimeOnly start, TimeOnly end)
+    {
+        var defaults = TenantNotificationDefaults.Create(
+            Tenant, operationalEnabled: true, emailEnabledByDefault: true, telegramEnabledByDefault: true);
+        defaults.SetDefaultQuietHours(enabled, start, end, "UTC");
+        return new FakeTenantNotificationDefaultsRepository(defaults);
+    }
+
+    // #2896 — a recipient who set NO personal quiet hours inherits the SENDING studio's default window: a
+    // Normal notification requested inside it is deferred, exactly as a personal window would defer it.
+    [Fact]
+    public async Task RequestNotification_NoPersonalQuietHours_InheritsTenantDefaultWindow_AndDefers()
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+        var (start, end) = WindowAroundNow();
+        var now = DateTimeOffset.UtcNow;
+
+        await Handler(repo, tenantDefaults: TenantDefaultsWithQuietHours(enabled: true, start, end)).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+            CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.NotNull(stored.DeferUntilUtc);
+        Assert.True(stored.DeferUntilUtc > now);
+    }
+
+    // #2896 — a studio whose default quiet hours are OFF holds nothing (the prior behaviour for a recipient
+    // who also set none of their own).
+    [Fact]
+    public async Task RequestNotification_TenantDefaultQuietHoursOff_DoesNotDefer()
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+        var (start, end) = WindowAroundNow();
+
+        await Handler(repo, tenantDefaults: TenantDefaultsWithQuietHours(enabled: false, start, end)).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+            CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.Null(stored.DeferUntilUtc);
+    }
+
+    // #2896 — the personal setting WINS by its very existence: a recipient who set their own quiet hours and
+    // turned them OFF is NOT re-held by the tenant default. "Set none of their own" is a missing row, not a
+    // disabled one.
+    [Fact]
+    public async Task RequestNotification_PersonalQuietHoursSetButOff_IgnoresTenantDefault()
+    {
+        var repo = new FakeNotificationRepository();
+        var actor = Guid.NewGuid();
+        var (start, end) = WindowAroundNow();
+
+        var personalOff = new FakeQuietHoursRepository(
+            PlatformQuietHours.Create(new PlatformActorId(actor), isEnabled: false, start, end, "UTC"));
+
+        await Handler(repo, quietHours: personalOff, tenantDefaults: TenantDefaultsWithQuietHours(enabled: true, start, end))
+            .HandleAsync(
+                new RequestNotificationCommand(
+                    Tenant, NotificationChannel.Email, "collaboration.invited", $"actor:{actor}", "collab:1"),
+                CancellationToken.None);
+
+        var stored = (await repo.GetByRecipientRefsAsync([$"actor:{actor}"], CancellationToken.None)).Single();
+        Assert.Null(stored.DeferUntilUtc);   // personal row (off) wins — tenant default never consulted
+    }
+
     // #2678 — THE SWITCH A TEACHER COULD NOT HAVE.
     //
     // `collaboration.invited` is addressed `actor:<guid>` and written under the tenant of the studio doing

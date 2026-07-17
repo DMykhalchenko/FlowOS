@@ -661,6 +661,15 @@
   <data name="Notifications.TenantDefaults.TelegramHint" xml:space="preserve">
     <value>Надсилати в Telegram учасникам, які не обрали канал. Підтвердження надходять завжди попри це.</value>
   </data>
+  <data name="Notifications.TenantDefaults.QuietHours" xml:space="preserve">
+    <value>Тихі години за замовчуванням</value>
+  </data>
+  <data name="Notifications.TenantDefaults.QuietHoursEnable" xml:space="preserve">
+    <value>Притримувати несрочні сповіщення вночі</value>
+  </data>
+  <data name="Notifications.TenantDefaults.QuietHoursHint" xml:space="preserve">
+    <value>Для учасників, які не задали власні тихі години. Термінові сповіщення надходять завжди; підтверджень це не стосується.</value>
+  </data>
   <data name="Notifications.Email.Title" xml:space="preserve">
     <value>Email</value>
   </data>

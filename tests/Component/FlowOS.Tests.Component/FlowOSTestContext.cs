@@ -161,7 +161,11 @@ public abstract class FlowOSTestContext : BunitContext
 
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>> SetTenantDefaultsAsync(Guid tenantId, bool operationalEnabled, bool emailEnabledByDefault, bool telegramEnabledByDefault, CancellationToken ct)
             => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>.Success(
-                new FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto(operationalEnabled, emailEnabledByDefault, telegramEnabledByDefault)));
+                FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto.Default with { OperationalEnabled = operationalEnabled, EmailEnabledByDefault = emailEnabledByDefault, TelegramEnabledByDefault = telegramEnabledByDefault }));
+
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>> SetTenantDefaultQuietHoursAsync(Guid tenantId, bool enabled, TimeOnly start, TimeOnly end, string timeZoneId, CancellationToken ct)
+            => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>.Success(
+                FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto.Default with { QuietHoursEnabled = enabled, QuietHoursStart = start, QuietHoursEnd = end, QuietHoursTimeZoneId = timeZoneId }));
 
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>> GetQuietHoursAsync(
             Guid actorId, string fallbackTimeZoneId, CancellationToken ct)

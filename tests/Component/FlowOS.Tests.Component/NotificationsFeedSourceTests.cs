@@ -143,7 +143,10 @@ public sealed class NotificationsFeedSourceTests
             => Task.FromResult(NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(TenantNotificationDefaultsDto.Default));
 
         public Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> SetTenantDefaultsAsync(Guid tenantId, bool operationalEnabled, bool emailEnabledByDefault, bool telegramEnabledByDefault, CancellationToken ct)
-            => Task.FromResult(NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(new TenantNotificationDefaultsDto(operationalEnabled, emailEnabledByDefault, telegramEnabledByDefault)));
+            => Task.FromResult(NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(TenantNotificationDefaultsDto.Default with { OperationalEnabled = operationalEnabled, EmailEnabledByDefault = emailEnabledByDefault, TelegramEnabledByDefault = telegramEnabledByDefault }));
+
+        public Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> SetTenantDefaultQuietHoursAsync(Guid tenantId, bool enabled, TimeOnly start, TimeOnly end, string timeZoneId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(TenantNotificationDefaultsDto.Default with { QuietHoursEnabled = enabled, QuietHoursStart = start, QuietHoursEnd = end, QuietHoursTimeZoneId = timeZoneId }));
         public Task<NotificationsAdminResult<QuietHoursDto>> GetQuietHoursAsync(Guid actorId, string fallbackTimeZoneId, CancellationToken ct)
             => Task.FromResult(NotificationsAdminResult<QuietHoursDto>.Success(QuietHoursDto.Disabled(fallbackTimeZoneId)));
         public Task<NotificationsAdminResult<QuietHoursDto>> SetQuietHoursAsync(Guid actorId, bool isEnabled, TimeOnly start, TimeOnly end, string timeZoneId, CancellationToken ct)

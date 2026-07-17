@@ -217,6 +217,31 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("operational_enabled");
 
+                    b.Property<bool>("QuietHoursEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("quiet_hours_enabled");
+
+                    b.Property<TimeOnly>("QuietHoursEnd")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("time without time zone")
+                        .HasDefaultValue(new TimeOnly(7, 0, 0))
+                        .HasColumnName("quiet_hours_end");
+
+                    b.Property<TimeOnly>("QuietHoursStart")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("time without time zone")
+                        .HasDefaultValue(new TimeOnly(22, 0, 0))
+                        .HasColumnName("quiet_hours_start");
+
+                    b.Property<string>("QuietHoursTimeZoneId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("UTC")
+                        .HasColumnName("quiet_hours_time_zone_id");
+
                     b.Property<bool>("TelegramEnabledByDefault")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")

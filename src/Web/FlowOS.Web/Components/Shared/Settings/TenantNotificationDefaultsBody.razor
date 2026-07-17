@@ -6,14 +6,16 @@
    channel is on by default (#2895). Transactional receipts are always-on and Marketing stays opt-in — both
    are non-overridable taxonomy rules the domain enforces (TenantNotificationDefaults.IsEnabledByDefault), and
    Transactional never consults the channel axis either, so a muted channel default can never silence a
-   receipt. Default quiet-hours are a separate axis, filed as a follow-up (#2896). Inline-save §5a, like the
-   rest of settings — each row saves the whole defaults object with its one field changed. *@
+   receipt. A third axis (#2896): a default QUIET-HOURS window inherited by a recipient who set none of their
+   own — Critical always bypasses. Inline-save §5a, like the rest of settings — the on/off rows save the whole
+   defaults object with their one field changed; the quiet-hours window saves on its own. *@
 
 @using FlowOS.Modules.Notifications.Application.Queries
 @using FlowOS.Web.Notifications
 @using FlowOS.Web.Security
 @inject INotificationsAdminClient NotificationsClient
 @inject IStringLocalizer<SharedResource> Shared
+@inject Microsoft.JSInterop.IJSRuntime JS
 
 @if (_loading)
 {
@@ -59,6 +61,38 @@ else if (_tenantId != Guid.Empty)
             </Trailing>
         </AssistRow>
     </div>
+
+    @* #2896 — default quiet-hours: a studio-wide window (studio's timezone) inherited by any recipient who set
+       none of their own. Non-urgent notifications are held until it ends; Critical always comes through. The
+       window saves as a unit (enable + times), unlike the on/off rows above. *@
+    <div class="tnd-cat">@Shared["Notifications.TenantDefaults.QuietHours"]</div>
+    <div class="tnd-list tnd-quiet-hours">
+        <AssistRow Icon="bell"
+                   Title="@Shared["Notifications.TenantDefaults.QuietHoursEnable"].Value"
+                   Detail="@Shared["Notifications.TenantDefaults.QuietHoursHint"].Value">
+            <Trailing>
+                <FlowCheckbox Value="@_defaults.QuietHoursEnabled"
+                              Disabled="@_qhSaving"
+                              ValueChanged="@OnQuietHoursEnabledAsync" />
+            </Trailing>
+        </AssistRow>
+        @if (_defaults.QuietHoursEnabled)
+        {
+            <div class="tnd-qh-window">
+                <label class="tnd-qh-field">
+                    <span>@Shared["Notifications.QuietHours.From"]</span>
+                    <input type="time" value="@_defaults.QuietHoursStart.ToString("HH\\:mm")"
+                           disabled="@_qhSaving" @onchange="OnQuietHoursStartAsync" />
+                </label>
+                <label class="tnd-qh-field">
+                    <span>@Shared["Notifications.QuietHours.To"]</span>
+                    <input type="time" value="@_defaults.QuietHoursEnd.ToString("HH\\:mm")"
+                           disabled="@_qhSaving" @onchange="OnQuietHoursEndAsync" />
+                </label>
+            </div>
+            <p class="tnd-qh-tz" role="note">@Shared["Notifications.QuietHours.TimeZone"] @_defaults.QuietHoursTimeZoneId</p>
+        }
+    </div>
 }
 
 @code {
@@ -69,6 +103,8 @@ else if (_tenantId != Guid.Empty)
     private Guid _tenantId;
     private bool _loading = true;
     private bool _saving;
+    private bool _qhSaving;
+    private bool _quietHoursTimeZoneResolved;
     private string? _message;
 
     protected override async Task OnInitializedAsync()
@@ -114,6 +150,58 @@ else if (_tenantId != Guid.Empty)
         finally
         {
             _saving = false;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Resolve the admin's browser timezone once, so a first quiet-hours save records a real zone rather
+        // than UTC. Only while quiet hours are off — never overwrite a zone the studio already chose.
+        if (!firstRender || _quietHoursTimeZoneResolved || _tenantId == Guid.Empty)
+            return;
+        _quietHoursTimeZoneResolved = true;
+
+        var tz = await JS.InvokeAsync<string>("flowosResolvedTimeZone");
+        if (!string.IsNullOrWhiteSpace(tz) && !_defaults.QuietHoursEnabled && _defaults.QuietHoursTimeZoneId != tz)
+        {
+            _defaults = _defaults with { QuietHoursTimeZoneId = tz };
+            StateHasChanged();
+        }
+    }
+
+    private Task OnQuietHoursEnabledAsync(bool enabled)
+        => SaveQuietHoursAsync(enabled, _defaults.QuietHoursStart, _defaults.QuietHoursEnd);
+
+    private Task OnQuietHoursStartAsync(ChangeEventArgs e)
+        => TimeOnly.TryParse(e.Value?.ToString(), out var start)
+            ? SaveQuietHoursAsync(_defaults.QuietHoursEnabled, start, _defaults.QuietHoursEnd)
+            : Task.CompletedTask;
+
+    private Task OnQuietHoursEndAsync(ChangeEventArgs e)
+        => TimeOnly.TryParse(e.Value?.ToString(), out var end)
+            ? SaveQuietHoursAsync(_defaults.QuietHoursEnabled, _defaults.QuietHoursStart, end)
+            : Task.CompletedTask;
+
+    // The quiet-hours window saves on its own (enable + times), separate from the on/off rows' SaveAsync. The
+    // window is validated by the domain, so an invalid span surfaces its refusal as the inline message.
+    private async Task SaveQuietHoursAsync(bool enabled, TimeOnly start, TimeOnly end)
+    {
+        if (_qhSaving) return;
+        _qhSaving = true;
+        _message = null;
+        try
+        {
+            var result = await NotificationsClient.SetTenantDefaultQuietHoursAsync(
+                _tenantId, enabled, start, end, _defaults.QuietHoursTimeZoneId, CancellationToken.None);
+
+            if (result.Kind == NotificationsAdminResultKind.Success)
+                _defaults = result.Value!;
+            else
+                _message = result.Message ?? Shared["Notifications.SaveFailed"];
+        }
+        finally
+        {
+            _qhSaving = false;
         }
     }
 }

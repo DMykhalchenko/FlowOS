@@ -46,6 +46,7 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<SetDigestCadenceHandler>();
         services.AddScoped<ITenantNotificationDefaultsRepository, TenantNotificationDefaultsRepository>();
         services.AddScoped<SetTenantNotificationDefaultsHandler>();
+        services.AddScoped<SetTenantDefaultQuietHoursHandler>();
 
         return services;
     }
