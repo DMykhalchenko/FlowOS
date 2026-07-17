@@ -27,9 +27,10 @@
         <link rel="canonical" href="@url" />
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.LocalBusiness(StudioName, url, _nap?.StreetAddress, _nap?.AddressLocality, _nap?.Telephone, _nap?.GoogleBusinessProfileUrl))</script>
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["StudioClasses.BreadcrumbHome"].Value, Nav.BaseUri), (classesTitle, url)]))</script>
-        @if (_slots.Count > 0)
+        var offered = _slots.Where(s => s.Status == PublicClassStatus.Open).Select(s => s.Title).Distinct().ToList();
+        @if (offered.Count > 0)
         {
-            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.ServiceList(StudioName, url, _slots.Select(s => s.Title).Distinct().ToList()))</script>
+            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.ServiceList(StudioName, url, offered))</script>
         }
     }
 </HeadContent>
@@ -43,8 +44,14 @@
 }
 else if (!_loaded)
 {
-    <div class="cls-loading" aria-busy="true">
-        <p>@Localizer["StudioClasses.Loading"]</p>
+    @* #2846 — a real skeleton matching the agenda layout (was plain "Loading…" text), zero layout shift. *@
+    <div class="cls-shell" aria-busy="true" aria-label="@Localizer["StudioClasses.Loading"]">
+        <div class="cls-skel cls-skel--hdr"></div>
+        <div class="cls-cards">
+            <div class="cls-skel cls-skel--card"></div>
+            <div class="cls-skel cls-skel--card"></div>
+            <div class="cls-skel cls-skel--card"></div>
+        </div>
     </div>
 }
 else
@@ -64,7 +71,11 @@ else
 
         @if (Groups.Count == 0)
         {
-            <p class="cls-empty">@Localizer["StudioClasses.Empty"]</p>
+            @* #2846 — empty is not a dead-end: a friendly message + the one relevant next action. *@
+            <div class="cls-empty">
+                <p class="cls-empty-msg">@Localizer["StudioClasses.Empty"]</p>
+                <a class="cls-empty-action" href="/">@Localizer["StudioClasses.BackToHome"]</a>
+            </div>
         }
         else
         {
@@ -75,20 +86,37 @@ else
                     <div class="cls-cards">
                         @foreach (var slot in group)
                         {
-                            var urgency = slot.Available <= 2 ? "cls-card--urgent" : "";
-                            <div class="cls-card @urgency">
+                            @* Capacity states are VIEW-derived from the domain facts (#2846), text + colour
+                               (never colour alone): Cancelled (inert) · Full · join waitlist · Filling up ·
+                               Spots left. Cancelled carries no book affordance; Full still links to the book
+                               route, which owns the waitlist branch. *@
+                            var cancelled = slot.Status == PublicClassStatus.Cancelled;
+                            var available = Available(slot);
+                            var full = !cancelled && available == 0;
+                            var fillingUp = !cancelled && available > 0 && available <= FillingUpThreshold;
+                            <div class="cls-card @(cancelled ? "cls-card--cancelled" : fillingUp || full ? "cls-card--urgent" : "")">
                                 <div class="cls-card-time">@slot.StartUtc.ToLocalTime().ToString("HH:mm") – @slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
                                 <div class="cls-card-title">@slot.Title</div>
                                 <div class="cls-card-footer">
-                                    @if (slot.Available <= 2)
+                                    @if (cancelled)
                                     {
-                                        <span class="cls-spots cls-spots--urgent">@(slot.Available == 1 ? Localizer["StudioClasses.SpotLeftSingular", slot.Available] : Localizer["StudioClasses.SpotsLeftPlural", slot.Available])</span>
+                                        <span class="cls-spots cls-spots--cancelled">@Localizer["StudioClasses.Cancelled"]</span>
+                                    }
+                                    else if (full)
+                                    {
+                                        <span class="cls-spots cls-spots--full">@Localizer["StudioClasses.FullJoinWaitlist"]</span>
+                                        <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
+                                    }
+                                    else if (fillingUp)
+                                    {
+                                        <span class="cls-spots cls-spots--urgent">@(available == 1 ? Localizer["StudioClasses.SpotLeftSingular", available] : Localizer["StudioClasses.SpotsLeftPlural", available])</span>
+                                        <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
                                     }
                                     else
                                     {
-                                        <span class="cls-spots">@Localizer["StudioClasses.SpotsAvailable", slot.Available, slot.Capacity]</span>
+                                        <span class="cls-spots">@Localizer["StudioClasses.SpotsAvailable", available, slot.Capacity]</span>
+                                        <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
                                     }
-                                    <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
                                 </div>
                             </div>
                         }
@@ -106,13 +134,24 @@ else
     private StudioNapProfile? _nap;
     private bool _notFound;
     private bool _loaded;
-    private IReadOnlyList<AvailableSlotDto> _slots = [];
+    private IReadOnlyList<PublicClassSlot> _slots = [];
 
-    private List<IGrouping<DateOnly, AvailableSlotDto>> Groups =>
+    // #2846 — the discovery window for the agenda view: the next 30 days. Week/month (S3) will widen it to
+    // the visible period. GetPublicCalendarAsync filters Draft and returns BookingOpen + Cancelled.
+    private const int AgendaWindowDays = 30;
+
+    // «Filling up» threshold: at or below this many open spots the card warms to urgency. A single named
+    // constant (was the hardcoded `Available <= 2` magic number duplicated here and on the booking page).
+    private const int FillingUpThreshold = 2;
+
+    private List<IGrouping<DateOnly, PublicClassSlot>> Groups =>
         _slots
             .GroupBy(s => DateOnly.FromDateTime(s.StartUtc.ToLocalTime().DateTime))
             .OrderBy(g => g.Key)
             .ToList();
+
+    // Open spots, derived — never a backend status (#2846). Clamped at 0 (an over-booked open slot is Full).
+    private static int Available(PublicClassSlot slot) => Math.Max(0, slot.Capacity - slot.BookedCount);
 
     private string StudioInitials => string.Concat(
         (StudioName ?? "?")
@@ -125,7 +164,8 @@ else
         _loaded = false;
         _notFound = false;
 
-        var (name, slots) = await Schedule.GetPublicClassesAsync(Slug, CancellationToken.None);
+        var now = DateTimeOffset.UtcNow;
+        var (name, slots) = await Schedule.GetPublicCalendarAsync(Slug, now, now.AddDays(AgendaWindowDays), CancellationToken.None);
 
         if (name is null)
         {

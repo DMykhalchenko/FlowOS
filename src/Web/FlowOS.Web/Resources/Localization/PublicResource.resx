@@ -541,6 +541,12 @@
   <data name="StudioClasses.SpotsAvailable" xml:space="preserve">
     <value>{0} / {1} spots</value>
   </data>
+  <data name="StudioClasses.FullJoinWaitlist" xml:space="preserve">
+    <value>Full · join waitlist</value>
+  </data>
+  <data name="StudioClasses.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
   <data name="StudioClasses.Book" xml:space="preserve">
     <value>Book</value>
   </data>

@@ -66,11 +66,30 @@
     }
 
     .cls-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 32px 16px;
+        text-align: center;
+    }
+
+    .cls-empty-msg {
         margin: 0;
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
         color: var(--sumi-4, #b3a68d);
     }
+
+    .cls-empty-action {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--take, #5e7a3f);
+        text-decoration: none;
+    }
+
+    .cls-empty-action:hover { text-decoration: underline; }
 
     .cls-day-group {
         display: flex;
@@ -160,6 +179,57 @@
 
     .cls-book-btn:hover {
         background: var(--take-hi, #6e8f4a);
+    }
+
+    /* #2846 — capacity states, text + colour. «Full» reads as spent (no warm accent); «Cancelled» is a
+       muted, struck card the visitor can't act on. */
+    .cls-spots--full {
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .cls-card--cancelled {
+        border-color: var(--line-1, rgba(42,38,32,.08));
+        background: transparent;
+        opacity: .6;
+    }
+
+    .cls-card--cancelled .cls-card-title {
+        text-decoration: line-through;
+        text-decoration-thickness: 1px;
+    }
+
+    .cls-spots--cancelled {
+        color: var(--sumi-4, #b3a68d);
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    /* #2846 — loading skeleton matching the agenda layout (zero layout shift). */
+    .cls-skel {
+        border-radius: 8px;
+        background: var(--paper-2, #f3ecdd);
+        animation: cls-pulse 1.4s ease-in-out infinite;
+    }
+
+    .cls-skel--hdr {
+        height: 28px;
+        width: 55%;
+        margin-bottom: 20px;
+    }
+
+    .cls-skel--card {
+        height: 76px;
+    }
+
+    @keyframes cls-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: .45; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .cls-skel { animation: none; }
     }
 
     @media (max-width: 480px) {

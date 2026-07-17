@@ -5,45 +5,92 @@
 | **Route** | `/s/{Slug}/classes` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/StudioClassesPage.razor` |
 | **Layout** | LandingLayout |
-| **Auth** | anon |
-| **Archetype** | Tenant-Mobile (public discovery surface) |
-| **Mockup** | *(none yet)* |
-| **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
-| **Status** | scaffolded — spec pending → this pass |
+| **Auth** | anon (`[AllowAnonymous]`) |
+| **Archetype** | Tenant-Mobile (public discovery surface) — NOT the authenticated feed/calendar (`/me/feed`, `/calendar`); no admin chrome, no `FlowDock`, no Radzen |
+| **Эталон** | TRC-UI-PUBLIC-PAGE-001 · TRC-EVENT-CALENDAR-001 |
+| **Blueprint** | [`../../../../blueprints/scheduling-wizard-and-event-calendar-blueprint.md`](../../../../blueprints/scheduling-wizard-and-event-calendar-blueprint.md) → *Part B* (#2846, epic #2845) |
+| **Status** | spec-first pass for #2846 — **proposes** the calendar upgrade + the read contract it needs; supersedes the pre-#2846 "flat list, not a calendar projection" framing |
 
 ## Purpose
 
-A studio's public, bookable-class listing — the tenant-scoped counterpart to the practitioner's `/p/{slug}` public profile (page-canon §6 "Content Hub: hosted pages" — studio side, `/s/{slug}`). This is the **discovery** page; booking a specific class hands off to [`../book/[SlotId]/spec.md`](../book/[SlotId]/spec.md).
+A studio's public, bookable-class listing — the tenant-scoped counterpart to the practitioner's `/p/{slug}` public profile (page-canon §6 "Content Hub: hosted pages" — studio side, `/s/{slug}`). This is the **discovery** surface: an anonymous visitor browses what is on and taps a class to book. Booking a specific class hands off to [`../book/[SlotId]/spec.md`](../book/[SlotId]/spec.md).
 
-## Domain grounding
+**#2846 (Blueprint Part B) upgrades it from a flat date-grouped list to a tenant-branded public discovery calendar** with three views — **agenda** (default, and the mobile / fallback view), **week** (desktop default), and **month** (day-cell density + tap-day → that day's agenda). This does NOT touch the authenticated feed; it is the public/marketing surface only.
 
-- Backing query: `IPublicScheduleClient.GetPublicClassesAsync(Slug)` → `(StudioName, IReadOnlyList<AvailableSlotDto>)`; a `null` name means the studio slug doesn't resolve.
-- NAP (name/address/phone) profile fetched separately (`GetStudioNapProfileAsync`) purely for SEO structured data + an optional "View on Google Maps" link — not used for on-page display beyond that.
-- Slots are grouped **by local day** and rendered oldest-first within each day group — a flat availability list, not the feed/calendar projection described in page-canon §6/§7 (this route is explicitly listed as "survives as a route" in the route→flow collapse table, i.e. it is *not* expected to become a feed projection).
+> **Supersedes** the earlier spec's note that this route "is explicitly listed as *not* expected to become a feed/calendar projection." That was true for the *authenticated feed* collapse; the blueprint's Part B ratifies the **public** calendar as a distinct, wanted discovery surface (epic #2845 AC 2).
 
-## Component inventory
+## Domain grounding (verified against code 2026-07-17 — the blueprint's endpoint table is STALE)
 
-Studio header (avatar-initials + name + subtitle + optional GBP link) + per-day `cls-day-group` sections, each holding `cls-card` rows (time · title · availability + Book link). Availability uses **text + colour** correctly (`cls-spots`/`cls-spots--urgent`), matching the component-canon §6 availability-indicator rule (never colour alone) even though this predates the formal `FlowFeedItem` vocabulary.
+The current read is an **in-process** client call (this is server-rendered Blazor — no HTTP round-trip, so no minimal-API endpoint is required for the page itself):
+
+- `IPublicScheduleClient.GetPublicClassesAsync(Slug)` → `(StudioName, IReadOnlyList<AvailableSlotDto>)` — backed by `GetAvailableSlotsQuery`. **It returns only `available > 0` slots** (`GetAvailableSlotsHandler` drops anything with no spots), and `AvailableSlotDto(Id, Title, StartUtc, EndUtc, Capacity, Available)` carries **no booked-count and no status**.
+- `GetSlotDetailAsync(Slug, slotId)` → `PublicSlotDetail`; `GetStudioNapProfileAsync(Slug)` → SEO/NAP only.
+- The blueprint lists `GET /public/{tenantSlug}/calendar` / `/slots` as "implemented" — **they are not** (only `PublicBookingEndpoints` and `PublicContentEndpoints` exist). No HTTP endpoint is needed for this Blazor page; the reconciliation of that stale table is the sibling task (epic #2845 AC 1), not #2846.
+
+### Read contract this feature must add (proposed — the reason #2846 is not frontend-only)
+
+The required capacity states include **Full · join waitlist** and **Cancelled**, which the current `available > 0`-only read **structurally cannot express**. #2846 therefore adds a windowed, all-status public read:
+
+- **New** `IPublicScheduleClient.GetPublicCalendarAsync(string slug, DateTimeOffset from, DateTimeOffset to, CancellationToken)` → `(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)`.
+- **New** projection DTO `PublicClassSlot(Guid Id, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity, int BookedCount, PublicClassStatus Status)` where **`Status` is DOMAIN-only `{ Open, Cancelled }`** (mapped from `ScheduleSlot.Status`: `BookingOpen → Open`, `Cancelled → Cancelled`; `Draft` is never public). The backend hands over **facts** (capacity, booked count, cancelled-or-not); the **view derives** the display states — «Full» and «Filling up» are `Open` + `Available == 0` / `Available ≤ threshold`, never a backend status (confirmed with owner 2026-07-17).
+- Backed by a **dedicated `GetPublicClassCalendarQuery(TenantId, from, to)`** (NOT a reuse of `GetCalendarProjectionQuery`, to avoid leaking tenant-internal fields) projecting only the public-safe fields over the tenant's **BookingOpen + Cancelled** slots in `[from,to)`; `BookedCount` = confirmed-booking count (the same mechanism `GetAvailableSlotsHandler` uses). Tenant-resolved by slug, cross-tenant access forbidden (blueprint §7). Read-only; no new domain events or invariants. No HTTP endpoint (the page is server-rendered Blazor) — defer that until an external consumer needs it.
+- `Available = Capacity − BookedCount` is derived in the view, not stored; the legacy `available > 0` list (`GetPublicClassesAsync`) survives as the `/slots` list fallback for a non-calendar consumer.
+
+## Capacity / status states (text + colour, never colour alone — component-canon §6 availability rule)
+
+One derivation, shown identically in every view (agenda row, week row, month day-cell aggregate where applicable):
+
+| State | Condition | Copy (key) | Tone | Bookable |
+|---|---|---|---|---|
+| **Spots left** | `Open`, `Available > threshold` | «N вільних місць» (`StudioClasses.SpotsAvailable`) | neutral `--sumi` | yes → `/s/{slug}/book/{id}` |
+| **Filling up** | `Open`, `0 < Available ≤ threshold` | «Лишилось N» (`StudioClasses.SpotsLeftPlural/Singular`) | warm `--ouchre` | yes |
+| **Full · join waitlist** | `Open`, `Available == 0` | «Немає місць · черга» (`StudioClasses.FullJoinWaitlist`) | `--sumi-3` + waitlist affordance | waitlist → book route (waitlist branch owned by the booking doc) |
+| **Cancelled** | `Cancelled` | «Скасовано» (`StudioClasses.Cancelled`) | muted `--sumi-4`, struck | no (inert card, no book link) |
+
+The `threshold` (currently the hardcoded `Available <= 2` magic number, flagged in the pre-#2846 Discrepancies and duplicated on the booking page) becomes a single named constant used by both views.
+
+## Views (component inventory)
+
+- **Agenda** (default; the **only** view on mobile, and the fallback if week/month can't render) — the existing flat, day-grouped chronological list, upgraded to the four capacity states above and a real loading skeleton. Studio header (avatar-initials + name + subtitle + optional GBP link) unchanged. Each slot is a `cls-card`: time range · title · capacity state · book/waitlist affordance (or inert when cancelled).
+- **Week** (desktop default, ≥ the tablet breakpoint) — seven day-columns across the current week, each listing its slots as compact rows carrying the same capacity state; prev/next week paging. Collapses to **agenda** below the breakpoint (CSS, never `if(IsMobile)`).
+- **Month** — a day-cell grid (same §5 month-grid law as `FlowCalendar`: rounded cells, fixed day number, up to N stacked event lines + `+N` overflow) showing per-day **density**; **tapping a day → that day's agenda** (in-place panel, the same drill the admin calendar uses). Collapses to agenda on mobile.
+- **View switcher** — a `FlowSegmented` (Тиждень · Місяць · Список/Agenda), desktop only; mobile is agenda-locked. No dock (public surface).
+
+**Reuse decision (open for review):** `FlowCalendar<TItem : IEventFeedItem>` already implements the month/week grid law (§5), but it assumes an authenticated actor + role and opens `EventDetail` (auth) on select. For this anonymous, tenant-branded surface whose select is a public `/book/{id}` deep-link, a thin public adapter (`PublicClassSlot → IEventFeedItem`) reusing `FlowCalendar` **or** a bespoke public month/week is the S3 decision — the spec fixes the *behaviour* (views, states, deep-link, mobile collapse); the *composition* is chosen at implementation with a preference for reuse if the adapter is clean.
 
 ## Behaviour
 
-1. Fetch classes by `Slug`; `null` studio name → not-found branch.
-2. Group available slots by calendar day (local time), sorted ascending; each group's day label uses "Today"/"Tomorrow" special-casing, else a full weekday+date.
-3. Each slot card shows a start–end time range, class title, and an availability label: `≤2` spots → urgent singular/plural copy; otherwise an "X of Y available" copy. Every card's action is a plain link to `/s/{Slug}/book/{slotId}`.
-4. Rich SEO head: meta description, OG tags, Twitter card, canonical link, and three JSON-LD blocks (`LocalBusiness`, `BreadcrumbList`, and — only when slots exist — `ServiceList` of distinct class titles).
+1. Resolve studio by `Slug`; `null` name → not-found branch (unchanged).
+2. Load the window via the new `GetPublicCalendarAsync` (default window: the current week for week-view, the current month for month-view, next ~30 days for agenda). Group agenda by local day, ascending; "Today"/"Tomorrow" special-casing, else weekday + date.
+3. Each slot shows time range · title · capacity state (above). Bookable states link to `/s/{Slug}/book/{slotId}`; cancelled is inert.
+4. Rich SEO head unchanged (meta/OG/Twitter/canonical + JSON-LD `LocalBusiness`, `BreadcrumbList`, `ServiceList`), sourced from the visible slots.
 
 ## Required states (page-canon §8)
 
 | State | Handling |
 |---|---|
-| initial loading | `!_loaded` → "Loading…" text (plain, not a skeleton — see Discrepancies). |
-| empty data | Studio resolves but has zero slots → a single "no classes" message inline where the day-groups would render — matches the canon "friendly empty-state message" intent, though it offers no next-action link (see Discrepancies). |
-| not found | Studio slug doesn't resolve → dedicated not-found branch + link home. |
+| initial loading | **A real skeleton** matching the active view's layout (copy `PublicContentPage`'s `pub-content-skeleton` pattern) — fixes the pre-#2846 plain-text "Loading…" gap. |
+| empty data | Studio resolves, zero slots in the window → a friendly empty message **plus the one relevant next action** (e.g. jump to the next window that has classes, or the studio's public profile) — fixes the pre-#2846 actionless-empty gap. |
+| not found | Slug doesn't resolve → dedicated not-found branch + link home. |
+| all-cancelled window | Cancelled slots still render (inert, struck) — the window is not "empty", it shows what was planned and won't happen. |
 
-Other rows (background refresh, partial failure, mutation-*) don't apply — this page performs no mutations itself; booking happens on the child route.
+No mutation states — booking happens on the child route.
+
+## Test plan (Component; no `RequiresContainer`)
+
+- Agenda/week/month render from the public calendar projection (fed a fake `IPublicScheduleClient`).
+- Each capacity state (Spots left / Filling up / Full · join waitlist / Cancelled) renders as text + colour; cancelled card is inert (no book link).
+- Mobile width collapses week/month to agenda (CSS-driven; assert the agenda list renders and the switcher is hidden).
+- A bookable slot card's affordance deep-links to `/s/{slug}/book/{slotId}`; a cancelled card has none.
+- Not-found + empty-with-action + loading-skeleton states.
+
+## Slice plan (#2846 → S1–S3, proposed)
+
+- **S1 (this spec + read contract):** canon spec-first (this doc + a mockup), and the `GetPublicCalendarAsync` / `PublicClassSlot` read contract designed here — the review artifact and the thing the views depend on.
+- **S2 — agenda view:** the default + mobile view over the new read, with the full four capacity states, the loading skeleton, and the empty-with-action state. The smallest shippable, self-contained increment (it's the current page done right).
+- **S3 — week + month grids:** the desktop week/month views + the view switcher + tap-day→agenda drill; the `FlowCalendar`-reuse-vs-bespoke decision lands here.
 
 ## Discrepancies / backlog
 
-- The empty-data state ("no classes scheduled") has no follow-up action (e.g. a link back to the studio's own future public profile, or a "notify me" affordance) — page-canon §8 calls for "the one relevant next action (never just a blank list)"; today it's just a sentence.
-- **Loading state is plain text, not a skeleton** — still live here. The old cross-reference ("same gap as the Content Hub public pages") is no longer accurate: `/pages/{TenantSlug}/{Slug}` does render a real skeleton (`pub-content-skeleton` / `pub-skel-*`, `src/Web/FlowOS.Web/Components/Pages/Public/PublicContentPage.razor:33-43`), so this route is the one left behind, not part of a shared public-route gap. Corrected in the canon-rot sweep #2449; `PublicContentPage`'s skeleton is the pattern to copy.
-- Urgency threshold (`Available <= 2`) is a hardcoded magic number in the component, not sourced from any documented capacity policy — flag if this should be centrally configurable rather than duplicated per usage site (also appears identically on the booking page, see [`../book/[SlotId]/spec.md`](../book/[SlotId]/spec.md)).
+- The blueprint's "Implemented today → Public read endpoints" table is stale (the calendar/slots HTTP endpoints don't exist); reconciling that doc is epic #2845 AC 1 (sibling task), noted here so the read contract above is understood as **to be built**, not merely wired.
+- Waitlist join UX (the "Full" state's affordance) is owned by the booking flow doc (`booking-flow-waitlist-availability.md`); this page only routes into it.
