@@ -1,0 +1,140 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Booking;
+using Xunit;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using CrmClientId = FlowOS.Modules.CRM.Domain.ValueObjects.ClientId;
+
+namespace FlowOS.Tests.Component;
+
+// #2965 — a booking is stored under the per-tenant CRM client id (ResolveOrCreateLinkedClient), NOT the
+// student's actor id, and crm.clients.id != linked_actor_id (ADR-0016). The «Актуальне» commitment feed
+// used to query bookings by new ClientId(actorId.Value) directly, so a student's own booking never
+// matched and was invisible in their feed. StudentBookingClient now resolves the actor → their linked
+// CRM client(s) and unions those bookings; these tests fail on the old actor-keyed read.
+public sealed class StudentBookingClientTests
+{
+    [Fact]
+    public async Task Upcoming_FindsBookingStoredUnderTheCrmClientId_ResolvedFromTheActor()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+
+        // The student's CRM client in this studio — a DIFFERENT id than the actor: this inequality is the
+        // whole bug. Querying bookings by the actor id would find nothing.
+        var client = Client.CreateLinked(tenantId, actor, "student@example.com");
+        Assert.NotEqual(actor.Value, client.Id.Value);
+
+        // A confirmed FUTURE booking stored under the CRM client id (never the actor id).
+        var booking = Booking.Create(tenantId, new BookingClientId(client.Id.Value), new BookingSlotId(slotId.Value), tenantSuspended: false);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+
+        var sut = new StudentBookingClient(
+            new GetClientBookingsAcrossTenantsQueryHandler(
+                new FakeBookingRepository(booking, forClientId: client.Id.Value)),
+            new FakeClientRepository(actor, client),
+            new FakeSlotRepository(SeedFutureSlot(tenantId, slotId)),
+            new NullTenantRepository());
+
+        var upcoming = await sut.GetUpcomingBookingsAsync(actor, CancellationToken.None);
+
+        Assert.Equal(booking.Id.Value, Assert.Single(upcoming).BookingId);
+    }
+
+    [Fact]
+    public async Task Upcoming_ActorWithNoLinkedClient_ReturnsEmpty()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+
+        var sut = new StudentBookingClient(
+            new GetClientBookingsAcrossTenantsQueryHandler(new FakeBookingRepository(booking: null, forClientId: Guid.Empty)),
+            new FakeClientRepository(actor, linked: null),
+            new FakeSlotRepository(seeded: null),
+            new NullTenantRepository());
+
+        Assert.Empty(await sut.GetUpcomingBookingsAsync(actor, CancellationToken.None));
+    }
+
+    private static ScheduleSlot SeedFutureSlot(TenantId tenantId, ScheduleSlotId slotId)
+    {
+        var start = DateTimeOffset.UtcNow.AddDays(1);
+        var slot = ScheduleSlot.Create(tenantId, "Yoga", new TimeRange(start, start.AddHours(1)), 10, "Yoga", HallId.New());
+        typeof(ScheduleSlot).GetProperty(nameof(ScheduleSlot.Id))!.SetValue(slot, slotId);
+        return slot;
+    }
+
+    // Returns the seeded booking ONLY when queried by the CRM client id — so a passing test proves the
+    // client resolved the actor to that CRM client, not a raw actor-keyed read (which would get []).
+    private sealed class FakeBookingRepository(Booking? booking, Guid forClientId) : IBookingRepository
+    {
+        public Task<IReadOnlyList<Booking>> GetByClientAcrossTenantsAsync(BookingClientId clientId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<Booking>>(
+                booking is not null && clientId.Value == forClientId ? [booking] : []);
+
+        public Task<Booking?> FindAsync(FlowOS.Modules.Booking.Domain.ValueObjects.BookingId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Booking>> GetByClientAsync(TenantId tenantId, BookingClientId clientId, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountConfirmedByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, BookingClientId clientId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Booking>> GetBySlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Booking>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(Booking booking, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeClientRepository(PlatformActorId actor, Client? linked) : IClientRepository
+    {
+        public Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<Client>>(linked is not null && actorId == actor ? [linked] : []);
+
+        public Task<Client?> FindAsync(CrmClientId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Client?> FindByLinkedActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<CrmClientId> ids, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Client>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(Client client, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeSlotRepository(ScheduleSlot? seeded) : IScheduleSlotRepository
+    {
+        public Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken ct)
+            => Task.FromResult(seeded is not null && seeded.Id == id ? seeded : null);
+
+        public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByTenantIdsAndDateRangeAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByInstructorIdsAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetByInstructorIdsAndDateRangeAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ScheduleSlot>> GetActiveByTenantAndDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(ScheduleSlot slot, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class NullTenantRepository : ITenantRepository
+    {
+        public Task<Tenant?> FindAsync(TenantId id, CancellationToken ct) => Task.FromResult<Tenant?>(null);
+        public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(Tenant tenant, CancellationToken ct) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+}

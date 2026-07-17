@@ -1,6 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Booking.Domain.Entities;
-using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Shared;
 
@@ -26,9 +25,10 @@ internal sealed class StudentCommitmentFeedSource
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
         PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to)
     {
-        var clientId = new ClientId(actorId.Value);
-        var upcoming = await _bookings.GetUpcomingBookingsAsync(clientId, CancellationToken.None).ConfigureAwait(false);
-        var history = await _bookings.GetBookingHistoryAsync(clientId, CancellationToken.None).ConfigureAwait(false);
+        // #2965 — key by the ACTOR, not new ClientId(actorId.Value): a booking is stored under the
+        // per-tenant CRM client id, so the client resolves the actor to their linked CRM client(s).
+        var upcoming = await _bookings.GetUpcomingBookingsAsync(actorId, CancellationToken.None).ConfigureAwait(false);
+        var history = await _bookings.GetBookingHistoryAsync(actorId, CancellationToken.None).ConfigureAwait(false);
 
         // Confirmed on both sides, trimmed to the caller's window, deduped by booking id.
         return upcoming.Concat(history)
