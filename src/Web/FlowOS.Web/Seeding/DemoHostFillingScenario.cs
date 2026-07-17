@@ -1,6 +1,9 @@
 using Bogus;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -115,6 +118,57 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
         await services.GetRequiredService<OpenSlotForBookingHandler>()
             .HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotDto.Id)), cancellationToken)
             .ConfigureAwait(false);
+
+        // #2922 — a spread of CONFIRMED bookings so the PUBLIC calendar (/s/demo-s8/classes, #2846) shows
+        // the real capacity states (Spots left / Filling up / Full), and a booking-dependent live
+        // click-through (reschedule, #2847) has data to act on. The demo previously seeded ZERO confirmed
+        // bookings, so those surfaces couldn't be verified on demo data at all. Booking goes through the
+        // SAME path the public book endpoint uses: resolve/create the actor's linked CRM client
+        // (DEC-032/ADR-0016 — a PlatformActorId, never a raw AspNetUsers.Id), then CreateBookingCommand,
+        // which confirms once capacity is checked.
+        var createSlot = services.GetRequiredService<CreateScheduleSlotHandler>();
+        var openBooking = services.GetRequiredService<OpenSlotForBookingHandler>();
+        var resolveClient = services.GetRequiredService<ResolveOrCreateLinkedClientHandler>();
+        var createBooking = services.GetRequiredService<CreateBookingHandler>();
+
+        // Three student bookers (platform users, past the gate). Reused across slots — a client may book
+        // several distinct slots, and ResolveOrCreateLinkedClient is idempotent per (tenant, actor).
+        var students = new List<(PlatformActorId ActorId, string Email)>();
+        foreach (var studentEmail in new[] { "s8.student1@demo.flowos.ua", "s8.student2@demo.flowos.ua", "s8.student3@demo.flowos.ua" })
+        {
+            var studentUser = FlowOSUser.CreatePlatformUser(studentEmail);
+            studentUser.EmailConfirmed = true;
+            ThrowIfFailed(await userManager.CreateAsync(studentUser, DemoPassword).ConfigureAwait(false), $"S8 {studentEmail}");
+            students.Add((new PlatformActorId(studentUser.Id), studentEmail));
+        }
+
+        // Small capacities so a handful of bookings produce each visible state: 2/6 → Spots left,
+        // 3/4 → Filling up (1 left, warm), 3/3 → Full · join waitlist.
+        var demoSlots = new[]
+        {
+            (Capacity: 6, Booked: 2, Title: "Ранкова Віньяса", DayOffset: 2),
+            (Capacity: 4, Booked: 3, Title: "Вечірній Флоу", DayOffset: 3),
+            (Capacity: 3, Booked: 3, Title: "Камерна практика", DayOffset: 5),
+        };
+
+        foreach (var d in demoSlots)
+        {
+            var demoSlot = await createSlot.HandleAsync(new CreateScheduleSlotCommand(
+                tenantId, d.Title, now.AddDays(d.DayOffset), now.AddDays(d.DayOffset).AddHours(1), d.Capacity, "Vinyasa"), cancellationToken)
+                .ConfigureAwait(false);
+            await openBooking.HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(demoSlot.Id)), cancellationToken)
+                .ConfigureAwait(false);
+
+            foreach (var student in students.Take(d.Booked))
+            {
+                var crmClientId = await resolveClient.HandleAsync(
+                    new ResolveOrCreateLinkedClientCommand(tenantId, student.ActorId, student.Email), cancellationToken)
+                    .ConfigureAwait(false);
+                await createBooking.HandleAsync(
+                    new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(demoSlot.Id), d.Capacity, TenantSuspended: false),
+                    cancellationToken).ConfigureAwait(false);
+            }
+        }
     }
 
     private static void ThrowIfFailed(IdentityResult result, string label)
