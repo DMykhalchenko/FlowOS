@@ -99,6 +99,8 @@ public interface INotificationsAdminClient
     Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> SetTenantDefaultsAsync(
         Guid tenantId,
         bool operationalEnabled,
+        bool emailEnabledByDefault,
+        bool telegramEnabledByDefault,
         CancellationToken cancellationToken);
 
     Task<NotificationsAdminResult<int>> GetUnreadCountAsync(
@@ -459,14 +461,18 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
     }
 
     public async Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> SetTenantDefaultsAsync(
-        Guid tenantId, bool operationalEnabled, CancellationToken cancellationToken)
+        Guid tenantId, bool operationalEnabled, bool emailEnabledByDefault, bool telegramEnabledByDefault,
+        CancellationToken cancellationToken)
     {
         try
         {
             await using var scope = _scopeFactory.CreateAsyncScope();
             var defaults = await scope.ServiceProvider
                 .GetRequiredService<SetTenantNotificationDefaultsHandler>()
-                .HandleAsync(new SetTenantNotificationDefaultsCommand(new TenantId(tenantId), operationalEnabled), cancellationToken)
+                .HandleAsync(
+                    new SetTenantNotificationDefaultsCommand(
+                        new TenantId(tenantId), operationalEnabled, emailEnabledByDefault, telegramEnabledByDefault),
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             return NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(defaults);

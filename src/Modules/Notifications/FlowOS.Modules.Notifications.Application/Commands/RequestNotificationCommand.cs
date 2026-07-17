@@ -136,11 +136,17 @@ public sealed class RequestNotificationHandler
                 return preference.IsEnabled;
         }
 
-        // #2863 — no explicit preference, so inherit the SENDING studio's tenant default for this category.
-        // A studio that never set one has no row, and the taxonomy's own default (Operational on) applies —
-        // exactly the prior behaviour, so an unconfigured tenant changes no delivery outcome.
+        // #2863/#2895 — no explicit preference, so inherit the SENDING studio's tenant default. Two axes,
+        // ANDed: the CATEGORY default (Operational on/off) and the per-CHANNEL default (is this channel on by
+        // default). Both must allow delivery. A studio that never set defaults has no row, and the prior
+        // behaviour applies (Operational on, every channel on) — so an unconfigured tenant changes no delivery
+        // outcome. Transactional never reaches here (bypassed above), so a muted channel default can never
+        // suppress a receipt (INV: Transactional stays deliverable on at least one channel).
         var tenantDefaults = await _tenantDefaults.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
-        return tenantDefaults?.IsEnabledByDefault(classification) ?? true;
+        if (tenantDefaults is null)
+            return true;
+        return tenantDefaults.IsEnabledByDefault(classification)
+            && tenantDefaults.IsChannelEnabledByDefault(command.Channel);
     }
 
     // #2861/#2862 — resolve when (and how) this notification's channel dispatch is held. The record is always

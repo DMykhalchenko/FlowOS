@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Events;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Domain.Events;
 using FlowOS.Modules.Notifications.Domain.Taxonomy;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Notifications.Domain.Aggregates;
 
@@ -29,29 +30,50 @@ public sealed class TenantNotificationDefaults : ITenantOwned, IHasDomainEvents
     // The tenant's default for opt-out-able Operational notifications: on unless the studio turns it off.
     public bool OperationalEnabled { get; private set; } = true;
 
+    // #2895 — the tenant's per-CHANNEL default: which delivery channels are on by default for a recipient who
+    // has expressed no per-channel preference of their own. A SEPARATE axis from the category switch above —
+    // a studio can mute a channel by default while a category stays on, and vice versa. Both default ON, so a
+    // tenant that never sets a channel default changes no delivery outcome (the prior behaviour was: every
+    // channel on). Transactional never consults this axis (IsEnabledByDefault below) — a studio muting a
+    // channel by default can no more silence a person's own receipt than mute the category could (INV #2859:
+    // Transactional stays deliverable on at least one channel).
+    public bool EmailEnabledByDefault { get; private set; } = true;
+    public bool TelegramEnabledByDefault { get; private set; } = true;
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
     public void ClearDomainEvents() => _domainEvents.Clear();
 
     // Required by EF Core.
     private TenantNotificationDefaults() { }
 
-    private TenantNotificationDefaults(TenantId tenantId, bool operationalEnabled)
+    private TenantNotificationDefaults(
+        TenantId tenantId, bool operationalEnabled, bool emailEnabledByDefault, bool telegramEnabledByDefault)
     {
         TenantId = tenantId;
         OperationalEnabled = operationalEnabled;
+        EmailEnabledByDefault = emailEnabledByDefault;
+        TelegramEnabledByDefault = telegramEnabledByDefault;
     }
 
-    public static TenantNotificationDefaults Create(TenantId tenantId, bool operationalEnabled)
+    public static TenantNotificationDefaults Create(
+        TenantId tenantId, bool operationalEnabled, bool emailEnabledByDefault, bool telegramEnabledByDefault)
     {
-        var defaults = new TenantNotificationDefaults(tenantId, operationalEnabled);
-        defaults.AddDomainEvent(new TenantNotificationDefaultsUpdated(tenantId, operationalEnabled));
+        var defaults = new TenantNotificationDefaults(
+            tenantId, operationalEnabled, emailEnabledByDefault, telegramEnabledByDefault);
+        defaults.AddDomainEvent(new TenantNotificationDefaultsUpdated(
+            tenantId, operationalEnabled, emailEnabledByDefault, telegramEnabledByDefault));
         return defaults;
     }
 
-    public void SetOperationalEnabled(bool operationalEnabled)
+    // A single mutation for the whole defaults object — the admin surface saves category and channel axes
+    // together, so one setter and one event carry the full state rather than an event per toggled field.
+    public void Update(bool operationalEnabled, bool emailEnabledByDefault, bool telegramEnabledByDefault)
     {
         OperationalEnabled = operationalEnabled;
-        AddDomainEvent(new TenantNotificationDefaultsUpdated(TenantId, operationalEnabled));
+        EmailEnabledByDefault = emailEnabledByDefault;
+        TelegramEnabledByDefault = telegramEnabledByDefault;
+        AddDomainEvent(new TenantNotificationDefaultsUpdated(
+            TenantId, operationalEnabled, emailEnabledByDefault, telegramEnabledByDefault));
     }
 
     // The tenant baseline for a notification of this classification, consulted only when the recipient has
@@ -62,6 +84,18 @@ public sealed class TenantNotificationDefaults : ITenantOwned, IHasDomainEvents
         NotificationCategory.Transactional => true,
         NotificationCategory.Marketing => false,
         _ => OperationalEnabled,
+    };
+
+    // The tenant's channel-axis baseline (#2895): is this delivery channel on by default? Consulted (ANDed
+    // with IsEnabledByDefault) only for an opt-outable notification whose recipient set no per-channel
+    // preference — Transactional bypasses this entirely at the delivery gate, never reaching here. Channels
+    // the studio does not control (Messenger, any future channel) stay on by default, exactly as before this
+    // axis existed.
+    public bool IsChannelEnabledByDefault(NotificationChannel channel) => channel switch
+    {
+        NotificationChannel.Email => EmailEnabledByDefault,
+        NotificationChannel.Telegram => TelegramEnabledByDefault,
+        _ => true,
     };
 
     private void AddDomainEvent(object domainEvent) => _domainEvents.Add(domainEvent);

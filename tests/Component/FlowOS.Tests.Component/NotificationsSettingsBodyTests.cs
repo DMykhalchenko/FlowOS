@@ -251,6 +251,53 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
             .AddChildContent<NotificationsSettingsBody>());
     }
 
+    // #2895 — the tenant-level defaults body (studio-scoped): a tenant claim is all it reads. Staff carry it;
+    // without one the body renders nothing (a student would have no studio to configure).
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderTenantDefaults(Guid? tenantId = null)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.Name, "owner@flowos.ua"),
+            new("tenant_id", (tenantId ?? Guid.NewGuid()).ToString()),
+        };
+        var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<TenantNotificationDefaultsBody>());
+    }
+
+    // #2895 — the body offers the category switch AND the two per-channel switches (Email, Telegram): three
+    // inline-save toggles in all.
+    [Fact]
+    public void TenantDefaultsBody_OffersTheCategoryAndBothChannelToggles()
+    {
+        var cut = RenderTenantDefaults();
+
+        Assert.Equal(3, cut.FindAll(".tnd-list input[type=checkbox]").Count);
+    }
+
+    // #2895 — toggling one channel saves the WHOLE defaults object with only that field changed (§5a inline
+    // save), so the category and the other channel keep their state.
+    [Fact]
+    public void TenantDefaultsBody_TogglingEmail_SavesEmailOff_PreservingTheOtherAxes()
+    {
+        _client.TenantDefaults = new TenantNotificationDefaultsDto(
+            OperationalEnabled: true, EmailEnabledByDefault: true, TelegramEnabledByDefault: true);
+        var tenantId = Guid.NewGuid();
+        var cut = RenderTenantDefaults(tenantId);
+
+        // Row order: [0] Operational, [1] Email, [2] Telegram.
+        cut.FindAll(".tnd-list input[type=checkbox]")[1].Change(false);
+
+        Assert.Equal(tenantId, _client.LastSetTenantDefaultsTenantId);
+        Assert.NotNull(_client.LastSetTenantDefaults);
+        Assert.False(_client.LastSetTenantDefaults!.EmailEnabledByDefault);
+        Assert.True(_client.LastSetTenantDefaults.OperationalEnabled);
+        Assert.True(_client.LastSetTenantDefaults.TelegramEnabledByDefault);
+    }
+
     private sealed class FakeNotificationsAdminClient : INotificationsAdminClient
     {
         public IReadOnlyList<NotificationPreferenceDto> Preferences { get; set; } = [];
@@ -317,11 +364,22 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         public Task<NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct)
             => throw new NotSupportedException();
 
-        public Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> GetTenantDefaultsAsync(Guid tenantId, CancellationToken ct)
-            => Task.FromResult(NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(TenantNotificationDefaultsDto.Default));
+        public TenantNotificationDefaultsDto TenantDefaults { get; set; } = TenantNotificationDefaultsDto.Default;
 
-        public Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> SetTenantDefaultsAsync(Guid tenantId, bool operationalEnabled, CancellationToken ct)
-            => Task.FromResult(NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(new TenantNotificationDefaultsDto(operationalEnabled)));
+        public Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> GetTenantDefaultsAsync(Guid tenantId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(TenantDefaults));
+
+        public Guid LastSetTenantDefaultsTenantId { get; private set; } = Guid.Empty;
+        public TenantNotificationDefaultsDto? LastSetTenantDefaults { get; private set; }
+
+        public Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> SetTenantDefaultsAsync(
+            Guid tenantId, bool operationalEnabled, bool emailEnabledByDefault, bool telegramEnabledByDefault, CancellationToken ct)
+        {
+            LastSetTenantDefaultsTenantId = tenantId;
+            LastSetTenantDefaults = new TenantNotificationDefaultsDto(
+                operationalEnabled, emailEnabledByDefault, telegramEnabledByDefault);
+            return Task.FromResult(NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(LastSetTenantDefaults));
+        }
 
         // #2861 — quiet hours.
         public QuietHoursDto QuietHours { get; set; } = QuietHoursDto.Disabled("UTC");

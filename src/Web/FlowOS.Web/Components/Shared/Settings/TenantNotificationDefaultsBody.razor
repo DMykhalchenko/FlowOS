@@ -2,10 +2,12 @@
    inherited by any recipient who has expressed no preference of their own. Admin-only by placement: it is
    rendered only from the StudioStaff-gated /admin/settings page, above the admin's own personal preferences.
 
-   One switch, deliberately: Operational on/off is the single axis a studio actually controls. Transactional
-   receipts are always-on and Marketing stays opt-in — both are non-overridable taxonomy rules the domain
-   enforces (TenantNotificationDefaults.IsEnabledByDefault), so neither is offered here. Default channels and
-   default quiet-hours are separate axes, filed as follow-ups. Inline-save §5a, like the rest of settings. *@
+   Two axes the studio controls: the CATEGORY switch (Operational on/off) and, per channel, whether that
+   channel is on by default (#2895). Transactional receipts are always-on and Marketing stays opt-in — both
+   are non-overridable taxonomy rules the domain enforces (TenantNotificationDefaults.IsEnabledByDefault), and
+   Transactional never consults the channel axis either, so a muted channel default can never silence a
+   receipt. Default quiet-hours are a separate axis, filed as a follow-up (#2896). Inline-save §5a, like the
+   rest of settings — each row saves the whole defaults object with its one field changed. *@
 
 @using FlowOS.Modules.Notifications.Application.Queries
 @using FlowOS.Web.Notifications
@@ -31,7 +33,29 @@ else if (_tenantId != Guid.Empty)
             <Trailing>
                 <FlowCheckbox Value="@_defaults.OperationalEnabled"
                               Disabled="@_saving"
-                              ValueChanged="@OnOperationalToggleAsync" />
+                              ValueChanged="@(v => SaveAsync(_defaults with { OperationalEnabled = v }))" />
+            </Trailing>
+        </AssistRow>
+    </div>
+
+    <div class="tnd-cat">@Shared["Notifications.TenantDefaults.Channels"]</div>
+    <div class="tnd-list">
+        <AssistRow Icon="mail"
+                   Title="@Shared["Notifications.TenantDefaults.Email"].Value"
+                   Detail="@Shared["Notifications.TenantDefaults.EmailHint"].Value">
+            <Trailing>
+                <FlowCheckbox Value="@_defaults.EmailEnabledByDefault"
+                              Disabled="@_saving"
+                              ValueChanged="@(v => SaveAsync(_defaults with { EmailEnabledByDefault = v }))" />
+            </Trailing>
+        </AssistRow>
+        <AssistRow Icon="send"
+                   Title="@Shared["Notifications.TenantDefaults.Telegram"].Value"
+                   Detail="@Shared["Notifications.TenantDefaults.TelegramHint"].Value">
+            <Trailing>
+                <FlowCheckbox Value="@_defaults.TelegramEnabledByDefault"
+                              Disabled="@_saving"
+                              ValueChanged="@(v => SaveAsync(_defaults with { TelegramEnabledByDefault = v }))" />
             </Trailing>
         </AssistRow>
     </div>
@@ -69,7 +93,9 @@ else if (_tenantId != Guid.Empty)
         _loading = false;
     }
 
-    private async Task OnOperationalToggleAsync(bool operationalEnabled)
+    // Every row saves the WHOLE defaults object with its one field changed (§5a inline-save) — the command
+    // carries all axes, so a channel toggle never drops the category state and vice versa.
+    private async Task SaveAsync(TenantNotificationDefaultsDto next)
     {
         if (_saving) return;
         _saving = true;
@@ -77,7 +103,8 @@ else if (_tenantId != Guid.Empty)
         try
         {
             var result = await NotificationsClient.SetTenantDefaultsAsync(
-                _tenantId, operationalEnabled, CancellationToken.None);
+                _tenantId, next.OperationalEnabled, next.EmailEnabledByDefault, next.TelegramEnabledByDefault,
+                CancellationToken.None);
 
             if (result.Kind == NotificationsAdminResultKind.Success)
                 _defaults = result.Value!;

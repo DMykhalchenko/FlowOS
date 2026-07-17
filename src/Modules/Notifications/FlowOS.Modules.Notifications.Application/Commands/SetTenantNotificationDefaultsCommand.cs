@@ -9,7 +9,9 @@ namespace FlowOS.Modules.Notifications.Application.Commands;
 // never chosen freely.
 public sealed record SetTenantNotificationDefaultsCommand(
     TenantId TenantId,
-    bool OperationalEnabled);
+    bool OperationalEnabled,
+    bool EmailEnabledByDefault,
+    bool TelegramEnabledByDefault);
 
 public sealed class SetTenantNotificationDefaultsHandler
 {
@@ -25,11 +27,14 @@ public sealed class SetTenantNotificationDefaultsHandler
 
         if (existing is not null)
         {
-            existing.SetOperationalEnabled(command.OperationalEnabled);
+            existing.Update(
+                command.OperationalEnabled, command.EmailEnabledByDefault, command.TelegramEnabledByDefault);
         }
         else
         {
-            existing = TenantNotificationDefaults.Create(command.TenantId, command.OperationalEnabled);
+            existing = TenantNotificationDefaults.Create(
+                command.TenantId, command.OperationalEnabled,
+                command.EmailEnabledByDefault, command.TelegramEnabledByDefault);
             await _repository.AddAsync(existing, cancellationToken).ConfigureAwait(false);
         }
 

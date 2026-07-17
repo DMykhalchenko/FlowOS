@@ -646,6 +646,21 @@
   <data name="Notifications.TenantDefaults.OperationalHint" xml:space="preserve">
     <value>Нагадування та підказки увімкнені для учасників, які не задали власне налаштування. Підтвердження надходять завжди; промо лишаються за згодою.</value>
   </data>
+  <data name="Notifications.TenantDefaults.Channels" xml:space="preserve">
+    <value>Канали за замовчуванням</value>
+  </data>
+  <data name="Notifications.TenantDefaults.Email" xml:space="preserve">
+    <value>Email увімкнено за замовчуванням</value>
+  </data>
+  <data name="Notifications.TenantDefaults.EmailHint" xml:space="preserve">
+    <value>Надсилати на email учасникам, які не обрали канал. Підтвердження надходять завжди попри це.</value>
+  </data>
+  <data name="Notifications.TenantDefaults.Telegram" xml:space="preserve">
+    <value>Telegram увімкнено за замовчуванням</value>
+  </data>
+  <data name="Notifications.TenantDefaults.TelegramHint" xml:space="preserve">
+    <value>Надсилати в Telegram учасникам, які не обрали канал. Підтвердження надходять завжди попри це.</value>
+  </data>
   <data name="Notifications.Email.Title" xml:space="preserve">
     <value>Email</value>
   </data>

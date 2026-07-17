@@ -159,9 +159,9 @@ public abstract class FlowOSTestContext : BunitContext
             => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>.Success(
                 FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto.Default));
 
-        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>> SetTenantDefaultsAsync(Guid tenantId, bool operationalEnabled, CancellationToken ct)
+        public Task<FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>> SetTenantDefaultsAsync(Guid tenantId, bool operationalEnabled, bool emailEnabledByDefault, bool telegramEnabledByDefault, CancellationToken ct)
             => Task.FromResult(FlowOS.Web.Notifications.NotificationsAdminResult<FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto>.Success(
-                new FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto(operationalEnabled)));
+                new FlowOS.Modules.Notifications.Application.Queries.TenantNotificationDefaultsDto(operationalEnabled, emailEnabledByDefault, telegramEnabledByDefault)));
 
         public Task<FlowOS.Web.Notifications.NotificationsAdminResult<QuietHoursDto>> GetQuietHoursAsync(
             Guid actorId, string fallbackTimeZoneId, CancellationToken ct)
