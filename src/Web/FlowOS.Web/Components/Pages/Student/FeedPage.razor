@@ -877,10 +877,9 @@
 
             @if (SelectedSendTemplate?.RequiresCorrelationKey == true)
             {
-                <input class="pay-input" type="text" maxlength="200"
-                       placeholder="@AdminLocalizer[SelectedSendTemplate.CorrelationKeyLabelKey]"
-                       value="@_sendCorrelationKey"
-                       @oninput="@(e => _sendCorrelationKey = e.Value?.ToString() ?? string.Empty)" />
+                <FlowLineField Label="@AdminLocalizer[SelectedSendTemplate.CorrelationKeyLabelKey].Value" Name="send-correlation" maxlength="200"
+                               Value="@_sendCorrelationKey"
+                               OnValueChange="@(e => _sendCorrelationKey = e.Value?.ToString() ?? string.Empty)" />
             }
 
             @if (!string.IsNullOrWhiteSpace(_sendMessage))
@@ -906,25 +905,36 @@
         <div class="pay-sheet" role="dialog" aria-label="@AdminLocalizer["Payments.Record"]">
             <div class="pay-grip" aria-hidden="true"></div>
             <div class="pay-sheet-title">@AdminLocalizer["Payments.Record"]</div>
-            <input class="pay-input" type="text" placeholder="@AdminLocalizer["Payments.ClientPlaceholder"]" maxlength="200"
-                   value="@_recordClient" @oninput="@(e => _recordClient = e.Value?.ToString() ?? string.Empty)" />
-            <input class="pay-input" type="text" placeholder="@AdminLocalizer["Payments.DescPlaceholder"]" maxlength="200"
-                   value="@_recordDesc" @oninput="@(e => _recordDesc = e.Value?.ToString() ?? string.Empty)" />
-            <input class="pay-input pay-input--amt" type="number" placeholder="@AdminLocalizer["Payments.AmountPlaceholder"]" min="1" max="99999"
-                   value="@_recordAmtHrn" @oninput="@(e => { if (decimal.TryParse(e.Value?.ToString(), out var v)) _recordAmtHrn = v; })" />
+            @* #2941 — the §4a form pattern: flat FlowLineField line-fields (floating labels), not raw
+               placeholder-as-label inputs. component-canon §4a names payment among the forms that reuse
+               this shell ("flat line-fields + action dock … no bespoke layout"). *@
+            <FlowLineField Label="@AdminLocalizer["Payments.ClientPlaceholder"].Value" Name="pay-client" maxlength="200"
+                           Value="@_recordClient"
+                           OnValueChange="@(e => _recordClient = e.Value?.ToString() ?? string.Empty)" />
+            <FlowLineField Label="@AdminLocalizer["Payments.DescPlaceholder"].Value" Name="pay-desc" maxlength="200"
+                           Value="@_recordDesc"
+                           OnValueChange="@(e => _recordDesc = e.Value?.ToString() ?? string.Empty)" />
+            <FlowLineField Label="@AdminLocalizer["Payments.AmountPlaceholder"].Value" Name="pay-amount" Type="number" min="1" max="99999"
+                           Value="@(_recordAmtHrn > 0 ? _recordAmtHrn.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)"
+                           OnValueChange="@(e => { if (decimal.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v)) _recordAmtHrn = v; })" />
 
-            @foreach (var (id, label, sub) in PaymentMethods)
-            {
-                var methodId = id;
-                <button type="button" class="pay-opt @(_recordMethod == methodId ? "pay-opt--on" : "")"
-                        @onclick="@(() => _recordMethod = methodId)">
-                    <span class="pay-opt-body">
-                        <span class="pay-opt-label">@label</span>
-                        <span class="pay-opt-sub">@sub</span>
-                    </span>
-                    <span class="pay-opt-rd" aria-hidden="true"></span>
-                </button>
-            }
+            @* Method picker — title + subtitle option rows with a radio indicator (§2 radio, --take accent).
+               role=radiogroup/radio so it reads as a single-select to assistive tech, not three buttons. *@
+            <div class="pay-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.Record"]">
+                @foreach (var (id, label, sub) in PaymentMethods)
+                {
+                    var methodId = id;
+                    <button type="button" class="pay-opt @(_recordMethod == methodId ? "pay-opt--on" : "")"
+                            role="radio" aria-checked="@(_recordMethod == methodId)"
+                            @onclick="@(() => _recordMethod = methodId)">
+                        <span class="pay-opt-body">
+                            <span class="pay-opt-label">@label</span>
+                            <span class="pay-opt-sub">@sub</span>
+                        </span>
+                        <span class="pay-opt-rd" aria-hidden="true"></span>
+                    </button>
+                }
+            </div>
 
             @if (_paymentNotice is not null)
             {

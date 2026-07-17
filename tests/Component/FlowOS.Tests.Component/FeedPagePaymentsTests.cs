@@ -247,9 +247,9 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pay-sheet")));
 
-        var inputs = cut.FindAll(".pay-input");
-        inputs[1].Input("Cash for a drop-in"); // description
-        inputs[2].Input("300"); // amount (UAH)
+        // #2941 — the record sheet's fields are FlowLineField now (§4a); they fire on change, keyed by name.
+        cut.Find("input[name='pay-desc']").Change("Cash for a drop-in");   // description
+        cut.Find("input[name='pay-amount']").Change("300");                // amount (UAH)
         cut.Find(".pay-opt").Click();
         cut.Find(".pay-confirm").Click();
 
