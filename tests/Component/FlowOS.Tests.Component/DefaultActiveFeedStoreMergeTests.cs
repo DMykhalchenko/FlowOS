@@ -138,6 +138,24 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.Equal(slotId, Assert.Single(merged).Id);
     }
 
+    // #2937 — the calendar is an ALLOWLIST of the three time-axis event roles; every other cell is a
+    // person/payment/document/relationship, not an event at an instant, and must be kept off the calendar
+    // or its row masquerades as an event and opens «event not found» (the «Практики»/Practitioners leak).
+    // Enumerating EVERY FeedRole guards the whole class: a new non-event cell added later fails here unless
+    // it is also excluded — a denylist would have silently let it through, which is how #2937 happened.
+    [Fact]
+    public void IsCalendarEventRole_IsExactlyTheThreeTimeAxisGroups()
+    {
+        foreach (var role in Enum.GetValues<FeedRole>())
+        {
+            var isEvent = role is FeedRole.Student or FeedRole.Teacher or FeedRole.Host;
+            Assert.Equal(isEvent, DefaultActiveFeedStore.IsCalendarEventRole(role));
+        }
+
+        // The specific #2937 regression: the «Практики» person-cell must never reach the calendar.
+        Assert.False(DefaultActiveFeedStore.IsCalendarEventRole(FeedRole.Practitioners));
+    }
+
     private static TestItem Item(Guid id, string title, DateTimeOffset start, string? instructor, int capacity, Guid? bookingId)
         => new(id, title, start, start.AddHours(1), "Studio", instructor, capacity, bookingId);
 
