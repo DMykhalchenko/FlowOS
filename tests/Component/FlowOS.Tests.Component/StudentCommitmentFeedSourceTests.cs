@@ -1,5 +1,4 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
-using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Feed;
 using Xunit;
@@ -85,10 +84,10 @@ public sealed class StudentCommitmentFeedSourceTests
         public IReadOnlyList<EnrichedBookingDto> Upcoming { get; init; } = [];
         public IReadOnlyList<EnrichedBookingDto> History { get; init; } = [];
 
-        public Task<IReadOnlyList<EnrichedBookingDto>> GetUpcomingBookingsAsync(ClientId clientId, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<EnrichedBookingDto>> GetUpcomingBookingsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(Upcoming);
 
-        public Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryAsync(ClientId clientId, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(History);
     }
 }

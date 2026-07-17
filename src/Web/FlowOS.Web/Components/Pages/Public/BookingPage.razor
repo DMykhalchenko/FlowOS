@@ -3,7 +3,9 @@
 @attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Attribution
 @using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Booking.Application.Commands
+@using FlowOS.Modules.CRM.Application.Commands
 @using FlowOS.Modules.Booking.Domain.ValueObjects
 @using FlowOS.Modules.Payments.Application.Commands
 @using FlowOS.Modules.Payments.Domain.ValueObjects
@@ -18,6 +20,7 @@
 @inject CreateBookingHandler BookingHandler
 @inject GenerateLiqPayCheckoutHandler CheckoutHandler
 @inject IPaymentProviderConnectionsClient Payments
+@inject ResolveOrCreateLinkedClientHandler ResolveClient
 @inject ITenantStatusQuery TenantStatus
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
@@ -211,8 +214,11 @@ else
         if (Slot is null || _isSubmitting || !CanConfirm || AuthenticationStateTask is null) return;
 
         var auth = await AuthenticationStateTask;
-        var userId = auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (userId is null || !Guid.TryParse(userId, out var clientGuid)) return;
+        var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
+            ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var email = auth.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
+            ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value;
+        if (actorRaw is null || email is null || !Guid.TryParse(actorRaw, out var actorGuid)) return;
 
         _isSubmitting = true;
         _errorKey = null;
@@ -226,11 +232,18 @@ else
             var suspended = tenantStatus == FlowOS.Modules.Platform.Domain.Tenants.TenantStatus.Suspended;
             var attribution = await ReadAttributionAsync();
 
+            // DEC-032 / #2965: a booking is stored under the tenant's CRM client id linked to this actor
+            // (ResolveOrCreateLinkedClient), never the raw actor id — so it is found both by the studio's
+            // client views and by the student's own «Актуальне» feed (which resolves the actor the same way).
+            var crmClientId = await ResolveClient.HandleAsync(
+                new ResolveOrCreateLinkedClientCommand(Slot.TenantId, new PlatformActorId(actorGuid), email),
+                CancellationToken.None);
+
             // Reserve the spot first (book-then-pay): a booking that fails its own guards — class full,
             // duplicate, suspended tenant — must never reach a payment. The returned booking id is the
             // payment's order id, so the charge is traceable to exactly this booking.
             var booking = await BookingHandler.HandleAsync(new CreateBookingCommand(
-                Slot.TenantId, new ClientId(clientGuid), new SlotId(SlotId),
+                Slot.TenantId, new ClientId(crmClientId.Value), new SlotId(SlotId),
                 Slot.Capacity, suspended, Attribution: attribution), CancellationToken.None);
 
             if (!payOnline)
@@ -246,7 +259,7 @@ else
             var baseUrl = Nav.BaseUri.TrimEnd('/');
             var orderId = "booking-" + booking.Id;
             _checkout = await CheckoutHandler.HandleAsync(new GenerateLiqPayCheckoutCommand(
-                Slot.TenantId, new PaymentClientId(clientGuid), orderId,
+                Slot.TenantId, new PaymentClientId(actorGuid), orderId,
                 Slot.PriceKopecks!.Value, Slot.Title,
                 CallbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
                 ReturnUrl: $"{baseUrl}/s/{Slug}/classes"), CancellationToken.None);
