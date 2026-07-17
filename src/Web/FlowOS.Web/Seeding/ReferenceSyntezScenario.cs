@@ -31,13 +31,15 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
 
     public string Name => "reference-syntez";
 
-    // Хатха-йога, three classes a week, each 2 hours (Smith #2819).
+    // Хатха-йога — three classes EVERY day at 10:00, 16:00 and 19:00, each 2 hours (Smith, 2026-07-17;
+    // was 3×/week Mon/Wed/Fri per #2819). One recurring schedule per (day-of-week × daily start time).
+    private static readonly TimeSpan[] DailyStartTimes = [new(10, 0, 0), new(16, 0, 0), new(19, 0, 0)];
+
     private static readonly ScheduleSpec[] Schedules =
-    [
-        new(DayOfWeek.Monday,    new(18, 0, 0), new(2, 0, 0), "Хатха-йога", 12, "Hatha"),
-        new(DayOfWeek.Wednesday, new(18, 0, 0), new(2, 0, 0), "Хатха-йога", 12, "Hatha"),
-        new(DayOfWeek.Friday,    new(18, 0, 0), new(2, 0, 0), "Хатха-йога", 12, "Hatha"),
-    ];
+        Enum.GetValues<DayOfWeek>()
+            .SelectMany(day => DailyStartTimes.Select(start =>
+                new ScheduleSpec(day, start, new TimeSpan(2, 0, 0), "Хатха-йога", 12, "Hatha")))
+            .ToArray();
 
     public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
