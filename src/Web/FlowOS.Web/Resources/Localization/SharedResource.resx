@@ -400,6 +400,27 @@
   <data name="PaymentsSettings.State" xml:space="preserve">
     <value>State</value>
   </data>
+  <data name="PaymentsSettings.TimingHeading" xml:space="preserve">
+    <value>Booking payment</value>
+  </data>
+  <data name="PaymentsSettings.TimingIntro" xml:space="preserve">
+    <value>When a student books a paid class, how is payment handled?</value>
+  </data>
+  <data name="PaymentsSettings.TimingLabel" xml:space="preserve">
+    <value>Payment timing</value>
+  </data>
+  <data name="PaymentsSettings.TimingOff" xml:space="preserve">
+    <value>Pay at the studio (no online payment)</value>
+  </data>
+  <data name="PaymentsSettings.TimingOptional" xml:space="preserve">
+    <value>Student chooses: pay now or at the studio</value>
+  </data>
+  <data name="PaymentsSettings.TimingRequired" xml:space="preserve">
+    <value>Online prepay required</value>
+  </data>
+  <data name="PaymentsSettings.TimingSaved" xml:space="preserve">
+    <value>Payment timing saved.</value>
+  </data>
   <data name="PaymentsSettings.StateConnected" xml:space="preserve">
     <value>Connected</value>
   </data>

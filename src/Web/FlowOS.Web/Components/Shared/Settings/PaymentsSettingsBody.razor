@@ -117,6 +117,22 @@ else
             }
         </section>
     }
+
+    @* #2949 — studio-wide booking payment-timing policy (required/optional/off), placed after the
+       per-provider connections. Kept a plain ps-grp section so it reads as one more settings group. *@
+    <section class="ps-grp" aria-label="@Shared["PaymentsSettings.TimingHeading"]">
+        <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.TimingHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+        <p class="ps-intro">@Shared["PaymentsSettings.TimingIntro"]</p>
+        @if (!string.IsNullOrWhiteSpace(_timingMessage))
+        {
+            <p class="flow-inline-message flow-inline-message-success" role="status">@_timingMessage</p>
+        }
+        <FlowSelect Label="@Shared["PaymentsSettings.TimingLabel"].Value"
+                    Name="payment-timing"
+                    Options="TimingOptions"
+                    @bind-Value="_timingValue"
+                    @bind-Value:after="OnTimingChangedAsync" />
+    </section>
 }
 
 @code {
@@ -129,6 +145,18 @@ else
     private bool _loading = true;
     private Guid _tenantId;
     private Guid _actorId;
+
+    // #2949 — booking payment-timing policy control (studio-wide).
+    private string _timingValue = ((int)PaymentTimingPolicy.Off).ToString();
+    private bool _timingBusy;
+    private string? _timingMessage;
+
+    private IReadOnlyList<FlowSelectOption> TimingOptions =>
+    [
+        new(((int)PaymentTimingPolicy.Off).ToString(), Shared["PaymentsSettings.TimingOff"]),
+        new(((int)PaymentTimingPolicy.Optional).ToString(), Shared["PaymentsSettings.TimingOptional"]),
+        new(((int)PaymentTimingPolicy.Required).ToString(), Shared["PaymentsSettings.TimingRequired"]),
+    ];
 
     protected override async Task OnInitializedAsync()
     {
@@ -151,7 +179,27 @@ else
             if (Enum.TryParse<PaymentProvider>(connection.Provider, out var provider) && _rows.TryGetValue(provider, out var row))
                 row.Connection = connection;
 
+        var policy = await PaymentsClient.GetPaymentTimingPolicyAsync(_tenantId, CancellationToken.None);
+        _timingValue = ((int)policy).ToString();
+
         _loading = false;
+    }
+
+    private async Task OnTimingChangedAsync()
+    {
+        if (_timingBusy || !int.TryParse(_timingValue, out var raw) || !Enum.IsDefined(typeof(PaymentTimingPolicy), raw)) return;
+        _timingBusy = true;
+        _timingMessage = null;
+        StateHasChanged();
+        try
+        {
+            var result = await PaymentsClient.SetPaymentTimingPolicyAsync(_tenantId, (PaymentTimingPolicy)raw, CancellationToken.None);
+            _timingMessage = result.Success ? Shared["PaymentsSettings.TimingSaved"].Value : null;
+        }
+        finally
+        {
+            _timingBusy = false;
+        }
     }
 
     private async Task ConnectAsync(PaymentProvider provider)
