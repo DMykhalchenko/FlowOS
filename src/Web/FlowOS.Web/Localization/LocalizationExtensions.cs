@@ -7,7 +7,10 @@ namespace FlowOS.Web.Localization;
 /// <summary>
 /// Composition-root wiring for UI localization (epic #942): resource-backed <c>IStringLocalizer</c>
 /// plus a <see cref="RequestLocalizationOptions"/> whose provider chain is
-/// user setting → cookie → <c>Accept-Language</c> → default.
+/// user setting → cookie → default (Ukrainian). The browser <c>Accept-Language</c> header is
+/// deliberately NOT a provider: this is a Ukrainian-market product where English is the opt-in
+/// second language (#2909), so an unresolved visitor sees Ukrainian rather than whatever the
+/// browser advertises. English is reachable in one tap via the switcher, which persists a cookie.
 /// </summary>
 internal static class LocalizationExtensions
 {
@@ -32,13 +35,14 @@ internal static class LocalizationExtensions
         options.SupportedUICultures = cultures;
         options.ApplyCurrentCultureToResponseHeaders = true;
 
-        // Order is precedence. The user setting wins, then the cookie, then the browser's
-        // Accept-Language, then DefaultRequestCulture. Query-string provider is intentionally omitted.
+        // Order is precedence. The signed-in user's culture claim wins, then the cookie the switcher
+        // sets, then DefaultRequestCulture (Ukrainian). The Accept-Language and query-string providers
+        // are intentionally omitted: an en-locale browser must not silently override the uk default —
+        // English is a deliberate opt-in via the switcher (#2909), not a browser-header side effect.
         options.RequestCultureProviders =
         [
             new UserSettingRequestCultureProvider(),
             new CookieRequestCultureProvider(),
-            new AcceptLanguageHeaderRequestCultureProvider(),
         ];
     }
 
