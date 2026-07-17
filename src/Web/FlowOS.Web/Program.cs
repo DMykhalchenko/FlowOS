@@ -177,6 +177,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 builder.Services.AddRadzenComponents();
 builder.Services.AddScoped<IWaitlistClient, WaitlistClient>();
+builder.Services.AddScoped<IRescheduleClient, RescheduleClient>();
 builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();
 builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();
 builder.Services.AddScoped<IStudioInstructorClient, StudioInstructorClient>();
