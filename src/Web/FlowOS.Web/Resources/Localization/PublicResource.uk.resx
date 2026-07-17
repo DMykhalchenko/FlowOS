@@ -598,6 +598,33 @@
   <data name="Booking.Submitting" xml:space="preserve">
     <value>Записуємо…</value>
   </data>
+  <data name="Booking.PriceLabel" xml:space="preserve">
+    <value>Ціна: {0}</value>
+  </data>
+  <data name="Booking.PayHow" xml:space="preserve">
+    <value>Спосіб оплати</value>
+  </data>
+  <data name="Booking.PayOnline" xml:space="preserve">
+    <value>Оплатити онлайн</value>
+  </data>
+  <data name="Booking.PayAtStudio" xml:space="preserve">
+    <value>Оплата в студії</value>
+  </data>
+  <data name="Booking.PrepayRequired" xml:space="preserve">
+    <value>Це заняття потребує онлайн-передоплати.</value>
+  </data>
+  <data name="Booking.PayAndBook" xml:space="preserve">
+    <value>Забронювати й оплатити</value>
+  </data>
+  <data name="Booking.PayNow" xml:space="preserve">
+    <value>Сплатити {0}</value>
+  </data>
+  <data name="Booking.ReservedPayPrompt" xml:space="preserve">
+    <value>Місце заброньовано. Сплатіть {0}, щоб завершити запис.</value>
+  </data>
+  <data name="Booking.Error.PaymentUnavailable" xml:space="preserve">
+    <value>Онлайн-оплата зараз недоступна для цієї студії.</value>
+  </data>
   <data name="Booking.Confirm" xml:space="preserve">
     <value>Підтвердити запис</value>
   </data>

@@ -598,6 +598,33 @@
   <data name="Booking.Submitting" xml:space="preserve">
     <value>Booking…</value>
   </data>
+  <data name="Booking.PriceLabel" xml:space="preserve">
+    <value>Price: {0}</value>
+  </data>
+  <data name="Booking.PayHow" xml:space="preserve">
+    <value>How to pay</value>
+  </data>
+  <data name="Booking.PayOnline" xml:space="preserve">
+    <value>Pay online now</value>
+  </data>
+  <data name="Booking.PayAtStudio" xml:space="preserve">
+    <value>Pay at the studio</value>
+  </data>
+  <data name="Booking.PrepayRequired" xml:space="preserve">
+    <value>This class requires online prepayment.</value>
+  </data>
+  <data name="Booking.PayAndBook" xml:space="preserve">
+    <value>Book &amp; pay</value>
+  </data>
+  <data name="Booking.PayNow" xml:space="preserve">
+    <value>Pay {0}</value>
+  </data>
+  <data name="Booking.ReservedPayPrompt" xml:space="preserve">
+    <value>Your spot is reserved. Pay {0} to complete the booking.</value>
+  </data>
+  <data name="Booking.Error.PaymentUnavailable" xml:space="preserve">
+    <value>Online payment is not available for this studio right now.</value>
+  </data>
   <data name="Booking.Confirm" xml:space="preserve">
     <value>Confirm booking</value>
   </data>

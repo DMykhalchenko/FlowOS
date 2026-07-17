@@ -2,16 +2,22 @@
 @layout LandingLayout
 @attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Attribution
+@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.Modules.Booking.Application.Commands
 @using FlowOS.Modules.Booking.Domain.ValueObjects
+@using FlowOS.Modules.Payments.Application.Commands
+@using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Modules.Platform.Application.Tenants
 @using FlowOS.Modules.Platform.Domain.Tenants
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.SEO
 @inject IPublicScheduleClient Schedule
 @inject NavigationManager Nav
 @inject CreateBookingHandler BookingHandler
+@inject GenerateLiqPayCheckoutHandler CheckoutHandler
+@inject IPaymentProviderConnectionsClient Payments
 @inject ITenantStatusQuery TenantStatus
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
@@ -58,6 +64,25 @@ else if (_state == BookState.Success)
         </div>
     </div>
 }
+else if (_state == BookState.PayRedirect && _checkout is not null)
+{
+    @* The spot is reserved; the class is paid online. A scriptless native form POST to LiqPay's hosted
+       checkout (same pattern as the admin CheckoutPage) — CSP-safe (no inline script). *@
+    <div class="bk-shell">
+        <div class="bk-slot-card">
+            <div class="bk-slot-time">@Slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM · HH:mm") – @Slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
+            <div class="bk-slot-title">@Slot.Title</div>
+            <div class="bk-slot-studio">@Slot.StudioName</div>
+        </div>
+        <p class="bk-pay-prompt">@Localizer["Booking.ReservedPayPrompt", PriceDisplay]</p>
+        <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
+            <input type="hidden" name="data" value="@_checkout.Data" />
+            <input type="hidden" name="signature" value="@_checkout.Signature" />
+            <button type="submit" class="bk-confirm-btn">@Localizer["Booking.PayNow", PriceDisplay]</button>
+        </form>
+        <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+    </div>
+}
 else
 {
     <div class="bk-shell">
@@ -77,6 +102,30 @@ else
             }
         </div>
 
+        @* #2950 — payment-timing step. Off / no online provider / free class → pay at the studio (a plain
+           booking). Optional → the student picks. Required → online prepay only, no pay-at-studio option. *@
+        @if (PayFlow is BookingPayFlow.Choice or BookingPayFlow.OnlineRequired)
+        {
+            <div class="bk-pay-step">
+                <p class="bk-pay-price">@Localizer["Booking.PriceLabel", PriceDisplay]</p>
+                @if (PayFlow == BookingPayFlow.Choice)
+                {
+                    <div class="bk-pay-options" role="radiogroup" aria-label="@Localizer["Booking.PayHow"]">
+                        <button type="button" role="radio" aria-checked="@(_payChoice == PayChoice.Online)"
+                                class="bk-pay-opt @(_payChoice == PayChoice.Online ? "is-selected" : "")"
+                                @onclick="@(() => _payChoice = PayChoice.Online)">@Localizer["Booking.PayOnline"]</button>
+                        <button type="button" role="radio" aria-checked="@(_payChoice == PayChoice.Studio)"
+                                class="bk-pay-opt @(_payChoice == PayChoice.Studio ? "is-selected" : "")"
+                                @onclick="@(() => _payChoice = PayChoice.Studio)">@Localizer["Booking.PayAtStudio"]</button>
+                    </div>
+                }
+                else
+                {
+                    <p class="bk-pay-required">@Localizer["Booking.PrepayRequired"]</p>
+                }
+            </div>
+        }
+
         @if (_errorKey is not null)
         {
             <div class="bk-error-box" role="alert">
@@ -84,8 +133,8 @@ else
             </div>
         }
 
-        <button class="bk-confirm-btn" disabled="@(_isSubmitting)" @onclick="ConfirmAsync">
-            @(_isSubmitting ? Localizer["Booking.Submitting"] : Localizer["Booking.Confirm"])
+        <button class="bk-confirm-btn" disabled="@(_isSubmitting || !CanConfirm)" @onclick="ConfirmAsync">
+            @(_isSubmitting ? Localizer["Booking.Submitting"] : ConfirmLabel)
         </button>
     </div>
 }
@@ -102,11 +151,36 @@ else
     private bool _isSubmitting;
     private string? _errorKey;
 
+    // #2950 — the studio's booking payment policy + whether an online provider (LiqPay) can actually charge.
+    private PaymentTimingPolicy _policy = PaymentTimingPolicy.Off;
+    private bool _liqPayConnected;
+    private PayChoice _payChoice = PayChoice.None;
+    private LiqPayCheckoutResult? _checkout;
+
+    private bool IsPriced => Slot?.PriceKopecks is > 0;
+    private string PriceDisplay => Slot?.PriceKopecks is { } k
+        ? Money.FromKopecks(k).Uah.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " ₴"
+        : string.Empty;
+
+    private BookingPayFlow PayFlow => BookingPaymentFlowResolver.Resolve(_policy, IsPriced, _liqPayConnected);
+
+    // Confirm is gated only where a choice is genuinely required: the Optional flow must not let Confirm
+    // act before the student has picked online-or-studio (#2950). Every other flow has a single action.
+    private bool CanConfirm => PayFlow != BookingPayFlow.Choice || _payChoice != PayChoice.None;
+
+    private string ConfirmLabel => PayFlow switch
+    {
+        BookingPayFlow.OnlineRequired => Localizer["Booking.PayAndBook"],
+        BookingPayFlow.Choice when _payChoice == PayChoice.Online => Localizer["Booking.PayAndBook"],
+        _ => Localizer["Booking.Confirm"],
+    };
+
     private string? ErrorMessage => _errorKey switch
     {
         "booking.class_is_full" => Localizer["Booking.Error.ClassFull"],
         "booking.duplicate_active_booking" => Localizer["Booking.Error.Duplicate"],
         "tenant.suspended" => Localizer["Booking.Error.TenantSuspended"],
+        "payment.provider_not_connected" => Localizer["Booking.Error.PaymentUnavailable"],
         _ => Localizer["Booking.Error.Generic"]
     };
 
@@ -114,21 +188,37 @@ else
     {
         _state = BookState.Loading;
         _errorKey = null;
+        _payChoice = PayChoice.None;
+        _checkout = null;
 
         Slot = await Schedule.GetSlotDetailAsync(Slug, SlotId, CancellationToken.None);
-        _state = Slot is null ? BookState.NotFound : BookState.Ready;
+        if (Slot is null)
+        {
+            _state = BookState.NotFound;
+            return;
+        }
+
+        _policy = await Payments.GetPaymentTimingPolicyAsync(Slot.TenantId.Value, CancellationToken.None);
+        var connections = await Payments.GetConnectionsAsync(Slot.TenantId.Value, CancellationToken.None);
+        _liqPayConnected = connections.Any(c =>
+            c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
+
+        _state = BookState.Ready;
     }
 
     private async Task ConfirmAsync()
     {
-        if (Slot is null || _isSubmitting || AuthenticationStateTask is null) return;
+        if (Slot is null || _isSubmitting || !CanConfirm || AuthenticationStateTask is null) return;
 
         var auth = await AuthenticationStateTask;
         var userId = auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (userId is null) return;
+        if (userId is null || !Guid.TryParse(userId, out var clientGuid)) return;
 
         _isSubmitting = true;
         _errorKey = null;
+
+        var payOnline = PayFlow == BookingPayFlow.OnlineRequired
+            || (PayFlow == BookingPayFlow.Choice && _payChoice == PayChoice.Online);
 
         try
         {
@@ -136,15 +226,32 @@ else
             var suspended = tenantStatus == FlowOS.Modules.Platform.Domain.Tenants.TenantStatus.Suspended;
             var attribution = await ReadAttributionAsync();
 
-            await BookingHandler.HandleAsync(new CreateBookingCommand(
-                Slot.TenantId,
-                new ClientId(Guid.Parse(userId)),
-                new SlotId(SlotId),
-                Slot.Capacity,
-                suspended,
-                Attribution: attribution), CancellationToken.None);
+            // Reserve the spot first (book-then-pay): a booking that fails its own guards — class full,
+            // duplicate, suspended tenant — must never reach a payment. The returned booking id is the
+            // payment's order id, so the charge is traceable to exactly this booking.
+            var booking = await BookingHandler.HandleAsync(new CreateBookingCommand(
+                Slot.TenantId, new ClientId(clientGuid), new SlotId(SlotId),
+                Slot.Capacity, suspended, Attribution: attribution), CancellationToken.None);
 
-            _state = BookState.Success;
+            if (!payOnline)
+            {
+                _state = BookState.Success;
+                return;
+            }
+
+            // Online prepay: generate a LiqPay checkout for the class price against the studio's connected
+            // credential; the callback (POST /payments/callback) settles the payment. The spot is already
+            // held, so a paid class is booked-and-paid; an abandoned payment leaves a booking to collect at
+            // the studio (Required-policy prepay-enforcement — auto-releasing an unpaid hold — is #2951 follow-up).
+            var baseUrl = Nav.BaseUri.TrimEnd('/');
+            var orderId = "booking-" + booking.Id;
+            _checkout = await CheckoutHandler.HandleAsync(new GenerateLiqPayCheckoutCommand(
+                Slot.TenantId, new PaymentClientId(clientGuid), orderId,
+                Slot.PriceKopecks!.Value, Slot.Title,
+                CallbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
+                ReturnUrl: $"{baseUrl}/s/{Slug}/classes"), CancellationToken.None);
+
+            _state = BookState.PayRedirect;
         }
         catch (InvalidOperationException ex)
         {
@@ -183,5 +290,6 @@ else
         string? UtmSource, string? UtmMedium, string? UtmCampaign,
         string? UtmTerm, string? UtmContent, string? ReferrerHost);
 
-    private enum BookState { Loading, Ready, NotFound, Success }
+    private enum BookState { Loading, Ready, NotFound, Success, PayRedirect }
+    private enum PayChoice { None, Online, Studio }
 }

@@ -15,7 +15,10 @@ public sealed record PublicSlotDetail(
     int Capacity,
     int Available,
     string StudioName,
-    TenantId TenantId);
+    TenantId TenantId,
+    // #2950 — the class price: null = no price row, 0 = free, >0 = kopecks. The booking flow skips the
+    // pay step entirely for a free class and uses this amount for the LiqPay checkout otherwise.
+    long? PriceKopecks);
 
 public sealed record StudioNapProfile(
     string Name,
@@ -112,7 +115,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         var confirmed = await _bookings.CountConfirmedForSlotAsync(tenant.Id, new SlotId(slotId), cancellationToken).ConfigureAwait(false);
         var available = Math.Max(0, slot.Capacity - confirmed);
 
-        return new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id);
+        return new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.PriceKopecks);
     }
 
     public async Task<StudioNapProfile?> GetStudioNapProfileAsync(
