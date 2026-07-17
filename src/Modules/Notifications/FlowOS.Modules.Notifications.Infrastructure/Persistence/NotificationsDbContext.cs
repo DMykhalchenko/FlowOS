@@ -158,6 +158,10 @@ public sealed class NotificationsDbContext : DbContext
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
             b.Property(d => d.OperationalEnabled).HasColumnName("operational_enabled").HasDefaultValue(true);
+            // #2895 — the per-channel default axis. Both default true (every channel on) so existing rows
+            // written before this column keep the prior behaviour.
+            b.Property(d => d.EmailEnabledByDefault).HasColumnName("email_enabled_by_default").HasDefaultValue(true);
+            b.Property(d => d.TelegramEnabledByDefault).HasColumnName("telegram_enabled_by_default").HasDefaultValue(true);
             b.Ignore(d => d.DomainEvents);
         });
     }

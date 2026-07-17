@@ -337,11 +337,62 @@ public sealed class NotificationsHandlerTests
     {
         var repo = new FakeNotificationRepository();
         var tenantDefaults = new FakeTenantNotificationDefaultsRepository(
-            TenantNotificationDefaults.Create(Tenant, operationalEnabled: false));
+            TenantNotificationDefaults.Create(Tenant, operationalEnabled: false, emailEnabledByDefault: true, telegramEnabledByDefault: true));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Handler(repo, tenantDefaults: tenantDefaults).HandleAsync(Cmd(), CancellationToken.None));
         Assert.Equal("notification.channel_not_configured", ex.Message);
+    }
+
+    // #2895 — the per-channel default is a SEPARATE axis: Operational is on, but the studio muted Telegram by
+    // default, so an opt-out-able type on Telegram to a no-preference recipient is suppressed just the same.
+    [Fact]
+    public async Task RequestNotification_NoPreference_TenantDefaultChannelOff_Throws()
+    {
+        var repo = new FakeNotificationRepository();
+        var tenantDefaults = new FakeTenantNotificationDefaultsRepository(
+            TenantNotificationDefaults.Create(
+                Tenant, operationalEnabled: true, emailEnabledByDefault: true, telegramEnabledByDefault: false));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Handler(repo, tenantDefaults: tenantDefaults).HandleAsync(Cmd(), CancellationToken.None));
+        Assert.Equal("notification.channel_not_configured", ex.Message);
+    }
+
+    // #2895 — muting one channel by default leaves the others on: Telegram is off by default, but the same
+    // type on Email (on by default) still sends for a no-preference recipient.
+    [Fact]
+    public async Task RequestNotification_NoPreference_ChannelOff_OtherChannelStillSends()
+    {
+        var repo = new FakeNotificationRepository();
+        var tenantDefaults = new FakeTenantNotificationDefaultsRepository(
+            TenantNotificationDefaults.Create(
+                Tenant, operationalEnabled: true, emailEnabledByDefault: true, telegramEnabledByDefault: false));
+
+        var dto = await Handler(repo, tenantDefaults: tenantDefaults).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Email, "attendance.present", $"client:{Guid.NewGuid()}", "booking:abc"),
+            CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
+    }
+
+    // #2895 — a muted channel default can no more silence a Transactional receipt than the recipient can:
+    // Transactional bypasses BOTH the category and the channel default, even with every channel off.
+    [Fact]
+    public async Task RequestNotification_TransactionalType_IgnoresChannelDefaultOff()
+    {
+        var repo = new FakeNotificationRepository();
+        var tenantDefaults = new FakeTenantNotificationDefaultsRepository(
+            TenantNotificationDefaults.Create(
+                Tenant, operationalEnabled: false, emailEnabledByDefault: false, telegramEnabledByDefault: false));
+
+        var dto = await Handler(repo, tenantDefaults: tenantDefaults).HandleAsync(
+            new RequestNotificationCommand(
+                Tenant, NotificationChannel.Telegram, "booking.confirmed", $"client:{Guid.NewGuid()}", "booking:1"),
+            CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
     }
 
     // #2863 — an explicit preference of the recipient's own ALWAYS wins over the tenant default. The studio
@@ -357,7 +408,7 @@ public sealed class NotificationsHandlerTests
                 Tenant, recipientRef, "attendance.present", NotificationChannel.Telegram, isEnabled: true, isMandatory: false),
             CancellationToken.None);
         var tenantDefaults = new FakeTenantNotificationDefaultsRepository(
-            TenantNotificationDefaults.Create(Tenant, operationalEnabled: false));
+            TenantNotificationDefaults.Create(Tenant, operationalEnabled: false, emailEnabledByDefault: true, telegramEnabledByDefault: true));
 
         var dto = await Handler(repo, preferences, tenantDefaults: tenantDefaults)
             .HandleAsync(Cmd(recipientRef), CancellationToken.None);
@@ -385,7 +436,7 @@ public sealed class NotificationsHandlerTests
     {
         var repo = new FakeNotificationRepository();
         var tenantDefaults = new FakeTenantNotificationDefaultsRepository(
-            TenantNotificationDefaults.Create(Tenant, operationalEnabled: false));
+            TenantNotificationDefaults.Create(Tenant, operationalEnabled: false, emailEnabledByDefault: true, telegramEnabledByDefault: true));
 
         var dto = await Handler(repo, tenantDefaults: tenantDefaults).HandleAsync(
             new RequestNotificationCommand(

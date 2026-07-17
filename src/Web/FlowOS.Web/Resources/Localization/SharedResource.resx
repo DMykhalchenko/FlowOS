@@ -646,6 +646,21 @@
   <data name="Notifications.TenantDefaults.OperationalHint" xml:space="preserve">
     <value>Reminders and nudges are on for members who haven't set their own preference. Receipts always send; promos stay opt-in.</value>
   </data>
+  <data name="Notifications.TenantDefaults.Channels" xml:space="preserve">
+    <value>Default channels</value>
+  </data>
+  <data name="Notifications.TenantDefaults.Email" xml:space="preserve">
+    <value>Email on by default</value>
+  </data>
+  <data name="Notifications.TenantDefaults.EmailHint" xml:space="preserve">
+    <value>Send over email for members who haven't chosen a channel. Receipts always send regardless.</value>
+  </data>
+  <data name="Notifications.TenantDefaults.Telegram" xml:space="preserve">
+    <value>Telegram on by default</value>
+  </data>
+  <data name="Notifications.TenantDefaults.TelegramHint" xml:space="preserve">
+    <value>Send over Telegram for members who haven't chosen a channel. Receipts always send regardless.</value>
+  </data>
   <data name="Notifications.Email.Title" xml:space="preserve">
     <value>Email</value>
   </data>
