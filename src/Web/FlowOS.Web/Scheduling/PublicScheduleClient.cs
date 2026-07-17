@@ -29,6 +29,12 @@ public interface IPublicScheduleClient
     Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
         string tenantSlug, CancellationToken cancellationToken);
 
+    // #2846 — the windowed, all-status public calendar read (agenda/week/month discovery). Unlike
+    // GetPublicClassesAsync (available>0 only), returns BookingOpen + Cancelled slots with capacity +
+    // booked count, so the view can show every capacity state.
+    Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
+        string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
     Task<PublicSlotDetail?> GetSlotDetailAsync(
         string tenantSlug, Guid slotId, CancellationToken cancellationToken);
 
@@ -40,17 +46,20 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
 {
     private readonly ITenantRepository _tenants;
     private readonly GetAvailableSlotsHandler _getSlots;
+    private readonly GetPublicClassCalendarHandler _getCalendar;
     private readonly IBookingRepository _bookings;
     private readonly IScheduleSlotRepository _slots;
 
     public PublicScheduleClient(
         ITenantRepository tenants,
         GetAvailableSlotsHandler getSlots,
+        GetPublicClassCalendarHandler getCalendar,
         IBookingRepository bookings,
         IScheduleSlotRepository slots)
     {
         _tenants = tenants;
         _getSlots = getSlots;
+        _getCalendar = getCalendar;
         _bookings = bookings;
         _slots = slots;
     }
@@ -65,6 +74,24 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         var now = DateTimeOffset.UtcNow;
         var slots = await _getSlots.HandleAsync(
             new GetAvailableSlotsQuery(tenant.Id, now, now.AddDays(14)),
+            id => _bookings.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), cancellationToken),
+            cancellationToken).ConfigureAwait(false);
+
+        return (tenant.Name, slots);
+    }
+
+    // #2846 — windowed, all-status discovery read. The bookable affordance a card derives from an Open slot
+    // is a HINT (blueprint A.1.5 — server is the authority): the /s/{slug}/book/{id} route re-checks the
+    // aggregate's own IsBookableAt + capacity at book time. Cancelled slots come through as facts (inert).
+    public async Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
+        string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var tenant = await _tenants.FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
+        if (tenant is null)
+            return (null, []);
+
+        var slots = await _getCalendar.HandleAsync(
+            new GetPublicClassCalendarQuery(tenant.Id, from, to),
             id => _bookings.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), cancellationToken),
             cancellationToken).ConfigureAwait(false);
 

@@ -8,7 +8,7 @@
 | **Auth** | anon (`[AllowAnonymous]`) |
 | **Archetype** | Tenant-Mobile (public discovery surface) — NOT the authenticated feed/calendar (`/me/feed`, `/calendar`); no admin chrome, no `FlowDock`, no Radzen |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 · TRC-EVENT-CALENDAR-001 |
-| **Blueprint** | [`../../../blueprints/scheduling-wizard-and-event-calendar-blueprint.md`](../../../blueprints/scheduling-wizard-and-event-calendar-blueprint.md) → *Part B* (#2846, epic #2845) |
+| **Blueprint** | [`../../../../blueprints/scheduling-wizard-and-event-calendar-blueprint.md`](../../../../blueprints/scheduling-wizard-and-event-calendar-blueprint.md) → *Part B* (#2846, epic #2845) |
 | **Status** | spec-first pass for #2846 — **proposes** the calendar upgrade + the read contract it needs; supersedes the pre-#2846 "flat list, not a calendar projection" framing |
 
 ## Purpose
@@ -32,8 +32,8 @@ The current read is an **in-process** client call (this is server-rendered Blazo
 The required capacity states include **Full · join waitlist** and **Cancelled**, which the current `available > 0`-only read **structurally cannot express**. #2846 therefore adds a windowed, all-status public read:
 
 - **New** `IPublicScheduleClient.GetPublicCalendarAsync(string slug, DateTimeOffset from, DateTimeOffset to, CancellationToken)` → `(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)`.
-- **New** projection DTO `PublicClassSlot(Guid Id, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity, int BookedCount, PublicClassStatus Status)` where `Status ∈ { Open, Full, Cancelled }` — derived server-side from `ScheduleSlot.Status` (`BookingOpen` vs `Cancelled`) and `Capacity − BookedCount`.
-- Backed by a public projection over the tenant's **BookingOpen + Cancelled** slots in `[from,to)` (extend `GetCalendarProjectionQuery` for the public/anonymous shape, or a dedicated `GetPublicClassCalendarQuery`), tenant-resolved by slug, cross-tenant access forbidden (blueprint §7). Read-only; no new domain events or invariants.
+- **New** projection DTO `PublicClassSlot(Guid Id, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity, int BookedCount, PublicClassStatus Status)` where **`Status` is DOMAIN-only `{ Open, Cancelled }`** (mapped from `ScheduleSlot.Status`: `BookingOpen → Open`, `Cancelled → Cancelled`; `Draft` is never public). The backend hands over **facts** (capacity, booked count, cancelled-or-not); the **view derives** the display states — «Full» and «Filling up» are `Open` + `Available == 0` / `Available ≤ threshold`, never a backend status (confirmed with owner 2026-07-17).
+- Backed by a **dedicated `GetPublicClassCalendarQuery(TenantId, from, to)`** (NOT a reuse of `GetCalendarProjectionQuery`, to avoid leaking tenant-internal fields) projecting only the public-safe fields over the tenant's **BookingOpen + Cancelled** slots in `[from,to)`; `BookedCount` = confirmed-booking count (the same mechanism `GetAvailableSlotsHandler` uses). Tenant-resolved by slug, cross-tenant access forbidden (blueprint §7). Read-only; no new domain events or invariants. No HTTP endpoint (the page is server-rendered Blazor) — defer that until an external consumer needs it.
 - `Available = Capacity − BookedCount` is derived in the view, not stored; the legacy `available > 0` list (`GetPublicClassesAsync`) survives as the `/slots` list fallback for a non-calendar consumer.
 
 ## Capacity / status states (text + colour, never colour alone — component-canon §6 availability rule)

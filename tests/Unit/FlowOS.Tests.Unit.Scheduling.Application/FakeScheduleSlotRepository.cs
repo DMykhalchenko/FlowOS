@@ -15,7 +15,16 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
     public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken cancellationToken)
         => Task.FromResult(_store.FirstOrDefault(s => s.Id == id));
 
-    public Task<IReadOnlyList<ScheduleSlot>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+    // Status-agnostic window, matching the real repository (any status — the caller filters). Used by
+    // the public class-calendar read (#2846), which returns BookingOpen + Cancelled and drops Draft.
+    public Task<IReadOnlyList<ScheduleSlot>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<ScheduleSlot>>(
+            _store.Where(s =>
+                s.TenantId == tenantId &&
+                s.TimeRange.StartUtc >= from &&
+                s.TimeRange.StartUtc <= to)
+            .OrderBy(s => s.TimeRange.StartUtc)
+            .ToList());
 
 
     public Task<IReadOnlyList<ScheduleSlot>> GetByIdsAsync(TenantId tenantId, IReadOnlyCollection<ScheduleSlotId> ids, CancellationToken ct)
