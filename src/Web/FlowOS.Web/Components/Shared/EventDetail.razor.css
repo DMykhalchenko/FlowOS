@@ -51,7 +51,15 @@
     background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
 }
 
+/* #2939 — studio name (eyebrow) on the left, EXACTLY ONE action (edit/follow) opposite it. */
 .ev-hero-ctx {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.ev-hero-studio {
     font-size: 11px;
     font-weight: 600;
     letter-spacing: .06em;
@@ -73,12 +81,40 @@
     color: var(--sumi-2);
 }
 
-/* Follow / edit affordances sit inline after the studio·city (ctx) and the discipline
-   (sub); Razor collapses the whitespace, so separate them explicitly (#2120 item 8). */
-.ev-hero-ctx .flow-btn-link,
+/* Teacher-follow sits inline after the discipline (sub); Razor collapses the whitespace,
+   so separate it explicitly (#2120 item 8). The studio action is no longer a flow-btn-link
+   (it moved to the right-aligned .ev-hero-act below, #2939). */
 .ev-hero-sub .flow-btn-link {
     margin-left: 8px;
 }
+
+/* #2939 — the single studio action: icon + label ghost, ≥44px hit area, right-aligned opposite
+   the studio name. Ghost by design — the class content is the focus, not this control. */
+.ev-hero-act {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    min-height: 44px;
+    padding: 6px 4px;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font: 600 12px/1 var(--sans);
+    color: var(--sumi-2);
+    text-decoration: none;
+    transition: color .12s ease;
+}
+
+.ev-hero-act:hover { color: var(--sumi); }
+
+.ev-hero-act:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+.ev-hero-act[aria-pressed="true"] { color: var(--take); }
 
 /* info line-rows */
 .ev-rows { display: flex; flex-direction: column; }
@@ -151,7 +187,7 @@
 .ev-cap-fill--90 { width: 90%; }
 .ev-cap-fill--100 { width: 100%; }
 
-/* booked banner */
+/* booked banner — a positive confirmation the viewer actually booked, so it keeps the --take pill */
 .ev-banner {
     display: flex;
     align-items: center;
@@ -161,6 +197,15 @@
     font: 600 13px/1 var(--sans);
     color: var(--take);
     background: color-mix(in srgb, var(--take) 10%, transparent);
+}
+
+/* #2939 — «Ви проводите це заняття» is a passive STATUS, not an action: muted, no --take fill and
+   no pill, so it never reads as a tappable button (the owner reported it looked like one). */
+.ev-banner--own {
+    color: var(--sumi-3);
+    background: none;
+    border-radius: 0;
+    padding: 8px 2px;
 }
 
 /* states */

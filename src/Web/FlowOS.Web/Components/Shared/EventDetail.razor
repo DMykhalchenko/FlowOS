@@ -69,20 +69,26 @@
         }
         <header class="ev-hero">
             <div class="ev-hero-ctx">
-                @_model.StudioName
-                @* Follow the studio → feeds «Мої студії» (#2061b2). Silent toggle. *@
-                @if (_actor is not null)
-                {
-                    <button type="button" class="flow-btn-link" @onclick="ToggleStudioFollowAsync" aria-pressed="@_isFollowingStudio">
-                        @(_isFollowingStudio ? Localizer["PractitionerPublic.ActionFollowing"].Value : Localizer["PractitionerPublic.ActionFollow"].Value)
-                    </button>
-                }
-                @* Host/owner edit affordance (#2173): the studio host managing THIS event's tenant gets a
-                   link to the admin edit form. Gated to the Host role of the slot's own tenant — students
-                   and hosts of other studios never see it. *@
+                <span class="ev-hero-studio">@_model.StudioName</span>
+                @* #2939 — EXACTLY ONE studio action beside the name: the owner edits, everyone else may
+                   follow. Following your own studio is nonsense — the same shape as booking your own class
+                   (#2523) — so the studio-follow is hidden for the host exactly as «Редагувати» is hidden
+                   for everyone else. Before this, the follow (gated only on «signed in») showed for the
+                   host too, offering «follow your own studio» right next to «Редагувати». *@
                 @if (_canEdit)
                 {
-                    <a class="flow-btn-link" href="@($"/admin/schedule/{SlotId}/edit")">@Localizer["Detail.Edit"]</a>
+                    @* Host/owner edit affordance (#2173): host of THIS event's tenant only. *@
+                    <a class="ev-hero-act" href="@($"/admin/schedule/{SlotId}/edit")">
+                        <FlowIcon Name="edit" Size="15" /><span>@Localizer["Detail.Edit"]</span>
+                    </a>
+                }
+                else if (_actor is not null)
+                {
+                    @* Follow the studio → feeds «Мої студії» (#2061b2). Silent toggle. *@
+                    <button type="button" class="ev-hero-act" @onclick="ToggleStudioFollowAsync" aria-pressed="@_isFollowingStudio">
+                        <FlowIcon Name="@(_isFollowingStudio ? "check" : "add")" Size="15" />
+                        <span>@(_isFollowingStudio ? Localizer["PractitionerPublic.ActionFollowing"].Value : Localizer["PractitionerPublic.ActionFollow"].Value)</span>
+                    </button>
                 }
             </div>
             @* FOCUS = the person (#1987). The teacher's name leads; the class title is the sub-line.
@@ -155,10 +161,13 @@
         }
         else if (_ownsThisClass)
         {
-            @* #2523 — the booking key is absent because you RUN this class. Say so: an unexplained missing
-               action reads as a bug, and the practitioner is left wondering whether the app is broken. *@
-            <div class="ev-banner" role="status">
-                <FlowIcon Name="teach" Size="15" />
+            @* #2523/#2939 — the booking key is absent because you RUN this class. Say so: an unexplained
+               missing action reads as a bug. This is a passive STATUS, not an action, so it is muted
+               (--ev-banner--own: no --take fill, no pill) — distinct from the «Ви записані» booked pill,
+               which reports a commitment the viewer actually made. (Name was "teach" — not in the icon
+               registry, so it rendered blank; "role-teacher" is the real key.) *@
+            <div class="ev-banner ev-banner--own" role="status">
+                <FlowIcon Name="role-teacher" Size="15" />
                 <span>@Localizer["Detail.YouAreRunningThisClass"]</span>
             </div>
         }

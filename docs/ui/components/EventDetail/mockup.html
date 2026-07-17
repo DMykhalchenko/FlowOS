@@ -42,8 +42,13 @@
      empty state is a flat placeholder tile with a centred glyph, never omitted. */
   .ev-photo{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;margin-bottom:14px;background:linear-gradient(135deg,var(--take-lo),var(--paper-2))}
   .ev-photo--empty{display:flex;align-items:center;justify-content:center;background:var(--paper-2);border:1px solid var(--line-1);color:var(--sumi-3);font-size:22px}
-  .ev-ctx{font-size:13px;color:var(--sumi-3);display:flex;align-items:center;gap:10px}
-  .ev-ctx a{color:var(--take);text-decoration:none;font-weight:500}
+  /* #2939 — studio name left, EXACTLY ONE action right (edit for owner, follow for others), icon+label. */
+  .ev-ctx{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3);
+    display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .ev-act{display:inline-flex;align-items:center;gap:6px;color:var(--sumi-2);text-decoration:none;
+    font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;background:none;border:0;cursor:pointer;
+    padding:6px 4px}
+  .ev-act .g{font-size:15px}
   .ev-title{font-size:24px;font-weight:650;margin:6px 0 2px;letter-spacing:-.01em}
   .ev-sub{font-size:15px;color:var(--sumi-2);display:flex;gap:10px;align-items:baseline}
   .ev-sub a{color:var(--take);text-decoration:none;font-size:13px}
@@ -60,6 +65,9 @@
   .cap-fill{height:100%;width:60%;background:var(--take);border-radius:3px}
   .banner{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--take);
     background:var(--take-lo);border-radius:10px;padding:8px 12px}
+  /* #2939 — «Ви проводите це заняття» is a passive STATUS, not the booked action pill:
+     muted, no take fill, no pill/border, so it never reads as a tappable button. */
+  .banner.own{color:var(--sumi-3);background:none;border-radius:0;padding:8px 2px;font-size:13px}
 
   /* morphed nav-dock */
   .dock{margin:18px auto 0;width:max-content;display:flex;gap:6px;background:var(--paper-1);
@@ -104,7 +112,7 @@
       </div>
       <div class="ev">
         <div class="ev-photo" role="img" aria-label="Обкладинка заняття"></div>
-        <div class="ev-ctx">Studio Ліхтар <a href="#">Стежити</a></div>
+        <div class="ev-ctx"><span>Studio Ліхтар</span><a class="ev-act" href="#"><span class="g">＋</span>Стежити</a></div>
         <div class="ev-title">Марина Коваль</div>
         <div class="ev-sub">Ранкова йога · Хатха <a href="#">Стежити</a></div>
         <div class="ev-rows">
@@ -125,6 +133,13 @@
       <button class="dk primary"><span class="g">✓</span>Записатися</button>
     </div>
     <p class="note">Booking actions morph the nav-dock (§6b) — never an inline button row. The description paragraph (#2247) sits below the info rows and is omitted entirely when the slot has none. A host viewing their own class also gets a «Провести заняття» dock key (#2278) opening the class-conduct roster sheet, shown in the third frame below — reuses the same bottom-sheet chrome as the booking sheet above, with a roster list instead of pay-timing options; see the spec's States section.</p>
+    <div class="ev" style="margin-top:16px;border:1px solid var(--line-1);border-radius:14px">
+      <p class="note" style="margin:0 0 10px;text-align:left"><b>Host viewing their OWN class (#2939)</b> — exactly one studio action = «Редагувати» (follow is hidden: you do not follow your own studio); «Ви проводите це заняття» is a passive muted status, not a button.</p>
+      <div class="ev-ctx"><span>Studio Ліхтар</span><a class="ev-act" href="#"><span class="g">✎</span>Редагувати</a></div>
+      <div class="ev-title">Марина Коваль</div>
+      <div class="ev-sub">Ранкова йога · Хатха</div>
+      <div class="banner own"><span class="g">🎓</span> Ви проводите це заняття</div>
+    </div>
   </div>
 
   <div class="frame">

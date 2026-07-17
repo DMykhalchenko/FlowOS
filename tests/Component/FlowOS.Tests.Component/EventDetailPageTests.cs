@@ -124,6 +124,46 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book");
     }
 
+    // ── #2939 — exactly one studio action beside the name: the owner edits, everyone else may follow.
+    // Following your own studio is nonsense (the same shape as booking your own class), so the
+    // studio-follow is hidden for the host exactly as «Редагувати» is hidden for everyone else.
+    [Fact]
+    public void HostOfThisTenant_SeesEditAction_AndNotStudioFollow()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        // The owner edits — an <a> to the admin edit form…
+        cut.WaitForAssertion(() => Assert.Contains($"/admin/schedule/{id}/edit", cut.Find(".ev-hero-ctx").InnerHtml));
+        // …and is never offered «follow your own studio»: the follow is the only <button> in the ctx.
+        Assert.Empty(cut.Find(".ev-hero-ctx").QuerySelectorAll("button"));
+    }
+
+    [Fact]
+    public void NonOwnerSignedIn_SeesStudioFollow_AndNotTheEditLink()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
+
+        // A signed-in person who neither hosts this tenant nor teaches this class.
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        // May follow the studio — the follow toggle is a <button> in the ctx…
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.Find(".ev-hero-ctx").QuerySelectorAll("button.ev-hero-act")));
+        // …and never sees the host edit link.
+        Assert.DoesNotContain("/admin/schedule", cut.Find(".ev-hero-ctx").InnerHtml);
+    }
+
     [Fact]
     public void Full_PutsWaitlistKeyOnDock_NotBook()
     {
