@@ -53,7 +53,7 @@
     background: var(--paper-1);
     /* Thin band, SYMMETRIC padding so the tabs sit balanced (Smith 2026-07-07) — this ring-flush is
        independent of the drum-vs-flat feed body, and the settings ring mirrors it (#2271/#2263). A
-       hairline (mask-faded at the ends by the ring's own side-fade) separates it from the feed below. */
+       hairline separates it from the feed below (full-width now the ring band is a solid occluder, #2959). */
     padding-top: 5px;
     padding-bottom: 5px;
     border-bottom: 1px solid var(--line-1);
