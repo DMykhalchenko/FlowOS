@@ -1694,6 +1694,36 @@
   <data name="Detail.JoinWaitlist" xml:space="preserve">
     <value>Долучитись</value>
   </data>
+  <data name="Detail.Reschedule" xml:space="preserve">
+    <value>Перенести</value>
+  </data>
+  <data name="Detail.RescheduleHere" xml:space="preserve">
+    <value>Перенести сюди</value>
+  </data>
+  <data name="Detail.RescheduleStepAria" xml:space="preserve">
+    <value>Оберіть новий час для перенесення бронювання</value>
+  </data>
+  <data name="Detail.RescheduleHint" xml:space="preserve">
+    <value>Оберіть інше заняття, щоб перенести бронювання. Поточне місце зберігається, доки нове бронювання не підтверджено.</value>
+  </data>
+  <data name="Detail.RescheduleLoading" xml:space="preserve">
+    <value>Завантаження доступних часів…</value>
+  </data>
+  <data name="Detail.RescheduleNoSlots" xml:space="preserve">
+    <value>Наразі немає інших відкритих занять для перенесення.</value>
+  </data>
+  <data name="Detail.RescheduleSuccess" xml:space="preserve">
+    <value>Бронювання перенесено.</value>
+  </data>
+  <data name="Detail.RescheduleNewSlotFull" xml:space="preserve">
+    <value>Те заняття заповнилося — ваше початкове бронювання без змін.</value>
+  </data>
+  <data name="Detail.RescheduleFailed" xml:space="preserve">
+    <value>Не вдалося перенести бронювання — ваше початкове бронювання без змін.</value>
+  </data>
+  <data name="Detail.RescheduleOriginalNotReleased" xml:space="preserve">
+    <value>Нове бронювання створено, але початкове не звільнено — скасуйте його вручну.</value>
+  </data>
   <data name="Detail.Close" xml:space="preserve">
     <value>Закрити</value>
   </data>

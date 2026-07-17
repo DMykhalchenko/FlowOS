@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -33,6 +34,12 @@ public enum RescheduleOutcome
 
 public interface IRescheduleClient
 {
+    // The tenant's bookable future slots to move to — the original excluded, only slots with room
+    // (a full slot cannot be a reschedule target; the orchestration's NewSlotFull covers a fill-in-between
+    // race). Pre-seeds the reschedule step so the student picks from the same studio's real availability.
+    Task<IReadOnlyList<AvailableSlotDto>> GetCandidateSlotsAsync(
+        Guid tenantId, Guid excludeSlotId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
+
     // Move the actor's confirmed booking from originalSlotId to newSlotId. new-booking-FIRST: the new
     // booking is created before the original is cancelled, so a failed rebook never loses the spot.
     Task<RescheduleOutcome> RescheduleAsync(
@@ -54,6 +61,26 @@ public sealed class RescheduleClient : IRescheduleClient
     private readonly IServiceScopeFactory _scopeFactory;
 
     public RescheduleClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<IReadOnlyList<AvailableSlotDto>> GetCandidateSlotsAsync(
+        Guid tenantId, Guid excludeSlotId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var tid = new TenantId(tenantId);
+
+        // Scheduling owns the slots but not the confirmed count (that lives in Booking) — the count is
+        // supplied as a delegate, composed here in the Web layer, never joined inside a module (#1904).
+        var bookings = sp.GetRequiredService<IBookingRepository>();
+        var slots = await sp.GetRequiredService<GetAvailableSlotsHandler>()
+            .HandleAsync(
+                new GetAvailableSlotsQuery(tid, fromUtc, toUtc),
+                slotId => bookings.CountConfirmedForSlotAsync(tid, new SlotId(slotId), cancellationToken),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return slots.Where(s => s.Id != excludeSlotId).ToList();
+    }
 
     public async Task<RescheduleOutcome> RescheduleAsync(
         Guid originalSlotId,
