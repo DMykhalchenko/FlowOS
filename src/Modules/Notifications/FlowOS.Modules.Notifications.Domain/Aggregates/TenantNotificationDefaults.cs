@@ -40,6 +40,15 @@ public sealed class TenantNotificationDefaults : ITenantOwned, IHasDomainEvents
     public bool EmailEnabledByDefault { get; private set; } = true;
     public bool TelegramEnabledByDefault { get; private set; } = true;
 
+    // #2896 — the tenant's DEFAULT quiet-hours window: a local-time span inherited by a recipient who set no
+    // personal PlatformQuietHours of their own. Off by default (a studio configures none); the parts are stored
+    // even while disabled (like PlatformQuietHours) so they stay meaningful the moment it is re-enabled.
+    // Critical notifications bypass quiet hours entirely (QuietHoursPolicy), so this never holds an urgent one.
+    public bool QuietHoursEnabled { get; private set; }
+    public TimeOnly QuietHoursStart { get; private set; } = new(22, 0);
+    public TimeOnly QuietHoursEnd { get; private set; } = new(7, 0);
+    public string QuietHoursTimeZoneId { get; private set; } = "UTC";
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
     public void ClearDomainEvents() => _domainEvents.Clear();
 
@@ -97,6 +106,24 @@ public sealed class TenantNotificationDefaults : ITenantOwned, IHasDomainEvents
         NotificationChannel.Telegram => TelegramEnabledByDefault,
         _ => true,
     };
+
+    // The default quiet-hours window to inherit for deferral (#2896) — null when the studio set none or turned
+    // it off, so QuietHoursPolicy never defers on the tenant's behalf. Mirrors PlatformQuietHours.ActiveWindow.
+    public QuietHoursWindow? DefaultQuietHoursWindow =>
+        QuietHoursEnabled ? QuietHoursWindow.Create(QuietHoursStart, QuietHoursEnd, QuietHoursTimeZoneId) : null;
+
+    // Sets the tenant's default quiet-hours window (#2896). Validated even when disabled, so a stored value is
+    // always a valid window the moment it is re-enabled (QuietHoursWindow.Create guards the tz and empty span).
+    // A separate mutation from Update: the window is a distinct multi-field concern saved on its own.
+    public void SetDefaultQuietHours(bool enabled, TimeOnly start, TimeOnly end, string timeZoneId)
+    {
+        var window = QuietHoursWindow.Create(start, end, timeZoneId);
+        QuietHoursEnabled = enabled;
+        QuietHoursStart = window.Start;
+        QuietHoursEnd = window.End;
+        QuietHoursTimeZoneId = window.TimeZoneId;
+        AddDomainEvent(new TenantDefaultQuietHoursUpdated(TenantId, enabled, start, end, timeZoneId));
+    }
 
     private void AddDomainEvent(object domainEvent) => _domainEvents.Add(domainEvent);
 }

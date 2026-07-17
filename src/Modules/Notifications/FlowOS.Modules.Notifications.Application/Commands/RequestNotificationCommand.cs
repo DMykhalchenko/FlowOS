@@ -185,7 +185,23 @@ public sealed class RequestNotificationHandler
         if (classification.Priority == NotificationPriority.Critical)
             return (null, false);
 
+        // #2861/#2896 — the recipient's OWN quiet-hours setting wins whenever they have one, and inheritance
+        // is keyed on ROW EXISTENCE, not on the window: a person who set a row has expressed a choice — even a
+        // row turned OFF means "no quiet hours for me", which the tenant default must not silently re-impose.
+        // Only a person who set NONE inherits the SENDING studio's default window. A studio that configured no
+        // default (or a tenant with no defaults row) yields no window, so nothing is held — the prior
+        // behaviour. Critical already returned above, so an urgent notification consults neither.
         var quietHours = await _quietHours.FindAsync(actorId, cancellationToken).ConfigureAwait(false);
-        return (QuietHoursPolicy.DeferUntil(quietHours?.ActiveWindow, classification.Priority, nowUtc), false);
+        QuietHoursWindow? window;
+        if (quietHours is not null)
+        {
+            window = quietHours.ActiveWindow;
+        }
+        else
+        {
+            var tenantDefaults = await _tenantDefaults.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
+            window = tenantDefaults?.DefaultQuietHoursWindow;
+        }
+        return (QuietHoursPolicy.DeferUntil(window, classification.Priority, nowUtc), false);
     }
 }

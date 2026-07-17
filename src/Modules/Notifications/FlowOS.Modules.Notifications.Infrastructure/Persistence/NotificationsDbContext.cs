@@ -162,6 +162,11 @@ public sealed class NotificationsDbContext : DbContext
             // written before this column keep the prior behaviour.
             b.Property(d => d.EmailEnabledByDefault).HasColumnName("email_enabled_by_default").HasDefaultValue(true);
             b.Property(d => d.TelegramEnabledByDefault).HasColumnName("telegram_enabled_by_default").HasDefaultValue(true);
+            // #2896 — the tenant's default quiet-hours window (off by default; parts stored even while off).
+            b.Property(d => d.QuietHoursEnabled).HasColumnName("quiet_hours_enabled").HasDefaultValue(false);
+            b.Property(d => d.QuietHoursStart).HasColumnName("quiet_hours_start").HasDefaultValue(new TimeOnly(22, 0));
+            b.Property(d => d.QuietHoursEnd).HasColumnName("quiet_hours_end").HasDefaultValue(new TimeOnly(7, 0));
+            b.Property(d => d.QuietHoursTimeZoneId).HasColumnName("quiet_hours_time_zone_id").HasDefaultValue("UTC");
             b.Ignore(d => d.DomainEvents);
         });
     }

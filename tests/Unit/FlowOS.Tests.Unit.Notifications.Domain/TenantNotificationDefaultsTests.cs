@@ -102,4 +102,53 @@ public sealed class TenantNotificationDefaultsTests
         Assert.False(updated.EmailEnabledByDefault);
         Assert.True(updated.TelegramEnabledByDefault);
     }
+
+    // #2896 — the default quiet-hours window.
+    private const string Kyiv = "Europe/Kyiv";
+
+    [Fact]
+    public void DefaultQuietHoursWindow_IsNull_WhenDisabled()
+    {
+        // A fresh aggregate has quiet hours off, so it defers nothing on the tenant's behalf.
+        Assert.Null(Create().DefaultQuietHoursWindow);
+    }
+
+    [Fact]
+    public void SetDefaultQuietHours_Enabled_ExposesTheWindow_AndRaisesEvent()
+    {
+        var defaults = Create();
+        defaults.ClearDomainEvents();
+
+        defaults.SetDefaultQuietHours(enabled: true, new TimeOnly(22, 0), new TimeOnly(7, 0), Kyiv);
+
+        var window = defaults.DefaultQuietHoursWindow;
+        Assert.NotNull(window);
+        Assert.Equal(new TimeOnly(22, 0), window!.Value.Start);
+        Assert.Equal(new TimeOnly(7, 0), window.Value.End);
+        Assert.Equal(Kyiv, window.Value.TimeZoneId);
+        var evt = Assert.IsType<TenantDefaultQuietHoursUpdated>(Assert.Single(defaults.DomainEvents));
+        Assert.True(evt.Enabled);
+        Assert.Equal(Kyiv, evt.TimeZoneId);
+    }
+
+    [Fact]
+    public void SetDefaultQuietHours_Disabled_KeepsThePartsButExposesNoWindow()
+    {
+        var defaults = Create();
+
+        defaults.SetDefaultQuietHours(enabled: false, new TimeOnly(23, 0), new TimeOnly(6, 0), Kyiv);
+
+        Assert.Null(defaults.DefaultQuietHoursWindow);          // off → nothing to defer on
+        Assert.Equal(new TimeOnly(23, 0), defaults.QuietHoursStart);  // parts kept, meaningful on re-enable
+        Assert.Equal(Kyiv, defaults.QuietHoursTimeZoneId);
+    }
+
+    [Fact]
+    public void SetDefaultQuietHours_EmptyWindow_IsRefused()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => Create().SetDefaultQuietHours(enabled: true, new TimeOnly(8, 0), new TimeOnly(8, 0), Kyiv));
+
+        Assert.Equal("notification.quiet_hours_empty_window", ex.Message);
+    }
 }

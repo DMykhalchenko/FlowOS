@@ -7,13 +7,20 @@ namespace FlowOS.Modules.Notifications.Application.Queries;
 public sealed record TenantNotificationDefaultsDto(
     bool OperationalEnabled,
     bool EmailEnabledByDefault,
-    bool TelegramEnabledByDefault)
+    bool TelegramEnabledByDefault,
+    bool QuietHoursEnabled,
+    TimeOnly QuietHoursStart,
+    TimeOnly QuietHoursEnd,
+    string QuietHoursTimeZoneId)
 {
     public static TenantNotificationDefaultsDto From(TenantNotificationDefaults defaults) =>
-        new(defaults.OperationalEnabled, defaults.EmailEnabledByDefault, defaults.TelegramEnabledByDefault);
+        new(defaults.OperationalEnabled, defaults.EmailEnabledByDefault, defaults.TelegramEnabledByDefault,
+            defaults.QuietHoursEnabled, defaults.QuietHoursStart, defaults.QuietHoursEnd, defaults.QuietHoursTimeZoneId);
 
     // The effective default when the tenant has no stored row — matches TenantNotificationDefaults' own
-    // property defaults so the surface and the delivery gate agree (all on).
+    // property defaults so the surface and the delivery gate agree (all on; quiet hours off, night window).
     public static TenantNotificationDefaultsDto Default { get; } =
-        new(OperationalEnabled: true, EmailEnabledByDefault: true, TelegramEnabledByDefault: true);
+        new(OperationalEnabled: true, EmailEnabledByDefault: true, TelegramEnabledByDefault: true,
+            QuietHoursEnabled: false, QuietHoursStart: new TimeOnly(22, 0), QuietHoursEnd: new TimeOnly(7, 0),
+            QuietHoursTimeZoneId: "UTC");
 }

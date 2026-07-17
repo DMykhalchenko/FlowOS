@@ -275,7 +275,27 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderTenantDefaults();
 
-        Assert.Equal(3, cut.FindAll(".tnd-list input[type=checkbox]").Count);
+        // The on/off lists (not the quiet-hours list): Operational + Email + Telegram.
+        Assert.Equal(3, cut.FindAll(".tnd-list:not(.tnd-quiet-hours) input[type=checkbox]").Count);
+    }
+
+    // #2896 — the quiet-hours row: off by default (window hidden); enabling it saves through the dedicated
+    // quiet-hours path.
+    [Fact]
+    public void TenantDefaultsBody_QuietHoursToggle_HidesWindowWhenOff_AndSavesOnEnable()
+    {
+        _client.TenantDefaults = TenantNotificationDefaultsDto.Default;   // quiet hours off
+        var tenantId = Guid.NewGuid();
+        var cut = RenderTenantDefaults(tenantId);
+
+        var qhToggle = cut.FindAll(".tnd-quiet-hours input[type=checkbox]");
+        Assert.Single(qhToggle);
+        Assert.Empty(cut.FindAll(".tnd-qh-window"));                      // window hidden while off
+
+        qhToggle[0].Change(true);
+
+        Assert.Equal(tenantId, _client.LastSetTenantDefaultsTenantId);
+        Assert.True(_client.LastTenantQuietHoursEnabled);
     }
 
     // #2895 — toggling one channel saves the WHOLE defaults object with only that field changed (§5a inline
@@ -283,8 +303,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     [Fact]
     public void TenantDefaultsBody_TogglingEmail_SavesEmailOff_PreservingTheOtherAxes()
     {
-        _client.TenantDefaults = new TenantNotificationDefaultsDto(
-            OperationalEnabled: true, EmailEnabledByDefault: true, TelegramEnabledByDefault: true);
+        _client.TenantDefaults = TenantNotificationDefaultsDto.Default;   // all axes on, quiet hours off
         var tenantId = Guid.NewGuid();
         var cut = RenderTenantDefaults(tenantId);
 
@@ -376,8 +395,31 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
             Guid tenantId, bool operationalEnabled, bool emailEnabledByDefault, bool telegramEnabledByDefault, CancellationToken ct)
         {
             LastSetTenantDefaultsTenantId = tenantId;
-            LastSetTenantDefaults = new TenantNotificationDefaultsDto(
-                operationalEnabled, emailEnabledByDefault, telegramEnabledByDefault);
+            LastSetTenantDefaults = TenantDefaults with
+            {
+                OperationalEnabled = operationalEnabled,
+                EmailEnabledByDefault = emailEnabledByDefault,
+                TelegramEnabledByDefault = telegramEnabledByDefault,
+            };
+            return Task.FromResult(NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(LastSetTenantDefaults));
+        }
+
+        public bool? LastTenantQuietHoursEnabled { get; private set; }
+        public TimeOnly LastTenantQuietHoursStart { get; private set; }
+
+        public Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> SetTenantDefaultQuietHoursAsync(
+            Guid tenantId, bool enabled, TimeOnly start, TimeOnly end, string timeZoneId, CancellationToken ct)
+        {
+            LastSetTenantDefaultsTenantId = tenantId;
+            LastTenantQuietHoursEnabled = enabled;
+            LastTenantQuietHoursStart = start;
+            LastSetTenantDefaults = TenantDefaults with
+            {
+                QuietHoursEnabled = enabled,
+                QuietHoursStart = start,
+                QuietHoursEnd = end,
+                QuietHoursTimeZoneId = timeZoneId,
+            };
             return Task.FromResult(NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(LastSetTenantDefaults));
         }
 

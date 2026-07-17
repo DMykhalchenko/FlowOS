@@ -103,6 +103,14 @@ public interface INotificationsAdminClient
         bool telegramEnabledByDefault,
         CancellationToken cancellationToken);
 
+    Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> SetTenantDefaultQuietHoursAsync(
+        Guid tenantId,
+        bool enabled,
+        TimeOnly start,
+        TimeOnly end,
+        string timeZoneId,
+        CancellationToken cancellationToken);
+
     Task<NotificationsAdminResult<int>> GetUnreadCountAsync(
         Guid tenantId,
         CancellationToken cancellationToken);
@@ -480,6 +488,32 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
         // The aggregate has no refusal today, but a future tenant-default invariant would surface here as a
         // dot-namespaced code — caught into a sentence so it never reaches the circuit's ErrorBoundary
         // (#2715), the same net the surface's other mutations rely on.
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        {
+            return NotificationsAdminResult<TenantNotificationDefaultsDto>.ValidationError(
+                DomainErrorLocalizer.TryLocalize(ex.Message, out var message) ? message : "This action was refused.");
+        }
+    }
+
+    // #2896 — set the tenant's default quiet-hours window. Unlike the on/off defaults above, the window IS
+    // validated (an invalid tz / empty span is refused by QuietHoursWindow.Create), so its domain code is
+    // localized into a sentence here rather than reaching the circuit's ErrorBoundary — same net as the
+    // per-person SetQuietHoursAsync.
+    public async Task<NotificationsAdminResult<TenantNotificationDefaultsDto>> SetTenantDefaultQuietHoursAsync(
+        Guid tenantId, bool enabled, TimeOnly start, TimeOnly end, string timeZoneId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var defaults = await scope.ServiceProvider
+                .GetRequiredService<SetTenantDefaultQuietHoursHandler>()
+                .HandleAsync(
+                    new SetTenantDefaultQuietHoursCommand(new TenantId(tenantId), enabled, start, end, timeZoneId),
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            return NotificationsAdminResult<TenantNotificationDefaultsDto>.Success(defaults);
+        }
         catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
             return NotificationsAdminResult<TenantNotificationDefaultsDto>.ValidationError(

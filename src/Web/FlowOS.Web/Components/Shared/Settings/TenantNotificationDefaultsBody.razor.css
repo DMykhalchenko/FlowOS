@@ -22,3 +22,43 @@
     text-transform: uppercase;
     color: var(--sumi-3, #897e6c);
 }
+
+/* #2896 — the default quiet-hours window editor, mirroring the personal body's .ns-qh-* rhythm. */
+.tnd-qh-window {
+    display: flex;
+    gap: 16px;
+    padding: 8px 16px 4px;
+}
+
+.tnd-qh-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3, #897e6c);
+}
+
+.tnd-qh-field input[type="time"] {
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+    color: inherit;
+    padding: 8px 10px;
+    min-height: 44px;
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    border-radius: 8px;
+    background: transparent;
+}
+
+.tnd-qh-field input[type="time"]:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 1px;
+}
+
+.tnd-qh-tz {
+    margin: 0;
+    padding: 2px 16px 8px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3, #897e6c);
+}
