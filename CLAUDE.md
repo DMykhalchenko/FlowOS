@@ -31,6 +31,7 @@ Skills are invoked with `/skill-name`. Reserve them for substantive lifecycle ga
 | Cleanup / refactor | `/simplify` |
 | PR inline review findings | `/code-review --comment` |
 | App validation / UI screenshots | `/verify` — dev server startup, raw-CDP screenshot script (`cdpshot.js`), login credentials |
+| Runtime diagnosis (live bug, "empty cell", "nothing happened") | `/verify` → *Runtime diagnosis* — `ssh flowos podman logs flowos_web_1` structured Serilog (CorrelationId+TenantId) + the staging Aspire dashboard (traces/metrics/logs). A screenshot shows pixels, not the query that threw — check the effect + the log, found #2935 |
 
 ## UI Development — Spec, Mockup, Canon, Screenshots
 
