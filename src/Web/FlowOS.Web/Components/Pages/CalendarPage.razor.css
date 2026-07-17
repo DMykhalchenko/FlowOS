@@ -1,7 +1,11 @@
 .cal-shell {
     max-width: 960px;
     margin: 0 auto;
-    padding: var(--space-4) var(--space-3);
+    /* No top padding (#2962): the sticky .fcal-header must start at the scroll-container top so it pins
+       flush with no travel. Its own bottom padding + the pinned header's border provide the separation;
+       side + bottom gutters stay. Mirrors .me-shell / .ss, which likewise carry no top padding above
+       their sticky rings. */
+    padding: 0 var(--space-3) var(--space-4);
 }
 
 /* Same fix as FeedPage.razor.css's .me-shell (#2409): FlowMasterDetail's sheet mode
