@@ -142,13 +142,15 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var actualFacet = ResolveActualFacet(roles, tenantId.HasValue);
         foreach (var group in GetGroups(actorId, tenantId, roles))
         {
-            // The calendar shows the actor's OWN events. Excluded: NewStudents (a relationship feed, not
-            // time-axis), Discover (public open slots the actor hasn't joined — not their own events),
-            // Spaces (unclaimed slots with no instructor at all — not yet the actor's own event either),
-            // Payments (a pending payment to collect is not a calendar event at all), and Achievements —
-            // an unlock is a fact ABOUT a client, not an event the actor attends or hosts; putting it on
-            // the calendar would mean "something is happening at 14:20 on Tuesday" when nothing is (#2506).
-            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.Favorites or FeedRole.Spaces or FeedRole.Payments or FeedRole.Achievements or FeedRole.Content or FeedRole.Products or FeedRole.Notifications or FeedRole.Waitlist or FeedRole.Orders or FeedRole.Memberships or FeedRole.Slots or FeedRole.Bookings or FeedRole.Clients)
+            // The calendar shows only the actor's OWN time-axis events — an ALLOWLIST of the three event
+            // groups (IsCalendarEventRole), not a denylist of everything else. It used to be a denylist,
+            // and that is exactly how «Практики» leaked onto the calendar (#2937): a new person-cell role
+            // (FeedRole.Practitioners) was added without also being excluded. Its row leads with the
+            // practitioner's soonest class (title/time/fill-dots, #2696) so it masqueraded as an event at
+            // that time, but its Id is the practitioner's actor id — not a slot id — so clicking it opened
+            // EventDetail by SlotId=actorId and got «event not found». A person, a payment, a document or a
+            // relationship is not an event at an instant; an allowlist keeps the next such cell off too.
+            if (!IsCalendarEventRole(group.Role))
                 continue;
             // The Student group's ring loader (ActualAsync) folds in tracked (followed) OPEN slots the
             // student hasn't joined — those belong to the feed's «Актуальне», never the personal calendar.
@@ -337,6 +339,14 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // for direct test.
     internal static bool ShouldStripTrackedContent(string groupId, FeedRole actualFacet) =>
         groupId == FeedGroupPolicy.ActualId && actualFacet == FeedRole.Student;
+
+    // The calendar/day-panel surfaces ONLY the actor's own time-axis events, which are exactly the three
+    // event groups: «Актуальне» commitments (the Student-facet id, resolved to the active facet's own
+    // commitments), the Teacher «Розклад» lens and the Host «Студія» lens. An ALLOWLIST, so a new
+    // non-event cell cannot leak onto the calendar the way «Практики» (FeedRole.Practitioners) did (#2937).
+    // Pure — extracted for direct test; the exhaustive test guards the whole class, not just Practitioners.
+    internal static bool IsCalendarEventRole(FeedRole role) =>
+        role is FeedRole.Student or FeedRole.Teacher or FeedRole.Host;
 
     // «Актуальне» (#2061) — «свої і відстежувані»: the commitment aggregate. The student's OWN bookings
     // (past + future confirmed commitments) ∪ everything they TRACK — the followed teachers' AND followed
