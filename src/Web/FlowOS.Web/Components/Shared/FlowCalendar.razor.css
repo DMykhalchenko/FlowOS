@@ -23,7 +23,13 @@
 /* Header — arrows at the far EDGES, the Тиждень/Місяць toggle centred; a quiet selected-date line
    below. Tone + lines only, no filled plate (§5). */
 .fcal-header {
-    position: relative;
+    /* Pinned (#2938): the period label + Тиждень/Місяць toggle + nav arrows stay put while the week
+       list scrolls beneath them — the whole top block used to scroll away with the content. Opaque so
+       rows vanish cleanly under it; mirrors the feed ring's own sticky-header treatment. */
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--paper);
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -387,20 +393,17 @@
    — the same create-trigger vocabulary the feed uses — so the bespoke .fcal-assist / .fcal-type-*
    day-menu styles that lived here are retired. */
 
-/* ── Week — the animated scroll-timeline drum barrel (§4a · §6a) ─────────────
-   The same barrel as the Стрічка feed (FeedPage .fd): a scroll-driven wheel where the row centred in
-   the scrollport is the focus (forward, full contrast, take line) and others recede + fade by their
-   distance from the centre. Day-grouped — a quiet day header, then its item rows as drum subjects.
-   Pure CSS scroll-timeline — no JS, no inline style (#602). The scoped drum CSS is DUPLICATED (not
-   shared) from FeedPage.razor.css so Week owns its own barrel without coupling to the feed page. */
+/* ── Week — a flat, opacity-faded day-grouped list (§4a · §6a) ───────────────
+   FLAT, no 3D (#2938, owner ruling 2026-07-17): rows fade by OPACITY ALONE as they leave the
+   scrollport centre — no perspective, no rotateX, no scale. This mirrors what the Стрічка feed
+   (FeedPage .fd) already is: the feed dropped its own 3D barrel in #2382 because "two rotateX/scale
+   barrel attempts both read as tilt/distortion on real content", and Week had kept the retired
+   barrel. The soft top/bottom mask stays (edge fade, not distortion). Day-grouped — a quiet day
+   header, then its item rows. Pure CSS scroll-timeline — no JS, no inline style (#602). */
 .fcal-week {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    /* Perspective = a real cylinder: rows foreshorten and wrap over the drum's horizontal axis as they
-       recede (canon §6a barrel), kept gentle so receding rows stay legible. */
-    perspective: 860px;
-    perspective-origin: 50% 50%;
     /* Long bottom lead-out so the last row can still roll to centre. */
     padding-block: 0 26vh;
     /* Soft top/bottom edge fade so rows emerge and roll off. */
@@ -476,27 +479,22 @@
     color: var(--sumi-2);
 }
 
-/* Each item is a drum subject — it foreshortens and recedes over the barrel's horizontal axis as it
-   leaves the readable centre band. A true rotateX tilt distorts text, so the centre 40–60% (the focus
-   row + its neighbours, the rows you actually read) stays rotateX(0), full-size; the curl is carried
-   by the OUTER rows only, which are faded enough that the foreshortening reads as depth, not
-   distortion (canon §6a barrel). Driven by the pure-CSS view() scroll timeline. */
+/* Each item fades by OPACITY ALONE as it leaves the readable centre band — no rotateX, no scale, no
+   translateZ (#2938). The 3D barrel distorted real content (the same reason the feed dropped its own in
+   #2382); a flat opacity curve keeps every row upright and legible. Driven by the pure-CSS view()
+   scroll timeline. */
 .fcal-week-item {
     position: relative;
-    transform-style: preserve-3d;
-    transform-origin: 50% 50%;
     animation: fcal-depth linear both;
     animation-timeline: view(block);
     animation-range: cover 0% cover 100%;
 }
 
 @keyframes fcal-depth {
-    0%   { transform: translateZ(-66px) rotateX(-46deg) scale(.84); opacity: .2; }
-    22%  { transform: translateZ(-20px) rotateX(-16deg) scale(.94); opacity: .56; }
-    40%  { transform: translateZ(0)     rotateX(0)      scale(1);   opacity: 1; }
-    60%  { transform: translateZ(0)     rotateX(0)      scale(1);   opacity: 1; }
-    78%  { transform: translateZ(-20px) rotateX(16deg)  scale(.94); opacity: .56; }
-    100% { transform: translateZ(-66px) rotateX(46deg)  scale(.84); opacity: .2; }
+    0%   { opacity: .28; }
+    40%  { opacity: 1; }
+    60%  { opacity: 1; }
+    100% { opacity: .28; }
 }
 
 /* Perspective LINE — each item's row is expressed by its bottom border (canon §0 line law). The
