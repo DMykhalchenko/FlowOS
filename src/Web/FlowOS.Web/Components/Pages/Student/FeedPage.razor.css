@@ -425,15 +425,9 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
     box-shadow: 0 0 5px var(--take-glow);
 }
 
-.pay-input {
-    width: 100%; appearance: none; background: none; border: 0;
-    border-bottom: 1px solid var(--line-1); outline: none;
-    font: inherit; font-size: 15px; color: var(--sumi); padding: 8px 2px; margin-bottom: 4px;
-}
-
-.pay-input:focus { border-bottom-color: var(--take); }
-.pay-input::placeholder { color: var(--sumi-4); }
-.pay-input--amt { font-family: var(--num); }
+/* #2941 — the record/send sheets' text fields are FlowLineField now (§4a flat line-fields); the
+   bespoke .pay-input is retired. A small top margin on the first line-field for breathing room. */
+.pay-methods { margin-top: 6px; }
 
 .pay-sheet-acts {
     display: flex;
