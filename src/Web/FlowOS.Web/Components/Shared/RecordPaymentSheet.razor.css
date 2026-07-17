@@ -1,0 +1,73 @@
+/* #2964 — the record-payment create form, moved off the bespoke `.pay-*` sheet into the detail-sheet
+   family. Shell + method rows mirror PaymentDetail.razor.css (the view counterpart); the method rows carry
+   the retired Accept sheet's own option treatment, unchanged — only the container moved into the sheet. */
+.rps-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.rps-hero {
+    padding-bottom: var(--space-3);
+    position: relative;
+}
+
+.rps-hero::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
+}
+
+.rps-hero-title {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--sumi);
+    margin: 0;
+    line-height: 1.2;
+}
+
+.rps-methods { display: flex; flex-direction: column; }
+
+.rps-opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 4px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    position: relative;
+    width: 100%;
+}
+
+.rps-opt::after {
+    content: ''; position: absolute; left: 4px; right: 4px; bottom: 0;
+    height: 1px; background: var(--line);
+}
+
+.rps-opt:last-of-type::after { display: none; }
+
+.rps-opt:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 4px; }
+
+.rps-opt-body { flex: 1; }
+.rps-opt-label { display: block; font-size: 14px; font-weight: 600; color: var(--sumi); }
+.rps-opt-sub { display: block; font-size: 11.5px; color: var(--sumi-3); margin-top: 1px; }
+
+.rps-opt-rd {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 1.6px solid var(--sumi-4); flex-shrink: 0; position: relative;
+}
+
+.rps-opt--on .rps-opt-rd { border-color: var(--take); }
+.rps-opt--on .rps-opt-rd::after {
+    content: ''; position: absolute; inset: 3px;
+    border-radius: 50%; background: var(--take);
+    box-shadow: 0 0 5px var(--take-glow);
+}
