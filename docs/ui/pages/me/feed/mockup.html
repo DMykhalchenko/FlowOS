@@ -29,7 +29,10 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .shell { max-width:400px; margin:0 auto; }
 
 /* Feed ring (§6a) */
-.ring { display:flex; background:var(--paper-1); border-radius:var(--r-lg) var(--r-lg) 0 0; overflow:hidden; margin-top:10px; }
+/* The band dissolves into the page tone at both edges as an OPAQUE gradient — never a mask (§6a-edge,
+   #2975): the plate is a pinned occluder, so a mask would fade its background and let scrolling rows
+   bleed through at the sides (#2959). Opaque everywhere; no edge left to see. */
+.ring { display:flex; background:linear-gradient(90deg, var(--paper), var(--paper-1) 7%, var(--paper-1) 93%, var(--paper)); border-radius:var(--r-lg) var(--r-lg) 0 0; overflow:hidden; margin-top:10px; }
 .ring .tab { flex:1; text-align:center; padding:12px 6px; font-size:12px; color:var(--sumi-3); border-right:1px solid var(--sumi-4); position:relative; cursor:pointer; opacity:.55; transform:scale(.94); transition:opacity .15s,transform .15s; }
 .ring .tab:last-child { border-right:none; }
 .ring .tab .cnt { display:block; font-size:10px; color:var(--sumi-4); }
@@ -37,7 +40,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 /* Toolbar */
 /* Search-only toolbar, fused to the ring (no gap): search icon + input + optional Create. */
-.fd-toolbar { background:var(--paper-1); border-radius:0 0 var(--r-md) var(--r-md); padding:9px 12px; display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+/* Same edge law as the ring above (§6a-edge, #2975) — the plate's own tone arrives at the page tone
+   before the plate ends, so the fused ring+search stack has no visible side edge. */
+.fd-toolbar { background:linear-gradient(90deg, var(--paper), var(--paper-1) 7%, var(--paper-1) 93%, var(--paper)); border-radius:0 0 var(--r-md) var(--r-md); padding:9px 12px; display:flex; align-items:center; gap:8px; margin-bottom:10px; }
 .fd-search-ic { width:16px; height:16px; flex:0 0 auto; stroke:var(--sumi-3); fill:none; stroke-width:2; stroke-linecap:round; }
 .fd-toolbar .lf-inline { flex:1; min-width:0; border:none; background:transparent; font:13px var(--sans); padding:4px 2px; color:var(--sumi);
   /* side-fade like the ring — the search text fades at both edges; the icon (separate) stays crisp */

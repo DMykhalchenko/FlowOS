@@ -600,10 +600,14 @@ const CLAIMS = [
       if (!await ctx.click('.fd-pay > .asr', 0))
         return { verdict: 'INCONCLUSIVE', evidence: 'The record trigger could not be scrolled into view to click.' };
 
-      if (!await ctx.waitFor(`!!document.querySelector('.pay-sheet[role="dialog"]')`, 4000))
-        return { verdict: 'FAIL', evidence: 'The row was clicked and NO record sheet opened — the trigger renders but does nothing.' };
+      // #2964 moved this form off its bespoke `.pay-sheet[role="dialog"]` chrome into the detail-sheet
+      // family, and this claim was not updated with it — so it spent that release reporting FAIL at a
+      // feature that works, which is the most expensive kind of red: it teaches you to ignore the runner.
+      // Assert the sheet's own root plus the pane that now carries it (#2975 found this).
+      if (!await ctx.waitFor(`!!document.querySelector('.rps-shell') && !!document.querySelector('.fmd-detail-open')`, 4000))
+        return { verdict: 'FAIL', evidence: 'The row was clicked and NO record sheet opened in the detail pane — the trigger renders but does nothing.' };
 
-      const hit = await ctx.reachable('.pay-sheet[role="dialog"]');
+      const hit = await ctx.reachable('.rps-shell');
       return hit.hit
         ? { verdict: 'PASS', evidence: 'The «Record payment» row opened the record sheet, and the sheet is hit-testable (not buried).' }
         : { verdict: 'FAIL', evidence: `The sheet opened but is BURIED — elementFromPoint at its centre hits "${hit.topMost}".` };
@@ -643,6 +647,61 @@ const CLAIMS = [
       return s.invisible
         ? { verdict: 'PASS', evidence: `Cover-image input is visually hidden (opacity=${s.opacity}, ${s.w}×${s.h}px, position=${s.position}).` }
         : { verdict: 'FAIL', evidence: `Cover-image input is VISIBLE — the raw "Choose File" control is doubled beneath the styled trigger (opacity=${s.opacity}, ${s.w}×${s.h}px, position=${s.position}). The scoped rule is not reaching InputFile's element.` };
+    },
+  },
+
+  // #2975 — the pinned feed-top plates must dissolve into the page tone at their edges, and this has now
+  // been got wrong in BOTH directions, which is why it deserves a claim rather than another screenshot.
+  // #2701 faded them with a `mask` — but they are sticky OCCLUDERS over a scrolling drum, and a mask
+  // fades the element's own background, so scrolling rows bled THROUGH the bands at the sides. #2959
+  // fixed that by deleting the fades outright, which left the plates ending in a hard straight edge —
+  // a stroke drawn in tone, which §0.2 forbids and which canon §6a never stopped requiring a fade for.
+  // The settled treatment is an opaque tone gradient. A screenshot cannot adjudicate this: a hard edge
+  // 6/255 away from the page tone and a soft one look identical at a glance, which is exactly how the
+  // regression survived three releases. So assert the two properties that distinguish them.
+  {
+    id: 'feed-top-plates-dissolve-by-tone',
+    kind: 'component',
+    description: 'The feed-top plates fade into the page tone via an opaque gradient, and carry no mask',
+    route: '/me/feed',
+    account: 'student',
+    type: 'single',
+    viewports: ['mobile', 'desktop'],
+    async run(ctx) {
+      if (!await ctx.waitFor(`!!document.querySelector('.fr')`, 8000))
+        return { verdict: 'INCONCLUSIVE', evidence: 'The feed ring never rendered, so its edge treatment cannot be read.' };
+
+      const raw = await ctx.evaluate(`(() => {
+        const page = getComputedStyle(document.body).backgroundColor;
+        const out = [];
+        for (const sel of ['.fr', '.fgb-dots', '.ftb']) {
+          const el = document.querySelector(sel);
+          if (!el) continue;
+          const cs = getComputedStyle(el);
+          out.push({
+            sel,
+            gradient: cs.backgroundImage.includes('linear-gradient'),
+            // The gradient must REACH the page tone — a gradient between two plate tones would still
+            // end in a visible step at the plate's edge.
+            reachesPage: cs.backgroundImage.includes(page),
+            masked: cs.maskImage !== 'none' || cs.webkitMaskImage !== 'none',
+          });
+        }
+        return JSON.stringify({ page, plates: out });
+      })()`);
+      const { page, plates } = JSON.parse(raw);
+      if (!plates.length)
+        return { verdict: 'INCONCLUSIVE', evidence: 'None of .fr/.fgb-dots/.ftb were present to measure.' };
+
+      const masked = plates.filter(p => p.masked).map(p => p.sel);
+      if (masked.length)
+        return { verdict: 'FAIL', evidence: `${masked.join(', ')} carry a mask. A mask fades a pinned occluder's own background, so scrolling rows show through the plate at its edges (#2701 → #2959). Use an opaque tone gradient.` };
+
+      const flat = plates.filter(p => !p.gradient || !p.reachesPage);
+      if (flat.length)
+        return { verdict: 'FAIL', evidence: `${flat.map(p => `${p.sel}(gradient=${p.gradient}, reachesPageTone=${p.reachesPage})`).join(', ')} — the plate does not dissolve into the page tone ${page}, so it ends in a hard tonal edge (#2959 → #2975).` };
+
+      return { verdict: 'PASS', evidence: `${plates.map(p => p.sel).join(', ')} each carry an opaque gradient reaching the page tone ${page}, and none is masked.` };
     },
   },
 ];
