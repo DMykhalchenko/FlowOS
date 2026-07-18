@@ -622,6 +622,21 @@
   <data name="Booking.ReservedPayPrompt" xml:space="preserve">
     <value>Your spot is reserved. Pay {0} to complete the booking.</value>
   </data>
+  <data name="Booking.Pay.Completed" xml:space="preserve">
+    <value>Paid {0}.</value>
+  </data>
+  <data name="Booking.Pay.Pending" xml:space="preserve">
+    <value>Payment is processing. Your spot is held — the status updates as soon as the bank confirms it.</value>
+  </data>
+  <data name="Booking.Pay.Failed" xml:space="preserve">
+    <value>The payment did not go through. Your spot is still held — pay at the studio.</value>
+  </data>
+  <data name="Booking.Pay.Refunded" xml:space="preserve">
+    <value>Refunded.</value>
+  </data>
+  <data name="Booking.Pay.NotPaid" xml:space="preserve">
+    <value>Payment was not completed. Your spot is still held — pay at the studio.</value>
+  </data>
   <data name="Booking.Error.PaymentUnavailable" xml:space="preserve">
     <value>Online payment is not available for this studio right now.</value>
   </data>
