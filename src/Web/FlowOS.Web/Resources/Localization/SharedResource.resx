@@ -61,6 +61,9 @@
   <data name="Common.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Common.Guide" xml:space="preserve">
+    <value>Guide</value>
+  </data>
   <data name="Common.Language" xml:space="preserve">
     <value>Language</value>
   </data>

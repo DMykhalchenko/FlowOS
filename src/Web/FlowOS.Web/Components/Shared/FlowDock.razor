@@ -1,6 +1,6 @@
 @* FlowDock — floating bottom pill. Default = 3 fixed nav keys (Стрічка·Календар·Профіль).
    In a settings/editor surface (ShellDockState.ContextActive) the keys are replaced by the
-   contextual actions Закрити · Guide · Зберегти — the save key is the lit key
+   contextual actions Закрити · Довідка · Зберегти — the save key is the lit key
    (component-canon §contextual dock, TRC-UI-CONTROLS-001, TRC-SHELL-OS-001).
    Piano-press feedback: --key-press tone + content sinks 1–1.5px via translateY. *@
 
@@ -57,7 +57,9 @@
             {
                 <div class="dk-wrap">
                     <button type="button" class="dk-act @(Dock.GuideOpen ? "is-on" : "")" @onclick="HandleGuide">
-                        <div class="dk-inner">@GuideIcon<span>@(c.GuideLabel ?? "Guide")</span></div>
+                        @* #3011 — the fallback is localized, not a literal. A default nobody passes
+                           explicitly is what every surface actually renders. *@
+                        <div class="dk-inner">@GuideIcon<span>@(c.GuideLabel ?? Localizer["Common.Guide"])</span></div>
                     </button>
                 </div>
             }
