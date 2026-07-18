@@ -1,8 +1,10 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application.MiniApp;
+using FlowOS.Web.Components;
 using Microsoft.IdentityModel.Tokens;
 
 namespace FlowOS.Web.Telegram;
@@ -15,7 +17,12 @@ internal sealed class TelegramJwtService : IJwtTokenService
 
     public TelegramJwtService(IConfiguration configuration) => _configuration = configuration;
 
-    public string IssueMiniAppToken(TenantId tenantId, long telegramUserId, string? firstName, string? languageCode)
+    public string IssueMiniAppToken(
+        TenantId tenantId,
+        long telegramUserId,
+        string? firstName,
+        string? languageCode,
+        PlatformActorId? actorId)
     {
         var jwtSection = _configuration.GetSection("Auth:Jwt");
 
@@ -43,6 +50,12 @@ internal sealed class TelegramJwtService : IJwtTokenService
             new("telegram_user_id", telegramUserId.ToString()),
             new(JwtRegisteredClaimNames.Iat, new DateTimeOffset(now).ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
         };
+
+        // #3016 — the bound actor, and ONLY when the binding is active. An unlinked session still gets a
+        // token (the Mini App needs one to learn it is unlinked), and that token must not carry an
+        // identity it has not earned: absence of this claim is what makes it unable to read anything.
+        if (actorId is { } actor)
+            claims.Add(new Claim(FlowClaimTypes.PlatformActorId, actor.Value.ToString()));
 
         if (!string.IsNullOrWhiteSpace(firstName))
             claims.Add(new Claim("given_name", firstName));

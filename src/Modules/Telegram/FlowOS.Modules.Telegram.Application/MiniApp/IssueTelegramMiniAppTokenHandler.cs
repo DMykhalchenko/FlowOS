@@ -37,11 +37,16 @@ public sealed class IssueTelegramMiniAppTokenHandler
 
         var isLinked = binding is { Status: TelegramBindingStatus.Active, ActorId: not null };
 
+        // #3016 — the actor rides in the token ONLY for an active binding. Reusing the same condition
+        // that produces isLinked is deliberate: two conditions that must agree eventually stop agreeing,
+        // and the one that decides identity is the one that must not drift. A Pending or Revoked binding
+        // may still carry an ActorId, so `ActorId is not null` alone would hand a revoked account a key.
         var token = _jwtService.IssueMiniAppToken(
             command.TenantId,
             user.TelegramUserId,
             user.FirstName,
-            user.LanguageCode);
+            user.LanguageCode,
+            isLinked ? binding!.ActorId : null);
 
         return new IssueTelegramMiniAppTokenResult(IsValid: true, Token: token, IsLinked: isLinked);
     }
