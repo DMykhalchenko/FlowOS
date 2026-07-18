@@ -38,11 +38,20 @@ public sealed class SettingsRingFlushTests
         Assert.Equal(Declaration(feedBody, "padding-bottom"), Declaration(settingsBody, "padding-bottom"));
     }
 
+    // #2975 — the hairline is still there, it just stopped being written twice. It was the identical
+    // `border-bottom` in SettingsShell and FeedPage, and a border cannot fade at its ends the way the
+    // band around it now does, so it moved onto FlowRing as a gradient `.fr::before`. This test therefore
+    // asserts the hairline EXISTS FOR the settings ring — not that this file declares it — which is what
+    // it always meant. FeedTopOccluderCssGuardTests owns the shape of the line itself.
     [Fact]
     public void SettingsRing_HasHairlineSeparatorBelow()
     {
-        var body = Rule(ReadSettingsShellCss(), @"\.ss ::deep \.fr");
-        Assert.Contains("border-bottom", body);
+        var settingsBody = Rule(ReadSettingsShellCss(), @"\.ss ::deep \.fr");
+        Assert.DoesNotContain("border-bottom", settingsBody);
+
+        var ring = Rule(ReadFlowRingCss(), @"\.fr::before");
+        Assert.Contains("var(--line-1)", ring);
+        Assert.Contains("bottom: 0", ring);
     }
 
     // #2263 follow-up: sticky positioning alone only pins the ring to the top of its (still-padded)
