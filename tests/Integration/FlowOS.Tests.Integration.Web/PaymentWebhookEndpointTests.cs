@@ -56,16 +56,16 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
         // flowos.outbox_messages inside the SAME SaveChanges — so a database with the payments schema
         // and no outbox table cannot persist a payment at all (#2579). Production has the table because
         // PlatformDbContext's migration owns it; migrating one module's context builds half of that.
-        //
-        // FIRST, before any migration: EnsureCreated does nothing at all once the database has a schema,
-        // so run after the payments migration and it silently no-ops — leaving exactly the broken state
-        // it was added to prevent.
-        await OutboxSchema.EnsureCreatedAsync(_postgres.GetConnectionString());
-
         var options = new DbContextOptionsBuilder<PaymentsDbContext>()
             .UseNpgsql(_postgres.GetConnectionString()).Options;
         await using (var ctx = new PaymentsDbContext(options))
             await ctx.Database.MigrateAsync();
+
+        // AFTER the migrations, always — the same order every world uses now (#2995). This world has no
+        // Platform, so nothing has created the table and OutboxSchema builds it from the owner's model.
+        // The call used to have to come FIRST, and that ordering is what broke the moment a wider world
+        // included Platform, whose own migration then found the table already there.
+        await OutboxSchema.EnsureCreatedAsync(_postgres.GetConnectionString());
 
         _factory = new PaymentWebhookWebFactory(
             _postgres.GetConnectionString(), _monoKey.ExportSubjectPublicKeyInfoPem(), LiqPayPrivateKey);

@@ -44,10 +44,10 @@ public sealed class OutboxFixture : IAsyncLifetime
         // contexts do not each try to create it). Standing up the owner rather than hand-writing the
         // DDL keeps the test honest about the table production actually builds.
         //
-        // FIRST, before any migration below: EnsureCreated does nothing once the database has a schema.
-        // Shared with every other fixture (#2579) — a payments fixture that lacked this table failed four
-        // tests with a 42P01 and turned main red, blamed on webhook idempotency it had never touched.
-        await OutboxSchema.EnsureCreatedAsync(ConnectionString);
+        // Called AFTER the migrations below (see the end of this method) — one order for every world
+        // since #2995. Shared with every other fixture (#2579): a payments fixture that lacked this
+        // table failed four tests with a 42P01 and turned main red, blamed on webhook idempotency it had
+        // never touched.
 
         await using (var crm = new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>()
             .UseNpgsql(ConnectionString).Options))
@@ -72,6 +72,9 @@ public sealed class OutboxFixture : IAsyncLifetime
         await using var scheduling = new SchedulingDbContext(
             new DbContextOptionsBuilder<SchedulingDbContext>().UseNpgsql(ConnectionString).Options);
         await scheduling.Database.MigrateAsync();
+
+        // Now, after every migration: no-op if a migration already owns the table, build it otherwise.
+        await OutboxSchema.EnsureCreatedAsync(ConnectionString);
     }
 
     public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
