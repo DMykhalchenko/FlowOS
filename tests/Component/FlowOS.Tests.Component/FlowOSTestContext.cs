@@ -9,6 +9,9 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Notifications;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Security;
@@ -103,6 +106,13 @@ public abstract class FlowOSTestContext : BunitContext
 
         // EventDetail injects IRescheduleClient for the «Перенести» step (#2847).
         Services.AddScoped<FlowOS.Web.Booking.IRescheduleClient, NullRescheduleClient>();
+
+        // #2981 — CreateSlotPage injects IPaymentProviderConnectionsClient to decide whether a free class
+        // should carry the "online prepay will not be offered" note. Registered HERE rather than in that
+        // page's own test file: a new @inject on a rendered page breaks every test that renders it, and
+        // the fix belongs where the next page to need it will also find it (the lesson of #2928).
+        // Defaults are the quiet ones — no provider, policy Off — so no existing test starts seeing a note.
+        Services.AddScoped<IPaymentProviderConnectionsClient, NullPaymentProviderConnectionsClient>();
 
         // MainLayout injects ShellGateState (drives the dock hard-gate lock). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
@@ -334,5 +344,29 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task SetFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+
+    private sealed class NullPaymentProviderConnectionsClient : IPaymentProviderConnectionsClient
+    {
+        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>([]);
+
+        public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(PaymentTimingPolicy.Off);
+
+        public Task<PaymentsAdminResult> ConnectAsync(Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> RotateAsync(Guid tenantId, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> UpdatePayoutAsync(Guid tenantId, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> DisconnectAsync(Guid tenantId, PaymentProvider provider, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 }

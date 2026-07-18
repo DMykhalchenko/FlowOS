@@ -16,7 +16,10 @@
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Scheduling
 @using Microsoft.AspNetCore.WebUtilities
+@using FlowOS.Web.Payments
+@using FlowOS.Modules.Payments.Domain.ValueObjects
 @inject IScheduleAdminClient ScheduleClient
+@inject IPaymentProviderConnectionsClient Payments
 @inject IBookingAdminClient BookingClient
 @inject IPractitionerClient PractitionerClient
 @inject ActiveFacetRoles FacetRoles
@@ -173,6 +176,23 @@
                                    Type="number"
                                    @bind-Value="_price" />
                 </FlowFieldRow>
+
+                @* #2981 — the owner's blind spot, said where they can act on it. The owner connects a
+                   provider, sets a policy, opens their own booking page, and finds no payment step: both
+                   things they configured are correct, and a third they may not associate with payment at
+                   all — this price — silently overrode them. On staging that was 1 priced slot out of 552.
+
+                   Same idiom and same philosophy as the space-mismatch hint above (page-canon §6c C): a
+                   NOTE, not an error. It never disables save and never fills a price in for them — a free
+                   class is a legitimate choice, and this only says what follows from it. It stays off the
+                   student's page entirely, because from a student's side a free class is simply free. *@
+                @if (ShowFreeClassPrepayNote)
+                {
+                    <p class="cs-mismatch">
+                        <FlowIcon Name="info" Size="14" />
+                        @Localizer["CreateSlot.FreeClassNoPrepay"]
+                    </p>
+                }
 
                 @* Series recurrence (#2171) — only in ?type=series. Frequency segmented (Щотижня /
                    Щомісяця) + an «ends by» toggle: a count OR an until-date. The Start field above is
@@ -383,6 +403,26 @@
         : IsSeries ? Localizer["CreateSlot.CreateSeries"] : Localizer["CreateSlot.CreateSlot"];
 
     private TenantId? _tenantId;
+
+    // #2981 — what the studio configured about payment, so this page can tell the owner when the price
+    // they are typing is the reason online prepay will not appear.
+    private PaymentTimingPolicy _payPolicy = PaymentTimingPolicy.Off;
+    private bool _payProviderConnected;
+    private bool _payContextLoaded;
+
+    // The price as the resolver sees it: a class is "priced" only if a positive amount is actually typed.
+    // Empty and 0 both mean free — 0 deliberately so, because "0" is how an owner writes "this one is on
+    // the house", and it must produce the same note as leaving it blank.
+    private bool IsPriced =>
+        decimal.TryParse(_price, NumberStyles.Number, CultureInfo.InvariantCulture, out var uah) && uah > 0;
+
+    // The single condition worth telling the owner about, decided by the resolver rather than re-derived
+    // here (#2981): everything they configured for payment is correct, and the free price is what stops
+    // the charge. A studio with no provider, or one that deliberately chose policy Off, is told nothing —
+    // there is nothing wrong to explain.
+    private bool ShowFreeClassPrepayNote =>
+        _payContextLoaded
+        && BookingPaymentFlowResolver.Describe(_payPolicy, IsPriced, _payProviderConnected).OwnerShouldBeTold;
     private CreateSlotState State { get; set; } = CreateSlotState.Ready;
 
     private string MessageClass => _isSuccess
@@ -457,6 +497,46 @@
     {
         if (_editContext.Validate())
             await CreateAsync();
+    }
+
+    // #2981 — the payment context behind the free-class note. Loaded AFTER the first render, never in
+    // OnParametersSetAsync alongside disciplines and halls: those are needed to draw the form, this is
+    // needed only to add a sentence to it. A create form must not wait on a payments query, and must not
+    // break when one fails — hence the swallow. Until it arrives the note is simply absent, which is the
+    // honest state: we do not yet know whether there is anything to say.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _payContextLoaded || _tenantId is null)
+            return;
+
+        _payContextLoaded = true;
+
+        try
+        {
+            _payPolicy = await Payments.GetPaymentTimingPolicyAsync(_tenantId.Value.Value, CancellationToken.None);
+            var connections = await Payments.GetConnectionsAsync(_tenantId.Value.Value, CancellationToken.None);
+
+            // LiqPay SPECIFICALLY, mirroring BookingPage — not "any connected provider". The booking page
+            // offers online prepay through LiqPay alone, so a studio with only Monobank connected would be
+            // told the price is what blocks prepay when the real reason is that nothing would have charged
+            // anyway. A note that names the wrong cause is worse than no note: it sends the owner to fix
+            // something that was never the problem.
+            //
+            // The coupling is deliberate but duplicated — "which provider can take an online booking
+            // payment" now lives here and in BookingPage. If a second provider is ever wired into
+            // checkout, both must move together.
+            _payProviderConnected = connections.Any(c =>
+                c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
+        }
+        catch (Exception ex)
+        {
+            // Deliberately not surfaced: the owner came here to create a class, and an unavailable
+            // payments read is not their problem to solve on this screen.
+            Logger.LogWarning(ex, "Could not load the payment context for the free-class prepay note");
+            return;
+        }
+
+        StateHasChanged();
     }
 
     protected override async Task OnParametersSetAsync()
