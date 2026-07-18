@@ -32,5 +32,8 @@
     <PackageReference Include="Respawn" />
     <!-- #2987 — ScenarioWorld owns the container lifecycle so scenarios never do. -->
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <!-- #2989 — ScenarioWorld implements xunit's IAsyncLifetime so it can be shared as a CLASS FIXTURE
+         (one container per class, not per fact). Core only: this project is helpers, not a test suite. -->
+    <PackageReference Include="xunit.extensibility.core" />
   </ItemGroup>
 </Project>

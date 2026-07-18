@@ -59,6 +59,9 @@
     <PackageVersion Include="Telegram.Bot" Version="22.6.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="3.10.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
+    <!-- #2989 — IAsyncLifetime for the shared ScenarioWorld fixture, without pulling a full test suite
+         into the shared helper project. Same version line as xunit itself. -->
+    <PackageVersion Include="xunit.extensibility.core" Version="2.9.3" />
     <PackageVersion Include="Xunit.SkippableFact" Version="1.5.61" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.1" />
   </ItemGroup>

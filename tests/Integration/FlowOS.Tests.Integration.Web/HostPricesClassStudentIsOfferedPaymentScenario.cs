@@ -28,14 +28,21 @@ namespace FlowOS.Tests.Integration.Web;
 // So each gate is exercised by CHANGING THE WORLD a host lives in — pricing a class, setting a policy,
 // connecting a provider — never by passing a different boolean.
 [Trait("Category", "RequiresContainer")]
-public sealed class HostPricesClassStudentIsOfferedPaymentScenario
+public sealed class HostPricesClassStudentIsOfferedPaymentScenario : IClassFixture<ScenarioWorld>
 {
+    // ONE world per class, not per fact — a container costs seconds and real memory, and xUnit runs
+    // classes in parallel. Isolation between facts comes from each using its own TENANT, which is how
+    // the real system separates studios (ADR-0002: one database, many tenants).
+    private readonly ScenarioWorld _world;
+
+    public HostPricesClassStudentIsOfferedPaymentScenario(ScenarioWorld world) => _world = world;
+
     private const long PriceKopecks = 30000; // 300 ₴
 
     [Fact]
     public async Task AllThreeGatesSatisfied_TheStudentIsOfferedTheChoice()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
         var tenant = TenantId.New();
 
         var slotId = await HostCreatesClassAsync(world, tenant, PriceKopecks);
@@ -50,7 +57,7 @@ public sealed class HostPricesClassStudentIsOfferedPaymentScenario
     [Fact]
     public async Task PolicyRequired_TheStudentMustPayOnline()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
         var tenant = TenantId.New();
 
         var slotId = await HostCreatesClassAsync(world, tenant, PriceKopecks);
@@ -66,7 +73,7 @@ public sealed class HostPricesClassStudentIsOfferedPaymentScenario
     [Fact]
     public async Task ClassHasNoPrice_TheStepDisappears_EvenThoughTheHostConfiguredEverythingElse()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
         var tenant = TenantId.New();
 
         var slotId = await HostCreatesClassAsync(world, tenant, priceKopecks: null);
@@ -79,7 +86,7 @@ public sealed class HostPricesClassStudentIsOfferedPaymentScenario
     [Fact]
     public async Task PolicyOff_TheStepDisappears_EvenOnAPricedClassWithAConnectedProvider()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
         var tenant = TenantId.New();
 
         var slotId = await HostCreatesClassAsync(world, tenant, PriceKopecks);
@@ -92,7 +99,7 @@ public sealed class HostPricesClassStudentIsOfferedPaymentScenario
     [Fact]
     public async Task NoProviderConnected_TheStepDisappears_BecauseNothingCouldCharge()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
         var tenant = TenantId.New();
 
         var slotId = await HostCreatesClassAsync(world, tenant, PriceKopecks);
@@ -108,7 +115,7 @@ public sealed class HostPricesClassStudentIsOfferedPaymentScenario
     [Fact]
     public async Task ClassPricedAtZero_IsFree_AndOffersNoPayment()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
         var tenant = TenantId.New();
 
         var slotId = await HostCreatesClassAsync(world, tenant, priceKopecks: 0);
