@@ -1,0 +1,25 @@
+/* Spaces settings body (#2564, legibility fix #2944) — an entry-point category, not a list.
+   Tonal-hairline + muted prose, no boxed .flow-panel card (component-canon §0/§2). */
+
+/* The row law truncates its detail to one line (.asr-detail: nowrap + ellipsis in AssistRow.razor.css),
+   which is right for a feed row whose detail is a secondary fact. Here the detail IS the explanation of
+   the category, and at 390px it was cut to «Додавайте, перейменовуйте, задав…» — the sentence that
+   answers "what is this screen" never finished. Overridden for THIS body only: changing .asr-detail
+   globally would rewrap every assist row in every feed, sheet and create-menu.
+   ::deep is required — the rule targets a child component's markup, which does not carry this
+   component's scope attribute. */
+.spaces-settings-body ::deep .asr-detail {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.sp-note {
+    margin: 0;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--line);
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+    line-height: 1.5;
+    color: var(--sumi-3, #897e6c);
+}
