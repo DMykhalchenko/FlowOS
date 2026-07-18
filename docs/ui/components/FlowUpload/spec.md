@@ -40,9 +40,30 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
 3. **The accept list is the server's allowlist, not `image/*`.** A picker that offers HEIC to a server
    that refuses it produces a raw error the user cannot act on (#2651).
 4. **A size guard before the upload, not after.** The rejection must be a localized message, in place.
-5. **State set:** idle · picking · uploading (with the preview reserving the final dimensions — zero
-   layout shift) · error-with-retry · max-reached. **Never a spinner where the image will be.**
+5. **State set:** idle · picking · **cropping** (#2933, when `CropShape` is set) · uploading (with the
+   preview reserving the final dimensions — zero layout shift) · error-with-retry · max-reached.
+   **Never a spinner where the image will be.**
 6. **Touch:** trigger ≥ 44 × 44 px hit area.
+7. **The crop exists so the person can POSITION what is visible (#2933)** — it is a framing control, not
+   a compression one. Every surface renders into a fixed frame (a round avatar, a wide cover), so part of
+   any photo is cut off; until now the app chose which part, silently, and a face could land outside the
+   circle with no way to say otherwise. The crop hands that choice back.
+   Destructive, and before the bytes travel: only the framed area is uploaded and the original is never
+   stored. Smaller bytes are a **consequence** of framing, never the aim — a person who crops to fix a
+   composition is not trying to save kilobytes. Chosen over a non-destructive
+   focal-point/crop-region because it matches what was asked — *«перед добавлением»* — and needs no domain
+   field, no migration, and no per-surface render change: a stored crop-region would have required every
+   surface that renders the image to honour it, which is five places to forget.
+   - **`MaxBytes` is checked on the CROPPED output, not the pick** — because the cropped bytes are the
+     ones that will be sent. A side effect worth naming: a photo too large to upload whole may now go
+     through once framed, which is a gain, but it is not the reason the crop exists.
+   - **Re-encode stays inside the `Accept` allowlist.** A canvas that re-encodes to something the server
+     refuses reproduces #2651 one layer further in, where it is harder to see.
+   - **No external cropper library and no inline `style`/`on*`** — CSP (`script-src 'self'`,
+     `style-src 'self'`) silently drops both (#602). Interaction is delegated listeners in
+     `wwwroot/js/app.js`; the chrome is a scoped `.razor.css`.
+   - **On a phone the editor is a bottom sheet, not a dialog** (§1), with the confirm key in the thumb
+     zone — cropping is a two-handed gesture and the decision that follows it must not be at the top.
 
 ## Parameters
 
@@ -55,6 +76,19 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
 | `Disabled` | `bool` | **one** flag. Callers pass their own busy state; the control does not infer it from a nullable string, which is how #2658 happened |
 | `Preview` | `string?` | data-URI or media URL shown at final dimensions |
 | `Error` | `string?` | rendered in place, with a retry affordance |
+| `CropShape` | `CropShape?` (#2933) | **null = today's behaviour, unchanged.** `Square` = 1:1 with a round mask (avatar) · `Wide` = 16:9 (class cover, hall) · `Free` = unconstrained (gallery). Opt-in on purpose: three surfaces already call this control, and a crop step that arrived by default would change all of them at once |
+| `OnCropped` | `EventCallback<CroppedImage>` (#2933) | the cropped bytes + content type. Fires **instead of** `OnUpload` when `CropShape` is set |
+
+### Why cropping needs its own callback
+
+`OnUpload` hands the caller an `InputFileChangeEventArgs` — the *picked file*. After a crop there is no
+such file: the bytes are a canvas re-encode that never existed on disk, and fabricating an
+`InputFileChangeEventArgs` around them would be a lie the type system would help us tell.
+
+So the crop path raises `OnCropped(CroppedImage)` and `OnUpload` keeps its meaning exactly. That also
+makes the opt-in real rather than nominal: a caller that does not set `CropShape` cannot accidentally
+receive cropped bytes, and a caller that does set it **must** handle the new callback — the compiler says
+so, rather than a picked file silently arriving with different content than the person chose.
 
 `Disabled` is a `bool` on purpose. The Gallery's `Removing`-as-`string?` is exactly what let a literal
 silently mean "disabled forever" — a bool cannot be handed a field name and stay true.

@@ -1,0 +1,126 @@
+using Bunit;
+using FlowOS.Web.Components.Shared;
+using Microsoft.AspNetCore.Components.Forms;
+
+namespace FlowOS.Tests.Component;
+
+// #2933 — the crop step. Three properties, and they failed in different places, so they are asserted
+// separately:
+//
+//   · it must APPEAR when a surface asked for it, and never when it did not;
+//   · cancelling must leave EXACTLY the state that existed before the pick — no upload, no callback;
+//   · what the caller receives must be the CROPPED bytes, not the picked file.
+//
+// The last one is the whole point of the task and the easiest to fake: a control that opened a crop
+// editor, ignored the selection and uploaded the original would look completely correct on screen and
+// in every screenshot. Only an assertion on the delivered bytes can tell the difference.
+public sealed class FlowUploadCropTests : FlowOSTestContext
+{
+    // "cropped" — stands in for canvas output. The point is that it is NOT what was picked.
+    private const string CroppedBase64 = "Y3JvcHBlZA==";
+
+    [Fact]
+    public void NoCropShape_KeepsTodaysBehaviour_NoEditorAndOnUploadFires()
+    {
+        var uploaded = 0;
+        var cut = Render<FlowUpload>(p => p
+            .Add(c => c.Label, "Додати фото")
+            .Add(c => c.OnUpload, _ => { uploaded++; }));
+
+        Pick(cut);
+
+        Assert.Empty(cut.FindAll(".fu-sheet"));
+        Assert.Equal(1, uploaded);
+    }
+
+    // `OnUpload` is wired here on purpose, and asserted to stay silent. Without that assertion this suite
+    // passes on a control that opens the editor AND uploads the original underneath it — verified by
+    // making exactly that change: all five tests stayed green. On screen and in a screenshot such a
+    // control is indistinguishable from a correct one; the person crops, sees success, and the full
+    // picture is what got stored.
+    [Fact]
+    public void WithCropShape_ThePickOpensTheEditor_AndUploadsNothingBehindIt()
+    {
+        var cropped = 0;
+        var uploaded = 0;
+        var cut = Render<FlowUpload>(p => p
+            .Add(c => c.Label, "Додати фото")
+            .Add(c => c.CropShape, CropShape.Square)
+            .Add(c => c.OnCropped, _ => cropped++)
+            .Add(c => c.OnUpload, _ => uploaded++));
+
+        Pick(cut);
+
+        Assert.Single(cut.FindAll(".fu-sheet"));
+        Assert.Equal(0, cropped);
+        Assert.Equal(0, uploaded);
+    }
+
+    [Fact]
+    public void Cancelling_ClosesTheEditor_AndDeliversNothing()
+    {
+        var cropped = 0;
+        var cut = RenderWithCrop(_ => cropped++);
+        Pick(cut);
+
+        cut.Find(".fu-ghost").Click();
+
+        Assert.Empty(cut.FindAll(".fu-sheet"));
+        Assert.Equal(0, cropped);
+    }
+
+    // The assertion the task exists for: the caller receives the crop, not the pick.
+    [Fact]
+    public void Confirming_DeliversTheCroppedBytes_NotThePickedFile()
+    {
+        CroppedImage? received = null;
+        var cut = RenderWithCrop(image => received = image);
+        Pick(cut);
+
+        cut.Find(".fu-crop-acts .fu-trigger").Click();
+
+        Assert.NotNull(received);
+        Assert.Equal(Convert.FromBase64String(CroppedBase64), received!.Bytes);
+        Assert.NotEqual("the original picked bytes", System.Text.Encoding.UTF8.GetString(received.Bytes));
+        Assert.Empty(cut.FindAll(".fu-sheet"));
+    }
+
+    // MaxBytes moved to the cropped output on purpose (spec §7). Checking the pick would turn away a big
+    // photo the person was about to make small.
+    [Fact]
+    public void TheSizeGuard_RunsOnTheCroppedOutput_NotThePick()
+    {
+        long? refused = null;
+        CroppedImage? received = null;
+        var cut = Render<FlowUpload>(p => p
+            .Add(c => c.Label, "Додати фото")
+            .Add(c => c.CropShape, CropShape.Square)
+            .Add(c => c.MaxBytes, 3)
+            .Add(c => c.OnCropped, image => received = image)
+            .Add(c => c.OnTooLarge, size => refused = size));
+
+        Pick(cut);
+        cut.Find(".fu-crop-acts .fu-trigger").Click();
+
+        Assert.Equal(7, refused); // "cropped" is 7 bytes, over the 3-byte budget
+        Assert.Null(received);
+    }
+
+    private IRenderedComponent<FlowUpload> RenderWithCrop(Action<CroppedImage> onCropped)
+        => Render<FlowUpload>(p => p
+            .Add(c => c.Label, "Додати фото")
+            .Add(c => c.CropShape, CropShape.Square)
+            .Add(c => c.OnCropped, onCropped));
+
+    public FlowUploadCropTests()
+    {
+        // The browser half is stubbed: the canvas is the browser's job, and a bUnit DOM has none. What is
+        // under test is the CONTRACT — what the control does with what the browser hands back.
+        JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
+        JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult(CroppedBase64);
+    }
+
+    private static void Pick(IRenderedComponent<FlowUpload> cut)
+        => cut.FindComponent<InputFile>().UploadFiles(
+            InputFileContent.CreateFromText("the original picked bytes", "photo.jpg", contentType: "image/jpeg"));
+}

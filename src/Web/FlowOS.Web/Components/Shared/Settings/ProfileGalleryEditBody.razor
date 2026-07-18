@@ -43,6 +43,8 @@ else
              Removing="@_removing"
              Uploading="_uploading"
              OnUpload="UploadItemAsync"
+             OnCropped="UploadCroppedAsync"
+             OnUnsupported="ShowUnsupported"
              OnTooLarge="ShowTooLarge"
              MaxBytes="MaxFileBytes"
              CanAddMore="_galleryRefs.Count < MaxItems"
@@ -174,6 +176,51 @@ else
             // #2751 — the generic catch swallowed the exception with zero server-side trace, so a real
             // upload failure was invisible to log tailing. Log it before showing the contained message.
             Logger.LogError(ex, "Gallery upload failed");
+            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+
+    // #2933 — the crop could not decode the pick. Same message the pick-time type guard used to show, so
+    // enabling crop does not cost the surface a rejection it already had.
+    private void ShowUnsupported()
+        => ShowError(Localizer["MediaLibrary.InvalidType"], isClientRejection: true);
+
+    // #2933 — the cropped path. Deliberately NOT re-checking size or type: FlowUpload already enforced
+    // MaxBytes against these very bytes and re-encoded into the allowlist, so a second guard here would
+    // be checking the wrong thing (the crop, against limits meant for the pick) while reading as safety.
+    private async Task UploadCroppedAsync(CroppedImage image)
+    {
+        if (_uploading || _removing is not null) return;
+
+        _uploading = true;
+        ClearMessage();
+
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null)
+            {
+                Logger.LogWarning("Gallery upload aborted: actor id could not be resolved from claims");
+                ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
+                return;
+            }
+
+            using var stream = new MemoryStream(image.Bytes);
+            var profile = await PractitionerClient.AddGalleryItemAsync(
+                actorId.Value, image.ContentType, stream, image.Bytes.LongLength, CancellationToken.None);
+            _galleryRefs = profile.GalleryRefs.ToList();
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Gallery cropped upload failed");
             ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
         }
         finally

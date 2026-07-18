@@ -106,7 +106,9 @@
                raw, untranslated error (#2651, same defect on the class-cover control). FlowUpload's default
                accept IS the allowlist, so the picker can no longer offer what the server will reject. *@
             <FlowUpload Label="@Localizer["Venues.ReplacePhoto"].Value"
-                        OnUpload="HandlePhotoFileAsync" />
+                        OnUpload="HandlePhotoFileAsync"
+                        CropShape="CropShape.Wide"
+                        OnCropped="HandleCroppedPhoto" />
         </div>
 
         @* Name *@
@@ -312,6 +314,17 @@
         {
             _notice = Localizer["Venues.PhotoUploadError"];
         }
+    }
+
+    // #2933 — the crop path. Same destination as HandlePhotoFileAsync: the pending bytes a submit will
+    // upload. The size guard already ran inside FlowUpload, on the CROPPED output, so it is not repeated
+    // here — repeating it against the original would reject exactly what the crop just fixed.
+    private void HandleCroppedPhoto(CroppedImage image)
+    {
+        _notice = null;
+        _fPendingPhotoBytes = image.Bytes;
+        _fPendingPhotoContentType = image.ContentType;
+        _fPhotoPreview = $"data:{image.ContentType};base64,{Convert.ToBase64String(image.Bytes)}";
     }
 
     private async Task SubmitFormAsync()
