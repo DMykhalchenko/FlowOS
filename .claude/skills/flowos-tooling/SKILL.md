@@ -20,7 +20,8 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | Validate issue readiness | `flowos issue validate <N>` |
 | **Start work on an issue** | `flowos issue start <N>` — creates branch, sets work context |
 | Report progress | `flowos issue report <progress>` |
-| Mark blocked / unblock | `flowos issue block <N> --by <M>` · `flowos issue unblock <N> --by <M>` |
+| Mark blocked / unblock | `flowos issue block <N> --by <M>` (blocked by another issue) · `flowos issue block <N> --reason "<text>"` (owner decision, external party, operator step — one of the two is required) · `flowos issue unblock <N> [--by <M>]` |
+| Put an issue down without re-queuing it | `flowos issue release <N> --defer [--reason "<text>"]` — plain `release` resets it to `open`, which is exactly what `plan next` selects from, so it hands the issue straight back (flowos-ops#705/#698) |
 | Commit (tracked in context) | `flowos commit` |
 | Show commits in current context | `flowos changes` |
 | Push branch | `flowos push` |
@@ -46,7 +47,7 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | Normalize legacy body metadata | `flowos normalize [--issue <N>] [--dry-run]` |
 | Create a planning slice | `flowos plan create [--milestone <name>]` |
 | List planning slices | `flowos plan slices` |
-| Next issue to work on (quota-aware) | `flowos plan next [--slice <name>] [--agent <name>]` — `--agent` atomically claims (TakenBy) the returned issue as part of selecting it (flowos-ops#552), so a concurrent second call with a different name can never get the same issue; omit for the pre-#552 read-only selection where chat-dispatch decides who takes it |
+| Next issue to work on (quota-aware) | `flowos plan next [--slice <name>] [--agent <name>]` — `--agent` atomically claims (TakenBy) the returned issue as part of selecting it (flowos-ops#552), so a concurrent second call with a different name can never get the same issue; omit for the pre-#552 read-only selection where chat-dispatch decides who takes it. Never offers an issue labelled `status:deferred`, `status:blocked` or `status:needs-info` — re-read live at claim time, since those labels are applied by hand on GitHub and the local cache lags (flowos-ops#705/#698/#703) |
 | Velocity history from closed iterations | `flowos plan velocity` |
 | **Development metrics — the one to use** | **`flowos metrics flow [--days N]`** (default 14) — issues started/finished/closed, throughput, lead time, stuck incidents, per agent. A rolling window over **what actually happened**: it needs no slice and nobody to have planned anything (flowos-ops#582) |
 | Iteration metrics | `flowos metrics iteration [--slice <name>]` — scoped to an **iteration slice**, and slices are *deliberately not in use* (AGENTS.md → *Picking up work*). It used to print a confident table of zeros when no slice resolved, which reads as "no work was done"; it now refuses and exits 2. **A zero is a claim.** Prefer `metrics flow` |
