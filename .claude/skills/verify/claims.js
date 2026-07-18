@@ -780,6 +780,11 @@ async function main() {
 
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
 
+  // #3013 — see cdpshot.js: the reused browser container serves a CACHED CSS bundle after a rebuild,
+  // so a screenshot can show the OLD styles while the server serves the new ones. A verification
+  // shooter must never read a cache.
+  await send('Network.setCacheDisabled', { cacheDisabled: true });
+
   const currentAccount = { name: null };
 
   async function login(acctName) {

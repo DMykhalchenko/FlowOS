@@ -42,6 +42,18 @@ async function main() {
   await send('Runtime.enable');
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+  // #3013 — THE SHOT MUST NOT COME FROM CACHE. The browser container outlives dev-server rebuilds, so
+  // without this it re-serves the previous FlowOS.Web.styles.css and a brand-new .razor.css rule appears
+  // NOT TO WORK AT ALL — while the server is serving the correct bundle. That failure is convincing and
+  // cuts both ways: it looks exactly like CSS that does not apply (so you rewrite working code chasing a
+  // phantom), and it equally lets you screenshot a change that never applied and call it verified.
+  // Hit live on #2944. The skill already proves the SERVER is fresh (readlink /proc/PID/exe); this is the
+  // other half of the same question, and there is no reason a verification shooter should ever read a
+  // cache. Tell that it is the cache and not your selector: another rule from the SAME new file also
+  // fails to apply.
+  await send('Network.enable');
+  await send('Network.setCacheDisabled', { cacheDisabled: true });
+
   // #176: this chromium instance/profile is typically reused across separate cdpshot.js invocations
   // (same --user-data-dir) — without an explicit cookie clear, a still-valid session from a PREVIOUS
   // invocation's account silently wins the login redirect, and every subsequent shot for a DIFFERENT
