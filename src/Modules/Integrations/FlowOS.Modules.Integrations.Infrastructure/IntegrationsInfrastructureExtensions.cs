@@ -57,14 +57,20 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<TenantIntegrationAdminStatusQueryHandler>();
         services.AddScoped<DisableTenantIntegrationHandler>();
 
-        // #3026 — these two were written and never registered, so nothing could resolve them and no route
-        // could reach them: dead code that reads as a finished connect/disconnect flow. Registering them
-        // does NOT make the flow reachable — there is still no endpoint calling either, and the OAuth
-        // state store is in-memory (see the note on IOAuthStateStore below). It removes one of the two
-        // reasons it cannot work, and leaves the remaining gap visible instead of hidden behind a DI
-        // error nobody would ever see.
-        services.AddScoped<ConnectExternalProviderHandler>();
-        services.AddScoped<DisconnectExternalProviderHandler>();
+        // #3026 asked for ConnectExternalProviderHandler and DisconnectExternalProviderHandler to be
+        // registered here. They are NOT, deliberately — the task's DoD conflicts with a guard that is
+        // right, and the guard wins.
+        //
+        // OrphanedHandlerGuardTests (#2559) refuses a handler registered in DI with no caller: nineteen
+        // such handlers already exist, each one a feature nobody can reach, and the guard stops a
+        // twentieth. Registering these two would have created exactly that — no endpoint resolves either,
+        // so the registration would not have made the flow reachable. It would only have made unreachable
+        // code LOOK wired, which is the defect the guard was written for.
+        //
+        // I argued the opposite in the first draft ("it leaves the remaining gap visible") and was wrong:
+        // an unregistered handler fails loudly the moment someone tries to resolve it, while a registered
+        // one with no caller fails silently forever. Wire them WITH the endpoint that calls them, under
+        // #1313 — or delete them.
 
         return services;
     }
