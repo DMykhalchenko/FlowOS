@@ -251,7 +251,7 @@ public sealed class MembershipApplicationTests
         var bookingRepo = new FakeBookingRepository();
         var validation = new FakeMembershipValidationPort { ShouldThrow = false };
         var dto = await new CreateBookingHandler(bookingRepo, validation).HandleAsync(
-            new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, MembershipId: Guid.NewGuid()),
+            new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, false, MembershipId: Guid.NewGuid()),
             CancellationToken.None);
         Assert.Equal("Confirmed", dto.Status);
     }
@@ -263,7 +263,7 @@ public sealed class MembershipApplicationTests
         var validation = new FakeMembershipValidationPort { ShouldThrow = true };
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new CreateBookingHandler(bookingRepo, validation).HandleAsync(
-                new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, MembershipId: Guid.NewGuid()),
+                new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, false, MembershipId: Guid.NewGuid()),
                 CancellationToken.None));
     }
 
@@ -272,7 +272,7 @@ public sealed class MembershipApplicationTests
     {
         var bookingRepo = new FakeBookingRepository();
         var dto = await new CreateBookingHandler(bookingRepo).HandleAsync(
-            new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false),
+            new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, false),
             CancellationToken.None);
         Assert.Equal("Confirmed", dto.Status);
     }

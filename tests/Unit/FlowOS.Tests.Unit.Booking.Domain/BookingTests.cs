@@ -14,15 +14,37 @@ public sealed class BookingTests
     public void Create_WhenTenantSuspended_ThrowsTenantSuspended()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: true));
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: true, bookerIsSlotInstructor: false));
 
         Assert.Equal("tenant.suspended", ex.Message);
+    }
+
+    // #3006 — the teacher of a class cannot take a seat in it. The scenario that proved this hole runs
+    // against a real database and is therefore RequiresContainer, which the fast and ci gates skip — so
+    // without this test the rule would be unguarded in every run that actually gates a merge.
+    [Fact]
+    public void Create_WhenBookerIsSlotInstructor_ThrowsInstructorCannotBookOwnClass()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: true));
+
+        Assert.Equal("booking.instructor_cannot_book_own_class", ex.Message);
+    }
+
+    // A refusal that also turns away everyone else is a worse defect than the one being fixed, and it
+    // would pass a suite that only ever asserts the refusal.
+    [Fact]
+    public void Create_WhenBookerIsNotSlotInstructor_CreatesTheBooking()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
+
+        Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
     }
 
     [Fact]
     public void Create_WithNoAttribution_LeavesAttributionNull()
     {
-        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false);
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
 
         Assert.Null(booking.Attribution);
     }
@@ -33,7 +55,7 @@ public sealed class BookingTests
         var attribution = AttributionInfo.Capture("google", "cpc", "spring-sale", null, null, null);
 
         var booking = BookingAggregate.Create(
-            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, attribution: attribution);
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, attribution: attribution);
 
         Assert.Equal(attribution, booking.Attribution);
     }
@@ -47,7 +69,7 @@ public sealed class BookingTests
     {
         var attribution = AttributionInfo.Capture("google", "cpc", "spring-sale", null, null, null);
         var booking = BookingAggregate.Create(
-            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, attribution: attribution);
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, attribution: attribution);
 
         booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
         booking.Cancel(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(2), TimeSpan.FromMinutes(30), "client.cancel");
@@ -58,7 +80,7 @@ public sealed class BookingTests
     [Fact]
     public void Confirm_WhenNoCapacity_ThrowsClassIsFull()
     {
-        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false);
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
 
         var ex = Assert.Throws<InvalidOperationException>(() => booking.Confirm(remainingCapacity: 0, duplicateActiveBooking: false));
 
@@ -68,7 +90,7 @@ public sealed class BookingTests
     [Fact]
     public void Confirm_WhenDuplicateActiveBooking_ThrowsDuplicateError()
     {
-        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false);
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
 
         var ex = Assert.Throws<InvalidOperationException>(() => booking.Confirm(remainingCapacity: 2, duplicateActiveBooking: true));
 
@@ -78,7 +100,7 @@ public sealed class BookingTests
     [Fact]
     public void Cancel_WhenOutsideWindow_ThrowsCancellationWindowExpired()
     {
-        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false);
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
         booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
 
         var classStart = DateTimeOffset.UtcNow.AddHours(2);
@@ -94,7 +116,7 @@ public sealed class BookingTests
     public void Lifecycle_EmitsCreatedConfirmedCancelledEvents()
     {
         var tenantId = TenantId.New();
-        var booking = BookingAggregate.Create(tenantId, ClientId.New(), SlotId.New(), tenantSuspended: false);
+        var booking = BookingAggregate.Create(tenantId, ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
         booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
 
         var classStart = DateTimeOffset.UtcNow.AddHours(4);
@@ -124,7 +146,7 @@ public sealed class BookingTests
     {
         var clientId = ClientId.New();
         var slotId = SlotId.New();
-        var booking = BookingAggregate.Create(TenantId.New(), clientId, slotId, tenantSuspended: false);
+        var booking = BookingAggregate.Create(TenantId.New(), clientId, slotId, tenantSuspended: false, bookerIsSlotInstructor: false);
         booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
 
         var classStart = DateTimeOffset.UtcNow.AddHours(4);

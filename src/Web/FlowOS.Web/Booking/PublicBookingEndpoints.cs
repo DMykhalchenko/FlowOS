@@ -92,6 +92,7 @@ internal static class PublicBookingEndpoints
             IScheduleSlotRepository slotRepo,
             ResolveOrCreateLinkedClientHandler resolveClient,
             CreateBookingHandler bookingHandler,
+            IsActorSlotInstructorHandler isSlotInstructor,
             CancellationToken ct) =>
         {
             var actorIdRaw = user.FindFirstValue("platform_actor_id");
@@ -112,6 +113,11 @@ internal static class PublicBookingEndpoints
             var status = await tenantStatus.GetStatusAsync(tenant.Id, ct).ConfigureAwait(false);
             var suspended = status == TenantStatus.Suspended;
 
+            // #3006 — asked before the client is resolved: the teacher of this class is refused a seat in
+            // it, and there is no reason to mint them a CRM client for a booking that cannot happen.
+            var bookerIsSlotInstructor = await isSlotInstructor.HandleAsync(
+                new IsActorSlotInstructorQuery(slot.Id, new PlatformActorId(actorGuid)), ct).ConfigureAwait(false);
+
             try
             {
                 // DEC-032: resolve or create a CRM Client linked to this platform actor.
@@ -129,7 +135,8 @@ internal static class PublicBookingEndpoints
                         new ClientId(crmClientId.Value),
                         new SlotId(slotId),
                         slot.Capacity,
-                        suspended),
+                        suspended,
+                        bookerIsSlotInstructor),
                     ct).ConfigureAwait(false);
 
                 return Results.Ok(new BookingConfirmedResponse(booking.Id, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc));

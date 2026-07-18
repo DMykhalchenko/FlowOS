@@ -26,6 +26,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
     private readonly IScheduleSlotRepository _slotRepository;
     private readonly IClientRepository _clients;
     private readonly ResolveOrCreateLinkedClientHandler _resolveClient;
+    private readonly IsActorSlotInstructorHandler _isSlotInstructor;
     private readonly UserManager<FlowOSUser> _users;
 
     public TelegramBookingAdapter(
@@ -36,6 +37,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         IScheduleSlotRepository slotRepository,
         IClientRepository clients,
         ResolveOrCreateLinkedClientHandler resolveClient,
+        IsActorSlotInstructorHandler isSlotInstructor,
         UserManager<FlowOSUser> users)
     {
         _createBooking = createBooking;
@@ -45,6 +47,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         _slotRepository = slotRepository;
         _clients = clients;
         _resolveClient = resolveClient;
+        _isSlotInstructor = isSlotInstructor;
         _users = users;
     }
 
@@ -67,6 +70,10 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         // A teacher who connects the bot and taps «book» has no CRM client in this studio yet — and if we
         // merely looked one up, the bot would answer «account not linked», a dead end this change would
         // itself have created. Booking through the bot is booking; it mints the client just as the web does.
+        var bookerIsSlotInstructor = await _isSlotInstructor
+            .HandleAsync(new IsActorSlotInstructorQuery(slot.Id, actorId), cancellationToken)
+            .ConfigureAwait(false);
+
         var client = await ResolveOrCreateClientAsync(tenantId, actorId, cancellationToken).ConfigureAwait(false);
         if (client is null)
             return new TelegramBookingResult(TelegramBookingOutcome.NotFound);
@@ -74,7 +81,11 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         try
         {
             var dto = await _createBooking.HandleAsync(
-                new CreateBookingCommand(tenantId, new ClientId(client.Value), new SlotId(slotId), slot.Capacity, TenantSuspended: false),
+                // #3006 — the bot is an entry point like any other, and the teacher it books for is the
+                // same person the web path refuses. #2671 made this reachable: anyone may connect the bot,
+                // so a teacher tapping «book» on their own class arrives exactly here.
+                new CreateBookingCommand(tenantId, new ClientId(client.Value), new SlotId(slotId), slot.Capacity, TenantSuspended: false,
+                    BookerIsSlotInstructor: bookerIsSlotInstructor),
                 cancellationToken);
             return new TelegramBookingResult(TelegramBookingOutcome.Confirmed, dto.Id);
         }

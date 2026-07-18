@@ -62,6 +62,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
     private readonly GetTenantBookingsInWindowQueryHandler _getInWindow;
     private readonly FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQueryHandler _getClients;
     private readonly FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler _getSlots;
+    private readonly SlotInstructorBookerCheck _instructorCheck;
 
     public BookingAdminClient(
         GetClientBookingsQueryHandler getBookings,
@@ -72,7 +73,8 @@ public sealed class BookingAdminClient : IBookingAdminClient
         IBookingRepository bookingRepository,
         GetTenantBookingsInWindowQueryHandler getInWindow,
         FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQueryHandler getClients,
-        FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler getSlots)
+        FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler getSlots,
+        SlotInstructorBookerCheck instructorCheck)
     {
         _getBookings = getBookings;
         _create = create;
@@ -83,6 +85,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
         _getInWindow = getInWindow;
         _getClients = getClients;
         _getSlots = getSlots;
+        _instructorCheck = instructorCheck;
     }
 
     public Task<PagedResult<BookingDto>> GetClientBookingsAsync(
@@ -91,11 +94,20 @@ public sealed class BookingAdminClient : IBookingAdminClient
             new GetClientBookingsQuery(tenantId, new ClientId(clientId), PageRequest.Of(page, pageSize)),
             cancellationToken);
 
-    public Task<BookingDto> CreateBookingAsync(
+    public async Task<BookingDto> CreateBookingAsync(
         TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken)
-        => _create.HandleAsync(
-            new CreateBookingCommand(tenantId, new ClientId(clientId), new SlotId(slotId), slotCapacity, TenantSuspended: false),
-            cancellationToken);
+    {
+        // #3006 — the rule holds when a STUDIO books the seat, not only when the teacher books it
+        // themselves. An operator booking the teacher into their own class produces the same impossible
+        // roster, and this path never sees a PlatformActorId, so the client is resolved to one first.
+        var bookerIsSlotInstructor = await _instructorCheck
+            .ForClientAsync(tenantId, clientId, slotId, cancellationToken).ConfigureAwait(false);
+
+        return await _create.HandleAsync(
+            new CreateBookingCommand(tenantId, new ClientId(clientId), new SlotId(slotId), slotCapacity, TenantSuspended: false,
+                BookerIsSlotInstructor: bookerIsSlotInstructor),
+            cancellationToken).ConfigureAwait(false);
+    }
 
     public Task<BookingDto> CancelBookingAsync(
         TenantId tenantId, Guid bookingId, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode, CancellationToken cancellationToken)

@@ -174,7 +174,7 @@ public sealed class WaitlistPromotionThroughTheOutboxTests : IClassFixture<Outbo
         {
             for (var seat = 0; seat < capacity; seat++)
             {
-                var booking = BookingAggregate.Create(_tenant, ClientId.New(), slotId, tenantSuspended: false);
+                var booking = BookingAggregate.Create(_tenant, ClientId.New(), slotId, tenantSuspended: false, bookerIsSlotInstructor: false);
                 booking.Confirm(remainingCapacity: capacity - seat, duplicateActiveBooking: false);
                 db.Bookings.Add(booking);
 

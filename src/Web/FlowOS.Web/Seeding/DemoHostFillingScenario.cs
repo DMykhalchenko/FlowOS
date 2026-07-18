@@ -165,7 +165,10 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
                     new ResolveOrCreateLinkedClientCommand(tenantId, student.ActorId, student.Email), cancellationToken)
                     .ConfigureAwait(false);
                 await createBooking.HandleAsync(
-                    new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(demoSlot.Id), d.Capacity, TenantSuspended: false),
+                    // #3006 — false is a fact here, not a shortcut: these slots are created with no
+                    // instructor assigned, and the bookers are seeded students, never the host.
+                    new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(demoSlot.Id), d.Capacity, TenantSuspended: false,
+                        BookerIsSlotInstructor: false),
                     cancellationToken).ConfigureAwait(false);
             }
         }

@@ -12,6 +12,9 @@ public sealed record CreateBookingCommand(
     SlotId SlotId,
     int SlotCapacity,
     bool TenantSuspended,
+    // #3006 — resolved by the caller (actor → StudioInstructor.LinkedActorId): Booking cannot reference
+    // Scheduling, so the identity comparison happens where both are known and the rule stays in the domain.
+    bool BookerIsSlotInstructor,
     Guid? MembershipId = null,
     AttributionInfo? Attribution = null);
 
@@ -40,7 +43,7 @@ public sealed class CreateBookingHandler
         var confirmedCount = await _repository.CountConfirmedForSlotAsync(
             command.TenantId, command.SlotId, cancellationToken).ConfigureAwait(false);
 
-        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.Attribution);
+        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.Attribution);
         booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
 
         await _repository.AddAsync(booking, cancellationToken).ConfigureAwait(false);
