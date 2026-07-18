@@ -78,6 +78,8 @@
                     }
                     <FlowUpload Label="@Localizer["CreateProduct.AddPhoto"].Value"
                                 OnUpload="HandlePhotoFileAsync"
+                                CropShape="CropShape.Wide"
+                                OnCropped="HandleCroppedPhoto"
                                 Error="@_photoError" />
                 </div>
                 <FlowLineField Label="@Localizer["CreateProduct.Name"]"
@@ -202,6 +204,16 @@
         {
             _photoError = Localizer["CreateProduct.PhotoUploadError"];
         }
+    }
+
+    // #2933 — the crop path, landing in the same pending fields the submit reads. MaxBytes was enforced
+    // by FlowUpload against the CROPPED bytes, which is the size that will actually be sent.
+    private void HandleCroppedPhoto(CroppedImage image)
+    {
+        _photoError = null;
+        _pendingPhotoBytes = image.Bytes;
+        _pendingPhotoContentType = image.ContentType;
+        _photoPreview = $"data:{image.ContentType};base64,{Convert.ToBase64String(image.Bytes)}";
     }
 
     // The dock's Save validates the form (there is no inline submit button now) then saves.

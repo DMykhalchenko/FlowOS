@@ -88,3 +88,120 @@
     font-size: .8125rem;
     line-height: 1.4;
 }
+
+/* #2933 — the crop step.
+   On a phone this is a bottom SHEET, not a centred dialog (component-canon §1): cropping is a
+   two-handed gesture and the decision that follows it must sit where the thumb already is. */
+.fu-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: var(--paper-2, #f3ecdd);
+    border-top: 1px solid var(--line-1, rgba(43, 41, 36, .12));
+    border-radius: 14px 14px 0 0;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+}
+
+/* From tablet up there is room to centre it — below that, full width is the honest use of the screen. */
+@media (min-width: 768px) {
+    .fu-sheet {
+        left: 50%;
+        right: auto;
+        bottom: 24px;
+        width: 480px;
+        transform: translateX(-50%);
+        border-radius: 14px;
+        border: 1px solid var(--line-1, rgba(43, 41, 36, .12));
+    }
+}
+
+.fu-crop {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--paper, #f5efe1);
+    touch-action: none; /* the stage owns the gesture; without this the page pans instead of the selection */
+}
+
+.fu-crop-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.fu-crop-sel {
+    position: absolute;
+    border: 2px solid var(--take, #5e7a3f);
+    box-shadow: 0 0 0 9999px rgba(43, 41, 36, .42);
+    cursor: move;
+}
+
+/* Round is a MASK on the avatar, not a different crop: the bytes stay square so the same image still
+   renders correctly wherever it is shown unmasked. */
+.fu-crop-sel--round {
+    border-radius: 50%;
+}
+
+.fu-handle {
+    position: absolute;
+    right: -11px;
+    bottom: -11px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--take, #5e7a3f);
+    /* 22px is the glyph; the touch target is padded out to 44 via the ::before hit area below. */
+}
+
+.fu-handle::before {
+    content: "";
+    position: absolute;
+    inset: -11px;
+}
+
+.fu-crop-acts {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    min-height: 48px;
+}
+
+.fu-ghost {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--sumi-2, #6f6a5f);
+    font: 500 .9375rem/1 inherit;
+    cursor: pointer;
+}
+
+.fu-ghost:hover {
+    color: var(--sumi, #2b2924);
+}
+
+.fu-ghost:focus-visible,
+.fu-crop-acts .fu-trigger:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: 2px;
+}
+
+/* The confirm key is a button, not a label, so it needs the trigger's clothes restated — and it stays a
+   canon primary: glowing take text, never a filled plate. */
+.fu-crop-acts .fu-trigger {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.fu-crop-acts .fu-trigger:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}

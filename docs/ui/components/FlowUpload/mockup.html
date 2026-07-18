@@ -32,6 +32,16 @@
   .fu-icon { font-size: 1.25rem; line-height: 1; }
   .fu-error { margin: 0; color: var(--ouchre); font-size: .8125rem; }
   .fu-preview { width: 160px; aspect-ratio: 16/9; border-radius: 10px; background: var(--paper-2); border: 1px solid var(--line-1); }
+  /* #2933 — the crop step. On a phone it is a SHEET, not a dialog (§1): the image takes the top, the
+     decision sits in the thumb zone. No fill on the confirm key — it is a canon primary like the trigger. */
+  .fu-sheet { width: 260px; border: 1px solid var(--line-1); border-radius: 14px 14px 0 0; background: var(--paper-2); padding: 12px; }
+  .fu-crop-stage { position: relative; aspect-ratio: 4/3; border-radius: 8px; background: repeating-linear-gradient(45deg, #ded6c4 0 8px, #d6cdb9 8px 16px); }
+  .fu-crop-sel { position: absolute; inset: 14% 22%; border: 2px solid var(--take); box-shadow: 0 0 0 9999px rgba(43,41,36,.42); }
+  .fu-crop-sel--square { aspect-ratio: 1; inset: 10% auto auto 22%; height: 80%; border-radius: 50%; }
+  .fu-handle { position: absolute; width: 12px; height: 12px; background: var(--take); border-radius: 50%; }
+  .fu-handle--tl { top: -6px; left: -6px; } .fu-handle--br { bottom: -6px; right: -6px; }
+  .fu-crop-acts { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; min-height: 48px; }
+  .fu-ghost { color: var(--sumi-2); font: 500 .9375rem/1 var(--sans); padding: 0 12px; min-height: 44px; display: inline-flex; align-items: center; }
   .bad { position: relative; }
   .bad .fu-trigger { background: var(--take); color: #fff; text-shadow: none; }
   .x { color: var(--ouchre); font-size: .8125rem; margin-top: 8px; }
@@ -70,6 +80,23 @@
       <span class="fu-trigger"><span class="fu-icon">+</span><span>Додати фото</span></span>
       <p class="fu-error">Файл завеликий — до 5 МБ.</p>
     </div>
+  </div>
+
+  <div class="case">
+    <h2>cropping (#2933) — phone: a bottom sheet, confirm in the thumb zone</h2>
+    <div class="fu-sheet">
+      <div class="fu-crop-stage">
+        <div class="fu-crop-sel fu-crop-sel--square"><span class="fu-handle fu-handle--tl"></span><span class="fu-handle fu-handle--br"></span></div>
+      </div>
+      <div class="fu-crop-acts">
+        <span class="fu-ghost">Скасувати</span>
+        <span class="fu-trigger"><span>Обрізати й додати</span></span>
+      </div>
+    </div>
+    <p class="note" style="font-size:.8125rem">Square = 1:1 with a round mask (avatar); Wide = 16:9 (cover,
+      hall); Free = unconstrained (gallery). Only the selection is uploaded — the original never leaves the
+      device. <strong>MaxBytes is checked on the cropped output</strong>, so a big photo the person is about
+      to make small is not refused before they can.</p>
   </div>
 
   <div class="case bad">

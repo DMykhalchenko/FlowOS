@@ -19,12 +19,30 @@ namespace FlowOS.Tests.Component;
 public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
 {
     private readonly PlatformActorId _actorId = new(Guid.NewGuid());
+
+    // Base64 the stubbed canvas returns. "error" means the browser could not decode the pick.
+    private string _cropResult = Convert.ToBase64String(new byte[] { 1, 2, 3 });
+
+    // What the stubbed canvas hands back on the next confirm. Re-registered rather than mutated: bUnit
+    // resolves a stub once, so changing a field after setup would leave the first answer in place — a
+    // test that silently keeps asserting the previous case.
+    private void CanvasReturns(string base64)
+    {
+        _cropResult = base64;
+        JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult(base64);
+    }
     private readonly FakePractitionerClient _client;
 
     public ProfileGalleryEditBodyTests()
     {
         _client = new FakePractitionerClient(_actorId);
         Services.AddSingleton<IPractitionerClient>(_client);
+
+        // #2933 — the gallery crops before uploading, so a pick no longer uploads: it opens the editor,
+        // and the upload happens on confirm. The browser half is stubbed; each test sets what the canvas
+        // hands back via _cropResult, which is the ONLY thing these assertions depend on.
+        JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
+        JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult(_cropResult);
     }
 
     [Fact]
@@ -102,8 +120,7 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[type=file]")));
 
-        var input = cut.FindComponent<InputFile>();
-        input.UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "photo.jpg", contentType: "image/jpeg"));
+        PickAndConfirm(cut);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gallery-img")));
     }
@@ -120,9 +137,10 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[type=file]")));
 
-        var input = cut.FindComponent<InputFile>();
-        var oversized = new byte[11 * 1024 * 1024];
-        input.UploadFiles(InputFileContent.CreateFromBinary(oversized, "huge.jpg", contentType: "image/jpeg"));
+        // #2933 — the size that matters is the CROP, not the pick: a huge photo cropped small is now
+        // accepted, which is the point of the feature. So the oversized bytes are what the canvas returns.
+        CanvasReturns(Convert.ToBase64String(new byte[11 * 1024 * 1024]));
+        PickAndConfirm(cut);
 
         cut.WaitForAssertion(() =>
         {
@@ -139,8 +157,10 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         var cut = RenderBody();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[type=file]")));
 
-        var input = cut.FindComponent<InputFile>();
-        input.UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "doc.pdf", contentType: "application/pdf"));
+        // #2933 — with crop on, a file the browser cannot paint is refused by the canvas rather than by a
+        // content-type string. The surface must still say the same thing: this file will not do.
+        CanvasReturns("error");
+        PickAndConfirm(cut, expectSheetClosed: true);
 
         cut.WaitForAssertion(() =>
         {
@@ -164,8 +184,7 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
             .AddChildContent<ProfileGalleryEditBody>());
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[type=file]")));
 
-        var input = cut.FindComponent<InputFile>();
-        input.UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "photo.jpg", contentType: "image/jpeg"));
+        PickAndConfirm(cut);
 
         cut.WaitForAssertion(() =>
         {
@@ -283,5 +302,20 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
             throw new NotSupportedException();
         public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId id, CancellationToken ct) =>
             throw new NotSupportedException();
+    }
+
+    // #2933 — the gallery's upload is now two acts, not one: pick, then confirm the crop. A test that
+    // stops at the pick asserts nothing about uploading, which is why all four of these had to change
+    // when crop was switched on for this surface.
+    private static void PickAndConfirm(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, bool expectSheetClosed = false)
+    {
+        cut.FindComponent<InputFile>()
+            .UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "photo.jpg", contentType: "image/jpeg"));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fu-crop-acts .fu-trigger")));
+        cut.Find(".fu-crop-acts .fu-trigger").Click();
+
+        if (expectSheetClosed)
+            cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fu-sheet")));
     }
 }

@@ -52,6 +52,9 @@
                     OnUpload="OnUpload"
                     OnTooLarge="OnTooLarge"
                     MaxBytes="@MaxBytes"
+                    CropShape="CropShape.Free"
+                    OnCropped="OnCropped"
+                    OnUnsupported="OnUnsupported"
                     Accept="image/jpeg,image/png,image/webp" />
     }
     else
@@ -74,6 +77,16 @@
     [Parameter] public string? Removing { get; set; }
     [Parameter] public bool Uploading { get; set; }
     [Parameter] public EventCallback<InputFileChangeEventArgs> OnUpload { get; set; }
+
+    // #2933 — the gallery crops FREE: a practitioner's photo is whatever they framed, and forcing a ratio
+    // here would crop meaning out of the picture. Forwarded rather than handled: Gallery owns the layout,
+    // the consumer owns the upload.
+    [Parameter] public EventCallback<CroppedImage> OnCropped { get; set; }
+
+    // #2933 — the browser could not decode the pick. Forwarded for the same reason as OnTooLarge: the
+    // fact belongs to the control, the WORDING belongs to the surface. Without this the invalid-type
+    // message the gallery already owned would have quietly stopped being reachable once crop was on.
+    [Parameter] public EventCallback OnUnsupported { get; set; }
 
     // The size guard lives in FlowUpload (it must run BEFORE the bytes travel), but the MESSAGE belongs to the
     // surface — it is the surface's copy, in the surface's language. FlowUpload does not invent copy, so the

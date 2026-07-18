@@ -61,6 +61,12 @@
   <data name="Common.Cancel" xml:space="preserve">
     <value>Скасувати</value>
   </data>
+  <data name="Common.Crop.Confirm" xml:space="preserve">
+    <value>Обрізати й додати</value>
+  </data>
+  <data name="Common.Crop.Title" xml:space="preserve">
+    <value>Обрізати зображення</value>
+  </data>
   <data name="Common.Guide" xml:space="preserve">
     <value>Довідка</value>
   </data>

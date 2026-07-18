@@ -1,4 +1,9 @@
 @using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
+@using Microsoft.Extensions.Localization
+@using FlowOS.Web.Localization
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> Loc
 
 @* FlowUpload (#2662) — THE upload control. It did not exist, and that is why nothing looked alike.
 
@@ -26,6 +31,27 @@
 
     @* The mechanism, not the control: visually hidden, driven by the label's for/id. *@
     <InputFile id="@_inputId" class="fu-input" accept="@Accept" OnChange="HandleAsync" />
+
+    @* #2933 — the crop step. A SHEET on a phone (§1), image on top, decision in the thumb zone. The
+       picked file is painted by JS straight from the input: it never travels to the server, and only
+       the cropped bytes come back. *@
+    @if (_cropping)
+    {
+        <div class="fu-sheet" role="dialog" aria-modal="true" aria-label="@CropText">
+            <div class="fu-crop" id="@_stageId" data-shape="@CropShape">
+                <img class="fu-crop-img" alt="" />
+                <div class="fu-crop-sel @(CropShape == Shared.CropShape.Square ? "fu-crop-sel--round" : "")">
+                    <span class="fu-handle fu-handle--br" aria-hidden="true"></span>
+                </div>
+            </div>
+            <div class="fu-crop-acts">
+                <button type="button" class="fu-ghost" @onclick="CancelCrop">@CancelText</button>
+                <button type="button" class="fu-trigger" @onclick="ConfirmCropAsync" disabled="@_applying">
+                    <span class="fu-label">@ConfirmText</span>
+                </button>
+            </div>
+        </div>
+    }
 
     @if (!string.IsNullOrWhiteSpace(Error))
     {
@@ -57,10 +83,52 @@
     /// does not invent copy.
     [Parameter] public EventCallback<long> OnTooLarge { get; set; }
 
+    /// #2933 — raised when the browser cannot decode the picked file (a type forced past `Accept`, or a
+    /// corrupt image). Same principle as `OnTooLarge`: the control reports the fact, the surface owns the
+    /// wording.
+    [Parameter] public EventCallback OnUnsupported { get; set; }
+
+    /// #2933 — null keeps today's behaviour EXACTLY: no crop step, `OnUpload` as before. Opt-in because
+    /// three surfaces already call this control and a crop that arrived by default would change all of
+    /// them at once, silently.
+    [Parameter] public CropShape? CropShape { get; set; }
+
+    /// Fires INSTEAD of `OnUpload` when `CropShape` is set. Separate on purpose — see the spec: after a
+    /// crop there is no picked file, and dressing canvas bytes up as one would be a lie the types help tell.
+    [Parameter] public EventCallback<CroppedImage> OnCropped { get; set; }
+
+    /// Localized here rather than defaulted to a literal — the architecture guard caught exactly that in
+    /// the first draft of this change, which is the same defect #3011 had just fixed one component over.
+    /// A caller may still override; null means "use the shared word".
+    [Parameter] public string? ConfirmLabel { get; set; }
+    [Parameter] public string? CancelLabel { get; set; }
+    [Parameter] public string? CropLabel { get; set; }
+
+    private string ConfirmText => ConfirmLabel ?? Loc["Common.Crop.Confirm"];
+    private string CancelText => CancelLabel ?? Loc["Common.Cancel"];
+    private string CropText => CropLabel ?? Loc["Common.Crop.Title"];
+
+    private readonly string _stageId = $"fus-{Guid.NewGuid():N}";
+    private bool _cropping;
+    private bool _applying;
+    private string _pickedName = string.Empty;
+    private string _pickedType = "image/jpeg";
+
     private async Task HandleAsync(InputFileChangeEventArgs e)
     {
         if (Disabled)
             return;
+
+        if (CropShape is not null)
+        {
+            // NOT MaxBytes here. The guard moves to the cropped output (spec §7): rejecting the pick would
+            // turn away a large photo the person was about to make small, which reads as the app refusing
+            // work it can plainly do.
+            _pickedName = e.File.Name;
+            _pickedType = Allowed(e.File.ContentType);
+            _cropping = true;
+            return;
+        }
 
         // The guard runs BEFORE the upload: a rejection after the bytes have travelled is a wasted wait and a
         // message that arrives too late to mean anything.
@@ -72,4 +140,86 @@
 
         await OnUpload.InvokeAsync(e);
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Painting must wait for the stage to exist in the DOM, so it happens after the render that shows
+        // it — not inside the pick handler, where the element is still nothing.
+        if (_cropping && !_painted)
+        {
+            _painted = true;
+            var began = await JS.InvokeAsync<bool>("flowosCrop.begin", _inputId, _stageId);
+            if (!began)
+            {
+                // An empty stage with working buttons is worse than no crop step: the person would frame
+                // nothing and press confirm. Fall back to closed rather than show it.
+                _cropping = false;
+                _painted = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private bool _painted;
+
+    private void CancelCrop()
+    {
+        _cropping = false;
+        _painted = false;
+        // No upload, no callback — cancelling must leave exactly the state that existed before the pick.
+    }
+
+    private async Task ConfirmCropAsync()
+    {
+        if (_applying)
+            return;
+
+        _applying = true;
+        try
+        {
+            var base64 = await JS.InvokeAsync<string?>("flowosCrop.apply", _stageId, _pickedType, 0.92);
+
+            // The browser could not decode what was picked. Closing with a rejection the caller can phrase
+            // is the only honest end: leaving the sheet open over an empty stage, which is what the first
+            // draft did, gives the person a confirm key that silently does nothing.
+            if (base64 == "error")
+            {
+                _cropping = false;
+                _painted = false;
+                await OnUnsupported.InvokeAsync();
+                return;
+            }
+
+            // Not decoded YET — the person pressed confirm before the image finished painting. Leave the
+            // sheet open; this is the one case where doing nothing is correct.
+            if (string.IsNullOrEmpty(base64))
+                return;
+
+            var bytes = Convert.FromBase64String(base64);
+
+            // The size guard, on the CROPPED output — the one the server will actually receive.
+            if (bytes.LongLength > MaxBytes)
+            {
+                await OnTooLarge.InvokeAsync(bytes.LongLength);
+                return;
+            }
+
+            _cropping = false;
+            _painted = false;
+            await OnCropped.InvokeAsync(new CroppedImage(bytes, _pickedType, _pickedName));
+        }
+        finally
+        {
+            _applying = false;
+        }
+    }
+
+    /// A canvas re-encode must land inside the server's allowlist. An unknown or exotic picked type
+    /// (HEIC, say) becomes jpeg rather than being handed back as something the server refuses (#2651).
+    private string Allowed(string? contentType) => contentType switch
+    {
+        "image/png" => "image/png",
+        "image/webp" => "image/webp",
+        _ => "image/jpeg"
+    };
 }
