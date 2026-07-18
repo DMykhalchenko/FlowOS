@@ -48,11 +48,17 @@ internal static class BookingEndpoints
             [FromBody] CreateBookingRequest request,
             ClaimsPrincipal user,
             CreateBookingHandler handler,
+            SlotInstructorBookerCheck instructorCheck,
             FlowOS.Web.Gamification.GamificationTriggerService gamification,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
+
+            // #3006 — same rule as the admin UI path: the booked-for client is resolved to a person before
+            // the domain is asked, because this endpoint knows only a ClientId.
+            var bookerIsSlotInstructor = await instructorCheck
+                .ForClientAsync(tenantId, request.ClientId, request.SlotId, ct);
 
             var booking = await handler.HandleAsync(
                 new CreateBookingCommand(
@@ -60,7 +66,8 @@ internal static class BookingEndpoints
                     new ClientId(request.ClientId),
                     new SlotId(request.SlotId),
                     request.SlotCapacity,
-                    TenantSuspended: false), ct);
+                    TenantSuspended: false,
+                    BookerIsSlotInstructor: bookerIsSlotInstructor), ct);
 
             await gamification.OnBookingCreatedAsync(tenantId, booking.ClientId, booking.Id, ct);
             return Results.Created($"/bookings/{booking.Id}", booking);

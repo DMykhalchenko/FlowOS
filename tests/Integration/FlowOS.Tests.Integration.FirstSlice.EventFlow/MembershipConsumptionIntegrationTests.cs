@@ -20,7 +20,7 @@ public sealed class MembershipConsumptionIntegrationTests
         var tenantContext = new ScopedTenantContextAccessor();
         using var _ = tenantContext.BeginScope(TenantScope.ForTenant(tenantId));
 
-        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false);
+        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
         booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
 
         var attendance = AttendanceRecord.Create(
@@ -42,7 +42,7 @@ public sealed class MembershipConsumptionIntegrationTests
     public void DuplicateConsumption_IsPrevented()
     {
         var tenantId = TenantId.New();
-        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false);
+        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
         var attendance = AttendanceRecord.Create(
             tenantId,
             new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value));
@@ -63,7 +63,7 @@ public sealed class MembershipConsumptionIntegrationTests
     public void NegativeBalance_Protection_IsVerified()
     {
         var tenantId = TenantId.New();
-        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false);
+        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
         var attendance = AttendanceRecord.Create(
             tenantId,
             new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value));

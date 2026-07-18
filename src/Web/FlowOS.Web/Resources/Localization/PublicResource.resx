@@ -652,6 +652,9 @@
   <data name="Booking.Error.TenantSuspended" xml:space="preserve">
     <value>Bookings are temporarily unavailable for this studio.</value>
   </data>
+  <data name="Booking.Error.InstructorOwnClass" xml:space="preserve">
+    <value>You are teaching this class, so you cannot book a place in it.</value>
+  </data>
   <data name="Booking.Error.Generic" xml:space="preserve">
     <value>Something went wrong. Please try again.</value>
   </data>

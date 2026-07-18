@@ -184,6 +184,9 @@ builder.Services.AddScoped<IStudioInstructorClient, StudioInstructorClient>();
 builder.Services.AddScoped<IPublicScheduleClient, PublicScheduleClient>();
 builder.Services.AddScoped<IStudentBookingClient, StudentBookingClient>();
 builder.Services.AddScoped<IBookingAdminClient, BookingAdminClient>();
+// #3006 — resolves a booked-for CRM client to the person behind it, for the staff paths that never see a
+// PlatformActorId. Composed in Web because it spans CRM and Scheduling (#1904).
+builder.Services.AddScoped<FlowOS.Web.Booking.SlotInstructorBookerCheck>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
 builder.Services.AddScoped<IStudentMembershipClient, StudentMembershipClient>();

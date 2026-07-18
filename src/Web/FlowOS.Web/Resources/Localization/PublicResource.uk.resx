@@ -652,6 +652,9 @@
   <data name="Booking.Error.TenantSuspended" xml:space="preserve">
     <value>Запис до цієї студії тимчасово недоступний.</value>
   </data>
+  <data name="Booking.Error.InstructorOwnClass" xml:space="preserve">
+    <value>Ви ведете це заняття, тож не можете записатися на нього.</value>
+  </data>
   <data name="Booking.Error.Generic" xml:space="preserve">
     <value>Щось пішло не так. Спробуйте ще раз.</value>
   </data>

@@ -17,7 +17,7 @@ public sealed class BookingTenantIsolationIntegrationTests
         var accessor = new ScopedTenantContextAccessor();
         using var _ = accessor.BeginScope(TenantScope.ForTenant(tenantId));
 
-        var booking = BookingAggregate.Create(tenantId, ClientId.New(), SlotId.New(), tenantSuspended: false);
+        var booking = BookingAggregate.Create(tenantId, ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
 
         TenantScopeGuard.EnsureTenantAccess(accessor, booking);
 
@@ -36,7 +36,7 @@ public sealed class BookingTenantIsolationIntegrationTests
         var accessor = new ScopedTenantContextAccessor();
         using var _ = accessor.BeginScope(TenantScope.ForTenant(otherTenant));
 
-        var booking = BookingAggregate.Create(ownerTenant, ClientId.New(), SlotId.New(), tenantSuspended: false);
+        var booking = BookingAggregate.Create(ownerTenant, ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
 
         var ex = Assert.Throws<TenantScopeViolationException>(() => TenantScopeGuard.EnsureTenantAccess(accessor, booking));
 

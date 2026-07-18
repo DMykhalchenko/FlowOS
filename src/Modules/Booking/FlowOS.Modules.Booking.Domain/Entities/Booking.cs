@@ -44,11 +44,25 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
         Attribution = attribution;
     }
 
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, AttributionInfo? attribution = null)
+    // #3006 — `bookerIsSlotInstructor` is REQUIRED, positionally, with no default. The teacher of a class
+    // cannot also take a seat in it, and until now the rule could not even be stated here: the aggregate
+    // never learns the slot's instructor, because Booking must not reference Scheduling. So the caller
+    // resolves it (actor → StudioInstructor.LinkedActorId, DEC-032) and the domain decides.
+    //
+    // No default value, for the same reason ScheduleSlot.Create takes `discipline` positionally: a default
+    // makes every existing caller compile unchanged and silently opt out, which is precisely how this hole
+    // survived #2719 — that fix removed the teacher's «Записатися» button and left seven other entry
+    // points reaching the same unguarded handler. Required, the compiler names all of them.
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, AttributionInfo? attribution = null)
     {
         if (tenantSuspended)
         {
             throw new InvalidOperationException("tenant.suspended");
+        }
+
+        if (bookerIsSlotInstructor)
+        {
+            throw new InvalidOperationException("booking.instructor_cannot_book_own_class");
         }
 
         var booking = new Booking(BookingId.New(), tenantId, clientId, slotId, DateTimeOffset.UtcNow, attribution);

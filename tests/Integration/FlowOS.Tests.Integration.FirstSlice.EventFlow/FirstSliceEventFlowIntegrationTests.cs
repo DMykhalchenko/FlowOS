@@ -25,7 +25,7 @@ public sealed class FirstSliceEventFlowIntegrationTests
         var tenantContext = new ScopedTenantContextAccessor();
         using var _ = tenantContext.BeginScope(TenantScope.ForTenant(tenantId));
 
-        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false);
+        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
         TenantScopeGuard.EnsureTenantAccess(tenantContext, booking);
         booking.Confirm(remainingCapacity: 3, duplicateActiveBooking: false);
 
@@ -63,7 +63,7 @@ public sealed class FirstSliceEventFlowIntegrationTests
         var tenantContext = new ScopedTenantContextAccessor();
         using var _ = tenantContext.BeginScope(TenantScope.ForTenant(otherTenant));
 
-        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false);
+        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
         var attendance = AttendanceRecord.Create(tenantId, new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value));
         var notification = NotificationRequest.Create(
             tenantId,

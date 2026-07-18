@@ -124,7 +124,9 @@ public sealed class RescheduleClient : IRescheduleClient
         {
             await sp.GetRequiredService<CreateBookingHandler>()
                 .HandleAsync(
-                    new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(newSlotId), detail.Capacity, TenantSuspended: false),
+                    // #3006 — a move onto a class you teach is the same seat as booking it outright.
+                    new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(newSlotId), detail.Capacity, TenantSuspended: false,
+                        BookerIsSlotInstructor: detail.InstructorActorId == actor.Value),
                     cancellationToken)
                 .ConfigureAwait(false);
             return RescheduleOutcome.Rescheduled;

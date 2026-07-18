@@ -24,6 +24,7 @@
 @inject GenerateLiqPayCheckoutHandler CheckoutHandler
 @inject IPaymentProviderConnectionsClient Payments
 @inject ResolveOrCreateLinkedClientHandler ResolveClient
+@inject FlowOS.Modules.Scheduling.Application.Queries.IsActorSlotInstructorHandler IsSlotInstructor
 @inject ITenantStatusQuery TenantStatus
 @inject GetPaymentStatusByOrderIdQueryHandler PaymentStatusQuery
 @inject GetBookingByIdQueryHandler BookingByIdQuery
@@ -242,6 +243,9 @@ else
         "booking.class_is_full" => Localizer["Booking.Error.ClassFull"],
         "booking.duplicate_active_booking" => Localizer["Booking.Error.Duplicate"],
         "tenant.suspended" => Localizer["Booking.Error.TenantSuspended"],
+        // #3006 — named, not generic: "щось пішло не так" would read as a system fault on a refusal the
+        // teacher can neither retry nor understand.
+        "booking.instructor_cannot_book_own_class" => Localizer["Booking.Error.InstructorOwnClass"],
         "payment.provider_not_connected" => Localizer["Booking.Error.PaymentUnavailable"],
         _ => Localizer["Booking.Error.Generic"]
     };
@@ -312,9 +316,17 @@ else
             // Reserve the spot first (book-then-pay): a booking that fails its own guards — class full,
             // duplicate, suspended tenant — must never reach a payment. The returned booking id is the
             // payment's order id, so the charge is traceable to exactly this booking.
+            // #3006 — PublicSlotDetail carries no instructor, so this asks Scheduling directly rather than
+            // widening the DTO for one boolean the page never renders.
+            var bookerIsSlotInstructor = await IsSlotInstructor.HandleAsync(
+                new FlowOS.Modules.Scheduling.Application.Queries.IsActorSlotInstructorQuery(
+                    new FlowOS.Modules.Scheduling.Domain.ValueObjects.ScheduleSlotId(SlotId),
+                    new PlatformActorId(actorGuid)),
+                CancellationToken.None);
+
             var booking = await BookingHandler.HandleAsync(new CreateBookingCommand(
                 Slot.TenantId, new ClientId(crmClientId.Value), new SlotId(SlotId),
-                Slot.Capacity, suspended, Attribution: attribution), CancellationToken.None);
+                Slot.Capacity, suspended, bookerIsSlotInstructor, Attribution: attribution), CancellationToken.None);
 
             if (!payOnline)
             {

@@ -127,7 +127,10 @@ public sealed class EventDetailClient : IEventDetailClient
         {
             // Booking ≠ payment: the booking is created regardless of pay-timing (presence = the act).
             await _createBooking.HandleAsync(
-                new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(slotId), detail.Capacity, TenantSuspended: false),
+                // #3006 — actor-to-actor. InstructorActorId is null for an unassigned or unlinked
+                // instructor (DEC-032), and null is nobody, so it refuses no one.
+                new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(slotId), detail.Capacity, TenantSuspended: false,
+                    BookerIsSlotInstructor: detail.InstructorActorId == actor.Value),
                 cancellationToken).ConfigureAwait(false);
 
             // The booking.confirmed notification USED to be requested here, by hand, in a try/catch
