@@ -56,4 +56,42 @@ public sealed class JwtValidationRefusesToRunWeakenedTests
         Assert.False(string.IsNullOrWhiteSpace(FlowJwtDefaults.Issuer));
         Assert.False(string.IsNullOrWhiteSpace(FlowJwtDefaults.Audience));
     }
+
+    // #3021 follow-up (Tesseract, reviewing the fix) — falling back is SAFE, and safe is not the same as
+    // VISIBLE. A host where someone forgot to set the issuer now rides the defaults and looks identical to
+    // one configured on purpose. These pin the flags that let startup say so; the announcement itself is
+    // JwtConfigurationAnnouncer, and without these flags it would have nothing to announce.
+    [Fact]
+    public void Resolve_RecordsThatABlankValueFellBackToTheDefault()
+    {
+        var resolution = FlowJwtDefaults.Resolve(issuer: null, audience: "");
+
+        Assert.True(resolution.IssuerFromDefault);
+        Assert.True(resolution.AudienceFromDefault);
+        Assert.True(resolution.AnyFromDefault);
+        Assert.Equal(FlowJwtDefaults.Issuer, resolution.Issuer);
+        Assert.Equal(FlowJwtDefaults.Audience, resolution.Audience);
+    }
+
+    [Fact]
+    public void Resolve_SaysNothingWhenBothWereConfigured()
+    {
+        var resolution = FlowJwtDefaults.Resolve("https://id.example", "some-audience");
+
+        Assert.False(resolution.IssuerFromDefault);
+        Assert.False(resolution.AudienceFromDefault);
+        Assert.False(resolution.AnyFromDefault);
+    }
+
+    // A half-configured host is the one most worth telling: it is the shape where someone set one value,
+    // believed they had set both, and nothing contradicted them.
+    [Fact]
+    public void Resolve_FlagsAHalfConfiguredHost()
+    {
+        var resolution = FlowJwtDefaults.Resolve("https://id.example", audience: null);
+
+        Assert.False(resolution.IssuerFromDefault);
+        Assert.True(resolution.AudienceFromDefault);
+        Assert.True(resolution.AnyFromDefault);
+    }
 }
