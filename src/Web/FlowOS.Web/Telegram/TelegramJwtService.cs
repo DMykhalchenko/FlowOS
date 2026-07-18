@@ -5,6 +5,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application.MiniApp;
 using FlowOS.Web.Components;
+using FlowOS.Web.Security;
 using Microsoft.IdentityModel.Tokens;
 
 namespace FlowOS.Web.Telegram;
@@ -36,8 +37,13 @@ internal sealed class TelegramJwtService : IJwtTokenService
         var signingKey = jwtSection["SigningKey"];
         if (string.IsNullOrWhiteSpace(signingKey))
             throw new InvalidOperationException("Auth:Jwt:SigningKey is not configured.");
-        var issuer = jwtSection["Issuer"];
-        var audience = jwtSection["Audience"];
+
+        // #3021 — issuing and validating are ONE decision, so both sides resolve through the same helper.
+        // The validator now always checks iss/aud, and a token minted without them would be a perfectly
+        // signed credential that every endpoint rejects: a break that reads as an auth bug and is really a
+        // config one. Sharing the fallback is what stops the two sides drifting apart.
+        var issuer = FlowJwtDefaults.IssuerOrDefault(jwtSection["Issuer"]);
+        var audience = FlowJwtDefaults.AudienceOrDefault(jwtSection["Audience"]);
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
