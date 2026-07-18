@@ -30,11 +30,12 @@ namespace FlowOS.Tests.Integration.Web;
 // callback settle, is Pending distinguishable from failure, does a missing record read as "not paid".
 // So all of it is executed against a real database rather than reasoned about.
 [Trait("Category", "RequiresContainer")]
-public sealed class PaymentHandoffScenario : IClassFixture<ScenarioWorld>
+[Collection(ScenarioCollection.Name)]
+public sealed class PaymentHandoffScenario
 {
-    // ONE world per class, not per fact — a container costs seconds and real memory, and xUnit runs
-    // classes in parallel. Isolation between facts comes from each using its own TENANT, which is how
-    // the real system separates studios (ADR-0002: one database, many tenants).
+    // ONE world for the whole assembly (ScenarioCollection). Isolation comes from each fact using
+    // its own TENANT, never from a separate container — the same way one production database serves
+    // every studio (ADR-0002).
     private readonly ScenarioWorld _world;
 
     public PaymentHandoffScenario(ScenarioWorld world) => _world = world;

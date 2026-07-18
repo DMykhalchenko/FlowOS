@@ -26,7 +26,8 @@ namespace FlowOS.Tests.Integration.Web;
 // So every assertion here is made from the OTHER role's surface than the one that created the state. A
 // scenario that checks a role's own action from that same role's view is a mirror, not a test.
 [Trait("Category", "RequiresContainer")]
-public sealed class CrossRoleConvergenceScenario : IClassFixture<ScenarioWorld>
+[Collection(ScenarioCollection.Name)]
+public sealed class CrossRoleConvergenceScenario
 {
     private const long PriceKopecks = 30000;
 

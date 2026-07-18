@@ -12,11 +12,12 @@ namespace FlowOS.Tests.Integration.TestKit;
 // #2987 — the kit's own guard. Three scenarios (#2988/#2989/#2990) are about to be built on this world,
 // so a fault here would surface as three unrelated-looking failures in three unrelated-looking files.
 [Trait("Category", "RequiresContainer")]
-public sealed class ScenarioWorldTests : IClassFixture<ScenarioWorld>
+[Collection(ScenarioCollection.Name)]
+public sealed class ScenarioWorldTests
 {
-    // ONE world per class, not per fact — a container costs seconds and real memory, and xUnit runs
-    // classes in parallel. Isolation between facts comes from each using its own TENANT, which is how
-    // the real system separates studios (ADR-0002: one database, many tenants).
+    // ONE world for the whole assembly (ScenarioCollection). Isolation comes from each fact using
+    // its own TENANT, never from a separate container — the same way one production database serves
+    // every studio (ADR-0002).
     private readonly ScenarioWorld _world;
 
     public ScenarioWorldTests(ScenarioWorld world) => _world = world;
