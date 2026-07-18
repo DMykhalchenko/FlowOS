@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>FlowOS</title>
+
+    <!-- #2971 — the Mini App bridge. It must come from telegram.org: it is what supplies initData, and
+         Telegram does not support self-hosting it (the file is versioned against the client). The route
+         prefix /telegram-miniapp is the ONLY one whose CSP allows this origin — see
+         SecurityHeadersMiddleware. No inline <script> and no style="" anywhere on this page: that CSP
+         grants neither 'unsafe-inline' for scripts nor for styles, deliberately. -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+    <main class="ma" id="root">
+        <p class="ma-state" id="state" role="status" aria-live="polite">Зачекайте…</p>
+
+        <div class="ma-panel" id="panel" hidden>
+            <h1 class="ma-title" id="title"></h1>
+            <p class="ma-body" id="body"></p>
+            <p class="ma-hint" id="hint" hidden></p>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.FileProviders;
 using FlowOS.Web;
 using FlowOS.Media;
 using FlowOS.Web.Media;
@@ -382,10 +383,29 @@ if (applyMigrations)
 
 // HTML error-page redirects are for page navigation; /media serves assets and must return raw
 // status codes (404/403/401) so an <img> fails cleanly rather than following a redirect.
+//
+// #2971 — /api is the same case and was simply never added, because until the Mini App there was no
+// caller to notice. A JSON client that gets 401 was instead handed 302 → /error/401 → 200 text/html,
+// so `fetch(...).ok` came back TRUE for a rejected login and the failure only surfaced later, as a
+// JSON parse error. An API that reports "unauthorized" as "200 OK" is lying to every client it has.
 app.UseWhen(
-    context => !context.Request.Path.StartsWithSegments("/media"),
+    context => !context.Request.Path.StartsWithSegments("/media")
+            && !context.Request.Path.StartsWithSegments("/api"),
     branch => branch.UseStatusCodePagesWithRedirects("/error/{0}"));
 app.UseMiddleware<SecurityHeadersMiddleware>();
+
+// #2971 — serve the Telegram Mini App's directory URL as its index.html. A bot's Web App URL is
+// configured once, by hand, and naturally ends in a slash (…/telegram-miniapp/?t=<tenant>); without
+// this it falls through to the 404 redirect and the Mini App simply never opens. Scoped to this one
+// prefix on purpose: a global UseDefaultFiles would start serving an index.html from every directory
+// under wwwroot, which is a routing change nobody asked for.
+app.UseDefaultFiles(new DefaultFilesOptions
+{
+    RequestPath = "/telegram-miniapp",
+    FileProvider = new PhysicalFileProvider(
+        Path.Combine(app.Environment.WebRootPath, "telegram-miniapp"))
+});
+
 app.UseStaticFiles();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<DomainProblemDetailsMiddleware>();

@@ -1,0 +1,73 @@
+/* FlowOS Telegram Mini App — slice 1 (#2971).
+   Standalone stylesheet, NOT the app's washi token set: this document renders inside Telegram's webview,
+   where looking like the surrounding client matters more than looking like flowos.io. Colours default to
+   FlowOS neutrals and are overwritten at runtime by Telegram's themeParams (app.js), so the screen
+   follows the person's Telegram theme — light or dark — without a media query of its own. */
+
+:root {
+    --tg-bg: #f2ede3;
+    --tg-text: #2b2a26;
+    --tg-hint: #897e6c;
+    --tg-link: #4f6f52;
+    --tg-section-bg: #ffffff;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background: var(--tg-bg);
+    color: var(--tg-text);
+}
+
+body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    /* 16px floor: anything smaller triggers input auto-zoom on iOS and reads as fine print in a webview. */
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+.ma {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+}
+
+.ma-state {
+    margin: 0;
+    text-align: center;
+    color: var(--tg-hint);
+}
+
+.ma-panel {
+    background: var(--tg-section-bg);
+    border-radius: 14px;
+    padding: 22px 20px;
+}
+
+.ma-title {
+    margin: 0 0 10px;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.ma-body {
+    margin: 0;
+    color: var(--tg-text);
+}
+
+/* The hint carries the how-to-link instructions, so it must stay readable rather than shrink into
+   fine print — same size as the body, separated by a rule instead of by being smaller. */
+.ma-hint {
+    margin: 16px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid color-mix(in srgb, var(--tg-hint) 35%, transparent);
+    color: var(--tg-hint);
+}

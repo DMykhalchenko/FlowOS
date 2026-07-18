@@ -5,6 +5,21 @@ namespace FlowOS.Web.Middleware;
 
 internal sealed class SecurityHeadersMiddleware
 {
+    // #2971 — the Telegram Mini App is the ONE surface that cannot live under the app-wide policy, and
+    // both reasons are hard blocks rather than preferences:
+    //   • Telegram renders a Mini App inside its own webview, and on Telegram Web that is an IFRAME.
+    //     `frame-ancestors 'none'` + `X-Frame-Options: DENY` refuse to render there at all.
+    //   • The Mini App bridge (telegram-web-app.js) is served by telegram.org and is what supplies
+    //     initData; `script-src 'self'` blocks it.
+    // So this prefix — and nothing else — gets a widened policy. Every other route keeps DENY and
+    // 'self', which is the point of scoping it by path instead of relaxing the app-wide header.
+    private const string MiniAppPathPrefix = "/telegram-miniapp";
+
+    // Telegram's own origins, enumerated rather than wildcarded: these are the only pages allowed to
+    // frame a FlowOS surface. A wildcard here would hand clickjacking to anyone on a telegram.org
+    // subdomain, which is a different risk from "Telegram may embed us".
+    private const string TelegramFrameAncestors = "https://web.telegram.org https://telegram.org";
+
     private readonly RequestDelegate _next;
     private readonly bool _isDevelopment;
 
@@ -18,20 +33,44 @@ internal sealed class SecurityHeadersMiddleware
     {
         var headers = context.Response.Headers;
         headers["X-Content-Type-Options"] = "nosniff";
-        headers["X-Frame-Options"] = "DENY";
         headers["Referrer-Policy"] = "no-referrer";
-        // 'unsafe-inline' in style-src is required because RadzenDataGrid renders
-        // inline style= attributes for column widths and virtual scroll positioning.
-        // Remove when RadzenDataGrid is replaced with a native table component.
-        headers["Content-Security-Policy"] =
-            "default-src 'none'; " +
-            "base-uri 'self'; " +
-            "style-src 'self' 'unsafe-inline'; " +
-            "script-src 'self'; " +
-            "connect-src 'self'; " +
-            "img-src 'self' data:; " +
-            "font-src 'self'; " +
-            "frame-ancestors 'none'";
+
+        var isMiniApp = context.Request.Path.StartsWithSegments(
+            MiniAppPathPrefix, StringComparison.OrdinalIgnoreCase);
+
+        if (isMiniApp)
+        {
+            // X-Frame-Options cannot express an allowlist — its only values are DENY and SAMEORIGIN —
+            // so it is OMITTED here rather than set to something weaker. Modern browsers prefer CSP
+            // frame-ancestors when both are present, but an X-Frame-Options: DENY still blocks in
+            // enough clients that sending it would defeat the exception below.
+            headers["Content-Security-Policy"] =
+                "default-src 'none'; " +
+                "base-uri 'self'; " +
+                "style-src 'self'; " +
+                "script-src 'self' https://telegram.org; " +
+                "connect-src 'self'; " +
+                "img-src 'self' data:; " +
+                "font-src 'self'; " +
+                $"frame-ancestors {TelegramFrameAncestors}";
+        }
+        else
+        {
+            headers["X-Frame-Options"] = "DENY";
+            // 'unsafe-inline' in style-src is required because RadzenDataGrid renders
+            // inline style= attributes for column widths and virtual scroll positioning.
+            // Remove when RadzenDataGrid is replaced with a native table component.
+            headers["Content-Security-Policy"] =
+                "default-src 'none'; " +
+                "base-uri 'self'; " +
+                "style-src 'self' 'unsafe-inline'; " +
+                "script-src 'self'; " +
+                "connect-src 'self'; " +
+                "img-src 'self' data:; " +
+                "font-src 'self'; " +
+                "frame-ancestors 'none'";
+        }
+
         headers["X-Permitted-Cross-Domain-Policies"] = "none";
 
         // HSTS: only for non-Development — local dev uses plain HTTP and does not go through Cloudflare.
