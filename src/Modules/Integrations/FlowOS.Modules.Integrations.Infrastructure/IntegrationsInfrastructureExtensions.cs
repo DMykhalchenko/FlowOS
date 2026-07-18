@@ -34,6 +34,15 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<ITenantIntegrationRepository, TenantIntegrationRepository>();
         services.AddScoped<IExternalAccountRepository, ExternalAccountRepository>();
         services.AddScoped<IIntegrationEventLogger, EfIntegrationEventLogger>();
+        // #3026 — RECORDED, NOT RESOLVED. This store holds the OAuth state parameter between the redirect
+        // out to the provider and the callback back in. In memory that survives neither a restart nor a
+        // second instance: the app is deployed as a single container today, so it happens to work, and it
+        // would break the moment a deploy lands mid-flow or a second replica answers the callback.
+        //
+        // A real connect flow needs a durable store, and that decision belongs to the #1313 decomposition
+        // (which owns the connect/disconnect surface) rather than to a testing task. Left as it is on
+        // purpose — quietly swapping in a database-backed store here would settle a design question in a
+        // commit whose subject is "add tests", which is how decisions stop being visible.
         services.AddSingleton<IOAuthStateStore, InMemoryOAuthStateStore>();
         services.AddSingleton<IIntegrationFeatureFlags, StaticIntegrationFeatureFlags>();
         services.AddSingleton<IProviderCapabilityRegistry, ProviderCapabilityRegistry>();
@@ -47,6 +56,21 @@ public static class IntegrationsInfrastructureExtensions
         services.AddScoped<ICredentialEncryptionService, DataProtectionCredentialEncryptionService>();
         services.AddScoped<TenantIntegrationAdminStatusQueryHandler>();
         services.AddScoped<DisableTenantIntegrationHandler>();
+
+        // #3026 asked for ConnectExternalProviderHandler and DisconnectExternalProviderHandler to be
+        // registered here. They are NOT, deliberately — the task's DoD conflicts with a guard that is
+        // right, and the guard wins.
+        //
+        // OrphanedHandlerGuardTests (#2559) refuses a handler registered in DI with no caller: nineteen
+        // such handlers already exist, each one a feature nobody can reach, and the guard stops a
+        // twentieth. Registering these two would have created exactly that — no endpoint resolves either,
+        // so the registration would not have made the flow reachable. It would only have made unreachable
+        // code LOOK wired, which is the defect the guard was written for.
+        //
+        // I argued the opposite in the first draft ("it leaves the remaining gap visible") and was wrong:
+        // an unregistered handler fails loudly the moment someone tries to resolve it, while a registered
+        // one with no caller fails silently forever. Wire them WITH the endpoint that calls them, under
+        // #1313 — or delete them.
 
         return services;
     }
