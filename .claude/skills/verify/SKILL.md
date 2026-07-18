@@ -19,6 +19,12 @@ podman exec flowos_db_1 pg_isready -U flowos  # → accepting connections
 Always set `ASPNETCORE_ENVIRONMENT=Development` — without it the app tries to write DataProtection keys to `/var/flowos` (no permission) and returns 500 on every request.
 
 ```bash
+# 0) CLEAR :5000 BY THE PORT'S OWNER PID. `pkill -f FlowOS.Web.dll` is NOT enough — it exits 144
+#    without killing, the follow-up `dotnet run` then silently fails to bind, and the OLD server keeps
+#    serving (flowos-ops#686). Kill what actually holds the port, then assert the port is free.
+PID=$(ss -ltnp | grep ':5000 ' | grep -oP 'pid=\K[0-9]+' | head -1)
+[ -n "$PID" ] && kill -9 "$PID"
+sleep 1; ss -ltnp | grep -q ':5000 ' && echo ":5000 STILL HELD — do not screenshot"
 # 1) BUILD FIRST — a cold build takes ~2 min on this host, and .NET's terminal-logger writes
 #    NOTHING to a redirected (non-TTY) stream while it runs. Skip this and background a bare
 #    `dotnet run` and the log stays empty + the port stays unbound for the WHOLE build; a poll
@@ -39,6 +45,30 @@ curl -s --retry 40 --retry-delay 2 --retry-connrefused -o /dev/null -w "%{http_c
 > build, size the poll for a cold build (`--retry 90`) and expect a silent, empty log until it finishes.
 
 The dev server reads `appsettings.Development.json` which overrides `DataProtection.KeyPath` to `.flowos/dp-keys` (relative, writable).
+
+### Before every screenshot run: prove the server is the build you just made
+
+A screenshot gate on a stale server is a **false-negative generator**, and its output is convincing. During #2964 a dev-server with ~2h uptime kept serving pre-refactor markup while the scoped-CSS bundle *was* regenerated — so twelve screenshots plus a clean-rebuild recheck all showed the new sheets "broken and unstyled". Nothing was broken. It nearly caused a real fix for a non-existent bug (flowos-ops#686).
+
+Do not reason about uptime — ask the kernel:
+
+```bash
+PID=$(ss -ltnp | grep ':5000 ' | grep -oP 'pid=\K[0-9]+' | head -1)
+readlink "/proc/$PID/exe"
+```
+
+- ends with **`(deleted)`** → **STALE, definitively.** A rebuild replaced the executable on disk, and Linux marks it so; the process is still running the old image from memory. `kill -9 $PID`, assert `:5000` free, start again.
+- a real path → compare start time against that binary's mtime; if the binary is *newer*, same conclusion:
+
+```bash
+STARTED=$(( $(date +%s) - $(ps -o etimes= -p "$PID" | tr -d ' ') ))   # etimes, not lstart — lstart is locale-formatted
+BUILT=$(stat -c %Y "$(readlink /proc/$PID/exe).dll")
+[ "$BUILT" -gt "$STARTED" ] && echo "STALE — rebuilt after this server started"
+```
+
+**If either value can't be read, refuse to screenshot** rather than assume fresh. The first version of this check parsed `ps -o lstart=`, which failed under a non-English locale and printed `FRESH` — a check that silently passes when it cannot check is the same defect it exists to catch.
+
+All three states were verified live before this was written: a server matching its binary (`FRESH`), the same server after a rebuild underneath it (`(deleted)` → `STALE`), and a cleared port (`FREE`).
 
 ## Why not Chrome DevTools MCP, and why not Playwright either
 
