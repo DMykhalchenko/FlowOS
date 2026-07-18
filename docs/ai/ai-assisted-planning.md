@@ -49,7 +49,7 @@ Documented in full in `[Task] Implement AI-assisted backlog refinement` (#138). 
 Feature decomposition is the process of breaking a Feature issue into Task issues that together satisfy the Feature's acceptance criteria.
 
 **Workflow:**
-1. Read the Feature issue body (via `.tmp/flowos/work-context/<N>.json` or `gh issue view`)
+1. Read the Feature issue body (via `flowos issue get <N>` or `gh issue view`)
 2. Read the relevant bounded context docs: `docs/domain/bounded-contexts.md`, `docs/domain/workflows.md`, domain model docs
 3. AI identifies implementation tasks by walking the acceptance criteria and matching to domain layers (Domain → Application → Infrastructure → UI)
 4. AI drafts Task issue bodies following `.github/ISSUE_TEMPLATE/task.yml` — including `Trace IDs:`, `Command/Query Scope:`, `Parent relation:`, milestone, and labels

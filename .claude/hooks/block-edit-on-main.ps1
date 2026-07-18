@@ -42,12 +42,24 @@ if ($currentBranch -match '^(main|master)$') {
     exit 2
 }
 
-# On a feature branch: soft-warn (non-blocking) when no work-context exists for it.
+# On a feature branch: soft-warn (non-blocking) about the work context.
+# FlowOS#3034: this used to look for `.tmp/flowos/work-context/<N>.json`, a path that has never
+# existed — so the note fired on EVERY edit on a numbered branch, including right after a
+# successful `flowos issue start`. The real store is a single CLI-local file holding ONE context,
+# so the useful question is whether it still points at THIS branch's issue (flowos-ops#689/#696).
 if ($currentBranch -match '(\d+)$') {
     $issueNum = $Matches[1]
-    $wc = Join-Path $repoRoot ".tmp/flowos/work-context/$issueNum.json"
+    $dataHome = if ($env:XDG_DATA_HOME) { $env:XDG_DATA_HOME } else { Join-Path $HOME ".local/share" }
+    $wc = Join-Path $dataHome "flowos-ops/context.json"
     if (-not (Test-Path $wc)) {
-        [Console]::Error.WriteLine("NOTE: no work-context for issue #$issueNum ($wc missing). If you skipped 'flowos issue start', the commit/PR template may be unset.")
+        [Console]::Error.WriteLine("NOTE: no work context recorded ($wc missing). If you skipped 'flowos issue start', the commit/PR template may be unset.")
+    }
+    else {
+        $ctxIssue = $null
+        try { $ctxIssue = (Get-Content $wc -Raw | ConvertFrom-Json).issueNumber } catch { }
+        if ($null -ne $ctxIssue -and "$ctxIssue" -ne "$issueNum") {
+            [Console]::Error.WriteLine("NOTE: work context points at issue #$ctxIssue, but this branch is for #$issueNum. Commands that read it (pr open, pipeline run) will act on #$ctxIssue — run 'flowos issue start $issueNum' to correct it.")
+        }
     }
 }
 
