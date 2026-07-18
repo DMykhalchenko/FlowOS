@@ -53,23 +53,12 @@ public sealed class ResxDuplicateKeyGuardTests
           + "code asks for is not the string it gets:\n  " + string.Join("\n  ", offenders));
     }
 
-    [Theory]
-    [InlineData("AdminResource.resx", "Saved")]
-    [InlineData("AdminResource.uk.resx", "Збережено")]
-    public void StudioSettingsSaved_KeepsThePerFieldWording(string fileName, string expected)
-    {
-        // #2943 asked for per-field feedback and its merge title names the wording ("a quiet «Збережено»
-        // confirmation"). Assert the VALUE, not the key's presence — the key was never the thing that broke.
-        var value = XDocument
-            .Load(Path.Combine(RepoRoot, "src", "Web", "FlowOS.Web", "Resources", "Localization", fileName))
-            .Root!
-            .Elements("data")
-            .Single(d => (string?)d.Attribute("name") == "StudioSettings.Saved")
-            .Element("value")!
-            .Value;
-
-        Assert.Equal(expected, value);
-    }
+    // The per-key value assertion that used to live here is gone, superseded by
+    // CompiledResourceFidelityGuardTests (#2992): it checks EVERY declared string against what the
+    // compiled resources actually return, so pinning one key by hand added nothing but a second place
+    // to update. Keeping both is how a suite accumulates guards nobody can explain — the duplicate
+    // check below stays because it catches something fidelity cannot: two declarations with the SAME
+    // value, which survive compilation intact and are still a latent trap the moment one is edited.
 
     private static string FindRepoRoot()
     {
