@@ -43,9 +43,13 @@ if ($currentBranch -match '^(main|master)$') {
 }
 
 # On a feature branch: soft-warn (non-blocking) about the work context.
-# FlowOS#3034: this used to look for `.tmp/flowos/work-context/<N>.json`, a path that has never
-# existed — so the note fired on EVERY edit on a numbered branch, including right after a
-# successful `flowos issue start`. The real store is a single CLI-local file holding ONE context,
+# FlowOS#3034: this used to look for `.tmp/flowos/work-context/<N>.json`, which nothing writes any
+# more — so the note fired on EVERY edit on a numbered branch, including right after a successful
+# `flowos issue start`.
+# flowos-ops#714: that path is not one that "has never existed", as this comment first claimed —
+# `flowos-github work start` wrote it, and 4681d0e8 (#1509) removed the writer while renaming the
+# references to it, leaving stale directories on hosts that ran the old tooling and none elsewhere.
+# The real store is a single CLI-local file holding ONE context,
 # so the useful question is whether it still points at THIS branch's issue (flowos-ops#689/#696).
 if ($currentBranch -match '(\d+)$') {
     $issueNum = $Matches[1]

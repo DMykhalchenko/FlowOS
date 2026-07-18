@@ -74,10 +74,19 @@ fi
 # Branch names end in the issue number (work start: <prefix>/<slug>-<N>); a branch with
 # no trailing number is treated as manual and not warned, to avoid false positives.
 #
-# FlowOS#3034: this used to look for `.tmp/flowos/work-context/<N>.json`, a path that has never
-# existed — so the note fired on EVERY edit on a numbered branch, including right after a
-# successful `flowos issue start`, telling you that you had probably skipped it. A warning that
-# always fires is one nobody reads. The real store is a single CLI-local file holding ONE context,
+# FlowOS#3034: this used to look for `.tmp/flowos/work-context/<N>.json`, which nothing writes any
+# more — so the note fired on EVERY edit on a numbered branch, including right after a successful
+# `flowos issue start`, telling you that you had probably skipped it. A warning that always fires is
+# one nobody reads.
+#
+# flowos-ops#714: that path is not, as this comment first claimed, one that "has never existed".
+# `flowos-github work start --issue <N>` wrote it, and commit 4681d0e8 ("migrate to flowos CLI global
+# tool", #1509) deleted the writer while RENAMING every reference to it — the command name was updated
+# in this hook and in the docs, the path was not. So hosts that ran the old tooling still carry a
+# directory of stale files and hosts that never did have none, which is why "the directory exists" was
+# a coin-flip per machine and survived a casual look. Worth stating precisely: a wrong cause in a
+# comment is worse than no comment, because the next reader stops looking. The real store is a single
+# CLI-local file holding ONE context,
 # so the useful question is not "does a file exist" but "does the context still point at THIS
 # branch's issue" — the divergence behind flowos-ops#689/#696, where a stale context made
 # `pipeline run` build a merged branch and `pr open` title a PR for finished work.
