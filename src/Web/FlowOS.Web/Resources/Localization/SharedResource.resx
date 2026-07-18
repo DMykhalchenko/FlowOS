@@ -340,6 +340,12 @@
   <data name="Facet.Teacher" xml:space="preserve">
     <value>Teacher</value>
   </data>
+  <data name="Facet.Activate.Teacher" xml:space="preserve">
+    <value>Become a teacher</value>
+  </data>
+  <data name="Facet.Activate.Host" xml:space="preserve">
+    <value>Open a studio</value>
+  </data>
   <data name="Roles.ActiveRole.Title" xml:space="preserve">
     <value>Active role</value>
   </data>
