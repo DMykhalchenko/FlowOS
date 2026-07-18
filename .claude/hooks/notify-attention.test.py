@@ -107,22 +107,68 @@ def run_functional_case():
         else:
             print("  ✓ [functional] blocked heartbeat fires on every notification, independent of chat backoff")
 
+        # FlowOS#3039. The issue's premise — that "needs your permission" and "is waiting for your
+        # input" are one state worded two ways — is WRONG, and writing this test is what showed it:
+        # a permission prompt is blocked on a human, an idle turn-end is not. They are two states
+        # and they should send separately. What must not send twice is two wordings of the SAME
+        # state, which is what this now asserts.
+        invoke("Approval required to run Write")
+
+        if len(sent) != 1:
+            print(f"  ✗ a second WORDING of the same state must not send again, got {len(sent)}: {sent}")
+            ok = False
+        else:
+            print("  ✓ [functional] same state, different wording -> still 1 send")
+
+        # A real state change: permission (actionable) -> idle (informational). Different class,
+        # so it sends, and it must not claim the session "needs attention".
         invoke("Claude is waiting for your input")
 
         if len(sent) != 2:
-            print(f"  ✗ expected a 2nd send after the message text changed, got {len(sent)}: {sent}")
+            print(f"  ✗ expected a send when the STATE changed (permission -> idle), got {len(sent)}: {sent}")
+            ok = False
+        elif "needs attention" in sent[1]:
+            print(f"  ✗ an idle session must not be announced as needing attention: {sent[1]!r}")
             ok = False
         else:
-            print("  ✓ [functional] state change -> a new send")
+            print("  ✓ [functional] real state change -> a new send, announced as idle not attention")
 
         return [] if ok else [("functional", True, False)]
+
+
+def run_classify_cases():
+    """The closed set. An unrecognised wording must fall into IDLE — failing QUIET — because the
+    next wording Claude Code invents would otherwise reopen the exact hole this issue is about."""
+    failures = []
+    cases = [
+        ("permission wording", "Claude needs your permission to use Bash", hook.PERMISSION),
+        ("approval wording", "Waiting for your approval", hook.PERMISSION),
+        ("idle wording", "Claude is waiting for your input", hook.IDLE),
+        ("unknown wording falls back to idle", "Something nobody has written yet", hook.IDLE),
+        ("empty", "", hook.IDLE),
+    ]
+    for label, message, expected in cases:
+        actual = hook.classify(message)
+        ok = actual == expected
+        print(f"  {'✓' if ok else '✗'} [classify: {label}] -> {actual} (expected {expected})")
+        if not ok:
+            failures.append(label)
+
+    # The two wordings that caused the incident must map to different classes only when they ARE
+    # different states — and the same class must produce the same dedupe key.
+    same = hook.message_key("Claude needs your permission to use Bash") == hook.message_key("permission required")
+    print(f"  {'✓' if same else '✗'} [classify: two permission wordings share one dedupe key]")
+    if not same:
+        failures.append("shared key")
+    return failures
 
 
 def run():
     failures = run_should_send_cases()
     failures += run_extract_cases()
+    failures += run_classify_cases()
     failures += run_functional_case()
-    total = len(CASES) + 4 + 3
+    total = len(CASES) + 4 + 6 + 4
     print(f"\n{total - len(failures)}/{total} passed")
     return 1 if failures else 0
 
