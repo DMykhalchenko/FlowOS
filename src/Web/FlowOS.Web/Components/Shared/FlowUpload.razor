@@ -198,8 +198,17 @@
             var bytes = Convert.FromBase64String(base64);
 
             // The size guard, on the CROPPED output — the one the server will actually receive.
+            //
+            // #3033 — the editor CLOSES on a refusal, always, before the callback is raised. The first
+            // version returned with `_cropping` still true, so on a surface that had not wired
+            // `OnTooLarge` the person cropped, pressed confirm, and nothing happened — no message, no
+            // close, no upload, for ever. `EventCallback` with no delegate is a silent no-op, so the
+            // refusal reached nobody. A control must never leave someone holding a button that does
+            // nothing: whether anything is SAID is the caller's business, but the dead end is ours.
             if (bytes.LongLength > MaxBytes)
             {
+                _cropping = false;
+                _painted = false;
                 await OnTooLarge.InvokeAsync(bytes.LongLength);
                 return;
             }

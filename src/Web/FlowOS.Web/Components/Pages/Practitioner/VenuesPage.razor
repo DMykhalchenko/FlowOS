@@ -108,7 +108,8 @@
             <FlowUpload Label="@Localizer["Venues.ReplacePhoto"].Value"
                         OnUpload="HandlePhotoFileAsync"
                         CropShape="CropShape.Wide"
-                        OnCropped="HandleCroppedPhoto" />
+                        OnCropped="HandleCroppedPhoto"
+                        OnTooLarge="@(_ => _notice = Localizer["Venues.FileTooLarge"])" />
         </div>
 
         @* Name *@
