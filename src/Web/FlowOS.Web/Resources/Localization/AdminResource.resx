@@ -1936,9 +1936,6 @@
   <data name="StudioSettings.MissingPhone" xml:space="preserve">
     <value>Phone</value>
   </data>
-  <data name="StudioSettings.Saved" xml:space="preserve">
-    <value>Settings saved.</value>
-  </data>
   <data name="StudioSettings.InvalidGbpUrl" xml:space="preserve">
     <value>Invalid Google Business Profile URL. Use a maps.google.com or maps.app.goo.gl link.</value>
   </data>
