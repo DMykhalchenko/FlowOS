@@ -1451,10 +1451,18 @@
     // The deep link, honoured once: /admin/crm/{id} redirects here with ?client={id}, and the card opens
     // as if the row had been tapped. A client outside the window simply does not open — the link names a
     // row the cell is not showing, and inventing one would be a lie about what is in the span.
+    // #2973 — «once» has to be a fact, not a comment: the guard used to be «no client is open», which is
+    // true again the moment the card is closed, so the next feed reload re-opened it and the deep link
+    // became a sheet that would not stay shut. The flag is set before the lookup, so a link naming a row
+    // outside the window is spent too — it is one honouring of the link either way.
+    private bool _requestedClientHonoured;
+
     private void OpenRequestedClientIfAny(IReadOnlyList<IEventFeedItem> items)
     {
-        if (RequestedClient is not { } id || _selectedClient is not null || _active?.Role != FeedRole.Clients)
+        if (RequestedClient is not { } id || _requestedClientHonoured || _active?.Role != FeedRole.Clients)
             return;
+
+        _requestedClientHonoured = true;
 
         if (items.OfType<ClientFeedItem>().FirstOrDefault(c => c.Client.Id == id) is { } item)
             _selectedClient = item;
@@ -1572,6 +1580,10 @@
         _selectedSpace = null;
         _selectedPractitioner = null;
         _selectedPayment = null;
+        // #2973 — this line was missing, and its absence did not close ONE sheet badly: DetailOpen is a
+        // disjunction over every selection field, so a client left set here pins the whole detail pane open
+        // for the rest of the circuit. A field added to the OR must be added here in the same change.
+        _selectedClient = null;
         _recordOpen = false;
         _sendOpen = false;
         _wlJoinOpen = false;
