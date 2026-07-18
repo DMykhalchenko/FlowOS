@@ -55,6 +55,12 @@ internal static class TelegramMiniAppReadEndpoints
     //
     // Extracted from the endpoint lambda so the filter can be asserted rather than eyeballed — a rule
     // that decides what one tenant may see about another should not live where no test can reach it.
+    //
+    // The Confirmed check and the ordering RESTATE what GetUpcomingBookingsAsync already does, and that
+    // is deliberate rather than leftover: this is a trust boundary, and a boundary that assumes its
+    // caller's filtering is a boundary that fails silently the day that caller's contract widens. The
+    // cost is one predicate; the alternative is a cross-tenant read depending on an upstream promise
+    // nothing here enforces. (Raised as possible redundancy in security review — recorded, not removed.)
     internal static IReadOnlyList<MiniAppCommitmentDto> ForTenant(
         IReadOnlyList<EnrichedBookingDto> bookings, Guid tenantId) =>
         bookings
