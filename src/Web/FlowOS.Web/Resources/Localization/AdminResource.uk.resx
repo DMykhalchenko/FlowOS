@@ -616,6 +616,9 @@
   <data name="CreateSlot.Price" xml:space="preserve">
     <value>Ціна</value>
   </data>
+  <data name="CreateSlot.FreeClassNoPrepay" xml:space="preserve">
+    <value>Це заняття безкоштовне, тож онлайн-передоплата не пропонуватиметься. Задайте ціну, якщо хочете, щоб клієнти платили наперед.</value>
+  </data>
   <data name="CreateSlot.PricePlaceholder" xml:space="preserve">
     <value>₴</value>
   </data>

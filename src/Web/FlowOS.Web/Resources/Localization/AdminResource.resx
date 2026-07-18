@@ -616,6 +616,9 @@
   <data name="CreateSlot.Price" xml:space="preserve">
     <value>Price</value>
   </data>
+  <data name="CreateSlot.FreeClassNoPrepay" xml:space="preserve">
+    <value>This class is free, so online prepayment will not be offered. Set a price if you want clients to pay in advance.</value>
+  </data>
   <data name="CreateSlot.PricePlaceholder" xml:space="preserve">
     <value>UAH</value>
   </data>

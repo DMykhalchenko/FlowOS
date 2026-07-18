@@ -3,7 +3,7 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/schedule/new` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Schedule/CreateSlotPage.razor` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Scheduling/CreateSlotPage.razor` |
 | **Layout** | AdminDisciplineGateLayout |
 | **Auth** | auth (gate) |
 | **Archetype** | Admin |
@@ -29,6 +29,8 @@ Create a new class slot: title, an optional description, an optional cover image
 - **#2732** — arriving via a calendar day-click (`?date=`) already fixed the date; both `FlowDateTimeField`s render `TimeOnlyMode="_prefilled"` in that case, dropping the date picker (mobile: native `<input type="time">`; desktop: the popup shows only the time control) so the person isn't asked to re-confirm a day they already picked. Arriving without `?date=` (from the feed's `CreateMenu`, which carries no day context) keeps the full date+time picker on both fields.
 - `datetime-local` values are wall-clock with no zone; the page treats them as UTC on parse (`AssumeUniversal|AdjustToUniversal`) — the form copy calls this out ("studio time") but the actual parse assumption is UTC, not the studio's configured time zone. Worth double-checking against `ScheduleListPage`'s use of `_studioTimeZone` for display — creation and display may reason about time zone differently.
 - Client-side guard rejects an end time at or before start, and a non-positive capacity, before calling the API.
+- **#2981 — the free-class prepay note.** When the studio has an online provider connected AND a payment-timing policy other than Off, a class left without a price says so under the Ціна field: *this class is free, so online prepay will not be offered*. It is a **note in the `.cs-mismatch` idiom already on this page**, not an error — it never disables save, never pre-fills a price, and never appears on a student surface (from a student's side a free class is simply free). Shown **only** for `BookingPaymentFlowResult.OwnerShouldBeTold`, i.e. only when everything the owner configured is correct and the price is the one thing stopping the charge; a studio with no provider, or one that deliberately chose policy Off, is told nothing, because nothing is wrong. Same reasoning as the space-mismatch hint above it (page-canon §6c C): the system surfaces the mismatch and the human decides.
+  - The payment context (policy + connected providers) loads **after** first render and never gates the form — the form stays synchronous-ready per the state table below. Until it arrives, and whenever it fails, the note is simply absent: a create form must not break because a payments query did.
 - On success, navigates back to `/admin/schedule` (no inline confirmation — the list is the confirmation).
 
 ## Required states (page-canon §8)
