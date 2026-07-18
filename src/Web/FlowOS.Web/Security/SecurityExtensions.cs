@@ -29,6 +29,20 @@ internal static class SecurityExtensions
         if (string.IsNullOrWhiteSpace(signingKey))
             return services;
 
+        // #3021 — a token used to be accepted on SIGNATURE AND LIFETIME ALONE whenever these two were
+        // blank, which is exactly what shipped: ValidateIssuer/ValidateAudience were switched off by the
+        // absence of a value. Nothing was exploitable, because only one component ever minted a token
+        // under this key — but that is a property of there being ONE token type, not of the validation.
+        // The day a second one exists under the same key, a token issued for another audience becomes
+        // replayable here, and nothing would object.
+        //
+        // Blank now means "use the default" (FlowJwtDefaults), never "validate less". Validation below is
+        // therefore unconditional. Demanding the settings instead was the first attempt and was wrong:
+        // compose passes `${Auth__Jwt__Issuer:-}` — an explicit empty string — so it would have turned a
+        // copied .env template into a refusal to start, and bought nothing a safe default doesn't give.
+        var resolvedIssuer = FlowJwtDefaults.IssuerOrDefault(issuer);
+        var resolvedAudience = FlowJwtDefaults.AudienceOrDefault(audience);
+
         // JWT is added as an additional scheme for API endpoints only.
         // Identity cookie auth (registered by AddPlatformInfrastructure) remains the default
         // scheme so that unauthenticated Blazor page requests redirect to /account/sign-in
@@ -39,10 +53,10 @@ internal static class SecurityExtensions
             {
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
-                    ValidateIssuer = !string.IsNullOrWhiteSpace(issuer),
-                    ValidIssuer = issuer,
-                    ValidateAudience = !string.IsNullOrWhiteSpace(audience),
-                    ValidAudience = audience,
+                    ValidateIssuer = true,
+                    ValidIssuer = resolvedIssuer,
+                    ValidateAudience = true,
+                    ValidAudience = resolvedAudience,
                     ValidateLifetime = true,
                     RequireExpirationTime = true,
                     ClockSkew = TimeSpan.FromSeconds(30),
