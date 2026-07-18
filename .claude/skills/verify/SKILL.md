@@ -49,17 +49,24 @@ The `chrome-devtools-mcp` tools connect to a sandboxed Chromium instance that ha
 **Drive a pinned headless-Chrome _container_ over CDP — this is the default (#2396).** It removes the host-browser dependency that broke `/verify` twice in one session: the host binary got renamed (`/usr/bin/chromium` → `/usr/bin/google-chrome`), and Playwright's driver couldn't launch the host Chromium (version drift). The container pins the browser inside the image, and raw CDP needs no driver, so neither failure can recur. Rationale + options evaluated: [`docs/process/ui-verification-containerized-browser.md`](../../../docs/process/ui-verification-containerized-browser.md).
 
 ```bash
-# 1) start the pinned headless-Chrome container (CDP on host 127.0.0.1:9222; --network host
-#    lets its Chrome reach the host dev server at http://localhost:5000)
-podman run -d --rm --name flowos-cdp --network host docker.io/chromedp/headless-shell
+# 1) start the pinned headless-Chrome container. Publish ONLY the CDP port — never --network host
+#    (flowos-ops#690, see below). --add-host gives its Chrome a name for the host it can reach.
+podman run -d --rm --name flowos-cdp -p 127.0.0.1:9222:9222 \
+  --add-host=host.containers.internal:host-gateway docker.io/chromedp/headless-shell
 # 2) seed an initial page target — the container starts with NO tab, and cdpshot.js's /json/new
 #    uses GET (Chrome ≥111 requires PUT), so create one explicitly:
 curl -s -X PUT "http://127.0.0.1:9222/json/new?about:blank" >/dev/null
 # 3) verify CDP is live:
-curl -s http://127.0.0.1:9222/json/version   # → "Browser":"Chrome/150…"
+curl -s http://127.0.0.1:9222/json/version   # → "Browser":"Chrome/151…"
 ```
 
-`cdpshot.js` / `shot-all.js` are **unchanged** — they connect to `127.0.0.1:9222` exactly as before; only the *launch* step (host binary → container) changed. Re-seed a page target (step 2) before each shooter run, since a shot navigates and closes its target.
+**Address the dev server as `http://host.containers.internal:5000`, not `http://localhost:5000`.** Inside the container `localhost` is the *container*, so a `localhost` base URL now navigates nowhere. This is the only change the shooters see — pass the new base URL as their `<baseUrl>` argument.
+
+**Never `--network host` (flowos-ops#690).** It puts Chrome in the *host's* network namespace, where it holds ephemeral ports for the whole verification — minutes. Every machine here is also a registered build node, so a concurrent CI job asks rootlessport for a random high port, loses it to Chrome, and every Testcontainers test dies with `rootlessport listen tcp 0.0.0.0:NNNNN: bind: address already in use`. That surfaces as `ci failed: test` on a UI-only change, which reads exactly like a bug in your own diff — it cost a re-pushed commit and two red runs on FlowOS#2978 before anyone opened the step output. Chrome never needed the host namespace, only reachability, and `--add-host` gives it that.
+
+**Pass the image no `--remote-debugging-*` arguments of your own.** `headless-shell` has its own entrypoint: Chrome listens on **9223** inside the container and `socat` forwards 9222 to it. Your arguments override the image's `CMD`, Chrome then binds `9222` directly (on `::1`), socat still knocks on 9223, and every CDP call fails with connection refused. The bare `-p` launch above is the one that works — verified independently on both hosts.
+
+`cdpshot.js` / `shot-all.js` are **unchanged** — they still connect to `127.0.0.1:9222`; only the *launch* flags and the base URL changed. Re-seed a page target (step 2) before each shooter run, since a shot navigates and closes its target.
 
 **Fallback — host binary (loud-degrade only).** If podman is unavailable, drive the system chromium directly via a `--remote-debugging-port` + raw `ws` connection. This is the pre-#2396 path and is version-fragile (it broke this session) — use it only when the container can't run, and say so in the output:
 
@@ -86,10 +93,11 @@ Default dev seed (from `DevAdminSeeder.cs`, overridable via `appsettings`):
 
 ```bash
 # 1) browser: start the container per "Prerequisites" above (CDP on 9222) and seed a page target:
-podman run -d --rm --name flowos-cdp --network host docker.io/chromedp/headless-shell
+podman run -d --rm --name flowos-cdp -p 127.0.0.1:9222:9222 \
+  --add-host=host.containers.internal:host-gateway docker.io/chromedp/headless-shell
 curl -s -X PUT "http://127.0.0.1:9222/json/new?about:blank" >/dev/null
 # 2) shoot (logs in, passes the disciplines gate best-effort, mobile viewport):
-node .claude/skills/verify/cdpshot.js 9222 http://localhost:5000 <email> '<password>' .tmp 390x844 /me/feed /calendar
+node .claude/skills/verify/cdpshot.js 9222 http://host.containers.internal:5000 <email> '<password>' .tmp 390x844 /me/feed /calendar
 #   → .tmp/live-<route>.png  (send with SendUserFile). Re-run the PUT to re-seed a target between shots.
 ```
 
@@ -112,10 +120,11 @@ Login sets `input[name="Email"]` / `input[name="Password"]` and clicks `button.a
 
 ```bash
 # 1) browser: the same container as cdpshot (CDP on 9222) + a seeded page target:
-podman run -d --rm --name flowos-cdp --network host docker.io/chromedp/headless-shell
+podman run -d --rm --name flowos-cdp -p 127.0.0.1:9222:9222 \
+  --add-host=host.containers.internal:host-gateway docker.io/chromedp/headless-shell
 curl -s -X PUT "http://127.0.0.1:9222/json/new?about:blank" >/dev/null
 # 2) sweep (built-in manifest = public + student + host routes × mobile/desktop):
-node .claude/skills/verify/shot-all.js 9222 http://localhost:5000 .tmp/contact
+node .claude/skills/verify/shot-all.js 9222 http://host.containers.internal:5000 .tmp/contact
 #   → .tmp/contact/<account>-<route>-<vp>.png  +  .tmp/contact/contact-sheet.html
 ```
 
@@ -142,14 +151,15 @@ assertion about the live DOM/CSS with a **PASS / FAIL / INCONCLUSIVE** verdict a
 ```bash
 # 1) browser + DB + dev server, same prerequisites as cdpshot.js above, but the dev server MUST
 #    run with the demo seed profile — the built-in claims use s2.student/s7.host:
-podman run -d --rm --name flowos-cdp --network host docker.io/chromedp/headless-shell
+podman run -d --rm --name flowos-cdp -p 127.0.0.1:9222:9222 \
+  --add-host=host.containers.internal:host-gateway docker.io/chromedp/headless-shell
 curl -s -X PUT "http://127.0.0.1:9222/json/new?about:blank" >/dev/null
 podman start flowos_db_1
 dotnet build src/Web/FlowOS.Web/FlowOS.Web.csproj    # build FIRST — see "Starting the dev server" (#2794)
 FLOWOS_SEED_PROFILE=demo ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="http://0.0.0.0:5000" \
   dotnet run --no-build --project src/Web/FlowOS.Web/FlowOS.Web.csproj > .tmp/devserver.log 2>&1 &
 # 2) run the claims (poll the port is up first, per "Starting the dev server"):
-node .claude/skills/verify/claims.js 9222 http://localhost:5000 .tmp/claims
+node .claude/skills/verify/claims.js 9222 http://host.containers.internal:5000 .tmp/claims
 #   → .tmp/claims/claims-report.json  +  .tmp/claims/evidence-<claim>-<vp>-<theme>.png for every non-PASS
 ```
 
