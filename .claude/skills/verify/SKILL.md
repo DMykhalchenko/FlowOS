@@ -70,6 +70,19 @@ BUILT=$(stat -c %Y "$(readlink /proc/$PID/exe).dll")
 
 All three states were verified live before this was written: a server matching its binary (`FRESH`), the same server after a rebuild underneath it (`(deleted)` → `STALE`), and a cleared port (`FREE`).
 
+### The other half: a fresh server can still be photographed through a stale BROWSER (#3013)
+
+The check above proves the *server* is current and says nothing about the *browser*. The Chrome container is deliberately reused across runs, so it keeps serving `FlowOS.Web.styles.css` **from its HTTP cache** after a rebuild — and a brand-new `.razor.css` rule then appears **not to work at all**, while `curl` shows the server serving it correctly.
+
+This is worse than an ordinary flake because the failure is convincing and cuts both ways: it looks exactly like CSS that does not apply, so the reflex is to rewrite working code chasing a phantom; and equally it lets you screenshot a change that never applied and call it verified. It cost most of an hour on #2944 — the `::deep` rule was right the entire time.
+
+All three shooters now send `Network.setCacheDisabled` at startup, so this is handled for you. Two things still worth knowing:
+
+- **Diagnosing "my CSS doesn't work", in order** — don't touch the CSS first. (1) `cat src/Web/FlowOS.Web/obj/Debug/net10.0/scopedcss/**/<Component>.razor.rz.scp.css` — did the rule compile? (`::deep .x` becomes `.parent[b-scope] .x`). (2) `curl -s localhost:5000/FlowOS.Web.styles.css | grep <selector>` — is the server serving it? If both say yes, it is the browser, not your selector.
+- **The tell** — if *another* rule from the **same new file** also fails to apply, the whole file isn't reaching the page (cache). One rule failing alone is a real selector problem.
+
+And prefer an assertion over an eyeball: read the computed value over CDP (`getComputedStyle(el).whiteSpace`) rather than deciding from a PNG. A screenshot cannot distinguish "the rule didn't apply" from "the rule applied and I misread the pixels".
+
 ## Why not Chrome DevTools MCP, and why not Playwright either
 
 The `chrome-devtools-mcp` tools connect to a sandboxed Chromium instance that has **no network access** — every navigation returns `chrome-error://chromewebdata/`, including `localhost` and LAN IPs. Playwright is **also** broken on this host — the bundled `playwright-core` can't launch the system Chromium, so it's not a working fallback either. The only working method is raw Chrome DevTools Protocol via [`cdpshot.js`](cdpshot.js) — use that, not Playwright, not the MCP tools, not ad-hoc Python.

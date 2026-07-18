@@ -70,6 +70,11 @@ async function main() {
   const send = (method, params = {}) => new Promise(r => { const id = ++idc; pend.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
 
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
+
+  // #3013 — see cdpshot.js: the reused browser container serves a CACHED CSS bundle after a rebuild,
+  // so a screenshot can show the OLD styles while the server serves the new ones. A verification
+  // shooter must never read a cache.
+  await send('Network.setCacheDisabled', { cacheDisabled: true });
   const nav = async url => { await send('Page.navigate', { url }); await sleep(2200); };
 
   async function clickByText(rx) {
