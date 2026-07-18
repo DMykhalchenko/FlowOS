@@ -60,19 +60,24 @@
                 @foreach (var option in ActivatableFacets)
                 {
                     var activation = option;
+                    @* #3015 — an activation row must not read as a switch row. Canon gives it a PLUS
+                       crest instead of the role icon and the take accent: the role icon says "this role",
+                       the plus says "you do not have it yet". Before this they were pixel-identical, so a
+                       student saw «Викладач» (a hat you own) above «Вчитель / Практик» (a role you do
+                       not) with nothing but a hairline between them. *@
                     @if (activation.IsPost)
                     {
                         <form method="post" action="@activation.Target" class="fam-signout-form">
-                            <button type="submit" class="fam-item fam-item--form" role="menuitem">
-                                <span class="s-crest"><FlowIcon Name="@FacetIcon(activation.Facet)" Size="18" /></span>
+                            <button type="submit" class="fam-item fam-item--form fam-item--activate" role="menuitem">
+                                <span class="s-crest"><FlowIcon Name="plus" Size="18" /></span>
                                 <span>@activation.Label</span>
                             </button>
                         </form>
                     }
                     else
                     {
-                        <a class="fam-item" role="menuitem" href="@activation.Target" @onclick="Close">
-                            <span class="s-crest"><FlowIcon Name="@FacetIcon(activation.Facet)" Size="18" /></span>
+                        <a class="fam-item fam-item--activate" role="menuitem" href="@activation.Target" @onclick="Close">
+                            <span class="s-crest"><FlowIcon Name="plus" Size="18" /></span>
                             <span>@activation.Label</span>
                         </a>
                     }

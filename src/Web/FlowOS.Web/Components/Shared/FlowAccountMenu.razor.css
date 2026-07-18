@@ -95,6 +95,20 @@
     background: var(--key-press);
 }
 
+/* #3015 — activation is a change of state, not a switch between hats you already wear. The take accent
+   is what separates the two sections visually; without it the only difference was a hairline that looks
+   exactly like the ones around Налаштування and Вийти. */
+.fam-item--activate {
+    color: var(--take);
+}
+
+/* `.fam-item:hover` sets the plain row colour and outranks the modifier above by specificity, so
+   without this the accent vanishes on hover — the one moment the person is actually looking at it. */
+.fam-item--activate:hover {
+    color: var(--take);
+    background: var(--key-press);
+}
+
 .fam-signout-form {
     margin: 0;
     display: contents;

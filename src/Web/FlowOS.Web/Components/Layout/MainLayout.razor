@@ -282,11 +282,15 @@
 
         // #2890 — the facets NOT yet held, offered for activation in the account menu (moved out of the
         // retired «Роль і студії» settings category). Student is always held, so only Teacher/Host appear.
+        // #3015 — VERBS, per canon (FlowAccountMenu spec, #2890): «Стати викладачем» / «Відкрити студію».
+        // These used to reuse Activate.*.Title — the /activate page's CARD HEADINGS («Вчитель / Практик»,
+        // «Студія / Хост»). On that page a heading sat above descriptive copy and its own action button;
+        // here it is the action, and a noun beside the switch row's «Викладач» read as the same thing.
         var activatable = new List<FacetActivation>();
         if (!isTeacher)
-            activatable.Add(new(AppFacet.Teacher, Localizer["Activate.Teacher.Title"], IsPost: true, "/account/activate-teacher"));
+            activatable.Add(new(AppFacet.Teacher, Localizer["Facet.Activate.Teacher"], IsPost: true, "/account/activate-teacher"));
         if (!isHost)
-            activatable.Add(new(AppFacet.Host, Localizer["Activate.Studio.Title"], IsPost: false, "/onboarding/host"));
+            activatable.Add(new(AppFacet.Host, Localizer["Facet.Activate.Host"], IsPost: false, "/onboarding/host"));
         _activatable = activatable;
 
         if (ActiveFacet.Active is { } live)
