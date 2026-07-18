@@ -13,14 +13,17 @@
     align-items: center;
     gap: 12px;
     padding: 9px 12px;
-    background: var(--paper-1);
-    /* Full-bleed like the ring — fused to it above, an edge-to-edge --paper-1 band (Smith 2026-07-07).
-       No radius: the search continues the ring's edge-to-edge band.
-       #2959 — NO mask here. The search plate is a sticky OCCLUDER (FeedPage pins it over the drum);
-       a horizontal mask (added #2701 to echo the ring's side-fade) faded its own opaque background at
-       the edges, so scrolling rows — avatars, the :hover highlight — bled THROUGH the search band at
-       the sides. Unlike the ring, the search has no rotating peek labels to dissolve, so it needs no
-       fade at all — it is simply a solid band, consistent with the now-solid ring and dots plates. */
+    /* Full-bleed like the ring — fused to it above, an edge-to-edge band (Smith 2026-07-07).
+       No radius: the search continues the ring's band.
+       #2959 — still NO mask here, and the reason stands: the search plate is a sticky OCCLUDER
+       (FeedPage pins it over the drum), and a horizontal mask (added #2701 to echo the ring's
+       side-fade) faded its own opaque background at the edges, so scrolling rows — avatars, the
+       :hover highlight — bled THROUGH the search band at the sides.
+       #2975 — but the conclusion #2959 drew from that, «so it needs no fade at all», swapped one
+       defect for another: a flat plate ends in a hard straight edge, which is a stroke drawn in tone
+       (§0.2). The fix is neither a mask nor a flat fill but an opaque TONE gradient — every pixel
+       occludes, and the plate's tone has reached the page's by the time the plate ends. */
+    background: linear-gradient(90deg, var(--paper), var(--paper-1) 7%, var(--paper-1) 93%, var(--paper));
     margin: 0 0 10px;
 }
 

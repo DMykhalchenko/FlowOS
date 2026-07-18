@@ -7,7 +7,14 @@
 .fr {
     position: relative;
     padding: 11px 0 12px;
-    background: var(--paper-1);
+    /* Edge treatment (§6a-edge, #2975). The band must OCCLUDE — it is pinned over a scrolling drum, so
+       any transparency lets avatars and the :hover highlight bleed through it, which is exactly what
+       the old `mask` did and why #2959 tore the fades out. But it must not TERMINATE either: a plate
+       ending in a hard straight edge is a stroke drawn in tone (§0.2 forbids it), and that is what
+       #2959 left behind. An opaque gradient satisfies both — the band's own tone arrives at the page's
+       tone before the band ends, so every pixel occludes and there is no edge to see. Never a mask
+       here; a mask fades the background, not just the content. */
+    background: linear-gradient(90deg, var(--paper), var(--paper-1) 7%, var(--paper-1) 93%, var(--paper));
     z-index: 5;
     /* step = cell width (140) + one stripe (1). Settings and feed share the exact same cell width
        (#2263) — the settings switcher and the Стрічка feed ring are one visual system; contrast
@@ -25,14 +32,34 @@
    colour over the ±1 peek cells at the edges and is transparent through the centred active cell. The
    band background stays fully opaque, so rows are occluded cleanly. The overlay sits on the stationary
    .fr (not the translating .fr-track), so the fade stays at the band edges while labels slide under it
-   on ratchet. */
+   on ratchet.
+   #2975 — the overlay's edge colour is `--paper`, NOT `--paper-1`: the band background now arrives at
+   the page tone by its own edge, and an overlay still painting `--paper-1` there would repaint the
+   hard edge back on top of the gradient. Labels dissolve into whatever tone the band edge is arriving
+   at, which is the page's. */
 .fr::after {
     content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
     z-index: 1;
-    background: linear-gradient(90deg, var(--paper-1), transparent 12%, transparent 88%, var(--paper-1));
+    background: linear-gradient(90deg, var(--paper), transparent 12%, transparent 88%, var(--paper));
+}
+
+/* The hairline that separates the ring from what it pins over. It lived in BOTH consumers
+   (FeedPage + SettingsShell) as an identical `border-bottom` — one law written twice, and a border
+   cannot be faded. It is one gradient line here instead, dissolving at its ends so it never pokes past
+   the dissolving band (§6a-edge, #2975). */
+.fr::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(90deg, transparent, var(--line-1) 7%, var(--line-1) 93%, transparent);
 }
 
 /* The track carries the cells; it slides on ratchet (the ring rotation). */

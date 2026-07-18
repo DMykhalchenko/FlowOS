@@ -19,10 +19,18 @@ h2{font-size:12px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;l
 .stage{background:var(--paper);border-radius:16px;padding:24px 12px}
 .cap{font-size:11px;color:var(--sumi-4);margin-top:10px;text-align:center}
 
-/* Viewport: fixed frame, edges roll off via mask. NO perspective — the ring is flat. */
+/* Viewport: fixed frame, edges roll off by TONE — an opaque band whose own background arrives at the
+   page tone before the band ends, plus an overlay dissolving the peek labels into that same tone.
+   NOT a mask (§6a-edge, #2975): the live ring is pinned over scrolling content, and a mask fades the
+   band's background along with its labels, so rows bleed through the sides (#2701 → #2959).
+   NO perspective — the ring is flat. */
 .ring{position:relative;height:64px;overflow:hidden;
-  -webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);
-          mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+  background:linear-gradient(90deg,var(--paper),var(--paper-1) 7%,var(--paper-1) 93%,var(--paper))}
+.ring::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:linear-gradient(90deg,var(--paper),transparent 14%,transparent 86%,var(--paper))}
+/* The hairline belongs to the ring and fades at its own ends, so it never pokes past the band. */
+.ring::before{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;pointer-events:none;z-index:2;
+  background:linear-gradient(90deg,transparent,var(--sumi-4) 7%,var(--sumi-4) 93%,transparent)}
 /* Track: the whole ring; it TRANSLATES to centre the active cell — the rotation everyone sees. */
 .track{position:absolute;top:0;left:0;height:100%;display:flex;align-items:center;
   transition:transform .28s cubic-bezier(.4,0,.2,1);will-change:transform}
