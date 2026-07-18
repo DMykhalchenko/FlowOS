@@ -106,6 +106,31 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
         Assert.Null(received);
     }
 
+    // #3033 — the defect that reached production. A surface that never wired `OnTooLarge` (VenuesPage,
+    // CreateProductPage) left the person cropping, pressing confirm, and getting NOTHING: no message, no
+    // close, no upload. `EventCallback` with no delegate is a silent no-op, and the first version returned
+    // with the sheet still open, so the refusal reached nobody and the button stayed dead for ever.
+    //
+    // The suite missed it because every crop test wired the callbacks it was asserting on. The one case
+    // that mattered was the one nobody wired — so this test deliberately wires NOTHING but OnCropped.
+    [Fact]
+    public void ARefusedCrop_ClosesTheEditor_EvenWhenNobodyIsListening()
+    {
+        CroppedImage? received = null;
+        var cut = Render<FlowUpload>(p => p
+            .Add(c => c.Label, "Додати фото")
+            .Add(c => c.CropShape, CropShape.Square)
+            .Add(c => c.MaxBytes, 3)
+            .Add(c => c.OnCropped, image => received = image));
+        // deliberately NO OnTooLarge — this is the wiring that shipped broken
+
+        Pick(cut);
+        cut.Find(".fu-crop-acts .fu-trigger").Click();
+
+        Assert.Empty(cut.FindAll(".fu-sheet"));
+        Assert.Null(received);
+    }
+
     private IRenderedComponent<FlowUpload> RenderWithCrop(Action<CroppedImage> onCropped)
         => Render<FlowUpload>(p => p
             .Add(c => c.Label, "Додати фото")

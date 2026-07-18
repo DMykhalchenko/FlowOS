@@ -80,6 +80,7 @@
                                 OnUpload="HandlePhotoFileAsync"
                                 CropShape="CropShape.Wide"
                                 OnCropped="HandleCroppedPhoto"
+                                OnTooLarge="@(_ => _photoError = Localizer["CreateProduct.PhotoTooLarge"])"
                                 Error="@_photoError" />
                 </div>
                 <FlowLineField Label="@Localizer["CreateProduct.Name"]"
