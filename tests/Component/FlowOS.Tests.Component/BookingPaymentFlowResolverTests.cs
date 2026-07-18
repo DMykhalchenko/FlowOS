@@ -25,4 +25,66 @@ public sealed class BookingPaymentFlowResolverTests
     public void Resolve_MapsPolicyAndAvailabilityToFlow(
         PaymentTimingPolicy policy, bool priced, bool providerConnected, BookingPayFlow expected)
         => Assert.Equal(expected, BookingPaymentFlowResolver.Resolve(policy, priced, providerConnected));
+
+    // #2981 — StudioOnly was one answer to three different questions, so an owner could not tell "I chose
+    // this" from "what I configured is not working". These pin the reason, and above all pin WHICH single
+    // combination is worth telling the owner about.
+
+    [Fact]
+    public void Describe_NamesThePolicyAsTheReason_WhenTheOwnerTurnedOnlinePaymentOff()
+    {
+        var result = BookingPaymentFlowResolver.Describe(PaymentTimingPolicy.Off, priced: true, providerConnected: true);
+
+        Assert.Equal(BookingPayFlow.StudioOnly, result.Flow);
+        Assert.Equal(BookingPayUnavailableReason.PolicyOff, result.Reason);
+        // A studio that wants no online payment must never be nagged about unpriced classes.
+        Assert.False(result.OwnerShouldBeTold);
+    }
+
+    [Fact]
+    public void Describe_NamesTheMissingProvider_WhenPaymentsWereNeverSetUp()
+    {
+        var result = BookingPaymentFlowResolver.Describe(PaymentTimingPolicy.Optional, priced: true, providerConnected: false);
+
+        Assert.Equal(BookingPayUnavailableReason.NoProvider, result.Reason);
+        Assert.False(result.OwnerShouldBeTold);
+    }
+
+    // The blind spot itself: everything the owner configured is correct, and the price is what stops the
+    // charge. Observed on staging with the provider Connected, a policy set, and 1 of 552 slots priced.
+    [Theory]
+    [InlineData(PaymentTimingPolicy.Optional)]
+    [InlineData(PaymentTimingPolicy.Required)]
+    public void Describe_NamesThePrice_AndSaysTheOwnerShouldBeTold(PaymentTimingPolicy policy)
+    {
+        var result = BookingPaymentFlowResolver.Describe(policy, priced: false, providerConnected: true);
+
+        Assert.Equal(BookingPayFlow.StudioOnly, result.Flow);
+        Assert.Equal(BookingPayUnavailableReason.ClassNotPriced, result.Reason);
+        Assert.True(result.OwnerShouldBeTold);
+    }
+
+    // Policy Off wins over an unpriced class: the owner's own decision is reported first, so turning
+    // payments off is never followed by advice about prices they did not ask for.
+    [Fact]
+    public void Describe_PrefersTheOwnersOwnChoice_OverTheUnpricedClass()
+    {
+        var result = BookingPaymentFlowResolver.Describe(PaymentTimingPolicy.Off, priced: false, providerConnected: true);
+
+        Assert.Equal(BookingPayUnavailableReason.PolicyOff, result.Reason);
+        Assert.False(result.OwnerShouldBeTold);
+    }
+
+    [Theory]
+    [InlineData(PaymentTimingPolicy.Optional, BookingPayFlow.Choice)]
+    [InlineData(PaymentTimingPolicy.Required, BookingPayFlow.OnlineRequired)]
+    public void Describe_ReportsNoReason_WhenOnlinePaymentIsActuallyOffered(
+        PaymentTimingPolicy policy, BookingPayFlow expected)
+    {
+        var result = BookingPaymentFlowResolver.Describe(policy, priced: true, providerConnected: true);
+
+        Assert.Equal(expected, result.Flow);
+        Assert.Equal(BookingPayUnavailableReason.None, result.Reason);
+        Assert.False(result.OwnerShouldBeTold);
+    }
 }
