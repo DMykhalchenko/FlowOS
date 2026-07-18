@@ -31,6 +31,37 @@ import time
 # 60s, 5m, 30m; the last value caps every send after the third for a still-blocked state.
 BACKOFF_SECONDS = (60, 300, 1800)
 
+# FlowOS#3039: the backoff keyed on the MESSAGE TEXT, and Claude Code words the same state two
+# ways — "needs your permission to use X" and "is waiting for your input". Alternating wordings
+# therefore read as a state CHANGE on every event, which sends immediately and resets the counter
+# to 1, so the ladder never reached even its first rung. Five pings in 45 minutes for a state that
+# never changed once — by a session that was not blocked at all, it was working between turns.
+#
+# The fix is to classify ONCE into a closed set and key on the class. Adding the second literal to
+# a list would be the trap: the next wording reopens the hole silently. An unrecognised message
+# falls into IDLE, i.e. it fails QUIET — a notifier that cries wolf on an unknown string is the
+# defect this issue is about, one wording later.
+PERMISSION = "permission"
+IDLE = "idle"
+
+_PERMISSION_MARKERS = ("permission", "approve", "approval", "confirm")
+
+
+def classify(message: str) -> str:
+    """Which state this notification reports. Closed set; unknown wording is IDLE (quiet)."""
+    lowered = message.lower()
+    return PERMISSION if any(m in lowered for m in _PERMISSION_MARKERS) else IDLE
+
+
+def backoff_for(kind: str):
+    """IDLE is informational, PERMISSION is actionable, so they must not share a ladder.
+
+    An idle notification fires whenever a turn ends and nothing has arrived yet — for a session
+    driven by an event loop (a Monitor task, a background CI wait) that is the ordinary shape of
+    working, not a person being kept waiting. Announce the first one, then back off hard.
+    """
+    return BACKOFF_SECONDS if kind == PERMISSION else (600, 1800, 3600)
+
 
 def extract_message(payload: str) -> str:
     try:
@@ -68,7 +99,11 @@ def state_path(session_id: str) -> str:
 
 
 def message_key(message: str) -> str:
-    return hashlib.sha1(message.encode("utf-8", "ignore")).hexdigest()
+    """FlowOS#3039: the key is the STATE, not the wording. Kept as a hash of the class so the
+    on-disk state file format (key last_sent count) is unchanged and an in-flight state file from
+    the previous version simply reads as a different key — one extra send, then the ladder holds.
+    """
+    return hashlib.sha1(classify(message).encode("utf-8", "ignore")).hexdigest()
 
 
 def read_state(path: str):
@@ -92,7 +127,7 @@ def write_state(path: str, key: str, last_sent: int, count: int) -> None:
         pass
 
 
-def should_send(state, key: str, now: int):
+def should_send(state, key: str, now: int, ladder=BACKOFF_SECONDS):
     """Pure decision function — no I/O, easy to test.
 
     Returns (send: bool, next_count: int). A None/mismatched state means the blocked
@@ -102,7 +137,7 @@ def should_send(state, key: str, now: int):
     if state is None or state["key"] != key:
         return True, 1
     count = state["count"]
-    required_wait = BACKOFF_SECONDS[min(count - 1, len(BACKOFF_SECONDS) - 1)]
+    required_wait = ladder[min(count - 1, len(ladder) - 1)]
     if now - state["last_sent"] >= required_wait:
         return True, count + 1
     return False, count
@@ -151,6 +186,13 @@ def main() -> int:
     # in the forwarded notification ("Claude is waiting for your input" -> "Team is waiting …") (#2268).
     msg = msg.replace("Claude", "Team")
 
+    # FlowOS#3039 deliberately does NOT change this, though it is the more serious half: this runs
+    # on EVERY notification, before any backoff, so a session that is merely between turns is marked
+    # `blocked` in the agent registry — and StuckAgentDetector only alerts on `working`, so a session
+    # that genuinely wedges after a notification is never flagged. Making it conditional here would
+    # just trade that for the false "⚡ підхопи" dispatches flowos-ops#554 fixed; the real answer is
+    # for a `blocked` status to expire daemon-side, which is a different change in a different repo.
+    # Tracked separately rather than half-fixed here.
     send_blocked_heartbeat()
 
     session_id = extract_session_id(payload)
@@ -159,12 +201,17 @@ def main() -> int:
     key = message_key(msg)
     now = int(time.time())
 
+    kind = classify(msg)
     state = read_state(path)
-    send, next_count = should_send(state, key, now)
+    send, next_count = should_send(state, key, now, backoff_for(kind))
     if not send:
         return 0
 
-    text = f"⌨️ {label} needs attention: {msg}"
+    # "needs attention" is a claim about the session, and for an idle one it was false: a session
+    # between turns is not waiting on anyone. Say what is actually true, so a reader can tell an
+    # actionable prompt from a session with nothing to do (FlowOS#3039).
+    text = (f"⌨️ {label} needs attention: {msg}" if kind == PERMISSION
+            else f"💤 {label} is idle: {msg}")
     # Write the dedupe slot only after a successful send, so a failed send doesn't
     # suppress a retry.
     if send_telegram(text):
