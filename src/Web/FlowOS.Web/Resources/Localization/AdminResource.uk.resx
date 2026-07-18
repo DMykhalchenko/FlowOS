@@ -1936,9 +1936,6 @@
   <data name="StudioSettings.MissingPhone" xml:space="preserve">
     <value>Телефон</value>
   </data>
-  <data name="StudioSettings.Saved" xml:space="preserve">
-    <value>Налаштування збережено.</value>
-  </data>
   <data name="StudioSettings.InvalidGbpUrl" xml:space="preserve">
     <value>Недійсний URL профілю Google Business. Використовуйте посилання maps.google.com або maps.app.goo.gl.</value>
   </data>
