@@ -12,12 +12,19 @@ namespace FlowOS.Tests.Integration.TestKit;
 // #2987 — the kit's own guard. Three scenarios (#2988/#2989/#2990) are about to be built on this world,
 // so a fault here would surface as three unrelated-looking failures in three unrelated-looking files.
 [Trait("Category", "RequiresContainer")]
-public sealed class ScenarioWorldTests
+public sealed class ScenarioWorldTests : IClassFixture<ScenarioWorld>
 {
+    // ONE world per class, not per fact — a container costs seconds and real memory, and xUnit runs
+    // classes in parallel. Isolation between facts comes from each using its own TENANT, which is how
+    // the real system separates studios (ADR-0002: one database, many tenants).
+    private readonly ScenarioWorld _world;
+
+    public ScenarioWorldTests(ScenarioWorld world) => _world = world;
+
     [Fact]
     public async Task World_StandsUpEveryModuleSchema_TheMoneyPathTouches()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
 
         // Each context is queried, not merely constructed: a migration that ran against the wrong
         // database, or a schema that silently did not apply, is invisible until something reads it.
@@ -44,7 +51,7 @@ public sealed class ScenarioWorldTests
     [Fact]
     public async Task World_HasTheOutboxTable_SoAModuleWriteCanPersistAtAll()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
         await using var payments = new PaymentsDbContext(world.OptionsFor<PaymentsDbContext>());
 
         var outboxRows = await payments.Database
@@ -59,7 +66,7 @@ public sealed class ScenarioWorldTests
     [Fact]
     public async Task Clock_IsDeterministic_AndDoesNotDependOnWhenTheSuiteRuns()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
 
         var tomorrowTen = world.Clock.Tomorrow(10);
 

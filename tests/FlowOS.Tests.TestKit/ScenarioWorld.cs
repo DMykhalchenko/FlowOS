@@ -6,6 +6,7 @@ using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
+using Xunit;
 
 namespace FlowOS.Tests.TestKit;
 
@@ -29,9 +30,18 @@ namespace FlowOS.Tests.TestKit;
 //   2. FlowOS is one database with a schema per module, not a database per module. So a single
 //      connection string serves every context, and a scenario that needs another module adds its
 //      context to `Migrate` rather than standing up a second container.
-public sealed class ScenarioWorld : IAsyncDisposable
+// USE IT AS A CLASS FIXTURE (`IClassFixture<ScenarioWorld>`), not per test method. Standing up a
+// Postgres container costs seconds and real memory, and xUnit runs test CLASSES in parallel — so a world
+// per `[Fact]` multiplies quietly: three scenario files at six facts each is fifteen concurrent
+// databases, which starves the machine and shows up as unrelated time-based tests failing elsewhere in
+// the same run. Sharing is safe because a scenario's isolation comes from its own TENANT, which is how
+// the real system separates studios anyway — one database, many tenants (ADR-0002).
+public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
 {
-    private readonly PostgreSqlContainer _postgres;
+    private PostgreSqlContainer? _postgres;
+
+    // xUnit constructs a class fixture with no arguments and then awaits InitializeAsync.
+    public ScenarioWorld() { }
 
     private ScenarioWorld(PostgreSqlContainer postgres, string connectionString, ScenarioClock clock)
     {
@@ -40,12 +50,22 @@ public sealed class ScenarioWorld : IAsyncDisposable
         Clock = clock;
     }
 
-    public string ConnectionString { get; }
+    public async Task InitializeAsync()
+    {
+        var started = await StartAsync().ConfigureAwait(false);
+        _postgres = started._postgres;
+        ConnectionString = started.ConnectionString;
+        Clock = started.Clock;
+    }
+
+    Task IAsyncLifetime.DisposeAsync() => DisposeAsync().AsTask();
+
+    public string ConnectionString { get; private set; } = string.Empty;
 
     // Injected, never DateTimeOffset.UtcNow inside a builder: a scenario that says "a class tomorrow at
     // 10:00" must mean the same thing at 23:59 as at noon. A suite that is flaky one hour a day teaches
     // people to re-run it, which is how a real failure gets re-run away.
-    public ScenarioClock Clock { get; }
+    public ScenarioClock Clock { get; private set; } = new(DefaultNow);
 
     public static async Task<ScenarioWorld> StartAsync(DateTimeOffset? now = null, CancellationToken cancellationToken = default)
     {
@@ -88,7 +108,11 @@ public sealed class ScenarioWorld : IAsyncDisposable
         await context.Database.MigrateAsync().ConfigureAwait(false);
     }
 
-    public async ValueTask DisposeAsync() => await _postgres.DisposeAsync().ConfigureAwait(false);
+    public async ValueTask DisposeAsync()
+    {
+        if (_postgres is not null)
+            await _postgres.DisposeAsync().ConfigureAwait(false);
+    }
 }
 
 // The scenario's clock. Scenarios read times off this and move it deliberately, so "the class has now

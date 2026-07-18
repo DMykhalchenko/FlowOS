@@ -30,15 +30,22 @@ namespace FlowOS.Tests.Integration.Web;
 // callback settle, is Pending distinguishable from failure, does a missing record read as "not paid".
 // So all of it is executed against a real database rather than reasoned about.
 [Trait("Category", "RequiresContainer")]
-public sealed class PaymentHandoffScenario
+public sealed class PaymentHandoffScenario : IClassFixture<ScenarioWorld>
 {
+    // ONE world per class, not per fact — a container costs seconds and real memory, and xUnit runs
+    // classes in parallel. Isolation between facts comes from each using its own TENANT, which is how
+    // the real system separates studios (ADR-0002: one database, many tenants).
+    private readonly ScenarioWorld _world;
+
+    public PaymentHandoffScenario(ScenarioWorld world) => _world = world;
+
     private const string PrivateKey = "test_liqpay_private_key";
     private const long PriceKopecks = 30000;
 
     [Fact]
     public async Task SignedCallback_SettlesThePayment_AgainstItsOrderId()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
         var tenant = TenantId.New();
         var orderId = "booking-" + Guid.NewGuid();
 
@@ -59,7 +66,7 @@ public sealed class PaymentHandoffScenario
     [Fact]
     public async Task StudentReturnsBeforeTheCallbackLands_ThePaymentReadsAsPending_NotAsFailure()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
         var tenant = TenantId.New();
         var orderId = "booking-" + Guid.NewGuid();
 
@@ -74,7 +81,7 @@ public sealed class PaymentHandoffScenario
     [Fact]
     public async Task FailedCallback_IsReportedAsFailed_WithItsCode()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
         var tenant = TenantId.New();
         var orderId = "booking-" + Guid.NewGuid();
 
@@ -93,7 +100,7 @@ public sealed class PaymentHandoffScenario
     [Fact]
     public async Task CheckoutAbandoned_ReadsAsNoPayment_NotAsPending()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
         var tenant = TenantId.New();
 
         var view = await TheReturnPageReadsAsync(world, tenant, "booking-" + Guid.NewGuid());
@@ -106,7 +113,7 @@ public sealed class PaymentHandoffScenario
     [Fact]
     public async Task RedeliveredCallback_IsIdempotent()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
         var tenant = TenantId.New();
         var orderId = "booking-" + Guid.NewGuid();
 
@@ -125,7 +132,7 @@ public sealed class PaymentHandoffScenario
     [Fact]
     public async Task AnotherStudiosReturnPage_LearnsNothing_AboutThisPayment()
     {
-        await using var world = await ScenarioWorld.StartAsync();
+        var world = _world;
         var tenant = TenantId.New();
         var orderId = "booking-" + Guid.NewGuid();
 
