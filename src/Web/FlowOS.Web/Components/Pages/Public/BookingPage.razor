@@ -5,9 +5,12 @@
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Booking.Application.Commands
+@using FlowOS.Modules.Booking.Application.Queries
 @using FlowOS.Modules.CRM.Application.Commands
 @using FlowOS.Modules.Booking.Domain.ValueObjects
 @using FlowOS.Modules.Payments.Application.Commands
+@using FlowOS.Modules.Payments.Application.Queries
+@using FlowOS.Modules.Payments.Domain.Aggregates
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Modules.Platform.Application.Tenants
 @using FlowOS.Modules.Platform.Domain.Tenants
@@ -22,6 +25,8 @@
 @inject IPaymentProviderConnectionsClient Payments
 @inject ResolveOrCreateLinkedClientHandler ResolveClient
 @inject ITenantStatusQuery TenantStatus
+@inject GetPaymentStatusByOrderIdQueryHandler PaymentStatusQuery
+@inject GetBookingByIdQueryHandler BookingByIdQuery
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
 
@@ -63,6 +68,28 @@ else if (_state == BookState.Success)
                 <div class="bk-slot-title">@Slot.Title</div>
                 <div class="bk-slot-studio">@Slot.StudioName</div>
             </div>
+            <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+        </div>
+    </div>
+}
+else if (_state == BookState.Returned)
+{
+    @* #2982 — back from the hosted checkout. TWO facts, reported separately, because they are known
+       with different certainty: the BOOKING is settled (book-then-pay reserved the spot before any
+       charge, so it holds even if the payment failed or was abandoned), while the PAYMENT is whatever
+       its record currently says — and the record may legitimately still be Pending, because the
+       settling callback is server-to-server and races the student's own redirect home. Claiming
+       "paid" here because the browser came back would be a guess dressed as a receipt. *@
+    <div class="bk-shell">
+        <div class="bk-success-box">
+            <div class="bk-success-icon" aria-hidden="true">✓</div>
+            <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
+            <div class="bk-slot-card bk-slot-card--confirmed">
+                <div class="bk-slot-time">@Slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM · HH:mm") – @Slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
+                <div class="bk-slot-title">@Slot.Title</div>
+                <div class="bk-slot-studio">@Slot.StudioName</div>
+            </div>
+            <p class="bk-pay-status" role="status">@PaymentStatusText</p>
             <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
         </div>
     </div>
@@ -146,6 +173,12 @@ else
     [Parameter] public string Slug { get; set; } = "";
     [Parameter] public Guid SlotId { get; set; }
 
+    // #2982 — set by the ReturnUrl the checkout was created with, so a student coming back from the
+    // hosted checkout lands on a confirmation instead of the bare class list. It names the booking that
+    // was already reserved; the PAYMENT's state is looked up, never inferred from the redirect.
+    [SupplyParameterFromQuery(Name = "booked")]
+    public Guid? ReturnedBookingId { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -160,12 +193,23 @@ else
     private PayChoice _payChoice = PayChoice.None;
     private LiqPayCheckoutResult? _checkout;
 
+    // #2982 — the payment record behind a return, when there is one. A null Status means no payment row
+    // exists for this order at all (checkout abandoned before the provider created one) — an expected
+    // answer, distinct from Pending, and the student is told the honest version of each.
+    private PaymentStatusView? _payment;
+
     private bool IsPriced => Slot?.PriceKopecks is > 0;
     private string PriceDisplay => Slot?.PriceKopecks is { } k
         ? Money.FromKopecks(k).Uah.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " ₴"
         : string.Empty;
 
     private BookingPayFlow PayFlow => BookingPaymentFlowResolver.Resolve(_policy, IsPriced, _liqPayConnected);
+
+    // #2982 — what the payment record says was charged, for the receipt line. Deliberately distinct from
+    // PriceDisplay (the slot's current price): the two can differ, and only one of them is a fact.
+    private string PaidDisplay => _payment is { AmountKopecks: > 0 } p
+        ? Money.FromKopecks(p.AmountKopecks).Uah.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " ₴"
+        : PriceDisplay;
 
     // Confirm is gated only where a choice is genuinely required: the Optional flow must not let Confirm
     // act before the student has picked online-or-studio (#2950). Every other flow has a single action.
@@ -176,6 +220,21 @@ else
         BookingPayFlow.OnlineRequired => Localizer["Booking.PayAndBook"],
         BookingPayFlow.Choice when _payChoice == PayChoice.Online => Localizer["Booking.PayAndBook"],
         _ => Localizer["Booking.Confirm"],
+    };
+
+    // #2982 — each branch is a DIFFERENT thing to tell the student, so none of them may be collapsed
+    // into a generic "thanks". Pending is not a failure and must not read as one: the settling callback
+    // simply has not landed yet. A missing record is not Pending either — nothing was ever charged.
+    private string PaymentStatusText => _payment?.Status switch
+    {
+        // The amount CHARGED, read off the payment record — not PriceDisplay, which is the price of the
+        // slot in the URL. A receipt line must report what was actually paid; sourcing it from the page's
+        // own route would let the two disagree, and the line would state the wrong one with confidence.
+        PaymentStatus.Completed or PaymentStatus.Accepted => Localizer["Booking.Pay.Completed", PaidDisplay],
+        PaymentStatus.Failed => Localizer["Booking.Pay.Failed"],
+        PaymentStatus.Refunded => Localizer["Booking.Pay.Refunded"],
+        PaymentStatus.Pending => Localizer["Booking.Pay.Pending"],
+        _ => Localizer["Booking.Pay.NotPaid"],
     };
 
     private string? ErrorMessage => _errorKey switch
@@ -205,6 +264,17 @@ else
         var connections = await Payments.GetConnectionsAsync(Slot.TenantId.Value, CancellationToken.None);
         _liqPayConnected = connections.Any(c =>
             c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
+
+        // #2982 — back from the hosted checkout. Read the payment's actual state; do NOT treat the
+        // redirect as proof of payment (the student's browser performs it whether they paid, abandoned,
+        // or pressed back, and the settling callback is a separate, possibly later, server-to-server call).
+        if (ReturnedBookingId is { } bookingId && await OwnsBookingAsync(bookingId))
+        {
+            _payment = await PaymentStatusQuery.HandleAsync(
+                new GetPaymentStatusByOrderIdQuery(Slot.TenantId, "booking-" + bookingId), CancellationToken.None);
+            _state = BookState.Returned;
+            return;
+        }
 
         _state = BookState.Ready;
     }
@@ -262,7 +332,11 @@ else
                 Slot.TenantId, new PaymentClientId(actorGuid), orderId,
                 Slot.PriceKopecks!.Value, Slot.Title,
                 CallbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
-                ReturnUrl: $"{baseUrl}/s/{Slug}/classes"), CancellationToken.None);
+                // #2982 — return to THIS page carrying the booking, not to the class list. The old
+                // ReturnUrl pointed at /s/{slug}/classes, so a student who had just paid on a third-party
+                // site was dropped onto an ordinary list that said nothing about either the booking or
+                // the payment — silence at the exact moment they needed an answer.
+                ReturnUrl: $"{baseUrl}/s/{Slug}/book/{SlotId}?booked={booking.Id}"), CancellationToken.None);
 
             _state = BookState.PayRedirect;
         }
@@ -281,6 +355,43 @@ else
     // runs inside an already-connected InteractiveServer circuit, where HttpContext (and so the
     // attribution cookie) is no longer available (#2398's ThemeCookie note applies here too) — the
     // JS interop round-trip is the only reliable read at this point.
+    // #2982 — the `booked=` guid arrives in a URL the student's browser was handed by a THIRD PARTY, so
+    // it is an input, not a credential. Without this check the page would report any booking's payment
+    // state to any signed-in visitor who supplied its id — a guid is unguessable, but "unguessable" is a
+    // property of the attacker's luck, not an authorisation decision. So resolve who is actually asking
+    // and answer only about their own booking; anything else falls through to the ordinary Ready state,
+    // which is also the correct response to a stale or mistyped link.
+    private async Task<bool> OwnsBookingAsync(Guid bookingId)
+    {
+        if (Slot is null || AuthenticationStateTask is null) return false;
+
+        var auth = await AuthenticationStateTask;
+        var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
+            ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var email = auth.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
+            ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value;
+        if (actorRaw is null || email is null || !Guid.TryParse(actorRaw, out var actorGuid)) return false;
+
+        var booking = await BookingByIdQuery.HandleAsync(
+            new GetBookingByIdQuery(Slot.TenantId, new BookingId(bookingId)), CancellationToken.None);
+        if (booking is null) return false;
+
+        // Owning the booking is not enough — it must be a booking for THIS slot. Without this, a student
+        // could pair their own cheap booking with an expensive slot's id and the page would render that
+        // class's title, time and price above a "paid" line: a screenshot that reads as a receipt for a
+        // class nobody paid for. Nothing server-side is corrupted, which is exactly why it would go
+        // unnoticed — the damage lands on whoever reads the screen at the door.
+        if (booking.SlotId != SlotId) return false;
+
+        // The booking stores the tenant's CRM client id, not the actor id (DEC-032/#2965) — comparing
+        // against the raw actor would never match and would silently hide every legitimate return.
+        var crmClientId = await ResolveClient.HandleAsync(
+            new ResolveOrCreateLinkedClientCommand(Slot.TenantId, new PlatformActorId(actorGuid), email),
+            CancellationToken.None);
+
+        return booking.ClientId == crmClientId.Value;
+    }
+
     private async Task<AttributionInfo?> ReadAttributionAsync()
     {
         try
@@ -303,6 +414,6 @@ else
         string? UtmSource, string? UtmMedium, string? UtmCampaign,
         string? UtmTerm, string? UtmContent, string? ReferrerHost);
 
-    private enum BookState { Loading, Ready, NotFound, Success, PayRedirect }
+    private enum BookState { Loading, Ready, NotFound, Success, PayRedirect, Returned }
     private enum PayChoice { None, Online, Studio }
 }

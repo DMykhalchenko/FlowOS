@@ -622,6 +622,21 @@
   <data name="Booking.ReservedPayPrompt" xml:space="preserve">
     <value>Місце заброньовано. Сплатіть {0}, щоб завершити запис.</value>
   </data>
+  <data name="Booking.Pay.Completed" xml:space="preserve">
+    <value>Оплачено {0}.</value>
+  </data>
+  <data name="Booking.Pay.Pending" xml:space="preserve">
+    <value>Платіж обробляється. Місце вже за вами — щойно банк підтвердить оплату, статус оновиться.</value>
+  </data>
+  <data name="Booking.Pay.Failed" xml:space="preserve">
+    <value>Платіж не пройшов. Місце залишається за вами — оплатіть у студії.</value>
+  </data>
+  <data name="Booking.Pay.Refunded" xml:space="preserve">
+    <value>Кошти повернено.</value>
+  </data>
+  <data name="Booking.Pay.NotPaid" xml:space="preserve">
+    <value>Оплату не завершено. Місце залишається за вами — оплатіть у студії.</value>
+  </data>
   <data name="Booking.Error.PaymentUnavailable" xml:space="preserve">
     <value>Онлайн-оплата зараз недоступна для цієї студії.</value>
   </data>

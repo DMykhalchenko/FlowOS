@@ -29,6 +29,8 @@ body { margin:0; font-family: var(--sans); }
 .loading-text, .notfound-text { color:var(--sumi-3); font-size:var(--text-sm); }
 .flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; }
 .success-check { color:var(--take); font-size:32px; margin-bottom:8px; }
+/* #2982 — the payment line under a confirmed booking: quiet meta tone in every state. */
+.bk-pay-status { font:14px/1.5 var(--sans); color:var(--sumi-2); margin:12px 0 0; }
 </style>
 </head>
 <body>
@@ -40,6 +42,7 @@ body { margin:0; font-family: var(--sans); }
       <button data-state="pending" aria-pressed="false" onclick="showState('pending')">Mutation pending</button>
       <button data-state="failure" aria-pressed="false" onclick="showState('failure')">Mutation failure</button>
       <button data-state="success" aria-pressed="false" onclick="showState('success')">Success</button>
+      <button data-state="returned" aria-pressed="false" onclick="showState('returned')">Returned from payment</button>
       <button data-state="notfound" aria-pressed="false" onclick="showState('notfound')">Not found</button>
     </div>
 
@@ -87,9 +90,29 @@ body { margin:0; font-family: var(--sans); }
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
       </div>
       <a class="flow-link" href="../classes/mockup.html">Back to classes</a>
-      <p style="font-size:11px;color:var(--rose);margin-top:8px;">Discrepancy: no payment
-      step (booking ≠ payment per §8a is correct, but the canonical pattern's pay-timing
-      choice is entirely absent), and no cancel/trust-reflection hooks after success.</p>
+      <p style="font-size:11px;color:var(--sumi-3);margin-top:8px;">Reached when no online
+      payment applies (free class, policy Off, or no connected provider). Remaining gap:
+      no cancel/trust-reflection hooks after success.</p>
+    </div>
+
+    <!-- #2982 — back from the hosted checkout. The booking is stated flatly; the payment is
+         reported from its record and may still be processing, because the settling callback is
+         server-to-server and races the payer's own redirect home. Switch the line below to see
+         each state the student can legitimately land on. -->
+    <div class="state-panel" data-state="returned">
+      <div class="success-check">✓</div>
+      <div class="bk-slot-card is-confirmed">
+        <strong>Vinyasa Flow</strong>
+        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
+        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+      </div>
+      <p class="bk-pay-status">Paid 300 ₴.</p>
+      <p class="bk-pay-status">Payment is processing. Your spot is held — the status updates as soon as the bank confirms it.</p>
+      <p class="bk-pay-status">The payment did not go through. Your spot is still held — pay at the studio.</p>
+      <a class="flow-link" href="../classes/mockup.html">Back to classes</a>
+      <p style="font-size:11px;color:var(--sumi-3);margin-top:8px;">All three lines are shown
+      together here for review; the live page renders exactly one. Quiet meta tone for every
+      state — a failed payment is not an emergency when the spot still holds.</p>
     </div>
 
     <div class="state-panel" data-state="notfound">

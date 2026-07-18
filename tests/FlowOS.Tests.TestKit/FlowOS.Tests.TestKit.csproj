@@ -14,6 +14,15 @@
     <ProjectReference Include="..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Infrastructure\FlowOS.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\ContentHub\FlowOS.Modules.ContentHub.Domain\FlowOS.Modules.ContentHub.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\ContentHub\FlowOS.Modules.ContentHub.Application\FlowOS.Modules.ContentHub.Application.csproj" />
+    <!-- #2987 — ScenarioWorld migrates the module schemas the money path touches, so it needs their
+         Infrastructure projects (the DbContexts + their migrations). Adding a module to a scenario means
+         adding its context here; that visibility is deliberate. -->
+    <ProjectReference Include="..\..\src\Modules\Platform\FlowOS.Modules.Platform.Infrastructure\FlowOS.Modules.Platform.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Infrastructure\FlowOS.Modules.Practitioner.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Scheduling\FlowOS.Modules.Scheduling.Infrastructure\FlowOS.Modules.Scheduling.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Booking\FlowOS.Modules.Booking.Infrastructure\FlowOS.Modules.Booking.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\CRM\FlowOS.Modules.CRM.Infrastructure\FlowOS.Modules.CRM.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Payments\FlowOS.Modules.Payments.Infrastructure\FlowOS.Modules.Payments.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Bogus" />
@@ -21,5 +30,7 @@
     <!-- OutboxSchema stands up the outbox table through its real EF model, not hand-written DDL (#2579). -->
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Respawn" />
+    <!-- #2987 — ScenarioWorld owns the container lifecycle so scenarios never do. -->
+    <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
 </Project>

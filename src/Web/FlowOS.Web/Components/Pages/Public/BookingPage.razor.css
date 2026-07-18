@@ -193,6 +193,18 @@
         color: var(--sumi, #2a2620);
     }
 
+    /* #2982 — the payment line under a confirmed booking. Deliberately quiet (meta tone, not an alert
+       colour): every state it can carry — settled, still processing, failed — sits beneath a booking
+       that HOLDS, so none of them is an emergency. Colouring a failed payment red here would shout
+       about the one fact that did not cost the student their spot. */
+    .bk-pay-status {
+        margin: 12px 0 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--sumi-2, #574f43);
+    }
+
     @media (max-width: 480px) {
         .bk-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
     }
