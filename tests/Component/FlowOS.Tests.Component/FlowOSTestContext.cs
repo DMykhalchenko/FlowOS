@@ -25,6 +25,22 @@ public abstract class FlowOSTestContext : BunitContext
 {
     protected FlowOSTestContext()
     {
+        // bUnit's default WaitForAssertion budget is ONE SECOND — measured off the assembly, not
+        // recalled: BunitContext.DefaultWaitTimeout == 00:00:01. Fifty test files call WaitForAssertion
+        // and none passes a timeout of its own, so the entire component suite waits one second for a
+        // render on a machine that may be starting Postgres containers alongside it.
+        //
+        // That is the whole story behind a day of FeedPageTests failures that reproduced on one build
+        // node, never on an idle one, and never locally: a time budget is a canary for CPU contention,
+        // and it fails in whichever class happens to be waiting — never the one responsible.
+        //
+        // Raising it cannot hide a regression, and that asymmetry is the point: a timeout produces only
+        // FALSE FAILURES, never a false pass. A genuinely broken component does not start passing with a
+        // larger budget — it never passes. This is unlike a retry, which does hide real intermittent
+        // faults. Verified with Zenbook that nothing depends on a wait failing FAST: no
+        // Assert.Throws<WaitForFailedException>, no catch around a WaitForAssertion, zero occurrences.
+        DefaultWaitTimeout = TimeSpan.FromSeconds(10);
+
         Services.AddAuthorization(options =>
             options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser()));
         Services.RemoveAll<IAuthorizationService>();
