@@ -59,6 +59,56 @@ public sealed class SecurityHeadersMiddlewareTests
             Assert.Empty(hsts);
     }
 
+    // #2971 — the Telegram Mini App runs inside Telegram's webview (an IFRAME on Telegram Web) and needs
+    // the bridge script from telegram.org, so it cannot live under `frame-ancestors 'none'` + `script-src
+    // 'self'`. The exception is scoped to one path prefix; these tests exist to keep it scoped.
+    [Fact]
+    public async Task InvokeAsync_MiniAppPath_AllowsTelegramToFrameAndToServeTheBridgeScript()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Path = "/telegram-miniapp/index.html";
+        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv("Production"));
+
+        await middleware.InvokeAsync(context);
+
+        var csp = context.Response.Headers["Content-Security-Policy"].ToString();
+        Assert.Contains("script-src 'self' https://telegram.org", csp);
+        Assert.Contains("frame-ancestors https://web.telegram.org https://telegram.org", csp);
+
+        // X-Frame-Options cannot express an allowlist, so it must be ABSENT here — sending DENY
+        // alongside the frame-ancestors exception would block the very embedding it permits.
+        Assert.Empty(context.Response.Headers["X-Frame-Options"].ToString());
+
+        // The widened policy is widened in exactly two places and nowhere else: no 'unsafe-inline'
+        // sneaks into styles, and nothing else may be framed or fetched.
+        Assert.Contains("style-src 'self';", csp);
+        Assert.DoesNotContain("unsafe-inline", csp);
+        Assert.Contains("default-src 'none'", csp);
+    }
+
+    // The dangerous failure is a prefix match instead of a segment match: `/telegram-miniapp-evil` is a
+    // DIFFERENT route, and if it inherited the exception, any page under it could be framed by Telegram
+    // and load third-party script. StartsWithSegments is what prevents that — asserted, not assumed.
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/admin/settings")]
+    [InlineData("/telegram-miniapp-evil/index.html")]
+    [InlineData("/nested/telegram-miniapp/index.html")]
+    public async Task InvokeAsync_EveryOtherPath_KeepsTheLockedDownPolicy(string path)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Path = path;
+        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv("Production"));
+
+        await middleware.InvokeAsync(context);
+
+        var csp = context.Response.Headers["Content-Security-Policy"].ToString();
+        Assert.Equal("DENY", context.Response.Headers["X-Frame-Options"].ToString());
+        Assert.Contains("frame-ancestors 'none'", csp);
+        Assert.Contains("script-src 'self';", csp);
+        Assert.DoesNotContain("telegram.org", csp);
+    }
+
     private static IWebHostEnvironment MakeEnv(string environmentName)
     {
         return new FakeWebHostEnvironment { EnvironmentName = environmentName };

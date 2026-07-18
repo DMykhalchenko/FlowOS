@@ -18,8 +18,17 @@ internal sealed class TelegramJwtService : IJwtTokenService
     public string IssueMiniAppToken(TenantId tenantId, long telegramUserId, string? firstName, string? languageCode)
     {
         var jwtSection = _configuration.GetSection("Auth:Jwt");
-        var signingKey = jwtSection["SigningKey"]
-            ?? throw new InvalidOperationException("Auth:Jwt:SigningKey is not configured.");
+
+        // #2971 — an EMPTY key is "not configured", not "a key that happens to be empty". appsettings.json
+        // ships `"SigningKey": ""`, and SecurityExtensions already reads that as unset (IsNullOrWhiteSpace)
+        // and skips registering the bearer scheme. This guard checked only for null, so the empty default
+        // sailed past it and died several layers down inside SymmetricSecurityKey with
+        // «IDX10703: key length is zero» — a 500 naming a class the reader never wrote, instead of the
+        // setting they forgot. Found by the first real end-to-end call this endpoint has ever had: it had
+        // no caller until now, so nobody had reached the line.
+        var signingKey = jwtSection["SigningKey"];
+        if (string.IsNullOrWhiteSpace(signingKey))
+            throw new InvalidOperationException("Auth:Jwt:SigningKey is not configured.");
         var issuer = jwtSection["Issuer"];
         var audience = jwtSection["Audience"];
 
