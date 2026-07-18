@@ -451,6 +451,7 @@ app.MapSitemapEndpoints();
 app.MapRobotsTxtEndpoint();
 app.MapTelegramWebhookEndpoints();
 app.MapTelegramMiniAppEndpoints();
+app.MapTelegramMiniAppReadEndpoints();
 app.MapTelegramAdminEndpoints();
 app.MapContentAdminEndpoints();
 app.MapPublicContentEndpoints();
