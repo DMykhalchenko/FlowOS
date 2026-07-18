@@ -8,7 +8,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done |
 
-The canonical **settings surface for choosing disciplines** — the **§4a editing surface** specialised: a **category drum** (Disciplines active, siblings locked) + search + canon chips + the shared **contextual dock** (Close · Guide · Save). One implementation for Student / Practitioner / Admin.
+The canonical **settings surface for choosing disciplines** — the **§4a editing surface** specialised: a **category drum** (Disciplines active, siblings locked) + search + canon chips + the shared **contextual dock** (Close · Довідка · Save). One implementation for Student / Practitioner / Admin.
 
 ## API
 | Parameter | Type | Purpose |
@@ -20,7 +20,7 @@ The canonical **settings surface for choosing disciplines** — the **§4a editi
 | `Error` | string? | Inline error. |
 
 ## Behaviour (§4a)
-- Drum on top (Disciplines active, siblings locked with lock glyph) · body = search + `DisciplineChips` · contextual dock Close/Guide/Save (Save = take accent C). Hard-gate → Close disabled, dock lock-dimmed.
+- Drum on top (Disciplines active, siblings locked with lock glyph) · body = search + `DisciplineChips` · contextual dock Close/Довідка/Save (Save = take accent C). Hard-gate → Close disabled, dock lock-dimmed.
 - **The locked siblings are the ACTUAL neighbours of Disciplines in the settings category list — «Безпека» left, «Платежі» right** (#3008). The drum's whole job is to say *where you are standing* among the settings; a sibling that is not in that list tells the newcomer the app has a room it does not have. Before #3008 the component defaulted to «Вигляд» and «Роль і студії»: the second had been retired in #2890/#2891 (facet activation moved to the header account menu) and named a category that no longer existed anywhere, and the first was a real category that is simply not adjacent. This mockup was wrong too — it drew «Профіль», which is not a settings category at all, so implementing it literally would have reproduced the same defect from the canon side. When the settings list changes, this drum changes with it.
 
 ## Composition

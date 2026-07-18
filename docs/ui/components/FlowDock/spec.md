@@ -23,7 +23,8 @@ Mode & actions come from `ShellDockState` (injected): `ContextActive`, `Current`
 ## Modes
 
 1. **Default nav** — three fixed keys: **Стрічка** (`/me/feed`) · **Календар** (`/calendar`) · **Профіль** (`/practitioner/profile` for Teacher/Host, else `/me/profile`). Active key = `is-on` (lit). `aria-current="page"` on the active key.
-2. **Contextual** (`ContextActive`, §4a) — the three keys are replaced by **Закрити · Guide · Зберегти**; **Зберегти = the lit key** (`dk-act--save`, disabled unless `CanSave`); Закрити disabled during a hard gate; Guide toggles the help panel (`is-on` when open).
+2. **Contextual** (`ContextActive`, §4a) — the three keys are replaced by **Закрити · Довідка · Зберегти**; **Зберегти = the lit key** (`dk-act--save`, disabled unless `CanSave`); Закрити disabled during a hard gate; Довідка toggles the help panel (`is-on` when open).
+   - **`GuideLabel` is optional and its fallback is LOCALIZED, never a literal** (#3011). It used to be `?? "Guide"`, so every surface that did not pass a label rendered an English word beside two translated ones — including the onboarding gate, the first screen a new account sees, where the help panel is collapsed by default and that word was the only way in. A default nobody passes explicitly is what everyone sees, so a literal there is not a small omission: it is the app's behaviour. `StudioSettings.GuideHeading` had already settled the term as **«Довідка»**; the dock simply never used it. Pass `GuideLabel` only to say something *other* than «Довідка».
 3. **Locked** (`Locked && !ContextActive`) — dock dims, shows a lock glyph, keys non-navigable until the gate is satisfied. A contextual dock is never lock-dimmed (its Close key carries the gate).
 
 ## States

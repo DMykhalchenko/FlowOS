@@ -48,7 +48,7 @@
     @if (Dock.GuideOpen)
     {
         <div class="guide">
-            <span class="gl">@GuideGlyph Guide</span>
+            <span class="gl">@GuideGlyph @Shared["Common.Guide"]</span>
             <p>@Localizer["Disciplines.GuideText"]</p>
         </div>
     }
@@ -121,8 +121,7 @@
             OnClose: Close,
             CloseLabel: Localizer["Disciplines.Close"],
             CloseEnabled: !HardGate,
-            OnGuide: Dock.ToggleGuide,
-            GuideLabel: "Guide"));
+            OnGuide: Dock.ToggleGuide));
     }
 
     protected override void OnParametersSet() => Dock.SetCanSave(Selected.Count > 0);

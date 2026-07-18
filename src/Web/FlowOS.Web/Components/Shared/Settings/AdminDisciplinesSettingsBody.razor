@@ -60,8 +60,7 @@ else
             OnClose: () => Nav.NavigateTo("/admin/settings"),
             CloseLabel: Localizer["Disciplines.Close"],
             CloseEnabled: !ShellGate.HardGateActive,
-            OnGuide: Dock.ToggleGuide,
-            GuideLabel: "Guide"));
+            OnGuide: Dock.ToggleGuide));
     }
 
     private void OnDockChanged() => InvokeAsync(StateHasChanged);
