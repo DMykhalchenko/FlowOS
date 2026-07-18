@@ -1,9 +1,21 @@
 @* Spaces category body (page-canon §5a; #2564). A single AssistRow linking to /practitioner/venues —
-   the same "settings category as a documented entry point to a dedicated management route" shape as
-   RolesSettingsBody's Collaborations link (#2325). Not an inline list: a hall's edit sheet (photo
-   upload, capacity slider, equipment tags) doesn't fit the ring's flat line-row law (component-canon
-   §6a), so this stays its own route rather than being folded in. This body replaces the calendar's
-   retired cal-nav-link (docs/ui/pages/calendar/spec.md) as the in-app entry point to hall authoring. *@
+   the "settings category as a documented entry point to a dedicated management route" shape. Not an
+   inline list: a hall's edit sheet (photo upload, capacity slider, equipment tags) doesn't fit the ring's
+   flat line-row law (component-canon §6a), so this stays its own route rather than being folded in. This
+   body replaces the calendar's retired cal-nav-link (docs/ui/pages/calendar/spec.md) as the in-app entry
+   point to hall authoring.
+
+   #2944 — the category read as an EMPTY LIST. The owner saw the lone row above a screenful of blank
+   ground and concluded no space was configured, though «Головний зал» exists and shows on the venues
+   page. Two things produced that reading, and both are fixed here WITHOUT adding the inline list §6a
+   forbids: the row's detail — the one sentence saying what this category is — was truncated to
+   «Додавайте, перейменовуйте, задав…» at 390px by the row law's nowrap/ellipsis, and nothing else on the
+   surface said that management lives elsewhere, so the blank ground read as missing data rather than as
+   the end of a short entry point.
+
+   The earlier version of this comment cited RolesSettingsBody as the sibling of this shape. That body no
+   longer exists — the «Роль і студії» category was retired in #2890/#2891 — so the citation is dropped
+   rather than left pointing at a file a reader cannot open. *@
 
 @inject IStringLocalizer<AdminResource> Localizer
 
@@ -12,4 +24,6 @@
                Title="@Localizer["Settings.SpacesLabel"]"
                Detail="@Localizer["Settings.SpacesLinkDetail"]"
                Href="/practitioner/venues" />
+
+    <p class="sp-note">@Localizer["Settings.SpacesEntryNote"]</p>
 </div>

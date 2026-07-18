@@ -1816,6 +1816,9 @@
   <data name="Settings.SpacesLinkDetail" xml:space="preserve">
     <value>Add, rename, and set capacity, equipment, and welcomed disciplines</value>
   </data>
+  <data name="Settings.SpacesEntryNote" xml:space="preserve">
+    <value>Existing halls, their capacity and equipment live on the spaces management page. Open the row above to see them.</value>
+  </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram Bot</value>
   </data>

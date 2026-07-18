@@ -1816,6 +1816,9 @@
   <data name="Settings.SpacesLinkDetail" xml:space="preserve">
     <value>Додавайте, перейменовуйте, задавайте місткість, обладнання та дисципліни, яким тут раді</value>
   </data>
+  <data name="Settings.SpacesEntryNote" xml:space="preserve">
+    <value>Наявні зали, їхня місткість і обладнання — на сторінці керування просторами. Натисніть рядок вище, щоб її відкрити.</value>
+  </data>
   <data name="Settings.TelegramLabel" xml:space="preserve">
     <value>Telegram-бот</value>
   </data>
