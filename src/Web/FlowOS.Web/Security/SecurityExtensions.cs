@@ -40,8 +40,13 @@ internal static class SecurityExtensions
         // therefore unconditional. Demanding the settings instead was the first attempt and was wrong:
         // compose passes `${Auth__Jwt__Issuer:-}` — an explicit empty string — so it would have turned a
         // copied .env template into a refusal to start, and bought nothing a safe default doesn't give.
-        var resolvedIssuer = FlowJwtDefaults.IssuerOrDefault(issuer);
-        var resolvedAudience = FlowJwtDefaults.AudienceOrDefault(audience);
+        // Safe is not the same as visible: a host that fell back looks identical to one configured on
+        // purpose, so the resolution is carried forward and announced once at startup
+        // (JwtConfigurationAnnouncer). Raised by Tesseract reviewing #3021 — the fix closed a hole in the
+        // validation and opened a quiet one next to it.
+        var resolution = FlowJwtDefaults.Resolve(issuer, audience);
+        services.AddSingleton(resolution);
+        services.AddHostedService<JwtConfigurationAnnouncer>();
 
         // JWT is added as an additional scheme for API endpoints only.
         // Identity cookie auth (registered by AddPlatformInfrastructure) remains the default
@@ -54,9 +59,9 @@ internal static class SecurityExtensions
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
-                    ValidIssuer = resolvedIssuer,
+                    ValidIssuer = resolution.Issuer,
                     ValidateAudience = true,
-                    ValidAudience = resolvedAudience,
+                    ValidAudience = resolution.Audience,
                     ValidateLifetime = true,
                     RequireExpirationTime = true,
                     ClockSkew = TimeSpan.FromSeconds(30),
