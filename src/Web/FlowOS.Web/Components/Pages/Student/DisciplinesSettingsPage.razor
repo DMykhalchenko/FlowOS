@@ -12,6 +12,7 @@
 @inject ShellGateState ShellGate
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@implements IDisposable
 
 <PageTitle>@Localizer["Disciplines.PageTitle"]</PageTitle>
 
@@ -53,6 +54,15 @@ else
             foreach (var d in profile.DisciplinePreferences)
                 _selected.Add(d);
 
+        // #2945 — the student gate never raised this, so HardGate stayed false and the dock's «Закрити»
+        // key rendered ENABLED on the first screen a new account ever sees. Pressing it navigated to
+        // /me/feed, which StudentMeLayout bounced straight back here — the door was offered, and it
+        // silently returned the person to where they stood. Canon is explicit (DisciplineGate spec,
+        // §gate/§4a: hard-gate → Close disabled); PractitionerGateLayout has always raised it, and only
+        // this path was missed. The nav-dock is correctly NOT lock-dimmed here — a contextual dock is
+        // active, so its own Close key carries the gate (FlowDock.IsLocked).
+        ShellGate.SetHardGate(profile?.IsOnboardingComplete != true);
+
         _all = TaxonomyReader.GetAll()
             .OrderBy(e => e.Element)
             .ThenBy(e => e.Name)
@@ -78,6 +88,7 @@ else
             if (actorId is null) return;
             await StudentClient.SetDisciplinePreferencesAsync(actorId.Value, [.._selected], CancellationToken.None);
             Gate.MarkComplete();
+            ShellGate.SetHardGate(false);
             Nav.NavigateTo("/me/feed");
         }
         catch (InvalidOperationException ex)
@@ -86,6 +97,11 @@ else
         }
         finally { _saving = false; }
     }
+
+    // The lock belongs to this screen, not to the circuit: leaving by any other door (browser back, a
+    // direct URL) must not strand the shell dock locked. A still-incomplete student is redirected back
+    // here by StudentMeLayout, which re-raises it on init.
+    public void Dispose() => ShellGate.SetHardGate(false);
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
