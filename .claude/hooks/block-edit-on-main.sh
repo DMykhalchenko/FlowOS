@@ -70,12 +70,28 @@ EOF
   exit 2
 fi
 
-# On a feature branch: soft-warn (non-blocking) when no work-context exists for it.
+# On a feature branch: soft-warn (non-blocking) about the work context.
 # Branch names end in the issue number (work start: <prefix>/<slug>-<N>); a branch with
 # no trailing number is treated as manual and not warned, to avoid false positives.
+#
+# FlowOS#3034: this used to look for `.tmp/flowos/work-context/<N>.json`, a path that has never
+# existed — so the note fired on EVERY edit on a numbered branch, including right after a
+# successful `flowos issue start`, telling you that you had probably skipped it. A warning that
+# always fires is one nobody reads. The real store is a single CLI-local file holding ONE context,
+# so the useful question is not "does a file exist" but "does the context still point at THIS
+# branch's issue" — the divergence behind flowos-ops#689/#696, where a stale context made
+# `pipeline run` build a merged branch and `pr open` title a PR for finished work.
 issue_num="$(printf '%s' "$current_branch" | grep -oE '[0-9]+$' || true)"
-if [ -n "$issue_num" ] && [ ! -f "$repo_root/.tmp/flowos/work-context/$issue_num.json" ]; then
-  echo "NOTE: no work-context for issue #$issue_num (.tmp/flowos/work-context/$issue_num.json missing). If you skipped 'flowos issue start', the commit/PR template may be unset." >&2
+ctx_file="${XDG_DATA_HOME:-$HOME/.local/share}/flowos-ops/context.json"
+if [ -n "$issue_num" ]; then
+  if [ ! -f "$ctx_file" ]; then
+    echo "NOTE: no work context recorded ($ctx_file missing). If you skipped 'flowos issue start', the commit/PR template may be unset." >&2
+  else
+    ctx_issue="$(grep -oE '"issueNumber"[[:space:]]*:[[:space:]]*[0-9]+' "$ctx_file" | grep -oE '[0-9]+' | tail -1 || true)"
+    if [ -n "$ctx_issue" ] && [ "$ctx_issue" != "$issue_num" ]; then
+      echo "NOTE: work context points at issue #$ctx_issue, but this branch is for #$issue_num. Commands that read it (pr open, pipeline run) will act on #$ctx_issue — run 'flowos issue start $issue_num' to correct it." >&2
+    fi
+  fi
 fi
 
 exit 0
