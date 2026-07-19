@@ -23,7 +23,7 @@ public sealed class TelegramBotAdminHandlerTests
         var botApi = Substitute.For<ITelegramBotApiPort>();
         botApi.ValidateBotTokenAsync(default!, default).ReturnsForAnyArgs((TelegramBotInfo?)null);
         var configs = Substitute.For<ITelegramBotConfigRepository>();
-        var handler = new ConnectTelegramBotHandler(botApi, configs, NullLogger<ConnectTelegramBotHandler>.Instance);
+        var handler = new ConnectTelegramBotHandler(botApi, configs, [], NullLogger<ConnectTelegramBotHandler>.Instance);
 
         var result = await handler.HandleAsync(new ConnectTelegramBotCommand(TenantId, ValidToken, BaseUrl), default);
 
@@ -40,7 +40,7 @@ public sealed class TelegramBotAdminHandlerTests
         botApi.RegisterWebhookAsync(default!, default!, default!, default)
               .ThrowsAsyncForAnyArgs(new Exception("network error"));
         var configs = Substitute.For<ITelegramBotConfigRepository>();
-        var handler = new ConnectTelegramBotHandler(botApi, configs, NullLogger<ConnectTelegramBotHandler>.Instance);
+        var handler = new ConnectTelegramBotHandler(botApi, configs, [], NullLogger<ConnectTelegramBotHandler>.Instance);
 
         var result = await handler.HandleAsync(new ConnectTelegramBotCommand(TenantId, ValidToken, BaseUrl), default);
 
@@ -56,7 +56,7 @@ public sealed class TelegramBotAdminHandlerTests
         botApi.ValidateBotTokenAsync(default!, default).ReturnsForAnyArgs(new TelegramBotInfo(1, "mybot", "My Bot"));
         var configs = Substitute.For<ITelegramBotConfigRepository>();
         configs.FindByTenantAsync(TenantId, default).ReturnsForAnyArgs((TelegramBotConfig?)null);
-        var handler = new ConnectTelegramBotHandler(botApi, configs, NullLogger<ConnectTelegramBotHandler>.Instance);
+        var handler = new ConnectTelegramBotHandler(botApi, configs, [], NullLogger<ConnectTelegramBotHandler>.Instance);
 
         var result = await handler.HandleAsync(new ConnectTelegramBotCommand(TenantId, ValidToken, BaseUrl), default);
 
@@ -77,7 +77,7 @@ public sealed class TelegramBotAdminHandlerTests
         botApi.ValidateBotTokenAsync(default!, default).ReturnsForAnyArgs(new TelegramBotInfo(2, "newbot", "New Bot"));
         var configs = Substitute.For<ITelegramBotConfigRepository>();
         configs.FindByTenantAsync(TenantId, default).ReturnsForAnyArgs(existing);
-        var handler = new ConnectTelegramBotHandler(botApi, configs, NullLogger<ConnectTelegramBotHandler>.Instance);
+        var handler = new ConnectTelegramBotHandler(botApi, configs, [], NullLogger<ConnectTelegramBotHandler>.Instance);
 
         var result = await handler.HandleAsync(new ConnectTelegramBotCommand(TenantId, ValidToken, BaseUrl), default);
 

@@ -25,6 +25,11 @@ public sealed class TelegramGetScheduleHandler : ITelegramUpdateHandler
         _schedulePort = schedulePort;
     }
 
+    public TelegramCommandDescriptor? Command =>
+
+        new("schedule", "Мій розклад на сьогодні");
+
+
     public bool CanHandle(TelegramUpdate update) =>
         string.Equals(update.MessageText?.Trim(), "/schedule", StringComparison.OrdinalIgnoreCase);
 

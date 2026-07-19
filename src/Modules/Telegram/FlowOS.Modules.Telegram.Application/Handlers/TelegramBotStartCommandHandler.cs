@@ -34,6 +34,9 @@ public sealed class TelegramBotStartCommandHandler : ITelegramUpdateHandler
     // that says WHICH PERSON is connecting. Without it every binding was created with a null ClientId,
     // `Activate(clientId)` was never reachable, and therefore no notification could ever be delivered to
     // anyone — including someone who found the bot on their own.
+    public TelegramCommandDescriptor? Command =>
+        new("start", "Підключити цей Telegram до FlowOS");
+
     public bool CanHandle(TelegramUpdate update)
     {
         var text = update.MessageText?.Trim();

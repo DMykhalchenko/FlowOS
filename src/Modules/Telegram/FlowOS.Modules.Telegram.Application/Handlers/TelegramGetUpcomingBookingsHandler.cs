@@ -25,6 +25,11 @@ public sealed class TelegramGetUpcomingBookingsHandler : ITelegramUpdateHandler
         _bookingPort = bookingPort;
     }
 
+    public TelegramCommandDescriptor? Command =>
+
+        new("bookings", "Мої найближчі записи");
+
+
     public bool CanHandle(TelegramUpdate update) =>
         string.Equals(update.MessageText?.Trim(), "/bookings", StringComparison.OrdinalIgnoreCase);
 
