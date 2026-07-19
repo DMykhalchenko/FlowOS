@@ -111,5 +111,19 @@ public sealed class TelegramUpdateDispatcher
                 throw;
             }
         }
+
+        // Falling out of the loop means NO handler claimed this update. Until #3051 that was a
+        // bare `return`: no log, no metric, no dedup row — indistinguishable from success at every
+        // observable layer. It is how a deserialization defect took the entire inbound Telegram
+        // surface offline while the webhook answered 200, Telegram reported zero delivery errors,
+        // and the admin UI kept saying "connected". An update nobody handles is a fact worth
+        // stating, whether it is an unknown command or a bug upstream of the handlers.
+        _logger.LogWarning(
+            "No handler matched Telegram update {UpdateId} of type {UpdateType} (message text present: {HasText}, callback data present: {HasCallback})",
+            update.UpdateId, update.UpdateType, update.MessageText is not null, update.CallbackData is not null);
+        _skippedCounter.Add(1,
+            new KeyValuePair<string, object?>("tenant_id", tenantIdStr),
+            new KeyValuePair<string, object?>("update_type", update.UpdateType),
+            new KeyValuePair<string, object?>("reason", "no_handler"));
     }
 }
