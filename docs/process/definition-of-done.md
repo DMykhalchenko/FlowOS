@@ -10,7 +10,7 @@ A task is done only when:
 - test evidence is provided (commands run, results summarized) for non-trivial changes; coverage statement included when coverage tooling is active
 - tenant boundaries are respected
 - module boundaries are respected
-- the module class diagram was read before the model was proposed, and named in `Diagrams reviewed:` on the issue and the PR — or that field says `N/A — no module boundary touched` (AGENTS.md → Architecture Rules; `flowos issue get <N>` injects the diagram)
+- the design source was read before the code was written, and named in `Design sources reviewed:` on the issue and the PR — the module class diagram for `domain:*` work, the canon spec for `domain:ui` work — or that field says `N/A` with a reason (AGENTS.md → Architecture Rules; `flowos issue get <N>` injects whichever applies)
 - no unrelated refactoring is included
 - documentation is updated when architecture or behavior changes
 - security-sensitive behavior is not weakened
