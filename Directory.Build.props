@@ -30,6 +30,26 @@
     <TreatWarningsAsErrors Condition="'$(FlowOsStrictWarnings)' == '' and '$(Configuration)' != 'Release'">false</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <!-- #3057 — ONE advisory, by URL, never a blanket NuGetAudit disable.
+         AngleSharp CVE-2026-54570 (mXSS): before 1.5.0, MathML `annotation-xml` handling plus unescaped
+         `<`/`>` in attribute values let sanitized output re-parse in a browser as live markup.
+
+         Why it is suppressed rather than fixed: our only AngleSharp is transitive through HtmlSanitizer,
+         whose LATEST release (9.0.892) pins `AngleSharp (= 0.17.1)` exactly. Overriding that pin is not
+         merely risky, it does not compile — HtmlSanitizer's public surface exposes AngleSharp 0.17's
+         `IMarkupFormatter`, so forcing 1.5.0 fails with CS0012. Measured, not assumed.
+
+         Why it is SAFE to suppress, and this is the part that must not be taken on trust: the vulnerable
+         path needs attacker-controlled markup to reach AngleSharp's parser, and it cannot. The sole
+         consumer is ContentMarkdown.ToSafeHtml, whose Markdig pipeline runs `.DisableHtml()`, so raw HTML
+         in tenant-authored Markdown is escaped to text upstream of the sanitizer. That is asserted by
+         ContentMarkdownTests — including the advisory's own annotation-xml payload — so if anyone ever
+         enables raw HTML there, those tests fail before this suppression can hide anything.
+
+         REMOVE THIS when HtmlSanitizer ships a build carrying AngleSharp >= 1.5.0.
+         AngleSharpAdvisorySuppressionTests fails when that happens, so the suppression cannot quietly
+         outlive its reason. -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-pgww-w46g-26qg" />
     <!-- Roslynator static analysis — analyzer only, not a runtime dependency. -->
     <PackageReference Include="Roslynator.Analyzers">
       <PrivateAssets>all</PrivateAssets>
