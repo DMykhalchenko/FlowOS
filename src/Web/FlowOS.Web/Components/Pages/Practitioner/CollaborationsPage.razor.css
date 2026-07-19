@@ -108,7 +108,12 @@
         color: var(--sumi-3, #897e6c);
     }
 
-    .cl-actions { width: 100%; }
+    /* #3002 — `::deep` IS REQUIRED. `.cl-actions` is handed to a CHILD component (FlowPlate), so the
+       element carries FlowPlate's scope, not this page's: a plain `.cl-actions` compiles to
+       `.cl-actions[b-collaborations]` and matches NOTHING, so this phone-width full-width rule never
+       applied. Reached from `.cl-shell`, which this page does own. Found by the render guard (#3002) —
+       and being inside a media query is why it went unnoticed: it was only ever wrong on a phone. */
+    .cl-shell ::deep .cl-actions { width: 100%; }
 
     .cl-btn {
         flex: 1;
