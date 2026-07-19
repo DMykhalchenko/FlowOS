@@ -152,29 +152,6 @@
     color: var(--sumi-4);
 }
 
-.ven-photo-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 14px;
-    border: 1.5px solid var(--take);
-    border-radius: 100px;
-    background: var(--take-lo);
-    color: var(--take);
-    font: 600 13px/1 var(--sans);
-    cursor: pointer;
-    transition: background .1s ease;
-}
-
-.ven-photo-btn:hover { background: color-mix(in srgb, var(--take) 18%, transparent); }
-
-.ven-photo-input {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    pointer-events: none;
-}
-
 /* ── Label / input ───────────────────────────────────────────── */
 
 .ven-label {

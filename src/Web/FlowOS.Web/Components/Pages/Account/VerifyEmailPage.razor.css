@@ -39,19 +39,3 @@
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
     }
-
-    .verify-link {
-        color: var(--take, #5e7a3f);
-        font-size: 13px;
-        text-decoration: none;
-    }
-
-    .verify-link:hover {
-        text-decoration: underline;
-    }
-
-    .verify-footer {
-        margin: 0;
-        font-size: 13px;
-        color: var(--sumi-3, #897e6c);
-    }

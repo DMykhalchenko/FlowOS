@@ -1,5 +1,4 @@
-    .cls-not-found,
-    .cls-loading {
+.cls-not-found {
         display: flex;
         flex-direction: column;
         align-items: center;

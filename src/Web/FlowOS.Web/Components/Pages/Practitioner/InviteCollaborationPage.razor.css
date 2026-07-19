@@ -1,7 +1,1 @@
-/* Handle-lookup hint under the line-field — the practitioner @handle guidance that used to be the
-   FlowField Help slot (#2194). Quiet, sits just below the field / its validation line. */
-.collab-hint {
-    margin: 6px 0 0;
-    font-size: var(--text-xs, 11px);
-    line-height: 1.5;
-}
+

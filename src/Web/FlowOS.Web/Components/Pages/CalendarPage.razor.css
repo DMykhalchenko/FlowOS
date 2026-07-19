@@ -37,11 +37,3 @@
         flex: 0 0 360px;
     }
 }
-
-.cal-empty {
-    text-align: center;
-    font-family: var(--sans);
-    font-size: 14px;
-    color: var(--sumi-3);
-    padding: var(--space-8) var(--space-4);
-}

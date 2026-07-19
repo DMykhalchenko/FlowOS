@@ -26,9 +26,9 @@ p { margin: 0; }
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--line-1);
 }
+
 .lp-nav-inner,
 .lp-section-inner,
-.lp-hero-inner,
 .lp-footer-inner {
     max-width: 1080px;
     margin: 0 auto;
