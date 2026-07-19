@@ -114,16 +114,20 @@ body:
     validations:
       required: true
   - type: input
-    id: diagrams_reviewed
+    id: design_sources_reviewed
     attributes:
-      label: Diagrams reviewed
-      placeholder: Booking class diagram; module-dependency-graph
+      label: Design sources reviewed
+      placeholder: Booking class diagram; or docs/ui/components/FlowUpload/spec.md §4
       description: >-
-        AGENTS.md -> Architecture Rules requires reading the module class diagram (and, for a
-        boundary change, the cross-module dependency graph) BEFORE proposing the model.
-        `flowos issue get <N>` injects the class diagram for this issue's domain:* label.
-        Name what you read, or write "N/A - no module boundary touched". A rule nobody records
-        is a rule that degrades silently.
+        What did you read BEFORE writing this? For a `domain:*` module change that is the module
+        class diagram (and, for a boundary change, the cross-module dependency graph). For
+        `domain:ui` work there are no aggregates to draw — the artifact is the canon spec
+        (`docs/ui/components/<Name>/spec.md` or `docs/ui/pages/<area>/spec.md`, resolvable with
+        `flowos canon <component|route>`). `flowos issue get <N>` injects whichever applies.
+        Name what you read, or write "N/A - nothing applies" and say why. Measured 2026-07-18:
+        nine consecutive UI issues answered N/A truthfully because the field asked only about
+        diagrams, while canon specs changed two of those decisions outright. A required field
+        whose honest answer is almost always N/A teaches people to skip it.
     validations:
       required: true
   - type: textarea

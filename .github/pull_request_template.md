@@ -24,7 +24,7 @@
 ## Traceability
 
 - Trace IDs:
-- Diagrams reviewed:
+- Design sources reviewed:
 
 ## Notes
 
