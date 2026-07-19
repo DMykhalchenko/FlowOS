@@ -222,6 +222,25 @@ internal static class ScopedCssRenderGuard
     }
 }
 
-internal sealed class ScopedCssRenderException(IReadOnlyList<string> failures)
-    : Exception($"Render guard (#3002) found {failures.Count} problem(s) in the rendered markup:{Environment.NewLine}"
-        + string.Join(Environment.NewLine + Environment.NewLine, failures));
+internal sealed class ScopedCssRenderException : Exception
+{
+    internal ScopedCssRenderException(IReadOnlyList<string> failures)
+        : base($"Render guard (#3002) found {failures.Count} problem(s) in the rendered markup:{Environment.NewLine}"
+            + string.Join(Environment.NewLine + Environment.NewLine, failures))
+    {
+    }
+
+    // RCS1194 — the standard constructors. Unused here, and required: the analyzer runs as an ERROR under
+    // Release, which is how this first reached CI as a red build step.
+    internal ScopedCssRenderException()
+    {
+    }
+
+    internal ScopedCssRenderException(string message) : base(message)
+    {
+    }
+
+    internal ScopedCssRenderException(string message, Exception innerException) : base(message, innerException)
+    {
+    }
+}
