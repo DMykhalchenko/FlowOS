@@ -1,5 +1,9 @@
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -28,7 +32,7 @@ public sealed class CropInteropMessageSizeTests
     [Fact]
     public void TheBlazorHub_AcceptsAMessageAsLargeAsTheLargestCropFlowUploadWillAllow()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new HubOptionsWebFactory();
         using var scope = factory.Services.CreateScope();
 
         // ComponentHub is internal to the framework, so the options are reached by its closed generic
@@ -52,5 +56,47 @@ public sealed class CropInteropMessageSizeTests
             $"The Blazor hub accepts at most {configured} bytes, but FlowUpload permits a {FlowUploadMaxBytes}-byte " +
             $"crop, which is ~{largestCrop} bytes as base64. Anything larger is dropped in silence: the interop " +
             "result never arrives, the confirm key stays disabled, and nothing anywhere reports a failure.");
+    }
+}
+
+/// <summary>
+/// Boots the real <c>Program</c> for its DI only. `Test` is the load-bearing word: Program migrates every
+/// module's DbContext on startup under Development/Container, so a bare
+/// <see cref="WebApplicationFactory{T}"/> reaches for Postgres — which passes on a developer machine with
+/// the dev container up and fails on a build node that has none. That is how this test first went green
+/// locally and red in CI. The connection strings below are never dialled; they exist because registration
+/// requires them to parse. Same shape as <c>MediaServingWebFactory</c>.
+/// </summary>
+internal sealed class HubOptionsWebFactory : WebApplicationFactory<Program>
+{
+    private readonly string _root =
+        Path.Combine(Path.GetTempPath(), "flowos-hub-options-tests", Guid.NewGuid().ToString("N"));
+
+    private static readonly string[] Modules =
+    [
+        "Platform", "Attendance", "Booking", "CRM", "ContentHub", "Gamification", "Integrations",
+        "LearningPaths", "Memberships", "Notifications", "Payments", "Scheduling", "Shop", "Telegram"
+    ];
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Test");
+        builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(
+            Modules.ToDictionary(
+                m => $"ConnectionStrings:{m}",
+                _ => (string?)"Host=localhost;Database=test;Username=flowos;Password=flowos_dev")));
+
+        // DataProtection's key path is read eagerly at registration and points at an unwritable prod
+        // directory; the last registration wins.
+        builder.ConfigureTestServices(services => services.AddDataProtection()
+            .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_root, "dp-keys")))
+            .SetApplicationName("FlowOS"));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(_root))
+            Directory.Delete(_root, recursive: true);
     }
 }
