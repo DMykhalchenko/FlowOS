@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Telegram Mini App — mockup (#3052)</title>
+<style>
+/* ── mockup chrome only. NOT shipped. ───────────────────────────────────────────
+   The real bundle is CSP-locked: no inline <style>, no style="". Everything below
+   the .tg frame is what app.css must express in a linked stylesheet.
+   Colours here are Telegram's own themeParams values, hard-coded to show both
+   themes side by side; at runtime app.js writes them from tg.themeParams. */
+body{margin:0;background:#8d9a8f;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:28px}
+.grid{display:flex;flex-wrap:wrap;gap:26px;justify-content:center;align-items:flex-start}
+.case{width:300px}
+.cap{color:#fff;font-size:13px;font-weight:600;margin:0 0 8px 2px;letter-spacing:.02em}
+.cap small{display:block;font-weight:400;opacity:.75;letter-spacing:0}
+/* the phone frame + Telegram's own header, so placement is judged in context */
+.tg{border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.tg-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:14px;font-weight:600}
+.tg-bar .dot{width:22px;height:22px;border-radius:50%;background:#4f6f52;color:#fff;font-size:11px;
+  display:flex;align-items:center;justify-content:center;font-weight:700}
+.tg-bar .x{margin-left:auto;opacity:.5;font-weight:400}
+.screen{min-height:330px;padding:20px 18px 24px;display:flex;flex-direction:column}
+/* message states centre; list states top-align — the load-bearing layout note in the spec */
+.screen.centred{justify-content:center}
+
+/* ── light (Telegram default) ── */
+.light .tg-bar{background:#fff;color:#2b2a26;border-bottom:1px solid #e7e1d6}
+.light .screen{background:#f2ede3;color:#2b2a26}
+.light .hint{color:#897e6c}
+.light .row{border-bottom:1px solid #e2dbcd}
+.light .link{color:#4f6f52}
+.light .sk{background:#e4ddd0}
+.light .btn{background:#4f6f52;color:#fff}
+.light .stale{background:#efe7d6;color:#7a6a4e}
+
+/* ── dark (Telegram default) ── */
+.dark .tg-bar{background:#212d3b;color:#fff;border-bottom:1px solid #101921}
+.dark .screen{background:#17212b;color:#f5f5f5}
+.dark .hint{color:#8b9aa8}
+.dark .row{border-bottom:1px solid #243141}
+.dark .link{color:#6ab3f3}
+.dark .sk{background:#22303f}
+.dark .btn{background:#6ab3f3;color:#17212b}
+.dark .stale{background:#2a2416;color:#d8c48c}
+
+/* ── the actual surface ── */
+h1{font-size:19px;line-height:1.3;margin:0 0 6px}
+p{font-size:16px;line-height:1.5;margin:0 0 10px}
+.hint{font-size:14px;line-height:1.45;margin:10px 0 0}
+.greet{font-size:15px;margin:0 0 14px}
+.row{padding:13px 0}
+.row:last-of-type{border-bottom:none}
+.row .t{font-size:16px;line-height:1.35}
+.row .w{font-size:15px;margin-top:3px}
+.sk{height:15px;border-radius:4px}
+.sk.t{width:64%;margin-bottom:8px}
+.sk.w{width:44%;height:13px}
+.link{font-size:15px;text-decoration:none;display:inline-block;margin-top:18px;min-height:44px;line-height:44px}
+.btn{border:0;border-radius:9px;font-size:15px;font-weight:600;min-height:44px;padding:0 18px;
+  align-self:flex-start;margin-top:14px;cursor:pointer}
+.stale{font-size:13px;border-radius:7px;padding:7px 10px;margin:0 0 12px}
+.empty-ill{font-size:30px;margin:0 0 10px}
+</style>
+</head>
+<body>
+
+<div class="grid">
+
+  <!-- ══ THE STATE THIS SPEC EXISTS FOR ══ -->
+  <div class="case">
+    <p class="cap">list — light<small>the whole point: what have I got coming up here</small></p>
+    <div class="tg light">
+      <div class="tg-bar"><span class="dot">S</span>Syntez<span class="x">✕</span></div>
+      <div class="screen">
+        <p class="greet">Вітаємо, Данило</p>
+        <div class="row"><div class="t">Ранкова практика</div><div class="w hint">завтра, 09:00 – 10:30</div></div>
+        <div class="row"><div class="t">Вечірня практика</div><div class="w hint">чт, 24 лип, 19:00 – 20:30</div></div>
+        <div class="row"><div class="t">Індивідуальне заняття</div><div class="w hint">сб, 26 лип, 11:00 – 12:00</div></div>
+        <a class="link" href="#">Відкрити FlowOS →</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="case">
+    <p class="cap">list — dark<small>same screen, Telegram's dark themeParams</small></p>
+    <div class="tg dark">
+      <div class="tg-bar"><span class="dot">S</span>Syntez<span class="x">✕</span></div>
+      <div class="screen">
+        <p class="greet">Вітаємо, Данило</p>
+        <div class="row"><div class="t">Ранкова практика</div><div class="w hint">завтра, 09:00 – 10:30</div></div>
+        <div class="row"><div class="t">Вечірня практика</div><div class="w hint">чт, 24 лип, 19:00 – 20:30</div></div>
+        <div class="row"><div class="t">Індивідуальне заняття</div><div class="w hint">сб, 26 лип, 11:00 – 12:00</div></div>
+        <a class="link" href="#">Відкрити FlowOS →</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="case">
+    <p class="cap">loading<small>skeleton reserves the exact row size — zero shift</small></p>
+    <div class="tg light">
+      <div class="tg-bar"><span class="dot">S</span>Syntez<span class="x">✕</span></div>
+      <div class="screen">
+        <p class="greet">Вітаємо, Данило</p>
+        <div class="row"><div class="sk t"></div><div class="sk w"></div></div>
+        <div class="row"><div class="sk t"></div><div class="sk w"></div></div>
+        <div class="row"><div class="sk t"></div><div class="sk w"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="case">
+    <p class="cap">empty<small>NOT an error, NOT a blank screen</small></p>
+    <div class="tg light">
+      <div class="tg-bar"><span class="dot">S</span>Syntez<span class="x">✕</span></div>
+      <div class="screen centred">
+        <!-- No illustration glyph, deliberately. An emoji rendered as a broken box when I
+             actually looked at this mockup, and it carries no meaning the heading does not
+             already carry. A FlowOS icon would be wrong here too: this screen follows
+             Telegram's visual language, not the washi icon system. Type alone. -->
+        <h1>Найближчих записів немає</h1>
+        <p class="hint">Коли ви запишетесь на заняття, воно з’явиться тут — і нагадування прийде в цей чат.</p>
+        <a class="link" href="#">Обрати заняття у FlowOS →</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="case">
+    <p class="cap">error + retry<small>greeting survives; the failure is scoped to the list</small></p>
+    <div class="tg light">
+      <div class="tg-bar"><span class="dot">S</span>Syntez<span class="x">✕</span></div>
+      <div class="screen">
+        <p class="greet">Вітаємо, Данило</p>
+        <h1>Не вдалося завантажити записи</h1>
+        <p class="hint">Схоже, зв’язок пропав. Записи нікуди не зникли — спробуйте ще раз.</p>
+        <button class="btn">Спробувати ще раз</button>
+        <a class="link" href="#">Відкрити FlowOS →</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="case">
+    <p class="cap">stale<small>refresh failed — never blank out data being read</small></p>
+    <div class="tg light">
+      <div class="tg-bar"><span class="dot">S</span>Syntez<span class="x">✕</span></div>
+      <div class="screen">
+        <p class="greet">Вітаємо, Данило</p>
+        <p class="stale">Не вдалося оновити — показано останні відомі записи.</p>
+        <div class="row"><div class="t">Ранкова практика</div><div class="w hint">завтра, 09:00 – 10:30</div></div>
+        <div class="row"><div class="t">Вечірня практика</div><div class="w hint">чт, 24 лип, 19:00 – 20:30</div></div>
+        <button class="btn">Оновити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SHIPPED IN SLICE 1 (#2971) — shown so the set is complete ══ -->
+  <div class="case">
+    <p class="cap">notLinked — shipped<small>the copy's last line must be DELETED when the list ships</small></p>
+    <div class="tg light">
+      <div class="tg-bar"><span class="dot">S</span>Syntez<span class="x">✕</span></div>
+      <div class="screen centred">
+        <h1>Цей Telegram ще не підключено</h1>
+        <p>Ми не знаємо, кому з FlowOS належить цей Telegram, тож поки не можемо показати ваші записи.</p>
+        <p class="hint">Відкрийте FlowOS у браузері → Налаштування → Сповіщення → «Підключити Telegram».</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="case">
+    <p class="cap">misconfigured — shipped<small>the studio's link is wrong, not the person</small></p>
+    <div class="tg light">
+      <div class="tg-bar"><span class="dot">S</span>Syntez<span class="x">✕</span></div>
+      <div class="screen centred">
+        <h1>Застосунок не налаштований</h1>
+        <p>Посилання на міні-застосунок не містить студії, тож ми не знаємо, від чийого імені показувати записи.</p>
+        <p class="hint">Це налаштування студії — не ваше. Напишіть адміністратору.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="case">
+    <p class="cap">authFailed — shipped<small>+ retry, the one addition to slice 1's four</small></p>
+    <div class="tg light">
+      <div class="tg-bar"><span class="dot">S</span>Syntez<span class="x">✕</span></div>
+      <div class="screen centred">
+        <h1>Не вдалося увійти</h1>
+        <p>Telegram передав дані, які ми не змогли підтвердити.</p>
+        <button class="btn">Спробувати ще раз</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="case">
+    <p class="cap">outsideTelegram — shipped<small>opened in a normal browser</small></p>
+    <div class="tg light">
+      <div class="tg-bar" style="opacity:.4"><span class="dot">S</span>—<span class="x">✕</span></div>
+      <div class="screen centred">
+        <h1>Відкрийте це в Telegram</h1>
+        <p>Ця сторінка — міні-застосунок FlowOS. Вона отримує дані про вас від самого Telegram.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
