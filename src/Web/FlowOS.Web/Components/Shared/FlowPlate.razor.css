@@ -11,11 +11,6 @@
     /* No border. No shadow. Reads via its own translucent tone. */
 }
 
-/* Stacked layout variant */
-.fp-stack {
-    flex-direction: column;
-}
-
 /* No separator rules here (#2459) — `.fp > * + *::before` (and the stacked variant) used to sit in
    this file claiming to own the hairline between children, but Blazor's CSS isolation stamps the
    scope attribute on `.fp` from FlowPlate's own scope while @ChildContent elements carry the

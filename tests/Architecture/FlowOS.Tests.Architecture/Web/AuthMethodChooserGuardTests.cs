@@ -61,20 +61,11 @@ public sealed class AuthMethodChooserGuardTests
     }
 
     // #940 DoD: auth inputs are ≥44px touch targets at ≥16px (no iOS focus auto-zoom).
-    // RegisterPage still uses the legacy raw <input class="flow-field">. SignInPage (#1518) and, as of
-    // #2127, ForgotPasswordPage/ResetPasswordPage all render inputs via the shared FlowLineField
-    // component (.lf-input) instead — see AuthInputs_ViaFlowLineField_MeetTouchTargetAndFontSize below,
-    // which checks the one shared component rather than duplicating the assertion per page.
-    [Theory]
-    [InlineData("RegisterPage.razor.css")]
-    public void AuthInputs_MeetTouchTargetAndFontSize(string css)
-    {
-        var rule = ExtractRuleBlock(File.ReadAllText(Path.Combine(
-            RepoRoot, "src", "Web", "FlowOS.Web", "Components", "Pages", "Account", css)), ".flow-field");
-
-        Assert.Contains("min-height: 44px", rule);
-        Assert.Contains("font-size: 16px", rule);
-    }
+    // #3056 — `AuthInputs_MeetTouchTargetAndFontSize` is GONE, and nothing was lost with it. It guarded
+    // the legacy raw `<input class="flow-field">`, and RegisterPage was its last subject — a page that
+    // renders no markup whatsoever, having redirected to the unified screen since #1518. So the test
+    // was reading a `.flow-field` rule out of a stylesheet no browser ever applied. Every auth surface
+    // that still has inputs goes through FlowLineField, which the next test guards once for all of them.
 
     // #2135: FlowLineField.razor.css's .lf-input never actually had a verified 44px touch target — the
     // gap was invisible while only SignInPage used it (untested), then surfaced as a stale-selector

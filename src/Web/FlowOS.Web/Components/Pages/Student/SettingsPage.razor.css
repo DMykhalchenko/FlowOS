@@ -88,33 +88,3 @@
     color: var(--sumi-2);
     line-height: 1.55;
 }
-
-/* ── Link-out card — cross-surface categories (practice, content hub) ── */
-.settings-linkout {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    width: 100%;
-    padding: 16px 20px;
-    margin: 0 auto;
-    max-width: 480px;
-    background: var(--paper-1);
-    border: none;
-    border-radius: 12px;
-    cursor: pointer;
-    text-align: left;
-    color: inherit;
-    font: inherit;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
-    transition: background .1s ease;
-}
-
-.settings-linkout:hover { background: var(--take-lo); }
-.settings-linkout:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
-
-.settings-linkout-lb {
-    flex: 1;
-    min-width: 0;
-    font: 600 14px/1.2 var(--sans);
-    color: var(--sumi);
-}

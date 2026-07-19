@@ -103,11 +103,6 @@
                 0 0 0 4.5px color-mix(in srgb, var(--paper) 28%, transparent);
 }
 
-.pf-av--img {
-    object-fit: cover;
-    overflow: hidden;
-}
-
 .pf-name {
     position: relative;
     z-index: 1;

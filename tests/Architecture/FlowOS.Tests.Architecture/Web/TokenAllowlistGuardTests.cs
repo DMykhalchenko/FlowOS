@@ -25,6 +25,9 @@ public sealed class TokenAllowlistGuardTests
     private static readonly Regex TokenUse =
         new(@"var\(\s*(--[A-Za-z0-9_-]+)", RegexOptions.Compiled);
 
+    private static readonly Regex Comments =
+        new(@"/\*.*?\*/", RegexOptions.Compiled | RegexOptions.Singleline);
+
     // Baseline of grandfathered orphans. The original 33 (2026-06-27 scan) were promoted
     // into radzen-theme.css :root (washi aliases + new radii/rose families), so the baseline
     // is now EMPTY: every token must resolve to the theme. It may never grow — a new orphan
@@ -41,7 +44,12 @@ public sealed class TokenAllowlistGuardTests
 
         foreach (var file in CssUsageFiles())
         {
-            var text = File.ReadAllText(file);
+            // #3056 — comments are stripped before the scan, and that is not tidiness. A comment
+            // EXPLAINING a token reads as a use of it: this guard failed on `--el` when the only two
+            // occurrences left in FlowCard.razor.css were a stale doc line and a comment describing the
+            // very token that had just been removed. A guard that reads prose reports documentation as a
+            // defect, and the fix for the report is then to stop writing the documentation.
+            var text = Comments.Replace(File.ReadAllText(file), string.Empty);
             var local = TokenDef.Matches(text).Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
             foreach (Match m in TokenUse.Matches(text))
             {

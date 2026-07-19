@@ -8,7 +8,8 @@ public sealed class ThemeTokenCssGuardTests
 {
     [Theory]
     [InlineData("Account", "SignInPage")]
-    [InlineData("Account", "RegisterPage")]
+    // #3056 — RegisterPage dropped: the page renders no markup (a redirect to the unified sign-in
+    // screen), so its stylesheet was dead and has been deleted. SignInPage above IS the register surface.
     [InlineData("Account", "ResetPasswordPage")]
     [InlineData("Account", "VerifyEmailPage")]
     public void AccountPages_ErrorColor_UsesRoseToken(string area, string page)

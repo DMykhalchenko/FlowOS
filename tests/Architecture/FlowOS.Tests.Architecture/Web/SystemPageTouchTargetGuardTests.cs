@@ -14,7 +14,10 @@ public sealed class SystemPageTouchTargetGuardTests
     // Unified auth (#1518, TRC-UI-AUTH-001): the old in-page text links were replaced by dock-plate
     // keys. The shared <AuthDock> keys (.adk) are now global (app.css) — guarded separately below.
     // The state/footer back links that remain on each page are guarded here.
-    [InlineData("Account/RegisterPage.razor.css", ".register-link")]
+    // #3056 — RegisterPage's entry is gone with its stylesheet. RegisterPage.razor renders NO markup at
+    // all (it redirects to /account/sign-in?mode=register), so this was asserting a touch target on a
+    // link that has not existed on any screen since #1518. The register surface IS covered: its links
+    // are the shared <AuthDock> keys guarded above.
     [InlineData("Account/ForgotPasswordPage.razor.css", ".forgot-link")]
     [InlineData("Account/ResetPasswordPage.razor.css", ".reset-link")]
     public void AuthTextLinks_MeetTouchTarget(string css, string selector)

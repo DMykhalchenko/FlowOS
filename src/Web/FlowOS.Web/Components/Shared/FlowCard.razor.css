@@ -1,6 +1,7 @@
 /* FlowCard — event feed-item card, TRC-FEED-VOCAB-001.
    Discipline element accent: gradient −20% (rgba fixed-stop, 0→56%) per TRC-FEED-VOCAB-001.
-   No left colour bar. --el-rgb drives the gradient; set per element variant.
+   No left colour bar. The gradient is set per element variant by .fc-card--{element} (#3056: the
+   --el-rgb this line used to name has not existed for some time).
    Avatar slot: FlowOuroborosAvatar 48×48 (ring coloured by element).
    Capacity dots: 6 lantern dots, filled = proportion booked.
 */
@@ -57,15 +58,6 @@
     background: transparent;
     border: 1.5px solid var(--sumi-4);
 }
-
-/* Each variant declares its element colour once as --el, so the focus rule can swell the same
-   aura without repeating the colour table. Appearance unchanged from the per-colour form. */
-.fc-av--wood  { --el: var(--wood);   border-color: var(--el); box-shadow: 0 0 16px -2px color-mix(in srgb, var(--el) 60%, transparent); }
-.fc-av--fire  { --el: var(--fire);   border-color: var(--el); box-shadow: 0 0 16px -2px color-mix(in srgb, var(--el) 60%, transparent); }
-.fc-av--water { --el: var(--water);  border-color: var(--el); box-shadow: 0 0 16px -2px color-mix(in srgb, var(--el) 60%, transparent); }
-.fc-av--earth { --el: var(--ouchre); border-color: var(--el); box-shadow: 0 0 16px -2px color-mix(in srgb, var(--el) 60%, transparent); }
-.fc-av--metal { --el: var(--sumi-3); border-color: var(--el); box-shadow: 0 0 16px -2px color-mix(in srgb, var(--el) 45%, transparent); }
-.fc-av--neutral { --el: var(--sumi-4); box-shadow: 0 0 13px -3px color-mix(in srgb, var(--el) 45%, transparent); }
 
 /* Booking state is a text label on the RIGHT column (Smith 2026-07-09), not a badge on the avatar. */
 .fc-booked-label {
@@ -258,7 +250,12 @@
 .fc-focus .fc-title { font-size: calc(var(--text-base) * 1.06); }
 /* The centred «зараз» avatar aura swells distinctly — wider blur, no inset spread, brighter — so the
    focus row's element glow is unmistakably boosted over a receded row (component-canon §6). */
-.fc-focus .fc-av { box-shadow: 0 0 26px 0 color-mix(in srgb, var(--el, var(--sumi-4)) 72%, transparent); }
+/* #3056 — was `var(--el, var(--sumi-4))`. `--el` was declared ONLY by the `.fc-av--{element}` rules,
+   and those never reached an element: FlowCard assigns `_avElement` and never renders it, so the avatar
+   div is a bare `class="fc-avatar"`. The fallback was therefore what every viewer has always seen, and
+   naming it directly changes nothing on screen while removing a token with no definer. The element
+   colour for the avatar is an intention that was never wired — see the note in #3056. */
+.fc-focus .fc-av { box-shadow: 0 0 26px 0 color-mix(in srgb, var(--sumi-4) 72%, transparent); }
 .fc-focus::after {
     width: 100%;
     height: 2px;

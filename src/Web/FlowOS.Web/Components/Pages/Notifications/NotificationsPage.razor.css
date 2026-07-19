@@ -48,23 +48,12 @@
     letter-spacing: .04em;
 }
 
-.mn-empty, .mn-empty-hint {
+.mn-empty {
     margin: 0;
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
     font-size: 14px;
     color: var(--sumi-3, #897e6c);
 }
-
-.mn-empty-state {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 32px 0;
-    align-items: center;
-    text-align: center;
-}
-
-.mn-empty-hint { font-size: 13px; color: var(--sumi-4, #b3a68d); }
 
 .mn-list {
     display: flex;
