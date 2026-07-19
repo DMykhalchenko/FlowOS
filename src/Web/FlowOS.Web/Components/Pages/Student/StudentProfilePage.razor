@@ -2,7 +2,6 @@
 @attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
-@using Microsoft.AspNetCore.Components.Forms
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Platform.Domain.Identity
@@ -53,8 +52,9 @@ else
         <p class="@MessageClass" role="alert">@_message</p>
     }
 
-    @* #2666 — `OnAvatarSelected` below is THE PARAMETER THAT WAS NEVER PASSED, and it is the whole bug.
-       Profile gates the avatar control on `OwnEditable && OnAvatarSelected.HasDelegate`, so omitting it did
+    @* #2666 — the avatar callback below (`OnAvatarCropped` since #2933; `OnAvatarSelected` then) is THE
+       PARAMETER THAT WAS NEVER PASSED, and it is the whole bug.
+       Profile gates the avatar control on `OwnEditable && OnAvatarCropped.HasDelegate`, so omitting it did
        not disable the control — it did not RENDER it. No button, nothing to press, on a page that otherwise
        looks fully in edit mode.
        This comment sits ABOVE the tag on purpose: a Razor comment placed among a component's ATTRIBUTES is
@@ -73,7 +73,9 @@ else
              OwnEditable="true"
              Location="@_hero.Location"
              OnLocationSaved="HandleLocationSavedAsync"
-             OnAvatarSelected="HandleAvatarSelectedAsync"
+             OnAvatarCropped="HandleAvatarCroppedAsync"
+             OnAvatarTooLarge="ShowAvatarTooLarge"
+             OnAvatarUnsupported="ShowAvatarUnsupported"
              AvatarEditLabel="@Localizer["ProfileSocial.EditAvatar"].Value"
              LocationAddLabel="@Localizer["ProfileSocial.AddLocation"].Value"
              LocationEditLabel="@Localizer["ProfileSocial.EditLocation"].Value"
@@ -136,7 +138,6 @@ else
 
     private enum MessageKind { ClientRejection, ServerFailure }
 
-    private const long MaxAvatarBytes = 5 * 1024 * 1024;
     private IReadOnlyList<string> _metaPrimary = [];
     private string? _metaSecondary;
 
@@ -205,22 +206,24 @@ else
     // an oversized file is REJECTED VISIBLY (a bare `return` is indistinguishable from a dead button), the
     // domain's own rejection is shown in the user's words rather than swallowed, and an unexpected exception
     // is contained instead of taking the circuit down with it (#2453).
-    private async Task HandleAvatarSelectedAsync(InputFileChangeEventArgs e)
+    // #2933 — the guard moved into FlowUpload and runs on the CROPPED bytes; both refusal callbacks are
+    // wired here, because an unwired one is a silent no-op and leaves a closed editor with no reason (#3033).
+    private void ShowAvatarTooLarge(long _) =>
+        ShowMessage(Localizer["ProfileSocial.AvatarTooLarge"], MessageKind.ClientRejection);
+
+    private void ShowAvatarUnsupported() =>
+        ShowMessage(Localizer["ProfileSocial.AvatarUnsupported"], MessageKind.ClientRejection);
+
+    private async Task HandleAvatarCroppedAsync(CroppedImage image)
     {
         if (_actorId is null || _avatarBusy) return;
-
-        if (e.File.Size > MaxAvatarBytes)
-        {
-            ShowMessage(Localizer["ProfileSocial.AvatarTooLarge"], MessageKind.ClientRejection);
-            return;
-        }
 
         _avatarBusy = true;
         ClearMessage();
         try
         {
-            await using var stream = e.File.OpenReadStream(MaxAvatarBytes);
-            await PersonAvatar.SetAsync(_actorId.Value, e.File.ContentType, stream, CancellationToken.None);
+            using var stream = new MemoryStream(image.Bytes);
+            await PersonAvatar.SetAsync(_actorId.Value, image.ContentType, stream, CancellationToken.None);
             await ReloadHeroAsync();
         }
         catch (InvalidOperationException ex)

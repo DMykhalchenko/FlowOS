@@ -814,6 +814,9 @@
   <data name="ProfileSocial.AvatarTooLarge" xml:space="preserve">
     <value>Image must be under 5 MB.</value>
   </data>
+  <data name="ProfileSocial.AvatarUnsupported" xml:space="preserve">
+    <value>This image could not be opened. Try a JPEG, PNG or WebP photo.</value>
+  </data>
   <data name="ProfileSocial.AddLocation" xml:space="preserve">
     <value>Add city</value>
   </data>

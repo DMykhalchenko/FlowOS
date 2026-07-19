@@ -185,7 +185,22 @@
 }
 
 /* Own-mode editing — avatar + location (page-canon §5a: own profile = editable) ----------------- */
-.pf-av-edit {
+
+/* #2933 — `::deep` IS REQUIRED here and must not be removed (#2821). `.pf-av-edit` is FlowUpload's own
+   <label>, handed this class through `TriggerClass`, so it carries FLOWUPLOAD's b-* scope, not Profile's:
+   a plain `.pf-av-edit {…}` compiles to `.pf-av-edit[b-profile]` and matches nothing — the avatar would
+   render unstyled with the overlay in the wrong place. `.pf-av-up` is Profile's own element, so scoping
+   the ancestor works. The overlay/spinner rules below need no ::deep: their markup is written in THIS
+   file (inside <TriggerContent>), and Blazor stamps the scope at compile time by authoring component,
+   not by where the fragment ends up rendered. */
+/* FlowUpload's wrapper is a stretch column, which would widen the label past the 100px avatar — and a
+   border-radius:50% box that is wider than it is tall renders as an ELLIPSE (#2057, the same trap the
+   overlay's symmetric inset guards). Centre it instead. */
+.pf-av-up ::deep .fu {
+    align-items: center;
+}
+
+.pf-av-up ::deep .pf-av-edit {
     position: relative;
     z-index: 1;
     display: inline-grid;
@@ -194,8 +209,14 @@
     border-radius: 50%;
 }
 
-.pf-av-edit .pf-av {
+.pf-av-up ::deep .pf-av-edit .pf-av {
     margin-bottom: 16px;
+}
+
+/* While busy the label is inert — FlowUpload adds `fu-trigger--disabled` (pointer-events: none) from
+   `Disabled`, so this only restates the cursor. */
+.pf-av-up ::deep .fu-trigger--disabled {
+    cursor: progress;
 }
 
 .pf-av-overlay,
@@ -214,8 +235,8 @@
     transition: opacity .12s ease;
 }
 
-.pf-av-edit:hover .pf-av-overlay,
-.pf-av-edit:focus-within .pf-av-overlay,
+.pf-av-up ::deep .pf-av-edit:hover .pf-av-overlay,
+.pf-av-up ::deep .pf-av-edit:focus-within .pf-av-overlay,
 .pf-av-busy {
     opacity: 1;
 }
@@ -231,14 +252,8 @@
 
 @keyframes pf-spin { to { transform: rotate(360deg); } }
 
-/* InputFile renders its <input> in its OWN isolation scope, so the hide rule must pierce with ::deep. */
-.pf-av-edit ::deep .pf-av-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
-}
+/* The hide rule for the native input lives in FlowUpload now (`.fu ::deep .fu-input`, #2821) — the avatar
+   no longer owns an input to hide. #2933. */
 
 /* #2823 — consolidated own-profile: read-only city line + one «Edit» text-link (→ the §4a drum). */
 .pf-loc-line {
@@ -330,9 +345,3 @@
 .pf-gallery-edit:hover { text-decoration: underline; }
 .pf-gallery-edit:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
 
-/* #2662 — the avatar trigger is the LABEL (the image), so "busy" is disabled here, not on the InputFile:
-   InputFile's `disabled` renders unconditionally (#2487), which had the avatar's input permanently off. */
-.pf-av-edit--busy {
-    cursor: progress;
-    pointer-events: none;
-}

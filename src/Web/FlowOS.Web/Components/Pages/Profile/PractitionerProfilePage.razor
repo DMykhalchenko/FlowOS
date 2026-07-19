@@ -3,7 +3,6 @@
 @attribute [Authorize(Policy = AuthorizationPolicies.PractitionerOrHost)]
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
-@using Microsoft.AspNetCore.Components.Forms
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Localization
@@ -65,7 +64,9 @@ else
              Location="@_hero.Location"
              Bio="@_hero.Bio"
              AvatarBusy="_avatarBusy"
-             OnAvatarSelected="HandleAvatarSelectedAsync"
+             OnAvatarCropped="HandleAvatarCroppedAsync"
+             OnAvatarTooLarge="ShowAvatarTooLarge"
+             OnAvatarUnsupported="ShowAvatarUnsupported"
              AvatarEditLabel="@Localizer["ProfileSocial.EditAvatar"].Value"
              EditHref="/practitioner/profile/edit"
              EditLabel="@Localizer["ProfileSocial.EditProfile"].Value">
@@ -130,7 +131,6 @@ else
     // exception, not the user's fault, error tone.
     private enum MessageKind { ClientRejection, ServerFailure }
 
-    private const long MaxAvatarBytes = 5 * 1024 * 1024;
 
     private string RoleLabel => _isHost ? Shared["Facet.Host"].Value : Shared["Facet.Teacher"].Value;
     private string? DisciplineLine =>
@@ -226,26 +226,29 @@ else
         }
     }
 
-    private async Task HandleAvatarSelectedAsync(InputFileChangeEventArgs e)
+    // #2933 — the size guard moved into FlowUpload, which checks the CROPPED bytes (the ones that will
+    // actually be sent) and reports back here so the copy stays this surface's own. Both refusals are
+    // wired on purpose: an EventCallback with no delegate is a silent no-op, and the person would be left
+    // with a closed editor and no reason why (#3033).
+    private void ShowAvatarTooLarge(long _) =>
+        ShowMessage(Localizer["ProfileSocial.AvatarTooLarge"], MessageKind.ClientRejection);
+
+    private void ShowAvatarUnsupported() =>
+        ShowMessage(Localizer["ProfileSocial.AvatarUnsupported"], MessageKind.ClientRejection);
+
+    private async Task HandleAvatarCroppedAsync(CroppedImage image)
     {
         if (_actorId is null || _avatarBusy) return;
-
-        if (e.File.Size > MaxAvatarBytes)
-        {
-            // #2492: was a bare `return` — no feedback at all, indistinguishable from nothing happening.
-            ShowMessage(Localizer["ProfileSocial.AvatarTooLarge"], MessageKind.ClientRejection);
-            return;
-        }
 
         _avatarBusy = true;
         ClearMessage();
         try
         {
-            await using var stream = e.File.OpenReadStream(MaxAvatarBytes);
+            using var stream = new MemoryStream(image.Bytes);
             // #2681 — writes the PERSON's face, the same one /me/profile writes. It used to go to the
             // practitioner profile, so a teacher who changed their photo here still found the old one
             // looking back from there: two pointers, neither screen aware of the other.
-            await PersonAvatar.SetAsync(_actorId.Value, e.File.ContentType, stream, CancellationToken.None);
+            await PersonAvatar.SetAsync(_actorId.Value, image.ContentType, stream, CancellationToken.None);
             await ReloadHeroAsync();
         }
         catch (InvalidOperationException ex)

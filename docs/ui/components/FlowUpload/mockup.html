@@ -40,6 +40,18 @@
   .fu-crop-sel--square { aspect-ratio: 1; inset: 10% auto auto 22%; height: 80%; border-radius: 50%; }
   .fu-handle { position: absolute; width: 12px; height: 12px; background: var(--take); border-radius: 50%; }
   .fu-handle--tl { top: -6px; left: -6px; } .fu-handle--br { bottom: -6px; right: -6px; }
+  /* #2933 — a custom trigger carries NONE of the text-trigger's chrome: no padding, no take-coloured
+     text, no min-width. Only "this is the interactive surface" survives. */
+  .fu-trigger-custom { display: inline-grid; place-items: center; cursor: pointer; position: relative; }
+  .av-trigger { width: 100px; height: 100px; border-radius: 50%; }
+  .av-face { width: 100px; height: 100px; border-radius: 50%; display: grid; place-items: center;
+             background: var(--paper-2); font: 600 36px/1 var(--serif); color: var(--sumi);
+             box-shadow: 0 0 0 2.5px var(--paper-2); }
+  .av-overlay { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center;
+                background: rgba(43,41,36,.22); color: var(--paper); font-size: 22px; opacity: 0;
+                transition: opacity .12s ease; }
+  .av-trigger:hover .av-overlay, .av-trigger:focus-within .av-overlay { opacity: 1; }
+
   .fu-crop-acts { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; min-height: 48px; }
   .fu-ghost { color: var(--sumi-2); font: 500 .9375rem/1 var(--sans); padding: 0 12px; min-height: 44px; display: inline-flex; align-items: center; }
   .bad { position: relative; }
@@ -97,6 +109,20 @@
       hall); Free = unconstrained (gallery). Only the selection is uploaded — the original never leaves the
       device. <strong>MaxBytes is checked on the cropped output</strong>, so a big photo the person is about
       to make small is not refused before they can.</p>
+  </div>
+
+  <div class="case">
+    <h2>custom trigger (#2933) — the avatar, where the photo IS the button</h2>
+    <div class="fu">
+      <span class="fu-trigger-custom av-trigger">
+        <span class="av-face">Д</span>
+        <span class="av-overlay">↑</span>
+      </span>
+    </div>
+    <p class="note" style="font-size:.8125rem"><code>TriggerContent</code> replaces the chrome
+      <em>inside the same</em> <code>&lt;label for&gt;</code> — focus and the disabled rule stay where law 1
+      put them. The overlay appears on hover / focus-within; while busy it is a spinner and the label is
+      inert. This is the surface the crop exists for: a round mask over a rectangular photo.</p>
   </div>
 
   <div class="case bad">

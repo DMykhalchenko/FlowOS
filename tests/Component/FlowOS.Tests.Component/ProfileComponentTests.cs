@@ -9,8 +9,8 @@ namespace FlowOS.Tests.Component;
 // only appears in own mode).
 public sealed class ProfileComponentTests : FlowOSTestContext
 {
-    private static EventCallback<InputFileChangeEventArgs> NoopAvatar(object receiver) =>
-        EventCallback.Factory.Create<InputFileChangeEventArgs>(receiver, static _ => { });
+    private static EventCallback<CroppedImage> NoopAvatar(object receiver) =>
+        EventCallback.Factory.Create<CroppedImage>(receiver, static _ => { });
 
     [Fact]
     public void ShowsInitial_WhenNoAvatar()
@@ -36,18 +36,55 @@ public sealed class ProfileComponentTests : FlowOSTestContext
         Assert.Equal("/media/p.abc123.def456", img.GetAttribute("href"));
     }
 
+    // #2933 — the avatar is a FlowUpload now, so the input it renders is FlowUpload's (`.fu-input`, hidden
+    // by `.fu ::deep .fu-input`), not the hand-rolled `.pf-av-input` #1331 guarded. The regression intent
+    // survives the migration: an own-mode avatar still offers a file input, and the label still carries the
+    // class the styling hangs on — handed through `TriggerClass` instead of written here.
     [Fact]
-    public void OwnMode_WithAvatarHandler_RendersHiddenFileInput()
+    public void OwnMode_WithAvatarHandler_RendersFlowUploadsHiddenFileInput()
     {
-        // Regression intent from #1331: the InputFile keeps pf-av-input so scoped ::deep CSS hides it.
         var cut = Render<Profile>(p => p
             .Add(c => c.DisplayName, "Daria Koval")
             .Add(c => c.OwnEditable, true)
-            .Add(c => c.OnAvatarSelected, NoopAvatar(this)));
+            .Add(c => c.OnAvatarCropped, NoopAvatar(this)));
 
         var input = cut.Find("input[type=file]");
-        Assert.Contains("pf-av-input", input.ClassName ?? string.Empty);
-        Assert.NotEmpty(cut.FindAll(".pf-av-edit"));
+        Assert.Contains("fu-input", input.ClassName ?? string.Empty);
+
+        // The trigger is the LABEL, and `for` must point at that input — the avatar's whole affordance is
+        // the click landing on the photo (#2487).
+        var label = cut.Find("label.pf-av-edit");
+        Assert.Equal(input.GetAttribute("id"), label.GetAttribute("for"));
+    }
+
+    // The crop is the reason this migration happened: the avatar renders into a ROUND frame, so something
+    // was always deciding which part of a face to show. `Square` is what hands that choice back.
+    [Fact]
+    public void OwnMode_Avatar_CropsSquare()
+    {
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Daria Koval")
+            .Add(c => c.OwnEditable, true)
+            .Add(c => c.OnAvatarCropped, NoopAvatar(this)));
+
+        Assert.Equal(CropShape.Square, cut.FindComponent<FlowUpload>().Instance.CropShape);
+    }
+
+    // #2487 — "you cannot press this" lives on the LABEL, because InputFile's `disabled` renders
+    // unconditionally. The avatar had that bug; it must not re-acquire it by delegating the label away.
+    [Fact]
+    public void OwnMode_AvatarBusy_DisablesTheLabel()
+    {
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Daria Koval")
+            .Add(c => c.OwnEditable, true)
+            .Add(c => c.AvatarBusy, true)
+            .Add(c => c.OnAvatarCropped, NoopAvatar(this)));
+
+        var label = cut.Find("label.pf-av-edit");
+        Assert.Contains("fu-trigger--disabled", label.ClassName ?? string.Empty);
+        Assert.Equal("true", label.GetAttribute("aria-disabled"));
+        Assert.NotEmpty(cut.FindAll(".pf-av-busy"));
     }
 
     [Fact]
@@ -57,7 +94,7 @@ public sealed class ProfileComponentTests : FlowOSTestContext
             .Add(c => c.DisplayName, "Daria Koval")
             .Add(c => c.AvatarRef, "p.abc123.def456")
             .Add(c => c.OwnEditable, false)
-            .Add(c => c.OnAvatarSelected, NoopAvatar(this)));
+            .Add(c => c.OnAvatarCropped, NoopAvatar(this)));
 
         Assert.Empty(cut.FindAll(".pf-av-edit"));
         Assert.Empty(cut.FindAll("input[type=file]"));

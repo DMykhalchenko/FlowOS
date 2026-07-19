@@ -131,6 +131,67 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
         Assert.Null(received);
     }
 
+    // #2933 (the avatar half) — a surface whose trigger is not a text button used to be a reason to
+    // hand-roll a second uploader. `TriggerContent` makes it a parameter instead. What must survive the
+    // swap is everything law 1 puts on the LABEL: the `for`/`id` pairing, and the disabled rule (#2487).
+    [Fact]
+    public void CustomTrigger_ReplacesTheChrome_ButTheLabelStillDrivesTheInput()
+    {
+        var cut = Render<FlowUpload>(p => p
+            .Add(c => c.Label, "Змінити фото")
+            .Add(c => c.TriggerClass, "pf-av-edit")
+            .Add(c => c.TriggerContent, b => b.AddMarkupContent(0, "<span class=\"my-face\">Д</span>"))
+            .Add(c => c.CropShape, CropShape.Square)
+            .Add(c => c.OnCropped, _ => { }));
+
+        var label = cut.Find("label");
+        Assert.Contains("fu-trigger-custom", label.ClassName!);
+        Assert.Contains("pf-av-edit", label.ClassName!);
+
+        // The text trigger's chrome is GONE — not merely overlaid. `.fu-trigger`'s padding and take-coloured
+        // text would fight an avatar, and a stray "+" beside a photo is the visual bug this replaces.
+        Assert.Empty(cut.FindAll(".fu-icon"));
+        Assert.Empty(cut.FindAll(".fu-label"));
+        Assert.Single(cut.FindAll(".my-face"));
+        Assert.DoesNotContain("fu-trigger ", label.ClassName! + " ");
+
+        // `Label` still reaches assistive tech even with no visible text.
+        Assert.Equal("Змінити фото", label.GetAttribute("aria-label"));
+        Assert.Equal(cut.Find("input[type=file]").GetAttribute("id"), label.GetAttribute("for"));
+    }
+
+    [Fact]
+    public void CustomTrigger_Disabled_LandsOnTheLabel_NotTheInput()
+    {
+        var cut = Render<FlowUpload>(p => p
+            .Add(c => c.Label, "Змінити фото")
+            .Add(c => c.Disabled, true)
+            .Add(c => c.TriggerContent, b => b.AddMarkupContent(0, "<span class=\"my-face\">Д</span>"))
+            .Add(c => c.CropShape, CropShape.Square)
+            .Add(c => c.OnCropped, _ => { }));
+
+        var label = cut.Find("label");
+        Assert.Contains("fu-trigger--disabled", label.ClassName!);
+        Assert.Equal("-1", label.GetAttribute("tabindex"));
+    }
+
+    // The pick has exactly one destination and it depends on the mode, which `EditorRequired` could not
+    // express: it asked for `OnUpload` unconditionally, so it warned the crop-only callers about a callback
+    // they must NOT wire while saying nothing about `OnCropped`, which they must. An unwired destination is
+    // a trigger that opens a picker and drops the file — #2666 and #3033 both wore that shape.
+    [Theory]
+    [InlineData(null)]
+    [InlineData(CropShape.Square)]
+    public void AControlWithNowhereToDeliver_FailsLoudly(CropShape? shape)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            Render<FlowUpload>(p => p
+                .Add(c => c.Label, "Додати фото")
+                .Add(c => c.CropShape, shape)));
+
+        Assert.Contains(shape is null ? "OnUpload" : "OnCropped", ex.Message);
+    }
+
     private IRenderedComponent<FlowUpload> RenderWithCrop(Action<CroppedImage> onCropped)
         => Render<FlowUpload>(p => p
             .Add(c => c.Label, "Додати фото")

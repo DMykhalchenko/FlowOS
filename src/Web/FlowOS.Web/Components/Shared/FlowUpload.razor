@@ -20,13 +20,27 @@
    quietly stay true. See docs/ui/components/FlowUpload/spec.md. *@
 
 <div class="fu">
-    <label class="fu-trigger @(Disabled ? "fu-trigger--disabled" : "")"
+    @* #2933 — `TriggerContent` replaces the CHROME, never the label (spec law 1a). The avatar's trigger is
+       the photo itself, and that difference was the stated reason it kept its own raw <InputFile> — so it
+       inherited none of this control's fixes, including the crop it needs most. A different affordance is a
+       parameter, not a licence to hand-roll. Everything law 1 puts on the label stays on the label. *@
+    <label class="@TriggerClasses"
            for="@_inputId"
            aria-label="@Label"
-           aria-disabled="@Disabled"
+           @* A `bool` here renders `aria-disabled=""` when true and nothing when false — Blazor's boolean
+              attribute rule, which is right for `disabled` and wrong for ARIA: the empty string is not a
+              valid value, so assistive tech was told nothing while the markup looked correct. #2933. *@
+           aria-disabled="@(Disabled ? "true" : null)"
            tabindex="@(Disabled ? "-1" : "0")">
-        <span class="fu-icon" aria-hidden="true">+</span>
-        <span class="fu-label">@Label</span>
+        @if (TriggerContent is null)
+        {
+            <span class="fu-icon" aria-hidden="true">+</span>
+            <span class="fu-label">@Label</span>
+        }
+        else
+        {
+            @TriggerContent
+        }
     </label>
 
     @* The mechanism, not the control: visually hidden, driven by the label's for/id. *@
@@ -64,7 +78,11 @@
     // input — a bug that looks like "the second one doesn't work".
     private readonly string _inputId = $"fu-{Guid.NewGuid():N}";
 
-    [Parameter, EditorRequired] public EventCallback<InputFileChangeEventArgs> OnUpload { get; set; }
+    /// Required when `CropShape` is null, and unreachable when it is set — so `EditorRequired` (which asks
+    /// unconditionally) could not state the rule and only ever warned the crop-only callers. `OnParametersSet`
+    /// enforces the real one, in both modes: a required callback nobody wired is a control that looks alive
+    /// and does nothing, which is #2666 and #3033 and is worth a loud failure rather than a silent one.
+    [Parameter] public EventCallback<InputFileChangeEventArgs> OnUpload { get; set; }
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
 
     /// The server's allowlist, not `image/*` — a picker that offers a format the server refuses produces a
@@ -100,6 +118,27 @@
     /// Localized here rather than defaulted to a literal — the architecture guard caught exactly that in
     /// the first draft of this change, which is the same defect #3011 had just fixed one component over.
     /// A caller may still override; null means "use the shared word".
+    /// #2933 — the trigger's visual, rendered INSIDE the label. Null keeps the `+ Label` chrome. `Label`
+    /// still matters when this is set: it is what a screen reader is handed for the control.
+    [Parameter] public RenderFragment? TriggerContent { get; set; }
+
+    /// The class on the label when `TriggerContent` is set — the surface owns the trigger's shape. Reach it
+    /// from the caller's scoped CSS with `::deep`: the label is rendered HERE, so it carries this
+    /// component's `b-*` scope and a plain scoped rule in the caller matches nothing (#2821).
+    [Parameter] public string? TriggerClass { get; set; }
+
+    /// A custom trigger takes NONE of the text trigger's chrome — `.fu-trigger` is padding, take-coloured
+    /// text and a min-width, all of which would fight an avatar. What survives is the disabled rule, which
+    /// must stay on the label wherever the chrome came from (#2487).
+    private string TriggerClasses
+    {
+        get
+        {
+            var basis = TriggerContent is null ? "fu-trigger" : $"fu-trigger-custom {TriggerClass}".TrimEnd();
+            return Disabled ? $"{basis} fu-trigger--disabled" : basis;
+        }
+    }
+
     [Parameter] public string? ConfirmLabel { get; set; }
     [Parameter] public string? CancelLabel { get; set; }
     [Parameter] public string? CropLabel { get; set; }
@@ -113,6 +152,20 @@
     private bool _applying;
     private string _pickedName = string.Empty;
     private string _pickedType = "image/jpeg";
+
+    protected override void OnParametersSet()
+    {
+        // The pick has exactly one destination, and which one depends on the mode. Wiring neither (or the
+        // other mode's) leaves a trigger that opens a picker and then drops the file on the floor.
+        var wired = CropShape is null ? OnUpload.HasDelegate : OnCropped.HasDelegate;
+        if (!wired)
+        {
+            var expected = CropShape is null ? nameof(OnUpload) : nameof(OnCropped);
+            throw new InvalidOperationException(
+                $"{nameof(FlowUpload)} requires {expected} when CropShape is " +
+                $"{(CropShape is null ? "not set" : CropShape.ToString())}; the picked file would go nowhere.");
+        }
+    }
 
     private async Task HandleAsync(InputFileChangeEventArgs e)
     {

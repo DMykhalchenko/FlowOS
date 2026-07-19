@@ -814,6 +814,9 @@
   <data name="ProfileSocial.AvatarTooLarge" xml:space="preserve">
     <value>Зображення має бути менше 5 МБ.</value>
   </data>
+  <data name="ProfileSocial.AvatarUnsupported" xml:space="preserve">
+    <value>Не вдалося відкрити це зображення. Спробуйте фото у форматі JPEG, PNG або WebP.</value>
+  </data>
   <data name="ProfileSocial.AddLocation" xml:space="preserve">
     <value>Додати місто</value>
   </data>
