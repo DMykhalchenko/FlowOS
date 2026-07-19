@@ -149,7 +149,17 @@ builder.Services.AddScoped<IMembershipConsumePort, MembershipConsumeAdapter>();
 builder.Services.AddTenantIntegrationAdminAuthorization();
 builder.Services.AddFlowOsLocalization();
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents()
+    // #2933 — the crop hands the framed image back to .NET as base64 over JS interop, and an interop
+    // RESULT travels the same SignalR pipe as any other client→server message. The default cap is 32 KB,
+    // which no photograph clears: the result is dropped, `InvokeAsync` never completes, and the confirm
+    // key stays disabled for ever — no exception, nothing in the log, the button simply dead. That is the
+    // symptom #3033 was filed for and only half explained; closing the editor on a refusal was right and
+    // could not have helped, because this path never reaches a refusal. Found by pressing the key against
+    // a live server: every test passed and every screenshot showed a correct editor.
+    // Sized for the control's own 5 MB MaxBytes — base64 costs 4/3 — and guarded by
+    // CropInteropMessageSizeTests so the two limits cannot drift apart again.
+    .AddHubOptions(options => options.MaximumReceiveMessageSize = 8 * 1024 * 1024);
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorization(options =>
 {

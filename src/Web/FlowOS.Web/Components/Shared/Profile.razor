@@ -7,7 +7,6 @@
    On one's OWN profile the avatar and location are inline-editable (the only edit affordances; structured
    config lives in settings). Довіра is never rendered here; there are no reviews. *@
 
-@using Microsoft.AspNetCore.Components.Forms
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="pf">
@@ -17,32 +16,36 @@
         </div>
         <div class="pf-hero-content">
 
-        @if (OwnEditable && OnAvatarSelected.HasDelegate)
+        @if (OwnEditable && OnAvatarCropped.HasDelegate)
         {
-            @* #2662 — DISABLED LIVES ON THE LABEL, NOT ON THE INPUT.
-               `disabled="@AvatarBusy"` sat on the <InputFile> below, and InputFile has no typed Disabled
-               parameter (#2487): the attribute renders UNCONDITIONALLY, whatever the expression says. So the
-               avatar's file input was disabled ALWAYS — the owner's «аватар так и не грузится», and the same
-               trap that left the gallery's «Додати фото» dead from birth (#2658).
-               The label is the interactive surface (it is what the click lands on), so that is where "you
-               cannot press this" has to be true. FlowUpload solves this once for the text-button uploaders;
-               the avatar keeps its own affordance — the IMAGE is the trigger — so it applies the same rule
-               here rather than pretending to be a button it is not. *@
-            <label class="pf-av-edit @(AvatarBusy ? "pf-av-edit--busy" : "")"
-                   title="@EffectiveAvatarEditLabel" aria-label="@EffectiveAvatarEditLabel"
-                   aria-disabled="@AvatarBusy">
-                @AvatarVisual
-                @if (AvatarBusy)
-                {
-                    <span class="pf-av-busy" aria-live="polite"><span class="pf-spinner" aria-hidden="true"></span></span>
-                }
-                else
-                {
-                    <span class="pf-av-overlay" aria-hidden="true">↑</span>
-                }
-                <InputFile class="pf-av-input" accept="image/jpeg,image/png,image/webp"
-                           OnChange="OnAvatarSelected" />
-            </label>
+            @* #2933 — the avatar is a FlowUpload now, and the crop came with it. It kept a hand-rolled
+               raw `InputFile` for one reason: its trigger is the PHOTO, not a text button. That was true, and
+               it cost the avatar every fix FlowUpload made — including the crop, on the one surface where
+               framing matters most: a round mask over a rectangular photo is the app choosing which part
+               of a face to show. `TriggerContent` (spec law 1a) renders the photo inside FlowUpload's own
+               <label for>, so #2487's rule — disabled lives on the LABEL, because InputFile's `disabled`
+               renders unconditionally — is inherited rather than re-derived here for a third time. *@
+            <div class="pf-av-up">
+                <FlowUpload Label="@EffectiveAvatarEditLabel"
+                            TriggerClass="pf-av-edit"
+                            Disabled="AvatarBusy"
+                            CropShape="Shared.CropShape.Square"
+                            OnCropped="OnAvatarCropped"
+                            OnTooLarge="OnAvatarTooLarge"
+                            OnUnsupported="OnAvatarUnsupported">
+                    <TriggerContent>
+                        @AvatarVisual
+                        @if (AvatarBusy)
+                        {
+                            <span class="pf-av-busy" aria-live="polite"><span class="pf-spinner" aria-hidden="true"></span></span>
+                        }
+                        else
+                        {
+                            <span class="pf-av-overlay" aria-hidden="true">↑</span>
+                        }
+                    </TriggerContent>
+                </FlowUpload>
+            </div>
         }
         else
         {
@@ -183,7 +186,19 @@
     // lives on the dedicated /practitioner/profile/edit «Про себе» category, not inline on the hero.
     [Parameter] public string? Bio { get; set; }
     [Parameter] public bool AvatarBusy { get; set; }
-    [Parameter] public EventCallback<InputFileChangeEventArgs> OnAvatarSelected { get; set; }
+
+    /// #2933 — the avatar arrives CROPPED, so this replaced `OnAvatarSelected(InputFileChangeEventArgs)`.
+    /// After a crop there is no picked file; the bytes are a canvas re-encode that never existed on disk.
+    /// Wiring it is also what renders the edit affordance at all (#2666 — omitting the old callback did not
+    /// disable the control, it removed it, on a page that otherwise looked fully editable).
+    [Parameter] public EventCallback<CroppedImage> OnAvatarCropped { get; set; }
+
+    /// The cropped bytes exceeded FlowUpload's MaxBytes. Wire it: the control closes the editor either way
+    /// (#3033), but an unwired callback means the person is told nothing about why nothing happened.
+    [Parameter] public EventCallback<long> OnAvatarTooLarge { get; set; }
+
+    /// The browser could not decode the picked file. Same contract as <see cref="OnAvatarTooLarge"/>.
+    [Parameter] public EventCallback OnAvatarUnsupported { get; set; }
     [Parameter] public EventCallback<string> OnLocationSaved { get; set; }
     [Parameter] public string? AvatarEditLabel { get; set; }
     [Parameter] public string? LocationAddLabel { get; set; }

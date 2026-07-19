@@ -51,6 +51,21 @@
     text-shadow: none;
 }
 
+/* #2933 — a custom trigger (`TriggerContent`, spec law 1a) carries none of the text trigger's chrome: the
+   surface owns the shape via `TriggerClass`. Only what makes it a control lives here — and `.fu-trigger--disabled`
+   still applies on top, because "you cannot press this" belongs on the LABEL whoever drew it (#2487). */
+.fu-trigger-custom {
+    display: inline-grid;
+    place-items: center;
+    position: relative;
+    cursor: pointer;
+}
+
+.fu-trigger-custom:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: 2px;
+}
+
 .fu-icon {
     font-size: 1.25rem;
     line-height: 1;

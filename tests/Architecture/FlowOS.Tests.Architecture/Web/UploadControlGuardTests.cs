@@ -26,9 +26,13 @@ public sealed class UploadControlGuardTests
         // The one that IS the control.
         ["FlowUpload.razor"] = "owns the InputFile — that is the point",
 
-        // A deliberately DIFFERENT affordance: the trigger is the avatar image itself, not a text button.
-        // Documented in docs/ui/components/FlowUpload/spec.md rather than forced into the wrong shape.
-        ["Profile.razor"] = "avatar: the image IS the trigger (#2662 — a different affordance, not a copy)",
+        // #2933 removed Profile.razor from here. Its entry read "the image IS the trigger — a different
+        // affordance, not a copy", which was TRUE and still wrong: a shape this control could not draw was
+        // accepted as a reason to keep a second uploader, and the avatar then inherited nothing FlowUpload
+        // learned — not #2821's ::deep hide rule, and not the crop, on the one surface where framing
+        // matters most. The fix was a parameter (`TriggerContent`, spec law 1a), not an exemption. An
+        // allowlist entry that explains WHY a file is different is the most durable kind: nobody deletes
+        // a reason. So: a different affordance is not a reason to be on this list.
 
         // Being changed concurrently by #2651 (its accept="image/*" is broader than the server allowlist).
         // Migrated the moment that lands — two agents must not rewrite one file at once.

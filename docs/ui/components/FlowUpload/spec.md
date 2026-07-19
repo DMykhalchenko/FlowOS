@@ -33,6 +33,15 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
    is a child component, so Blazor CSS isolation never stamps FlowUpload's `b-*` scope on the `<input>` it
    renders, and a plain scoped `.fu-input {}` matches nothing — the raw "Choose File" chrome then shows on
    every platform. #2662 removed the `::deep` believing FlowUpload "owning" the input was enough; it is not.
+1a. **A surface may replace the trigger's CHROME, never the label (#2933).** `TriggerContent` renders
+   *inside* the same `<label for>`, so `for`/`id`, focus, and the disabled rule stay exactly where law 1
+   put them — only the visual changes. This exists because of the **avatar**, where the trigger is the
+   photo itself rather than a text button. That difference was the stated reason the avatar kept a raw
+   `<InputFile>` and so never inherited anything this control learned — including, most recently, the
+   crop it needs *most*: a round mask over a rectangular photo is the one place where the app was already
+   choosing which part of a face to show. A component that only serves surfaces shaped like its default
+   chrome is not the one control; it is the first of four again. **A different affordance is not a reason
+   to hand-roll — it is a parameter.**
 2. **A trigger is a canon primary: no fill.** component-canon — *"no fills on primary controls"*. It is
    glowing TAKE-coloured text (`.flow-button-primary`'s clothes), never a solid plate. The gallery's
    was a filled green plate until #2662; that was the one loud, filled button in a product whose
@@ -78,6 +87,10 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
 | `Error` | `string?` | rendered in place, with a retry affordance |
 | `CropShape` | `CropShape?` (#2933) | **null = today's behaviour, unchanged.** `Square` = 1:1 with a round mask (avatar) · `Wide` = 16:9 (class cover, hall) · `Free` = unconstrained (gallery). Opt-in on purpose: three surfaces already call this control, and a crop step that arrived by default would change all of them at once |
 | `OnCropped` | `EventCallback<CroppedImage>` (#2933) | the cropped bytes + content type. Fires **instead of** `OnUpload` when `CropShape` is set |
+| `OnTooLarge` | `EventCallback<long>` | the pick (or the crop) exceeded `MaxBytes`. The control reports the fact; the surface owns the wording. **The editor closes first, always** (#3033) |
+| `OnUnsupported` | `EventCallback` (#2933) | the browser could not decode the picked file — a type forced past `Accept`, or a corrupt image. Same contract as `OnTooLarge` |
+| `TriggerContent` | `RenderFragment?` (#2933) | replaces the `+ label` chrome **inside** the same `<label for>`. Set by the avatar, whose trigger is the photo. Null = the text trigger |
+| `TriggerClass` | `string?` (#2933) | the class on that label when `TriggerContent` is set, so the surface owns the trigger's shape. Reach it from the caller's scoped CSS with `::deep` — it is rendered by *this* component, so a plain scoped rule matches nothing (#2821) |
 
 ### Why cropping needs its own callback
 
@@ -93,18 +106,24 @@ so, rather than a picked file silently arriving with different content than the 
 `Disabled` is a `bool` on purpose. The Gallery's `Removing`-as-`string?` is exactly what let a literal
 silently mean "disabled forever" — a bool cannot be handed a field name and stay true.
 
-## Members (the four surfaces)
+## Members (the five surfaces)
 
-| surface | what it uploads | max | accept |
-|---|---|---|---|
-| `Gallery` | practitioner gallery photo (≤ 12) | 5 MB | jpeg · png · webp |
-| `Profile` | avatar | 5 MB | jpeg · png · webp |
-| `VenuesPage` | hall photo | 5 MB | jpeg · png · webp |
-| `CreateSlotPage` | class cover (#2095) | 5 MB | jpeg · png · webp |
+| surface | what it uploads | max | accept | crop |
+|---|---|---|---|---|
+| `Gallery` | practitioner gallery photo (≤ 12) | 5 MB | jpeg · png · webp | `Free` |
+| `Profile` | avatar (trigger = the photo, via `TriggerContent`) | 5 MB | jpeg · png · webp | `Square` |
+| `VenuesPage` | hall photo | 5 MB | jpeg · png · webp | `Wide` |
+| `CreateProductPage` | product image | 5 MB | jpeg · png · webp | `Wide` |
+| `CreateSlotPage` | class cover (#2095) | 5 MB | jpeg · png · webp | — (not yet migrated) |
 
 Any surface that needs different limits states them here rather than styling its own control.
 
 ## Discrepancies
 
-- **The four hand-rolled uploaders are still in the tree** until each is migrated (#2662). A guard fails
-  the build on a raw `<InputFile>` outside this component, so the fifth copy cannot be written.
+- **One hand-rolled uploader is still in the tree**: `CreateSlotPage`'s class cover, held for #2651. A
+  guard (`UploadControlGuardTests`) fails the build on a raw `<InputFile>` outside this component, so a
+  new copy cannot be written, and its allowlist only ever shrinks.
+- **The avatar was on that allowlist for a reason that turned out to be a defect** (#2933). "The image IS
+  the trigger — a different affordance, not a copy" was true, and it still licensed a second uploader
+  that inherited none of this control's fixes for two issues running. `TriggerContent` (law 1a) dissolves
+  it. If a surface's shape is again offered as a reason to hand-roll, the answer is a parameter.
