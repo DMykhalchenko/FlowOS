@@ -71,7 +71,11 @@ Nine, and every one must be reachable and styled. The first four already exist i
 
 **No illustration glyph on `empty`.** An emoji rendered as a broken box when the mockup was actually looked at, and it renders inconsistently across Telegram clients and platforms. A washi icon would be equally wrong — this screen follows Telegram's visual language, not the FlowOS icon system. The heading carries the meaning; type alone.
 
-**Layout note, load-bearing:** `.ma` currently sets `justify-content: center`, which is right for a one-paragraph message and wrong for a list — a list must start at the top and grow down. The `list`/`empty`/`error` states top-align; the five message states keep centring.
+**Layout note, load-bearing:** `.ma` sets `justify-content: center`, which is right for a one-paragraph message and wrong for a list — a list must start at the top and grow down.
+
+The rule is **by content, not by state name**: `.ma--top` is applied when there is at least one row, and removed when there is not. So `list` and `stale` top-align, while `empty` and `error` — which are a heading and a sentence, with no rows — centre like every other message state.
+
+*(This corrects an earlier draft of this spec, which said `empty`/`error` top-align. The mockup had them centred, the spec contradicted it, and rendering the implementation settled it: pinned to the top, a one-sentence empty state leaves a phone-screen of dead space beneath it. The mockup was right.)*
 
 ## Row anatomy
 
@@ -106,7 +110,20 @@ Almost none, by design.
 
 ## Open questions — flagged, not invented
 
-1. **Timezone.** `StartUtc` is UTC. The web feed renders in a resolved local timezone; this spec does not restate which, because I could not establish it from the DTO alone and guessing it would put wrong times in front of people. **Must be settled before implementation** — a Mini App showing a class an hour off is worse than one showing nothing.
+1. ~~**Timezone.**~~ **SETTLED (owner, 2026-07-19): render the clock value verbatim, so this screen agrees with the web app.**
+
+   Investigating this surfaced **#3058**: slot times are written as local wall-time labelled UTC (`TryParseUtc` uses `AssumeUniversal`) and read on a container whose `TZ` is UTC (`.ToLocalTime()` is a no-op), so the two errors cancel and the web app shows the hour the studio typed.
+
+   That leaves two options, and only two:
+
+   | | web shows | Mini App would show | verdict |
+   |---|---|---|---|
+   | device-local (`toLocaleTimeString`) | 19:00 | **22:00** | two FlowOS surfaces contradicting each other, with the *correct* one looking broken |
+   | **clock value verbatim (UTC getters)** | 19:00 | **19:00** | wrong absolute instant, but consistent — and wrong in the same way, in one place, fixable once |
+
+   Chosen: **verbatim**. Until #3058 settles what a slot's time *means*, one consistent answer beats two disagreeing ones, and a user cannot act on a discrepancy they cannot explain.
+
+   **This is a deliberate deviation from what the code would normally do, so it must be commented at the call site.** The natural implementation — `toLocaleTimeString()` — is exactly the wrong one here, and a future reader will "fix" it to local time in good faith and silently break the agreement. When #3058 lands, this flips to real local rendering and this note is deleted.
 2. **Horizon.** "Upcoming" is unbounded in the endpoint. Should the screen show all, or the next N / next 30 days? Recommendation: render all — the set is small and bounded in practice — and revisit if a real account proves otherwise.
 
 ## Discrepancies / backlog
