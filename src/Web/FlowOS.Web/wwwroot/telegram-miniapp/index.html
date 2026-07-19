@@ -17,11 +17,36 @@
     <main class="ma" id="root">
         <p class="ma-state" id="state" role="status" aria-live="polite">Зачекайте…</p>
 
+        <!-- Message panel: the five states that are a single paragraph (outside-Telegram, misconfigured,
+             auth-failed, not-linked, and empty). Vertically centred by .ma. -->
         <div class="ma-panel" id="panel" hidden>
             <h1 class="ma-title" id="title"></h1>
             <p class="ma-body" id="body"></p>
             <p class="ma-hint" id="hint" hidden></p>
         </div>
+
+        <!-- Commitments panel (#3052). Top-aligned rather than centred — a list must start at the top and
+             grow down, which is why .ma--top exists. Kept separate from the message panel so an error on
+             the list never blanks the greeting that proves the link worked. -->
+        <section class="ma-list" id="commitments" hidden aria-labelledby="greeting">
+            <p class="ma-greeting" id="greeting"></p>
+            <p class="ma-stale" id="stale" role="status" hidden></p>
+            <div id="rows"></div>
+
+            <!-- empty / error share this block: both are a heading plus a sentence, and both replace
+                 the rows rather than sitting under them. Two elements, not one string — concatenating
+                 them ran the heading into the body as a single run-on line. -->
+            <div class="ma-listmsg" id="listmsg" hidden>
+                <h2 class="ma-listmsg-t" id="listmsg-t"></h2>
+                <p class="ma-listmsg-b" id="listmsg-b"></p>
+            </div>
+
+            <button class="ma-btn" id="retry" type="button" hidden>Спробувати ще раз</button>
+        </section>
+
+        <!-- Web handoff. The blueprint requires an escape hatch for everything this surface deliberately
+             cannot do (payments, memberships, roles, anything multi-step). -->
+        <a class="ma-link" id="openweb" href="#" hidden>Відкрити FlowOS →</a>
     </main>
 
     <script src="app.js"></script>

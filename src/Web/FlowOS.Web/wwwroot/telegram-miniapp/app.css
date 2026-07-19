@@ -71,3 +71,136 @@ body {
     border-top: 1px solid color-mix(in srgb, var(--tg-hint) 35%, transparent);
     color: var(--tg-hint);
 }
+
+/* ── commitments list (#3052) ──────────────────────────────────────────────────────────────────
+   Canon: docs/ui/pages/telegram-miniapp/spec.md. The five single-paragraph states stay vertically
+   centred by .ma; a LIST must start at the top and grow down, so .ma--top overrides that only when
+   the list panel is on screen. Getting this wrong centres a three-row list in the middle of a
+   phone and pushes a five-row one off both ends. */
+.ma--top {
+    justify-content: flex-start;
+}
+
+.ma-list {
+    background: var(--tg-section-bg);
+    border-radius: 14px;
+    padding: 18px 20px 20px;
+}
+
+.ma-greeting {
+    margin: 0 0 14px;
+    font-size: 15px;
+    color: var(--tg-hint);
+}
+
+/* Stale banner: the refresh failed but the rows below are still real, just old. Distinct from the
+   error message, which replaces the rows because there are none to keep. */
+.ma-stale {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.4;
+    background: color-mix(in srgb, var(--tg-hint) 14%, transparent);
+    color: var(--tg-hint);
+}
+
+.ma-row {
+    padding: 13px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--tg-hint) 22%, transparent);
+}
+
+.ma-row:last-child {
+    border-bottom: none;
+}
+
+.ma-row-t {
+    font-size: 16px;
+    line-height: 1.35;
+}
+
+.ma-row-w {
+    margin-top: 3px;
+    font-size: 15px;
+    color: var(--tg-hint);
+}
+
+/* Skeleton bars reserve the EXACT height a real row occupies (16px line + 3px gap + 15px line),
+   so swapping placeholder for content shifts nothing. Static: no shimmer, no pulse — motion is
+   sanctioned only for transient loading, and this IS the transient state, not decoration on it. */
+.ma-sk {
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--tg-hint) 20%, transparent);
+}
+
+.ma-sk--t {
+    width: 64%;
+    height: 16px;
+}
+
+.ma-sk--w {
+    width: 44%;
+    height: 15px;
+    margin-top: 5px;
+}
+
+/* empty / error: a heading plus a sentence, matching the mockup. Two elements — running them
+   together as one string produced a run-on line, which is what rendering the mockup revealed. */
+.ma-listmsg {
+    margin: 4px 0 0;
+}
+
+.ma-listmsg-t {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--tg-text);
+}
+
+.ma-listmsg-b {
+    margin: 0;
+    color: var(--tg-hint);
+    line-height: 1.5;
+}
+
+/* 44px minimum hit area — the phone is the only device this screen ever renders on. */
+.ma-btn {
+    margin-top: 14px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 9px;
+    font: inherit;
+    font-weight: 600;
+    background: var(--tg-link);
+    color: var(--tg-bg);
+    cursor: pointer;
+}
+
+.ma-btn:hover {
+    filter: brightness(1.08);
+}
+
+.ma-btn:focus-visible,
+.ma-link:focus-visible {
+    outline: 2px solid var(--tg-link);
+    outline-offset: 2px;
+}
+
+.ma-btn:active {
+    filter: brightness(0.94);
+}
+
+.ma-link {
+    display: inline-block;
+    margin-top: 18px;
+    min-height: 44px;
+    line-height: 44px;
+    color: var(--tg-link);
+    text-decoration: none;
+}
+
+.ma-link:hover {
+    text-decoration: underline;
+}
