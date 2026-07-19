@@ -17,6 +17,21 @@ public sealed class TelegramBotConfig : ITenantOwned
     public string BotToken { get; private set; } = string.Empty;
 
     public string DefaultLocale { get; private set; } = "en";
+    /// <summary>
+    /// What was advertised to Telegram for this tenant at connect time.
+    /// </summary>
+    /// <remarks>
+    /// A RECORD, not a control (#3053). It cannot enable or disable anything: which commands the
+    /// bot answers is decided by which <c>ITelegramUpdateHandler</c>s are registered, and the menu
+    /// published to Telegram is derived from those same handlers. Writing a value here changes
+    /// nothing — it previously sat empty on every tenant while looking exactly like the knob that
+    /// would.
+    ///
+    /// It is kept because "what did we tell Telegram for this tenant?" is a real question when a
+    /// bot's menu disagrees with the code, and the answer is otherwise unrecoverable. It is a
+    /// snapshot: a tenant connected before a new command shipped keeps the older list until it
+    /// reconnects, which is the honest meaning of the field rather than a defect in it.
+    /// </remarks>
     public IReadOnlyList<string> EnabledCommands { get; private set; } = [];
     public bool IsEnabled { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }

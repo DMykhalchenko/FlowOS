@@ -5,6 +5,26 @@ public interface ITelegramBotApiPort
     Task<TelegramBotInfo?> ValidateBotTokenAsync(string botToken, CancellationToken cancellationToken);
     Task RegisterWebhookAsync(string botToken, string webhookUrl, string webhookSecret, CancellationToken cancellationToken);
     Task DeregisterWebhookAsync(string botToken, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Publishes the bot's presentation to Telegram: the command menu, the profile description,
+    /// and — when <paramref name="miniAppUrl"/> is given — a web_app menu button that launches the
+    /// Mini App instead of showing the command list (#3053).
+    /// </summary>
+    /// <remarks>
+    /// Separate from webhook registration on purpose. A webhook that fails to register means the
+    /// bot cannot receive anything, so connecting must fail. Presentation failing means the bot
+    /// works but looks bare — worth reporting, not worth refusing the connection over.
+    /// </remarks>
+    Task PublishBotPresentationAsync(
+        string botToken,
+        IReadOnlyList<TelegramCommandListing> commands,
+        string description,
+        string? miniAppUrl,
+        CancellationToken cancellationToken);
 }
+
+/// <summary>One row of the bot's command menu, as Telegram will render it.</summary>
+public sealed record TelegramCommandListing(string Command, string Description);
 
 public sealed record TelegramBotInfo(long BotId, string Username, string FirstName);

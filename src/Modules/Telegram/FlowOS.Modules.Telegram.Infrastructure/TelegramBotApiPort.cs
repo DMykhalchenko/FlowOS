@@ -1,6 +1,8 @@
 using FlowOS.Modules.Telegram.Application.Ports;
 using Telegram.Bot;
+using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
+using Telegram.Bot.Types.ReplyMarkups;
 
 namespace FlowOS.Modules.Telegram.Infrastructure;
 
@@ -38,5 +40,45 @@ internal sealed class TelegramBotApiPort : ITelegramBotApiPort
     {
         var client = new TelegramBotClient(botToken);
         await client.DeleteWebhook(cancellationToken: cancellationToken);
+    }
+
+    public async Task PublishBotPresentationAsync(
+        string botToken,
+        IReadOnlyList<TelegramCommandListing> commands,
+        string description,
+        string? miniAppUrl,
+        CancellationToken cancellationToken)
+    {
+        var client = new TelegramBotClient(botToken);
+
+        await client.SetMyCommands(
+            commands.Select(c => new BotCommand { Command = c.Command, Description = c.Description }),
+            cancellationToken: cancellationToken);
+
+        // Both descriptions: the long one shows on the bot's profile, the short one under its name
+        // in chat lists and search. Setting only the long one leaves the place people actually
+        // browse still blank.
+        await client.SetMyDescription(description, cancellationToken: cancellationToken);
+        await client.SetMyShortDescription(description, cancellationToken: cancellationToken);
+
+        // With a Mini App the menu button launches it; without one, fall back to the command list
+        // rather than leaving whatever a previous connection set. Reconnecting a bot that used to
+        // have a Mini App must not strand a dead button in the client.
+        if (!string.IsNullOrWhiteSpace(miniAppUrl))
+        {
+            await client.SetChatMenuButton(
+                menuButton: new MenuButtonWebApp
+                {
+                    Text = "FlowOS",
+                    WebApp = new WebAppInfo { Url = miniAppUrl }
+                },
+                cancellationToken: cancellationToken);
+        }
+        else
+        {
+            await client.SetChatMenuButton(
+                menuButton: new MenuButtonCommands(),
+                cancellationToken: cancellationToken);
+        }
     }
 }
