@@ -10,9 +10,9 @@
 dir="$(dirname -- "$0")"
 
 # Fast path: this fires on EVERY Read, and after #3028 most sessions never emit a pointer
-# at all. With no state directory there is nothing any read could mark, so skip the ~40ms
+# at all. With no state directory there is nothing any read could mark, so skip the
 # interpreter startup rather than pay it per Read to record nothing.
-state_dir="${CLAUDE_PROJECT_DIR:-.}/.tmp/flowos/context-surface"
+state_dir="${TMPDIR:-/tmp}/flowos-context-surface"
 [ -d "$state_dir" ] || exit 0
 
 if command -v python3 >/dev/null 2>&1; then

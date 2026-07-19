@@ -12,15 +12,25 @@ among the noise.
 Pinned contract: structural words surface NOTHING, distinctive words surface their own
 document, a component's canon is reachable by the words a human uses for it, entries do
 not repeat prompt after prompt, and the hit-rate signal counts what was actually read.
+
+DELIVERY (#2545). The last block drives the hook as a SUBPROCESS, not just as imported
+functions. Two things are unreachable any other way: the `except BaseException` guard
+lives inside `if __name__ == "__main__"`, which importlib never executes — so the file's
+central "fail-open throughout" promise sat in the one code path an import-based suite is
+structurally incapable of reaching, and deleting it would have left this suite green —
+and a hook that computes the right answer but writes it nowhere is the #2545 failure
+exactly. Guard the channel, not just the words.
 """
 import importlib.util
 import json
+import os
 import pathlib
+import subprocess
 import sys
+import tempfile
 
-_spec = importlib.util.spec_from_file_location(
-    "context_surface", pathlib.Path(__file__).with_name("context-surface.py")
-)
+HOOK = pathlib.Path(__file__).with_name("context-surface.py")
+_spec = importlib.util.spec_from_file_location("context_surface", HOOK)
 cs = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cs)
 
@@ -28,19 +38,16 @@ _spec.loader.exec_module(cs)
 def _noise(n):
     """n documents that share structural tokens and differ only by an opaque id — the
     population that made the old scorer emit the same eight pointers on every prompt."""
-    out = []
-    for i in range(n):
-        out.append({
-            "path": f"docs/architecture/domain/blueprint-{i:03d}.md",
-            "title": f"Domain Architecture Blueprint {i:03d}",
-            "flowosArea": "architecture", "relevantTo": ["architecture", "domain"],
-            "sourceOfTruthRank": 1 if i % 4 == 0 else 3,
-            "traceIds": [f"TRC-ARCH-{i:03d}"],
-        })
-    return out
+    return [{
+        "path": f"docs/architecture/domain/blueprint-{i:03d}.md",
+        "title": f"Domain Architecture Blueprint {i:03d}",
+        "flowosArea": "architecture", "relevantTo": ["architecture", "domain"],
+        "sourceOfTruthRank": 1 if i % 4 == 0 else 3,
+        "traceIds": [f"TRC-ARCH-{i:03d}"],
+    } for i in range(n)]
 
 
-INDEX = _noise(200) + [
+DISTINCT = [
     {"path": "docs/architecture/domain/scheduling-booking-blueprint.md",
      "title": "Scheduling, Booking, Availability, Waitlist Backend Blueprint",
      "flowosArea": "domain", "relevantTo": ["domain"], "sourceOfTruthRank": 1, "traceIds": []},
@@ -52,10 +59,15 @@ INDEX = _noise(200) + [
     {"path": "docs/operations/liqpay-setup.md", "title": "LiqPay setup",
      "flowosArea": "operations", "relevantTo": ["operations"], "sourceOfTruthRank": 3, "traceIds": []},
 ]
+INDEX = _noise(200) + DISTINCT
 
 
 def paths(hits):
     return [e["path"] for _s, _r, e in hits]
+
+
+def blank():
+    return {"recent": [], "surfaced": {}}
 
 
 def run():
@@ -81,20 +93,20 @@ def run():
     check("waitlist prompt → booking blueprint first",
           paths(hits)[:1] == ["docs/architecture/domain/scheduling-booking-blueprint.md"])
 
-    hits = cs.rank_entries("liqpay prepay fails on staging", INDEX)
     check("one highly distinctive token is enough",
-          "docs/operations/liqpay-setup.md" in paths(hits))
+          "docs/operations/liqpay-setup.md" in paths(cs.rank_entries("liqpay prepay fails on staging", INDEX)))
 
     # A CamelCase component name must be reachable by the words a human types for it.
-    hits = cs.rank_entries("the settings drum label wraps onto a second line", INDEX)
     check("human wording → CamelCase component canon",
-          "docs/ui/components/SettingsCategoryDrum/spec.md" in paths(hits))
+          "docs/ui/components/SettingsCategoryDrum/spec.md" in paths(
+              cs.rank_entries("the settings drum label wraps onto a second line", INDEX)))
 
     # ── the rank boost breaks ties; it must not promote an off-topic doc ────────────
-    # deployment.md is rank-1; the drum spec is rank-3. On a drum prompt the rank-1 doc
-    # must not appear at all — the old flat +5 was what put architecture ADRs onto CSS
-    # and systemd work.
-    check("rank-1 boost cannot promote an unrelated doc",
+    # NOTE: characterization, not a regression catch. This also passes on the pre-#3028
+    # scorer, because no token in the prompt matches deployment.md there either. It pins
+    # intent going forward; it is NOT evidence that the flat +5 was fixed. The evidence
+    # for that is the structural-word block above, which does fail on the old code.
+    check("rank-1 boost does not promote an unrelated doc (characterization)",
           "docs/architecture/deployment.md" not in paths(
               cs.rank_entries("the settings drum label wraps", INDEX)))
 
@@ -102,57 +114,174 @@ def run():
     check("filler prompt → nothing", cs.rank_entries("да, давай продовжуй", INDEX) == [])
     check("empty prompt → nothing", cs.rank_entries("", INDEX) == [])
 
-    # ── repetition cap: a pointer already shown is not shown again ──────────────────
+    # ── thresholds scale with index size ────────────────────────────────────────────
+    # Absolute floors calibrated on N=454 made the hook incapable of emitting ANYTHING
+    # below N≈90 — a mute hook is indistinguishable from a correctly-silent one, so this
+    # would have been invisible. The floors are fractions of ln(N) for this reason.
+    small = _noise(20) + DISTINCT
+    check("small index can still surface a distinctive match",
+          "docs/operations/liqpay-setup.md" in paths(cs.rank_entries("liqpay staging", small)))
+    check("small index still rejects structural words",
+          cs.rank_entries("docs architecture domain", small) == [])
+    check("degenerate index (1 entry) → silent, no crash",
+          cs.rank_entries("liqpay", DISTINCT[:1]) == [])
+    check("empty index → silent, no crash", cs.rank_entries("liqpay", []) == [])
+
+    # ── repetition cap ──────────────────────────────────────────────────────────────
     prompt = "add a waitlist when the class is full"
     first = cs.rank_entries(prompt, INDEX)
-    again = cs.rank_entries(prompt, INDEX, suppressed={p for p in paths(first)})
-    check("suppressed paths do not resurface",
-          not (set(paths(again)) & set(paths(first))))
+    seen = {e["path"]: s for s, _r, e in first}
+    again = cs.rank_entries(prompt, INDEX, suppressed=seen)
+    check("an identical prompt does not repeat its pointers",
+          not (set(paths(again)) & set(seen)))
+    check("suppressed count is reported, not hidden", again.held_back == len(first))
+    check("render names the suppressed count", "not repeated" in cs.render(again))
 
-    state = {"recent": [], "surfaced": {}}
+    # An entry whose score has materially RISEN comes back: "shown and not read" often
+    # means "not relevant yet", and the score rising is the signal it now is.
+    faint = {e["path"]: s / 10 for s, _r, e in first}
+    check("a materially stronger match resurfaces despite the cap",
+          set(paths(cs.rank_entries(prompt, INDEX, suppressed=faint))) & set(seen))
+
+    state = blank()
     for _ in range(cs.REPEAT_WINDOW + 2):
-        cs.record_surfaced(state, ["docs/architecture/deployment.md"])
+        cs.record_surfaced(state, [("docs/architecture/deployment.md", 9.0)])
     check("repeat window is bounded", len(state["recent"]) == cs.REPEAT_WINDOW)
 
     # ── hit-rate signal ─────────────────────────────────────────────────────────────
-    state = {"recent": [], "surfaced": {}}
-    cs.record_surfaced(state, ["docs/architecture/deployment.md", "docs/operations/liqpay-setup.md"])
+    state = blank()
+    cs.record_surfaced(state, [("docs/architecture/deployment.md", 9.0),
+                               ("docs/operations/liqpay-setup.md", 5.0)])
     check("a read of a surfaced pointer is counted",
           cs.record_read(state, "/abs/repo/docs/architecture/deployment.md") is True)
     check("a read of an unsurfaced file is not counted",
           cs.record_read(state, "/abs/repo/src/Web/Program.cs") is False)
+    # Suffix matching without a path boundary inflates the one metric that decides
+    # whether this hook survives.
+    st2 = blank()
+    cs.record_surfaced(st2, [("docs/README.md", 5.0)])
+    # A boundary-aware suffix test is NOT sufficient here: /repo/vendor/docs/README.md
+    # really does end with /docs/README.md. Only resolving against the repo root is.
+    check("a same-named file elsewhere is NOT counted as read",
+          cs.record_read(st2, "/repo/vendor/docs/README.md", "/repo") is False)
+    check("the genuine repo-relative read IS counted",
+          cs.record_read(st2, "/repo/docs/README.md", "/repo") is True)
+    check("a file outside the repo is NOT counted as read",
+          cs.record_read(blank() | {"surfaced": {"docs/README.md": {"shown": 1, "read": False}}},
+                         "/elsewhere/docs/README.md", "/repo") is False)
+    check("a sibling with a shared suffix is NOT counted as read",
+          cs.record_read(blank() | {"surfaced": {"AGENTS.md": {"shown": 1, "read": False}}},
+                         "/repo/docs/MY-AGENTS.md", "/repo") is False)
     check("report states the ratio", "1/2" in cs.format_report(state))
+    check("report flags the English-only-index caveat", "English-only" in cs.format_report(state))
+
+    merged = cs.merge_states([state, st2])
+    check("states merge for a cross-session report", len(merged["surfaced"]) == 3)
 
     # ── fail-open: a corrupt state file must never reach the user's prompt ──────────
-    # A wrong-typed `recent` used to survive setdefault and throw on the next append,
-    # surfacing a traceback and exiting 1 on an ordinary prompt.
     for bad in ({"recent": "notalist", "surfaced": {}},
                 {"recent": [None, "x"], "surfaced": "nope"},
                 ["not", "a", "dict"],
-                {"surfaced": {"docs/a.md": "not-a-dict"}}):
-        tmp = pathlib.Path(__file__).with_name(".context-surface-badstate.tmp.json")
-        tmp.write_text(json.dumps(bad), encoding="utf-8")
+                {"surfaced": {"docs/a.md": "not-a-dict"}},
+                {"recent": [["docs/a.md"]], "surfaced": {}}):  # pre-#3028 list shape
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+            json.dump(bad, fh)
+            tmp = fh.name
         try:
-            state = cs.load_state(str(tmp))
-            cs.record_surfaced(state, ["docs/a.md"])
-            cs.record_read(state, "/repo/docs/a.md")
-            cs.suppressed_paths(state)
-            cs.format_report(state)
+            st = cs.load_state(tmp)
+            cs.record_surfaced(st, [("docs/a.md", 5.0)])
+            cs.record_read(st, "/repo/docs/a.md")
+            cs.suppressed_paths(st)
+            cs.format_report(st)
             ok = True
         except Exception:
             ok = False
         finally:
-            tmp.unlink(missing_ok=True)
-        check(f"corrupt state {str(bad)[:28]}… → no throw", ok)
+            os.unlink(tmp)
+        check(f"corrupt state {str(bad)[:26]}… → no throw", ok)
 
-    # An unreadable/missing state path degrades to empty rather than raising.
     check("missing state file → empty state",
-          cs.load_state("/nonexistent/dir/state.json") == {"recent": [], "surfaced": {}})
+          cs.load_state("/nonexistent/dir/state.json") == blank())
 
-    total = 21
-    print(f"\n{total - len(failures)}/{total} passed")
-    return 1 if failures else 0
+    # ── DELIVERY + fail-open, driven as a real subprocess (#2545) ───────────────────
+    with tempfile.TemporaryDirectory() as root:
+        idx = pathlib.Path(root, ".tmp/flowos/context-index")
+        idx.mkdir(parents=True)
+        index_file = idx / "flowos-context-index.json"
+        index_file.write_text(json.dumps({"entries": INDEX}), encoding="utf-8")
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=root, TMPDIR=root)
+
+        def hook(payload, *args, text=None):
+            return subprocess.run(
+                [sys.executable, str(HOOK), *args],
+                input=json.dumps(payload) if text is None else text,
+                capture_output=True, text=True, env=env,
+            )
+
+        r = hook({"prompt": "add a waitlist when the class is full", "session_id": "s1"})
+        check("UserPromptSubmit actually WRITES the block to stdout",
+              r.returncode == 0 and "scheduling-booking-blueprint.md" in r.stdout)
+
+        r = hook({"prompt": "docs architecture domain", "session_id": "s1"})
+        check("a generic prompt writes nothing at all",
+              r.returncode == 0 and r.stdout == "")
+
+        r = hook({"session_id": "s1", "tool_input": {"file_path": os.path.join(
+            root, "docs/architecture/domain/scheduling-booking-blueprint.md")}}, "--record-read")
+        check("--record-read prints NOTHING (it is a PostToolUse sink)",
+              r.returncode == 0 and r.stdout == "")
+
+        r = hook({}, "--report", "s1")
+        check("--report reads back the recorded hit", "READ" in r.stdout)
+
+        r = hook({}, "--report")
+        check("--report with NO session id aggregates instead of a false zero",
+              "recorded session(s)" in r.stdout and "READ" in r.stdout)
+
+        # Every one of these must exit 0 with nothing on stderr: this hook runs on every
+        # prompt, and a context aid that can fail a prompt is worse than none.
+        malformed = [
+            ("not json at all", None, "malformed stdin"),
+            (None, {"prompt": 123, "session_id": {}}, "wrong-typed payload fields"),
+        ]
+        for text, payload, label in malformed:
+            r = hook(payload or {}, text=text)
+            check(f"fail-open: {label} → exit 0, silent stderr",
+                  r.returncode == 0 and r.stderr == "")
+
+        for broken, label in (
+            ({"entries": ["a string, not an entry"]}, "index entries are strings"),
+            ({"entries": {"not": "a list"}}, "index entries is a dict"),
+            ({"no_entries_key": []}, "index missing entries key"),
+            ("[]", "index is a bare list"),
+            ("{ truncated", "index is truncated JSON"),
+        ):
+            index_file.write_text(broken if isinstance(broken, str) else json.dumps(broken),
+                                  encoding="utf-8")
+            r = hook({"prompt": "add a waitlist when the class is full", "session_id": "s2"})
+            check(f"fail-open: {label} → exit 0, silent stderr",
+                  r.returncode == 0 and r.stderr == "")
+        index_file.write_text(json.dumps({"entries": INDEX}), encoding="utf-8")
+
+        # The __main__ guard itself: corrupt state that survives load_state cannot be
+        # constructed, so prove the guard by making the file unreadable as JSON *and*
+        # the state dir a file, which breaks makedirs inside save_state's own try.
+        state_dir = pathlib.Path(root, "flowos-context-surface")
+        if state_dir.exists():
+            for f in state_dir.iterdir():
+                f.unlink()
+            state_dir.rmdir()
+        state_dir.write_text("i am a file, not a directory", encoding="utf-8")
+        r = hook({"prompt": "add a waitlist when the class is full", "session_id": "s3"})
+        check("fail-open: unwritable state location → exit 0, silent stderr",
+              r.returncode == 0 and r.stderr == "")
+
+    return failures
 
 
 if __name__ == "__main__":
-    sys.exit(run())
+    _fails = run()
+    print(f"\n{'ALL PASSED' if not _fails else str(len(_fails)) + ' FAILURE(S)'}")
+    for f in _fails:
+        print(f"  ✗ {f}")
+    sys.exit(1 if _fails else 0)
