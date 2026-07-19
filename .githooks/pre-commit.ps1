@@ -206,6 +206,38 @@ if ($stagedWebFiles -and $flowosCmd) {
     }
 }
 
+# Hook-test gate (#3048): the guardrail hooks in .claude/hooks/ have 11 test suites and
+# were wired into NO gate at all — not here, not pre-push, not CI — so they ran only when
+# someone remembered. A hook that silently stops working is the #2545 failure mode, and
+# these are exactly the files whose breakage is invisible until it costs someone a session.
+#
+# This gate is only possible as of #3048. Before it, canon-remind and suite-reach leaked
+# per-session dedup state into the real /tmp and failed on every run after the first, so a
+# commit-time gate would have false-failed on the second commit of any session — and a gate
+# that cries wolf gets disabled, which is worse than not having one.
+#
+# Scoped to staged .claude/hooks changes, and NON-BLOCKING by default like the gates above;
+# hard block with FLOWOS_HOOK_HOOKTESTS=1. Skips silently without python3.
+$stagedHookFiles = $allStagedFiles | Where-Object { $_ -like ".claude/hooks/*" }
+if ($stagedHookFiles -and (Get-Command python3 -ErrorAction SilentlyContinue)) {
+    Write-Host "FlowOS pre-commit: running hook test suites (staged .claude/hooks changes)"
+    $hookTestFailures = @()
+    foreach ($suite in (Get-ChildItem ".claude/hooks/*.test.py" | Sort-Object Name)) {
+        & python3 $suite.FullName *> $null
+        if ($LASTEXITCODE -ne 0) { $hookTestFailures += $suite.Name }
+    }
+    if ($hookTestFailures) {
+        $joined = $hookTestFailures -join ", "
+        if ($env:FLOWOS_HOOK_HOOKTESTS -eq "1") {
+            throw "FlowOS pre-commit: hook tests BLOCKED this commit (FLOWOS_HOOK_HOOKTESTS=1). Failing: $joined. Run the suite directly to see why. Do not bypass with --no-verify."
+        }
+        Write-Host "FlowOS pre-commit: hook test suites failing: $joined — run 'python3 .claude/hooks/<name>.test.py' before opening the PR. Non-blocking; set FLOWOS_HOOK_HOOKTESTS=1 to enforce." -ForegroundColor Yellow
+    }
+    else {
+        Write-Host "FlowOS pre-commit: hook test suites pass." -ForegroundColor DarkGray
+    }
+}
+
 if (-not $hasCompilable) {
     Write-Host "FlowOS pre-commit: no compilable files staged — skipping build." -ForegroundColor DarkGray
     try { Invoke-FlowOSTool @("context", "rebuild") }

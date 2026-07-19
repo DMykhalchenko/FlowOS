@@ -13,18 +13,33 @@ with the case that matters — the same defect #708 part 2 removed from the DoR 
 from the attention pings. A hint that becomes wallpaper is worse than no hint, because it occupies
 the slot where a real one would be read.
 """
+import atexit
 import json
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HOOK = Path(__file__).with_name("suite-reach.py")
+
+# The hook remembers which suite sets a session has already been told about, in
+# $TMPDIR/flowos-suite-reach-<session>.seen. With the real $TMPDIR and fixed session ids
+# that memory outlived the test run, so the suite passed once on a clean machine and
+# failed on every run after — "the first edit into a suite is news" is false when a
+# previous run already delivered that news (#3048). Give the run its own TMPDIR: every
+# session id starts unseen, and nothing is left in the real /tmp afterwards.
+_TMP = tempfile.mkdtemp(prefix="flowos-suite-reach-test-")
+_ENV = dict(os.environ, TMPDIR=_TMP)
+atexit.register(shutil.rmtree, _TMP, True)
 
 
 def run(file_path, session="test-session"):
     payload = json.dumps({"tool_input": {"file_path": file_path}, "session_id": session})
     out = subprocess.run(
-        [sys.executable, str(HOOK)], input=payload, capture_output=True, text=True, timeout=15
+        [sys.executable, str(HOOK)], input=payload, capture_output=True, text=True, timeout=15,
+        env=_ENV,
     )
     assert out.returncode == 0, f"hook must never block: exit {out.returncode}"
     if not out.stdout.strip():
@@ -78,9 +93,21 @@ def test_sessions_are_independent():
     assert run("src/Modules/Booking/Domain/Slot.cs", "s10") is not None
 
 
+def test_the_suite_leaves_no_state_outside_its_own_tmpdir():
+    """#3048: the bug was invisible from inside a single run. Assert the containment
+    directly, so a future change that reintroduces a real-/tmp write fails here rather
+    than silently making the suite non-idempotent again."""
+    run("src/Modules/Booking/Domain/Slot.cs", "containment-probe")
+    assert any(f.startswith("flowos-suite-reach-") for f in os.listdir(_TMP)), \
+        "the hook should have written its state inside the test's own TMPDIR"
+    stray = Path(os.environ.get("TMPDIR", "/tmp")) / "flowos-suite-reach-containment-probe.seen"
+    assert not stray.exists(), f"state escaped into the real tmp dir: {stray}"
+
+
 def test_malformed_input_fails_open():
     out = subprocess.run(
-        [sys.executable, str(HOOK)], input="not json", capture_output=True, text=True, timeout=15
+        [sys.executable, str(HOOK)], input="not json", capture_output=True, text=True, timeout=15,
+        env=_ENV,
     )
     assert out.returncode == 0
     assert out.stdout.strip() == ""

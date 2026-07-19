@@ -57,14 +57,28 @@ def run():
         import json
         import sys as _sys
 
+        # The hook dedupes per surface per session via $TMPDIR/flowos-canon-remind-<id>.seen.
+        # Against the real $TMPDIR that memory outlived the run, so this probe delivered on a
+        # clean machine and delivered NOTHING on every run after — the suite passed once and
+        # failed forever (#3048). Point TMPDIR at the throwaway fixture root: the probe starts
+        # undeduped every time, and nothing is left in the real /tmp.
+        state_home = os.path.join(root, "tmp")
+        os.makedirs(state_home, exist_ok=True)
         payload = {"session_id": "delivery-probe", "tool_input": {"file_path": comp}}
         buf, real_out, real_in = io.StringIO(), _sys.stdout, _sys.stdin
+        prev_tmp, prev_root = os.environ.get("TMPDIR"), os.environ.get("CLAUDE_PROJECT_DIR")
         _sys.stdout, _sys.stdin = buf, io.StringIO(json.dumps(payload))
         try:
             os.environ["CLAUDE_PROJECT_DIR"] = root
+            os.environ["TMPDIR"] = state_home
             cr.main()
         finally:
             _sys.stdout, _sys.stdin = real_out, real_in
+            for key, prev in (("TMPDIR", prev_tmp), ("CLAUDE_PROJECT_DIR", prev_root)):
+                if prev is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = prev
 
         emitted = json.loads(buf.getvalue())
         check("emits JSON, not bare stdout text",
@@ -72,7 +86,14 @@ def run():
         check("delivers the canon as additionalContext",
               "FlowThing" in emitted["hookSpecificOutput"]["additionalContext"])
 
-    print(f"\n{8 - len(failures)}/8 passed")
+        # #3048: assert the containment directly, so a future change that writes to the
+        # real /tmp again fails here instead of quietly making the suite non-idempotent.
+        check("hook state stays inside the fixture, not the real /tmp",
+              any(f.startswith("flowos-canon-remind-") for f in os.listdir(state_home))
+              and not os.path.exists(os.path.join(
+                  prev_tmp or "/tmp", "flowos-canon-remind-delivery-probe.seen")))
+
+    print(f"\n{9 - len(failures)}/9 passed")
     return 1 if failures else 0
 
 
