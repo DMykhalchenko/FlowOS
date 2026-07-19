@@ -24,12 +24,19 @@
        the photo itself, and that difference was the stated reason it kept its own raw <InputFile> — so it
        inherited none of this control's fixes, including the crop it needs most. A different affordance is a
        parameter, not a licence to hand-roll. Everything law 1 puts on the label stays on the label. *@
+    @* `aria-disabled` is a STRING, not the bool it looks like. A `bool` renders `aria-disabled=""` when
+       true and nothing when false — Blazor's boolean-attribute rule, which is right for `disabled` and
+       wrong for ARIA, where the empty string is not a valid value: assistive tech was told nothing while
+       the markup looked correct. #2933.
+
+       This comment sits ABOVE the tag on purpose. A Razor comment placed among a tag's ATTRIBUTES is not
+       a comment — Razor reads it as an attribute NAME, compiles clean, renders clean under bUnit (which
+       never calls setAttribute), and throws InvalidCharacterError in a real browser, taking the circuit
+       down. That is the trap StudentProfilePage documents above its own Profile tag; it was re-derived
+       here, at this exact line, and only a live page ever said so. *@
     <label class="@TriggerClasses"
            for="@_inputId"
            aria-label="@Label"
-           @* A `bool` here renders `aria-disabled=""` when true and nothing when false — Blazor's boolean
-              attribute rule, which is right for `disabled` and wrong for ARIA: the empty string is not a
-              valid value, so assistive tech was told nothing while the markup looked correct. #2933. *@
            aria-disabled="@(Disabled ? "true" : null)"
            tabindex="@(Disabled ? "-1" : "0")">
         @if (TriggerContent is null)
