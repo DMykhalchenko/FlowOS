@@ -98,6 +98,37 @@ _STOP = {
 }
 
 
+# Harness-injected scaffolding that arrives through the same UserPromptSubmit payload as
+# a real prompt. Caught live while fixing #3028: a Telegram read-receipt notification
+# scored EIGHTEEN hits — notification-pipeline-blueprint, notification-architecture,
+# intent-commitment-event-spec — on the boilerplate's own words ("notification", "event",
+# "task", "background", "system", "monitor", "deploy", "alerts"). IDF cannot help here and
+# should not: those are genuinely rare, genuinely discriminating index words. The input
+# simply was not a person describing a task. A session with a coordination watch produces
+# dozens of these, so without this the hook goes straight back to speaking constantly
+# about documents nobody asked for — the exact complaint #3028 was filed about.
+_INJECTED_BLOCK = re.compile(
+    r"<(task-notification|system-reminder|local-command-stdout|command-name|command-message|command-args)\b.*?</\1>",
+    re.DOTALL | re.IGNORECASE,
+)
+_INJECTED_MARKER = re.compile(
+    r"^\s*\[SYSTEM NOTIFICATION - NOT USER INPUT\].*?(?=\n\s*\n|\Z)",
+    re.DOTALL | re.IGNORECASE | re.MULTILINE,
+)
+
+
+def strip_injected(text):
+    """Remove harness scaffolding, leaving only what a person actually typed.
+
+    Strips the blocks rather than rejecting the whole payload, because a real prompt can
+    arrive with a system-reminder appended — in that case the human's words survive and
+    are scored on their own, which is the point.
+    """
+    text = _INJECTED_BLOCK.sub(" ", text)
+    text = _INJECTED_MARKER.sub(" ", text)
+    return text
+
+
 def tokenize(text):
     return {
         w for w in re.findall(r"[a-zЀ-ӿ0-9]+", text.lower())
@@ -151,7 +182,7 @@ def rank_entries(prompt, entries, suppressed=None):
     aggregate"), is withheld precisely when it became relevant. A materially higher score
     IS the signal that the topic moved to the centre.
     """
-    prompt_tokens = tokenize(prompt)
+    prompt_tokens = tokenize(strip_injected(prompt))
     if not prompt_tokens:
         return []
 

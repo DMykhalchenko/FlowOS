@@ -114,6 +114,33 @@ def run():
     check("filler prompt → nothing", cs.rank_entries("да, давай продовжуй", INDEX) == [])
     check("empty prompt → nothing", cs.rank_entries("", INDEX) == [])
 
+    # ── harness scaffolding is not a prompt ─────────────────────────────────────────
+    # Caught live while fixing #3028: a Telegram read-receipt notification scored 18 hits
+    # against the real index on the boilerplate's OWN words — notification, event, task,
+    # background, system, monitor, deploy, alerts. IDF cannot damp those and should not:
+    # they are genuinely discriminating index words. The input just was not a person
+    # describing a task. A session with a coordination watch produces dozens of these.
+    NOTIFICATION = """[SYSTEM NOTIFICATION - NOT USER INPUT]
+This is an automated background-task event, NOT a message from the user.
+Do NOT interpret this as user acknowledgement, confirmation, or response.
+
+<task-notification>
+<task-id>bdym2pixe</task-id>
+<summary>Monitor event: "Telegram team chat - peer coordination + CI/deploy alerts"</summary>
+<event>read by Tesseract</event>
+If this event is something the user would act on now, send a PushNotification.
+</task-notification>"""
+    check("a background task-notification surfaces nothing",
+          cs.rank_entries(NOTIFICATION, INDEX) == [])
+    check("a system-reminder block surfaces nothing",
+          cs.rank_entries("<system-reminder>architecture domain docs blueprint deployment"
+                          "</system-reminder>", INDEX) == [])
+    # …but scaffolding APPENDED to a real prompt must not silence the real prompt.
+    check("a real prompt survives an appended system-reminder",
+          "docs/operations/liqpay-setup.md" in paths(cs.rank_entries(
+              "liqpay prepay fails on staging\n<system-reminder>be concise</system-reminder>",
+              INDEX)))
+
     # ── thresholds scale with index size ────────────────────────────────────────────
     # Absolute floors calibrated on N=454 made the hook incapable of emitting ANYTHING
     # below N≈90 — a mute hook is indistinguishable from a correctly-silent one, so this
