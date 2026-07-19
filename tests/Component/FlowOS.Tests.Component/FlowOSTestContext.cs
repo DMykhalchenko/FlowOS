@@ -26,6 +26,30 @@ namespace FlowOS.Tests.Component;
 
 public abstract class FlowOSTestContext : BunitContext
 {
+    /// <summary>
+    /// #3002 — every render in this suite is checked for dead scoped CSS and CSP-stripped inline styles
+    /// (<see cref="ScopedCssRenderGuard"/>). It shadows bUnit's <c>Render</c> on purpose: all 340 call
+    /// sites live in classes deriving from this one, so the guard covers the whole suite with no registry
+    /// of components and no per-test opt-in, and it grows automatically as the suite does. The facts it
+    /// checks exist ONLY in rendered markup — no diff and no build artifact contains them.
+    /// </summary>
+    protected new IRenderedComponent<TComponent> Render<TComponent>(
+        Action<ComponentParameterCollectionBuilder<TComponent>>? parameterBuilder = null)
+        where TComponent : IComponent
+    {
+        var rendered = parameterBuilder is null
+            ? base.Render<TComponent>()
+            : base.Render(parameterBuilder);
+
+        // A component may legitimately render NOTHING (a gate that hides its content, an empty state that
+        // omits its own box). There is no markup to judge, which is not the same as markup that failed —
+        // so skip it rather than reaching into an empty sequence, which is what the first version did.
+        foreach (var node in rendered.Nodes)
+            ScopedCssRenderGuard.Verify(node);
+
+        return rendered;
+    }
+
     protected FlowOSTestContext()
     {
         // bUnit's default WaitForAssertion budget is ONE SECOND — measured off the assembly, not
@@ -46,6 +70,7 @@ public abstract class FlowOSTestContext : BunitContext
 
         Services.AddAuthorization(options =>
             options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser()));
+
         Services.RemoveAll<IAuthorizationService>();
         Services.AddSingleton<IAuthorizationService, AllowAuthorizationService>();
 

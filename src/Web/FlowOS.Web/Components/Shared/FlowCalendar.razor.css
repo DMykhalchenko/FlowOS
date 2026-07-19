@@ -44,7 +44,11 @@
     align-items: center;
 }
 
-.fcal-seg {
+/* #3002 — `::deep` IS REQUIRED. `.fcal-seg` is handed to a CHILD component (FlowSegmented), so the element
+   carries the CHILD's scope, not this one's: a plain `.fcal-seg` compiles to `.fcal-seg[b-thisComponent]`
+   and matches NOTHING. Reached from `.fcal-shell`, which this component does own. Found by the render
+   guard (#3002) — no static check can see this, and the rule looked correct for months. */
+.fcal-shell ::deep .fcal-seg {
     justify-self: center;
 }
 

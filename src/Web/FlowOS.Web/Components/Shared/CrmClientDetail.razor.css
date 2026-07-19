@@ -100,7 +100,11 @@
     border-bottom: 1px solid var(--line);
 }
 
-.cc-plate {
+/* #3002 — `::deep` IS REQUIRED. `.cc-plate` is handed to a CHILD component (FlowPlate), so the element
+   carries the CHILD's scope, not this one's: a plain `.cc-plate` compiles to `.cc-plate[b-thisComponent]`
+   and matches NOTHING. Reached from `.cc-plate-wrap`, which this component does own. Found by the render
+   guard (#3002) — no static check can see this, and the rule looked correct for months. */
+.cc-plate-wrap ::deep .cc-plate {
     width: 100%;
     max-width: 340px;
 }

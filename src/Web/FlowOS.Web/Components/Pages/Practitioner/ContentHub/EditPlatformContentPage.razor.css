@@ -94,7 +94,11 @@
 
 /* ── Meta form ─────────────────────────────────────────────── */
 
-.ch-meta-form {
+/* #3002 — `::deep` IS REQUIRED. `.ch-meta-form` is handed to a CHILD component (EditForm), so the element
+   carries the CHILD's scope, not this one's: a plain `.ch-meta-form` compiles to `.ch-meta-form[b-thisComponent]`
+   and matches NOTHING. Reached from `.ch-editor-shell`, which this component does own. Found by the render
+   guard (#3002) — no static check can see this, and the rule looked correct for months. */
+.ch-editor-shell ::deep .ch-meta-form {
     padding: 16px 16px 0;
     display: flex;
     flex-direction: column;
