@@ -1937,8 +1937,20 @@
   <data name="Detail.UnlinkedTeacher" xml:space="preserve">
     <value>{0} has no account on the platform yet — their attendance cannot be marked.</value>
   </data>
-  <data name="Detail.UnlinkedCount" xml:space="preserve">
-    <value>+{0} unregistered in bookings — without an account, marking is unavailable.</value>
+  <data name="Detail.RosterNoAccount" xml:space="preserve">
+    <value>No account</value>
+  </data>
+  <data name="Detail.RosterMembershipNotDrawn" xml:space="preserve">
+    <value>membership not drawn on</value>
+  </data>
+  <data name="Detail.RosterNoMembership" xml:space="preserve">
+    <value>no membership</value>
+  </data>
+  <data name="Detail.RosterUnknownParticipant" xml:space="preserve">
+    <value>Participant without a client record</value>
+  </data>
+  <data name="Detail.RosterClientNotFound" xml:space="preserve">
+    <value>client data not found</value>
   </data>
   <data name="Detail.ClassFinished" xml:space="preserve">
     <value>The class has finished.</value>
