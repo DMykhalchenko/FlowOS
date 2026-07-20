@@ -86,6 +86,23 @@
   .rrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid var(--line)}
   .rrow:last-child{border-bottom:none}
   .rname{font-size:14px;color:var(--sumi);flex:1 1 auto}
+  /* «Хто записався» step (#3111) — lines and tone (§0 law 3): hairline rows, no boxes, no filled pills.
+     The count lives in the section label, not a badge (FlowParticipants precedent). */
+  .secl{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--sumi-3);margin:14px 0 2px}
+  .signup{list-style:none;margin:0;padding:0}
+  .srow{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
+  .srow:last-child{border-bottom:none}
+  .sav{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font:600 15px/1 Georgia,serif;
+       color:var(--sumi);border:1.5px solid var(--el,var(--sumi-4));
+       box-shadow:0 0 13px -2px color-mix(in srgb, var(--el,var(--sumi-4)) 55%, transparent)}
+  .sav--wood{--el:#6f7d4a}.sav--fire{--el:#a8503c}.sav--water{--el:#4a6b7d}.sav--metal{--el:var(--sumi-3)}
+  .sbody{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0}
+  .sname{font-size:14px;color:var(--sumi)}
+  .ssub{font-size:12px;color:var(--sumi-3)}
+  .sreach{display:flex;gap:4px;flex:none;min-width:44px;justify-content:flex-end}
+  .rch{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;color:var(--sumi-2);
+       font-size:17px;text-decoration:none}
+  .rch:hover,.rch:focus-visible{background:var(--paper-2);color:var(--sumi);outline:none}
   .badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;flex:none}
   .badge.present{color:var(--take);background:var(--take-lo)}
   .badge.absent{color:var(--ouchre);background:rgba(184,115,51,.13)}
@@ -174,6 +191,59 @@
       <button class="dk primary"><span class="g">✓</span>Записатися</button>
     </div>
     <p class="note">A slot with <b>no price set</b> omits the price row entirely (not shown = null).</p>
+  </div>
+  <div class="frame">
+    <p class="cap">«Хто записався» step (#3111) — host / this class's teacher only</p>
+    <div class="sheet">
+      <div class="grip"></div>
+      <p class="note" style="text-align:left;margin:0 0 12px">
+        A <b>read-only</b> body step (component-canon §6b) — the dock has no action for it and carries «Назад» alone.
+        Source is <b>confirmed bookings joined to Client</b>, never the conduct roster: opening that roster implicitly
+        opens the act occurrence (#2488), and a client with no platform identity cannot be a part at all (DEC-057) —
+        i.e. the roster structurally cannot show the very people a host needs to phone.
+      </p>
+      <p class="secl">Записалися · 3</p>
+      <ul class="signup">
+        <li class="srow">
+          <span class="sav sav--wood">О</span>
+          <span class="sbody"><span class="sname">Олена Коваль</span><span class="ssub">Підтверджено</span></span>
+          <span class="sreach"><a class="rch" href="#" aria-label="Зателефонувати">☎</a><a class="rch" href="#" aria-label="Написати">✉</a></span>
+        </li>
+        <li class="srow">
+          <span class="sav sav--fire">М</span>
+          <span class="sbody"><span class="sname">Марина Луць</span><span class="ssub">Підтверджено · без облікованки</span></span>
+          <span class="sreach"><a class="rch" href="#" aria-label="Зателефонувати">☎</a></span>
+        </li>
+        <li class="srow">
+          <span class="sav sav--water">О</span>
+          <span class="sbody"><span class="sname">Остап Ткач</span><span class="ssub">Підтверджено</span></span>
+          <span class="sreach"></span>
+        </li>
+      </ul>
+      <p class="secl">У черзі · 1</p>
+      <ul class="signup">
+        <li class="srow">
+          <span class="sav sav--metal">С</span>
+          <span class="sbody"><span class="sname">Соломія Гай</span><span class="ssub">У черзі</span></span>
+          <span class="sreach"><a class="rch" href="#" aria-label="Зателефонувати">☎</a><a class="rch" href="#" aria-label="Написати">✉</a></span>
+        </li>
+      </ul>
+    </div>
+    <p class="note" style="text-align:left">
+      <b>Contact is an affordance, not text</b> — ☎ → <code>tel:</code>, ✉ → <code>mailto:</code>, each ≥44px.
+      A glyph is <b>absent</b> when that contact is not held (Остап, row 3: nothing to reach him by) — never a dead
+      icon and never a placeholder dash. The sub-line carries «без облікованки» because it explains why that person
+      receives no in-app notification, which is exactly why someone must call them.
+      <br><br>
+      This is the <b>first <code>tel:</code> in FlowOS</b> and the second <code>mailto:</code>. The reach is a hand-off
+      to the device rather than an in-app message, continuing an existing ruling rather than dodging it: the platform
+      has no sender (#1967), which is why <code>StudentDetail</code>'s «Привітати» marks and does not message.
+      <br><br>
+      Waitlist is its own labelled section — when a seat frees, the person at its top is the first call.
+      Cancelled bookings are absent. Owner ruling (2026-07-20): <b>host of the tenant always; the class's instructor
+      for their own class only</b> — per-class, so a hired teacher reaches tomorrow's room without accumulating the
+      studio's client book one class at a time (decision-log:218 grants a teacher the contacts <i>they captured</i>).
+    </p>
   </div>
   <div class="frame">
     <p class="cap">Class-conduct roster sheet (#2278) — Open state, mixed fulfilment</p>
