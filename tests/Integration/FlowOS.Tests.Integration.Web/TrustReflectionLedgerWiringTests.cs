@@ -92,7 +92,7 @@ public sealed class TrustReflectionLedgerWiringTests : IDisposable
         var teacher = TrustSubjectRef.From(PlatformActorId.New());
         var student = TrustSubjectRef.From(PlatformActorId.New());
 
-        var occurrence = ActOccurrence.Open(tenant, slot, host);
+        var occurrence = ActOccurrence.Open(tenant, slot, host, DateTimeOffset.UtcNow);
         occurrence.RecordTeacherPresent(teacher, host);
         occurrence.RecordStudentPresent(student, host, CommitKind.Booked);
 

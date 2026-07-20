@@ -148,7 +148,8 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         try
         {
             var result = await _openOccurrence.HandleAsync(
-                new OpenActOccurrenceCommand(new TenantId(tenantId), new SlotId(slotId), hostSubject, detail.Discipline, expectedTeacher, expectedStudents),
+                // #3087 — the slot's own end time, resolved here because Attendance may not read Scheduling's clock.
+                new OpenActOccurrenceCommand(new TenantId(tenantId), new SlotId(slotId), hostSubject, detail.EndUtc, detail.Discipline, expectedTeacher, expectedStudents),
                 cancellationToken).ConfigureAwait(false);
 
             return OpenOccurrenceResult.Opened(result.OccurrenceId);

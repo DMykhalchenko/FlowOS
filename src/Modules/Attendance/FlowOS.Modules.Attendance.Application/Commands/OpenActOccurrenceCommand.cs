@@ -10,10 +10,14 @@ namespace FlowOS.Modules.Attendance.Application.Commands;
 // confirmed booking whose client is platform-linked. Unlinked clients (walk-in-equivalent) are
 // simply not represented as a Pending part yet — DEC-057's surrogate subject is a separate,
 // undelivered decision; the roster surface still lists them, just without a check-in action.
+//
+// #3087 — ExpectedEndAt is required and sits before the optional parameters on purpose. The composition
+// root resolves it from the slot; Attendance must never read Scheduling's clock itself (DEC-059).
 public sealed record OpenActOccurrenceCommand(
     TenantId TenantId,
     SlotId SlotId,
     TrustSubjectRef HostSubject,
+    DateTimeOffset ExpectedEndAt,
     string? Discipline = null,
     TrustSubjectRef? ExpectedTeacher = null,
     IReadOnlyList<TrustSubjectRef>? ExpectedStudents = null);
@@ -32,7 +36,7 @@ public sealed class OpenActOccurrenceHandler
         if (existing is not null)
             throw new InvalidOperationException("act.occurrence_already_open");
 
-        var occurrence = ActOccurrence.Open(command.TenantId, command.SlotId, command.HostSubject, command.Discipline);
+        var occurrence = ActOccurrence.Open(command.TenantId, command.SlotId, command.HostSubject, command.ExpectedEndAt, command.Discipline);
 
         if (command.ExpectedTeacher is { } teacher)
             occurrence.ExpectPart(ActRole.Teacher, teacher);

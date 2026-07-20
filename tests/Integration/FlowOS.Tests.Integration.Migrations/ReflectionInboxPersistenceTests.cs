@@ -49,7 +49,7 @@ public sealed class ReflectionInboxPersistenceTests : IAsyncLifetime
 
         await using (var ctx = new AttendanceDbContext(Options()))
         {
-            var occ = ActOccurrence.Open(tenant, slot, host);
+            var occ = ActOccurrence.Open(tenant, slot, host, DateTimeOffset.UtcNow);
             occ.RecordTeacherPresent(teacher, host);
             occ.RecordStudentPresent(student, host, CommitKind.Booked);
             occ.Seal(new AlwaysAssembled());
