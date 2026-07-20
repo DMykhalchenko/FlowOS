@@ -8,7 +8,16 @@ namespace FlowOS.Modules.Memberships.Domain.Aggregates;
 public sealed class Membership : ITenantOwned, IHasDomainEvents
 {
     private readonly List<object> _events = [];
-    private readonly HashSet<Guid> _consumedAttendances = [];
+    // #3093 — a LIST of a mapped value type, not a HashSet<Guid>. EF maps this to its own table with a
+    // composite key (membership, attendance), so the uniqueness lives in the DATABASE. The HashSet it
+    // replaces was mapped by nothing: it emptied on every reload, so the idempotency documented on
+    // TryConsumeVisit did not survive a retry or a redelivered event — the exact case it guards. It was
+    // also not concurrency-safe, so two simultaneous consumptions of the same attendance both passed.
+    // A membership holds tens of visits, so the linear scan here is not worth a second index.
+    private readonly List<ConsumedVisit> _consumedVisits = [];
+
+    /// <summary>#3093 — the attendances that have already drawn a visit. Persisted; see <see cref="ConsumedVisit"/>.</summary>
+    public IReadOnlyCollection<ConsumedVisit> ConsumedVisits => _consumedVisits.AsReadOnly();
 
     public MembershipId Id { get; private set; }
     public TenantId TenantId { get; private set; }
@@ -208,7 +217,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     /// </param>
     public bool TryConsumeVisit(Guid attendanceId, Guid bookingId, DateOnly studioDate, DateTimeOffset now)
     {
-        if (_consumedAttendances.Contains(attendanceId))
+        if (_consumedVisits.Any(c => c.AttendanceId == attendanceId))
             return false;
 
         if (Status == MembershipStatus.Expired || studioDate > ValidUntilDate)
@@ -226,7 +235,7 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
             RemainingVisits -= 1;
         }
 
-        _consumedAttendances.Add(attendanceId);
+        _consumedVisits.Add(new ConsumedVisit(attendanceId));
         _events.Add(new VisitConsumed(TenantId, Id, attendanceId, bookingId, RemainingVisits, now));
         return true;
     }
