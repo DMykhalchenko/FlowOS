@@ -120,6 +120,19 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
             .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
             .ConfigureAwait(false);
 
+        // #3071 — a city, so the Discover hero has both of its meta items on ONE card. This scenario's
+        // teacher is the only seeded practitioner who is the Teacher of a SEALED act (below), which is
+        // what the conducted-classes tally counts; without a location the same card showed one item and
+        // the enriched hero could not be exercised without editing the database by hand.
+        //
+        // No seeder called SetPractitionerLocation at all — `CreatePractitionerProfileCommand` takes a
+        // name and nothing else, so EVERY seeded profile had an empty location. That is why #2818 was
+        // verified against a hand-set value: the check passed, and the seed it was supposed to prove
+        // remained unable to produce the state.
+        await services.GetRequiredService<SetPractitionerLocationHandler>()
+            .HandleAsync(new SetPractitionerLocationCommand(teacherActorId, "Київ"), cancellationToken)
+            .ConfigureAwait(false);
+
         // Both demo students get a student profile and a declared discipline (#2599). Without them, a
         // student lands in the disciplines HARD GATE on every route and can never reach the feed, let
         // alone the reflection form — so "the demo student lands on a real reflection form" would still
