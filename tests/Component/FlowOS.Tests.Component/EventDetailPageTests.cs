@@ -606,6 +606,34 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TheControlForTheOwnershipTest_ANonHostOnTheSameFixtureIsOfferedTheKey()
+    {
+        // The control Zenbook's review made explicit, and it is what gives the assertion above meaning.
+        // "«Записатися» is absent" proves ownership was recomputed ONLY if the same fixture would
+        // otherwise offer it — otherwise the absence could come from a full class, a past class (#3067),
+        // or anything else, and the test would pass while measuring nothing.
+        //
+        // Both of us walked into exactly that today: an absence assertion on a June-2025 class, green
+        // because #3067 withholds the key on any begun class regardless of ownership. A right-looking
+        // result from the wrong cause, in the direction of "no defect here".
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
+        UseSignUps();
+
+        // Same slot, same time, same capacity — a viewer who owns nothing.
+        var stranger = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(stranger)))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book"));
+    }
+
+    [Fact]
     public void Missing_RendersNotFound()
     {
         UseClient(null);
