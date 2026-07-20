@@ -1,0 +1,31 @@
+using System;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
+{
+    /// <inheritdoc />
+    public partial class AddParticipantPartSelfAttestedAt : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "self_attested_at",
+                schema: "attendance",
+                table: "occurrence_parts",
+                type: "timestamp with time zone",
+                nullable: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropColumn(
+                name: "self_attested_at",
+                schema: "attendance",
+                table: "occurrence_parts");
+        }
+    }
+}

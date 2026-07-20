@@ -190,6 +190,70 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         _domainEvents.Add(new PartNotFulfilled(Id, role, subject, DateTimeOffset.UtcNow));
     }
 
+    // ── #3088 — the participant's own word, with the host as arbiter ─────────────────────────────────
+    //
+    // Why this exists at all: until now ONLY the host could resolve a part, so when a host never opened
+    // the roster every part stayed Pending, Seal() refused (act.cannot_seal_with_pending_parts), and the
+    // entire trust chain behind it died — with no error, on a screen nobody was looking at.
+    //
+    // AUTHORIZATION IS PRESENCE, NOT TENANCY (#2595). These take the caller's own subject and resolve
+    // ONLY that subject's part. A student is a platform user with NO TenantId — FlowOSUser
+    // .CreatePlatformUser leaves it null because a person is not owned by a studio (Article II) — so a
+    // tenant-claim check anywhere on this path makes the closing form unreachable for every human it is
+    // written for. That already happened once: the reflection surface demanded a tenant claim and "had
+    // never been opened" by anyone. Having an expected part in this occurrence IS the authorization.
+
+    /// <summary>«I was there.» Resolves only the caller's own part.</summary>
+    public void ConfirmOwnPresence(TrustSubjectRef self, DateTimeOffset now)
+    {
+        EnsureOpen();
+        var part = OwnPartOf(self);
+        part.SelfAttestPresent(now);
+        _domainEvents.Add(new ParticipantMarkedPresent(Id, part.Role, self, part.CommitKind, now));
+    }
+
+    /// <summary>
+    /// «I was not there.» The counterpart that makes confirmation meaningful: if the only button is
+    /// «yes», then everyone who did not attend is left with silence, and silence is indistinguishable
+    /// from never having opened the form.
+    /// </summary>
+    public void DeclineOwnPresence(TrustSubjectRef self, DateTimeOffset now)
+    {
+        EnsureOpen();
+        var part = OwnPartOf(self);
+        part.SelfAttestAbsent(now);
+        _domainEvents.Add(new PartNotFulfilled(Id, part.Role, self, now));
+    }
+
+    /// <summary>
+    /// The host settles it. PRE-SEAL ONLY — after sealing the act is a published record, and rewriting
+    /// presence under it would change what a trust signal was issued about, after the fact.
+    ///
+    /// <para>Raises <see cref="PresenceDisputed"/> only when the ruling CONTRADICTS what the participant
+    /// said themselves. Agreement is corroboration, not a dispute.</para>
+    /// </summary>
+    public void HostResolvePresence(
+        TrustSubjectRef subject, PartFulfilment resolution, TrustSubjectRef host, DateTimeOffset now)
+    {
+        if (resolution == PartFulfilment.Pending)
+            throw new InvalidOperationException("act.cannot_resolve_to_pending");
+
+        EnsureOpen();
+        var part = OwnPartOf(subject);
+        var selfSaid = part.SelfAttestedAt.HasValue ? part.Fulfilment : (PartFulfilment?)null;
+
+        part.HostResolve(resolution, host);
+
+        if (selfSaid is { } said && said != resolution)
+            _domainEvents.Add(new PresenceDisputed(Id, TenantId, part.Role, subject, host, said, resolution, now));
+    }
+
+    // The part this subject is expected in. Refusing a stranger is the whole authorization: someone with
+    // no expected part in this occurrence has nothing here to speak about.
+    private ParticipantPart OwnPartOf(TrustSubjectRef subject)
+        => _parts.FirstOrDefault(p => p.Subject == subject)
+           ?? throw new InvalidOperationException("act.no_expected_part_for_subject");
+
     // DEC-059 — pre-populates an expected role before the participant checks in (roster
     // pre-population — Open()/RecordTeacherPresent/RecordStudentPresent don't call this yet; that
     // wiring is #2278's job). Gives Seal()'s pending-part guard and the timeout path something real.
