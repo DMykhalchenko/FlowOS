@@ -925,9 +925,6 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<PagedResult<BookingDto>> GetClientBookingsAsync(
             TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)
             => throw new NotSupportedException();
-        public Task<BookingDto> CancelBookingAsync(
-            TenantId tenantId, Guid bookingId, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
         public Task<ClassAvailabilityDto?> GetSlotAvailabilityAsync(
             TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
