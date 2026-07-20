@@ -317,4 +317,35 @@ public sealed class MembershipApplicationTests
             CancellationToken.None);
         Assert.Equal(0, consumePort.ConsumeCallCount);
     }
+
+    // ── GetClientMembershipsAcrossTenants: IsCurrentlyValid (#3090) ──────
+
+    // The profile filtered on Status == "Active", which is only the FIRST of IsValidOn's conditions, so a
+    // membership whose window has ended survived as one the student holds — Status never leaves Active
+    // (MarkExpired has no production caller). The DTO now carries the aggregate's OWN IsValidOn verdict.
+    // Control: a currently-valid membership is in the same result, so the assertion cannot pass by the
+    // query simply returning nothing.
+    [Fact]
+    public async Task GetMembershipsAcrossTenants_ExpiredByDate_IsNotCurrentlyValid_WhileStatusStillReadsActive()
+    {
+        var repo = new FakeMembershipRepository();
+        // Ended yesterday — Create leaves Status = Active (nothing flips it), so Status == "Active" is the
+        // trap the old filter fell into.
+        var expired = Membership.Create(Tenant, Client, "Lapsed", 5, Now.AddDays(-10), Now.AddDays(-1));
+        var valid = Membership.Create(Tenant, Client, "Current", 5, Now.AddDays(-1), Now.AddMonths(1));
+        await repo.AddAsync(expired, CancellationToken.None);
+        await repo.AddAsync(valid, CancellationToken.None);
+
+        var today = DateOnly.FromDateTime(Now.UtcDateTime);
+        var result = await new GetClientMembershipsAcrossTenantsQueryHandler(repo)
+            .HandleAsync(new GetClientMembershipsAcrossTenantsQuery(Client, today), CancellationToken.None);
+
+        var expiredDto = result.Single(m => m.Id == expired.Id.Value);
+        var validDto = result.Single(m => m.Id == valid.Id.Value);
+
+        // The exact contradiction the bug rode on: Status says Active, the domain says not usable.
+        Assert.Equal("Active", expiredDto.Status);
+        Assert.False(expiredDto.IsCurrentlyValid);
+        Assert.True(validDto.IsCurrentlyValid);
+    }
 }

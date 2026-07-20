@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Memberships;
 
@@ -22,11 +23,13 @@ public sealed class StudentMembershipClient : IStudentMembershipClient
 {
     private readonly GetClientMembershipsAcrossTenantsQueryHandler _handler;
     private readonly ITenantRepository _tenants;
+    private readonly StudioTime _studioTime;
 
-    public StudentMembershipClient(GetClientMembershipsAcrossTenantsQueryHandler handler, ITenantRepository tenants)
+    public StudentMembershipClient(GetClientMembershipsAcrossTenantsQueryHandler handler, ITenantRepository tenants, StudioTime studioTime)
     {
         _handler = handler;
         _tenants = tenants;
+        _studioTime = studioTime;
     }
 
     public async Task<IReadOnlyList<StudioMembershipDto>> GetActiveMembershipsAsync(
@@ -34,9 +37,12 @@ public sealed class StudentMembershipClient : IStudentMembershipClient
     {
         var clientId = new MembershipClientId(userId);
         var memberships = await _handler.HandleAsync(
-            new GetClientMembershipsAcrossTenantsQuery(clientId), cancellationToken).ConfigureAwait(false);
+            new GetClientMembershipsAcrossTenantsQuery(clientId, DateOnly.FromDateTime(_studioTime.Today)), cancellationToken).ConfigureAwait(false);
 
-        var active = memberships.Where(m => m.Status == "Active").ToList();
+        // #3090 — the aggregate's IsValidOn verdict, not the stale Status string. A past-ValidUntil or
+        // fully-spent membership is not one the student can still use, so it is not listed as one they hold
+        // — the same truth TryConsumeVisit enforces when the money is actually drawn.
+        var active = memberships.Where(m => m.IsCurrentlyValid).ToList();
         var result = new List<StudioMembershipDto>(active.Count);
         foreach (var m in active)
         {
