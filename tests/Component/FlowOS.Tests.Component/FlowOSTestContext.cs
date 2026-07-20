@@ -111,6 +111,10 @@ public abstract class FlowOSTestContext : BunitContext
         // FeedPage injects IPractitionerScheduleClient for the «Простори» claim action (#2322); register
         // a no-op stub so any test rendering FeedPage doesn't need the full Scheduling client chain.
         Services.AddScoped<IPractitionerScheduleClient, NullPractitionerScheduleClient>();
+        // #3111 — EventDetail injects this, and EventDetail renders in many suites. A default that
+        // REFUSES (null = no standing) is the safe one: a test that means to show the step registers its
+        // own fake deliberately, rather than the step appearing everywhere by default.
+        Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient, NullSignUpListClient>();
 
         // FeedPage injects IHostPaymentClient for the «Оплати» Accept/Record sheets (#2326); register
         // a no-op stub so any test rendering FeedPage doesn't need the full Payments client chain.
@@ -283,6 +287,13 @@ public abstract class FlowOSTestContext : BunitContext
             FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId,
             FlowOS.Modules.Booking.Domain.ValueObjects.WaitlistEntryId entryId, CancellationToken ct)
             => throw new NotSupportedException();
+    }
+
+    private sealed class NullSignUpListClient : FlowOS.Web.Scheduling.ISignUpListClient
+    {
+        public Task<IReadOnlyList<FlowOS.Web.Scheduling.SignUpEntry>?> GetAsync(
+            Guid slotId, System.Security.Claims.ClaimsPrincipal viewer, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.SignUpEntry>?>(null);
     }
 
     private sealed class NullActiveFeedStore : IActiveFeedStore

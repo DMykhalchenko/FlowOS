@@ -1889,6 +1889,36 @@
   <data name="Detail.ClassHasEnded" xml:space="preserve">
     <value>Заняття вже відбулося</value>
   </data>
+  <data name="Detail.SignUps" xml:space="preserve">
+    <value>Хто записався</value>
+  </data>
+  <data name="Detail.SignUpsStepAria" xml:space="preserve">
+    <value>Люди, які записалися на це заняття</value>
+  </data>
+  <data name="Detail.SignUpsLoading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="Detail.SignUpsRefused" xml:space="preserve">
+    <value>Немає доступу до цього списку</value>
+  </data>
+  <data name="Detail.SignUpsEmpty" xml:space="preserve">
+    <value>Ще ніхто не записався</value>
+  </data>
+  <data name="Detail.SignUpsCount" xml:space="preserve">
+    <value>Записалися · {0}</value>
+  </data>
+  <data name="Detail.SignUpConfirmed" xml:space="preserve">
+    <value>Підтверджено</value>
+  </data>
+  <data name="Detail.SignUpNoAccount" xml:space="preserve">
+    <value>без облікованки</value>
+  </data>
+  <data name="Detail.SignUpCall" xml:space="preserve">
+    <value>Зателефонувати: {0}</value>
+  </data>
+  <data name="Detail.SignUpMail" xml:space="preserve">
+    <value>Написати: {0}</value>
+  </data>
   <data name="Detail.BookingNoPaymentHint" xml:space="preserve">
     <value>Бронь не вимагає оплати — присутність робить акт.</value>
   </data>
