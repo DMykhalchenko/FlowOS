@@ -76,6 +76,36 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
                     && (p.Role == ActRole.Teacher || p.Role == ActRole.Host)),
                 cancellationToken);
 
+    // Batch twin of CountConductedBySubjectAsync, for the Discover projection, which resolves many
+    // practitioners at once (#2818).
+    //
+    // It LOOPS the singular query rather than issuing one IN-clause query, and that is a retreat, not a
+    // preference. Parts.Subject is a value-converted TrustSubjectRef?, and an IN array over it fails
+    // inside Npgsql's type mapping in two different ways depending on how the list is typed —
+    // "Expression of type 'TrustSubjectRef' cannot be used for parameter of type
+    // 'Nullable<TrustSubjectRef>'" with a non-nullable list, and a MissingMethodException building
+    // JsonCollectionOfNullableStructsReaderWriter with a nullable one. Both throw while COMPILING the
+    // query, so the failure is not a wrong count — the entire Discover feed fails to load.
+    //
+    // Neither surfaced in a build or in 941 component tests; both appeared the moment the page was
+    // opened against a real Postgres. So this reuses the query that is known to work, and pays N small
+    // COUNTs over a bounded practitioner list for it. If that list ever stops being bounded, the fix is
+    // a hand-written SQL projection, not another attempt to make EF translate this shape.
+    public async Task<IReadOnlyDictionary<TrustSubjectRef, int>> CountConductedBySubjectsAsync(
+        IReadOnlyCollection<TrustSubjectRef> subjects, CancellationToken cancellationToken)
+    {
+        var counts = new Dictionary<TrustSubjectRef, int>();
+
+        foreach (var subject in subjects.Distinct())
+        {
+            var n = await CountConductedBySubjectAsync(subject, cancellationToken).ConfigureAwait(false);
+            if (n > 0)
+                counts[subject] = n;
+        }
+
+        return counts;
+    }
+
     public Task<int> CountAttendedBySubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken)
         => _db.ActOccurrences
             .CountAsync(o => o.Status == OccurrenceStatus.Sealed

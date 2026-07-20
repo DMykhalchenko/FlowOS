@@ -32,6 +32,15 @@ public interface IActOccurrenceRepository
 
     // Cross-tenant counts partitioned strictly by subject (#1753) — no TenantId filter.
     Task<int> CountConductedBySubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The same tally as <see cref="CountConductedBySubjectAsync"/>, for many subjects in one query.
+    /// Subjects with no conducted occurrence are ABSENT from the result rather than present with 0 —
+    /// the caller decides what nothing means, and for a reputation surface that is "say nothing"
+    /// rather than "say zero" (#2818).
+    /// </summary>
+    Task<IReadOnlyDictionary<TrustSubjectRef, int>> CountConductedBySubjectsAsync(
+        IReadOnlyCollection<TrustSubjectRef> subjects, CancellationToken cancellationToken);
     Task<int> CountAttendedBySubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
 
     // Per-discipline practice volume (#2093) — same cross-tenant/subject scoping, grouped by the

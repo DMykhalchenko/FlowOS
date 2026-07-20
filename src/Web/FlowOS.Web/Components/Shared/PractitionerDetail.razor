@@ -13,6 +13,7 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Student
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Profile
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using Microsoft.AspNetCore.Components.Authorization
@@ -25,16 +26,41 @@
 @implements IDisposable
 
 <div class="prd-shell">
+    @* #2818 — the hero answers "who is this, and should I follow them?", so it leads with the FACE.
+       Row, not column: an identity block is a face beside a name, and at 390px a 64px avatar plus the
+       text column still fits without wrapping. Canon: docs/ui/components/PractitionerDetail/spec.md. *@
     <header class="prd-hero">
-        <div class="prd-hero-ctx">@string.Join(" · ", Practitioner.Disciplines)</div>
-        <h1 class="prd-hero-title">@Practitioner.DisplayName</h1>
-        @if (!string.IsNullOrEmpty(Practitioner.City))
-        {
-            <div class="prd-hero-sub">
-                <FlowIcon Name="location-pin" Size="12" />
-                @Practitioner.City
+        <FlowAvatar FirstLetter="@_initial"
+                    Disciplines="@_aura"
+                    ImageSrc="@_photoUrl"
+                    Size="64" />
+
+        <div class="prd-hero-id">
+            <div class="prd-hero-ctx">@string.Join(" · ", Practitioner.Disciplines)</div>
+            <h1 class="prd-hero-title">@Practitioner.DisplayName</h1>
+
+            <div class="prd-hero-meta">
+                @if (!string.IsNullOrEmpty(Practitioner.City))
+                {
+                    <span class="prd-hero-sub">
+                        <FlowIcon Name="location-pin" Size="12" />
+                        @Practitioner.City
+                    </span>
+                }
+
+                @* Absent below one, never «0 занять». A teacher who has not taught THROUGH THIS PLATFORM
+                   is not a teacher who has taught none, and this is a reputation surface — it may omit,
+                   it may not understate. The projection already collapses absent-or-zero to null so one
+                   place decides what "nothing to say" means. *@
+                @if (Practitioner.ConductedClasses is int conducted)
+                {
+                    <span class="prd-hero-sub">
+                        <FlowIcon Name="attendance" Size="12" />
+                        @ProfileMetaFormatter.ClassCount(Localizer, conducted)
+                    </span>
+                }
             </div>
-        }
+        </div>
     </header>
 
     @* The classes are the reason to look at this person, and they arrive ON the row — no fetch here, no
@@ -97,6 +123,14 @@
 
     private Guid _loadedActorId;
 
+    // #2818 — the face, derived the same way FlowCard derives it for the row, so one person wears one
+    // face across the product (#2681). Kept as fields recomputed on selection change rather than
+    // computed in markup: the hero re-renders on every dock interaction, and rebuilding a dictionary
+    // per render for a value that only changes with the selected person is waste with a nice view.
+    private string _initial = "?";
+    private string? _photoUrl;
+    private IReadOnlyDictionary<string, double> _aura = new Dictionary<string, double>();
+
     protected override async Task OnParametersSetAsync()
     {
         // Same "only refresh on a real selection change" guard the rest of the family uses — FeedPage
@@ -107,10 +141,25 @@
         _loadedActorId = Practitioner.ActorId;
         _notice = null;
         _busy = false;
+        BuildFace();
         await ResolveIdentityAsync();
         if (!IsStudio)
             await LoadFollowStateAsync();
         RefreshDock();
+    }
+
+    // AvatarRef is a raw media ref (the projection carries what the person owns, not a URL); the media
+    // path is built here exactly as FlowCard builds it. The element drives the aura colour, and falls
+    // back to no element rather than to a guess — an avatar with the wrong discipline colour states
+    // something about a person that nobody asserted.
+    private void BuildFace()
+    {
+        var name = Practitioner.DisplayName;
+        _initial = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
+        _photoUrl = string.IsNullOrEmpty(Practitioner.AvatarRef) ? null : $"/media/{Practitioner.AvatarRef}";
+        _aura = Practitioner.Element is { Length: > 0 } element
+            ? new Dictionary<string, double> { [element.ToLowerInvariant()] = 1.0 }
+            : new Dictionary<string, double>();
     }
 
     private async Task ResolveIdentityAsync()

@@ -42,6 +42,18 @@ public static class ProfileMetaFormatter
         return (primary, null);
     }
 
+    /// <summary>
+    /// «N занять» in the correct Ukrainian form.
+    /// </summary>
+    /// <remarks>
+    /// Public so surfaces outside the profile hero state the same tally the same way — Discover's
+    /// PractitionerDetail shows a conducted-class count too (#2818). Exposing this instead of letting
+    /// the second surface add its own resource keys keeps ONE Slavic three-form rule and one set of
+    /// strings: two copies of a plural rule drift the moment either is translated again.
+    /// </remarks>
+    public static string ClassCount(IStringLocalizer localizer, int n)
+        => Plural(localizer, "ProfileSocial.Classes", n);
+
     private static string Plural(IStringLocalizer localizer, string keyPrefix, int n)
     {
         var form = UkrainianForm(n);
