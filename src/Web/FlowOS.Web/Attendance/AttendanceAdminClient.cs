@@ -9,6 +9,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Attendance;
 
@@ -52,6 +53,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     private readonly RecordPartNotFulfilledHandler _recordNotFulfilled;
     private readonly IBookingAdminClient _bookingClient;
     private readonly ICrmAdminClient _crmClient;
+    private readonly ILogger<AttendanceAdminClient> _logger;
 
     public AttendanceAdminClient(
         GetAttendanceByBookingQueryHandler getByBooking,
@@ -65,7 +67,8 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         RecordTeacherPresentHandler recordTeacherPresent,
         RecordPartNotFulfilledHandler recordNotFulfilled,
         IBookingAdminClient bookingClient,
-        ICrmAdminClient crmClient)
+        ICrmAdminClient crmClient,
+        ILogger<AttendanceAdminClient> logger)
     {
         _getByBooking = getByBooking;
         _markAttendance = markAttendance;
@@ -79,6 +82,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         _recordNotFulfilled = recordNotFulfilled;
         _bookingClient = bookingClient;
         _crmClient = crmClient;
+        _logger = logger;
     }
 
     public async Task<AttendanceAdminResult> GetByBookingAsync(
@@ -138,7 +142,9 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
             ? TrustSubjectRef.From(new PlatformActorId(instructorActorId))
             : null;
 
-        var roster = await ResolveConfirmedLinkedStudentsAsync(new TenantId(tenantId), slotId, cancellationToken).ConfigureAwait(false);
+        // Only the LINKED half can be expected as a part — an unlinked client has no TrustSubjectRef to
+        // expect (DEC-057). They are named on the roster instead (#3126), never laid as a part here.
+        var (roster, _) = await ResolveConfirmedStudentsAsync(new TenantId(tenantId), slotId, cancellationToken).ConfigureAwait(false);
         var expectedStudents = roster
             .Select(r => TrustSubjectRef.From(new PlatformActorId(r.ActorId)))
             .Where(s => s != hostSubject && s != expectedTeacher)
@@ -204,19 +210,17 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
 
         var detail = await _eventDetail.HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
         if (detail is null)
-            return new RosterDto(RosterStateKind.NotOpen, null, []);
+            return new RosterDto(RosterStateKind.NotOpen, null, [], []);
 
         var occurrenceId = await _findBySlot.HandleAsync(new FindOccurrenceBySlotQuery(tenant, new SlotId(slotId)), cancellationToken).ConfigureAwait(false);
         if (occurrenceId is null)
-            return new RosterDto(RosterStateKind.NotOpen, null, []);
+            return new RosterDto(RosterStateKind.NotOpen, null, [], []);
 
         var occurrence = await _getOccurrence.HandleAsync(new GetActOccurrenceQuery(tenant, new ActOccurrenceId(occurrenceId.Value)), cancellationToken).ConfigureAwait(false);
         if (occurrence is null)
-            return new RosterDto(RosterStateKind.NotOpen, null, []);
+            return new RosterDto(RosterStateKind.NotOpen, null, [], []);
 
-        var students = await ResolveConfirmedLinkedStudentsAsync(tenant, slotId, cancellationToken).ConfigureAwait(false);
-        var unlinkedStudentCount = (await _bookingClient.GetSlotBookingsAsync(tenant, slotId, cancellationToken).ConfigureAwait(false))
-            .Count(b => b.Status == "Confirmed" && students.All(s => s.ClientId != b.ClientId));
+        var (students, unlinkedStudents) = await ResolveConfirmedStudentsAsync(tenant, slotId, cancellationToken).ConfigureAwait(false);
 
         var rows = new List<RosterRowDto>
         {
@@ -252,7 +256,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         }
 
         var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
-        return new RosterDto(state, occurrence.OccurrenceId, rows, unlinkedStudentCount, unlinkedTeacherName);
+        return new RosterDto(state, occurrence.OccurrenceId, rows, unlinkedStudents, unlinkedTeacherName);
     }
 
     public async Task<RosterActionResult> RecordStudentPresentAsync(
@@ -337,20 +341,51 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
 
     // Confirmed bookings whose client already has a platform identity (register-and-claim) — the only
     // students a Pending part / TrustSubjectRef can currently represent. #2278.
-    private async Task<IReadOnlyList<(Guid ClientId, Guid ActorId, string DisplayName)>> ResolveConfirmedLinkedStudentsAsync(
+    // One pass over the slot's confirmed bookings, splitting them by whether the person behind the booking
+    // can be a trust subject at all. Both halves come from the same reads — #3126 names the unlinked half
+    // instead of counting it, and needed no new query to do so.
+    private async Task<(IReadOnlyList<(Guid ClientId, Guid ActorId, string DisplayName)> Linked,
+                       IReadOnlyList<UnlinkedParticipantDto> Unlinked)> ResolveConfirmedStudentsAsync(
         TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
     {
         var bookings = await _bookingClient.GetSlotBookingsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
-        var result = new List<(Guid, Guid, string)>();
+        var linked = new List<(Guid, Guid, string)>();
+        var unlinked = new List<UnlinkedParticipantDto>();
 
         foreach (var booking in bookings.Where(b => b.Status == "Confirmed"))
         {
             var client = await _crmClient.GetClientAsync(tenantId, booking.ClientId, cancellationToken).ConfigureAwait(false);
-            if (client?.LinkedActorId is { } actorId)
-                result.Add((client.Id, actorId, $"{client.FirstName} {client.LastName}"));
+            if (client is null)
+            {
+                // The booking's CRM record does not resolve — a hard-deleted or cross-tenant row. There is
+                // no name to render, but skipping it silently drops a body that was in the room from the
+                // roster ENTIRELY, where the count this replaced at least included it (review 2026-07-20).
+                // Named-as-unknown on the roster AND logged with the booking id so an operator can repair.
+                unlinked.Add(new UnlinkedParticipantDto(string.Empty, booking.MembershipId is not null, ClientRecordMissing: true));
+                _logger.LogWarning(
+                    "Roster for slot {SlotId}: confirmed booking {BookingId} references CRM client {ClientId}, "
+                    + "which did not resolve (hard-deleted or cross-tenant). Shown on the roster as an unnamed "
+                    + "participant; no visit can be drawn.",
+                    slotId, booking.Id, booking.ClientId);
+                continue;
+            }
+
+            // Erase() NULLS LinkedActorId (Client.cs:227), so an erased client is unlinked BY CONSTRUCTION —
+            // naming them here would put «[erased] [erased]» on the roster, and erasure would ADD a row where
+            // a markable one used to be. The same exclusion SealedVisitConsumptionAdapter makes: an erased
+            // client is not a person to charge, and not a person to name either.
+            if (client.IsErased)
+                continue;
+
+            if (client.LinkedActorId is { } actorId)
+                linked.Add((client.Id, actorId, $"{client.FirstName} {client.LastName}"));
+            else
+                unlinked.Add(new UnlinkedParticipantDto(
+                    $"{client.FirstName} {client.LastName}",
+                    booking.MembershipId is not null));
         }
 
-        return result;
+        return (linked, unlinked);
     }
 }
 
@@ -418,9 +453,10 @@ public enum AttendanceAdminResultKind
     Refused
 }
 
-// #2278 — the ClassConductSheet roster. UnlinkedCount surfaces confirmed bookings whose client has
-// no platform identity — listed as a plain count (not actionable rows) since DEC-057's surrogate
-// TrustSubjectRef isn't implemented yet.
+// #2278 — the ClassConductSheet roster. UnlinkedStudents surfaces confirmed bookings whose client has
+// no platform identity: not markable (DEC-057's surrogate TrustSubjectRef isn't implemented yet), but
+// NAMED — #3126 replaced the bare count this used to be. A host cannot act on «+1 незареєстрованих»:
+// it names nobody to ask, and the studio's own loss is not in it at all.
 // UnlinkedTeacherName (#2719): the class HAS a named teacher, but that person has not linked a platform
 // identity (DEC-032), so they cannot be a trust subject and cannot be marked. Before this they were shown
 // as a normal, markable row keyed by the studio-instructor row id — a fabricated subject. Naming them in a
@@ -429,12 +465,33 @@ public sealed record RosterDto(
     RosterStateKind State,
     Guid? OccurrenceId,
     IReadOnlyList<RosterRowDto> Rows,
-    int UnlinkedCount = 0,
+    IReadOnlyList<UnlinkedParticipantDto> UnlinkedStudents,
     string? UnlinkedTeacherName = null);
 
 public enum RosterStateKind { NotOpen, Open, Sealed }
 
 public sealed record RosterRowDto(ActRole Role, Guid? ActorId, string DisplayName, PartFulfilment Fulfilment);
+
+/// <summary>
+/// A confirmed booking whose client has no platform account (#3126). Named, never counted.
+/// </summary>
+/// <param name="HoldsUnchargedMembership">
+/// The booking recorded a membership the seal could not draw on — a visit the studio is owed and will
+/// not otherwise learn about. FALSE means they owe nothing: they paid another way (pay-per-class, #3096).
+/// The two must not read the same on the roster; collapsing them hides the only half that costs money.
+/// Same field <c>SealedVisitConsumptionAdapter</c> builds its `unchargeable` warning from.
+/// </param>
+/// <param name="ClientRecordMissing">
+/// The booking's CRM client did not resolve at all, so there is no name — a hard-deleted or cross-tenant
+/// row. <c>DisplayName</c> is empty and the surface substitutes a label; the projection does not fabricate
+/// user-facing copy. Such a booking is NOT dropped: the first cut of #3126 skipped it silently, where the
+/// bare count it replaced had at least included it — a surface built to stop people vanishing into a
+/// number must not vanish one entirely (review, 2026-07-20).
+/// </param>
+public sealed record UnlinkedParticipantDto(
+    string DisplayName,
+    bool HoldsUnchargedMembership,
+    bool ClientRecordMissing = false);
 
 public sealed record RosterActionResult(bool IsSuccess, string? ErrorCode = null)
 {

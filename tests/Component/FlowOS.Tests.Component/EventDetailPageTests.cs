@@ -806,7 +806,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         // #2278 — class-conduct roster sheet.
         public FlowOS.Web.Attendance.RosterDto NextRoster { get; set; } =
-            new(FlowOS.Web.Attendance.RosterStateKind.NotOpen, null, []);
+            new(FlowOS.Web.Attendance.RosterStateKind.NotOpen, null, [], []);
         public int GetRosterCalls { get; private set; }
         public FlowOS.Web.Attendance.RosterActionResult NextActionResult { get; set; } = FlowOS.Web.Attendance.RosterActionResult.Success();
         public int RecordStudentPresentCalls { get; private set; }
@@ -914,7 +914,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
         _attendanceClient.NextResult = FlowOS.Web.Attendance.OpenOccurrenceResultKind.Opened;
-        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.NotOpen, null, []);
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.NotOpen, null, [], []);
 
         var cut = OpenConductSheet(id, tenantId);
 
@@ -956,7 +956,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         [
             new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host, null, "Ви (організатор)", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present),
             new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, studentActorId, "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
-        ]);
+        ], []);
 
         var cut = OpenConductSheet(id, tenantId);
 
@@ -966,6 +966,71 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #2557 — these roster action labels are localized now; English under the invariant test culture.
         Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Present"));
         Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("No-show"));
+    }
+
+    // #3126 — the roster must NAME the people no visit can be drawn for, not count them.
+    //
+    // The control that makes this test able to fail: a MARKABLE student is rendered alongside, and the
+    // assertions below are about what distinguishes the unlinked pair FROM her. Asserting only "the name
+    // appears" would pass on a roster that rendered everyone identically, which is the defect.
+    [Fact]
+    public void ConductSheet_UnlinkedParticipants_AreNamed_AndTheTwoReasonsDoNotReadTheSame()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [
+            new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, Guid.NewGuid(), "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
+        ],
+        [
+            new("Марина Коваль", HoldsUnchargedMembership: true),
+            new("Петро Гнатюк", HoldsUnchargedMembership: false),
+        ]);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        // NAMED, not counted.
+        cut.WaitForAssertion(() => Assert.Contains("Марина Коваль", cut.Markup));
+        Assert.Contains("Петро Гнатюк", cut.Markup);
+
+        // The two must not read the same: one is a visit the studio is owed, the other owes nothing.
+        // English under the invariant test culture (#2557).
+        Assert.Contains("membership not drawn on", cut.Markup);
+        Assert.Contains("no membership", cut.Markup);
+
+        // They hold no participant part, so neither may be offered a mark — while the linked student
+        // above still is. Exactly one of each button: hers.
+        Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("Present"));
+        Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("No-show"));
+    }
+
+    // #3126 review (Zenbook, 2026-07-20) — a booking whose CRM client does not resolve has no name, but
+    // must NOT be dropped: the first cut skipped it from both lists, where the count it replaced included
+    // it. It gets a named-as-unknown row with its own sub-line. Control: a normal unlinked row alongside,
+    // so "the placeholder appears" cannot pass by rendering everyone identically.
+    [Fact]
+    public void ConductSheet_UnlinkedParticipant_WithNoClientRecord_IsShownAsUnknown_NotDropped()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [],
+        [
+            new("Петро Гнатюк", HoldsUnchargedMembership: false),
+            new(string.Empty, HoldsUnchargedMembership: false, ClientRecordMissing: true),
+        ]);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        // The un-nameable booking gets a placeholder label and its own reason — not silence.
+        cut.WaitForAssertion(() => Assert.Contains("Participant without a client record", cut.Markup));
+        Assert.Contains("client data not found", cut.Markup);
+        // Two unlinked rows rendered — the missing-client one was not dropped.
+        Assert.Equal(2, cut.FindAll("li.ev-roster-row--unlinked").Count);
+        // Still no mark buttons on either.
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Present") || b.TextContent.Contains("No-show"));
     }
 
     [Fact]
@@ -978,7 +1043,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
         [
             new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, studentActorId, "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
-        ]);
+        ], []);
 
         var cut = OpenConductSheet(id, tenantId);
         cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
@@ -999,7 +1064,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
         [
             new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Student, studentActorId, "Марта Дорошенко", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Pending),
-        ]);
+        ], []);
 
         var cut = OpenConductSheet(id, tenantId);
         cut.WaitForAssertion(() => Assert.Contains("Марта Дорошенко", cut.Markup));
@@ -1016,7 +1081,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), []);
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(), [], []);
         _attendanceClient.NextSealResult = FlowOS.Web.Attendance.SealOccurrenceResultKind.HasPendingParts;
 
         var cut = OpenConductSheet(id, tenantId);
@@ -1040,7 +1105,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Sealed, Guid.NewGuid(),
         [
             new(FlowOS.Modules.Attendance.Domain.ValueObjects.ActRole.Host, null, "Ви (організатор)", FlowOS.Modules.Attendance.Domain.ValueObjects.PartFulfilment.Present),
-        ]);
+        ], []);
 
         var cut = OpenConductSheet(id, tenantId);
 

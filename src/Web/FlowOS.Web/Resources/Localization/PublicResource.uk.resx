@@ -1943,8 +1943,20 @@
   <data name="Detail.UnlinkedTeacher" xml:space="preserve">
     <value>{0} ще не має облікового запису на платформі — відмітити присутність не можна.</value>
   </data>
-  <data name="Detail.UnlinkedCount" xml:space="preserve">
-    <value>+{0} незареєстрованих у бронях — без облікового запису відмітка недоступна.</value>
+  <data name="Detail.RosterNoAccount" xml:space="preserve">
+    <value>Без облікованки</value>
+  </data>
+  <data name="Detail.RosterMembershipNotDrawn" xml:space="preserve">
+    <value>абонемент не списано</value>
+  </data>
+  <data name="Detail.RosterNoMembership" xml:space="preserve">
+    <value>без абонемента</value>
+  </data>
+  <data name="Detail.RosterUnknownParticipant" xml:space="preserve">
+    <value>Учасник без картки клієнта</value>
+  </data>
+  <data name="Detail.RosterClientNotFound" xml:space="preserve">
+    <value>дані клієнта не знайдено</value>
   </data>
   <data name="Detail.ClassFinished" xml:space="preserve">
     <value>Заняття завершено.</value>
