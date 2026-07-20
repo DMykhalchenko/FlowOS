@@ -55,7 +55,10 @@ public sealed class CreateBookingHandler
         var confirmedCount = await _repository.CountConfirmedForSlotAsync(
             command.TenantId, command.SlotId, cancellationToken).ConfigureAwait(false);
 
-        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution);
+        // #3106 — the membership travels the last step. It was validated above and then dropped; the
+        // booking now REMEMBERS which one admitted this person, so consumption (#3104) spends from the
+        // same one rather than resolving a second time against a later state of the data.
+        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution, command.MembershipId);
         booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
 
         await _repository.AddAsync(booking, cancellationToken).ConfigureAwait(false);

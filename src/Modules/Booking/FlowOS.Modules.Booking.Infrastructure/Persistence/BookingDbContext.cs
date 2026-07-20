@@ -48,6 +48,14 @@ public sealed class BookingDbContext : DbContext
              .HasConversion(
                  v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
                  v => string.IsNullOrEmpty(v) ? (AttributionInfo?)null : System.Text.Json.JsonSerializer.Deserialize<AttributionInfo?>(v, (System.Text.Json.JsonSerializerOptions?)null));
+            // #3106 — nullable, and NULL MEANS PAY-PER-CLASS. It is a stated answer, never "unrecorded":
+            // every row written before this column existed genuinely had no membership (nothing passed
+            // one, #3093/#3096), so the migration invents no backfill — writing a value in would be a
+            // claim about history nobody can support.
+            //
+            // Deliberately a plain Guid and NOT a foreign key to memberships: Booking must not reference
+            // Memberships (module boundary), the same correlation-by-id pattern SlotId already uses.
+            b.Property(x => x.MembershipId).HasColumnName("membership_id");
             b.Ignore(x => x.DomainEvents);
 
             b.HasIndex(nameof(BookingAggregate.TenantId)).HasDatabaseName("ix_bookings_tenant_id");
