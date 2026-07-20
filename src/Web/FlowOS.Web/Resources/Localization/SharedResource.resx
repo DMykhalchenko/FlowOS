@@ -61,6 +61,9 @@
   <data name="Common.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Common.Crop.Zoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
   <data name="Common.Crop.Confirm" xml:space="preserve">
     <value>Crop and add</value>
   </data>

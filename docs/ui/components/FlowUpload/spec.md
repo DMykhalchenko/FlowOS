@@ -62,7 +62,22 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
    composition is not trying to save kilobytes. Chosen over a non-destructive
    focal-point/crop-region because it matches what was asked — *«перед добавлением»* — and needs no domain
    field, no migration, and no per-surface render change: a stored crop-region would have required every
-   surface that renders the image to honour it, which is five places to forget.
+   surface that renders the image to honour it, which is five places to forget. (Priced when #3072
+   reopened the question: **nine**, across four modules and four migrations — the estimate was low, and
+   the conclusion holds.)
+   - **The frame is FIXED and the photo moves behind it (#3072)** — the person does *not* draw a
+     rectangle over the photo. The stage *is* the destination frame, in the destination's aspect, and the
+     photo pans and scales underneath it. The first shipped version had it the other way round, and the
+     inversion defeated the whole point of the control: whatever rectangle you drew *became* the image, so
+     marking a face — a small rectangle — produced a small image that the render frame then blew up.
+     Indicating focus and zooming in were **the same gesture**, and the tighter you framed the more the
+     result was magnified. A framing control whose precision costs resolution is not a framing control.
+   - **The default scale is `cover`, and it is the minimum** — on open, the photo is at the largest size
+     that still fills the frame, i.e. the *most* of it that the destination can show. So the default is
+     always "your photo, minimally cut", panning at that scale changes **only** which part is in focus and
+     magnifies nothing, and any zoom is a separate, deliberate act. Scale can never go below `cover`
+     (a gap inside the frame is not a picture) and never above 1:1 of the source pixels — **the crop
+     never upscales**, because inventing pixels is not something the person asked for.
    - **`MaxBytes` is checked on the CROPPED output, not the pick** — because the cropped bytes are the
      ones that will be sent. A side effect worth naming: a photo too large to upload whole may now go
      through once framed, which is a gain, but it is not the reason the crop exists.

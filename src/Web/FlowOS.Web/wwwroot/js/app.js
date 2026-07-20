@@ -39,71 +39,143 @@ document.addEventListener('click', function (e) {
 window.flowosCrop = (function () {
     var drag = null;
 
-    function stageOf(el) { return el.closest('.fu-crop'); }
-    function selOf(stage) { return stage.querySelector('.fu-crop-sel'); }
+    function imgOf(stage) { return stage.querySelector('.fu-crop-img'); }
+    function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+    function num(stage, key, def) { var v = parseFloat(stage.dataset[key]); return isFinite(v) ? v : def; }
 
-    // Selection is kept in PERCENT of the stage, not pixels: the stage is responsive (390px phone to a
-    // wide desktop sheet) and a pixel rect silently means a different crop after a resize or rotate.
-    function readRect(sel) {
+    // Everything derivable from the photo and the frame is DERIVED, never stored. `zMax` in particular:
+    // it is a function of the stage box, so a resize changes it — and a copy kept in the dataset would
+    // then describe the previous geometry until something happened to rewrite it. Deriving it makes that
+    // class of staleness unrepresentable rather than merely unlikely.
+    function geom(stage) {
+        var img = imgOf(stage);
+        if (!img || !img.naturalWidth) return null;
+
+        var box = stage.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) return null;
+
+        var cover = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
         return {
-            x: parseFloat(sel.dataset.x || '10'), y: parseFloat(sel.dataset.y || '10'),
-            w: parseFloat(sel.dataset.w || '80'), h: parseFloat(sel.dataset.h || '80')
+            img: img, W: box.width, H: box.height,
+            NW: img.naturalWidth, NH: img.naturalHeight,
+            cover: cover,
+            // Never above 1:1 of the source: past that the canvas would be inventing pixels, which is not
+            // something anybody asked a framing control to do. A photo already smaller than the frame gets
+            // no zoom range at all rather than a range that upscales.
+            zMax: Math.max(1, 1 / cover)
         };
     }
 
-    function writeRect(stage, sel, r) {
-        var shape = stage.dataset.shape || 'Free';
-        var box = stage.getBoundingClientRect();
+    // The photo's placement is kept as a FOCAL POINT (cx, cy — a fraction of the image) plus a zoom
+    // multiplier, never as pixels: the stage is responsive (390px phone to a wide desktop sheet) and a
+    // pixel offset silently means a different framing after a resize or a rotate.
+    //
+    // #3072 — `z` is a multiplier over `cover`, so z=1 is "the most of this photo the frame can show".
+    // It is the FLOOR, not a midpoint: framing must never magnify by default, because the first version
+    // of this control made positioning and zooming the same gesture and every precise crop came back
+    // blown up.
+    function layout(stage) {
+        var g = geom(stage);
+        if (g === null) return;
 
-        if (shape === 'Square' || shape === 'Wide') {
-            // Aspect is enforced in PIXELS then converted back, because equal percentages are not an
-            // equal shape unless the stage happens to be square.
-            var ratio = shape === 'Square' ? 1 : 16 / 9;
-            var wPx = (r.w / 100) * box.width;
-            var hPx = wPx / ratio;
-            r.h = (hPx / box.height) * 100;
-        }
+        var z = clamp(num(stage, 'z', 1), 1, g.zMax);
+        var s = g.cover * z;
+        var dw = g.NW * s, dh = g.NH * s;
+        var cx = clamp(num(stage, 'cx', 0.5), 0, 1);
+        var cy = clamp(num(stage, 'cy', 0.5), 0, 1);
 
-        r.w = Math.max(10, Math.min(100, r.w));
-        r.h = Math.max(10, Math.min(100, r.h));
-        r.x = Math.max(0, Math.min(100 - r.w, r.x));
-        r.y = Math.max(0, Math.min(100 - r.h, r.y));
+        // Clamped so the frame is always fully covered — an empty strip inside the frame is not a picture.
+        var left = clamp(g.W / 2 - cx * dw, g.W - dw, 0);
+        var top = clamp(g.H / 2 - cy * dh, g.H - dh, 0);
 
-        sel.dataset.x = r.x; sel.dataset.y = r.y; sel.dataset.w = r.w; sel.dataset.h = r.h;
-        sel.style.left = r.x + '%'; sel.style.top = r.y + '%';
-        sel.style.width = r.w + '%'; sel.style.height = r.h + '%';
+        // Write the CLAMPED focal back, so dragging past an edge cannot bank up an invisible offset that
+        // the photo then has to travel through before it moves again.
+        stage.dataset.cx = (g.W / 2 - left) / dw;
+        stage.dataset.cy = (g.H / 2 - top) / dh;
+        stage.dataset.z = z;
+
+        g.img.style.width = dw + 'px';
+        g.img.style.height = dh + 'px';
+        g.img.style.left = left + 'px';
+        g.img.style.top = top + 'px';
+    }
+
+    function rangeFor(stage) {
+        return document.querySelector('.fu-zoom-range[data-stage="' + stage.id + '"]');
+    }
+
+    function syncRange(stage) {
+        var range = rangeFor(stage);
+        if (range === null) return;
+
+        var g = geom(stage);
+        if (g === null) return;
+
+        // A photo that cannot be zoomed without upscaling gets a DISABLED rail rather than a live control
+        // that refuses every move — the second is indistinguishable from a broken one.
+        range.disabled = g.zMax <= 1.001;
+        range.value = range.disabled ? 0 : Math.round(((num(stage, 'z', 1) - 1) / (g.zMax - 1)) * 100);
     }
 
     document.addEventListener('pointerdown', function (e) {
-        var handle = e.target.closest('.fu-handle');
-        var sel = e.target.closest('.fu-crop-sel');
-        if (sel === null) return;
+        var stage = e.target.closest('.fu-crop');
+        if (stage === null || stage.dataset.ready !== '1') return;
 
-        var stage = stageOf(sel);
-        if (stage === null) return;
-
-        drag = { stage: stage, sel: sel, resize: handle !== null, x: e.clientX, y: e.clientY, rect: readRect(sel) };
-        sel.setPointerCapture(e.pointerId);
+        drag = { stage: stage, x: e.clientX, y: e.clientY, cx: num(stage, 'cx', 0.5), cy: num(stage, 'cy', 0.5) };
+        stage.setPointerCapture(e.pointerId);
         e.preventDefault();
     });
 
     document.addEventListener('pointermove', function (e) {
         if (drag === null) return;
 
-        var box = drag.stage.getBoundingClientRect();
-        var dx = ((e.clientX - drag.x) / box.width) * 100;
-        var dy = ((e.clientY - drag.y) / box.height) * 100;
-        var r = { x: drag.rect.x, y: drag.rect.y, w: drag.rect.w, h: drag.rect.h };
+        var img = imgOf(drag.stage);
+        if (!img || !img.offsetWidth) return;
 
-        if (drag.resize) { r.w = drag.rect.w + dx; r.h = drag.rect.h + dy; }
-        else { r.x = drag.rect.x + dx; r.y = drag.rect.y + dy; }
-
-        writeRect(drag.stage, drag.sel, r);
+        // Dragging RIGHT moves the photo right, which brings the part on its LEFT into frame — hence the
+        // sign. The photo follows the finger; the frame never moves.
+        drag.stage.dataset.cx = drag.cx - (e.clientX - drag.x) / img.offsetWidth;
+        drag.stage.dataset.cy = drag.cy - (e.clientY - drag.y) / img.offsetHeight;
+        layout(drag.stage);
         e.preventDefault();
     });
 
     document.addEventListener('pointerup', function () { drag = null; });
     document.addEventListener('pointercancel', function () { drag = null; });
+
+    document.addEventListener('input', function (e) {
+        var range = e.target.closest('.fu-zoom-range');
+        if (range === null) return;
+
+        var stage = document.getElementById(range.dataset.stage || '');
+        if (stage === null) return;
+
+        var g = geom(stage);
+        if (g === null) return;
+
+        stage.dataset.z = 1 + (parseFloat(range.value) / 100) * (g.zMax - 1);
+        layout(stage);
+    });
+
+    // Only the open editor is re-laid-out, and only once per frame: `resize` fires in a continuous stream
+    // while a desktop window is dragged and on every mobile URL-bar show/hide, and a document-wide query
+    // per event would be paid by every page in the app whether or not anything is being cropped.
+    //
+    // `syncRange` runs here too, not just `layout`. A resize changes the frame, which changes `cover`,
+    // which changes the zoom ceiling — so the rail's own range moved even though nobody touched it.
+    var active = null;
+    var pendingResize = false;
+    window.addEventListener('resize', function () {
+        if (active === null || pendingResize) return;
+
+        pendingResize = true;
+        requestAnimationFrame(function () {
+            pendingResize = false;
+            if (active === null) return;
+            layout(active);
+            syncRange(active);
+        });
+    });
 
     return {
         // Paint the picked file into the stage. Returns false when there is nothing to crop, so the
@@ -113,9 +185,8 @@ window.flowosCrop = (function () {
             var stage = document.getElementById(stageId);
             if (!input || !stage || !input.files || input.files.length === 0) return false;
 
-            var img = stage.querySelector('.fu-crop-img');
-            var sel = selOf(stage);
-            if (!img || !sel) return false;
+            var img = imgOf(stage);
+            if (!img) return false;
 
             // Painting is ASYNCHRONOUS, so `begin` cannot report a decode failure by returning false —
             // it has already returned by then. A file the browser cannot paint (a PDF forced past the
@@ -123,9 +194,25 @@ window.flowosCrop = (function () {
             // Without this the sheet sat open over an empty stage with a confirm key that did nothing:
             // a silent dead end, which is worse than a rejection the person can read.
             stage.dataset.ready = '';
+            stage.dataset.cx = 0.5;
+            stage.dataset.cy = 0.5;
+            stage.dataset.z = 1;
+
             var reader = new FileReader();
             reader.onload = function () {
-                img.onload = function () { stage.dataset.ready = '1'; writeRect(stage, sel, readRect(sel)); };
+                img.onload = function () {
+                    // ONE mechanism for every shape, and re-applied on every pick: a shape with no
+                    // declared aspect (`Free`) takes the photo's own, so the whole photo is in frame and
+                    // nothing is cut unless the person zooms. Assigning unconditionally also clears the
+                    // PREVIOUS photo's ratio — otherwise a second pick in the same editor kept the first
+                    // one's frame until the new image decoded.
+                    stage.style.aspectRatio = stage.dataset.aspect || (img.naturalWidth + ' / ' + img.naturalHeight);
+
+                    stage.dataset.ready = '1';
+                    active = stage;
+                    layout(stage);
+                    syncRange(stage);
+                };
                 img.onerror = function () { stage.dataset.ready = 'error'; };
                 img.src = reader.result;
             };
@@ -134,25 +221,30 @@ window.flowosCrop = (function () {
             return true;
         },
 
-        // The crop itself. Returns base64 of the cropped image in `mime`, or null if the stage is not
+        // The crop itself. Returns base64 of the framed area in `mime`, or null if the stage is not
         // ready — null rather than a zero-length string so C# cannot mistake "not ready" for "empty image".
         apply: function (stageId, mime, quality) {
             var stage = document.getElementById(stageId);
             if (!stage) return null;
 
-            var img = stage.querySelector('.fu-crop-img');
-            var sel = selOf(stage);
+            var img = imgOf(stage);
             // 'error' and 'not yet decoded' are DIFFERENT answers and must not collapse into one: the
             // first is final, the second is "ask again in a moment".
             if (stage.dataset.ready === 'error') return 'error';
-            if (!img || !sel || !img.naturalWidth) return null;
+            if (!img || !img.naturalWidth || !img.offsetWidth) return null;
 
-            var r = readRect(sel);
-            var sx = (r.x / 100) * img.naturalWidth;
-            var sy = (r.y / 100) * img.naturalHeight;
-            var sw = (r.w / 100) * img.naturalWidth;
-            var sh = (r.h / 100) * img.naturalHeight;
+            var box = stage.getBoundingClientRect();
+            // Read the scale back off what is actually on screen, so what is cropped is exactly what the
+            // person was looking at — rather than a second, independently-derived idea of the framing.
+            var s = img.offsetWidth / img.naturalWidth;
+            var sx = clamp(-img.offsetLeft / s, 0, img.naturalWidth);
+            var sy = clamp(-img.offsetTop / s, 0, img.naturalHeight);
+            var sw = clamp(box.width / s, 1, img.naturalWidth - sx);
+            var sh = clamp(box.height / s, 1, img.naturalHeight - sy);
 
+            // The canvas is sized in SOURCE pixels, so the output carries the resolution the photo
+            // actually had under the frame. `s <= 1` is guaranteed by the zoom clamp, which is what makes
+            // this an extract rather than an enlargement (#3072).
             var canvas = document.createElement('canvas');
             canvas.width = Math.max(1, Math.round(sw));
             canvas.height = Math.max(1, Math.round(sh));
