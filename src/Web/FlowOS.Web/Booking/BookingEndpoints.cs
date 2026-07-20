@@ -51,6 +51,7 @@ internal static class BookingEndpoints
             SlotInstructorBookerCheck instructorCheck,
             FlowOS.Web.Gamification.GamificationTriggerService gamification,
             SlotStartLookup slotStart,
+            UsableMembershipLookup usableMembership,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
@@ -67,6 +68,9 @@ internal static class BookingEndpoints
             if (slotStartUtc is null)
                 return Results.BadRequest(new { error = "booking.slot_not_found" });
 
+            // #3096 — null means pay-per-class, not a failure.
+            var membershipId = await usableMembership.FindForAsync(tenantId, request.ClientId, ct);
+
             var booking = await handler.HandleAsync(
                 new CreateBookingCommand(
                     tenantId,
@@ -75,7 +79,8 @@ internal static class BookingEndpoints
                     request.SlotCapacity,
                     TenantSuspended: false,
                     BookerIsSlotInstructor: bookerIsSlotInstructor,
-                    SlotStartUtc: slotStartUtc.Value), ct);
+                    SlotStartUtc: slotStartUtc.Value,
+                    MembershipId: membershipId), ct);
 
             await gamification.OnBookingCreatedAsync(tenantId, booking.ClientId, booking.Id, ct);
             return Results.Created($"/bookings/{booking.Id}", booking);

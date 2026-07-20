@@ -1,0 +1,48 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Web.Scheduling;
+
+namespace FlowOS.Web.Booking;
+
+/// #3096 — answers "which membership, if any, does this client draw on today".
+///
+/// <para>Composed here for the same reason as <see cref="SlotStartLookup"/>: Booking must not reference
+/// Memberships, so the host wires them together (#1904). The SELECTION RULE is deliberately NOT here — it
+/// lives in <see cref="GetUsableMembershipQuery"/>, next to the aggregate that enforces it, so the next
+/// caller who needs a usable membership cannot re-derive it slightly differently. This class only knows
+/// which day it is.</para>
+///
+/// <para><b>Null is an ANSWER, not a failure.</b> It means the person is paying per class — which is a
+/// normal, supported thing, and exactly what <c>ValidateForBookingAsync</c> has always meant by a null
+/// membership id. A caller must not treat it as an error, and must not distinguish "holds none" from
+/// "holds one that is spent or lapsed": both mean the same thing at the point of booking.</para>
+///
+/// <para>This is the piece whose absence WAS the defect. `CreateBookingCommand` and
+/// `MarkAttendanceCommand` have carried a membership id since they were written; no caller ever passed
+/// one, so <c>Membership.IsValidOn</c> was unreachable in production and <c>RemainingVisits</c> never
+/// moved (#3093). Not because resolving it was hard — every call site already held the client id — but
+/// because an optional parameter opts itself out in silence.</para>
+public sealed class UsableMembershipLookup
+{
+    private readonly GetUsableMembershipQueryHandler _usable;
+    private readonly StudioTime _studioTime;
+
+    public UsableMembershipLookup(GetUsableMembershipQueryHandler usable, StudioTime studioTime)
+    {
+        _usable = usable;
+        _studioTime = studioTime;
+    }
+
+    /// <summary>The membership this client should draw on today, or <c>null</c> for pay-per-class.</summary>
+    public async Task<Guid?> FindForAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+    {
+        var membership = await _usable
+            .HandleAsync(
+                new GetUsableMembershipQuery(tenantId, new MembershipClientId(clientId), DateOnly.FromDateTime(_studioTime.Today)),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return membership?.Id;
+    }
+}

@@ -66,6 +66,7 @@ public sealed class EventDetailClient : IEventDetailClient
     private readonly JoinWaitlistHandler _joinWaitlist;
     private readonly IClientRepository _clients;
     private readonly CancelBookingHandler _cancelBooking;
+    private readonly FlowOS.Web.Booking.UsableMembershipLookup _usableMembership;
 
     private static readonly TimeSpan CancellationWindow = TimeSpan.FromHours(24);
 
@@ -77,7 +78,8 @@ public sealed class EventDetailClient : IEventDetailClient
         CreateBookingHandler createBooking,
         JoinWaitlistHandler joinWaitlist,
         IClientRepository clients,
-        CancelBookingHandler cancelBooking)
+        CancelBookingHandler cancelBooking,
+        FlowOS.Web.Booking.UsableMembershipLookup usableMembership)
     {
         _detail = detail;
         _bookings = bookings;
@@ -87,6 +89,7 @@ public sealed class EventDetailClient : IEventDetailClient
         _joinWaitlist = joinWaitlist;
         _clients = clients;
         _cancelBooking = cancelBooking;
+        _usableMembership = usableMembership;
     }
 
     public async Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
@@ -123,6 +126,10 @@ public sealed class EventDetailClient : IEventDetailClient
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)
             .ConfigureAwait(false);
 
+        // #3096 — null means pay-per-class, not a failure.
+        var membershipId = await _usableMembership
+            .FindForAsync(tenantId, crmClientId.Value, cancellationToken).ConfigureAwait(false);
+
         try
         {
             // Booking ≠ payment: the booking is created regardless of pay-timing (presence = the act).
@@ -134,7 +141,8 @@ public sealed class EventDetailClient : IEventDetailClient
                     // #3067 — this path is where a past class was actually bookable: GetEventDetailQuery
                     // returns a slot on existence alone (no status, no time filter), and nothing between
                     // here and the aggregate consulted the clock. The booking was created AND confirmed.
-                    SlotStartUtc: detail.StartUtc),
+                    SlotStartUtc: detail.StartUtc,
+                    MembershipId: membershipId),
                 cancellationToken).ConfigureAwait(false);
 
             // The booking.confirmed notification USED to be requested here, by hand, in a try/catch
