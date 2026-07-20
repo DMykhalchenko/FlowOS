@@ -370,6 +370,15 @@
 .ev-roster-badge--present { color: var(--take); background: var(--take-lo); }
 .ev-roster-badge--absent { color: var(--ouchre); background: var(--ouchre-lo); }
 .ev-roster-badge--pending { color: var(--sumi-3); background: var(--paper-2); }
+/* #3126 — a state of the RECORD, not of attendance: this person cannot be marked either way.
+   Outlined rather than filled so it never competes with the three fulfilment badges above. */
+.ev-roster-badge--unlinked {
+    color: var(--sumi-3); background: transparent; box-shadow: inset 0 0 0 1px var(--line-1);
+}
+
+/* The reason line. Full row width so the name column never reflows against it, and the row keeps
+   the same left edge as every markable row above — one list, read top to bottom. */
+.ev-roster-sub { font-size: 13px; color: var(--sumi-3); flex-basis: 100%; margin: 0; }
 
 .ev-roster-actions { display: flex; gap: 8px; flex-basis: 100%; }
 

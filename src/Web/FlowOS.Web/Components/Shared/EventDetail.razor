@@ -366,14 +366,32 @@
                                 }
                             </li>
                         }
+                        @* #3126 — a confirmed booking whose client has no platform account. NAMED rows at the
+                           foot of the list, not the bare count this used to be: a host cannot act on
+                           «+1 незареєстрованих», and the studio's own loss is not in a number at all.
+
+                           No «Присутній»/«Не з'явився» here, and that is not an oversight — they hold no
+                           participant part to mark (DEC-057's surrogate subject is undelivered). The badge
+                           and the sub-line are what stop the missing buttons reading as a bug (#2523).
+
+                           The two sub-lines must not collapse into one: «абонемент не списано» is money the
+                           studio is owed, «без абонемента» is nobody owing anything. *@
+                        @foreach (var unlinked in _roster.UnlinkedStudents)
+                        {
+                            <li class="ev-roster-row ev-roster-row--unlinked">
+                                <span class="ev-roster-name">@unlinked.DisplayName</span>
+                                <span class="ev-roster-badge ev-roster-badge--unlinked">@Localizer["Detail.RosterNoAccount"]</span>
+                                <p class="ev-roster-sub">
+                                    @(unlinked.HoldsUnchargedMembership
+                                        ? Localizer["Detail.RosterMembershipNotDrawn"]
+                                        : Localizer["Detail.RosterNoMembership"])
+                                </p>
+                            </li>
+                        }
                     </ul>
                     @if (!string.IsNullOrEmpty(_roster.UnlinkedTeacherName))
                     {
                         <p class="ev-step-hint">@Localizer["Detail.UnlinkedTeacher", _roster.UnlinkedTeacherName]</p>
-                    }
-                    @if (_roster.UnlinkedCount > 0)
-                    {
-                        <p class="ev-step-hint">@Localizer["Detail.UnlinkedCount", _roster.UnlinkedCount]</p>
                     }
                     @if (_roster.State == FlowOS.Web.Attendance.RosterStateKind.Sealed)
                     {
