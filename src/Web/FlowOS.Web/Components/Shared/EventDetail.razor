@@ -549,31 +549,7 @@
             _who = hasTeacher ? model!.InstructorDisplayName : model?.Title ?? string.Empty;
             _what = hasTeacher ? model!.Title : null;
 
-            _canEdit = model is not null && _isHost && _hostTenantId is { } t && model.TenantId == t.Value;
-            // #3111 — the SAME rule the client enforces, asked here only to decide whether to offer the
-            // key. Never a second copy of the logic: a component-local variant would drift from the
-            // server's, and the drift is invisible in both directions — a key with no data behind it, or
-            // data reachable without a key.
-            // The host half rides on _canEdit — the ACTIVE Host facet, not mere Host membership (#2762).
-            // Found live: a demo host whose facet was not active saw «Хто записався» while «Провести
-            // заняття» and «Редагувати» were correctly withheld, i.e. this key would have offered the
-            // studio's contact list to a host browsing their own STUDENT feed. That is the exact defect
-            // #2762 fixed for «Редагувати», repeated by a key written after it. 977 green tests did not
-            // see it; opening the page as a real host did.
-            //
-            // The instructor half needs no facet: teaching this class is not a role you switch into.
-            // Standing is still enforced server-side by the client — this only decides what to OFFER.
-            _canSeeSignUps = model is not null && _signUpViewer is not null
-                && (_canEdit
-                    || (model.InstructorActorId is { } teachingActor && _actor is { } viewerActor && teachingActor == viewerActor.Value));
-
-            // #2523 — you cannot attend the thing you are RUNNING. The dock offered «Записатися» to any
-            // viewer of a non-full slot, including the studio host of its tenant and the very instructor
-            // teaching it: a practitioner could take a seat in their own class, which is nonsense as a
-            // commitment and corrupts the class's capacity and attendance. Ownership is either running the
-            // studio the class belongs to, or being the person teaching it.
-            _ownsThisClass = model is not null
-                && (_canEdit || (_actor is { } me && model.InstructorActorId == me.Value));
+            RecomputeIdentityDerived(model);
 
             _state = ViewState.Loaded;
         }
@@ -968,19 +944,43 @@
     private void OnFacetChanged() => _ = InvokeAsync(async () =>
     {
         await ResolveIdentityAsync();
-        // _canEdit and _canSeeSignUps are derived from _isHost, and the dock keys are derived from those,
-        // so re-resolving identity alone would leave the dock showing what it decided while the facet was
-        // still unresolved — the visible half of this bug.
-        if (_model is not null)
-        {
-            _canEdit = _isHost && _hostTenantId is { } t && _model.TenantId == t.Value;
-            _canSeeSignUps = _signUpViewer is not null
-                && (_canEdit
-                    || (_model.InstructorActorId is { } teachingActor && _actor is { } viewerActor && teachingActor == viewerActor.Value));
-        }
+        // Re-resolving identity alone would leave every field DERIVED from it showing what it decided
+        // while the facet was still unresolved — the visible half of this bug.
+        RecomputeIdentityDerived(_model);
         RefreshDock();
         StateHasChanged();
     });
+
+    // #3129 — EVERY field derived from the viewer's identity, in ONE place, because two callers need it:
+    // the load path, and the facet-restore handler. The first version of this fix recomputed two of the
+    // three here and left _ownsThisClass stale, which put #2523 back on a deep link — a host was offered
+    // «Записатися» on their own class with no explanation, exactly the defect #2523 exists to prevent.
+    // A second copy of a derivation is how one of its lines gets forgotten; there is no third copy.
+    private void RecomputeIdentityDerived(EventDetailViewModel? model)
+    {
+        _canEdit = model is not null && _isHost && _hostTenantId is { } t && model.TenantId == t.Value;
+
+        // #3111 — the SAME rule the client enforces, asked here only to decide whether to offer the key.
+        // The host half rides on _canEdit — the ACTIVE Host facet, not mere Host membership (#2762).
+        // Found live: a demo host whose facet was not active saw «Хто записався» while «Провести заняття»
+        // and «Редагувати» were correctly withheld, i.e. this key would have offered the studio's contact
+        // list to a host browsing their own STUDENT feed. 977 green tests did not see it; opening the page
+        // as a real host did. The instructor half needs no facet: teaching this class is not a role you
+        // switch into. Standing is still enforced server-side by the client — this only decides what to
+        // OFFER.
+        _canSeeSignUps = model is not null && _signUpViewer is not null
+            && (_canEdit
+                || (model.InstructorActorId is { } teachingActor && _actor is { } viewerActor && teachingActor == viewerActor.Value));
+
+        // #2523 — you cannot attend the thing you are RUNNING. The dock offered «Записатися» to any viewer
+        // of a non-full slot, including the studio host of its tenant and the very instructor teaching it:
+        // a practitioner could take a seat in their own class, which is nonsense as a commitment and
+        // corrupts the class's capacity and attendance. Ownership is either running the studio the class
+        // belongs to, or being the person teaching it.
+        _ownsThisClass = model is not null
+            && (_canEdit || (_actor is { } me && model.InstructorActorId == me.Value));
+    }
+
 
     public void Dispose()
     {

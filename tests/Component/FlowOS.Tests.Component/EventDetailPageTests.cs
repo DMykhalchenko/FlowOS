@@ -570,6 +570,42 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void AFacetRestoredAfterRender_AlsoRestoresOwnership()
+    {
+        // Zenbook's review of #3130. The first fix recomputed _canEdit and _canSeeSignUps on the facet
+        // restore and left _ownsThisClass stale — so after the restore the host got «Провести заняття»
+        // as intended AND was still offered «Записатися» on their own class, with no banner explaining
+        // the absence. That is #2523 itself, reachable from a shared URL.
+        //
+        // This asserts an ABSENCE, deliberately. #2523 is a rule about a key that must NOT be there, and
+        // the assertion that survives a late-arriving facet is the negative one — a test that only checks
+        // what appears cannot see a key that should have disappeared. The viewer is a host who is NOT the
+        // instructor, which is the case the live run happened to miss: flow.kyiv's actor IS its slot's
+        // instructor, so ownership passed through the other branch and hid this.
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
+        UseSignUps();
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host));
+
+        // A FUTURE class deliberately: on a past one #3067 withholds the booking keys anyway, so the
+        // absence would pass whether ownership was recomputed or not — a guard that cannot fail. The
+        // conduct key needs a past class and is covered by the test above; these two properties cannot
+        // share a fixture.
+        cut.WaitForAssertion(() => Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book"));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Join the waitlist");
+        cut.WaitForAssertion(() => Assert.Contains("You're running this class", cut.Markup));
+    }
+
+    [Fact]
     public void Missing_RendersNotFound()
     {
         UseClient(null);
