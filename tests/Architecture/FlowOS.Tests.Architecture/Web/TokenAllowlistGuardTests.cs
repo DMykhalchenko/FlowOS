@@ -43,29 +43,65 @@ public sealed class TokenAllowlistGuardTests
         var where = new SortedSet<string>(StringComparer.Ordinal);
 
         foreach (var file in CssUsageFiles())
-        {
-            // #3056 — comments are stripped before the scan, and that is not tidiness. A comment
-            // EXPLAINING a token reads as a use of it: this guard failed on `--el` when the only two
-            // occurrences left in FlowCard.razor.css were a stale doc line and a comment describing the
-            // very token that had just been removed. A guard that reads prose reports documentation as a
-            // defect, and the fix for the report is then to stop writing the documentation.
-            var text = Comments.Replace(File.ReadAllText(file), string.Empty);
-            var local = TokenDef.Matches(text).Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
-            foreach (Match m in TokenUse.Matches(text))
+            foreach (var token in OrphanTokens(File.ReadAllText(file), defined))
             {
-                var token = m.Groups[1].Value;
-                if (defined.Contains(token) || local.Contains(token) || KnownOrphans.Contains(token))
-                    continue;
                 newOrphans.Add(token);
                 where.Add($"{token}  in  {ToRelative(file)}");
             }
-        }
 
         Assert.True(
             newOrphans.Count == 0,
             $"New orphan design tokens (used but not defined in theme nor a grandfathered baseline). "
             + $"Define them in radzen-theme.css / design-tokens.md, or use an existing washi token:"
             + $"{Environment.NewLine}{string.Join(Environment.NewLine, where)}");
+    }
+
+    /// <summary>
+    /// The tokens one stylesheet USES without anywhere defining them.
+    ///
+    /// #3056 — comments are stripped before the scan, and that is not tidiness. A comment
+    /// EXPLAINING a token reads as a use of it: this guard failed on <c>--el</c> when the only two
+    /// occurrences left in FlowCard.razor.css were a stale doc line and a comment describing the
+    /// very token that had just been removed. A guard that reads prose reports documentation as a
+    /// defect, and the fix for the report is then to stop writing the documentation.
+    ///
+    /// #3063 — taken out of the scan loop so the narrowing is provable. Stripping comments is one
+    /// way to make a guard quiet, and going blind is another; from the outside those are the same
+    /// green. The pair of tests below pins both directions: prose about a token is not a use, and
+    /// a real <c>var(--x)</c> with no definition is still reported.
+    /// </summary>
+    internal static IReadOnlyList<string> OrphanTokens(string css, ISet<string> themeTokens)
+    {
+        var text = Comments.Replace(css, string.Empty);
+        var local = TokenDef.Matches(text).Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+
+        return TokenUse.Matches(text)
+            .Select(m => m.Groups[1].Value)
+            .Where(t => !themeTokens.Contains(t) && !local.Contains(t) && !KnownOrphans.Contains(t))
+            .ToList();
+    }
+
+    [Fact]
+    public void ATokenNamedOnlyInAComment_IsNotAUse()
+    {
+        var css = """
+            /* --el was removed in #3056; use --sp-2 instead. Do not reintroduce var(--el). */
+            .card { padding: var(--sp-2); }
+            """;
+
+        Assert.Empty(OrphanTokens(css, new HashSet<string>(StringComparer.Ordinal) { "--sp-2" }));
+    }
+
+    [Fact]
+    public void ATokenGenuinelyUsedAndDefinedNowhere_IsStillReported()
+    {
+        // The other half of the narrowing: stripping comments must not have bought silence by
+        // making the guard stop reading declarations too.
+        var css = ".card { padding: var(--sp-2); color: var(--nowhere-defined); }";
+
+        Assert.Equal(
+            ["--nowhere-defined"],
+            OrphanTokens(css, new HashSet<string>(StringComparer.Ordinal) { "--sp-2" }));
     }
 
     private static HashSet<string> SharedThemeTokens()
