@@ -91,7 +91,7 @@ public sealed class ConductedAttendedCountPersistenceTests : IAsyncLifetime
     private static ActOccurrence OpenClass(TenantId tenant, TrustSubjectRef teacher, TrustSubjectRef student)
     {
         var host = ASubject();
-        var occ = ActOccurrence.Open(tenant, SlotId.New(), host);
+        var occ = ActOccurrence.Open(tenant, SlotId.New(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
         return occ;

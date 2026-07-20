@@ -58,6 +58,11 @@ public sealed class AttendanceDbContext : DbContext
             b.Property(o => o.Status).HasColumnName("status");
             b.Property(o => o.OpenedAt).HasColumnName("opened_at");
             b.Property(o => o.SealedAt).HasColumnName("sealed_at");
+            // #3087 — backfilled for existing rows as opened_at (see the migration): those occurrences
+            // were opened by a host at roster time, so opened_at is the closest thing to "the class was
+            // over" that history holds. It is an approximation, and it only ever applies to rows written
+            // before this column existed.
+            b.Property(o => o.ExpectedEndAt).HasColumnName("expected_end_at");
             b.Ignore(o => o.DomainEvents);
 
             b.HasMany<ParticipantPart>(o => o.Parts)

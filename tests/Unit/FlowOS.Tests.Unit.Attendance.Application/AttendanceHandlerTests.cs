@@ -196,7 +196,7 @@ public sealed class GetOccurrencesBySubjectQueryHandlerTests
 
     private static ActOccurrence Sealed(TrustSubjectRef host, TrustSubjectRef teacher, TrustSubjectRef student, TenantId? tenant = null)
     {
-        var occ = ActOccurrence.Open(tenant ?? Tenant, SlotId.New(), host);
+        var occ = ActOccurrence.Open(tenant ?? Tenant, SlotId.New(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
         occ.Seal(Assembled);
@@ -285,7 +285,7 @@ public sealed class GetOccurrencesAwaitingReflectionQueryHandlerTests
     private static ActOccurrence SealedAct(out TrustSubjectRef teacher, out TrustSubjectRef host, out TrustSubjectRef student, TenantId? tenant = null)
     {
         host = ASubject(); teacher = ASubject(); student = ASubject();
-        var occ = ActOccurrence.Open(tenant ?? Tenant, SlotId.New(), host);
+        var occ = ActOccurrence.Open(tenant ?? Tenant, SlotId.New(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
         occ.Seal(AlwaysAssembled);
@@ -319,7 +319,7 @@ public sealed class GetOccurrencesAwaitingReflectionQueryHandlerTests
         var host = ASubject();
         var teacher = ASubject();
         var student = ASubject();
-        var occ = ActOccurrence.Open(Tenant, SlotId.New(), host);
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
         occ.RecordStudentPresent(ASubject(), host, CommitKind.Booked);
@@ -412,7 +412,7 @@ public sealed class RecordPartNotFulfilledHandlerTests
     public async Task RecordPartNotFulfilled_AfterWindow_Succeeds()
     {
         var repo = new FakeActOccurrenceRepository();
-        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject());
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
         await repo.AddAsync(occ, CancellationToken.None);
 
         var command = new RecordPartNotFulfilledCommand(Tenant, occ.Id, ActRole.Teacher, PastStart);
@@ -425,7 +425,7 @@ public sealed class RecordPartNotFulfilledHandlerTests
     public async Task RecordPartNotFulfilled_BeforeWindow_Throws()
     {
         var repo = new FakeActOccurrenceRepository();
-        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject());
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
         await repo.AddAsync(occ, CancellationToken.None);
 
         var command = new RecordPartNotFulfilledCommand(Tenant, occ.Id, ActRole.Teacher, FutureStart);
@@ -452,7 +452,7 @@ public sealed class OpenActOccurrenceHandlerTests
         var slotId = SlotId.New();
 
         var result = await handler.HandleAsync(
-            new OpenActOccurrenceCommand(Tenant, slotId, ASubject(), "Ashtanga Mysore"), CancellationToken.None);
+            new OpenActOccurrenceCommand(Tenant, slotId, ASubject(), DateTimeOffset.UtcNow, "Ashtanga Mysore"), CancellationToken.None);
 
         var stored = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
         Assert.NotNull(stored);
@@ -467,7 +467,7 @@ public sealed class OpenActOccurrenceHandlerTests
         var handler = new OpenActOccurrenceHandler(repo);
         var slotId = SlotId.New();
 
-        await handler.HandleAsync(new OpenActOccurrenceCommand(Tenant, slotId, ASubject()), CancellationToken.None);
+        await handler.HandleAsync(new OpenActOccurrenceCommand(Tenant, slotId, ASubject(), DateTimeOffset.UtcNow), CancellationToken.None);
 
         var stored = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
         Assert.Null(stored!.Discipline);
@@ -484,7 +484,7 @@ public sealed class OpenActOccurrenceHandlerTests
         var students = new[] { ASubject(), ASubject() };
 
         await handler.HandleAsync(
-            new OpenActOccurrenceCommand(Tenant, slotId, ASubject(), ExpectedTeacher: teacher, ExpectedStudents: students),
+            new OpenActOccurrenceCommand(Tenant, slotId, ASubject(), DateTimeOffset.UtcNow, ExpectedTeacher: teacher, ExpectedStudents: students),
             CancellationToken.None);
 
         var stored = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
@@ -502,7 +502,7 @@ public sealed class OpenActOccurrenceHandlerTests
         var handler = new OpenActOccurrenceHandler(repo);
         var slotId = SlotId.New();
 
-        await handler.HandleAsync(new OpenActOccurrenceCommand(Tenant, slotId, ASubject()), CancellationToken.None);
+        await handler.HandleAsync(new OpenActOccurrenceCommand(Tenant, slotId, ASubject(), DateTimeOffset.UtcNow), CancellationToken.None);
 
         var stored = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
         Assert.Single(stored!.Parts);
@@ -523,7 +523,7 @@ public sealed class GetActOccurrenceQueryHandlerTests
         var repo = new FakeActOccurrenceRepository();
         var host = ASubject();
         var slotId = SlotId.New();
-        await new OpenActOccurrenceHandler(repo).HandleAsync(new OpenActOccurrenceCommand(Tenant, slotId, host), CancellationToken.None);
+        await new OpenActOccurrenceHandler(repo).HandleAsync(new OpenActOccurrenceCommand(Tenant, slotId, host, DateTimeOffset.UtcNow), CancellationToken.None);
         var occurrence = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
 
         var handler = new GetActOccurrenceQueryHandler(repo);
@@ -564,7 +564,7 @@ public sealed class DisciplinePracticeDistributionQueryHandlerTests
     private static ActOccurrence SealedWithDiscipline(
         TrustSubjectRef host, TrustSubjectRef teacher, TrustSubjectRef student, string? discipline)
     {
-        var occ = ActOccurrence.Open(Tenant, SlotId.New(), host, discipline);
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), host, DateTimeOffset.UtcNow, discipline);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
         occ.Seal(Assembled);
@@ -662,7 +662,7 @@ public sealed class TimeoutSealActOccurrenceHandlerTests
     public async Task Timeout_ResolvesPendingParts_ThenSeals()
     {
         var repo = new FakeActOccurrenceRepository();
-        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject());
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
         occ.ExpectPart(ActRole.Student, ASubject());
         await repo.AddAsync(occ, CancellationToken.None);
 
@@ -698,8 +698,8 @@ public sealed class FindOpenPastGraceAsyncTests
     public async Task ReturnsOnlyOpenOccurrencesAtOrBeforeCutoff()
     {
         var repo = new FakeActOccurrenceRepository();
-        var overdue = ActOccurrence.Open(Tenant, SlotId.New(), ASubject());
-        var recent = ActOccurrence.Open(Tenant, SlotId.New(), ASubject());
+        var overdue = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
+        var recent = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
         await repo.AddAsync(overdue, CancellationToken.None);
         await repo.AddAsync(recent, CancellationToken.None);
 
@@ -717,7 +717,7 @@ public sealed class FindOpenPastGraceAsyncTests
     public async Task ExcludesAlreadySealedOccurrences()
     {
         var repo = new FakeActOccurrenceRepository();
-        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject());
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
         occ.Seal(new NeverAssembledStub());
         await repo.AddAsync(occ, CancellationToken.None);
 
@@ -745,7 +745,7 @@ public sealed class GetPendingReflectionsForSubjectQueryHandlerTests
     {
         var host = ASubject();
         teacher = ASubject();
-        var occ = ActOccurrence.Open(tenant, SlotId.New(), host, "Pilates");
+        var occ = ActOccurrence.Open(tenant, SlotId.New(), host, DateTimeOffset.UtcNow, "Pilates");
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
         occ.Seal(Assembled);

@@ -34,6 +34,13 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     public DateTimeOffset OpenedAt { get; private set; }
     public DateTimeOffset? SealedAt { get; private set; }
 
+    // #3087 — when this class was MEANT to end, denormalized at Open() by the caller that already knows it.
+    // Same pattern as `Discipline` (#2093): a plain value, never a cross-module type reference, so
+    // Attendance still holds no dependency on Scheduling. This is the anchor a closing form needs and
+    // `OpenedAt` never was — `OpenedAt` says when somebody opened a roster, which under automatic opening
+    // is a different fact from when the class finished.
+    public DateTimeOffset ExpectedEndAt { get; private set; }
+
     public IReadOnlyList<ParticipantPart> Parts => _parts.AsReadOnly();
     public IReadOnlyList<IssuedTrustSignal> IssuedSignals => _issuedSignals.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
@@ -42,25 +49,80 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 
     private ActOccurrence() { }
 
-    private ActOccurrence(ActOccurrenceId id, TenantId tenantId, SlotId slotId, string? discipline)
+    private ActOccurrence(ActOccurrenceId id, TenantId tenantId, SlotId slotId, DateTimeOffset expectedEndAt, string? discipline)
     {
         Id = id;
         TenantId = tenantId;
         SlotId = slotId;
         Discipline = discipline;
+        ExpectedEndAt = expectedEndAt;
         OpenedAt = DateTimeOffset.UtcNow;
     }
 
     // Materialise an occurrence from the pre-signed contract; Host part is laid immediately.
     // discipline denormalizes ScheduleSlot.Discipline at open time (#2093) — the caller (Web
     // composition root) resolves it from Scheduling; Attendance never references Scheduling types.
-    public static ActOccurrence Open(TenantId tenantId, SlotId slotId, TrustSubjectRef hostSubject, string? discipline = null)
+    //
+    // `expectedEndAt` (#3087) is REQUIRED rather than defaulted on purpose. A default would let a caller
+    // forget it and leave the occurrence with a closing time that is quietly wrong — and "quietly wrong"
+    // is the failure mode this whole epic exists to remove. The compiler naming every call site is the
+    // cheapest possible review.
+    public static ActOccurrence Open(
+        TenantId tenantId, SlotId slotId, TrustSubjectRef hostSubject, DateTimeOffset expectedEndAt, string? discipline = null)
     {
-        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, discipline);
+        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline);
         occurrence._parts.Add(ParticipantPart.Create(
             ParticipantPartId.New(), ActRole.Host, hostSubject, CommitKind.HostAnchor, hostSubject));
-        occurrence._domainEvents.Add(new ActOccurrenceOpened(occurrence.Id, slotId, tenantId, DateTimeOffset.UtcNow));
+        occurrence._domainEvents.Add(new ActOccurrenceOpened(occurrence.Id, slotId, tenantId, expectedEndAt, DateTimeOffset.UtcNow));
         return occurrence;
+    }
+
+    // #3087 — the RULE lives here, the CLOCK does not. Attendance may not read Scheduling's time
+    // (DEC-059), and an aggregate that decided its own state from `DateTimeOffset.UtcNow` would be
+    // untestable at a boundary and would change under a reader's feet. The composition that owns the clock
+    // asks this and then advances the state.
+    public bool IsClosing(DateTimeOffset now) => Status == OccurrenceStatus.Open && now >= ExpectedEndAt;
+
+    // Bookkeeping only: no part is resolved, nothing is proved, nothing is trusted. It exists so a surface
+    // can ask "is this class over and unsettled" without re-deriving it from timestamps, and so the closing
+    // form has one state to key off.
+    public void AdvanceToClosing(DateTimeOffset now)
+    {
+        EnsureNotAbandoned();
+        if (Status == OccurrenceStatus.Sealed)
+            throw new InvalidOperationException("act.occurrence_already_sealed");
+
+        if (Status == OccurrenceStatus.Closing)
+            return;
+
+        if (!IsClosing(now))
+            throw new InvalidOperationException("act.occurrence_not_yet_closing");
+
+        Status = OccurrenceStatus.Closing;
+        _domainEvents.Add(new OccurrenceClosing(Id, SlotId, TenantId, now));
+    }
+
+    // The class did not happen. NOT the same as sealing with nobody present, which asserts the room was
+    // empty — an assertion that carries a presence proof, republishes attendance and can raise trust
+    // eligibilities. Abandoning does none of that, because there is nothing to be true about.
+    public void Abandon(string reasonCode, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
+
+        if (Status == OccurrenceStatus.Sealed)
+            throw new InvalidOperationException("act.occurrence_already_sealed");
+
+        if (Status == OccurrenceStatus.Abandoned)
+            return;
+
+        Status = OccurrenceStatus.Abandoned;
+        _domainEvents.Add(new OccurrenceAbandoned(Id, SlotId, TenantId, reasonCode, now));
+    }
+
+    private void EnsureNotAbandoned()
+    {
+        if (Status == OccurrenceStatus.Abandoned)
+            throw new InvalidOperationException("act.occurrence_abandoned");
     }
 
     // Teacher is a single-occupant role; repeated call for a different subject is rejected. A Pending
@@ -156,6 +218,9 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     {
         if (Status == OccurrenceStatus.Sealed)
             throw new InvalidOperationException("act.occurrence_already_sealed");
+
+        // #3087 — a class that did not happen cannot be sealed into a claim that it did.
+        EnsureNotAbandoned();
 
         // DEC-059 — every part must be resolved (Present or NotFulfilled) before sealing; a still-
         // Pending part means the roster hasn't been reconciled yet. TimeoutSealActOccurrenceCommand
@@ -262,10 +327,14 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     private bool IsReflectionWindowOpen(DateTimeOffset now)
         => Status == OccurrenceStatus.Sealed && SealedAt is not null && now <= SealedAt.Value + ReflectionWindow;
 
+    // Note what this does NOT reject: `Closing`. A class being over is exactly when the roster is still
+    // being reconciled — refusing presence there would make the closing form impossible (#3087).
     private void EnsureOpen()
     {
         if (Status == OccurrenceStatus.Sealed)
             throw new InvalidOperationException("act.occurrence_already_sealed");
+
+        EnsureNotAbandoned();
     }
 
     private void EnsureSubjectNotInDifferentRole(TrustSubjectRef subject, ActRole intendedRole)

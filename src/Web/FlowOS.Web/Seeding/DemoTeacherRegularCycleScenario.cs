@@ -251,6 +251,7 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
                     tenantId,
                     new ActSlotId(conductedSlot.Id),
                     hostSubject,
+                    conductedSlot.EndUtc,
                     "Pilates",
                     teacherSubject,
                     studentSubjects),

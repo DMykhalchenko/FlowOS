@@ -75,7 +75,7 @@ public sealed class ConductedAttendedCountFilterTests
         var studentB = Subject();
 
         // One sealed occurrence with two student parts — each subject is counted once for that occurrence.
-        var occ = ActOccurrence.Open(TenantId.New(), SlotId.New(), host);
+        var occ = ActOccurrence.Open(TenantId.New(), SlotId.New(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(studentA, host, CommitKind.Booked);
         occ.RecordStudentPresent(studentB, host, CommitKind.Booked);
@@ -89,7 +89,7 @@ public sealed class ConductedAttendedCountFilterTests
 
     private static ActOccurrence Open(TrustSubjectRef host, TrustSubjectRef teacher, TrustSubjectRef student)
     {
-        var occ = ActOccurrence.Open(TenantId.New(), SlotId.New(), host);
+        var occ = ActOccurrence.Open(TenantId.New(), SlotId.New(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
         return occ;
@@ -104,7 +104,7 @@ public sealed class ConductedAttendedCountFilterTests
 
     private static ActOccurrence SealedWithAbsent(TrustSubjectRef host, TrustSubjectRef teacher, TrustSubjectRef student, TrustSubjectRef absent)
     {
-        var occ = ActOccurrence.Open(TenantId.New(), SlotId.New(), host);
+        var occ = ActOccurrence.Open(TenantId.New(), SlotId.New(), host, DateTimeOffset.UtcNow);
         occ.RecordTeacherPresent(teacher, host);
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
         occ.RecordPartNotFulfilled(ActRole.Student, absent);
