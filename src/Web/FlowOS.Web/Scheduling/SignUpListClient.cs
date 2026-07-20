@@ -105,10 +105,19 @@ public static class SignUpVisibility
         => MayView(slot.TenantId, slot.InstructorActorId, viewer);
 
     /// <summary>
-    /// The rule itself. Two callers by design and no third copy: the client asks it before returning
-    /// data (authoritative), and EventDetail asks it before OFFERING the key. If the component carried
-    /// its own version they would drift, and the drift would be invisible — a key that appears without
-    /// data, or data reachable without a key.
+    /// The rule for STANDING: may this person see this class's sign-ups at all. This is the
+    /// authoritative gate and the only one that returns data.
+    ///
+    /// <para><b>EventDetail deliberately does NOT call this, and must not be "unified" with it.</b> The
+    /// component asks a different question before OFFERING the key — <c>_canEdit</c>, which requires the
+    /// <b>active Host facet</b> (#2762), not mere Host membership. Standing says "could this person see
+    /// it"; the facet says "is that who they are being right now". Collapsing the two by calling this
+    /// method from the component would delete the facet check and hand the studio's contact list to a
+    /// host browsing their own student feed — found live on #3111 after exactly that gate was written
+    /// role-based, and invisible to 977 green tests.</para>
+    ///
+    /// <para>So the asymmetry is the design, not drift: the component's condition is deliberately
+    /// STRICTER than this one. It may never be looser.</para>
     /// </summary>
     public static bool MayView(Guid slotTenantId, Guid? instructorActorId, ClaimsPrincipal viewer)
     {

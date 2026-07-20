@@ -1898,6 +1898,9 @@
   <data name="Detail.SignUpsLoading" xml:space="preserve">
     <value>Loading…</value>
   </data>
+  <data name="Detail.SignUpsRefused" xml:space="preserve">
+    <value>You do not have access to this list</value>
+  </data>
   <data name="Detail.SignUpsEmpty" xml:space="preserve">
     <value>Nobody has signed up yet</value>
   </data>

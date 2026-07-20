@@ -245,7 +245,17 @@
                 {
                     <p class="ev-step-hint">@Localizer["Detail.SignUpsLoading"]</p>
                 }
-                else if (_signUps is null or { Count: 0 })
+                else if (_signUps is null)
+                {
+                    @* NULL IS A REFUSAL, NOT AN EMPTY LIST, and the two must not share a branch. Merging
+                       them draws "you may not see this" as "nobody signed up" — a false statement about
+                       the class, in the reassuring direction, which is the direction that never gets
+                       reported. Unreachable today (the component's condition is stricter than the
+                       client's, so a refusal never renders) and kept distinct precisely because that
+                       relationship is what a future edit would break. *@
+                    <p class="ev-step-hint" role="alert">@Localizer["Detail.SignUpsRefused"]</p>
+                }
+                else if (_signUps.Count == 0)
                 {
                     @* An empty list is a real answer, not a failure: nobody has booked yet. *@
                     <p class="ev-step-hint">@Localizer["Detail.SignUpsEmpty"]</p>

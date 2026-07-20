@@ -1898,6 +1898,9 @@
   <data name="Detail.SignUpsLoading" xml:space="preserve">
     <value>Завантаження…</value>
   </data>
+  <data name="Detail.SignUpsRefused" xml:space="preserve">
+    <value>Немає доступу до цього списку</value>
+  </data>
   <data name="Detail.SignUpsEmpty" xml:space="preserve">
     <value>Ще ніхто не записався</value>
   </data>
