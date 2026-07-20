@@ -68,10 +68,19 @@ internal sealed class OccurrenceTimeoutService : BackgroundService
                     cancellationToken).ConfigureAwait(false);
                 timedOut++;
             }
-            catch (InvalidOperationException ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // One occurrence's invariant failure (e.g. already sealed by a race with the host)
-                // must not abort the sweep for the rest.
+                // One occurrence's failure must not abort the sweep for the rest.
+                //
+                // #3125 review — this caught only InvalidOperationException, which was right while the
+                // handler touched nothing but the repository and the aggregate. It now also drives
+                // consumption (#3120), which reaches CRM, Booking and a write in Memberships: a
+                // DbUpdateException or NpgsqlException is not an InvalidOperationException, so any of
+                // them would have escaped and killed the WHOLE sweep — leaving every later occurrence
+                // unsealed. The irony worth keeping: the unique-index refusal that #3099 built arrives
+                // precisely as a DbUpdateException.
+                //
+                // Cancellation still propagates: a stopping host is not a failed occurrence.
                 _logger.LogWarning(ex, "Failed to timeout-seal ActOccurrence {OccurrenceId}", occurrence.OccurrenceId);
             }
         }
