@@ -20,6 +20,7 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using Xunit;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -125,7 +126,27 @@ public sealed class EventDetailClientTests
         new CreateBookingHandler(bookings),
         new JoinWaitlistHandler(new ThrowingWaitlistRepository(), bookings),
         clients,
-        new CancelBookingHandler(bookings));
+        new CancelBookingHandler(bookings),
+        BuildMembershipLookup());
+
+    // #3096 — the client holds no memberships here, so the lookup answers null: pay-per-class, which is
+    // exactly what these tests have always exercised.
+    private static FlowOS.Web.Booking.UsableMembershipLookup BuildMembershipLookup()
+    {
+        var repository = Substitute.For<FlowOS.Modules.Memberships.Application.Queries.IMembershipRepository>();
+        repository
+            .GetByClientAsync(
+                Arg.Any<TenantId>(),
+                Arg.Any<FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId>(),
+                Arg.Any<int>(),
+                Arg.Any<int>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<FlowOS.Modules.Memberships.Domain.Aggregates.Membership>());
+
+        return new FlowOS.Web.Booking.UsableMembershipLookup(
+            new FlowOS.Modules.Memberships.Application.Queries.GetUsableMembershipQueryHandler(repository),
+            new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
+    }
 
     private sealed class FakeScheduleSlotRepository(ScheduleSlot seeded) : IScheduleSlotRepository
     {

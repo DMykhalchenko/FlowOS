@@ -93,6 +93,7 @@ internal static class PublicBookingEndpoints
             ResolveOrCreateLinkedClientHandler resolveClient,
             CreateBookingHandler bookingHandler,
             IsActorSlotInstructorHandler isSlotInstructor,
+            UsableMembershipLookup usableMembership,
             CancellationToken ct) =>
         {
             var actorIdRaw = user.FindFirstValue("platform_actor_id");
@@ -129,6 +130,10 @@ internal static class PublicBookingEndpoints
                         email),
                     ct).ConfigureAwait(false);
 
+                // #3096 — null means pay-per-class, not a failure.
+                var membershipId = await usableMembership
+                    .FindForAsync(tenant.Id, crmClientId.Value, ct).ConfigureAwait(false);
+
                 var booking = await bookingHandler.HandleAsync(
                     new CreateBookingCommand(
                         tenant.Id,
@@ -141,7 +146,8 @@ internal static class PublicBookingEndpoints
                         // aggregate guard is a second lock on a door this caller had bolted. That is the
                         // point: the rule now holds even for a caller that forgets, which is precisely how
                         // the in-app path came to book classes that had already happened.
-                        SlotStartUtc: slot.TimeRange.StartUtc),
+                        SlotStartUtc: slot.TimeRange.StartUtc,
+                        MembershipId: membershipId),
                     ct).ConfigureAwait(false);
 
                 return Results.Ok(new BookingConfirmedResponse(booking.Id, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc));

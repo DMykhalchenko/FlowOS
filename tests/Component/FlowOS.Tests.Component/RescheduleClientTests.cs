@@ -12,6 +12,7 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -135,6 +136,20 @@ public sealed class RescheduleClientTests
         services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
         services.AddScoped(sp => new CreateBookingHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new CancelBookingHandler(sp.GetRequiredService<IBookingRepository>()));
+
+        // #3096 — the reschedulers here hold no memberships, so the lookup answers null: pay-per-class.
+        var memberships = NSubstitute.Substitute.For<FlowOS.Modules.Memberships.Application.Queries.IMembershipRepository>();
+        memberships
+            .GetByClientAsync(
+                NSubstitute.Arg.Any<TenantId>(),
+                NSubstitute.Arg.Any<FlowOS.Modules.Memberships.Domain.ValueObjects.MembershipClientId>(),
+                NSubstitute.Arg.Any<int>(),
+                NSubstitute.Arg.Any<int>(),
+                NSubstitute.Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<FlowOS.Modules.Memberships.Domain.Aggregates.Membership>());
+        services.AddScoped(_ => new UsableMembershipLookup(
+            new FlowOS.Modules.Memberships.Application.Queries.GetUsableMembershipQueryHandler(memberships),
+            new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())));
 
         var provider = services.BuildServiceProvider();
         return new RescheduleClient(provider.GetRequiredService<IServiceScopeFactory>());

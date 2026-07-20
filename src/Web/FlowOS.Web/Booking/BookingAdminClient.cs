@@ -67,6 +67,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
     private readonly FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler _getSlots;
     private readonly SlotInstructorBookerCheck _instructorCheck;
     private readonly SlotStartLookup _slotStart;
+    private readonly UsableMembershipLookup _usableMembership;
 
     public BookingAdminClient(
         GetClientBookingsQueryHandler getBookings,
@@ -79,7 +80,8 @@ public sealed class BookingAdminClient : IBookingAdminClient
         FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQueryHandler getClients,
         FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler getSlots,
         SlotInstructorBookerCheck instructorCheck,
-        SlotStartLookup slotStart)
+        SlotStartLookup slotStart,
+        UsableMembershipLookup usableMembership)
     {
         _getBookings = getBookings;
         _create = create;
@@ -92,6 +94,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
         _getSlots = getSlots;
         _instructorCheck = instructorCheck;
         _slotStart = slotStart;
+        _usableMembership = usableMembership;
     }
 
     public Task<PagedResult<BookingDto>> GetClientBookingsAsync(
@@ -114,9 +117,13 @@ public sealed class BookingAdminClient : IBookingAdminClient
             .FindStartUtcAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("booking.slot_not_found");
 
+        // #3096 — null means pay-per-class, not a failure.
+        var membershipId = await _usableMembership
+            .FindForAsync(tenantId, clientId, cancellationToken).ConfigureAwait(false);
+
         return await _create.HandleAsync(
             new CreateBookingCommand(tenantId, new ClientId(clientId), new SlotId(slotId), slotCapacity, TenantSuspended: false,
-                BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slotStartUtc),
+                BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slotStartUtc, MembershipId: membershipId),
             cancellationToken).ConfigureAwait(false);
     }
 

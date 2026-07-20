@@ -28,6 +28,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
     private readonly ResolveOrCreateLinkedClientHandler _resolveClient;
     private readonly IsActorSlotInstructorHandler _isSlotInstructor;
     private readonly UserManager<FlowOSUser> _users;
+    private readonly FlowOS.Web.Booking.UsableMembershipLookup _usableMembership;
 
     public TelegramBookingAdapter(
         CreateBookingHandler createBooking,
@@ -38,7 +39,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         IClientRepository clients,
         ResolveOrCreateLinkedClientHandler resolveClient,
         IsActorSlotInstructorHandler isSlotInstructor,
-        UserManager<FlowOSUser> users)
+        UserManager<FlowOSUser> users,
+        FlowOS.Web.Booking.UsableMembershipLookup usableMembership)
     {
         _createBooking = createBooking;
         _cancelBooking = cancelBooking;
@@ -49,6 +51,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         _resolveClient = resolveClient;
         _isSlotInstructor = isSlotInstructor;
         _users = users;
+        _usableMembership = usableMembership;
     }
 
     public async Task<TelegramBookingResult> RequestBookingAsync(
@@ -78,6 +81,10 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         if (client is null)
             return new TelegramBookingResult(TelegramBookingOutcome.NotFound);
 
+        // #3096 — null means pay-per-class, not a failure.
+        var membershipId = await _usableMembership
+            .FindForAsync(tenantId, client.Value, cancellationToken).ConfigureAwait(false);
+
         try
         {
             var dto = await _createBooking.HandleAsync(
@@ -85,7 +92,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
                 // same person the web path refuses. #2671 made this reachable: anyone may connect the bot,
                 // so a teacher tapping «book» on their own class arrives exactly here.
                 new CreateBookingCommand(tenantId, new ClientId(client.Value), new SlotId(slotId), slot.Capacity, TenantSuspended: false,
-                    BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slot.TimeRange.StartUtc),
+                    BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slot.TimeRange.StartUtc,
+                    MembershipId: membershipId),
                 cancellationToken);
             return new TelegramBookingResult(TelegramBookingOutcome.Confirmed, dto.Id);
         }

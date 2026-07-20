@@ -174,7 +174,9 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
                     // of what happened. Worth stating, because "the seed creates past classes" is true and
                     // would otherwise look like this guard's first casualty.
                     new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(demoSlot.Id), d.Capacity, TenantSuspended: false,
-                        BookerIsSlotInstructor: false, SlotStartUtc: now.AddDays(d.DayOffset)),
+                        BookerIsSlotInstructor: false, SlotStartUtc: now.AddDays(d.DayOffset),
+                        // #3096 — stated, not omitted: the seed holds no memberships, so it books pay-per-class.
+                        MembershipId: null),
                     cancellationToken).ConfigureAwait(false);
             }
         }

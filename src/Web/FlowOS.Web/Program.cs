@@ -204,6 +204,7 @@ builder.Services.AddScoped<FlowOS.Web.Booking.SlotInstructorBookerCheck>();
 // #3067 — resolves a slot's start for the booking paths that hold only a SlotId, so the past-class guard
 // measures against a server-resolved instant rather than one the caller supplied.
 builder.Services.AddScoped<FlowOS.Web.Booking.SlotStartLookup>();
+builder.Services.AddScoped<FlowOS.Web.Booking.UsableMembershipLookup>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
 builder.Services.AddScoped<IStudentMembershipClient, StudentMembershipClient>();

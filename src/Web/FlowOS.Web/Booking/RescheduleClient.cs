@@ -120,6 +120,11 @@ public sealed class RescheduleClient : IRescheduleClient
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)
             .ConfigureAwait(false);
 
+        // #3096 — null means pay-per-class, not a failure.
+        var membershipId = await sp.GetRequiredService<UsableMembershipLookup>()
+            .FindForAsync(tenantId, crmClientId.Value, cancellationToken)
+            .ConfigureAwait(false);
+
         try
         {
             await sp.GetRequiredService<CreateBookingHandler>()
@@ -130,7 +135,8 @@ public sealed class RescheduleClient : IRescheduleClient
                     // and correct only by accident of that one caller's argument.
                     new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(newSlotId), detail.Capacity, TenantSuspended: false,
                         BookerIsSlotInstructor: detail.InstructorActorId == actor.Value,
-                        SlotStartUtc: detail.StartUtc),
+                        SlotStartUtc: detail.StartUtc,
+                        MembershipId: membershipId),
                     cancellationToken)
                 .ConfigureAwait(false);
             return RescheduleOutcome.Rescheduled;

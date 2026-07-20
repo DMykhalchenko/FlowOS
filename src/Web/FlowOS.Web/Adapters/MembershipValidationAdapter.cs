@@ -39,9 +39,24 @@ internal sealed class MembershipValidationAdapter : IMembershipValidationPort
         if (membership is null)
             throw new InvalidOperationException("membership.expired");
 
-        // Eligibility (T1d): an active, non-expired membership must still have a visit left to draw.
-        if (membership.RemainingVisits <= 0)
-            throw new InvalidOperationException("membership.no_visits_remaining");
+        // #3096 — the visits check that stood here is GONE, not repaired.
+        //
+        // `GetActiveMembershipQuery` returns a membership only when `Membership.IsValidOn` says so, and
+        // that already reads `(IsUnlimited || RemainingVisits > 0)`. So a non-null answer here means the
+        // domain has ALREADY ruled the membership usable today. The old line —
+        // `if (RemainingVisits <= 0) throw` — could therefore never fire for a counted membership (it got
+        // past IsValidOn precisely because visits remained) and fired ALWAYS for an unlimited one, which
+        // carries RemainingVisits = 0 by construction (Membership.cs:135). It did not gate; it only ever
+        // refused the one case it was wrong about.
+        //
+        // It never showed, because it was never reached: no caller passed a membership id, so this method
+        // returned at the null check above for every booking ever made (#3093). Making the gate reachable
+        // is what exposed it — an unreachable gate is not merely absent protection, it also HIDES its own
+        // defects until the day it is switched on.
+        //
+        // Patching it to `!IsUnlimited && RemainingVisits <= 0` would leave it dead in every case AND keep
+        // eligibility stated in two places, which is the split that lets the next reader derive it
+        // differently. Eligibility is the aggregate's to decide.
 
         return true;
     }
