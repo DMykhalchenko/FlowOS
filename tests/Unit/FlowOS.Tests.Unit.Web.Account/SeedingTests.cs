@@ -30,6 +30,36 @@ public class SeedingTests
     public void SeedProfile_DemoProfiles_IncludeStudiosWithSchedule(string profile)
         => Assert.Contains("demo-studios-with-schedule", SeedProfile.ScenariosFor(profile));
 
+    // #3127 — the money path (book on a membership → present → seal → visit drawn) is only reachable
+    // from seeded data because this scenario runs. Named explicitly: it is the one scenario whose
+    // absence reproduces the defect, and "the demo profile is non-empty" would not notice.
+    [Theory]
+    [InlineData("demo")]
+    [InlineData("dev-rich")]
+    public void SeedProfile_DemoProfiles_IncludeMembershipConsumption(string profile)
+        => Assert.Contains("demo-membership-consumption", SeedProfile.ScenariosFor(profile));
+
+    // A profile entry naming a scenario nobody implements is NOT an error at runtime: SeedRunner logs a
+    // warning and carries on (SeedRunner.cs:37-41), so the seed completes, looks healthy, and silently
+    // omits whatever that scenario was for. That is the exact failure this issue is about — a mechanism
+    // the environment cannot reach — so a typo here must fail a test rather than a log line nobody reads.
+    [Theory]
+    [InlineData("demo")]
+    [InlineData("dev-rich")]
+    [InlineData("multi-tenant")]
+    [InlineData("reference")]
+    public void SeedProfile_EverySelectedName_IsImplementedByAScenario(string profile)
+    {
+        var implemented = typeof(SeedProfile).Assembly
+            .GetTypes()
+            .Where(t => typeof(ISeedScenario).IsAssignableFrom(t) && t is { IsAbstract: false, IsInterface: false })
+            .Select(t => ((ISeedScenario)Activator.CreateInstance(t)!).Name)
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var name in SeedProfile.ScenariosFor(profile))
+            Assert.Contains(name, implemented);
+    }
+
     [Theory]
     [InlineData("off")]
     [InlineData("")]
