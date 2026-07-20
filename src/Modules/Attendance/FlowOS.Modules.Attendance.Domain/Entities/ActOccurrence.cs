@@ -216,6 +216,24 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     // the roster every part stayed Pending, Seal() refused (act.cannot_seal_with_pending_parts), and the
     // entire trust chain behind it died — with no error, on a screen nobody was looking at.
     //
+    // #3103 — WHY THIS TOUCHES ONLY ActOccurrence, AND NOT AttendanceRecord. The module carries TWO models
+    // of presence, and self-attestation deliberately belongs to one of them. Recorded because the diff
+    // cannot say it: a reader later finds two aggregates that both model presence, one aware of
+    // self-attestation, with nothing to distinguish a decision from an oversight. (Asked for by the
+    // reviewer of #3097 — and it is the same rot that took the "every booking entry point asks it" comment
+    // on ScheduleSlot.IsBookableAt, corrected in #3080.)
+    //
+    //   · ActOccurrence/ParticipantPart is where presence is ESTABLISHED — roles, evidence, the presence
+    //     proof, and the trust edges that follow. Self-attestation is a claim about who vouches, so this
+    //     is its only home.
+    //   · AttendanceRecord is the legacy per-booking record. It has no notion of evidence at all —
+    //     Present/NoShow and nothing else — so there is no self-attestation to express in it.
+    //   · The bridge runs ONE WAY and only at seal: Seal() republishes AttendanceMarked (DEC-040). See the
+    //     comment there — that bridge currently delivers nothing, so nothing may be hung on it.
+    //   · An Abandoned occurrence leaves AttendanceRecord untouched, because OccurrenceAbandoned has no
+    //     consumer either. An abandoned class asserts nothing about who was present, which is the correct
+    //     outcome and is here reached by accident rather than by design — worth knowing before relying on it.
+    //
     // AUTHORIZATION IS PRESENCE, NOT TENANCY (#2595). These take the caller's own subject and resolve
     // ONLY that subject's part. A student is a platform user with NO TenantId — FlowOSUser
     // .CreatePlatformUser leaves it null because a person is not owned by a studio (Article II) — so a
@@ -320,7 +338,19 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 
         _domainEvents.Add(new OccurrenceSealed(Id, SlotId, TenantId, assembled, SealedAt.Value));
 
-        // DEC-040: republish AttendanceMarked so Memberships/Gamification consumers are unaffected.
+        // DEC-040 — republish AttendanceMarked for the legacy attendance model.
+        //
+        // #3103 — THIS DELIVERS NOTHING TODAY, and the sentence it replaces said the opposite: that it
+        // republishes "so Memberships/Gamification consumers are unaffected". Verified by grep, not memory:
+        // no consumer of AttendanceMarked exists in Memberships, Gamification or Web, and DomainEvents is
+        // `Ignore()`d on BOTH AttendanceRecord and ActOccurrence in AttendanceDbContext — so these are never
+        // persisted, let alone dispatched. #2544 in the concrete: there is no dispatcher, and 101 of 108
+        // event types are read by nobody.
+        //
+        // Kept, not deleted: the events are correct, and ADR-0015's outbox is what will carry them. But do
+        // NOT hang behaviour on this. It nearly happened during #3096 — wiring membership consumption to
+        // AttendanceMarked would have compiled, passed its tests, and silently never deducted a visit. A
+        // bridge that reads as working is more dangerous than one that reads as missing.
         foreach (var studentPart in _parts.Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present))
             _domainEvents.Add(new AttendanceMarked(TenantId, new AttendanceId(studentPart.Id.Value), new BookingId(Id.Value), SealedAt.Value, AttendanceStatus.Present));
 
