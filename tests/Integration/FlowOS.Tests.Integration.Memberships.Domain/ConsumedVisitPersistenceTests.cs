@@ -18,10 +18,21 @@ namespace FlowOS.Tests.Integration.Memberships.Domain;
 /// EF emitted <b>no SQL at all</b>. No exception, no failed statement, nothing in the Postgres log.</para>
 ///
 /// <para><b>Why these tests are here and not in the container suite.</b> The bug is reproducible without a
-/// database, because the state EF assigns is decided by the change tracker, not by the provider — so
-/// these run in the ordinary gates. A container-only regression test would have been the same defect one
-/// level up: RequiresContainer runs in no gate (`fast`/`ci` both exclude it), so a guard placed there
-/// would sit unexecuted exactly like the index it was guarding.</para>
+/// database, because the state EF assigns is decided by the change tracker, not by the provider. That is
+/// the whole argument: this asserts an EF classification, and an EF classification needs no store.</para>
+///
+/// <para>#3118 — <b>the argument that originally shipped here was that "RequiresContainer runs in no gate
+/// (`fast`/`ci` both exclude it)". That is false</b>, and it is corrected rather than quietly deleted
+/// because a wrong premise left in a merged commit is what the next person inherits. `dev.ps1` adds
+/// `Category!=RequiresContainer` <b>only when Podman is unavailable</b> (see its test-filter selection,
+/// guarded by `Test-PodmanAvailable`); CI nodes have Podman and therefore DO run the container suite —
+/// FlowOS#3109's CI run executed `FlowOS.Tests.Integration.Migrations.dll` in full. The placement is
+/// still right, but it stands on what the test NEEDS, not on a gate that does not exist.</para>
+///
+/// <para>What these cannot do, which is why <c>MembershipConsumedVisitPersistenceTests</c> gained the
+/// Postgres half in #3118: <c>UseInMemoryDatabase</c> enforces no unique index, so nothing here can show
+/// <c>ux_membership_consumed_visits_attendance</c> refusing a second draw. These prove the record is
+/// written; only the container suite proves the database refuses the cross-membership case.</para>
 ///
 /// <para>Note what the pre-existing suites did NOT catch, and why. "Marking twice does not consume twice"
 /// passed throughout — but it was held up by attendance-level idempotency (a second MarkPresent returns
