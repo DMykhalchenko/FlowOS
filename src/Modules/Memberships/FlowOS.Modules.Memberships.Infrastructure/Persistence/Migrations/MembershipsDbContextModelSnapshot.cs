@@ -138,19 +138,25 @@ namespace FlowOS.Modules.Memberships.Infrastructure.Persistence.Migrations
                 {
                     b.OwnsMany("FlowOS.Modules.Memberships.Domain.ValueObjects.ConsumedVisit", "ConsumedVisits", b1 =>
                         {
-                            b1.Property<Guid>("membership_id")
-                                .HasColumnType("uuid");
+                            b1.Property<Guid>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
 
                             b1.Property<Guid>("AttendanceId")
-                                .ValueGeneratedOnAdd()
                                 .HasColumnType("uuid")
                                 .HasColumnName("attendance_id");
 
-                            b1.HasKey("membership_id", "AttendanceId");
+                            b1.Property<Guid>("membership_id")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
 
                             b1.HasIndex("AttendanceId")
                                 .IsUnique()
                                 .HasDatabaseName("ux_membership_consumed_visits_attendance");
+
+                            b1.HasIndex("membership_id");
 
                             b1.ToTable("membership_consumed_visits", "memberships");
 

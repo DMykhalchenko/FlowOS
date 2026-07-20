@@ -27,6 +27,25 @@ namespace FlowOS.Modules.Memberships.Domain.ValueObjects;
 /// </remarks>
 public sealed class ConsumedVisit
 {
+    /// <summary>
+    /// #3114 — a surrogate, STORE-GENERATED key, and the reason is not tidiness.
+    ///
+    /// <para>The key used to be the composite <c>(membership_id, AttendanceId)</c>, every part of it
+    /// supplied by us. EF decides whether a child it discovers on a tracked parent is <c>Added</c> or
+    /// <c>Modified</c> by asking whether its key already has a value — so a brand-new ConsumedVisit,
+    /// arriving with its key fully populated, was classified <c>Modified</c>: an existing row. And since
+    /// every property it had was part of that key, the "update" had no non-key column to write, so EF
+    /// emitted <b>no SQL at all</b>. Not a failed insert — no statement, no exception, nothing in the
+    /// Postgres log.</para>
+    ///
+    /// <para>That is why the whole #3093/#3099 construction was inert: table, migration, unique index and
+    /// mapping all correct and all reachable, writing to a table that never received a row. A key with
+    /// <c>ValueGeneratedOnAdd</c> gets a temporary value while the entity is new, which is what makes EF
+    /// classify it <c>Added</c>. The guarantee still rests on the unique index over
+    /// <see cref="AttendanceId"/>, not on this key.</para>
+    /// </summary>
+    public Guid Id { get; private set; }
+
     public Guid AttendanceId { get; private set; }
 
     // Required by EF Core.
