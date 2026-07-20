@@ -118,6 +118,7 @@ Layering: Domain → Application → Infrastructure → UI.
 - `private` fields before constructors. `public` members after constructors.
 - Pattern matching and switch expressions over chains of `if`/`else if`.
 - Use `nameof` instead of string literals when referring to member names.
+- **An enum persisted by ORDINAL is append-only, and its values are written out explicitly.** EF stores such an enum as the underlying number, so *inserting* a value renumbers every value after it and **silently relabels rows already in the database** — no exception, no failing test, no migration to point at. A new value goes at the **end**, whatever reading order suggests, and every value carries its number in the source so a reader sees the numbering instead of inferring it from position. This is not hypothetical: `OccurrenceStatus` needed `Closing` and `Abandoned` (#3087), and the natural place for `Closing` — between `Open` and `Sealed` — would have turned every stored `Sealed` occurrence into a `Closing` one. **Renaming** a value is free; **reordering** is not. An enum persisted as a **string** has neither constraint, so the mapping must say which kind it is rather than leaving the next author to guess.
 - Apply `.editorconfig` formatting. `dotnet format` enforces it — the CI `format` step blocks the build if violated.
 
 ## Code Comments
