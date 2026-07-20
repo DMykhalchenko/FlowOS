@@ -1,0 +1,36 @@
+namespace FlowOS.Modules.Memberships.Domain.ValueObjects;
+
+/// <summary>
+/// #3093 — one attendance that has already drawn a visit from this membership.
+///
+/// <para>This exists because the idempotency it records was previously a <c>HashSet&lt;Guid&gt;</c> held in
+/// memory and mapped by nothing. <c>TryConsumeVisit</c> documents "the same attendanceId is never consumed
+/// twice", and inside a single loaded instance that was true — but the set was empty again after every
+/// reload, so the guarantee did not survive the one thing it exists to defend against: a retry, or a
+/// redelivered event, which by definition arrives on a fresh instance.</para>
+///
+/// <para><b>Durability is only half of it.</b> An in-memory check is also not concurrency-safe: two
+/// simultaneous consumptions of the same attendance each read a set that does not yet contain it, and both
+/// proceed. That is a double-spend of someone's paid visit, arriving through a race rather than a replay.
+/// Persisting the record with a UNIQUE constraint on (membership, attendance) closes both — the database
+/// refuses the second one whether it came a millisecond later or a day later.</para>
+///
+/// <para>Deliberately just the attendance id: this is a set-membership fact, not an audit trail. When the
+/// visit was drawn and what it was for already live on <c>VisitConsumed</c>.</para>
+/// </summary>
+/// <remarks>
+/// A sealed CLASS, deviating from the repo's "prefer <c>readonly record struct</c> for value objects"
+/// convention, and deliberately: EF owned-entity collections require a reference type, and mapping this to
+/// its own table is the entire point — a primitive collection would be stored as JSON in one column, which
+/// cannot carry the unique constraint that makes the double-spend impossible. Noted rather than left to be
+/// rediscovered, since the struct form compiles right up until <c>OwnsMany</c> fails to bind.
+/// </remarks>
+public sealed class ConsumedVisit
+{
+    public Guid AttendanceId { get; private set; }
+
+    // Required by EF Core.
+    private ConsumedVisit() { }
+
+    internal ConsumedVisit(Guid attendanceId) => AttendanceId = attendanceId;
+}

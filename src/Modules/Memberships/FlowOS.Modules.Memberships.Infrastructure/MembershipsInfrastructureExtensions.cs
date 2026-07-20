@@ -28,6 +28,14 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<SuspendMembershipHandler>();
         services.AddScoped<ConsumeVisitHandler>();
         services.AddScoped<GetClientMembershipsQueryHandler>();
+        // #3093 — GetUsableMembershipQueryHandler is deliberately NOT registered here yet.
+        //
+        // It has no caller until #3096 threads the membership through the booking paths, and a handler
+        // registered without one is precisely the defect this repo keeps producing — OrphanedHandlerGuard
+        // (#2559) exists to stop the twentieth instance of it, and it caught this one. Registering it
+        // "ready for later" would have made this change an example of the very bug #3093 is about.
+        //
+        // #3096 adds the AddScoped line together with the caller, so the two land in one commit.
         services.AddScoped<GetTenantMembershipsInWindowQueryHandler>();
         services.AddScoped<GetMembershipForEditHandler>();
         services.AddScoped<GetActiveMembershipQueryHandler>();
