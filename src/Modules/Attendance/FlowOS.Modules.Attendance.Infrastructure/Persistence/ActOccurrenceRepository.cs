@@ -77,38 +77,33 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
                 cancellationToken);
 
     // Batch twin of CountConductedBySubjectAsync, for the Discover projection, which resolves many
-    // practitioners at once (#2818). Written rather than looping the singular one for the same reason
-    // PractitionerDiscoveryFeedSource already batches avatars: one round trip, not one per row.
+    // practitioners at once (#2818).
     //
-    // Counts OCCURRENCES, not parts — matching the singular version, whose Any(...) makes an occurrence
-    // count once however many matching parts it holds. The Distinct() is what preserves that: without
-    // it a subject present twice in one occurrence would be tallied twice, and the two methods would
-    // quietly disagree about the same person.
+    // It LOOPS the singular query rather than issuing one IN-clause query, and that is a retreat, not a
+    // preference. Parts.Subject is a value-converted TrustSubjectRef?, and an IN array over it fails
+    // inside Npgsql's type mapping in two different ways depending on how the list is typed —
+    // "Expression of type 'TrustSubjectRef' cannot be used for parameter of type
+    // 'Nullable<TrustSubjectRef>'" with a non-nullable list, and a MissingMethodException building
+    // JsonCollectionOfNullableStructsReaderWriter with a nullable one. Both throw while COMPILING the
+    // query, so the failure is not a wrong count — the entire Discover feed fails to load.
+    //
+    // Neither surfaced in a build or in 941 component tests; both appeared the moment the page was
+    // opened against a real Postgres. So this reuses the query that is known to work, and pays N small
+    // COUNTs over a bounded practitioner list for it. If that list ever stops being bounded, the fix is
+    // a hand-written SQL projection, not another attempt to make EF translate this shape.
     public async Task<IReadOnlyDictionary<TrustSubjectRef, int>> CountConductedBySubjectsAsync(
         IReadOnlyCollection<TrustSubjectRef> subjects, CancellationToken cancellationToken)
     {
-        if (subjects.Count == 0)
-            return new Dictionary<TrustSubjectRef, int>();
+        var counts = new Dictionary<TrustSubjectRef, int>();
 
-        // A List, not the IReadOnlyCollection parameter: EF translates List.Contains to SQL IN, and
-        // the interface type binds to MemoryExtensions.Contains instead, which it cannot translate.
-        var wanted = subjects.ToList();
+        foreach (var subject in subjects.Distinct())
+        {
+            var n = await CountConductedBySubjectAsync(subject, cancellationToken).ConfigureAwait(false);
+            if (n > 0)
+                counts[subject] = n;
+        }
 
-        var rows = await _db.ActOccurrences
-            .Where(o => o.Status == OccurrenceStatus.Sealed)
-            .SelectMany(o => o.Parts
-                .Where(p => p.Subject != null
-                    && wanted.Contains(p.Subject.Value)
-                    && p.Fulfilment == PartFulfilment.Present
-                    && (p.Role == ActRole.Teacher || p.Role == ActRole.Host))
-                .Select(p => new { Subject = p.Subject!.Value, OccurrenceId = o.Id }))
-            .Distinct()
-            .GroupBy(x => x.Subject)
-            .Select(g => new { Subject = g.Key, Count = g.Count() })
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        return rows.ToDictionary(r => r.Subject, r => r.Count);
+        return counts;
     }
 
     public Task<int> CountAttendedBySubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken)

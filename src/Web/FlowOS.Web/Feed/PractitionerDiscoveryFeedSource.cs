@@ -9,6 +9,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Profile;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Feed;
@@ -28,7 +29,7 @@ internal sealed class PractitionerDiscoveryFeedSource
     private readonly IBookingRepository _bookings;
     private readonly IStringLocalizer<PublicResource> _localizer;
     private readonly IPersonAvatarClient _personAvatar;
-    private readonly GetConductedClassCountsQueryHandler _conductedCounts;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     public PractitionerDiscoveryFeedSource(
         GetPractitionersByDisciplineHandler practitioners,
@@ -38,7 +39,7 @@ internal sealed class PractitionerDiscoveryFeedSource
         IBookingRepository bookings,
         IStringLocalizer<PublicResource> localizer,
         IPersonAvatarClient personAvatar,
-        GetConductedClassCountsQueryHandler conductedCounts)
+        IServiceScopeFactory scopeFactory)
     {
         _practitioners = practitioners;
         _slots = slots;
@@ -47,7 +48,7 @@ internal sealed class PractitionerDiscoveryFeedSource
         _bookings = bookings;
         _localizer = localizer;
         _personAvatar = personAvatar;
-        _conductedCounts = conductedCounts;
+        _scopeFactory = scopeFactory;
     }
 
     // studioTenantId is passed ONLY by the host's «Практики» cell (#2543). When it is set, each row also
@@ -96,15 +97,26 @@ internal sealed class PractitionerDiscoveryFeedSource
 
         // #2681 — the row IS a person, so its face comes from the person, not from the practitioner
         // profile the row was built from. One call for the whole cell, not one per row.
-        // Batched beside the faces, and for the same reason: one round trip for every row about to be
-        // rendered, not one per row. Absent from the dictionary means "has taught none through this
-        // platform", which the hero renders as SILENCE rather than as a zero (#2818).
-        var conducted = await _conductedCounts
-            .HandleAsync(
-                new GetConductedClassCountsQuery(
-                    [.. byActor.Keys.Select(id => TrustSubjectRef.From(new PlatformActorId(id)))]),
-                cancellationToken)
-            .ConfigureAwait(false);
+        // Resolved from a FRESH CHILD SCOPE, not constructor-injected — ADR-0014, and not ceremony.
+        // Every DbContext is Scoped, and in Blazor Server one DI scope is the CIRCUIT, so this handler
+        // would otherwise share its context with every other component on screen. The tally costs N
+        // sequential round trips (EF cannot translate the batch form — see CountConductedBySubjectsAsync),
+        // and N round trips on the circuit's shared context is precisely the window #2453 crashes in.
+        // A private scope makes this projection's cost its own: it cannot widen anyone else's race.
+        //
+        // Absent from the dictionary means "has taught none through this platform", which the hero
+        // renders as SILENCE rather than as a zero (#2818).
+        IReadOnlyDictionary<TrustSubjectRef, int> conducted;
+        await using (var scope = _scopeFactory.CreateAsyncScope())
+        {
+            conducted = await scope.ServiceProvider
+                .GetRequiredService<GetConductedClassCountsQueryHandler>()
+                .HandleAsync(
+                    new GetConductedClassCountsQuery(
+                        [.. byActor.Keys.Select(id => TrustSubjectRef.From(new PlatformActorId(id)))]),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         var faces = await _personAvatar
             .GetManyAsync([.. byActor.Keys.Select(id => new PlatformActorId(id))], cancellationToken)
