@@ -26,6 +26,10 @@ moved here when `/me/membership` folded (that page is now a redirect). Rendered 
 under a «Абонемент» eyebrow, in the shared feed row-law (component-canon §6a), NOT the retired
 `.me-card--membership` box:
 
+- **`до D MMM` is a DATE, rendered as stored (#3066).** It is never passed through a timezone the way a
+  class time is (#3058): a membership boundary is a calendar day, not a moment, so converting it can only
+  move it — and `ToLocalTime()` did exactly that, harmlessly on the UTC server and one day EARLIER
+  anywhere west of it. The membership is valid through the whole of that day.
 - **Populated:** one `Static` `AssistRow` per active studio membership (a student holds at most one
   per studio, cross-tenant) — title `Абонемент · N візитів · до D MMM`, studio name as the context
   eyebrow. `Static` because a membership is a fact the student cannot change from this row.

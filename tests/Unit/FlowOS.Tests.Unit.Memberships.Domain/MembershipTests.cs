@@ -12,6 +12,7 @@ public sealed class MembershipTests
     private static readonly MembershipClientId Client = MembershipClientId.New();
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
     private static readonly DateTimeOffset Future = Now.AddMonths(1);
+    private static readonly DateOnly Today = DateOnly.FromDateTime(Now.UtcDateTime);
 
     private static Membership Active(int visits = 5) =>
         Membership.Create(Tenant, Client, "Monthly", visits, Now.AddDays(-1), Future);
@@ -49,7 +50,7 @@ public sealed class MembershipTests
         var m = Active(visits: 3);
         var attendanceId = Guid.NewGuid();
 
-        var result = m.TryConsumeVisit(attendanceId, Guid.NewGuid(), Now);
+        var result = m.TryConsumeVisit(attendanceId, Guid.NewGuid(), Today, Now);
 
         Assert.True(result);
         Assert.Equal(2, m.RemainingVisits);
@@ -64,8 +65,8 @@ public sealed class MembershipTests
         var m = Active();
         var attendanceId = Guid.NewGuid();
 
-        m.TryConsumeVisit(attendanceId, Guid.NewGuid(), Now);
-        var result = m.TryConsumeVisit(attendanceId, Guid.NewGuid(), Now);
+        m.TryConsumeVisit(attendanceId, Guid.NewGuid(), Today, Now);
+        var result = m.TryConsumeVisit(attendanceId, Guid.NewGuid(), Today, Now);
 
         Assert.False(result);
         Assert.Equal(4, m.RemainingVisits);
@@ -75,10 +76,10 @@ public sealed class MembershipTests
     public void TryConsumeVisit_Exhausted_Throws()
     {
         var m = Active(visits: 1);
-        m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Now);
+        m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now);
 
         Assert.Throws<InvalidOperationException>(() =>
-            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Now));
+            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
     }
 
     [Fact]
@@ -87,7 +88,7 @@ public sealed class MembershipTests
         var m = Membership.Create(Tenant, Client, "Old", 5, Now.AddDays(-10), Now.AddDays(-1));
 
         Assert.Throws<InvalidOperationException>(() =>
-            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Now));
+            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
     }
 
     [Fact]
@@ -97,7 +98,7 @@ public sealed class MembershipTests
         m.Suspend("admin_action");
 
         Assert.Throws<InvalidOperationException>(() =>
-            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Now));
+            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
     }
 
     // ── Unlimited ────────────────────────────────────────────────────────
@@ -122,7 +123,7 @@ public sealed class MembershipTests
         var m = Unlimited();
 
         for (var i = 0; i < 25; i++)
-            Assert.True(m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Now));
+            Assert.True(m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
 
         Assert.Equal(0, m.RemainingVisits);
         Assert.Equal(25, m.DomainEvents.OfType<VisitConsumed>().Count());
@@ -135,7 +136,7 @@ public sealed class MembershipTests
         var m = Membership.Create(Tenant, Client, "Unlimited", 0, Now.AddDays(-10), Now.AddDays(-1), isUnlimited: true);
 
         Assert.Throws<InvalidOperationException>(() =>
-            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Now));
+            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
     }
 
     [Fact]
@@ -145,13 +146,13 @@ public sealed class MembershipTests
         m.Suspend("admin_action");
 
         Assert.Throws<InvalidOperationException>(() =>
-            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Now));
+            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now));
     }
 
     [Fact]
-    public void IsValidAt_Unlimited_ZeroBalance_ReturnsTrue()
+    public void IsValidOn_Unlimited_ZeroBalance_ReturnsTrue()
     {
-        Assert.True(Unlimited().IsValidAt(Now));
+        Assert.True(Unlimited().IsValidOn(Today));
     }
 
     // ── Suspend ──────────────────────────────────────────────────────────
@@ -286,26 +287,106 @@ public sealed class MembershipTests
         Assert.Single(m.DomainEvents.OfType<MembershipExpired>());
     }
 
-    // ── IsValidAt ────────────────────────────────────────────────────────
+    // ── IsValidOn ────────────────────────────────────────────────────────
 
     [Fact]
-    public void IsValidAt_ActiveWithBalance_ReturnsTrue()
+    public void IsValidOn_ActiveWithBalance_ReturnsTrue()
     {
-        Assert.True(Active().IsValidAt(Now));
+        Assert.True(Active().IsValidOn(Today));
     }
 
     [Fact]
-    public void IsValidAt_AfterExpiry_ReturnsFalse()
+    public void IsValidOn_AfterExpiry_ReturnsFalse()
     {
         var m = Membership.Create(Tenant, Client, "Plan", 5, Now.AddDays(-10), Now.AddDays(-1));
-        Assert.False(m.IsValidAt(Now));
+        Assert.False(m.IsValidOn(Today));
     }
 
     [Fact]
-    public void IsValidAt_ZeroBalance_ReturnsFalse()
+    public void IsValidOn_ZeroBalance_ReturnsFalse()
     {
         var m = Active(visits: 1);
-        m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Now);
-        Assert.False(m.IsValidAt(Now));
+        m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Today, Now);
+        Assert.False(m.IsValidOn(Today));
+    }
+
+    // ── #3066 — boundaries are DATES, not moments ────────────────────────
+    //
+    // The defect: the admin form stores «until 20 August» as 2026-08-20T00:00Z, and the old instant
+    // comparison (`now <= ValidUntil`) made it invalid from 00:00 ON the 20th — the customer lost the
+    // final day they had paid for. These pin the boundary at both ends of the last day, because a fix
+    // that merely moved the cliff a few hours would still satisfy a test that only checked the morning.
+
+    private static readonly DateOnly LastDay = new(2026, 8, 20);
+
+    private static Membership SoldUntil20August(int visits = 5) =>
+        Membership.Create(
+            Tenant, Client, "Monthly", visits,
+            new DateTimeOffset(2026, 7, 20, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 8, 20, 0, 0, 0, TimeSpan.Zero));
+
+    [Fact]
+    public void IsValidOn_LastDay_IsStillValid()
+    {
+        Assert.True(SoldUntil20August().IsValidOn(LastDay));
+    }
+
+    [Fact]
+    public void IsValidOn_DayAfterLastDay_IsExpired()
+    {
+        Assert.False(SoldUntil20August().IsValidOn(LastDay.AddDays(1)));
+    }
+
+    [Fact]
+    public void IsValidOn_FirstDay_IsValid()
+    {
+        Assert.True(SoldUntil20August().IsValidOn(new DateOnly(2026, 7, 20)));
+    }
+
+    [Fact]
+    public void IsValidOn_DayBeforeFirstDay_IsNotYetValid()
+    {
+        Assert.False(SoldUntil20August().IsValidOn(new DateOnly(2026, 7, 19)));
+    }
+
+    [Fact]
+    public void TryConsumeVisit_OnLastDay_Succeeds()
+    {
+        var m = SoldUntil20August(visits: 3);
+
+        Assert.True(m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), LastDay, Now));
+        Assert.Equal(2, m.RemainingVisits);
+    }
+
+    [Fact]
+    public void TryConsumeVisit_DayAfterLastDay_Throws()
+    {
+        var m = SoldUntil20August();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), LastDay.AddDays(1), Now));
+    }
+
+    // A one-day pass. The instant comparison rejected this outright (both ends land on the same midnight,
+    // so `validUntil <= validFrom` held), which made a drop-in day pass unrepresentable rather than merely
+    // unsold — and it is the shape most likely to expose an off-by-one-day boundary.
+    [Fact]
+    public void Create_SameDayWindow_IsValidOnThatDay()
+    {
+        var day = new DateTimeOffset(2026, 8, 20, 0, 0, 0, TimeSpan.Zero);
+        var m = Membership.Create(Tenant, Client, "Day pass", 1, day, day);
+
+        Assert.True(m.IsValidOn(LastDay));
+        Assert.False(m.IsValidOn(LastDay.AddDays(1)));
+        Assert.False(m.IsValidOn(LastDay.AddDays(-1)));
+    }
+
+    [Fact]
+    public void Create_EndDateBeforeStartDate_Throws()
+    {
+        Assert.Throws<InvalidOperationException>(() => Membership.Create(
+            Tenant, Client, "Backwards", 5,
+            new DateTimeOffset(2026, 8, 20, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 8, 19, 0, 0, 0, TimeSpan.Zero)));
     }
 }

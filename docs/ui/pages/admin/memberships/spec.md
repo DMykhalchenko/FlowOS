@@ -16,7 +16,9 @@
 
 ## The axis was already in the domain
 
-A membership has a **`ValidUntil`**: a real instant at which it **runs out**. So the cell's time *is* that instant, and it answers the operator's real question — **what is running out, and when**. Still-valid above «зараз», expired below. Nothing had to be invented; the ordinary «зараз» law does the work.
+A membership has a **`ValidUntil`**: the **last day** on which it can be used. So the cell's time *is* that boundary, and it answers the operator's real question — **what is running out, and when**. Still-valid above «зараз», expired below. Nothing had to be invented; the ordinary «зараз» law does the work.
+
+**It is a DATE, not a moment (#3066).** This line used to call it "a real instant", and that reading is what lost the customer the final day they paid for: stored at midnight and compared as an instant, «until 20 August» went invalid at 00:00 *on* the 20th. Nothing in the product expresses a membership expiring at a time of day — the admin form collects a date. So the cell renders the date as stored and never converts it through a zone (unlike a class slot, which genuinely *is* a moment — #3058).
 
 ## Where each capability went
 

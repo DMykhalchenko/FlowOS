@@ -239,7 +239,9 @@ public sealed class MembershipApplicationTests
         var repo = new FakeMembershipRepository();
         var m = await ActiveMembershipAsync(repo, visits: 3);
         var dto = await new ConsumeVisitHandler(repo).HandleAsync(
-            new ConsumeVisitCommand(Tenant, m.Id, Guid.NewGuid(), Guid.NewGuid()), CancellationToken.None);
+            new ConsumeVisitCommand(
+                Tenant, m.Id, Guid.NewGuid(), Guid.NewGuid(), DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime)),
+            CancellationToken.None);
         Assert.Equal(2, dto.RemainingVisits);
     }
 

@@ -4,11 +4,13 @@ using FlowOS.Modules.Memberships.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Memberships.Application.Commands;
 
+// StudioToday (#3066): see GetActiveMembershipQuery — expiry is a question about the studio's calendar day.
 public sealed record ConsumeVisitCommand(
     TenantId TenantId,
     MembershipId MembershipId,
     Guid AttendanceId,
-    Guid BookingId);
+    Guid BookingId,
+    DateOnly StudioToday);
 
 public sealed class ConsumeVisitHandler
 {
@@ -19,7 +21,7 @@ public sealed class ConsumeVisitHandler
     {
         var membership = await _repository.FindAsync(command.MembershipId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("membership.not_found");
-        membership.TryConsumeVisit(command.AttendanceId, command.BookingId, DateTimeOffset.UtcNow);
+        membership.TryConsumeVisit(command.AttendanceId, command.BookingId, command.StudioToday, DateTimeOffset.UtcNow);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return MembershipDto.From(membership);
     }

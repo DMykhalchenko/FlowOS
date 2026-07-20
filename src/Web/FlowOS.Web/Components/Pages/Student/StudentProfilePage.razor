@@ -147,9 +147,11 @@ else
     private List<StudioMembershipDto> _memberships = [];
     private bool _membershipsLoaded;
 
+    // #3066 — the validity boundary is a DATE, so it is rendered as stored rather than converted through a
+    // zone it was never in. See Membership.ValidUntilDate.
     private string MembershipDetail(StudioMembershipDto m) =>
         Localizer["ProfileMembership.FactDetail", m.Membership.RemainingVisits,
-            m.Membership.ValidUntil.ToLocalTime().ToString("d MMM yyyy")];
+            m.Membership.ValidUntil.UtcDateTime.ToString("d MMM yyyy")];
 
     private string? DisciplineLine =>
         _hero is { DisciplineNames.Count: > 0 } ? string.Join(" · ", _hero.DisciplineNames) : null;

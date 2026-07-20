@@ -27,6 +27,25 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     public DateTimeOffset ValidFrom { get; private set; }
     public DateTimeOffset ValidUntil { get; private set; }
 
+    /// <summary>
+    /// #3066 — a membership's boundaries are DATES, not moments. Nothing in the product expresses a
+    /// membership expiring at a time of day: the admin form collects a date, and the time component is
+    /// always zero. Comparing them as instants is what lost the customer the final day they paid for —
+    /// «until 20 August» stored midnight, and <c>now &lt;= ValidUntil</c> made it invalid from 00:00 on the
+    /// 20th.
+    ///
+    /// <para>The date component is authoritative, and it is read from <see cref="DateTimeOffset.UtcDateTime"/>
+    /// because that is how these rows are written: the admin form parses the typed date with
+    /// <c>AssumeUniversal</c>, so "2026-08-20" is stored as <c>2026-08-20T00:00Z</c> and the UTC date
+    /// component IS the calendar date the operator chose. This is deliberately NOT the studio-zone
+    /// conversion #3058 applies to slots — a slot is a moment and must be converted; a membership boundary
+    /// is a label that was never in any zone. Converting it would move it to the 19th.</para>
+    /// </summary>
+    public DateOnly ValidFromDate => DateOnly.FromDateTime(ValidFrom.UtcDateTime);
+
+    /// <inheritdoc cref="ValidFromDate"/>
+    public DateOnly ValidUntilDate => DateOnly.FromDateTime(ValidUntil.UtcDateTime);
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 
@@ -71,7 +90,11 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (!isUnlimited && visits <= 0)
             throw new InvalidOperationException("membership.visits_invalid");
 
-        if (validUntil <= validFrom)
+        // #3066 — a window is a range of DAYS, so it is invalid only when it ends on an EARLIER day than it
+        // starts. The instant comparison this replaces (`validUntil <= validFrom`) rejected a same-day
+        // membership outright: both ends land on midnight of one date, so a one-day pass — a drop-in day
+        // pass is an ordinary thing to sell — was unrepresentable rather than merely unused.
+        if (DateOnly.FromDateTime(validUntil.UtcDateTime) < DateOnly.FromDateTime(validFrom.UtcDateTime))
             throw new InvalidOperationException("membership.invalid_validity_period");
 
         var initialVisits = isUnlimited ? 0 : visits;
@@ -102,7 +125,9 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (!isUnlimited && visits <= 0)
             throw new InvalidOperationException("membership.visits_invalid");
 
-        if (validUntil <= validFrom)
+        // Same day-range rule as Create (#3066) — editing must not be able to reject a window the create
+        // path accepts.
+        if (DateOnly.FromDateTime(validUntil.UtcDateTime) < DateOnly.FromDateTime(validFrom.UtcDateTime))
             throw new InvalidOperationException("membership.invalid_validity_period");
 
         PlanName = planName.Trim();
@@ -139,12 +164,16 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     /// Consumes one visit for a given attendance. Idempotent — the same attendanceId is never consumed twice.
     /// Returns false when the attendance was already consumed (idempotent duplicate); throws on invariant violations.
     /// </summary>
-    public bool TryConsumeVisit(Guid attendanceId, Guid bookingId, DateTimeOffset now)
+    /// <param name="studioDate">
+    /// The studio-calendar day the visit is drawn on (#3066). Separate from <paramref name="now"/> on
+    /// purpose: expiry is a question about a DAY, while the recorded visit is a genuine MOMENT.
+    /// </param>
+    public bool TryConsumeVisit(Guid attendanceId, Guid bookingId, DateOnly studioDate, DateTimeOffset now)
     {
         if (_consumedAttendances.Contains(attendanceId))
             return false;
 
-        if (Status == MembershipStatus.Expired || now > ValidUntil)
+        if (Status == MembershipStatus.Expired || studioDate > ValidUntilDate)
             throw new InvalidOperationException("membership.expired");
 
         if (Status == MembershipStatus.Suspended)
@@ -164,6 +193,15 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         return true;
     }
 
-    public bool IsValidAt(DateTimeOffset now) =>
-        Status == MembershipStatus.Active && now >= ValidFrom && now <= ValidUntil && (IsUnlimited || RemainingVisits > 0);
+    /// <summary>
+    /// #3066 — is this membership usable on a given day of the studio's calendar? The caller supplies that
+    /// date because the domain holds no timezone: "today" is a question only the composition root can
+    /// answer (see <c>StudioTime.Today</c>), and a UTC "today" is the wrong day for three hours every
+    /// evening in Kyiv.
+    /// </summary>
+    public bool IsValidOn(DateOnly studioDate) =>
+        Status == MembershipStatus.Active
+        && studioDate >= ValidFromDate
+        && studioDate <= ValidUntilDate
+        && (IsUnlimited || RemainingVisits > 0);
 }
