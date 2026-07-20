@@ -148,6 +148,9 @@ builder.Services.AddScoped<FlowOS.Web.Gamification.GamificationTriggerService>()
 // Cross-module adapters — live in the web host, the only layer that may reference both modules.
 builder.Services.AddScoped<IMembershipValidationPort, MembershipValidationAdapter>();
 builder.Services.AddScoped<IMembershipConsumePort, MembershipConsumeAdapter>();
+// #3120 — consumption at seal. Both seal handlers take this as a REQUIRED dependency, so if this line
+// is ever lost the app fails to compose loudly instead of quietly ceasing to charge for classes.
+builder.Services.AddScoped<ISealedVisitConsumptionPort, SealedVisitConsumptionAdapter>();
 
 builder.Services.AddTenantIntegrationAdminAuthorization();
 builder.Services.AddFlowOsLocalization();

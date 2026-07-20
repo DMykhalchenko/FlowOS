@@ -645,6 +645,24 @@ public sealed class DisciplinePracticeDistributionQueryHandlerTests
 }
 
 // DEC-059 — the system-issued Seal trigger (OccurrenceTimeoutService's fallback).
+// #3120 — records what a seal handed to consumption. A fake that merely swallowed the call would let
+// "consumption is wired" pass while nothing is ever spent, which is the defect being closed here.
+internal sealed class RecordingConsumptionPort : ISealedVisitConsumptionPort
+{
+    public int Calls { get; private set; }
+    public Guid SlotId { get; private set; }
+    public List<SealedPresence> Present { get; } = [];
+
+    public Task ConsumeAsync(TenantId tenantId, Guid slotId, IReadOnlyList<SealedPresence> present, CancellationToken cancellationToken)
+    {
+        Calls++;
+        SlotId = slotId;
+        Present.AddRange(present);
+        return Task.CompletedTask;
+    }
+}
+
+
 public sealed class TimeoutSealActOccurrenceHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
@@ -666,7 +684,7 @@ public sealed class TimeoutSealActOccurrenceHandlerTests
         occ.ExpectPart(ActRole.Student, ASubject());
         await repo.AddAsync(occ, CancellationToken.None);
 
-        var handler = new TimeoutSealActOccurrenceHandler(repo, Assembled);
+        var handler = new TimeoutSealActOccurrenceHandler(repo, Assembled, new RecordingConsumptionPort());
         await handler.HandleAsync(new TimeoutSealActOccurrenceCommand(Tenant, occ.Id), CancellationToken.None);
 
         Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
@@ -677,7 +695,7 @@ public sealed class TimeoutSealActOccurrenceHandlerTests
     public async Task Timeout_OccurrenceNotFound_Throws()
     {
         var repo = new FakeActOccurrenceRepository();
-        var handler = new TimeoutSealActOccurrenceHandler(repo, Assembled);
+        var handler = new TimeoutSealActOccurrenceHandler(repo, Assembled, new RecordingConsumptionPort());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(new TimeoutSealActOccurrenceCommand(Tenant, ActOccurrenceId.New()), CancellationToken.None));
@@ -816,5 +834,123 @@ public sealed class GetPendingReflectionsForSubjectQueryHandlerTests
     private sealed class AlwaysAssembledStub : IPresenceProof
     {
         public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
+    }
+}
+
+// #3120 — CONSUMPTION HAPPENS AT SEAL, ON BOTH SEAL PATHS.
+//
+// The bug this closes was a rule implemented at one entry point of two, and specifically the one nobody
+// used. There are two seals — the host's and DEC-059's timeout — so every assertion here is made twice,
+// once per path. A suite that only exercised the host seal would reproduce the defect it is guarding.
+public sealed class SealedVisitConsumptionTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+
+    private static TrustSubjectRef ASubject()
+        => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    private sealed class AlwaysAssembledStub : IPresenceProof
+    {
+        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
+    }
+    private static readonly IPresenceProof Assembled = new AlwaysAssembledStub();
+
+    private static (ActOccurrence Occurrence, TrustSubjectRef Present, SlotId Slot) AnOccurrenceWithOnePresentStudent()
+    {
+        var slot = SlotId.New();
+        var host = ASubject();
+        var student = ASubject();
+        var occurrence = ActOccurrence.Open(Tenant, slot, host, DateTimeOffset.UtcNow);
+        occurrence.ExpectPart(ActRole.Student, student);
+        occurrence.RecordStudentPresent(student, host, CommitKind.Booked);
+        return (occurrence, student, slot);
+    }
+
+    [Fact]
+    public async Task HostSeal_DrawsAVisitForEveryPresentStudent()
+    {
+        var (occurrence, student, slot) = AnOccurrenceWithOnePresentStudent();
+        var repo = new FakeActOccurrenceRepository();
+        await repo.AddAsync(occurrence, CancellationToken.None);
+        var consumption = new RecordingConsumptionPort();
+
+        await new SealActOccurrenceHandler(repo, Assembled, consumption)
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
+
+        Assert.Equal(1, consumption.Calls);
+        Assert.Equal(slot.Value, consumption.SlotId);
+        Assert.Equal(student, Assert.Single(consumption.Present).Subject);
+    }
+
+    [Fact]
+    public async Task TimeoutSeal_DrawsAVisitForEveryPresentStudent()
+    {
+        // The path nobody watches, and the one an optional dependency would have silently disabled.
+        var (occurrence, student, slot) = AnOccurrenceWithOnePresentStudent();
+        var repo = new FakeActOccurrenceRepository();
+        await repo.AddAsync(occurrence, CancellationToken.None);
+        var consumption = new RecordingConsumptionPort();
+
+        await new TimeoutSealActOccurrenceHandler(repo, Assembled, consumption)
+            .HandleAsync(new TimeoutSealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
+
+        Assert.Equal(1, consumption.Calls);
+        Assert.Equal(slot.Value, consumption.SlotId);
+        Assert.Equal(student, Assert.Single(consumption.Present).Subject);
+    }
+
+    [Fact]
+    public async Task TheAttendanceIdIsThePartId_SoARedeliveryIsRefusedByTheUniqueIndex()
+    {
+        // Not decoration: #3099's unique index is on attendance_id, and Seal() already mints exactly this
+        // value when it republishes AttendanceMarked. If consumption invented a fresh id per attempt, a
+        // retry would draw a SECOND visit and the index would never see a duplicate to refuse.
+        var (occurrence, student, _) = AnOccurrenceWithOnePresentStudent();
+        var repo = new FakeActOccurrenceRepository();
+        await repo.AddAsync(occurrence, CancellationToken.None);
+        var consumption = new RecordingConsumptionPort();
+
+        await new SealActOccurrenceHandler(repo, Assembled, consumption)
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
+
+        var expected = occurrence.Parts.Single(p => p.Subject == student).Id.Value;
+        Assert.Equal(expected, Assert.Single(consumption.Present).AttendanceId);
+    }
+
+    [Fact]
+    public async Task AStudentWhoWasNotMarkedPresent_IsNotCharged()
+    {
+        // At the timeout seal every still-Pending part becomes NotFulfilled. Nobody is charged on the
+        // strength of silence — the whole reason the ruling put the spend at seal rather than at booking.
+        var occurrence = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow);
+        occurrence.ExpectPart(ActRole.Student, ASubject());
+        var repo = new FakeActOccurrenceRepository();
+        await repo.AddAsync(occurrence, CancellationToken.None);
+        var consumption = new RecordingConsumptionPort();
+
+        await new TimeoutSealActOccurrenceHandler(repo, Assembled, consumption)
+            .HandleAsync(new TimeoutSealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
+
+        Assert.Empty(consumption.Present);
+    }
+
+    [Fact]
+    public async Task TheHostAndTheTeacher_AreNotCharged()
+    {
+        // #2523 applied to money: you cannot attend the thing you are running. The host holds a part laid
+        // by Open(), and a teacher marked present is running the class, not consuming a visit for it.
+        var host = ASubject();
+        var teacher = ASubject();
+        var occurrence = ActOccurrence.Open(Tenant, SlotId.New(), host, DateTimeOffset.UtcNow);
+        occurrence.ExpectPart(ActRole.Teacher, teacher);
+        occurrence.RecordTeacherPresent(teacher, host);
+        var repo = new FakeActOccurrenceRepository();
+        await repo.AddAsync(occurrence, CancellationToken.None);
+        var consumption = new RecordingConsumptionPort();
+
+        await new SealActOccurrenceHandler(repo, Assembled, consumption)
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
+
+        Assert.Empty(consumption.Present);
     }
 }

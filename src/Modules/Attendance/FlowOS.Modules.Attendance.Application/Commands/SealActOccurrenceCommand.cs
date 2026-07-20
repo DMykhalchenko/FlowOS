@@ -11,11 +11,20 @@ public sealed class SealActOccurrenceHandler
 {
     private readonly IActOccurrenceRepository _repository;
     private readonly IPresenceProof _presenceProof;
+    private readonly ISealedVisitConsumptionPort _visitConsumption;
 
-    public SealActOccurrenceHandler(IActOccurrenceRepository repository, IPresenceProof presenceProof)
+    // #3120 — the consumption port is REQUIRED, not an optional parameter defaulting to null. That
+    // default is precisely how the previous gap stayed invisible: a call site that omits it compiles,
+    // runs, and silently spends nothing, so there is no error anywhere to notice. A missing
+    // registration must break composition loudly instead of quietly stopping the studio being paid.
+    public SealActOccurrenceHandler(
+        IActOccurrenceRepository repository,
+        IPresenceProof presenceProof,
+        ISealedVisitConsumptionPort visitConsumption)
     {
         _repository = repository;
         _presenceProof = presenceProof;
+        _visitConsumption = visitConsumption;
     }
 
     public async Task HandleAsync(SealActOccurrenceCommand command, CancellationToken cancellationToken)
@@ -25,5 +34,9 @@ public sealed class SealActOccurrenceHandler
 
         occurrence.Seal(_presenceProof);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        await _visitConsumption
+            .ConsumeAsync(command.TenantId, occurrence.SlotId.Value, SealedPresences.Of(occurrence), cancellationToken)
+            .ConfigureAwait(false);
     }
 }

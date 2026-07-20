@@ -15,11 +15,19 @@ public sealed class TimeoutSealActOccurrenceHandler
 {
     private readonly IActOccurrenceRepository _repository;
     private readonly IPresenceProof _presenceProof;
+    private readonly ISealedVisitConsumptionPort _visitConsumption;
 
-    public TimeoutSealActOccurrenceHandler(IActOccurrenceRepository repository, IPresenceProof presenceProof)
+    // #3120 — required for the same reason as on the host handler, and this is the path where an optional
+    // one would have hurt most: nobody watches a timeout seal, so a silently-null port here would stop
+    // the studio being paid for every class its host never confirmed, with nothing to notice.
+    public TimeoutSealActOccurrenceHandler(
+        IActOccurrenceRepository repository,
+        IPresenceProof presenceProof,
+        ISealedVisitConsumptionPort visitConsumption)
     {
         _repository = repository;
         _presenceProof = presenceProof;
+        _visitConsumption = visitConsumption;
     }
 
     public async Task HandleAsync(TimeoutSealActOccurrenceCommand command, CancellationToken cancellationToken)
@@ -32,5 +40,11 @@ public sealed class TimeoutSealActOccurrenceHandler
         occurrence.ResolvePendingPartsAsNotFulfilled();
         occurrence.Seal(_presenceProof);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // Only parts a host actually marked Present survive the resolve above, so this charges for
+        // recorded attendance and never for a class that simply timed out.
+        await _visitConsumption
+            .ConsumeAsync(command.TenantId, occurrence.SlotId.Value, SealedPresences.Of(occurrence), cancellationToken)
+            .ConfigureAwait(false);
     }
 }

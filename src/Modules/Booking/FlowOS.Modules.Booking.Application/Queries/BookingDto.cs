@@ -10,7 +10,15 @@ public sealed record BookingDto(
     DateTimeOffset RequestedAtUtc,
     DateTimeOffset? ConfirmedAtUtc,
     DateTimeOffset? CancelledAtUtc,
-    string? CancellationReasonCode)
+    string? CancellationReasonCode,
+    // #3120 — the membership this booking was made against, recorded at booking time (#3108). Projected
+    // so consumption at seal can draw on the membership that ADMITTED the person, rather than resolving
+    // one again at spend time: a client may hold several at once, so a re-resolve can legitimately pick a
+    // different one than the booking did and spend the wrong person's visit. Null means pay-per-class.
+    //
+    // Confined to the Booking Application layer and to Web-layer clients rendered server-side — no
+    // *Endpoints.cs returns BookingDto, so adding it opens no JSON field to any client.
+    Guid? MembershipId = null)
 {
     public static BookingDto From(BookingAggregate b) => new(
         b.Id.Value,
@@ -20,5 +28,6 @@ public sealed record BookingDto(
         b.RequestedAtUtc,
         b.ConfirmedAtUtc,
         b.CancelledAtUtc,
-        b.CancellationReasonCode);
+        b.CancellationReasonCode,
+        b.MembershipId);
 }
