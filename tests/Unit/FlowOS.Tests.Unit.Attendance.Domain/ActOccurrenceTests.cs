@@ -664,6 +664,77 @@ public sealed class ActOccurrenceTests
         Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
     }
 
+    // ── #3098 — single-occupancy means ONE teacher, not "record this teacher once" ────────────────────
+    //
+    // Until #3088 nothing could produce a Present teacher part before RecordTeacherPresent ran, so the
+    // guard's inability to tell "someone else holds the role" from "the role is held" was unreachable.
+    // Self-attestation made it reachable, and it became a broken roster button — failing precisely for the
+    // teachers conscientious enough to confirm themselves first.
+
+    [Fact]
+    public void RecordTeacherPresent_AfterThatTeacherSelfAttested_Corroborates_InsteadOfThrowing()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        var teacher = ASubject();
+        occ.ExpectPart(ActRole.Teacher, teacher);
+        occ.ConfirmOwnPresence(teacher, DateTimeOffset.UtcNow);
+
+        occ.RecordTeacherPresent(teacher, host);
+
+        var part = Assert.Single(occ.Parts, p => p.Role == ActRole.Teacher);
+        Assert.Equal(PartFulfilment.Present, part.Fulfilment);
+        Assert.Equal(PresenceEvidence.Corroborated, part.Evidence);
+        Assert.Equal(host, part.RecordedBy);
+    }
+
+    // The other half of the same defect: passing the guard must not mint a SECOND signature for one
+    // teacher. One person, one part.
+    [Fact]
+    public void RecordTeacherPresent_AfterSelfAttestation_DoesNotAddASecondPart()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        var teacher = ASubject();
+        occ.ExpectPart(ActRole.Teacher, teacher);
+        occ.ConfirmOwnPresence(teacher, DateTimeOffset.UtcNow);
+
+        occ.RecordTeacherPresent(teacher, host);
+
+        Assert.Single(occ.Parts, p => p.Role == ActRole.Teacher);
+    }
+
+    // THE TEST THAT KEEPS THIS FIX FROM BECOMING AN ABSENT CHECK. Loosening an over-strict guard is one
+    // careless step away from deleting it, and a deleted guard passes every test above. Two DIFFERENT
+    // teachers still cannot both hold the role — this stays RED if the guard is simply removed.
+    [Fact]
+    public void RecordTeacherPresent_ByADifferentTeacher_IsStillRefused()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        occ.RecordTeacherPresent(ASubject(), host);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            occ.RecordTeacherPresent(ASubject(), host));
+
+        Assert.Equal("act.role_already_taken", ex.Message);
+    }
+
+    // Recording the same teacher twice by the host is idempotent — matching RecordStudentPresent, which
+    // has behaved this way all along. The asymmetry between the two was the root cause, not the symptom.
+    [Fact]
+    public void RecordTeacherPresent_TwiceForTheSameTeacher_IsIdempotent()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        var teacher = ASubject();
+
+        occ.RecordTeacherPresent(teacher, host);
+        occ.RecordTeacherPresent(teacher, host);
+
+        Assert.Single(occ.Parts, p => p.Role == ActRole.Teacher);
+    }
+
     private static IPresenceProof AlwaysAssembled { get; } = new AlwaysAssembledStub();
     private static IPresenceProof NeverAssembled { get; } = new NeverAssembledStub();
 

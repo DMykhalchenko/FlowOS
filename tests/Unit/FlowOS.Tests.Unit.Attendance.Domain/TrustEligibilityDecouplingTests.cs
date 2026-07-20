@@ -56,11 +56,18 @@ public sealed class TrustEligibilityDecouplingTests
 
         // The host confirms the teacher — one outside witness on one end of the edge.
         //
-        // Note it goes through HostResolvePresence and NOT RecordTeacherPresent: once a single-occupant
-        // role has self-attested, RecordTeacherPresent throws `act.role_already_taken`, because the
-        // occupancy guard counts Present parts and the teacher already made themselves one. Corroborating
-        // somebody is the arbiter path, not the check-in path. Reported to #3088's author — the host's
-        // roster button is the check-in path, so it will throw on exactly the people who answered first.
+        // Goes through HostResolvePresence because corroborating somebody is the ARBITER path, and this
+        // test is about the arbiter. That reason still holds.
+        //
+        // #3098 — the reason originally written here does NOT. It said RecordTeacherPresent throws
+        // `act.role_already_taken` once the teacher has self-attested, which was true when this test was
+        // written and is no longer: the occupancy guard now refuses a DIFFERENT occupant rather than any
+        // occupant, and the check-in path corroborates an already-present teacher instead of throwing.
+        // That defect was reported from this very line and is fixed; leaving the note would have left a
+        // comment describing a limitation that no longer exists — the failure mode this pair spent the day
+        // removing from other people's files.
+        //
+        // Either path works here now. This one is kept because it says what the test means.
         occurrence.HostResolvePresence(teacher, PartFulfilment.Present, HostSubject, ClassEnd);
 
         var edges = occurrence.PendingReflectionEdgesFor(student, ClassEnd.AddHours(1));

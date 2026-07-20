@@ -139,6 +139,21 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         EnsureOpen();
         EnsureSubjectNotInDifferentRole(teacher, ActRole.Teacher);
 
+        // #3098 — THIS TEACHER MAY ALREADY BE PRESENT, and until self-attestation (#3088) nothing could
+        // make that happen before this method ran. Now they can have confirmed themselves, so the host
+        // pressing «Присутній» on the roster arrives here to find the part already resolved.
+        //
+        // Recording it again is CORROBORATION, not a duplicate and not an error: `RecordedBy` moves from
+        // nobody to the host, and the evidence becomes Corroborated (#3088). Adding a second part instead
+        // would give one teacher two signatures, and throwing — which is what happened before this fix —
+        // failed the button exactly for the people conscientious enough to answer first.
+        var mine = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && p.Subject == teacher);
+        if (mine is { Fulfilment: PartFulfilment.Present })
+        {
+            mine.HostResolve(PartFulfilment.Present, recordedBy);
+            return;
+        }
+
         var pending = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.Pending);
         if (pending is not null)
         {
@@ -146,7 +161,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         }
         else
         {
-            EnsureSingleOccupantRoleNotTaken(ActRole.Teacher);
+            EnsureSingleOccupantRoleNotTaken(ActRole.Teacher, teacher);
             _parts.Add(ParticipantPart.Create(ParticipantPartId.New(), ActRole.Teacher, teacher, CommitKind.Booked, recordedBy));
         }
 
@@ -442,9 +457,17 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     }
 
     // Host and Teacher may only have one present part each.
-    private void EnsureSingleOccupantRoleNotTaken(ActRole role)
+    // #3098 — refuses a DIFFERENT occupant, not any occupant.
+    //
+    // Single-occupancy means "one teacher", never "this teacher cannot be recorded twice". Without the
+    // subject this guard could not tell those apart, so it answered the second question while claiming the
+    // first — and the sibling path had already disagreed with it for years: RecordStudentPresent is
+    // idempotent per subject, RecordTeacherPresent threw. Nothing could reach the disagreement until
+    // self-attestation (#3088) made a Present teacher part exist before check-in, at which point it became
+    // a broken button rather than a curiosity.
+    private void EnsureSingleOccupantRoleNotTaken(ActRole role, TrustSubjectRef subject)
     {
-        if (_parts.Any(p => p.Role == role && p.Fulfilment == PartFulfilment.Present))
+        if (_parts.Any(p => p.Role == role && p.Fulfilment == PartFulfilment.Present && p.Subject != subject))
             throw new InvalidOperationException("act.role_already_taken");
     }
 }
