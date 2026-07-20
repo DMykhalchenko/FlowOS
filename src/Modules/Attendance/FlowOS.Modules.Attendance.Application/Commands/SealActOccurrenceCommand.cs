@@ -15,8 +15,13 @@ public sealed class SealActOccurrenceHandler
 
     // #3120 — the consumption port is REQUIRED, not an optional parameter defaulting to null. That
     // default is precisely how the previous gap stayed invisible: a call site that omits it compiles,
-    // runs, and silently spends nothing, so there is no error anywhere to notice. A missing
-    // registration must break composition loudly instead of quietly stopping the studio being paid.
+    // runs, and silently spends nothing, so there is no error anywhere to notice.
+    //
+    // What "required" actually buys, stated precisely rather than optimistically: a lost registration
+    // makes this handler UNRESOLVABLE, so the seal fails visibly and the class does not close — instead
+    // of closing while quietly charging nobody. Note it is NOT a startup failure outside Development:
+    // ValidateOnBuild defaults on only there, so in staging/production the throw lands on the first
+    // seal. Loud and fail-closed, but at first use, not at boot.
     public SealActOccurrenceHandler(
         IActOccurrenceRepository repository,
         IPresenceProof presenceProof,
