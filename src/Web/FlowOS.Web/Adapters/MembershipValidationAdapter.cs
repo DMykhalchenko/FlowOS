@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Adapters;
 
@@ -14,13 +15,16 @@ internal sealed class MembershipValidationAdapter : IMembershipValidationPort
 {
     private readonly GetActiveMembershipQueryHandler _activeMembership;
     private readonly GetClientMembershipsQueryHandler _clientMemberships;
+    private readonly StudioTime _studioTime;
 
     public MembershipValidationAdapter(
         GetActiveMembershipQueryHandler activeMembership,
-        GetClientMembershipsQueryHandler clientMemberships)
+        GetClientMembershipsQueryHandler clientMemberships,
+        StudioTime studioTime)
     {
         _activeMembership = activeMembership;
         _clientMemberships = clientMemberships;
+        _studioTime = studioTime;
     }
 
     public async Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, CancellationToken cancellationToken)
@@ -28,7 +32,8 @@ internal sealed class MembershipValidationAdapter : IMembershipValidationPort
         if (membershipId is null) return true;
 
         var membership = await _activeMembership.HandleAsync(
-            new GetActiveMembershipQuery(tenantId, new MembershipId(membershipId.Value)),
+            new GetActiveMembershipQuery(
+                tenantId, new MembershipId(membershipId.Value), DateOnly.FromDateTime(_studioTime.Today)),
             cancellationToken).ConfigureAwait(false);
 
         if (membership is null)

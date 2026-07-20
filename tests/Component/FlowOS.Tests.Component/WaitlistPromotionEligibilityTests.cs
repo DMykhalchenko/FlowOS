@@ -4,6 +4,8 @@ using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.Aggregates;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Web.Adapters;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -85,7 +87,8 @@ public sealed class WaitlistPromotionEligibilityTests
         var repo = new FakeMemberships(memberships);
         return new MembershipValidationAdapter(
             new GetActiveMembershipQueryHandler(repo),
-            new GetClientMembershipsQueryHandler(repo));
+            new GetClientMembershipsQueryHandler(repo),
+            new StudioTime(new ConfigurationBuilder().Build()));
     }
 
     private sealed class FakeMemberships : IMembershipRepository

@@ -29,7 +29,10 @@
         <div class="spd-row">
             <span class="spd-row-ic"><FlowIcon Name="clock" Size="18" /></span>
             <span class="spd-row-tx">@Localizer["Membership.ValidUntil"]</span>
-            <span class="spd-row-rt">@Membership.ValidUntil.ToLocalTime().ToString("d MMM yyyy")</span>
+            @* #3066 — a membership boundary is a DATE, so it is rendered, not converted. ToLocalTime() ran
+               the server's zone over a plain date label: a no-op on the UTC server (invisible), and one day
+               EARLIER anywhere west of it. *@
+            <span class="spd-row-rt">@Membership.ValidUntil.UtcDateTime.ToString("d MMM yyyy")</span>
         </div>
     </div>
 

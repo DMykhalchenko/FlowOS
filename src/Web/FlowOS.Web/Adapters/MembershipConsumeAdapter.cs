@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Adapters;
 
@@ -12,11 +13,18 @@ namespace FlowOS.Web.Adapters;
 internal sealed class MembershipConsumeAdapter : IMembershipConsumePort
 {
     private readonly ConsumeVisitHandler _handler;
+    private readonly StudioTime _studioTime;
 
-    public MembershipConsumeAdapter(ConsumeVisitHandler handler) => _handler = handler;
+    public MembershipConsumeAdapter(ConsumeVisitHandler handler, StudioTime studioTime)
+    {
+        _handler = handler;
+        _studioTime = studioTime;
+    }
 
     public Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, CancellationToken cancellationToken)
         => _handler.HandleAsync(
-            new ConsumeVisitCommand(tenantId, new MembershipId(membershipId), attendanceId, bookingId),
+            new ConsumeVisitCommand(
+                tenantId, new MembershipId(membershipId), attendanceId, bookingId,
+                DateOnly.FromDateTime(_studioTime.Today)),
             cancellationToken);
 }
