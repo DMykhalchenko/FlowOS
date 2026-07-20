@@ -9,6 +9,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Attendance;
 
@@ -52,6 +53,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     private readonly RecordPartNotFulfilledHandler _recordNotFulfilled;
     private readonly IBookingAdminClient _bookingClient;
     private readonly ICrmAdminClient _crmClient;
+    private readonly ILogger<AttendanceAdminClient> _logger;
 
     public AttendanceAdminClient(
         GetAttendanceByBookingQueryHandler getByBooking,
@@ -65,7 +67,8 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         RecordTeacherPresentHandler recordTeacherPresent,
         RecordPartNotFulfilledHandler recordNotFulfilled,
         IBookingAdminClient bookingClient,
-        ICrmAdminClient crmClient)
+        ICrmAdminClient crmClient,
+        ILogger<AttendanceAdminClient> logger)
     {
         _getByBooking = getByBooking;
         _markAttendance = markAttendance;
@@ -79,6 +82,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         _recordNotFulfilled = recordNotFulfilled;
         _bookingClient = bookingClient;
         _crmClient = crmClient;
+        _logger = logger;
     }
 
     public async Task<AttendanceAdminResult> GetByBookingAsync(
@@ -352,7 +356,19 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         {
             var client = await _crmClient.GetClientAsync(tenantId, booking.ClientId, cancellationToken).ConfigureAwait(false);
             if (client is null)
+            {
+                // The booking's CRM record does not resolve — a hard-deleted or cross-tenant row. There is
+                // no name to render, but skipping it silently drops a body that was in the room from the
+                // roster ENTIRELY, where the count this replaced at least included it (review 2026-07-20).
+                // Named-as-unknown on the roster AND logged with the booking id so an operator can repair.
+                unlinked.Add(new UnlinkedParticipantDto(string.Empty, booking.MembershipId is not null, ClientRecordMissing: true));
+                _logger.LogWarning(
+                    "Roster for slot {SlotId}: confirmed booking {BookingId} references CRM client {ClientId}, "
+                    + "which did not resolve (hard-deleted or cross-tenant). Shown on the roster as an unnamed "
+                    + "participant; no visit can be drawn.",
+                    slotId, booking.Id, booking.ClientId);
                 continue;
+            }
 
             // Erase() NULLS LinkedActorId (Client.cs:227), so an erased client is unlinked BY CONSTRUCTION —
             // naming them here would put «[erased] [erased]» on the roster, and erasure would ADD a row where
@@ -465,7 +481,17 @@ public sealed record RosterRowDto(ActRole Role, Guid? ActorId, string DisplayNam
 /// The two must not read the same on the roster; collapsing them hides the only half that costs money.
 /// Same field <c>SealedVisitConsumptionAdapter</c> builds its `unchargeable` warning from.
 /// </param>
-public sealed record UnlinkedParticipantDto(string DisplayName, bool HoldsUnchargedMembership);
+/// <param name="ClientRecordMissing">
+/// The booking's CRM client did not resolve at all, so there is no name — a hard-deleted or cross-tenant
+/// row. <c>DisplayName</c> is empty and the surface substitutes a label; the projection does not fabricate
+/// user-facing copy. Such a booking is NOT dropped: the first cut of #3126 skipped it silently, where the
+/// bare count it replaced had at least included it — a surface built to stop people vanishing into a
+/// number must not vanish one entirely (review, 2026-07-20).
+/// </param>
+public sealed record UnlinkedParticipantDto(
+    string DisplayName,
+    bool HoldsUnchargedMembership,
+    bool ClientRecordMissing = false);
 
 public sealed record RosterActionResult(bool IsSuccess, string? ErrorCode = null)
 {

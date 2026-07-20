@@ -275,11 +275,15 @@
           <span class="rname">Петро Гнатюк</span><span class="badge unlinked">Без облікованки</span>
           <p class="rsub">без абонемента</p>
         </li>
+        <li class="rrow">
+          <span class="rname">Учасник без картки клієнта</span><span class="badge unlinked">Без облікованки</span>
+          <p class="rsub">дані клієнта не знайдено</p>
+        </li>
       </ul>
       <button class="sealbtn">Завершити заняття</button>
     </div>
     <p class="note">Present/absent actions appear only on <code>Pending</code> rows. Seal is always tappable — attempting it with a still-Pending row surfaces «Не всі учасники підтверджені» (DEC-059) rather than disabling the button client-side.</p>
-    <p class="note">#3126 — the last two rows are confirmed bookings whose client has no platform account (DEC-057). They are <b>named rows, not a count</b> (owner ruling, Danylo 2026-07-20): a host cannot act on «+1 незареєстрованих», and the studio's own loss is invisible in it. They carry no present/absent buttons because they hold no participant part to mark, and the sub-line says which of two different things happened — «абонемент не списано» (they hold a membership the seal could not draw on: money the studio is owed) versus «без абонемента» (they owe nothing; they paid another way). Collapsing those two into one line would hide the only half that costs anything.</p>
+    <p class="note">#3126 — the last two rows are confirmed bookings whose client has no platform account (DEC-057). They are <b>named rows, not a count</b> (owner ruling, Danylo 2026-07-20): a host cannot act on «+1 незареєстрованих», and the studio's own loss is invisible in it. They carry no present/absent buttons because they hold no participant part to mark, and the sub-line says which of two different things happened — «абонемент не списано» (they hold a membership the seal could not draw on: money the studio is owed) versus «без абонемента» (they owe nothing; they paid another way). Collapsing those two into one line would hide the only half that costs anything. The third row is a booking whose CRM record does not resolve at all — it has no name, gets a labelled placeholder plus a logged warning with the booking id, and is <b>not</b> dropped: a surface built to stop people vanishing into a number must not vanish one entirely.</p>
   </div>
 </body>
 </html>

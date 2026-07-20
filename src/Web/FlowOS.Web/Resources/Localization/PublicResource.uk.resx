@@ -1946,6 +1946,12 @@
   <data name="Detail.RosterNoMembership" xml:space="preserve">
     <value>без абонемента</value>
   </data>
+  <data name="Detail.RosterUnknownParticipant" xml:space="preserve">
+    <value>Учасник без картки клієнта</value>
+  </data>
+  <data name="Detail.RosterClientNotFound" xml:space="preserve">
+    <value>дані клієнта не знайдено</value>
+  </data>
   <data name="Detail.ClassFinished" xml:space="preserve">
     <value>Заняття завершено.</value>
   </data>

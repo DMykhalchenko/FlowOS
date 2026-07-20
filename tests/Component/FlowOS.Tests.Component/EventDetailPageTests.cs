@@ -950,6 +950,34 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("button"), b => b.TextContent.Contains("No-show"));
     }
 
+    // #3126 review (Zenbook, 2026-07-20) — a booking whose CRM client does not resolve has no name, but
+    // must NOT be dropped: the first cut skipped it from both lists, where the count it replaced included
+    // it. It gets a named-as-unknown row with its own sub-line. Control: a normal unlinked row alongside,
+    // so "the placeholder appears" cannot pass by rendering everyone identically.
+    [Fact]
+    public void ConductSheet_UnlinkedParticipant_WithNoClientRecord_IsShownAsUnknown_NotDropped()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        _attendanceClient.NextRoster = new(FlowOS.Web.Attendance.RosterStateKind.Open, Guid.NewGuid(),
+        [],
+        [
+            new("Петро Гнатюк", HoldsUnchargedMembership: false),
+            new(string.Empty, HoldsUnchargedMembership: false, ClientRecordMissing: true),
+        ]);
+
+        var cut = OpenConductSheet(id, tenantId);
+
+        // The un-nameable booking gets a placeholder label and its own reason — not silence.
+        cut.WaitForAssertion(() => Assert.Contains("Participant without a client record", cut.Markup));
+        Assert.Contains("client data not found", cut.Markup);
+        // Two unlinked rows rendered — the missing-client one was not dropped.
+        Assert.Equal(2, cut.FindAll("li.ev-roster-row--unlinked").Count);
+        // Still no mark buttons on either.
+        Assert.Empty(cut.FindAll("button").Where(b => b.TextContent.Contains("Present") || b.TextContent.Contains("No-show")));
+    }
+
     [Fact]
     public async Task ConductSheet_MarkPresent_CallsRecordStudentPresent()
     {

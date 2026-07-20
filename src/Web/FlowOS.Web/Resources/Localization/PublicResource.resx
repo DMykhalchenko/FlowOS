@@ -1946,6 +1946,12 @@
   <data name="Detail.RosterNoMembership" xml:space="preserve">
     <value>no membership</value>
   </data>
+  <data name="Detail.RosterUnknownParticipant" xml:space="preserve">
+    <value>Participant without a client record</value>
+  </data>
+  <data name="Detail.RosterClientNotFound" xml:space="preserve">
+    <value>client data not found</value>
+  </data>
   <data name="Detail.ClassFinished" xml:space="preserve">
     <value>The class has finished.</value>
   </data>

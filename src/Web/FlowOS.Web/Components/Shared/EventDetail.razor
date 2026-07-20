@@ -379,12 +379,14 @@
                         @foreach (var unlinked in _roster.UnlinkedStudents)
                         {
                             <li class="ev-roster-row ev-roster-row--unlinked">
-                                <span class="ev-roster-name">@unlinked.DisplayName</span>
+                                <span class="ev-roster-name">@(unlinked.ClientRecordMissing ? Localizer["Detail.RosterUnknownParticipant"].Value : unlinked.DisplayName)</span>
                                 <span class="ev-roster-badge ev-roster-badge--unlinked">@Localizer["Detail.RosterNoAccount"]</span>
                                 <p class="ev-roster-sub">
-                                    @(unlinked.HoldsUnchargedMembership
-                                        ? Localizer["Detail.RosterMembershipNotDrawn"]
-                                        : Localizer["Detail.RosterNoMembership"])
+                                    @(unlinked.ClientRecordMissing
+                                        ? Localizer["Detail.RosterClientNotFound"]
+                                        : unlinked.HoldsUnchargedMembership
+                                            ? Localizer["Detail.RosterMembershipNotDrawn"]
+                                            : Localizer["Detail.RosterNoMembership"])
                                 </p>
                             </li>
                         }

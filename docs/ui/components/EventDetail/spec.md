@@ -125,6 +125,10 @@ So they are **named rows at the foot of the roster list**, not a note beneath it
 
 Collapsing those into one line would hide the only half that costs money — which is precisely what the count did.
 
+**A third case: the client record does not resolve at all.** A confirmed booking whose `GetClientAsync` returns nothing has no name to render — a hard-deleted or cross-tenant CRM row. It still gets a row, labelled «Учасник без картки клієнта» with the sub-line «дані клієнта не знайдено», **and** a logged warning naming the booking id so an operator can repair it.
+
+It would have been easy to skip this booking silently, and the first implementation of #3126 did exactly that — dropping it from *both* lists, where the old bare count had at least included it. Caught in review (Zenbook, 2026-07-20). **The PR that exists to stop people vanishing into a number must not introduce a path where one vanishes entirely**, and "we have no name for them" is not a reason to omit a body that was in the room: it is the reason the host most needs to be told. A log alone is not the answer here for the same reason it was not the answer for the other two — logs and the studio are different audiences.
+
 **The data needs no new query.** `GetRosterForSlotAsync` already loads every confirmed booking and each booking's CRM client to resolve the linked students; the unlinked ones fall out of the same pass, and `Booking.MembershipId` is the same field `SealedVisitConsumptionAdapter` builds its `unchargeable` list from. `SignUpListClient` (#3111) is the per-person precedent — the same population, already listed by name there with `HasPlatformAccount = false`.
 
 **The log warning stays.** Logs and the roster are different audiences answering the same question at different times: the host sees it while the class is in the room, the operator sees it afterwards while reconciling. Neither replaces the other.
