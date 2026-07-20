@@ -102,13 +102,22 @@ public static class SignUpVisibility
     // months because it compared a studio-instructor row id to a PlatformActorId (#2719), and nothing
     // failed — the key simply never appeared for anyone.
     public static bool MayView(EventDetailDto slot, ClaimsPrincipal viewer)
+        => MayView(slot.TenantId, slot.InstructorActorId, viewer);
+
+    /// <summary>
+    /// The rule itself. Two callers by design and no third copy: the client asks it before returning
+    /// data (authoritative), and EventDetail asks it before OFFERING the key. If the component carried
+    /// its own version they would drift, and the drift would be invisible — a key that appears without
+    /// data, or data reachable without a key.
+    /// </summary>
+    public static bool MayView(Guid slotTenantId, Guid? instructorActorId, ClaimsPrincipal viewer)
     {
         var actorRaw = viewer.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         if (!Guid.TryParse(actorRaw, out var actorId)) return false;
 
         // The class's own instructor — their own class only, never the studio's whole book. This compares
         // ACTOR to ACTOR (ADR-0016): an instructor row id is not a person and can never equal one.
-        if (slot.InstructorActorId is { } instructor && instructor == actorId) return true;
+        if (instructorActorId is { } instructor && instructor == actorId) return true;
 
         // The host of this tenant. Both halves are required: the role, and the tenant the claim names.
         // A student carries no tenant_id claim at all (they do not belong to a studio), so the tenant
@@ -119,6 +128,6 @@ public static class SignUpVisibility
         // whose principal happens to carry the other one.
         if (!viewer.IsInRole(FlowOSRoles.Host)) return false;
         return TenantIntegrationAdminEndpoints.TryGetTenantId(viewer, out var tenantId)
-            && tenantId.Value == slot.TenantId;
+            && tenantId.Value == slotTenantId;
     }
 }

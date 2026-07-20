@@ -97,7 +97,9 @@ The scope is per-class, not per-studio, and that is the point of the ruling rath
 
 **Authorization is checked server-side, on the query.** The dock key's absence is not the gate — #2523's instructor comparison was inert for months because it compared a studio-instructor row id to a `PlatformActorId` (#2719), and a UI-only gate would have failed exactly as silently. The read refuses a caller who is neither, and a test asserts the refusal rather than the absence of a rendered element.
 
-**Deliberately not here:** export (a screen you read and a file that leaves the building are different privacy postures — its own decision if wanted), bulk messaging, attendance marking (that is Conduct), and any cross-slot "who to call today" surface (see Discrepancies (1)). Cancelled bookings are absent; the waitlist renders as its own labelled section, because the first person a host calls when a seat frees is at its top.
+**Deliberately not here:** export (a screen you read and a file that leaves the building are different privacy postures — its own decision if wanted), bulk messaging, attendance marking (that is Conduct), and any cross-slot "who to call today" surface (see Discrepancies (1)). Cancelled bookings are absent.
+
+**The waitlist section is specified and NOT yet delivered (#3121).** The mockup shows «У черзі» as its own labelled section — the first person a host calls when a seat frees is at its top — and the shipped step does not have it. There is no *Waitlisted* booking: `BookingStatus` is `Requested | Confirmed | Cancelled`, the queue is a separate aggregate (`WaitlistEntry`), and no read answers *who is queued for this slot, in order*. Recorded here rather than quietly dropped, because the first implementation branched on a `"Waitlisted"` status string taken straight from this spec — it compiled and could never be true, a guard that cannot fail written from a section the data cannot fill.
 
 ### Conduct is a step, not a sheet (#2488)
 

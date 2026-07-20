@@ -1889,6 +1889,33 @@
   <data name="Detail.ClassHasEnded" xml:space="preserve">
     <value>Class has finished</value>
   </data>
+  <data name="Detail.SignUps" xml:space="preserve">
+    <value>Who signed up</value>
+  </data>
+  <data name="Detail.SignUpsStepAria" xml:space="preserve">
+    <value>People who signed up for this class</value>
+  </data>
+  <data name="Detail.SignUpsLoading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Detail.SignUpsEmpty" xml:space="preserve">
+    <value>Nobody has signed up yet</value>
+  </data>
+  <data name="Detail.SignUpsCount" xml:space="preserve">
+    <value>Signed up · {0}</value>
+  </data>
+  <data name="Detail.SignUpConfirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="Detail.SignUpNoAccount" xml:space="preserve">
+    <value>no account</value>
+  </data>
+  <data name="Detail.SignUpCall" xml:space="preserve">
+    <value>Call {0}</value>
+  </data>
+  <data name="Detail.SignUpMail" xml:space="preserve">
+    <value>Email {0}</value>
+  </data>
   <data name="Detail.BookingNoPaymentHint" xml:space="preserve">
     <value>Booking requires no payment — presence is the act.</value>
   </data>
