@@ -1330,6 +1330,9 @@
   <data name="Feed.Booked" xml:space="preserve">
     <value>You have a booking</value>
   </data>
+  <data name="Feed.Happened" xml:space="preserve">
+    <value>Finished</value>
+  </data>
   <data name="Feed.TrustPending" xml:space="preserve">
     <value>Did it change your trust?</value>
   </data>
@@ -1879,6 +1882,12 @@
   </data>
   <data name="Detail.YouAreRunningThisClass" xml:space="preserve">
     <value>You're running this class</value>
+  </data>
+  <data name="Detail.ClassInProgress" xml:space="preserve">
+    <value>Class in progress</value>
+  </data>
+  <data name="Detail.ClassHasEnded" xml:space="preserve">
+    <value>Class has finished</value>
   </data>
   <data name="Detail.BookingNoPaymentHint" xml:space="preserve">
     <value>Booking requires no payment — presence is the act.</value>

@@ -77,6 +77,23 @@
     white-space: nowrap;
 }
 
+/* #3081 / canon §6c — a class that has ENDED. The mark must not be opacity: the drum spends opacity on
+   scroll distance (.fc-depth-N below, and FeedPage's scroll-timeline inside the belt), so a finished
+   class at the scrollport centre would render BRIGHTER than tomorrow's at the rim — the one channel that
+   cannot carry time is the one already carrying position. Saturation + a text label carry it instead,
+   which also keeps the state off colour alone (§9). The filter sits on .fc-avatar — FlowCard's OWN
+   wrapper element, not FlowAvatar's internals — so it needs no ::deep and still desaturates the whole
+   subtree it paints. */
+.fc-card--past .fc-avatar {
+    filter: grayscale(.55);
+}
+
+.fc-past-label {
+    font: 600 var(--text-xs)/1 var(--sans);
+    color: var(--sumi-3);
+    white-space: nowrap;
+}
+
 /* ── Body ────────────────────────────────────────────────────────────────── */
 
 .fc-body {

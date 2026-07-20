@@ -140,6 +140,16 @@
       <div class="ev-sub">Ранкова йога · Хатха</div>
       <div class="banner own"><span class="g">🎓</span> Ви проводите це заняття</div>
     </div>
+    <div class="ev" style="margin-top:16px;border:1px solid var(--line-1);border-radius:14px">
+      <p class="note" style="margin:0 0 10px;text-align:left"><b>Time-state line (#3081)</b> — the same passive-status grammar as «Ви проводите це заняття»: <code>schedule</code> icon + <code>--sumi-3</code>, no <code>--take</code> fill, no pill. Shown to EVERY viewer of a begun class, not only to the one whose booking key was withheld. Boundary is <b><code>EndUtc</code></b>, not the <code>StartUtc</code> the key-gates use — a class in progress is not past.</p>
+      <div class="ev-ctx"><span>Studio Ліхтар</span></div>
+      <div class="ev-title">Марина Коваль</div>
+      <div class="ev-sub">Ранкова йога · Хатха</div>
+      <div class="banner own"><span class="g">🕘</span> Заняття триває</div>
+      <p class="note" style="text-align:left;margin:2px 0 10px"><code>StartUtc ≤ now &lt; EndUtc</code> — booking keys already withheld, «Провести заняття» already offered to the host.</p>
+      <div class="banner own"><span class="g">🕘</span> Заняття вже відбулося</div>
+      <p class="note" style="text-align:left;margin:2px 0 0"><code>now ≥ EndUtc</code> — the dock carries «Назад» alone for a student. Before #3081 both cases rendered NOTHING here and the keys simply vanished.</p>
+    </div>
   </div>
 
   <div class="frame">

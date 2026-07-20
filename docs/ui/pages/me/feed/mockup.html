@@ -101,6 +101,10 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .fd-booked { font-size:calc(11px * var(--k)); font-weight:600; color:var(--take); white-space:nowrap; }
 .fd-more { font-size:calc(11px * var(--k)); font-weight:600; color:var(--take); white-space:nowrap; }
 .fd-done { font-size:calc(11px * var(--k)); color:var(--sumi-3); white-space:nowrap; }
+/* #3081 / canon §6c — the PAST mark. Boundary is EndUtc, not the drum's scroll position: --o above is
+   depth (distance from centre) and says nothing about time, so a finished class at the centre would
+   otherwise read brighter than tomorrow's at the rim. Saturation + label carry time; opacity does not. */
+.fd-item--past .fd-av { filter:grayscale(.55); box-shadow:none; }
 
 /* Empty assist */
 .fd-assist { text-align:center; padding:40px 20px; }
@@ -156,9 +160,20 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <div class="fd-item fd-item--u2"><div class="fd-av fd-av--wood">А</div><div class="fd-body"><div class="fd-ctx">Flow Studio — Київ</div><div class="fd-title">Анастасій Скиба</div><div class="fd-det">Ранкова Хатха</div></div><div class="fd-right"><div class="fd-when">09:00</div><div class="fd-sub">завтра · 14 місць</div></div></div>
     <div class="fd-item fd-item--u1"><div class="fd-av fd-av--fire">К</div><div class="fd-body"><div class="fd-ctx">Sunrise Yoga — Одеса</div><div class="fd-title">Корнелій Петришин</div><div class="fd-det">Аштанга</div></div><div class="fd-right"><div class="fd-when">08:00</div><div class="fd-sub">завтра · 12 місць</div></div></div>
     <div class="fd-item fd-item--focus"><div class="fd-av fd-av--fire">Х</div><div class="fd-body"><div class="fd-ctx">Sunrise Yoga — Одеса</div><div class="fd-title">Харитина Мамій</div><div class="fd-det">Вечірня Виньяса · за 40 хв</div></div><div class="fd-right"><div class="fd-when">18:00</div><div class="fd-sub">сьогодні</div><div class="fd-more">детальніше ›</div></div></div>
-    <div class="fd-item fd-item--d1"><div class="fd-av fd-av--metal">М</div><div class="fd-body"><div class="fd-ctx">Prana Pilates — Львів</div><div class="fd-title">Мирослава Гай</div><div class="fd-det">Пранаяма</div></div><div class="fd-right"><div class="fd-when">17:30</div><div class="fd-done">✓ відвідано</div></div></div>
-    <div class="fd-item fd-item--d2"><div class="fd-av fd-av--wood">О</div><div class="fd-body"><div class="fd-ctx">Flow Studio — Київ</div><div class="fd-title">Остап Ткач</div><div class="fd-det">Ранкова практика</div></div><div class="fd-right"><div class="fd-when">08:00</div><div class="fd-done">✓ відвідано</div></div></div>
-    <div class="fd-item fd-item--d3"><div class="fd-av fd-av--water">С</div><div class="fd-body"><div class="fd-ctx">Lotus Movement — Дніпро</div><div class="fd-title">Соломія Луць</div><div class="fd-det">Медитація</div></div><div class="fd-right"><div class="fd-when">19:30</div><div class="fd-done">✓ відвідано</div></div></div>
+    <!-- #3081 / canon §6c — BELOW «зараз»: sorted past AND marked past. The mark replaces the occupancy
+         slot (capacity answers "can I still get in", which a finished class does not have) and what it
+         SAYS is scoped to the viewer, because who came is not everyone's business:
+           d1 — a class this viewer booked and attended        → «✓ Відвідано»
+           d2 — a class this viewer booked and missed          → «Пропущено»
+           d3 — a class this viewer never booked               → «Відбулося», NO count
+         A host/instructor's own class instead carries the attendance count (§6c).
+         DELIVERED BY #3081: only d3's plain «Відбулося» + the grayscale. The other three need the sealed
+         occurrence projected into IEventFeedItem (which carries capacity + BookingId and no attendance at
+         all) and are tracked separately — «booked» is NOT «attended», and a row claiming you were there
+         when you were not is worse than one saying only that the class is over. -->
+    <div class="fd-item fd-item--d1 fd-item--past"><div class="fd-av fd-av--metal">М</div><div class="fd-body"><div class="fd-ctx">Prana Pilates — Львів</div><div class="fd-title">Мирослава Гай</div><div class="fd-det">Пранаяма</div></div><div class="fd-right"><div class="fd-when">17:30</div><div class="fd-done">✓ Відвідано</div></div></div>
+    <div class="fd-item fd-item--d2 fd-item--past"><div class="fd-av fd-av--wood">О</div><div class="fd-body"><div class="fd-ctx">Flow Studio — Київ</div><div class="fd-title">Остап Ткач</div><div class="fd-det">Ранкова практика</div></div><div class="fd-right"><div class="fd-when">08:00</div><div class="fd-done">Пропущено</div></div></div>
+    <div class="fd-item fd-item--d3 fd-item--past"><div class="fd-av fd-av--water">С</div><div class="fd-body"><div class="fd-ctx">Lotus Movement — Дніпро</div><div class="fd-title">Соломія Луць</div><div class="fd-det">Медитація</div></div><div class="fd-right"><div class="fd-when">19:30</div><div class="fd-done">Відбулося</div></div></div>
   </div>
   <div class="fd-terminus">↓ в календар</div>
 </div>

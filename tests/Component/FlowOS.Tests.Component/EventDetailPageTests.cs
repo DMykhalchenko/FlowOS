@@ -299,6 +299,70 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("ev-desc", cut.Markup);
     }
 
+    // ── The time-state line (#3081) ──────────────────────────────────────────
+    //
+    // #3067 withheld the booking keys on a begun class and its branch says "the sheet says why (below)".
+    // There was no below: the status block rendered only «Ви записані» and «Ви проводите це заняття», so
+    // a begun class fell through both and the keys vanished silently — the exact failure #2523's rule
+    // exists to prevent. These assert the line EXISTS for a plain viewer, which is what no test asked.
+
+    [Fact]
+    public void TimeState_FinishedClass_SaysItHasEnded()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.Contains("Class has finished", cut.Markup);
+    }
+
+    [Fact]
+    public void TimeState_ClassInProgress_IsNotReportedAsFinished()
+    {
+        // The boundary is EndUtc, not the StartUtc the key-gates use. Telling a student mid-class that
+        // the class is over is wrong, and it would contradict the «Провести заняття» key the same dock
+        // offers the host from StartUtc onwards.
+        var started = DateTimeOffset.UtcNow.AddMinutes(-30);
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", started, started.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.Contains("Class in progress", cut.Markup);
+        Assert.DoesNotContain("Class has finished", cut.Markup);
+    }
+
+    [Fact]
+    public void TimeState_UpcomingClass_SaysNothing()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.DoesNotContain("Class in progress", cut.Markup);
+        Assert.DoesNotContain("Class has finished", cut.Markup);
+    }
+
+    [Fact]
+    public void TimeState_IsShownToTheHostToo_NotOnlyWhereAKeyWasWithheld()
+    {
+        // «This already happened» is the same fact for a host as for a student, so the line is not
+        // conditioned on the viewer having been offered a booking key.
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        Assert.Contains("You're running this class", cut.Markup);
+        Assert.Contains("Class has finished", cut.Markup);
+    }
+
     [Fact]
     public void Missing_RendersNotFound()
     {
