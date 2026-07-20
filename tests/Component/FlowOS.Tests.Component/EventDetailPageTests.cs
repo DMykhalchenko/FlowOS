@@ -535,6 +535,104 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.SignUpEntry>?>(_entries);
     }
 
+    // ── The facet arrives AFTER the component resolved its identity (#3129) ──────────────────
+    //
+    // Found live, not by this suite: opening /me/event/{id} as a fresh page load showed the host of the
+    // class's own tenant «Стежити» — follow your own studio — and no «Провести заняття» at all, so the
+    // roster and everything behind it (attendance, visit consumption) were unreachable from a shared URL.
+    // Navigating to the SAME url from inside the app worked. The difference is only whether MainLayout
+    // had finished restoring the stored facet (#2583) before EventDetail asked for it.
+    //
+    // The order below IS the test: render FIRST with the facet unresolved, then set it. A test that
+    // activates the facet before rendering (as every other test here does, correctly) cannot see this.
+    [Fact]
+    public void AFacetRestoredAfterRender_UpdatesTheDock()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseSignUps();
+
+        // NOT ActivateHostFacet() — the facet is still unresolved while the component initialises.
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Run the class");
+
+        // MainLayout finishes restoring the person's stored facet.
+        cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host));
+
+        // Without the subscription nothing re-asks, and the host stays locked out of their own class.
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Run the class"));
+    }
+
+    [Fact]
+    public void AFacetRestoredAfterRender_AlsoRestoresOwnership()
+    {
+        // Zenbook's review of #3130. The first fix recomputed _canEdit and _canSeeSignUps on the facet
+        // restore and left _ownsThisClass stale — so after the restore the host got «Провести заняття»
+        // as intended AND was still offered «Записатися» on their own class, with no banner explaining
+        // the absence. That is #2523 itself, reachable from a shared URL.
+        //
+        // This asserts an ABSENCE, deliberately. #2523 is a rule about a key that must NOT be there, and
+        // the assertion that survives a late-arriving facet is the negative one — a test that only checks
+        // what appears cannot see a key that should have disappeared. The viewer is a host who is NOT the
+        // instructor, which is the case the live run happened to miss: flow.kyiv's actor IS its slot's
+        // instructor, so ownership passed through the other branch and hid this.
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
+        UseSignUps();
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host));
+
+        // A FUTURE class deliberately: on a past one #3067 withholds the booking keys anyway, so the
+        // absence would pass whether ownership was recomputed or not — a guard that cannot fail. The
+        // conduct key needs a past class and is covered by the test above; these two properties cannot
+        // share a fixture.
+        cut.WaitForAssertion(() => Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book"));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Join the waitlist");
+        cut.WaitForAssertion(() => Assert.Contains("You're running this class", cut.Markup));
+    }
+
+    [Fact]
+    public void TheControlForTheOwnershipTest_ANonHostOnTheSameFixtureIsOfferedTheKey()
+    {
+        // The control Zenbook's review made explicit, and it is what gives the assertion above meaning.
+        // "«Записатися» is absent" proves ownership was recomputed ONLY if the same fixture would
+        // otherwise offer it — otherwise the absence could come from a full class, a past class (#3067),
+        // or anything else, and the test would pass while measuring nothing.
+        //
+        // Both of us walked into exactly that today: an absence assertion on a June-2025 class, green
+        // because #3067 withholds the key on any begun class regardless of ownership. A right-looking
+        // result from the wrong cause, in the direction of "no defect here".
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
+        UseSignUps();
+
+        // Same slot, same time, same capacity — a viewer who owns nothing.
+        var stranger = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(stranger)))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book"));
+    }
+
     [Fact]
     public void Missing_RendersNotFound()
     {
