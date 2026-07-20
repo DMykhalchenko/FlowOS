@@ -192,10 +192,74 @@ public sealed class FlowUploadCropTests : FlowOSTestContext
         Assert.Contains(shape is null ? "OnUpload" : "OnCropped", ex.Message);
     }
 
-    private IRenderedComponent<FlowUpload> RenderWithCrop(Action<CroppedImage> onCropped)
+    // #3072 — the editor was a rectangle you DREW over the photo, and whatever you drew became the whole
+    // image, so marking a face produced a small image the render frame then blew up. Positioning and
+    // zooming were the same gesture. The fix inverts it: the stage IS the destination frame and the photo
+    // moves behind it.
+    //
+    // Read the limit of these four honestly. The no-upscale invariant is arithmetic in `window.flowosCrop`
+    // — cover-floor, a zoom ceiling of 1:1 source pixels, a canvas sized in source pixels — and bUnit has
+    // no canvas, no layout and no `naturalWidth`, so it CANNOT execute any of it. `flowosCrop.apply` is
+    // stubbed in this suite's constructor; it would return the same string for a correct implementation
+    // and for the magnifying one. What these guard is the half that lives in C#: the frame the person
+    // aims through, and the absence of the control that caused the defect. The arithmetic is verified
+    // live against a real image in the browser (see the PR's Validation section) — which is the only
+    // place it can be.
+    // `Free` declares NO aspect — it takes the photo's own, which the script can only know once the image
+    // decodes. A null here is therefore the correct answer, not a missing one.
+    [Theory]
+    [InlineData(CropShape.Square, "1")]
+    [InlineData(CropShape.Wide, "16 / 9")]
+    [InlineData(CropShape.Free, null)]
+    public void TheStageDeclaresTheDestinationsAspect_SoFramingAndResultAreTheSamePicture(CropShape shape, string? expected)
+    {
+        var cut = RenderWithCrop(_ => { }, shape);
+
+        Pick(cut);
+
+        Assert.Equal(expected, cut.Find(".fu-crop").GetAttribute("data-aspect"));
+    }
+
+    // The regression assertion. A `.fu-crop-sel` or a `.fu-handle` reappearing means somebody restored the
+    // draw-a-box control, which is the defect itself and not merely a styling difference.
+    [Fact]
+    public void NothingIsDrawnOnTopOfThePhoto_TheSelectionRectangleIsGone()
+    {
+        var cut = RenderWithCrop(_ => { });
+        Pick(cut);
+
+        Assert.Empty(cut.FindAll(".fu-crop-sel"));
+        Assert.Empty(cut.FindAll(".fu-handle"));
+    }
+
+    [Theory]
+    [InlineData(CropShape.Square, 1)]
+    [InlineData(CropShape.Wide, 0)]
+    [InlineData(CropShape.Free, 0)]
+    public void OnlyTheAvatarGetsTheRoundMask(CropShape shape, int expected)
+    {
+        var cut = RenderWithCrop(_ => { }, shape);
+
+        Pick(cut);
+
+        Assert.Equal(expected, cut.FindAll(".fu-crop-mask").Count);
+    }
+
+    // Two uploaders on one surface is the case the ids exist for (#2933). A zoom rail addressing the wrong
+    // stage would move the OTHER photo — and would look perfectly fine in a single-uploader screenshot.
+    [Fact]
+    public void TheZoomRailAddressesItsOwnStage()
+    {
+        var cut = RenderWithCrop(_ => { });
+        Pick(cut);
+
+        Assert.Equal(cut.Find(".fu-crop").Id, cut.Find(".fu-zoom-range").GetAttribute("data-stage"));
+    }
+
+    private IRenderedComponent<FlowUpload> RenderWithCrop(Action<CroppedImage> onCropped, CropShape shape = CropShape.Square)
         => Render<FlowUpload>(p => p
             .Add(c => c.Label, "Додати фото")
-            .Add(c => c.CropShape, CropShape.Square)
+            .Add(c => c.CropShape, shape)
             .Add(c => c.OnCropped, onCropped));
 
     public FlowUploadCropTests()

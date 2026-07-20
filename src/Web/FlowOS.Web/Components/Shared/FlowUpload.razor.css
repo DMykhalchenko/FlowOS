@@ -132,51 +132,65 @@
     }
 }
 
+/* #3072 — the stage IS the destination frame, in the destination's aspect: what you see here is what the
+   avatar/cover will show, so there is no second mental step between framing and result. The photo is
+   positioned behind it by JS and clipped by `overflow`. */
 .fu-crop {
     position: relative;
     aspect-ratio: 4 / 3;
     overflow: hidden;
     border-radius: 8px;
     background: var(--paper, #f5efe1);
-    touch-action: none; /* the stage owns the gesture; without this the page pans instead of the selection */
+    cursor: move;
+    touch-action: none; /* the stage owns the gesture; without this the page pans instead of the photo */
 }
 
+/* No per-shape rules live here on purpose. The aspect is applied by ONE mechanism for every shape —
+   the script reads `data-aspect` (or falls back to the photo's own ratio for `Free`) once the image
+   decodes — so a new shape is an enum case and nothing else. The 4/3 above is only what the empty
+   stage occupies before the photo decodes, so the sheet does not resize under the person. */
+
 .fu-crop-img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+    position: absolute;
     user-select: none;
     -webkit-user-drag: none;
 }
 
-.fu-crop-sel {
-    position: absolute;
-    border: 2px solid var(--take, #5e7a3f);
-    box-shadow: 0 0 0 9999px rgba(43, 41, 36, .42);
-    cursor: move;
-}
-
 /* Round is a MASK on the avatar, not a different crop: the bytes stay square so the same image still
-   renders correctly wherever it is shown unmasked. */
-.fu-crop-sel--round {
+   renders correctly wherever it is shown unmasked. The ring is painted with the sheet's own paper, so
+   the corners read as outside-the-avatar rather than as a dark overlay ON the photo — the photo is not
+   being obscured, it is being framed. */
+.fu-crop-mask {
+    position: absolute;
+    inset: 0;
     border-radius: 50%;
+    box-shadow: 0 0 0 9999px var(--paper-2, #ece5d6);
+    pointer-events: none;
 }
 
-.fu-handle {
-    position: absolute;
-    right: -11px;
-    bottom: -11px;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--take, #5e7a3f);
-    /* 22px is the glyph; the touch target is padded out to 44 via the ::before hit area below. */
+.fu-zoom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    min-height: 44px;
 }
 
-.fu-handle::before {
-    content: "";
-    position: absolute;
-    inset: -11px;
+.fu-zoom-cap {
+    color: var(--sumi-2, #6f6a5f);
+    font: 500 .75rem/1 inherit;
+}
+
+.fu-zoom-range {
+    flex: 1;
+    min-height: 44px; /* the rail is 3px; the TOUCH target is the full 44 (§6) */
+    accent-color: var(--take, #5e7a3f);
+    cursor: pointer;
+}
+
+.fu-zoom-range:disabled {
+    cursor: default;
+    opacity: .4;
 }
 
 .fu-crop-acts {

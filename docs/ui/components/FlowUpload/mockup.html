@@ -35,11 +35,19 @@
   /* #2933 — the crop step. On a phone it is a SHEET, not a dialog (§1): the image takes the top, the
      decision sits in the thumb zone. No fill on the confirm key — it is a canon primary like the trigger. */
   .fu-sheet { width: 260px; border: 1px solid var(--line-1); border-radius: 14px 14px 0 0; background: var(--paper-2); padding: 12px; }
-  .fu-crop-stage { position: relative; aspect-ratio: 4/3; border-radius: 8px; background: repeating-linear-gradient(45deg, #ded6c4 0 8px, #d6cdb9 8px 16px); }
-  .fu-crop-sel { position: absolute; inset: 14% 22%; border: 2px solid var(--take); box-shadow: 0 0 0 9999px rgba(43,41,36,.42); }
-  .fu-crop-sel--square { aspect-ratio: 1; inset: 10% auto auto 22%; height: 80%; border-radius: 50%; }
-  .fu-handle { position: absolute; width: 12px; height: 12px; background: var(--take); border-radius: 50%; }
-  .fu-handle--tl { top: -6px; left: -6px; } .fu-handle--br { bottom: -6px; right: -6px; }
+  /* #3072 — the stage IS the destination frame, in the destination's aspect. The photo sits behind it and
+     is panned; nothing is drawn ON TOP of the photo, because the person is not selecting a region. */
+  .fu-crop-stage { position: relative; overflow: hidden; border-radius: 8px; background: repeating-linear-gradient(45deg, #ded6c4 0 8px, #d6cdb9 8px 16px); }
+  .fu-crop-stage--square { aspect-ratio: 1; }
+  .fu-crop-stage--wide { aspect-ratio: 16/9; }
+  /* Round is a MASK over the square frame, never a different crop — the bytes stay square. */
+  .fu-crop-mask { position: absolute; inset: 0; box-shadow: 0 0 0 9999px var(--paper-2); border-radius: 50%; pointer-events: none; }
+  /* The zoom rail. Its floor is `cover` — where it opens — so the default is the most of the photo the
+     frame can show, and pulling right is the only way to magnify anything. */
+  .fu-zoom { display: flex; align-items: center; gap: 8px; margin-top: 10px; min-height: 44px; }
+  .fu-zoom-rail { flex: 1; height: 3px; border-radius: 2px; background: var(--line-1); position: relative; }
+  .fu-zoom-knob { position: absolute; left: 0; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--take); }
+  .fu-zoom-cap { font: 500 .75rem/1 var(--sans); color: var(--sumi-2); }
   /* #2933 — a custom trigger carries NONE of the text-trigger's chrome: no padding, no take-coloured
      text, no min-width. Only "this is the interactive surface" survives. */
   .fu-trigger-custom { display: inline-grid; place-items: center; cursor: pointer; position: relative; }
@@ -95,10 +103,14 @@
   </div>
 
   <div class="case">
-    <h2>cropping (#2933) — phone: a bottom sheet, confirm in the thumb zone</h2>
+    <h2>cropping (#2933, #3072) — phone: a bottom sheet, confirm in the thumb zone</h2>
     <div class="fu-sheet">
-      <div class="fu-crop-stage">
-        <div class="fu-crop-sel fu-crop-sel--square"><span class="fu-handle fu-handle--tl"></span><span class="fu-handle fu-handle--br"></span></div>
+      <div class="fu-crop-stage fu-crop-stage--square">
+        <div class="fu-crop-mask"></div>
+      </div>
+      <div class="fu-zoom">
+        <span class="fu-zoom-cap">Масштаб</span>
+        <span class="fu-zoom-rail"><span class="fu-zoom-knob"></span></span>
       </div>
       <div class="fu-crop-acts">
         <span class="fu-ghost">Скасувати</span>
@@ -106,9 +118,13 @@
       </div>
     </div>
     <p class="note" style="font-size:.8125rem">Square = 1:1 with a round mask (avatar); Wide = 16:9 (cover,
-      hall); Free = unconstrained (gallery). Only the selection is uploaded — the original never leaves the
-      device. <strong>MaxBytes is checked on the cropped output</strong>, so a big photo the person is about
-      to make small is not refused before they can.</p>
+      hall); Free = the photo's own aspect (gallery). <strong>The frame is fixed and the photo moves behind
+      it</strong> (#3072) — the person drags to say what is in focus, and that gesture magnifies nothing:
+      the stage opens at <code>cover</code>, the most of the photo the frame can show, and the zoom knob
+      starts at that floor. Scale never goes below it (a gap is not a picture) and never above 1:1 of the
+      source — <strong>the crop never upscales</strong>. Only the framed area is uploaded; the original
+      never leaves the device. <strong>MaxBytes is checked on the cropped output</strong>, so a big photo
+      the person is about to make small is not refused before they can.</p>
   </div>
 
   <div class="case">

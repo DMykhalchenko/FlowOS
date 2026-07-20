@@ -59,11 +59,21 @@
     @if (_cropping)
     {
         <div class="fu-sheet" role="dialog" aria-modal="true" aria-label="@CropText">
-            <div class="fu-crop" id="@_stageId" data-shape="@CropShape">
-                <img class="fu-crop-img" alt="" />
-                <div class="fu-crop-sel @(CropShape == Shared.CropShape.Square ? "fu-crop-sel--round" : "")">
-                    <span class="fu-handle fu-handle--br" aria-hidden="true"></span>
-                </div>
+            @* #3072 — the stage IS the destination frame: the photo moves BEHIND it. Nothing is drawn on
+               top of the photo, because the person is positioning it, not selecting a region of it. *@
+            <div class="fu-crop" id="@_stageId" data-aspect="@CropAspect">
+                <img class="fu-crop-img" alt="" draggable="false" />
+                @if (CropShape == Shared.CropShape.Square)
+                {
+                    <div class="fu-crop-mask" aria-hidden="true"></div>
+                }
+            </div>
+            <div class="fu-zoom">
+                <label class="fu-zoom-cap" for="@_zoomId">@ZoomText</label>
+                @* Opens at the floor — `cover` — so the photo starts at the most the frame can show and
+                   magnifying is something the person does on purpose, never a side effect of framing. *@
+                <input type="range" class="fu-zoom-range" id="@_zoomId" data-stage="@_stageId"
+                       min="0" max="100" value="0" step="1" aria-label="@ZoomText" />
             </div>
             <div class="fu-crop-acts">
                 <button type="button" class="fu-ghost" @onclick="CancelCrop">@CancelText</button>
@@ -149,12 +159,27 @@
     [Parameter] public string? ConfirmLabel { get; set; }
     [Parameter] public string? CancelLabel { get; set; }
     [Parameter] public string? CropLabel { get; set; }
+    [Parameter] public string? ZoomLabel { get; set; }
 
     private string ConfirmText => ConfirmLabel ?? Loc["Common.Crop.Confirm"];
     private string CancelText => CancelLabel ?? Loc["Common.Cancel"];
     private string CropText => CropLabel ?? Loc["Common.Crop.Title"];
+    private string ZoomText => ZoomLabel ?? Loc["Common.Crop.Zoom"];
+
+    /// The shape's aspect, in ONE place (#3072). It used to live in four that nothing linked: a doc
+    /// comment on the enum, a CSS class derived by `ToString().ToLowerInvariant()`, hardcoded ratios in
+    /// the stylesheet, and a `data-shape == "Free"` string compare in the JS. A fifth shape was a
+    /// four-file edit with no failing test if you missed one — and a missed CSS rule would not break
+    /// visibly, it would crop at 4/3 and look plausible. Null = "take the photo's own aspect".
+    private string? CropAspect => CropShape switch
+    {
+        Shared.CropShape.Square => "1",
+        Shared.CropShape.Wide => "16 / 9",
+        _ => null
+    };
 
     private readonly string _stageId = $"fus-{Guid.NewGuid():N}";
+    private readonly string _zoomId = $"fuz-{Guid.NewGuid():N}";
     private bool _cropping;
     private bool _applying;
     private string _pickedName = string.Empty;
