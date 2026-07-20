@@ -975,7 +975,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // Two unlinked rows rendered — the missing-client one was not dropped.
         Assert.Equal(2, cut.FindAll("li.ev-roster-row--unlinked").Count);
         // Still no mark buttons on either.
-        Assert.Empty(cut.FindAll("button").Where(b => b.TextContent.Contains("Present") || b.TextContent.Contains("No-show")));
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent.Contains("Present") || b.TextContent.Contains("No-show"));
     }
 
     [Fact]
