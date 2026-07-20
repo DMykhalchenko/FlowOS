@@ -130,7 +130,11 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
                 cancellationToken);
             return new TelegramBookingResult(TelegramBookingOutcome.Cancelled);
         }
-        catch (InvalidOperationException ex) when (ex.Message == "booking.cancellation_window_closed")
+        // #3086 — match the code Booking.Cancel actually throws. The filter tested a literal
+        // ("booking.cancellation_window_closed") that NOTHING throws, so this branch was dead and the
+        // #2708 catch below answered every window-closed cancel with the generic Refused. Bound to the
+        // constant now, so a rename of the code updates the throw site and this filter together.
+        catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Booking.CancellationWindowExpired)
         {
             return new TelegramBookingResult(TelegramBookingOutcome.CancellationWindowClosed);
         }
