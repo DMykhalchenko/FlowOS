@@ -9,6 +9,9 @@ public sealed class ConnectTelegramBotHandler
 {
     // What the bot's profile says. Kept here rather than in a resource file because it is one
     // string with no per-tenant variation yet; when studios can word their own, it moves.
+    // Both branches read these, so neither can drift from the other by editing one call site.
+    private const string BotLocale = "uk";
+
     private const string BotDescription =
         "Нагадування про заняття, ваші записи та підтвердження — від вашої студії у FlowOS.";
 
@@ -88,12 +91,14 @@ public sealed class ConnectTelegramBotHandler
 
         if (existing is not null)
         {
-            existing.Reconnect(command.BotToken, webhookToken, webhookSecret, now);
+            existing.Reconnect(
+                command.BotToken, webhookToken, webhookSecret, BotLocale,
+                [.. commands.Select(c => c.Command)], now);
         }
         else
         {
             var config = TelegramBotConfig.Create(
-                command.TenantId, webhookToken, webhookSecret, command.BotToken, "uk",
+                command.TenantId, webhookToken, webhookSecret, command.BotToken, BotLocale,
                 [.. commands.Select(c => c.Command)], now);
             await _configs.AddAsync(config, cancellationToken);
         }

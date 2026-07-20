@@ -151,4 +151,79 @@ public sealed class TelegramBotPresentationTests
             Arg.Any<string>(), Arg.Any<IReadOnlyList<TelegramCommandListing>>(),
             Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
+
+    /// <summary>
+    /// Both connect branches must leave the config in the SAME state — that is the whole content
+    /// of #3064. #3053 wrote the locale and the advertised commands in Create(...) only, so every
+    /// tenant that already had a bot reconnected without them, which is every tenant after its
+    /// first connect ever. Six tests passed throughout, because every one of them constructed the
+    /// no-existing-config case.
+    ///
+    /// So these assert the branches AGAINST EACH OTHER rather than each against a literal: a test
+    /// that checks only the values I happen to remember today would miss the next field added to
+    /// one branch and not the other, which is exactly how this arrived.
+    /// </summary>
+    private static (ConnectTelegramBotHandler Handler, ITelegramBotConfigRepository Configs) BuildWithExisting(
+        TelegramBotConfig existing, params ITelegramUpdateHandler[] handlers)
+    {
+        var api = Substitute.For<ITelegramBotApiPort>();
+        api.ValidateBotTokenAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new TelegramBotInfo(1, "syntez_bot", "Syntez"));
+
+        var configs = Substitute.For<ITelegramBotConfigRepository>();
+        configs.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(existing);
+
+        return (new ConnectTelegramBotHandler(
+            api, configs, handlers, NullLogger<ConnectTelegramBotHandler>.Instance), configs);
+    }
+
+    private static TelegramBotConfig StaleConfig() =>
+        TelegramBotConfig.Create(
+            Tenant, "old-webhook-token", "old-secret", "old:token",
+            "en", [], DateTimeOffset.UtcNow.AddDays(-2));
+
+    [Fact]
+    public async Task Reconnecting_AnExistingBot_WritesTheLocaleAndCommandsToo()
+    {
+        var existing = StaleConfig();
+        var (handler, _) = BuildWithExisting(
+            existing, new CommandHandler("start", "Підключити"), new CommandHandler("bookings", "Записи"));
+
+        await handler.HandleAsync(Command(), CancellationToken.None);
+
+        Assert.Equal("uk", existing.DefaultLocale);
+        Assert.Equal(["bookings", "start"], existing.EnabledCommands);
+    }
+
+    [Fact]
+    public async Task BothConnectBranches_LeaveTheSameState()
+    {
+        ITelegramUpdateHandler[] handlers =
+            [new CommandHandler("start", "Підключити"), new CommandHandler("schedule", "Розклад")];
+
+        // fresh branch: capture what Create(...) produced
+        TelegramBotConfig? created = null;
+        var api = Substitute.For<ITelegramBotApiPort>();
+        api.ValidateBotTokenAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new TelegramBotInfo(1, "syntez_bot", "Syntez"));
+        var freshRepo = Substitute.For<ITelegramBotConfigRepository>();
+        freshRepo.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns((TelegramBotConfig?)null);
+        await freshRepo.AddAsync(Arg.Do<TelegramBotConfig>(c => created = c), Arg.Any<CancellationToken>());
+
+        await new ConnectTelegramBotHandler(api, freshRepo, handlers,
+            NullLogger<ConnectTelegramBotHandler>.Instance).HandleAsync(Command(), CancellationToken.None);
+
+        // existing branch: run Reconnect(...) over a stale config
+        var reconnected = StaleConfig();
+        var (handler, _) = BuildWithExisting(reconnected, handlers);
+        await handler.HandleAsync(Command(), CancellationToken.None);
+
+        Assert.NotNull(created);
+        Assert.Equal(created!.DefaultLocale, reconnected.DefaultLocale);
+        Assert.Equal(created.EnabledCommands, reconnected.EnabledCommands);
+        Assert.Equal(created.IsEnabled, reconnected.IsEnabled);
+        Assert.Equal(created.BotToken, reconnected.BotToken);
+    }
 }
