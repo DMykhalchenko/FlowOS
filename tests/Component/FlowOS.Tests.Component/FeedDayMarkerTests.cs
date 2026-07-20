@@ -1,5 +1,7 @@
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -14,6 +16,11 @@ namespace FlowOS.Tests.Component;
 public sealed class FeedDayMarkerTests
 {
     private static readonly DateTimeOffset Now = new(2026, 7, 13, 12, 0, 0, TimeSpan.Zero);
+
+    // The day a row falls on is the STUDIO's day, not the server's (#3058), so the rule takes the zone as
+    // an argument. Midday UTC is the same date in Kyiv, so these cases read identically either way — the
+    // point is that the frame is now stated rather than inherited from whatever host runs the test.
+    private static readonly StudioTime Studio = new(new ConfigurationBuilder().Build());
 
     [Theory]
     // Windows long enough that dozens of rows share a date and the eye needs to see where a day ends.
@@ -45,16 +52,16 @@ public sealed class FeedDayMarkerTests
             new Row(Now.AddDays(-1).AddHours(-3)),   // same day             → none
         };
 
-        Assert.NotNull(FeedDayMarkerRule.DayLabel(rows, 0));
-        Assert.Null(FeedDayMarkerRule.DayLabel(rows, 1));
-        Assert.NotNull(FeedDayMarkerRule.DayLabel(rows, 2));
-        Assert.Null(FeedDayMarkerRule.DayLabel(rows, 3));
+        Assert.NotNull(FeedDayMarkerRule.DayLabel(rows, 0, Studio));
+        Assert.Null(FeedDayMarkerRule.DayLabel(rows, 1, Studio));
+        Assert.NotNull(FeedDayMarkerRule.DayLabel(rows, 2, Studio));
+        Assert.Null(FeedDayMarkerRule.DayLabel(rows, 3, Studio));
     }
 
     // A row that does not know when it is may not be given a day (#2512 — the T-shirt with a timestamp).
     [Fact]
     public void DayLabel_IsNeverGiven_ToARowWithNoTime()
-        => Assert.Null(FeedDayMarkerRule.DayLabel([new Row(Now, HasTime: false)], 0));
+        => Assert.Null(FeedDayMarkerRule.DayLabel([new Row(Now, HasTime: false)], 0, Studio));
 
     private sealed record Row(DateTimeOffset When, bool HasTime = true) : IFeedItem
     {

@@ -93,25 +93,22 @@
 
     // ── time ────────────────────────────────────────────────────────────────────────────────────
     //
-    // DELIBERATE, AND THE OPPOSITE OF WHAT LOOKS RIGHT: every formatter below pins timeZone: 'UTC',
-    // so the stored clock value is rendered VERBATIM rather than converted to the device's timezone.
+    // #3058 landed: slot instants are true UTC now, so this renders in the DEVICE's timezone like any
+    // honest client would. The previous version pinned timeZone: 'UTC' on every formatter — deliberately,
+    // and correctly for its moment: storage held local wall-time labelled UTC, the web app read it back on
+    // a UTC server, and the two errors cancelled. Rendering device-local then would have shown 22:00 for
+    // the class the web app called 19:00, and the honest surface would have looked like the broken one.
     //
-    // Why: slot times are currently written as local wall-time labelled UTC and read back on a
-    // UTC-TZ server, so the two errors cancel and the web app shows the hour the studio typed
-    // (#3058). A device-local render here would be the only honest one in the product — and would
-    // therefore show 22:00 for the class the web app calls 19:00, making the correct surface look
-    // broken. Owner decision (2026-07-19): one consistent answer beats two disagreeing ones.
-    //
-    // DO NOT "fix" this to toLocaleTimeString() without #3058. It reads like an obvious improvement
-    // and silently breaks the agreement between two surfaces. When #3058 lands, drop every
-    // timeZone: 'UTC' below and delete this comment.
-    var fmtTime = new Intl.DateTimeFormat('uk-UA', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' });
-    var fmtDate = new Intl.DateTimeFormat('uk-UA', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+    // Both halves move together or neither does. That is why this pin could not be lifted on its own, and
+    // why it is lifted HERE rather than in a tidy-up: the frame changed underneath it.
+    var fmtTime = new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit' });
+    var fmtDate = new Intl.DateTimeFormat('uk-UA', { weekday: 'short', day: 'numeric', month: 'short' });
 
-    function utcDayIndex(date) {
-        // Day bucket in the SAME frame the times are rendered in — mixing frames here is what puts
-        // "завтра" on a row that says today's date.
-        return Math.floor(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) / 86400000);
+    function localDayIndex(date) {
+        // Day bucket in the SAME frame the times are rendered in — mixing frames is what puts "завтра" on
+        // a row showing today's date. It moved from UTC to device-local with the formatters above, for
+        // exactly the reason the old comment gave for keeping them together.
+        return Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000);
     }
 
     function describeWhen(startIso, endIso) {
@@ -119,7 +116,7 @@
         var end = new Date(endIso);
         if (isNaN(start.getTime())) return '';
 
-        var days = utcDayIndex(start) - utcDayIndex(new Date());
+        var days = localDayIndex(start) - localDayIndex(new Date());
         var day = days === 0 ? 'сьогодні' : days === 1 ? 'завтра' : fmtDate.format(start);
         var time = fmtTime.format(start) + (isNaN(end.getTime()) ? '' : ' – ' + fmtTime.format(end));
 

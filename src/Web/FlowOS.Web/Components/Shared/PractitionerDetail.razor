@@ -21,6 +21,7 @@
 @inject NavigationManager Navigation
 @inject ShellDockState Dock
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IDisposable
 
 <div class="prd-shell">
@@ -59,9 +60,9 @@
                     <span class="prd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
                     <span class="prd-row-tx">
                         <span class="prd-row-title">@slot.Title</span>
-                        <span class="prd-row-when">@slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM")</span>
+                        <span class="prd-row-when">@StudioTime.ToDisplay(slot.StartUtc).ToString("dddd, d MMMM")</span>
                     </span>
-                    <span class="prd-row-rt">@slot.StartUtc.ToLocalTime().ToString("HH:mm")</span>
+                    <span class="prd-row-rt">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm")</span>
                     <span class="prd-row-go"><FlowIcon Name="chevron-right" Size="18" /></span>
                 </button>
             }

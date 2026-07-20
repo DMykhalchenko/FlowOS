@@ -19,19 +19,20 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<SlotDetail> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IDisposable
 
 <div class="spd-shell">
     <header class="spd-hero">
         <div class="spd-hero-ctx">@StatusLabel</div>
         <h1 class="spd-hero-title">@Slot.Title</h1>
-        <div class="spd-hero-sub">@Slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM")</div>
+        <div class="spd-hero-sub">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM")</div>
     </header>
 
     <div class="spd-rows">
         <div class="spd-row">
             <span class="spd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
-            <span class="spd-row-tx">@Slot.StartUtc.ToLocalTime().ToString("HH:mm")–@Slot.EndUtc.ToLocalTime().ToString("HH:mm")</span>
+            <span class="spd-row-tx">@StudioTime.ToDisplay(Slot.StartUtc).ToString("HH:mm")–@StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</span>
         </div>
         <div class="spd-row">
             <span class="spd-row-ic"><FlowIcon Name="person" Size="18" /></span>
