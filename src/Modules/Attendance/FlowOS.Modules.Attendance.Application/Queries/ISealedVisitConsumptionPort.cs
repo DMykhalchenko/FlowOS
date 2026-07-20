@@ -41,8 +41,26 @@ public interface ISealedVisitConsumptionPort
 {
     /// <summary>
     /// Called AFTER the seal is durable. Consumption never precedes it: a class that failed to seal must
-    /// charge nobody, whereas a seal whose consumption failed is recoverable — a retry redraws, and the
-    /// unique index refuses the second draw.
+    /// charge nobody.
+    ///
+    /// <para><b>Consumption is BEST-EFFORT-ONCE. Nothing retries it, and a failure needs a human.</b> An
+    /// earlier version of this comment claimed the opposite — "a retry redraws" — which was false and is
+    /// recorded here rather than quietly deleted, because a comment promising recovery is worse than no
+    /// comment: it stops the next reader looking for the hole. Found by Tesseract reviewing #3125, and it
+    /// is the same shape this issue exists to close — a stated guarantee with nothing behind it — except
+    /// that here the cost is money rather than an empty table.</para>
+    ///
+    /// <para>Why no path redraws: the host path cannot repeat, because <c>Seal()</c> throws
+    /// <c>act.occurrence_already_sealed</c> (<c>ActOccurrence.cs:320</c>) and the seal is durable before
+    /// this is ever called — so pressing the button again fails BEFORE consumption. The timeout sweep
+    /// cannot pick it up either, because <c>FindOpenPastGraceAsync</c> selects only OPEN occurrences and
+    /// a sealed one never returns.</para>
+    ///
+    /// <para>So an implementation must make a partial failure LOUD and per-person, never abandon the
+    /// remaining students, and never let a failure escape into the caller — the timeout sweep seals many
+    /// occurrences in one pass, and one unpaid class must not stop the rest from being sealed at all.
+    /// The real fix is ADR-0015's outbox (#2544); until it exists this is a known manual-repair path and
+    /// says so out loud.</para>
     /// </summary>
     Task ConsumeAsync(
         TenantId tenantId,

@@ -96,7 +96,21 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
                 continue;
             }
 
-            admittedBy[TrustSubjectRef.From(new PlatformActorId(actorId))] = (booking.Id, booking.MembershipId);
+            // #3125 review — FIRST WINS, and a collision is reported rather than silently resolved.
+            //
+            // Two confirmed bookings for one client on one slot should be impossible: Booking.Confirm
+            // throws booking.duplicate_active_booking. But that guard is a check-then-act on a flag the
+            // CALLER supplies (CreateBookingCommand:52 → Confirm), not a database constraint, so a race
+            // can still land two. Assigning by indexer would then pick whichever happened to be enumerated
+            // last — a person charged against an arbitrary booking, so possibly the wrong membership, with
+            // nothing anywhere saying a choice was made.
+            var subject = TrustSubjectRef.From(new PlatformActorId(actorId));
+            if (!admittedBy.TryAdd(subject, (booking.Id, booking.MembershipId)))
+                _logger.LogWarning(
+                    "Sealed occurrence for slot {SlotId}: client {ClientId} has more than one confirmed booking "
+                    + "(booking.duplicate_active_booking should have prevented this). Drawing on the first; "
+                    + "booking {IgnoredBookingId} was ignored.",
+                    slotId, booking.ClientId, booking.Id);
         }
 
         if (unchargeable.Count > 0)
@@ -122,9 +136,33 @@ internal sealed class SealedVisitConsumptionAdapter : ISealedVisitConsumptionPor
             if (admission.MembershipId is not { } membershipId)
                 continue;
 
-            await consume
-                .ConsumeVisitAsync(tenantId, membershipId, presence.AttendanceId, admission.BookingId, cancellationToken)
-                .ConfigureAwait(false);
+            // #3125 review — EVERY STUDENT IS DRAWN INDEPENDENTLY, and a failure is loud and named.
+            //
+            // Nothing retries this (see ISealedVisitConsumptionPort): the seal is already durable, the
+            // host path refuses a second Seal, and the timeout sweep only ever selects OPEN occurrences.
+            // So an exception escaping here would abandon every student after this one — a half-charged
+            // class, permanently, with no record of where it stopped. Worse, it would propagate into the
+            // timeout sweep, where one unpaid class would stop every other occurrence being sealed.
+            //
+            // Catching per student turns a silent partial loss into a list someone can act on. It is not
+            // a substitute for the outbox (#2544); it is the honest interim.
+            try
+            {
+                await consume
+                    .ConsumeVisitAsync(tenantId, membershipId, presence.AttendanceId, admission.BookingId, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Error, not Warning: a visit that should have been spent and was not is money the studio
+                // will not otherwise learn it is owed. Every id needed for manual repair is on the line.
+                _logger.LogError(
+                    ex,
+                    "Sealed occurrence for slot {SlotId}: FAILED to draw a visit from membership {MembershipId} "
+                    + "for attendance {AttendanceId} (booking {BookingId}). Nothing will retry this — the seal is "
+                    + "already durable and no path re-visits a sealed occurrence. Manual repair required.",
+                    slotId, membershipId, presence.AttendanceId, admission.BookingId);
+            }
         }
     }
 }

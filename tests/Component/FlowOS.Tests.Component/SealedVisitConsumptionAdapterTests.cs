@@ -29,8 +29,15 @@ public sealed class SealedVisitConsumptionAdapterTests
     private sealed class RecordingConsume : IMembershipConsumePort
     {
         public List<ConsumedCall> Calls { get; } = [];
+
+        /// <summary>Memberships whose draw blows up — for the partial-failure case.</summary>
+        public HashSet<Guid> Failing { get; } = [];
+
         public Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, CancellationToken ct)
         {
+            if (Failing.Contains(membershipId))
+                throw new InvalidOperationException("membership.consume_exploded");
+
             Calls.Add(new ConsumedCall(membershipId, attendanceId, bookingId));
             return Task.CompletedTask;
         }
@@ -168,5 +175,69 @@ public sealed class SealedVisitConsumptionAdapterTests
             CancellationToken.None);
 
         Assert.Empty(consumed.Calls);
+    }
+
+    [Fact]
+    public async Task OneStudentsFailure_DoesNotAbandonTheRest()
+    {
+        // #3125 review. Nothing retries consumption: the seal is already durable, the host path refuses a
+        // second Seal, and the timeout sweep only ever selects OPEN occurrences. So an exception escaping
+        // mid-loop would leave every later student permanently uncharged — a half-paid class with no
+        // record of where it stopped — and would propagate into the sweep, stopping other occurrences
+        // being sealed at all. Each draw is therefore independent.
+        var firstActor = Guid.NewGuid();
+        var secondActor = Guid.NewGuid();
+        var firstClient = Guid.NewGuid();
+        var secondClient = Guid.NewGuid();
+        var explodingMembership = Guid.NewGuid();
+        var goodMembership = Guid.NewGuid();
+
+        var firstBooking = AConfirmedBooking(firstClient, explodingMembership);
+        var (port, consumed) = BuildWith(
+            [firstBooking, AConfirmedBooking(secondClient, goodMembership)],
+            new Dictionary<Guid, ClientDto?>
+            {
+                [firstClient] = ALinkedClient(firstClient, firstActor),
+                [secondClient] = ALinkedClient(secondClient, secondActor),
+            });
+        consumed.Failing.Add(explodingMembership);
+
+        await port.ConsumeAsync(Tenant, firstBooking.SlotId,
+            [
+                new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(firstActor))),
+                new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(secondActor))),
+            ],
+            CancellationToken.None);
+
+        // The second student is still charged, and the failure did not escape into the seal caller.
+        var call = Assert.Single(consumed.Calls);
+        Assert.Equal(goodMembership, call.MembershipId);
+    }
+
+    [Fact]
+    public async Task TwoConfirmedBookingsForOneClient_DrawOnTheFirstDeterministically()
+    {
+        // Should be impossible — Booking.Confirm throws booking.duplicate_active_booking — but that guard
+        // is a check-then-act on a caller-supplied flag, not a database constraint, so a race can land
+        // two. Indexer assignment would pick whichever was enumerated last, charging an arbitrary
+        // booking's membership with nothing recording that a choice was made.
+        var actor = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var firstMembership = Guid.NewGuid();
+        var secondMembership = Guid.NewGuid();
+
+        var first = AConfirmedBooking(clientId, firstMembership);
+        var second = AConfirmedBooking(clientId, secondMembership);
+        var (port, consumed) = BuildWith(
+            [first, second],
+            new Dictionary<Guid, ClientDto?> { [clientId] = ALinkedClient(clientId, actor) });
+
+        await port.ConsumeAsync(Tenant, first.SlotId,
+            [new SealedPresence(Guid.NewGuid(), TrustSubjectRef.From(new PlatformActorId(actor)))],
+            CancellationToken.None);
+
+        var call = Assert.Single(consumed.Calls);
+        Assert.Equal(firstMembership, call.MembershipId);
+        Assert.Equal(first.Id, call.BookingId);
     }
 }
