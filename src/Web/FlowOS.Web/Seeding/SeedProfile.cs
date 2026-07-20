@@ -20,6 +20,9 @@ internal static class SeedProfile
             "demo-teacher-regular-cycle",
             "demo-host-filling",
             "demo-studios-with-schedule",
+            // #3127 — the money path (book on a membership -> present -> seal -> visit drawn) had no
+            // seeded data able to execute it. Last, because it needs nothing from the others.
+            "demo-membership-consumption",
         ],
         "multi-tenant" => ["content-hub-showcase"],
         // #2819 — the single-studio REFERENCE («эталон») profile: «Сінтез» / Маргарита Михальченко,
