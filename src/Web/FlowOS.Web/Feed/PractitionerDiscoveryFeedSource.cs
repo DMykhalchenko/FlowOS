@@ -22,30 +22,21 @@ namespace FlowOS.Web.Feed;
 // shape — there is no event to show, so the row cannot pretend one exists).
 internal sealed class PractitionerDiscoveryFeedSource
 {
-    private readonly GetPractitionersByDisciplineHandler _practitioners;
-    private readonly GetPublicOpenSlotsHandler _slots;
-    private readonly IStudioCollaborationRepository _collaborations;
-    private readonly ITenantRepository _tenants;
-    private readonly IBookingRepository _bookings;
+    // #3069 / #2721 / ADR-0014 — NOTHING circuit-lifetime is held here. Every EF DbContext is Scoped
+    // and in Blazor Server one DI scope is the CIRCUIT, so a constructor-injected handler shares its
+    // context with every component on screen. This source loads while the rest of the ring loads, and
+    // DefaultActiveFeedStore.SafeLoadAsync catches the collision and "degrades it to empty" — so the
+    // failure is not a crash but a CALM, WRONG, BELIEVABLE cell. On the demo seed that was 12-38
+    // "A second operation was started on this context instance" per load, and Discover showed nothing.
     private readonly IStringLocalizer<PublicResource> _localizer;
     private readonly IPersonAvatarClient _personAvatar;
     private readonly IServiceScopeFactory _scopeFactory;
 
     public PractitionerDiscoveryFeedSource(
-        GetPractitionersByDisciplineHandler practitioners,
-        GetPublicOpenSlotsHandler slots,
-        IStudioCollaborationRepository collaborations,
-        ITenantRepository tenants,
-        IBookingRepository bookings,
         IStringLocalizer<PublicResource> localizer,
         IPersonAvatarClient personAvatar,
         IServiceScopeFactory scopeFactory)
     {
-        _practitioners = practitioners;
-        _slots = slots;
-        _collaborations = collaborations;
-        _tenants = tenants;
-        _bookings = bookings;
         _localizer = localizer;
         _personAvatar = personAvatar;
         _scopeFactory = scopeFactory;
@@ -66,10 +57,23 @@ internal sealed class PractitionerDiscoveryFeedSource
         // an unfiltered one.
         if (disciplines.Count == 0) return [];
 
+        // ONE private scope for the whole load. The operation here is "produce this cell's rows", so
+        // that is the unit that gets its own DbContexts — resolving per-query instead would open six
+        // scopes for one logical read and lose the shared change-tracker between them for nothing.
+        // Everything circuit-lifetime is resolved from it and never escapes it (the DTOs returned are
+        // plain records, holding no tracked entity).
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var practitioners = scope.ServiceProvider.GetRequiredService<GetPractitionersByDisciplineHandler>();
+        var slotsHandler = scope.ServiceProvider.GetRequiredService<GetPublicOpenSlotsHandler>();
+        var collaborations = scope.ServiceProvider.GetRequiredService<IStudioCollaborationRepository>();
+        var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
+        var bookings = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+        var conductedCounts = scope.ServiceProvider.GetRequiredService<GetConductedClassCountsQueryHandler>();
+
         var byActor = new Dictionary<Guid, PractitionerProfileDto>();
         foreach (var discipline in disciplines)
         {
-            var found = await _practitioners
+            var found = await practitioners
                 .HandleAsync(new GetPractitionersByDisciplineQuery(discipline), cancellationToken)
                 .ConfigureAwait(false);
 
@@ -85,38 +89,30 @@ internal sealed class PractitionerDiscoveryFeedSource
         var standing = new Dictionary<Guid, string>();
         if (studioTenantId is { } tenant)
         {
-            foreach (var c in await _collaborations.GetByTenantAsync(tenant, 0, int.MaxValue, cancellationToken).ConfigureAwait(false))
+            foreach (var c in await collaborations.GetByTenantAsync(tenant, 0, int.MaxValue, cancellationToken).ConfigureAwait(false))
                 standing[c.PractitionerActorId.Value] = c.Status.ToString();
         }
 
         // Their upcoming classes, already discipline-filtered by the same rule the feed applies (#2500),
         // so a Yoga teacher's Capoeira class does not count toward what they have *for you*.
-        var slots = await _slots
+        var slots = await slotsHandler
             .HandleAsync(new GetPublicOpenSlotsQuery(from, to, disciplines), cancellationToken)
             .ConfigureAwait(false);
 
         // #2681 — the row IS a person, so its face comes from the person, not from the practitioner
         // profile the row was built from. One call for the whole cell, not one per row.
-        // Resolved from a FRESH CHILD SCOPE, not constructor-injected — ADR-0014, and not ceremony.
-        // Every DbContext is Scoped, and in Blazor Server one DI scope is the CIRCUIT, so this handler
-        // would otherwise share its context with every other component on screen. The tally costs N
-        // sequential round trips (EF cannot translate the batch form — see CountConductedBySubjectsAsync),
-        // and N round trips on the circuit's shared context is precisely the window #2453 crashes in.
-        // A private scope makes this projection's cost its own: it cannot widen anyone else's race.
+        // The tally costs N sequential round trips (EF cannot translate the batch form — see
+        // CountConductedBySubjectsAsync). N round trips on the CIRCUIT's shared context is precisely the
+        // window #2453 crashes in, which is why this whole method now runs in its own scope.
         //
         // Absent from the dictionary means "has taught none through this platform", which the hero
         // renders as SILENCE rather than as a zero (#2818).
-        IReadOnlyDictionary<TrustSubjectRef, int> conducted;
-        await using (var scope = _scopeFactory.CreateAsyncScope())
-        {
-            conducted = await scope.ServiceProvider
-                .GetRequiredService<GetConductedClassCountsQueryHandler>()
-                .HandleAsync(
-                    new GetConductedClassCountsQuery(
-                        [.. byActor.Keys.Select(id => TrustSubjectRef.From(new PlatformActorId(id)))]),
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
+        var conducted = await conductedCounts
+            .HandleAsync(
+                new GetConductedClassCountsQuery(
+                    [.. byActor.Keys.Select(id => TrustSubjectRef.From(new PlatformActorId(id)))]),
+                cancellationToken)
+            .ConfigureAwait(false);
 
         var faces = await _personAvatar
             .GetManyAsync([.. byActor.Keys.Select(id => new PlatformActorId(id))], cancellationToken)
@@ -133,14 +129,14 @@ internal sealed class PractitionerDiscoveryFeedSource
         var studioNames = new Dictionary<Guid, string>();
         foreach (var tenantId in eligible.Select(s => s.TenantId).Distinct())
         {
-            var t = await _tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+            var t = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
             if (t is not null) studioNames[tenantId] = t.Name;
         }
 
         var upcoming = new Dictionary<Guid, List<PractitionerClassDto>>();
         foreach (var s in eligible.OrderBy(s => s.StartUtc))
         {
-            var booked = await _bookings
+            var booked = await bookings
                 .CountConfirmedForSlotAsync(new TenantId(s.TenantId), new Modules.Booking.Domain.ValueObjects.SlotId(s.SlotId), cancellationToken)
                 .ConfigureAwait(false);
             var list = upcoming.TryGetValue(s.InstructorActorId!.Value, out var existing) ? existing : upcoming[s.InstructorActorId!.Value] = [];

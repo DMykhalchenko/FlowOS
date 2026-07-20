@@ -105,7 +105,13 @@ public sealed class WebClientScopeIsolationGuardTests
     // read, not a silence: remove a name when its source resolves per-operation, never add one.
     private static readonly HashSet<string> FeedSourcesNotYetMigrated = new(StringComparer.Ordinal)
     {
-        "DiscoveryFeedSource", "PractitionerDiscoveryFeedSource",
+        // PractitionerDiscoveryFeedSource migrated (#3069): it held FIVE circuit-lifetime dependencies and
+        // lost the race on the demo seed every time — 12-38 "A second operation was started on this
+        // context instance" per load, and Discover rendered an empty cell rather than an error, exactly
+        // as the note above predicts. Found while trying to SCREENSHOT a change to that cell (#2818):
+        // the surface would not load, and the log said why. No suite reaches this — a component test
+        // runs no circuit and no database.
+        "DiscoveryFeedSource",
         "FollowedActorsIntentFeedSource", "FollowedStudiosFeedSource",
         "HostFeedSource", "HostCommitmentFeedSource",
         "TeacherFeedSource", "TeacherCommitmentFeedSource",
