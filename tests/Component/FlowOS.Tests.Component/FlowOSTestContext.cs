@@ -291,9 +291,9 @@ public abstract class FlowOSTestContext : BunitContext
 
     private sealed class NullSignUpListClient : FlowOS.Web.Scheduling.ISignUpListClient
     {
-        public Task<IReadOnlyList<FlowOS.Web.Scheduling.SignUpEntry>?> GetAsync(
+        public Task<FlowOS.Web.Scheduling.SignUpListView?> GetAsync(
             Guid slotId, System.Security.Claims.ClaimsPrincipal viewer, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.SignUpEntry>?>(null);
+            => Task.FromResult<FlowOS.Web.Scheduling.SignUpListView?>(null);
     }
 
     private sealed class NullActiveFeedStore : IActiveFeedStore

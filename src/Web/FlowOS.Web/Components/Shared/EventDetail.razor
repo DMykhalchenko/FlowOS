@@ -255,42 +255,65 @@
                        relationship is what a future edit would break. *@
                     <p class="ev-step-hint" role="alert">@Localizer["Detail.SignUpsRefused"]</p>
                 }
-                else if (_signUps.Count == 0)
+                else if (_signUps.SignedUp.Count == 0 && _signUps.Waitlisted.Count == 0)
                 {
-                    @* An empty list is a real answer, not a failure: nobody has booked yet. *@
+                    @* An empty view is a real answer, not a failure: nobody has booked and nobody is queued. *@
                     <p class="ev-step-hint">@Localizer["Detail.SignUpsEmpty"]</p>
                 }
                 else
                 {
-                    <p class="ev-signup-label">@Localizer["Detail.SignUpsCount", _signUps.Count]</p>
-                    <ul class="ev-signup">
-                        @foreach (var person in _signUps)
-                        {
-                            <li class="ev-signup-row">
-                                <span class="ev-signup-body">
-                                    <span class="ev-signup-name">@person.DisplayName</span>
-                                    <span class="ev-signup-sub">
-                                        @Localizer["Detail.SignUpConfirmed"]@(person.HasPlatformAccount ? "" : $" · {Localizer["Detail.SignUpNoAccount"].Value}")
-                                    </span>
+                    @* One row grammar for both sections (#3121): the queued rows differ from the confirmed
+                       ones only in the sub-line word, so the row — including the tel:/mailto: reach — is a
+                       single template driven by a status label, never two copies that could drift apart. *@
+                    RenderFragment<(FlowOS.Web.Scheduling.SignUpEntry Person, string Status)> signUpRow = ctx =>
+                        @<li class="ev-signup-row">
+                            <span class="ev-signup-body">
+                                <span class="ev-signup-name">@ctx.Person.DisplayName</span>
+                                <span class="ev-signup-sub">
+                                    @ctx.Status@(ctx.Person.HasPlatformAccount ? "" : $" · {Localizer["Detail.SignUpNoAccount"].Value}")
                                 </span>
-                                <span class="ev-signup-reach">
-                                    @* Absent, never disabled: a glyph you cannot use is worse than no glyph. *@
-                                    @if (person.Phone is { } phone)
-                                    {
-                                        <a class="ev-reach" href="@($"tel:{phone}")" aria-label="@Localizer["Detail.SignUpCall", person.DisplayName]">
-                                            <FlowIcon Name="phone" Size="18" />
-                                        </a>
-                                    }
-                                    @if (person.Email is { } email)
-                                    {
-                                        <a class="ev-reach" href="@($"mailto:{email}")" aria-label="@Localizer["Detail.SignUpMail", person.DisplayName]">
-                                            <FlowIcon Name="mail" Size="18" />
-                                        </a>
-                                    }
-                                </span>
-                            </li>
-                        }
-                    </ul>
+                            </span>
+                            <span class="ev-signup-reach">
+                                @* Absent, never disabled: a glyph you cannot use is worse than no glyph. *@
+                                @if (ctx.Person.Phone is { } phone)
+                                {
+                                    <a class="ev-reach" href="@($"tel:{phone}")" aria-label="@Localizer["Detail.SignUpCall", ctx.Person.DisplayName]">
+                                        <FlowIcon Name="phone" Size="18" />
+                                    </a>
+                                }
+                                @if (ctx.Person.Email is { } email)
+                                {
+                                    <a class="ev-reach" href="@($"mailto:{email}")" aria-label="@Localizer["Detail.SignUpMail", ctx.Person.DisplayName]">
+                                        <FlowIcon Name="mail" Size="18" />
+                                    </a>
+                                }
+                            </span>
+                        </li>;
+
+                    @if (_signUps.SignedUp.Count > 0)
+                    {
+                        <p class="ev-signup-label">@Localizer["Detail.SignUpsCount", _signUps.SignedUp.Count]</p>
+                        <ul class="ev-signup">
+                            @foreach (var person in _signUps.SignedUp)
+                            {
+                                @signUpRow((person, Localizer["Detail.SignUpConfirmed"].Value))
+                            }
+                        </ul>
+                    }
+
+                    @* «У черзі» — its own labelled section, in queue order: the person at the top is the
+                       first a host calls when a seat frees (#3121). Rendered only when someone is queued;
+                       an absent section reads correctly as "no queue", which a «У черзі · 0» would not. *@
+                    @if (_signUps.Waitlisted.Count > 0)
+                    {
+                        <p class="ev-signup-label">@Localizer["Detail.WaitlistCount", _signUps.Waitlisted.Count]</p>
+                        <ul class="ev-signup">
+                            @foreach (var person in _signUps.Waitlisted)
+                            {
+                                @signUpRow((person, Localizer["Detail.SignUpWaitlisted"].Value))
+                            }
+                        </ul>
+                    }
                 }
             </div>
         }
@@ -444,9 +467,11 @@
     private bool _conductLoading;
     private bool _conductBusy;
     private FlowOS.Web.Attendance.RosterDto? _roster;
-    // #3111 — the sign-up list. Null while loading; an EMPTY list is a real answer (nobody booked yet)
-    // and must not read as "still loading", so the two are distinguished by _signUpsLoaded.
-    private IReadOnlyList<FlowOS.Web.Scheduling.SignUpEntry>? _signUps;
+    // #3111 — the sign-up list, two sections (#3121). Null while loading; an EMPTY view (nobody booked,
+    // nobody queued) is a real answer and must not read as "still loading", so the two are distinguished
+    // by _signUpsLoaded. Null also carries a refusal — the client returns null when the viewer lacks
+    // standing, and the step then shows the refusal notice rather than any list.
+    private FlowOS.Web.Scheduling.SignUpListView? _signUps;
     private bool _signUpsLoaded;
     private bool _canSeeSignUps;
     private ClaimsPrincipal? _signUpViewer;

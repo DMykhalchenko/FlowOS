@@ -8,7 +8,7 @@
 | **Family** | **EventDetail** · [`StudentDetail`](../StudentDetail/spec.md) · [`SpaceDetail`](../SpaceDetail/spec.md) · [`PaymentDetail`](../PaymentDetail/spec.md) — one detail per feed-item kind, one grammar (§6b) |
 | **Vocabulary** | FeedItem (expanded) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done — shipped (#2004, extracted from `EventDetailPage`); price row added #2245; description block added #2247; host class-conduct roster added #2278; **the roster became a body step and the «start the class» ceremony was removed in #2488** — no surface in this component is a sheet inside a sheet any more |
+| **Status** | spec-done — shipped (#2004, extracted from `EventDetailPage`); price row added #2245; description block added #2247; host class-conduct roster added #2278; **the roster became a body step and the «start the class» ceremony was removed in #2488** — no surface in this component is a sheet inside a sheet any more; the «Хто записався» step gained its «У черзі» waitlist section in #3121 |
 
 The **expanded view of one class (slot)** — the terminal drill-in of both Стрічка (`pages/me/feed`) and the Calendar (§5, #2245). Renders inside a `FlowMasterDetail` `Detail` slot (narrow → bottom-sheet, wide → side pane) **and** as the deep-link page `/me/event/{id}`. FOCUS = the teacher's name; the class is the sub-line (#1987). Booking actions live on the **contextual nav-dock**, not an inline button row (§6b).
 
@@ -101,7 +101,11 @@ The scope is per-class, not per-studio, and that is the point of the ruling rath
 
 **Deliberately not here:** export (a screen you read and a file that leaves the building are different privacy postures — its own decision if wanted), bulk messaging, attendance marking (that is Conduct), and any cross-slot "who to call today" surface (see Discrepancies (1)). Cancelled bookings are absent.
 
-**The waitlist section is specified and NOT yet delivered (#3121).** The mockup shows «У черзі» as its own labelled section — the first person a host calls when a seat frees is at its top — and the shipped step does not have it. There is no *Waitlisted* booking: `BookingStatus` is `Requested | Confirmed | Cancelled`, the queue is a separate aggregate (`WaitlistEntry`), and no read answers *who is queued for this slot, in order*. Recorded here rather than quietly dropped, because the first implementation branched on a `"Waitlisted"` status string taken straight from this spec — it compiled and could never be true, a guard that cannot fail written from a section the data cannot fill.
+**The waitlist section «У черзі» (#3121).** Its own labelled section below «Записалися», in **queue order** — the person at the top is the first a host calls when a seat frees. It shares the confirmed rows' grammar exactly (avatar · name · sub-line · tel:/mailto: reach) and differs only in the sub-line word, «У черзі». Rendered only when someone is queued: an absent section reads correctly as "no queue", which a «У черзі · 0» would not.
+
+There is no *Waitlisted* booking — `BookingStatus` is `Requested | Confirmed | Cancelled`, and the queue is a separate aggregate (`WaitlistEntry`). So the section is a **second list, not a status on the sign-up row**: `GetSlotWaitlistQuery` (→ `IWaitlistRepository.GetQueuedBySlotAsync`, `Status == Queued`, ordered by position) answers *who is queued for this slot, in order* — a read that did not exist before, which is why the shipped step could not show it. **Promoted and expired-then-removed entries are not «У черзі»**: `ExpirePromotion` returns a lapsed offer to `Queued`, and `Remove`/`TryPromote` move an entry out of it, so the single `Status == Queued` filter is the whole rule. Both lists resolve names through the same `ICrmAdminClient.GetClientAsync` path and share the one `SignUpVisibility.MayView` gate — the waitlist is not a second, separately-authorized read.
+
+*Prior state, kept as a scar:* the first implementation branched on a `"Waitlisted"` status string taken straight from this spec — it compiled and could never be true, a guard that cannot fail written from a section the data could not yet fill. The fix was to build the read the section needs, not to keep describing a shape the data lacks.
 
 ### Conduct is a step, not a sheet (#2488)
 

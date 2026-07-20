@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -26,15 +27,31 @@ public sealed record SignUpEntry(
     string? Email,
     bool HasPlatformAccount);
 
+/// <summary>
+/// A class's sign-up list, in two sections that share one row grammar and one authorization gate (#3121).
+/// </summary>
+/// <param name="SignedUp">Confirmed bookings, joined to their client.</param>
+/// <param name="Waitlisted">
+/// Still-queued waitlist entries, <b>in queue order</b> — the person at index 0 is the first a host calls
+/// when a seat frees. Promoted and removed/expired entries are not here (the read is <c>Status == Queued</c>
+/// only). A separate list, not a status flag on <see cref="SignUpEntry"/>, because the queue is a separate
+/// aggregate (<c>WaitlistEntry</c>): there is no "Waitlisted" booking to fold into <paramref name="SignedUp"/>.
+/// </param>
+public sealed record SignUpListView(
+    IReadOnlyList<SignUpEntry> SignedUp,
+    IReadOnlyList<SignUpEntry> Waitlisted);
+
 public interface ISignUpListClient
 {
     /// <summary>
-    /// Who signed up for this class, with contacts — or <c>null</c> when the viewer may not see it.
+    /// Who signed up for this class and who is queued behind them, with contacts — or <c>null</c> when the
+    /// viewer may not see it.
     ///
-    /// <para><b>Null is a refusal, not an empty list.</b> A class nobody booked returns an empty list; a
-    /// viewer without standing returns null, and the surface must not render the step at all.</para>
+    /// <para><b>Null is a refusal, not an empty view.</b> A class nobody booked returns a view with two
+    /// empty lists; a viewer without standing returns null, and the surface must not render the step at
+    /// all. One gate covers both sections — the waitlist is not a second, separately-authorized read.</para>
     /// </summary>
-    Task<IReadOnlyList<SignUpEntry>?> GetAsync(Guid slotId, ClaimsPrincipal viewer, CancellationToken cancellationToken);
+    Task<SignUpListView?> GetAsync(Guid slotId, ClaimsPrincipal viewer, CancellationToken cancellationToken);
 }
 
 // Each operation resolves from a fresh DI child scope (ADR-0014 / #2453) rather than constructor-injecting
@@ -45,7 +62,7 @@ public sealed class SignUpListClient : ISignUpListClient
 
     public SignUpListClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
-    public async Task<IReadOnlyList<SignUpEntry>?> GetAsync(Guid slotId, ClaimsPrincipal viewer, CancellationToken cancellationToken)
+    public async Task<SignUpListView?> GetAsync(Guid slotId, ClaimsPrincipal viewer, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -57,36 +74,58 @@ public sealed class SignUpListClient : ISignUpListClient
         if (!SignUpVisibility.MayView(slot, viewer)) return null;
 
         var tenantId = new TenantId(slot.TenantId);
+        var crm = sp.GetRequiredService<ICrmAdminClient>();
+
         var bookings = await sp.GetRequiredService<IBookingAdminClient>()
             .GetSlotBookingsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
 
-        var crm = sp.GetRequiredService<ICrmAdminClient>();
-        var entries = new List<SignUpEntry>();
-
+        var signedUp = new List<SignUpEntry>();
         foreach (var booking in bookings)
         {
             // Confirmed only. `BookingStatus` is Requested | Confirmed | Cancelled — there is NO
-            // "Waitlisted" booking: the queue is a separate aggregate (`WaitlistEntry`), and no per-slot
-            // read of it exists (#3111 follow-up). An earlier draft of this method branched on a
-            // "Waitlisted" status string, which could never be true — a guard that cannot fail, written
-            // while the spec described a section the data cannot yet fill.
+            // "Waitlisted" booking: the queue is a separate aggregate (`WaitlistEntry`), read below via
+            // GetSlotWaitlistQuery (#3121). An earlier draft of this method branched on a "Waitlisted"
+            // status string, which could never be true — a guard that cannot fail, written while the spec
+            // described a section the data could not yet fill.
             if (!string.Equals(booking.Status, nameof(BookingStatus.Confirmed), StringComparison.Ordinal))
                 continue;
 
-            var client = await crm.GetClientAsync(tenantId, booking.ClientId, cancellationToken).ConfigureAwait(false);
-            if (client is null || client.IsErased) continue;
-
-            entries.Add(new SignUpEntry(
-                client.Id,
-                $"{client.FirstName} {client.LastName}".Trim(),
-                string.IsNullOrWhiteSpace(client.Phone) ? null : client.Phone,
-                string.IsNullOrWhiteSpace(client.Email) ? null : client.Email,
-                client.LinkedActorId is not null));
+            if (await ResolveEntryAsync(crm, tenantId, booking.ClientId, cancellationToken).ConfigureAwait(false) is { } entry)
+                signedUp.Add(entry);
         }
 
-        return entries;
+        // The queue, IN ORDER (GetSlotWaitlistQuery → GetQueuedBySlotAsync orders by Position). The order
+        // is the point — the person at the top is the first call when a seat frees — so the foreach must
+        // preserve it, and a client that cannot be resolved is skipped WITHOUT reordering the rest.
+        var queued = await sp.GetRequiredService<GetSlotWaitlistQueryHandler>()
+            .HandleAsync(new GetSlotWaitlistQuery(tenantId, new SlotId(slotId)), cancellationToken).ConfigureAwait(false);
+
+        var waitlisted = new List<SignUpEntry>();
+        foreach (var entry in queued)
+        {
+            if (await ResolveEntryAsync(crm, tenantId, entry.ClientId, cancellationToken).ConfigureAwait(false) is { } resolved)
+                waitlisted.Add(resolved);
+        }
+
+        return new SignUpListView(signedUp, waitlisted);
     }
 
+    // One resolution for both sections, so a queued person reads exactly as a confirmed one: same name
+    // shape, same HasPlatformAccount rule that drives «без облікованки», same erasure exclusion. An erased
+    // or missing client is skipped in both — a person who cannot be named and cannot be phoned is not a row.
+    private static async Task<SignUpEntry?> ResolveEntryAsync(
+        ICrmAdminClient crm, TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+    {
+        var client = await crm.GetClientAsync(tenantId, clientId, cancellationToken).ConfigureAwait(false);
+        if (client is null || client.IsErased) return null;
+
+        return new SignUpEntry(
+            client.Id,
+            $"{client.FirstName} {client.LastName}".Trim(),
+            string.IsNullOrWhiteSpace(client.Phone) ? null : client.Phone,
+            string.IsNullOrWhiteSpace(client.Email) ? null : client.Email,
+            client.LinkedActorId is not null);
+    }
 }
 
 /// <summary>
