@@ -59,5 +59,14 @@ internal static class MembershipEndpoints
     }
 }
 
+// #3084 — ValidFrom/ValidUntil arrive here as raw instants: any time of day, any UTC offset. That is
+// deliberate and safe, but only because the DOMAIN normalises them (Membership.Create →
+// NormaliseToDayBoundary, #3075): a membership boundary is a calendar DATE, and the aggregate collapses
+// whatever it is handed to midnight UTC of the day the caller expressed.
+//
+// So do not add validation here expecting it to be the guarantee, and do not remove the normalisation
+// expecting this shape to be pre-cleaned. A live database held `valid_until = 2026-08-15 20:03:44+00`,
+// written through this endpoint — which is how the earlier claim that "the time component is always zero"
+// was found to be false.
 internal sealed record CreateMembershipRequest(Guid ClientId, string PlanName, int Visits, DateTimeOffset ValidFrom, DateTimeOffset ValidUntil);
 internal sealed record SuspendMembershipRequest(string ReasonCode);
