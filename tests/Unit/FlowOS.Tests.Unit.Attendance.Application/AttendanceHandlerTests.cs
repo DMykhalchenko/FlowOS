@@ -116,6 +116,21 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
             && o.Parts.Any(p => p.Subject == subject
                 && p.Fulfilment == PartFulfilment.Present
                 && (p.Role == ActRole.Teacher || p.Role == ActRole.Host))));
+    // Built ON the singular method rather than reimplementing its filter, so the fake cannot drift from
+    // itself the way the real batch and singular pair could (#2818).
+    public async Task<IReadOnlyDictionary<TrustSubjectRef, int>> CountConductedBySubjectsAsync(
+        IReadOnlyCollection<TrustSubjectRef> subjects, CancellationToken ct)
+    {
+        var counts = new Dictionary<TrustSubjectRef, int>();
+        foreach (var subject in subjects.Distinct())
+        {
+            var n = await CountConductedBySubjectAsync(subject, ct);
+            if (n > 0)
+                counts[subject] = n;
+        }
+        return counts;
+    }
+
     public Task<int> CountAttendedBySubjectAsync(TrustSubjectRef subject, CancellationToken ct)
         => Task.FromResult(_store.Count(o => o.Status == OccurrenceStatus.Sealed
             && o.Parts.Any(p => p.Subject == subject
