@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Commands;
@@ -58,18 +59,51 @@ internal static class StudioProvisioning
             cancellationToken).ConfigureAwait(false);
     }
 
+    // A seeded studio declares this much, so its host can get past the onboarding gate. Any name here
+    // must exist in the discipline taxonomy — SetDisciplinesWelcomedHandler validates and would
+    // otherwise drop it silently, putting the gate straight back.
+    private static readonly string[] SeedDisciplinesWelcomed = ["Hatha"];
+
     // Convenience for the seed scenarios, which hold an IServiceProvider rather than the two collaborators.
-    internal static Task CreateStudioAsync(
+    //
+    // #3115 — this overload ALSO declares the studio's disciplines at the TENANT level, which the
+    // registration overload above deliberately does not. The admin disciplines gate reads
+    // place_characteristics (AdminDisciplineGateState → GetDisciplinesWelcomedAsync), not the space's
+    // DisciplinesWelcomed, so without this row every seeded host is redirected to
+    // /admin/settings/disciplines on every /admin/* route and no admin surface is reachable at all.
+    //
+    // The two doors differ ON PURPOSE, and the difference is the whole point: a REAL studio that has
+    // declared nothing SHOULD meet the gate — that is onboarding working. A SEEDED studio exists to be
+    // walked through, so it arrives having declared something. Putting this in the shared body would
+    // have quietly disabled onboarding for real registrations.
+    //
+    // #2866 found and fixed exactly this defect for ReferenceSyntezScenario alone, which left the nine
+    // scenarios that come through here still broken — the same shape as the comment at the top of this
+    // file: a rule enforced by one caller is not enforced. Nothing failed, because the gate is correct
+    // behaviour for a studio that declared nothing, so it read as the product working.
+    internal static async Task CreateStudioAsync(
         IServiceProvider services,
         TenantId tenantId,
         string studioName,
         string slug,
-        CancellationToken cancellationToken)
-        => CreateStudioAsync(
+        CancellationToken cancellationToken,
+        IReadOnlyList<string>? disciplinesWelcomed = null)
+    {
+        await CreateStudioAsync(
             services.GetRequiredService<ITenantRepository>(),
             services.GetRequiredService<CreateHallHandler>(),
             tenantId,
             studioName,
             slug,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+
+        await services.GetRequiredService<SetDisciplinesWelcomedHandler>()
+            .HandleAsync(
+                new SetDisciplinesWelcomedCommand(
+                    tenantId,
+                    disciplinesWelcomed is { Count: > 0 } ? disciplinesWelcomed : SeedDisciplinesWelcomed,
+                    "seed"),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
 }
