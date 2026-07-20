@@ -200,8 +200,15 @@ public sealed class MembershipTests
         Assert.Equal("Quarterly", m.PlanName);
         Assert.Equal(20, m.RemainingVisits);
         Assert.False(m.IsUnlimited);
-        Assert.Equal(from, m.ValidFrom);
-        Assert.Equal(until, m.ValidUntil);
+
+        // The boundaries come back as DAYS, not as the instants passed in (#3075). This assertion used to
+        // read `Assert.Equal(from, m.ValidFrom)` and pinned the old round-trip; normalisation deliberately
+        // ends it, and the field it round-tripped — a time of day on a membership boundary — never meant
+        // anything.
+        Assert.Equal(DateOnly.FromDateTime(from.Date), m.ValidFromDate);
+        Assert.Equal(DateOnly.FromDateTime(until.Date), m.ValidUntilDate);
+        Assert.Equal(TimeSpan.Zero, m.ValidFrom.TimeOfDay);
+        Assert.Equal(TimeSpan.Zero, m.ValidUntil.TimeOfDay);
     }
 
     [Fact]
@@ -379,6 +386,71 @@ public sealed class MembershipTests
         Assert.True(m.IsValidOn(LastDay));
         Assert.False(m.IsValidOn(LastDay.AddDays(1)));
         Assert.False(m.IsValidOn(LastDay.AddDays(-1)));
+    }
+
+    // ── #3075 — the aggregate GUARANTEES its own precondition ────────────
+    //
+    // ValidUntilDate reads the UTC date component, which was correct only WHILE every caller happened to
+    // pass a zero offset. These pin the normalisation that makes it correct by construction. The first is
+    // the one that matters: it fails if NormaliseToDayBoundary ever reads `UtcDateTime.Date` instead of
+    // `.Date` — the single line where this fix would silently become a worse, IRREVERSIBLE version of the
+    // #3066 defect, because the shifted day would then be written to storage rather than merely computed.
+
+    [Fact]
+    public void Create_OffsetCarryingMidnight_KeepsTheDayTheOperatorChose()
+    {
+        var kyivMidnight = new DateTimeOffset(2026, 8, 20, 0, 0, 0, TimeSpan.FromHours(3));
+        var m = Membership.Create(
+            Tenant, Client, "Monthly", 5,
+            new DateTimeOffset(2026, 7, 20, 0, 0, 0, TimeSpan.FromHours(3)), kyivMidnight);
+
+        Assert.Equal(new DateOnly(2026, 8, 20), m.ValidUntilDate);
+        Assert.True(m.IsValidOn(LastDay));
+        Assert.False(m.IsValidOn(LastDay.AddDays(1)));
+    }
+
+    [Fact]
+    public void Create_NormalisesStoredBoundariesToMidnightUtc()
+    {
+        var m = Membership.Create(
+            Tenant, Client, "Monthly", 5,
+            new DateTimeOffset(2026, 7, 20, 9, 15, 0, TimeSpan.FromHours(3)),
+            new DateTimeOffset(2026, 8, 20, 14, 30, 0, TimeSpan.FromHours(3)));
+
+        Assert.Equal(TimeSpan.Zero, m.ValidUntil.Offset);
+        Assert.Equal(TimeSpan.Zero, m.ValidUntil.TimeOfDay);
+        Assert.Equal(new DateTimeOffset(2026, 8, 20, 0, 0, 0, TimeSpan.Zero), m.ValidUntil);
+        Assert.Equal(new DateTimeOffset(2026, 7, 20, 0, 0, 0, TimeSpan.Zero), m.ValidFrom);
+    }
+
+    // A time of day is normalised away, NOT rejected: the admin field is datetime-local, so an operator may
+    // legitimately type 14:30, and a time of day is meaningless for a membership boundary. Throwing would
+    // turn a harmless input into a usability regression.
+    [Fact]
+    public void Create_TimeOfDayComponent_IsNormalisedNotRejected()
+    {
+        var m = Membership.Create(
+            Tenant, Client, "Monthly", 5,
+            new DateTimeOffset(2026, 8, 20, 14, 30, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 8, 20, 23, 45, 0, TimeSpan.Zero));
+
+        Assert.Equal(new DateOnly(2026, 8, 20), m.ValidFromDate);
+        Assert.Equal(new DateOnly(2026, 8, 20), m.ValidUntilDate);
+        Assert.True(m.IsValidOn(LastDay));
+    }
+
+    [Fact]
+    public void UpdateDetails_OffsetCarryingMidnight_KeepsTheDayTheOperatorChose()
+    {
+        var m = Active(visits: 5);
+        m.UpdateDetails(
+            "Quarterly", 20, isUnlimited: false,
+            new DateTimeOffset(2026, 7, 20, 0, 0, 0, TimeSpan.FromHours(3)),
+            new DateTimeOffset(2026, 8, 20, 0, 0, 0, TimeSpan.FromHours(3)));
+
+        Assert.Equal(new DateOnly(2026, 8, 20), m.ValidUntilDate);
+        Assert.Equal(TimeSpan.Zero, m.ValidUntil.Offset);
+        Assert.True(m.IsValidOn(LastDay));
     }
 
     [Fact]

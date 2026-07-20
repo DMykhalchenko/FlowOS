@@ -34,17 +34,35 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
     /// «until 20 August» stored midnight, and <c>now &lt;= ValidUntil</c> made it invalid from 00:00 on the
     /// 20th.
     ///
-    /// <para>The date component is authoritative, and it is read from <see cref="DateTimeOffset.UtcDateTime"/>
-    /// because that is how these rows are written: the admin form parses the typed date with
-    /// <c>AssumeUniversal</c>, so "2026-08-20" is stored as <c>2026-08-20T00:00Z</c> and the UTC date
-    /// component IS the calendar date the operator chose. This is deliberately NOT the studio-zone
-    /// conversion #3058 applies to slots — a slot is a moment and must be converted; a membership boundary
-    /// is a label that was never in any zone. Converting it would move it to the 19th.</para>
+    /// <para>Reading the UTC date component is safe because <see cref="NormaliseToDayBoundary"/> guarantees
+    /// the stored offset is zero (#3075) — the aggregate enforces that precondition rather than assuming
+    /// its callers honour it. This is deliberately NOT the studio-zone conversion #3058 applies to slots —
+    /// a slot is a moment and must be converted; a membership boundary is a label that was never in any
+    /// zone, so converting it could only move it.</para>
     /// </summary>
     public DateOnly ValidFromDate => DateOnly.FromDateTime(ValidFrom.UtcDateTime);
 
     /// <inheritdoc cref="ValidFromDate"/>
     public DateOnly ValidUntilDate => DateOnly.FromDateTime(ValidUntil.UtcDateTime);
+
+    /// <summary>
+    /// #3075 — collapses a boundary to the calendar day its caller expressed, stored as midnight UTC.
+    ///
+    /// <para>Before this, <see cref="ValidUntilDate"/> was correct only WHILE every caller happened to pass
+    /// a zero offset, which held solely because the admin form parses with <c>AssumeUniversal</c>. A single
+    /// caller passing <c>2026-08-20T00:00+03:00</c> would have made <c>UtcDateTime</c> the 19th and lost the
+    /// customer their last day — the exact defect #3066 fixed, returning by the exact mechanism #3066 named.
+    /// A doc-comment was the only thing preventing it.</para>
+    ///
+    /// <para><b>It must read <see cref="DateTimeOffset.Date"/>, never <c>UtcDateTime.Date</c>.</b> This is
+    /// the one line where this fix can silently become a worse version of the bug it removes: for
+    /// <c>2026-08-20T00:00+03:00</c>, <c>.Date</c> is the 20th — the day the operator chose — while
+    /// <c>UtcDateTime.Date</c> is the 19th. Normalising on the latter would not merely preserve the defect,
+    /// it would make it IRREVERSIBLE: today a shifted boundary is at least still recoverable from the
+    /// instant, but once the shifted day is written to disk no later read can recover it.</para>
+    /// </summary>
+    private static DateTimeOffset NormaliseToDayBoundary(DateTimeOffset boundary) =>
+        new(boundary.Date, TimeSpan.Zero);
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -90,11 +108,17 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (!isUnlimited && visits <= 0)
             throw new InvalidOperationException("membership.visits_invalid");
 
+        // #3075 — normalise BEFORE the invariant, so the guard and the stored value agree on which days
+        // these are. Checking a raw offset-carrying value and then storing a normalised one would let a
+        // window pass validation as one range and persist as another.
+        validFrom = NormaliseToDayBoundary(validFrom);
+        validUntil = NormaliseToDayBoundary(validUntil);
+
         // #3066 — a window is a range of DAYS, so it is invalid only when it ends on an EARLIER day than it
         // starts. The instant comparison this replaces (`validUntil <= validFrom`) rejected a same-day
         // membership outright: both ends land on midnight of one date, so a one-day pass — a drop-in day
         // pass is an ordinary thing to sell — was unrepresentable rather than merely unused.
-        if (DateOnly.FromDateTime(validUntil.UtcDateTime) < DateOnly.FromDateTime(validFrom.UtcDateTime))
+        if (validUntil < validFrom)
             throw new InvalidOperationException("membership.invalid_validity_period");
 
         var initialVisits = isUnlimited ? 0 : visits;
@@ -125,9 +149,12 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
         if (!isUnlimited && visits <= 0)
             throw new InvalidOperationException("membership.visits_invalid");
 
-        // Same day-range rule as Create (#3066) — editing must not be able to reject a window the create
-        // path accepts.
-        if (DateOnly.FromDateTime(validUntil.UtcDateTime) < DateOnly.FromDateTime(validFrom.UtcDateTime))
+        // Same normalisation and day-range rule as Create (#3066, #3075) — editing must not be able to
+        // reject a window the create path accepts, nor store one in a different shape.
+        validFrom = NormaliseToDayBoundary(validFrom);
+        validUntil = NormaliseToDayBoundary(validUntil);
+
+        if (validUntil < validFrom)
             throw new InvalidOperationException("membership.invalid_validity_period");
 
         PlanName = planName.Trim();
