@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Shared;
 
@@ -19,8 +20,13 @@ internal sealed class StudentCommitmentFeedSource
     private static readonly string Confirmed = BookingStatus.Confirmed.ToString();
 
     private readonly IStudentBookingClient _bookings;
+    private readonly ISlotAttendanceProjectionClient _attendance;
 
-    public StudentCommitmentFeedSource(IStudentBookingClient bookings) => _bookings = bookings;
+    public StudentCommitmentFeedSource(IStudentBookingClient bookings, ISlotAttendanceProjectionClient attendance)
+    {
+        _bookings = bookings;
+        _attendance = attendance;
+    }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
         PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to)
@@ -31,20 +37,52 @@ internal sealed class StudentCommitmentFeedSource
         var history = await _bookings.GetBookingHistoryAsync(actorId, CancellationToken.None).ConfigureAwait(false);
 
         // Confirmed on both sides, trimmed to the caller's window, deduped by booking id.
-        return upcoming.Concat(history)
+        var bookings = upcoming.Concat(history)
             .Where(b => b.Status == Confirmed)
             .Where(b => b.StartUtc >= from && b.StartUtc < to)
             .DistinctBy(b => b.BookingId)
-            .Select(Map)
             .ToList();
+
+        // #3110 — the viewer's OWN participation on a PAST class they booked, projected from the sealed
+        // occurrence's part keyed by THIS actor — never inferred from the booking. Only past rows need it
+        // (a future class has no attendance), and bookings span studios, so resolve per tenant. Future
+        // rows keep ViewerAttendanceMark.Unknown → the plain «Відбулося».
+        var now = DateTimeOffset.UtcNow;
+        var outcomes = await ResolvePastOutcomesAsync(bookings, now, CancellationToken.None).ConfigureAwait(false);
+
+        return bookings.Select(b => Map(b, actorId, now, outcomes)).ToList<IEventFeedItem>();
     }
 
-    private static FeedEventItemDto Map(EnrichedBookingDto b) => new(
-        SlotId: b.SlotId,
-        Title: b.SlotTitle,
-        StartUtc: b.StartUtc,
-        EndUtc: b.EndUtc,
-        StudioName: b.TenantName,
-        InstructorDisplayName: string.Empty,
-        BookingId: b.BookingId);
+    private async Task<IReadOnlyDictionary<(Guid Tenant, Guid Slot), SlotAttendanceOutcome>> ResolvePastOutcomesAsync(
+        IReadOnlyList<EnrichedBookingDto> bookings, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<(Guid, Guid), SlotAttendanceOutcome>();
+        foreach (var byTenant in bookings.Where(b => b.EndUtc <= now).GroupBy(b => b.TenantId))
+        {
+            var slotIds = byTenant.Select(b => b.SlotId).Distinct().ToList();
+            var perSlot = await _attendance.ForSlotsAsync(byTenant.Key, slotIds, cancellationToken).ConfigureAwait(false);
+            foreach (var (slotId, outcome) in perSlot)
+                result[(byTenant.Key, slotId)] = outcome;
+        }
+        return result;
+    }
+
+    private static FeedEventItemDto Map(
+        EnrichedBookingDto b, PlatformActorId actorId, DateTimeOffset now,
+        IReadOnlyDictionary<(Guid Tenant, Guid Slot), SlotAttendanceOutcome> outcomes)
+    {
+        var pastMark = b.EndUtc <= now && outcomes.TryGetValue((b.TenantId, b.SlotId), out var outcome)
+            ? outcome.MarkFor(actorId.Value)
+            : ViewerAttendanceMark.Unknown;
+
+        return new FeedEventItemDto(
+            SlotId: b.SlotId,
+            Title: b.SlotTitle,
+            StartUtc: b.StartUtc,
+            EndUtc: b.EndUtc,
+            StudioName: b.TenantName,
+            InstructorDisplayName: string.Empty,
+            BookingId: b.BookingId,
+            PastMark: pastMark);
+    }
 }

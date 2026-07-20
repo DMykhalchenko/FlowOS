@@ -19,6 +19,11 @@ public sealed record FeedEventItemDto(
     string? Location = null,
     Guid? BookingId = null,
     string? DisciplineElement = null,
+    // #3110 — the past-row mark, populated only for PAST rows by the commitment projections that hold a
+    // sealed occurrence. Exactly one is set: ViewerPastMark for a class the viewer booked,
+    // RunAttendedCount for one they ran. Both default to "nothing to say" → plain «Відбулося».
+    ViewerAttendanceMark PastMark = ViewerAttendanceMark.Unknown,
+    int? AttendedCount = null,
     // Which studio to call ClaimSlotAsync against — only «Простори» (#2322) items set this; every other
     // source leaves it null. Ad-hoc, concrete-type field rather than an IEventFeedItem member: formalising
     // a next-move contract on the interface is pending, ADR-level work (page-canon.md §7), not this task's
@@ -31,4 +36,6 @@ public sealed record FeedEventItemDto(
     string? IFeedItem.AccentElement => DisciplineElement;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
     string? IEventFeedItem.InstructorName => InstructorDisplayName;
+    ViewerAttendanceMark IEventFeedItem.ViewerPastMark => PastMark;
+    int? IEventFeedItem.RunAttendedCount => AttendedCount;
 }

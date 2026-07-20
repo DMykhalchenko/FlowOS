@@ -93,6 +93,12 @@
     color: var(--sumi-3);
     white-space: nowrap;
 }
+/* #3110 — the scoped past marks. Grayscale is the row's time channel (§6c); these carry MEANING, so they
+   take a tone — but muted, since a past row must not out-shout a live one, and never colour alone: each
+   also differs by its word (✓ Відвідано / Пропущено / a count), so the tone is reinforcement (§9). */
+.fc-past-label--present { color: var(--take); }
+.fc-past-label--missed { color: var(--ouchre); }
+.fc-past-label--count { color: var(--sumi-2); }
 
 /* ── Body ────────────────────────────────────────────────────────────────── */
 

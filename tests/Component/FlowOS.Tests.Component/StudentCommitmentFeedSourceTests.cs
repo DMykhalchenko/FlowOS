@@ -1,5 +1,8 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using Xunit;
 
@@ -26,7 +29,7 @@ public sealed class StudentCommitmentFeedSourceTests
         {
             Upcoming = [upcomingA, upcomingB],
             History = [pastAttended, cancelled, pastRequested, farPast],
-        });
+        }, new FakeAttendanceProjectionClient());
 
         var items = await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7));
 
@@ -44,7 +47,7 @@ public sealed class StudentCommitmentFeedSourceTests
     public async Task Commitment_CarriesBookingId_SoTheCardShowsBooked()
     {
         var booked = Booking("Booked Flow", Now.AddDays(1), "Confirmed");
-        var source = new StudentCommitmentFeedSource(new FakeBookingClient { Upcoming = [booked] });
+        var source = new StudentCommitmentFeedSource(new FakeBookingClient { Upcoming = [booked] }, new FakeAttendanceProjectionClient());
 
         var items = await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7));
 
@@ -59,12 +62,71 @@ public sealed class StudentCommitmentFeedSourceTests
         {
             Upcoming = [dupe],
             History = [dupe],
-        });
+        }, new FakeAttendanceProjectionClient());
 
         var items = await source.GetAsync(new PlatformActorId(Guid.NewGuid()), Now.AddDays(-7), Now.AddDays(7));
 
         Assert.Single(items);
     }
+
+    // #3110 — the viewer's own participation on a PAST booked class is projected from the sealed
+    // occurrence's part keyed by THEIR actor, never from BookingId. A control future row proves the mark
+    // only applies to past rows.
+    [Fact]
+    public async Task PastBooked_ProjectsViewerOwnMark_FromTheSealedOccurrence_NotBookingId()
+    {
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var tenant = Guid.NewGuid();
+        var attendedSlot = Guid.NewGuid();
+        var missedSlot = Guid.NewGuid();
+        var unsealedSlot = Guid.NewGuid();
+
+        var attended = BookingIn(tenant, attendedSlot, "Attended Class", DateTimeOffset.UtcNow.AddDays(-2));
+        var missed = BookingIn(tenant, missedSlot, "Missed Class", DateTimeOffset.UtcNow.AddDays(-2));
+        var unsealed = BookingIn(tenant, unsealedSlot, "Unsealed Class", DateTimeOffset.UtcNow.AddDays(-2));
+        var future = BookingIn(tenant, Guid.NewGuid(), "Future Class", DateTimeOffset.UtcNow.AddDays(2));
+
+        var attendance = new FakeAttendanceProjectionClient();
+        attendance.Seal(attendedSlot, (actor.Value, PartFulfilment.Present));
+        attendance.Seal(missedSlot, (actor.Value, PartFulfilment.NotFulfilled));
+        // unsealedSlot: deliberately NOT sealed → NotSealed → Unknown → «Відбулося», never Missed.
+
+        var source = new StudentCommitmentFeedSource(
+            new FakeBookingClient { History = [attended, missed, unsealed], Upcoming = [future] }, attendance);
+
+        var items = (await source.GetAsync(actor, DateTimeOffset.UtcNow.AddDays(-7), DateTimeOffset.UtcNow.AddDays(7)))
+            .Cast<FeedEventItemDto>().ToDictionary(i => i.Title, i => i.PastMark);
+
+        Assert.Equal(ViewerAttendanceMark.Attended, items["Attended Class"]);
+        Assert.Equal(ViewerAttendanceMark.Missed, items["Missed Class"]);
+        Assert.Equal(ViewerAttendanceMark.Unknown, items["Unsealed Class"]);   // never-sealed ≠ missed
+        Assert.Equal(ViewerAttendanceMark.Unknown, items["Future Class"]);     // not past → no mark
+    }
+
+    // A sealed class the viewer did NOT attend as this actor: the part is keyed by a DIFFERENT subject, so
+    // MarkFor(theViewer) finds nothing → Unknown. Proves the mark is per-actor, not per-slot.
+    [Fact]
+    public async Task PastBooked_MarkIsKeyedByViewerActor_NotJustTheSlotBeingSealed()
+    {
+        var viewer = new PlatformActorId(Guid.NewGuid());
+        var someoneElse = Guid.NewGuid();
+        var tenant = Guid.NewGuid();
+        var slot = Guid.NewGuid();
+
+        var booking = BookingIn(tenant, slot, "Shared Class", DateTimeOffset.UtcNow.AddDays(-2));
+        var attendance = new FakeAttendanceProjectionClient();
+        attendance.Seal(slot, (someoneElse, PartFulfilment.Present));   // sealed, but not for the viewer
+
+        var source = new StudentCommitmentFeedSource(new FakeBookingClient { History = [booking] }, attendance);
+        var item = Assert.Single(await source.GetAsync(viewer, DateTimeOffset.UtcNow.AddDays(-7), DateTimeOffset.UtcNow.AddDays(7)));
+
+        Assert.Equal(ViewerAttendanceMark.Unknown, ((FeedEventItemDto)item).PastMark);
+    }
+
+    private static EnrichedBookingDto BookingIn(Guid tenantId, Guid slotId, string title, DateTimeOffset start) => new(
+        BookingId: Guid.NewGuid(), TenantId: tenantId, TenantName: "Studio", SlotId: slotId, SlotTitle: title,
+        StartUtc: start, EndUtc: start.AddHours(1), Status: "Confirmed",
+        ConfirmedAtUtc: start.AddDays(-3), CancelledAtUtc: null, CancellationReasonCode: null);
 
     private static EnrichedBookingDto Booking(string title, DateTimeOffset start, string status) => new(
         BookingId: Guid.NewGuid(),
@@ -89,5 +151,22 @@ public sealed class StudentCommitmentFeedSourceTests
 
         public Task<IReadOnlyList<EnrichedBookingDto>> GetBookingHistoryAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult(History);
+    }
+
+    private sealed class FakeAttendanceProjectionClient : ISlotAttendanceProjectionClient
+    {
+        private readonly Dictionary<Guid, SlotAttendanceOutcome> _sealed = [];
+
+        public void Seal(Guid slotId, params (Guid Actor, PartFulfilment Fulfilment)[] parts)
+            => _sealed[slotId] = new SlotAttendanceOutcome(true, parts.ToDictionary(p => p.Actor, p => p.Fulfilment));
+
+        public Task<IReadOnlyDictionary<Guid, SlotAttendanceOutcome>> ForSlotsAsync(
+            Guid tenantId, IReadOnlyList<Guid> slotIds, CancellationToken cancellationToken)
+        {
+            IReadOnlyDictionary<Guid, SlotAttendanceOutcome> map = slotIds.ToDictionary(
+                id => id,
+                id => _sealed.TryGetValue(id, out var o) ? o : SlotAttendanceOutcome.NotSealed);
+            return Task.FromResult(map);
+        }
     }
 }

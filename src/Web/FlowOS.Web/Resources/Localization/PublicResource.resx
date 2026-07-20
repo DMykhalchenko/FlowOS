@@ -1333,6 +1333,15 @@
   <data name="Feed.Happened" xml:space="preserve">
     <value>Finished</value>
   </data>
+  <data name="Feed.Attended" xml:space="preserve">
+    <value>✓ Attended</value>
+  </data>
+  <data name="Feed.Missed" xml:space="preserve">
+    <value>Missed</value>
+  </data>
+  <data name="Feed.AttendedCount" xml:space="preserve">
+    <value>Attended: {0}</value>
+  </data>
   <data name="Feed.TrustPending" xml:space="preserve">
     <value>Did it change your trust?</value>
   </data>
