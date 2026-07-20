@@ -85,7 +85,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
                 // same person the web path refuses. #2671 made this reachable: anyone may connect the bot,
                 // so a teacher tapping «book» on their own class arrives exactly here.
                 new CreateBookingCommand(tenantId, new ClientId(client.Value), new SlotId(slotId), slot.Capacity, TenantSuspended: false,
-                    BookerIsSlotInstructor: bookerIsSlotInstructor),
+                    BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slot.TimeRange.StartUtc),
                 cancellationToken);
             return new TelegramBookingResult(TelegramBookingOutcome.Confirmed, dto.Id);
         }

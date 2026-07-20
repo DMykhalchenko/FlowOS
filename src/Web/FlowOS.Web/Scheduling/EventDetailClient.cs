@@ -130,7 +130,11 @@ public sealed class EventDetailClient : IEventDetailClient
                 // #3006 — actor-to-actor. InstructorActorId is null for an unassigned or unlinked
                 // instructor (DEC-032), and null is nobody, so it refuses no one.
                 new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(slotId), detail.Capacity, TenantSuspended: false,
-                    BookerIsSlotInstructor: detail.InstructorActorId == actor.Value),
+                    BookerIsSlotInstructor: detail.InstructorActorId == actor.Value,
+                    // #3067 — this path is where a past class was actually bookable: GetEventDetailQuery
+                    // returns a slot on existence alone (no status, no time filter), and nothing between
+                    // here and the aggregate consulted the clock. The booking was created AND confirmed.
+                    SlotStartUtc: detail.StartUtc),
                 cancellationToken).ConfigureAwait(false);
 
             // The booking.confirmed notification USED to be requested here, by hand, in a try/catch
@@ -169,7 +173,7 @@ public sealed class EventDetailClient : IEventDetailClient
         try
         {
             await _joinWaitlist.HandleAsync(
-                new JoinWaitlistCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(slotId), detail.Capacity),
+                new JoinWaitlistCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(slotId), detail.Capacity, detail.StartUtc),
                 cancellationToken).ConfigureAwait(false);
             return RegisterOutcome.Waitlisted;
         }

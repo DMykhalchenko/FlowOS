@@ -15,6 +15,11 @@ public sealed record CreateBookingCommand(
     // #3006 — resolved by the caller (actor → StudioInstructor.LinkedActorId): Booking cannot reference
     // Scheduling, so the identity comparison happens where both are known and the rule stays in the domain.
     bool BookerIsSlotInstructor,
+    // #3067 — REQUIRED and positional, like BookerIsSlotInstructor above and for the same reason: Booking
+    // cannot reference Scheduling, so the caller reports the slot's start and the domain decides whether the
+    // class has begun. A default here would let every existing caller compile unchanged and silently opt
+    // out — which is exactly how ScheduleSlot.IsBookableAt ended up guarding 3 of 7 entry points.
+    DateTimeOffset SlotStartUtc,
     Guid? MembershipId = null,
     AttributionInfo? Attribution = null);
 
@@ -22,11 +27,18 @@ public sealed class CreateBookingHandler
 {
     private readonly IBookingRepository _repository;
     private readonly IMembershipValidationPort? _membershipValidation;
+    private readonly TimeProvider _clock;
 
-    public CreateBookingHandler(IBookingRepository repository, IMembershipValidationPort? membershipValidation = null)
+    // The clock defaults, unlike SlotStartUtc: a missing clock cannot disable the guard, it only falls back
+    // to real time, so the "silent opt-out" argument that makes SlotStartUtc required does not apply here.
+    public CreateBookingHandler(
+        IBookingRepository repository,
+        IMembershipValidationPort? membershipValidation = null,
+        TimeProvider? clock = null)
     {
         _repository = repository;
         _membershipValidation = membershipValidation;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public async Task<BookingDto> HandleAsync(CreateBookingCommand command, CancellationToken cancellationToken)
@@ -43,7 +55,7 @@ public sealed class CreateBookingHandler
         var confirmedCount = await _repository.CountConfirmedForSlotAsync(
             command.TenantId, command.SlotId, cancellationToken).ConfigureAwait(false);
 
-        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.Attribution);
+        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution);
         booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
 
         await _repository.AddAsync(booking, cancellationToken).ConfigureAwait(false);

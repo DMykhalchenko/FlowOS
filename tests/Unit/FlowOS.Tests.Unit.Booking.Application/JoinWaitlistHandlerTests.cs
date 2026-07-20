@@ -1,0 +1,110 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using Xunit;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+
+namespace FlowOS.Tests.Unit.Booking.Application;
+
+// #3067 — JoinWaitlistHandler had NO test of any kind before this file, which is how its command could gain
+// a required SlotStartUtc and still be exercised by nothing. The domain tests pin the RULE; these pin the
+// WIRING, and the two fail differently: a handler that passed `DateTimeOffset.UtcNow` as the slot start, or
+// dropped the field, would leave every domain test green and the defect fully intact.
+//
+// That is not a hypothetical failure mode here — it is the exact shape of the bug being fixed. The rule
+// already existed in ScheduleSlot.IsBookableAt; what was missing was any guarantee that the callers used it.
+public sealed class JoinWaitlistHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly SlotId Slot = new(Guid.NewGuid());
+
+    [Fact]
+    public async Task Join_WhenTheClassHasAlreadyStarted_IsRefused()
+    {
+        var handler = HandlerOver(confirmedForSlot: 5);
+        var now = DateTimeOffset.UtcNow;
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new JoinWaitlistCommand(Tenant, new ClientId(Guid.NewGuid()), Slot, SlotCapacity: 5, SlotStartUtc: now.AddHours(-1)),
+            CancellationToken.None));
+
+        Assert.Equal("booking.class_already_started", ex.Message);
+    }
+
+    // The handler must pass the COMMAND's slot start, not read a clock of its own. If it substituted
+    // UtcNow for the slot start the guard would compare an instant against itself and refuse everything;
+    // if it dropped the field it would refuse nothing. This asserts the queue still works.
+    [Fact]
+    public async Task Join_WhenTheClassIsStillAhead_Queues()
+    {
+        var handler = HandlerOver(confirmedForSlot: 5);
+
+        var dto = await handler.HandleAsync(
+            new JoinWaitlistCommand(Tenant, new ClientId(Guid.NewGuid()), Slot, SlotCapacity: 5,
+                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)),
+            CancellationToken.None);
+
+        Assert.Equal(nameof(WaitlistStatus.Queued), dto.Status);
+    }
+
+    private static JoinWaitlistHandler HandlerOver(int confirmedForSlot)
+    {
+        var bookings = new FakeBookingRepository();
+        for (var i = 0; i < confirmedForSlot; i++)
+        {
+            var booking = BookingAggregate.Create(
+                Tenant, new ClientId(Guid.NewGuid()), Slot,
+                tenantSuspended: false, bookerIsSlotInstructor: false,
+                slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+            booking.Confirm(remainingCapacity: confirmedForSlot, duplicateActiveBooking: false);
+            bookings.AddAsync(booking, CancellationToken.None).GetAwaiter().GetResult();
+        }
+
+        return new JoinWaitlistHandler(new FakeJoinWaitlist(), bookings);
+    }
+
+    // Minimal: only the three members JoinWaitlistHandler actually calls are implemented. The rest throw,
+    // so a future handler change that quietly starts calling one of them fails loudly here rather than
+    // passing against a fake that invented an answer.
+    private sealed class FakeJoinWaitlist : IWaitlistRepository
+    {
+        private readonly List<WaitlistEntry> _entries = [];
+
+        public Task<WaitlistEntry?> FindQueuedAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken ct)
+            => Task.FromResult<WaitlistEntry?>(null);
+
+        public Task<int> GetNextPositionAsync(TenantId tenantId, SlotId slotId, CancellationToken ct)
+            => Task.FromResult(_entries.Count + 1);
+
+        public Task AddAsync(WaitlistEntry entry, CancellationToken ct)
+        {
+            _entries.Add(entry);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<WaitlistEntry>> GetExpiredPromotionsAsync(DateTimeOffset now, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<WaitlistEntry>> GetQueuedBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<WaitlistEntry?> FindPromotedForBookingAsync(TenantId tenantId, BookingId cancelledBookingId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<bool> TrySavePromotionAsync(WaitlistEntry entry, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<WaitlistEntry?> FindAsync(WaitlistEntryId id, TenantId tenantId, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<WaitlistEntry>> GetInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<int> CountQueuedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken ct)
+            => throw new NotSupportedException();
+    }
+}

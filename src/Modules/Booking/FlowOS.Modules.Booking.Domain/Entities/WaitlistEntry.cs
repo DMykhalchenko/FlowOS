@@ -65,9 +65,17 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         Status = WaitlistStatus.Queued;
     }
 
+    // #3067 — `slotStartUtc`/`nowUtc` are REQUIRED and positional, matching Booking.Create. The waitlist is
+    // where this rule is EASIEST to forget and the surface most likely to hit it: a class that already
+    // happened is very often full, and EventDetail routes a full class to «Долучитись» instead of the book
+    // key — so the past-class defect lands here by default rather than by accident.
+    //
+    // Queueing for a class that has begun is nonsense one step removed: the queue exists to fill a seat
+    // someone vacates, and nobody vacates a seat in a class that is over.
     public static WaitlistEntry Join(
         TenantId tenantId, ClientId clientId, SlotId slotId,
-        bool slotAtCapacity, bool duplicateWaitlistEntry, int nextPosition)
+        bool slotAtCapacity, bool duplicateWaitlistEntry, int nextPosition,
+        DateTimeOffset slotStartUtc, DateTimeOffset nowUtc)
     {
         if (!slotAtCapacity)
             throw new InvalidOperationException("booking.slot_not_at_capacity");
@@ -75,10 +83,13 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
         if (duplicateWaitlistEntry)
             throw new InvalidOperationException("booking.duplicate_waitlist_entry");
 
+        if (nowUtc >= slotStartUtc)
+            throw new InvalidOperationException("booking.class_already_started");
+
         var entry = new WaitlistEntry(
-            WaitlistEntryId.New(), tenantId, clientId, slotId, nextPosition, DateTimeOffset.UtcNow);
+            WaitlistEntryId.New(), tenantId, clientId, slotId, nextPosition, nowUtc);
         entry._domainEvents.Add(new WaitlistEntryCreated(
-            tenantId, entry.Id, clientId, slotId, nextPosition, DateTimeOffset.UtcNow));
+            tenantId, entry.Id, clientId, slotId, nextPosition, nowUtc));
         return entry;
     }
 

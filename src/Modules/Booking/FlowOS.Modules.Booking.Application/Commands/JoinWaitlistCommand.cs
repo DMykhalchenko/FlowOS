@@ -9,17 +9,21 @@ public sealed record JoinWaitlistCommand(
     TenantId TenantId,
     ClientId ClientId,
     SlotId SlotId,
-    int SlotCapacity);
+    int SlotCapacity,
+    // #3067 — REQUIRED and positional; see CreateBookingCommand.SlotStartUtc for why it carries no default.
+    DateTimeOffset SlotStartUtc);
 
 public sealed class JoinWaitlistHandler
 {
     private readonly IWaitlistRepository _waitlist;
     private readonly IBookingRepository _bookings;
+    private readonly TimeProvider _clock;
 
-    public JoinWaitlistHandler(IWaitlistRepository waitlist, IBookingRepository bookings)
+    public JoinWaitlistHandler(IWaitlistRepository waitlist, IBookingRepository bookings, TimeProvider? clock = null)
     {
         _waitlist = waitlist;
         _bookings = bookings;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public async Task<WaitlistDto> HandleAsync(JoinWaitlistCommand command, CancellationToken cancellationToken)
@@ -40,7 +44,8 @@ public sealed class JoinWaitlistHandler
 
         var entry = WaitlistEntry.Join(
             command.TenantId, command.ClientId, command.SlotId,
-            slotAtCapacity, duplicate is not null, nextPosition);
+            slotAtCapacity, duplicate is not null, nextPosition,
+            command.SlotStartUtc, _clock.GetUtcNow());
 
         await _waitlist.AddAsync(entry, cancellationToken).ConfigureAwait(false);
         await _waitlist.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

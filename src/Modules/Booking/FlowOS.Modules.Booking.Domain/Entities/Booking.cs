@@ -53,7 +53,17 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     // makes every existing caller compile unchanged and silently opt out, which is precisely how this hole
     // survived #2719 — that fix removed the teacher's «Записатися» button and left seven other entry
     // points reaching the same unguarded handler. Required, the compiler names all of them.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, AttributionInfo? attribution = null)
+    // #3067 — `slotStartUtc`/`nowUtc` are REQUIRED and positional, for exactly the reason stated above, and
+    // this hole is the proof that the reason is real. `ScheduleSlot.IsBookableAt` (#2805) already carries
+    // this rule and its comment claims "every booking entry point asks it" — but it is a PREDICATE a caller
+    // must remember to invoke, not an invariant, and today 3 of 7 entry points invoke it. The in-app
+    // EventDetail path invokes nothing, so a booking on a class that already happened was created AND
+    // confirmed. A rule that lives in a predicate is a rule each caller may quietly skip; the same shape as
+    // #2719 above, one layer along.
+    //
+    // The times are passed rather than resolved here because Booking must not reference Scheduling — the
+    // same constraint that makes `Cancel` take `classStartUtc`. The domain decides; the caller only reports.
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null)
     {
         if (tenantSuspended)
         {
@@ -65,8 +75,16 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.instructor_cannot_book_own_class");
         }
 
-        var booking = new Booking(BookingId.New(), tenantId, clientId, slotId, DateTimeOffset.UtcNow, attribution);
-        booking.AddEvent(new BookingCreated(tenantId, booking.Id, clientId, slotId, DateTimeOffset.UtcNow));
+        // A class that has begun cannot be joined. `>=` and not `>`: booking at the exact start instant is
+        // joining something already under way, and an inclusive bound also leaves no tick in which a race
+        // could slip a booking through.
+        if (nowUtc >= slotStartUtc)
+        {
+            throw new InvalidOperationException("booking.class_already_started");
+        }
+
+        var booking = new Booking(BookingId.New(), tenantId, clientId, slotId, nowUtc, attribution);
+        booking.AddEvent(new BookingCreated(tenantId, booking.Id, clientId, slotId, nowUtc));
         return booking;
     }
 

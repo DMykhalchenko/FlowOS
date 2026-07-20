@@ -327,7 +327,7 @@ else
 
             var booking = await BookingHandler.HandleAsync(new CreateBookingCommand(
                 Slot.TenantId, new ClientId(crmClientId.Value), new SlotId(SlotId),
-                Slot.Capacity, suspended, bookerIsSlotInstructor, Attribution: attribution), CancellationToken.None);
+                Slot.Capacity, suspended, bookerIsSlotInstructor, Slot.StartUtc, Attribution: attribution), CancellationToken.None);
 
             if (!payOnline)
             {

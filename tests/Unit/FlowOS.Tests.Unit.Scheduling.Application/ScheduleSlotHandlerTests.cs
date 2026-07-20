@@ -441,11 +441,15 @@ public sealed class ScheduleSlotHandlerTests
         var halls = new FakeHallRepository();
         var hall = Hall.Create(Tenant, "Studio A", 20);
         await halls.AddAsync(hall, CancellationToken.None);
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, discipline: "Yin", hallId: hall.Id, priceKopecks: 10000);
+        // #3067 — the slot must start in the FUTURE for a time change to be legal. `Now` is captured at
+        // class init, so `new(Now, Later)` is a class that began milliseconds ago, and moving one that has
+        // begun is exactly what the new guard refuses. The fixture, not the guard, was the unrealistic part:
+        // an editable slot is by definition one that has not run yet.
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, discipline: "Yin", hallId: hall.Id, priceKopecks: 10000);
         await repo.AddAsync(slot, CancellationToken.None);
         var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
 
-        var newStart = Now.AddDays(1);
+        var newStart = Now.AddDays(2);
         var newEnd = newStart.AddHours(2);
         var dto = await handler.HandleAsync(
             new UpdateScheduleSlotCommand(Tenant, slot.Id, "Evening Flow", newStart, newEnd, 12, Discipline: "Ashtanga", PriceKopecks: 20000, Description: "New blurb"),

@@ -50,6 +50,7 @@ internal static class BookingEndpoints
             CreateBookingHandler handler,
             SlotInstructorBookerCheck instructorCheck,
             FlowOS.Web.Gamification.GamificationTriggerService gamification,
+            SlotStartLookup slotStart,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
@@ -60,6 +61,12 @@ internal static class BookingEndpoints
             var bookerIsSlotInstructor = await instructorCheck
                 .ForClientAsync(tenantId, request.ClientId, request.SlotId, ct);
 
+            // #3067 — server-resolved, never taken from the request: a caller-supplied start would let
+            // anyone book a class that already happened by claiming it starts tomorrow.
+            var slotStartUtc = await slotStart.FindStartUtcAsync(tenantId, request.SlotId, ct);
+            if (slotStartUtc is null)
+                return Results.BadRequest(new { error = "booking.slot_not_found" });
+
             var booking = await handler.HandleAsync(
                 new CreateBookingCommand(
                     tenantId,
@@ -67,7 +74,8 @@ internal static class BookingEndpoints
                     new SlotId(request.SlotId),
                     request.SlotCapacity,
                     TenantSuspended: false,
-                    BookerIsSlotInstructor: bookerIsSlotInstructor), ct);
+                    BookerIsSlotInstructor: bookerIsSlotInstructor,
+                    SlotStartUtc: slotStartUtc.Value), ct);
 
             await gamification.OnBookingCreatedAsync(tenantId, booking.ClientId, booking.Id, ct);
             return Results.Created($"/bookings/{booking.Id}", booking);
@@ -99,13 +107,18 @@ internal static class BookingEndpoints
             [FromBody] JoinWaitlistRequest request,
             ClaimsPrincipal user,
             JoinWaitlistHandler handler,
+            SlotStartLookup slotStart,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
+            var slotStartUtc = await slotStart.FindStartUtcAsync(tenantId, request.SlotId, ct);
+            if (slotStartUtc is null)
+                return Results.BadRequest(new { error = "booking.slot_not_found" });
+
             var entry = await handler.HandleAsync(
-                new JoinWaitlistCommand(tenantId, new ClientId(request.ClientId), new SlotId(request.SlotId), request.SlotCapacity), ct);
+                new JoinWaitlistCommand(tenantId, new ClientId(request.ClientId), new SlotId(request.SlotId), request.SlotCapacity, slotStartUtc.Value), ct);
             return Results.Created($"/bookings/waitlist/{entry.Id}", entry);
         });
 

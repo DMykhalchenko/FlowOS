@@ -136,7 +136,12 @@ internal static class PublicBookingEndpoints
                         new SlotId(slotId),
                         slot.Capacity,
                         suspended,
-                        bookerIsSlotInstructor),
+                        bookerIsSlotInstructor,
+                        // #3067 — this path already refuses a started class via IsBookableAt above, so the
+                        // aggregate guard is a second lock on a door this caller had bolted. That is the
+                        // point: the rule now holds even for a caller that forgets, which is precisely how
+                        // the in-app path came to book classes that had already happened.
+                        SlotStartUtc: slot.TimeRange.StartUtc),
                     ct).ConfigureAwait(false);
 
                 return Results.Ok(new BookingConfirmedResponse(booking.Id, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc));

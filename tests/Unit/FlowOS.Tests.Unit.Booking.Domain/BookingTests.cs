@@ -14,7 +14,7 @@ public sealed class BookingTests
     public void Create_WhenTenantSuspended_ThrowsTenantSuspended()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: true, bookerIsSlotInstructor: false));
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: true, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow));
 
         Assert.Equal("tenant.suspended", ex.Message);
     }
@@ -26,7 +26,7 @@ public sealed class BookingTests
     public void Create_WhenBookerIsSlotInstructor_ThrowsInstructorCannotBookOwnClass()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: true));
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: true, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow));
 
         Assert.Equal("booking.instructor_cannot_book_own_class", ex.Message);
     }
@@ -36,7 +36,7 @@ public sealed class BookingTests
     [Fact]
     public void Create_WhenBookerIsNotSlotInstructor_CreatesTheBooking()
     {
-        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
         Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
     }
@@ -44,7 +44,7 @@ public sealed class BookingTests
     [Fact]
     public void Create_WithNoAttribution_LeavesAttributionNull()
     {
-        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
         Assert.Null(booking.Attribution);
     }
@@ -55,7 +55,7 @@ public sealed class BookingTests
         var attribution = AttributionInfo.Capture("google", "cpc", "spring-sale", null, null, null);
 
         var booking = BookingAggregate.Create(
-            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, attribution: attribution);
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, attribution: attribution);
 
         Assert.Equal(attribution, booking.Attribution);
     }
@@ -69,7 +69,7 @@ public sealed class BookingTests
     {
         var attribution = AttributionInfo.Capture("google", "cpc", "spring-sale", null, null, null);
         var booking = BookingAggregate.Create(
-            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, attribution: attribution);
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, attribution: attribution);
 
         booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
         booking.Cancel(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(2), TimeSpan.FromMinutes(30), "client.cancel");
@@ -80,7 +80,7 @@ public sealed class BookingTests
     [Fact]
     public void Confirm_WhenNoCapacity_ThrowsClassIsFull()
     {
-        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(() => booking.Confirm(remainingCapacity: 0, duplicateActiveBooking: false));
 
@@ -90,7 +90,7 @@ public sealed class BookingTests
     [Fact]
     public void Confirm_WhenDuplicateActiveBooking_ThrowsDuplicateError()
     {
-        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(() => booking.Confirm(remainingCapacity: 2, duplicateActiveBooking: true));
 
@@ -100,7 +100,7 @@ public sealed class BookingTests
     [Fact]
     public void Cancel_WhenOutsideWindow_ThrowsCancellationWindowExpired()
     {
-        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
 
         var classStart = DateTimeOffset.UtcNow.AddHours(2);
@@ -116,7 +116,7 @@ public sealed class BookingTests
     public void Lifecycle_EmitsCreatedConfirmedCancelledEvents()
     {
         var tenantId = TenantId.New();
-        var booking = BookingAggregate.Create(tenantId, ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false);
+        var booking = BookingAggregate.Create(tenantId, ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
 
         var classStart = DateTimeOffset.UtcNow.AddHours(4);
@@ -146,7 +146,7 @@ public sealed class BookingTests
     {
         var clientId = ClientId.New();
         var slotId = SlotId.New();
-        var booking = BookingAggregate.Create(TenantId.New(), clientId, slotId, tenantSuspended: false, bookerIsSlotInstructor: false);
+        var booking = BookingAggregate.Create(TenantId.New(), clientId, slotId, tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
 
         var classStart = DateTimeOffset.UtcNow.AddHours(4);
@@ -155,5 +155,69 @@ public sealed class BookingTests
         var cancelled = booking.DomainEvents.OfType<BookingCancelled>().Single();
         Assert.Equal(slotId, cancelled.SlotId);
         Assert.Equal(clientId, cancelled.ClientId);
+    }
+
+    // ── #3067 — a class that has begun cannot be joined ───────────────────
+    //
+    // The rule existed as ScheduleSlot.IsBookableAt (#2805), whose comment claimed "every booking entry
+    // point asks it". It was asked by 3 of 7. The in-app EventDetail path asked nothing, so a booking on a
+    // class that had already happened was created AND confirmed. A rule in a predicate is a rule each
+    // caller may quietly skip; these pin it where it cannot be skipped.
+
+    [Fact]
+    public void Create_WhenClassAlreadyStarted_ThrowsClassAlreadyStarted()
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
+                tenantSuspended: false, bookerIsSlotInstructor: false,
+                slotStartUtc: now.AddHours(-1), nowUtc: now));
+
+        Assert.Equal("booking.class_already_started", ex.Message);
+    }
+
+    // The boundary is the whole rule: `>=`, not `>`. Booking at the exact start instant is joining
+    // something already under way, and an inclusive bound leaves no tick for a race to slip through.
+    [Fact]
+    public void Create_AtTheExactStartInstant_IsRefused()
+    {
+        var start = DateTimeOffset.UtcNow;
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
+                tenantSuspended: false, bookerIsSlotInstructor: false,
+                slotStartUtc: start, nowUtc: start));
+
+        Assert.Equal("booking.class_already_started", ex.Message);
+    }
+
+    // A refusal that also turns away everyone else is a worse defect than the one being fixed, and it would
+    // pass a suite that only ever asserts the refusal. One second is enough — the rule is about order, not
+    // about a comfortable margin.
+    [Fact]
+    public void Create_OneSecondBeforeTheClassStarts_StillBooks()
+    {
+        var start = DateTimeOffset.UtcNow;
+
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
+            tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStartUtc: start, nowUtc: start.AddSeconds(-1));
+
+        Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
+    }
+
+    // `nowUtc` is now the stamp as well as the comparison input. If it were ignored for stamping, a test
+    // clock would drift from the guard it feeds and the two would disagree about the same instant.
+    [Fact]
+    public void Create_StampsRequestedAtFromTheSuppliedClock_NotTheWallClock()
+    {
+        var now = DateTimeOffset.UtcNow.AddDays(-3);
+
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
+            tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStartUtc: now.AddHours(1), nowUtc: now);
+
+        Assert.Equal(now, booking.RequestedAtUtc);
     }
 }

@@ -144,8 +144,17 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
 
     // #2805 — a slot is bookable only while it is open AND has not yet begun. ScheduleSlotStatus has no
     // terminal state, so a past class stays BookingOpen forever; without the time half, the public booking
-    // path accepted a booking for a class that had already started. This is the one place the rule lives —
-    // every booking entry point asks it rather than re-checking Status alone.
+    // path accepted a booking for a class that had already started.
+    //
+    // #3067 — this comment used to end "This is the one place the rule lives — every booking entry point
+    // asks it rather than re-checking Status alone." That was not true, and the correction is the lesson:
+    // **it is a predicate, and a predicate is asked, not obeyed.** Seven booking entry points existed and
+    // three asked it; the in-app EventDetail path asked nothing, so a booking on a class that had already
+    // happened was created and confirmed. The rule now ALSO lives where it cannot be skipped —
+    // `Booking.Create` and `WaitlistEntry.Join` refuse it as an invariant (`booking.class_already_started`).
+    //
+    // This predicate is still useful and still correct: it lets a caller decide what to OFFER, cheaply,
+    // before reaching the domain. It is simply not what makes the rule hold.
     public bool IsBookableAt(DateTimeOffset now) =>
         Status == ScheduleSlotStatus.BookingOpen && TimeRange.StartUtc > now;
 
@@ -166,7 +175,20 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         AddDomainEvent(new SlotClaimedByPractitioner(TenantId, Id, instructorId, DateTimeOffset.UtcNow));
     }
 
-    public void UpdateTimeRange(TimeRange timeRange)
+    // #3067 — a class that has already begun is a RECORD OF WHAT HAPPENED, and its time is the anchor other
+    // aggregates point at: the attendance occurrence, its bookings, and the 24h reflection window hung off
+    // that occurrence. Moving it after the fact does not merely look odd — it silently relocates something
+    // other modules have already referenced.
+    //
+    // The rule is therefore not "editing a past class is nonsense" but the sharper one: fields other
+    // aggregates depend on FREEZE once the class has begun; fields nobody else reads (its title, its
+    // description) stay editable, because fixing a typo repairs the record's description while moving the
+    // time falsifies when it happened. A new field joins the frozen set by that same test, not by a new
+    // decision. (Rule and its rationale: Tesseract, 2026-07-20, answering the scope question on #3067.)
+    //
+    // `nowUtc` is passed rather than read: the aggregate knows its own start, so this is the one guard in
+    // this change that needs no caller-supplied fact beyond the clock.
+    public void UpdateTimeRange(TimeRange timeRange, DateTimeOffset nowUtc)
     {
         if (!timeRange.IsValid())
         {
@@ -174,6 +196,16 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         }
 
         EnsureNotCancelled();
+
+        // Refuse an actual MOVE, never an unchanged resubmission. The edit form posts every field, the
+        // unmodified time included — so guarding on "is this slot past" alone would fail a title fix with
+        // `schedule.slot_already_started`, and that would arrive as a separate bug report about being unable
+        // to correct a typo. An equal range is a no-op and must stay silent.
+        if (timeRange != TimeRange && nowUtc >= TimeRange.StartUtc)
+        {
+            throw new InvalidOperationException("schedule.slot_already_started");
+        }
+
         TimeRange = timeRange;
     }
 

@@ -63,6 +63,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
     private readonly FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQueryHandler _getClients;
     private readonly FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler _getSlots;
     private readonly SlotInstructorBookerCheck _instructorCheck;
+    private readonly SlotStartLookup _slotStart;
 
     public BookingAdminClient(
         GetClientBookingsQueryHandler getBookings,
@@ -74,7 +75,8 @@ public sealed class BookingAdminClient : IBookingAdminClient
         GetTenantBookingsInWindowQueryHandler getInWindow,
         FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQueryHandler getClients,
         FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler getSlots,
-        SlotInstructorBookerCheck instructorCheck)
+        SlotInstructorBookerCheck instructorCheck,
+        SlotStartLookup slotStart)
     {
         _getBookings = getBookings;
         _create = create;
@@ -86,6 +88,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
         _getClients = getClients;
         _getSlots = getSlots;
         _instructorCheck = instructorCheck;
+        _slotStart = slotStart;
     }
 
     public Task<PagedResult<BookingDto>> GetClientBookingsAsync(
@@ -103,9 +106,14 @@ public sealed class BookingAdminClient : IBookingAdminClient
         var bookerIsSlotInstructor = await _instructorCheck
             .ForClientAsync(tenantId, clientId, slotId, cancellationToken).ConfigureAwait(false);
 
+        // #3067 — resolved server-side, and a slot we cannot find is refused rather than assumed future.
+        var slotStartUtc = await _slotStart
+            .FindStartUtcAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("booking.slot_not_found");
+
         return await _create.HandleAsync(
             new CreateBookingCommand(tenantId, new ClientId(clientId), new SlotId(slotId), slotCapacity, TenantSuspended: false,
-                BookerIsSlotInstructor: bookerIsSlotInstructor),
+                BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slotStartUtc),
             cancellationToken).ConfigureAwait(false);
     }
 
