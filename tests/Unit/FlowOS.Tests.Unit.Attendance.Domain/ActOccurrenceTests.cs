@@ -520,6 +520,150 @@ public sealed class ActOccurrenceTests
         Assert.Equal("act.occurrence_already_sealed", ex.Message);
     }
 
+    // ── #3088 — the participant's own word, with the host as arbiter ─────────────────────────────────
+    //
+    // Until now ONLY the host could resolve a part, so a host who never opened the roster left every part
+    // Pending, Seal() refused, and the whole trust chain behind it died — silently, on a screen nobody was
+    // looking at. These pin the way out of that, and the guards that keep it honest.
+
+    [Fact]
+    public void ConfirmOwnPresence_ResolvesTheCallersOwnPendingPart()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+
+        occ.ConfirmOwnPresence(student, DateTimeOffset.UtcNow);
+
+        var part = Assert.Single(occ.Parts, p => p.Subject == student);
+        Assert.Equal(PartFulfilment.Present, part.Fulfilment);
+        Assert.Equal(PresenceEvidence.SelfAttested, part.Evidence);
+    }
+
+    // A person must be able to say «I was not there». Without it the only honest answer available to
+    // someone who did not attend is silence — and silence leaves the part Pending and blocks the seal.
+    [Fact]
+    public void DeclineOwnPresence_RecordsAbsence_AndStillResolvesThePart()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+
+        occ.DeclineOwnPresence(student, DateTimeOffset.UtcNow);
+
+        var part = Assert.Single(occ.Parts, p => p.Subject == student);
+        Assert.Equal(PartFulfilment.NotFulfilled, part.Fulfilment);
+        Assert.Equal(PresenceEvidence.SelfAttested, part.Evidence);
+    }
+
+    // THE STATE THIS CHANGE EXISTS FOR: the host marked them AND they confirmed it themselves — two
+    // independent people saying the same thing about the same body. Before SelfAttestedAt that was
+    // indistinguishable from the host having marked them alone, which is exactly what #3089's
+    // anti-gaming gate must tell apart.
+    [Fact]
+    public void ConfirmOwnPresence_AfterTheHostAlreadyMarkedThem_IsCorroborated()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+
+        occ.ConfirmOwnPresence(student, DateTimeOffset.UtcNow);
+
+        var part = Assert.Single(occ.Parts, p => p.Subject == student);
+        Assert.Equal(PresenceEvidence.Corroborated, part.Evidence);
+        Assert.Equal(host, part.RecordedBy);
+    }
+
+    // The host may override — they are the arbiter — but never silently. Overwriting a person's own
+    // account of whether they were somewhere, leaving no trace that they said otherwise, is the shape
+    // this platform exists to refuse (Article II).
+    [Fact]
+    public void HostResolvePresence_ContradictingASelfAttestation_RaisesPresenceDisputed()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+        occ.ConfirmOwnPresence(student, DateTimeOffset.UtcNow);
+
+        occ.HostResolvePresence(student, PartFulfilment.NotFulfilled, host, DateTimeOffset.UtcNow);
+
+        var disputed = Assert.Single(occ.DomainEvents.OfType<PresenceDisputed>());
+        Assert.Equal(PartFulfilment.Present, disputed.SelfAttested);
+        Assert.Equal(PartFulfilment.NotFulfilled, disputed.HostRuled);
+        var part = Assert.Single(occ.Parts, p => p.Subject == student);
+        Assert.Equal(PartFulfilment.NotFulfilled, part.Fulfilment);
+        Assert.True(part.SelfAttestedAt.HasValue, "the participant did speak; a host disagreeing does not unsay it");
+    }
+
+    // Agreement is corroboration, not a dispute. Inflating it into one makes the signal worthless exactly
+    // when someone comes looking for a real dispute.
+    [Fact]
+    public void HostResolvePresence_AgreeingWithTheSelfAttestation_RaisesNoDispute()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+        occ.ConfirmOwnPresence(student, DateTimeOffset.UtcNow);
+
+        occ.HostResolvePresence(student, PartFulfilment.Present, host, DateTimeOffset.UtcNow);
+
+        Assert.Empty(occ.DomainEvents.OfType<PresenceDisputed>());
+    }
+
+    // AUTHORIZATION IS PRESENCE, NOT TENANCY (#2595). A stranger has no expected part, so there is
+    // nothing here for them to speak about. Note what this test does NOT do: it never supplies a tenant
+    // claim — requiring one is what made the reflection surface unreachable for every student it was
+    // written for, and it "had never been opened".
+    [Fact]
+    public void ConfirmOwnPresence_BySomeoneWithNoExpectedPart_IsRefused()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+        occ.ExpectPart(ActRole.Student, ASubject());
+        var stranger = ASubject();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            occ.ConfirmOwnPresence(stranger, DateTimeOffset.UtcNow));
+
+        Assert.Equal("act.no_expected_part_for_subject", ex.Message);
+    }
+
+    // Sealing publishes the act, and a trust signal is issued ABOUT it. Rewriting presence afterwards
+    // would change what that signal was issued about, after the fact.
+    [Fact]
+    public void HostResolvePresence_AfterSeal_IsRefused()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        var student = ASubject();
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.Seal(AlwaysAssembled);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            occ.HostResolvePresence(student, PartFulfilment.NotFulfilled, host, DateTimeOffset.UtcNow));
+
+        Assert.Equal("act.occurrence_already_sealed", ex.Message);
+    }
+
+    // The point of the whole task, stated as an outcome: a self-attestation resolves the part, so the
+    // occurrence can finally be sealed. The host's silence no longer takes the trust chain down with it.
+    [Fact]
+    public void AnOccurrenceWhoseOnlyPendingPartSelfAttests_CanBeSealed()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+
+        occ.ConfirmOwnPresence(student, DateTimeOffset.UtcNow);
+        occ.Seal(AlwaysAssembled);
+
+        Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
+    }
+
     private static IPresenceProof AlwaysAssembled { get; } = new AlwaysAssembledStub();
     private static IPresenceProof NeverAssembled { get; } = new NeverAssembledStub();
 

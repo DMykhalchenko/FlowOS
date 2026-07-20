@@ -13,6 +13,37 @@ public sealed class ParticipantPart
     public CommitKind CommitKind { get; private set; }
     public TrustSubjectRef RecordedBy { get; private set; }
 
+    /// <summary>
+    /// #3088 — WHEN the participant said this about themselves, null if they never did.
+    ///
+    /// <para>Deliberately NOT a <c>CommitKind</c>. That enum answers how a person came to be committed to
+    /// the class (Booked · WalkIn · HostAnchor) and stays true whoever later confirms it: a student who
+    /// booked a week ago and confirms their own presence is still Booked. Self-attestation is a different
+    /// axis — who vouches for the presence, not how the commitment arose — so folding it into CommitKind
+    /// would have destroyed a fact to record another.</para>
+    ///
+    /// <para>Stamped even when the host already marked the part Present, because that pair is the whole
+    /// point (see <see cref="Evidence"/>).</para>
+    /// </summary>
+    public DateTimeOffset? SelfAttestedAt { get; private set; }
+
+    /// <summary>
+    /// #3088 — derived, never stored: who stands behind this part. See <see cref="PresenceEvidence"/>.
+    /// A Pending part has said nothing yet, so it is <see cref="PresenceEvidence.None"/> regardless of
+    /// self-attestation — a person cannot corroborate a fact nobody has asserted.
+    /// </summary>
+    public PresenceEvidence Evidence => Fulfilment switch
+    {
+        PartFulfilment.Pending => PresenceEvidence.None,
+        _ => (RecordedBy != default, SelfAttestedAt.HasValue) switch
+        {
+            (true, true) => PresenceEvidence.Corroborated,
+            (true, false) => PresenceEvidence.HostMarked,
+            (false, true) => PresenceEvidence.SelfAttested,
+            _ => PresenceEvidence.None,
+        }
+    };
+
     // Required by EF Core.
     private ParticipantPart() { }
 
@@ -46,9 +77,13 @@ public sealed class ParticipantPart
             RecordedBy = default,
         };
 
-    // DEC-059 — a role expected but not yet checked in (roster pre-population, #2278). Nothing in the
-    // current Open()/check-in flow creates one yet; this exists so Seal()'s pending-part guard has
-    // something real to guard against and to make ResolvePendingAsNotFulfilled meaningful.
+    // DEC-059 — a role expected but not yet checked in (roster pre-population, #2278).
+    //
+    // #3088 — this comment used to end "Nothing in the current Open()/check-in flow creates one yet". That
+    // has been false since #2278: OpenActOccurrenceCommand passes ExpectedTeacher/ExpectedStudents and
+    // ActOccurrence.ExpectPart calls this for each. Pending parts are the NORMAL state of a freshly opened
+    // occurrence, not a hypothetical — which is precisely why self-attestation has something to resolve,
+    // and why an unresolved one silently blocks Seal() and every trust edge behind it.
     internal static ParticipantPart CreatePending(
         ParticipantPartId id,
         ActRole role,
@@ -75,5 +110,35 @@ public sealed class ParticipantPart
         Fulfilment = PartFulfilment.Present;
         CommitKind = commitKind;
         RecordedBy = recordedBy;
+    }
+
+    // #3088 — the participant's own word about their own body.
+    //
+    // `RecordedBy` is NOT touched. It names who laid the part, and overwriting it with the subject would
+    // erase the fact that a host had already marked them — collapsing the corroborated state back into
+    // self-attested-only, which is the exact distinction this change exists to create.
+    internal void SelfAttestPresent(DateTimeOffset now)
+    {
+        Fulfilment = PartFulfilment.Present;
+        SelfAttestedAt = now;
+    }
+
+    // A person must be able to say «I was not there». Without it the only honest answer available to
+    // someone who did not attend is silence — and silence is what leaves the part Pending, blocks the
+    // seal, and takes the whole occurrence's trust chain down with it.
+    internal void SelfAttestAbsent(DateTimeOffset now)
+    {
+        Fulfilment = PartFulfilment.NotFulfilled;
+        SelfAttestedAt = now;
+    }
+
+    // Host arbitration (#3088). Records the host as the recorder — they are now the one asserting it —
+    // while LEAVING SelfAttestedAt intact: the participant did say something, and a host disagreeing with
+    // them does not unsay it. Preserving both is what lets ActOccurrence detect the contradiction and
+    // raise PresenceDisputed instead of overwriting a person's own word in silence.
+    internal void HostResolve(PartFulfilment resolution, TrustSubjectRef host)
+    {
+        Fulfilment = resolution;
+        RecordedBy = host;
     }
 }

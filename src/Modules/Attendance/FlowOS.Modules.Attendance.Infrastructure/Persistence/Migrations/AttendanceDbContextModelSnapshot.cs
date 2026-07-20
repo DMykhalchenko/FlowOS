@@ -184,6 +184,10 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("role");
 
+                    b.Property<DateTimeOffset?>("SelfAttestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("self_attested_at");
+
                     b.Property<Guid?>("Subject")
                         .HasColumnType("uuid")
                         .HasColumnName("subject");
