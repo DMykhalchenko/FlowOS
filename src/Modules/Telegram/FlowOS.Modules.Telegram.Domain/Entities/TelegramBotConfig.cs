@@ -72,14 +72,34 @@ public sealed class TelegramBotConfig : ITenantOwned
         UpdatedAtUtc = now;
     }
 
-    public void Reconnect(string botToken, string webhookToken, string webhookSecret, DateTimeOffset now)
+    /// <summary>
+    /// Re-points an existing config at a freshly connected bot.
+    /// </summary>
+    /// <remarks>
+    /// Takes the SAME arguments as <see cref="Create"/> and must leave the config in the same
+    /// state, because both describe one thing: a bot that was just connected. They diverged once
+    /// (#3064) — #3053 added the locale and advertised-command writes to <c>Create</c> only, so
+    /// every tenant that already had a bot reconnected without them, which is every tenant after
+    /// its first connect. The signatures are kept parallel deliberately: the next field added to
+    /// one will not compile until it is handled in the other.
+    /// </remarks>
+    public void Reconnect(
+        string botToken,
+        string webhookToken,
+        string webhookSecret,
+        string defaultLocale,
+        IReadOnlyList<string> enabledCommands,
+        DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(botToken);
         ArgumentException.ThrowIfNullOrWhiteSpace(webhookToken);
         ArgumentException.ThrowIfNullOrWhiteSpace(webhookSecret);
+        ArgumentException.ThrowIfNullOrWhiteSpace(defaultLocale);
         BotToken = botToken;
         WebhookToken = webhookToken;
         WebhookSecret = webhookSecret;
+        DefaultLocale = defaultLocale;
+        EnabledCommands = enabledCommands;
         IsEnabled = true;
         UpdatedAtUtc = now;
     }
