@@ -51,6 +51,19 @@
                 <span class="fc-rwhen">@_relativeDay</span>
             }
         }
+        @* #3081 / canon §6c — a class that has ENDED gets the completed mark INSTEAD of the occupancy,
+           never beside it: capacity answers "can I still get in", a question a finished class does not
+           have, and «Заброньовано» on it is a commitment in the wrong tense. The mark is a text label,
+           not opacity — the drum spends opacity on scroll distance, so a finished class at the centre
+           would otherwise read brighter than tomorrow's at the rim. Today it says only «Відбулося»:
+           saying «Відвідано» needs attendance the feed contract does not carry (#3110), and BookingId
+           would answer a different question — booked is not attended. *@
+        @if (_isPast)
+        {
+            <span class="fc-past-label">@Localizer["Feed.Happened"]</span>
+        }
+        else
+        {
         <div class="fc-cap" aria-label="@_capAriaLabel">
             @if (Item.CapacityTotal > 0 && Item.CapacityBooked.HasValue)
             {
@@ -75,6 +88,7 @@
         @if (Item.BookingId.HasValue)
         {
             <span class="fc-booked-label">@Localizer["Feed.Booked"]</span>
+        }
         }
         @* A pending trust reflection is the one row in the feed that ASKS something rather than telling
            you something, so it has to read as a question — otherwise it is indistinguishable from the
@@ -125,12 +139,18 @@
 
     private bool _clickable => OnOpen.HasDelegate;
 
+    // #3081 / canon §6c — the boundary is EndUtc, NOT the StartUtc the booking gates use. A class in
+    // progress is not past; it is the most present thing in the feed. A row with no time at all (a shop
+    // product, #2512) has no past to be in.
+    private bool _isPast => Item.HasTime && Item.EndUtc <= DateTimeOffset.UtcNow;
+
     private string _cardClass =>
-        BeltManaged
+        (BeltManaged
             ? $"fc-card {_elementClass}" + (Item.BookingId.HasValue ? " fc-card--booked" : "")
             : $"fc-card {_elementClass} fc-depth-{Math.Min(Depth, 4)}"
               + (Depth == 0 ? " fc-focus" : "")
-              + (Item.BookingId.HasValue ? " fc-card--booked" : "");
+              + (Item.BookingId.HasValue ? " fc-card--booked" : ""))
+        + (_isPast ? " fc-card--past" : "");
 
     protected override void OnParametersSet()
     {

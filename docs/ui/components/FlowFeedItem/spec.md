@@ -80,6 +80,12 @@ The meta slot shows one of three, driven by `CapacityBooked` / `CapacityTotal`:
 - **«Заповнено»** (`fc-cap-full`, `--ouchre` text on `--ouchre-lo`) when booked ≥ total.
 - **`N місць`** count (`fc-cap-count`) when only a total is known.
 
+### A class that has ended (#3081, canon §6c)
+
+Once `EndUtc` has passed, the row carries `fc-card--past`: the avatar goes **grayscale** (`filter` on `.fc-avatar`, FlowCard's own wrapper — no `::deep` needed, and it desaturates the whole subtree it paints) and the **occupancy slot is replaced** by `fc-past-label` «Відбулося» (`--sumi-3`). Replaced, not joined: capacity answers *can I still get in*, which a finished class does not have, and the `Feed.Booked` label is a commitment in the wrong tense once the class is over — so a booked past row shows the past mark alone.
+
+**Three things this deliberately is not.** It is **not opacity** — `fc-depth-N` and the belt's scroll-timeline already spend opacity on distance from «зараз», so a finished class at the scrollport centre would render brighter than tomorrow's at the rim; the one channel that cannot carry time is the one already carrying position. It is **not `StartUtc`** — that is the booking gates' boundary (you cannot commit to a class already running), while the eye is asking whether the thing is *over*, so a class in progress stays present. And it is **not «Відвідано»** — that needs attendance the feed contract does not carry (`IEventFeedItem` has capacity and `BookingId`, no attendance; #3110), and deriving it from `BookingId` would tell a person they attended a class they missed.
+
 ## States
 
 `default` (receded per depth) · `focus` (Depth 0 — lit bottom border + swelled aura, title ×1.06) · `booked` (`fc-card--booked` + a `--take` check badge on the avatar) · `hover`/`focus-visible` on the open chevron (`--take-lo` / take outline). No card fill, no frame, no drop-shadow in any state — **only the bottom border** expresses the row (canon §0/§6).

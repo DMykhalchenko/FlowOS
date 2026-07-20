@@ -1330,6 +1330,9 @@
   <data name="Feed.Booked" xml:space="preserve">
     <value>У вас є запис</value>
   </data>
+  <data name="Feed.Happened" xml:space="preserve">
+    <value>Відбулося</value>
+  </data>
   <data name="Feed.TrustPending" xml:space="preserve">
     <value>Чи змінила довіру?</value>
   </data>
@@ -1879,6 +1882,12 @@
   </data>
   <data name="Detail.YouAreRunningThisClass" xml:space="preserve">
     <value>Ви проводите це заняття</value>
+  </data>
+  <data name="Detail.ClassInProgress" xml:space="preserve">
+    <value>Заняття триває</value>
+  </data>
+  <data name="Detail.ClassHasEnded" xml:space="preserve">
+    <value>Заняття вже відбулося</value>
   </data>
   <data name="Detail.BookingNoPaymentHint" xml:space="preserve">
     <value>Бронь не вимагає оплати — присутність робить акт.</value>

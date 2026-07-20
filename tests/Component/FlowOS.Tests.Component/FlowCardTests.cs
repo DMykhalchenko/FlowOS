@@ -82,6 +82,80 @@ public sealed class FlowCardTests : FlowOSTestContext
             ".fc-card--wood, .fc-card--fire, .fc-card--water, .fc-card--earth, .fc-card--metal"));
     }
 
+    // ── A class that has ended (#3081, canon §6c) ────────────────────────────
+
+    [Fact]
+    public void FlowCard_EndedClass_ReadsAsPast_AndDropsTheOccupancy()
+    {
+        var item = MakeItem(startUtc: DateTimeOffset.UtcNow.AddHours(-3));
+
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, item)
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-card--past"));
+        Assert.Single(cut.FindAll(".fc-past-label"));
+        // Replaced, not joined: «can I still get in» is not a question a finished class has.
+        Assert.Empty(cut.FindAll(".fc-dot"));
+        Assert.Empty(cut.FindAll(".fc-cap-full"));
+        Assert.Empty(cut.FindAll(".fc-cap-count"));
+    }
+
+    [Fact]
+    public void FlowCard_ClassInProgress_IsNotPast()
+    {
+        // The boundary is EndUtc, not the StartUtc the booking gates use. This item has begun — booking
+        // is already refused on it — but it is the most present thing in the feed, not history.
+        var item = MakeItem(startUtc: DateTimeOffset.UtcNow.AddMinutes(-30));
+
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, item)
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Empty(cut.FindAll(".fc-card--past"));
+        Assert.Empty(cut.FindAll(".fc-past-label"));
+        Assert.NotEmpty(cut.FindAll(".fc-dot"));
+    }
+
+    [Fact]
+    public void FlowCard_FutureClass_IsNotPast()
+    {
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, MakeItem())
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Empty(cut.FindAll(".fc-card--past"));
+        Assert.Empty(cut.FindAll(".fc-past-label"));
+    }
+
+    [Fact]
+    public void FlowCard_BookedEndedClass_ShowsThePastMark_NotTheBookedLabel()
+    {
+        // «Заброньовано» on a class that is over is a commitment in the wrong tense.
+        var item = MakeItem(bookingId: Guid.NewGuid(), startUtc: DateTimeOffset.UtcNow.AddHours(-3));
+
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, item)
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-past-label"));
+        Assert.Empty(cut.FindAll(".fc-booked-label"));
+    }
+
+    [Fact]
+    public void FlowCard_PastMark_IsCarriedBySaturation_NeverByOpacity()
+    {
+        // The load-bearing half of §6c. The drum spends opacity on scroll DISTANCE (fc-depth-N, and the
+        // belt's scroll-timeline), so marking time with opacity would render a finished class at the
+        // scrollport centre BRIGHTER than tomorrow's at the rim — the mark would invert exactly where
+        // the reader is looking. This asserts the channel, not the appearance: a later tuning pass may
+        // change the grayscale amount, but reaching for opacity here is the defect.
+        var rule = ExtractRuleBlock(ReadFlowCardCss(), ".fc-card--past .fc-avatar");
+
+        Assert.Contains("grayscale", rule);
+        Assert.DoesNotContain("opacity", rule);
+    }
+
     // ── Teacher aura + photo (#1987) ─────────────────────────────────────────
 
     [Fact]

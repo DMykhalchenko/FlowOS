@@ -173,6 +173,24 @@
             </div>
         }
 
+        @* #3081 — the time-state line. NOT part of the chain above: «this already happened» is the same
+           fact for a host, a booked student and a passer-by, so it is not conditioned on the viewer
+           having been offered a key. #3067's withholding branch carried the comment "the sheet says why
+           (below)" and there was no below — a begun class fell through both branches above and the
+           booking keys simply vanished, which is the exact failure #2523's rule exists to prevent. The
+           boundary here is EndUtc, not the StartUtc the key-gates use: a class in progress is not past,
+           and telling a host «відбулося» while they are marking the roster contradicts the «Провести
+           заняття» key the same dock is offering. *@
+        @if (_model.StartUtc <= DateTimeOffset.UtcNow)
+        {
+            <div class="ev-banner ev-banner--own" role="status">
+                <FlowIcon Name="schedule" Size="15" />
+                <span>@(_model.EndUtc <= DateTimeOffset.UtcNow
+                          ? Localizer["Detail.ClassHasEnded"]
+                          : Localizer["Detail.ClassInProgress"])</span>
+            </div>
+        }
+
         @if (_notice is not null)
         {
             <p class="ev-notice" role="status">@_notice</p>
