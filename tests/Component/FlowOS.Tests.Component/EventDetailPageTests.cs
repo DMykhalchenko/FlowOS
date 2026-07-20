@@ -535,6 +535,40 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.SignUpEntry>?>(_entries);
     }
 
+    // ── The facet arrives AFTER the component resolved its identity (#3129) ──────────────────
+    //
+    // Found live, not by this suite: opening /me/event/{id} as a fresh page load showed the host of the
+    // class's own tenant «Стежити» — follow your own studio — and no «Провести заняття» at all, so the
+    // roster and everything behind it (attendance, visit consumption) were unreachable from a shared URL.
+    // Navigating to the SAME url from inside the app worked. The difference is only whether MainLayout
+    // had finished restoring the stored facet (#2583) before EventDetail asked for it.
+    //
+    // The order below IS the test: render FIRST with the facet unresolved, then set it. A test that
+    // activates the facet before rendering (as every other test here does, correctly) cannot see this.
+    [Fact]
+    public void AFacetRestoredAfterRender_UpdatesTheDock()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseSignUps();
+
+        // NOT ActivateHostFacet() — the facet is still unresolved while the component initialises.
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Run the class");
+
+        // MainLayout finishes restoring the person's stored facet.
+        cut.InvokeAsync(() => Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Host));
+
+        // Without the subscription nothing re-asks, and the host stays locked out of their own class.
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Run the class"));
+    }
+
     [Fact]
     public void Missing_RendersNotFound()
     {

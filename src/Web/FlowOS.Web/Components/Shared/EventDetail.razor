@@ -490,8 +490,17 @@
         // The ACTIVE Host facet, not mere Host membership (#2762 — same class as the calendar day-menu and
         // the Колаборації row, but nobody had clicked it yet). _isHost is the sole gate on _canEdit below:
         // asked as membership, a host reading their own STUDENT feed was offered «Редагувати» on a class
-        // they were looking at as a student. FeedPage clears the open detail on a facet switch, so this
-        // resolves once per selection and needs no subscription of its own.
+        // they were looking at as a student.
+        //
+        // #3129 — this used to end "FeedPage clears the open detail on a facet switch, so this resolves
+        // once per selection and needs no subscription of its own." True for the detail INSIDE the feed,
+        // and false for the deep-link page /me/event/{id}, where there is no facet switch to clear
+        // anything — only MainLayout restoring the stored facet ASYNCHRONOUSLY (#2583) while this runs.
+        // Active is still null, IsActiveAsync returns false, and the host of the class's own tenant was
+        // offered «Стежити» on their own studio with no «Провести заняття» at all — so the roster, the
+        // attendance marks and the visit consumption behind them were unreachable from a shared URL.
+        // The reasoning was sound for one of the two contexts this component renders in, which is why it
+        // read as a decision rather than a gap. Hence the subscription below.
         _isHost = await FacetRoles.IsActiveAsync(user, AppFacet.Host);
         _hostTenantId = TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tid) ? tid : null;
         _signUpViewer = user;
@@ -951,5 +960,31 @@
         await OnBookingChanged.InvokeAsync();
     }
 
-    public void Dispose() => Dock.Exit();
+    // #3129 — MainLayout restores the stored facet after this component has already resolved its own
+    // identity, so the answer must be re-asked when it lands. CalendarPage and PractitionerProfilePage
+    // carry the same subscription for the same reason.
+    protected override void OnInitialized() => FacetRoles.Changed += OnFacetChanged;
+
+    private void OnFacetChanged() => _ = InvokeAsync(async () =>
+    {
+        await ResolveIdentityAsync();
+        // _canEdit and _canSeeSignUps are derived from _isHost, and the dock keys are derived from those,
+        // so re-resolving identity alone would leave the dock showing what it decided while the facet was
+        // still unresolved — the visible half of this bug.
+        if (_model is not null)
+        {
+            _canEdit = _isHost && _hostTenantId is { } t && _model.TenantId == t.Value;
+            _canSeeSignUps = _signUpViewer is not null
+                && (_canEdit
+                    || (_model.InstructorActorId is { } teachingActor && _actor is { } viewerActor && teachingActor == viewerActor.Value));
+        }
+        RefreshDock();
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        FacetRoles.Changed -= OnFacetChanged;
+        Dock.Exit();
+    }
 }
