@@ -10,6 +10,7 @@
 @inject ITrustReflectionClient Client
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <PageTitle>@Localizer["TrustReflection.PageTitle"]</PageTitle>
 
@@ -52,8 +53,8 @@
         <div class="tr-rows">
             <div class="tr-row">
                 <span class="tr-row-ic"><FlowIcon Name="clock" Size="18" /></span>
-                <span class="tr-row-tx">@_model.StartUtc.ToLocalTime().ToString("dddd, d MMMM")</span>
-                <span class="tr-row-rt">@_model.StartUtc.ToLocalTime().ToString("HH:mm")–@_model.EndUtc.ToLocalTime().ToString("HH:mm")</span>
+                <span class="tr-row-tx">@StudioTime.ToDisplay(_model.StartUtc).ToString("dddd, d MMMM")</span>
+                <span class="tr-row-rt">@StudioTime.ToDisplay(_model.StartUtc).ToString("HH:mm")–@StudioTime.ToDisplay(_model.EndUtc).ToString("HH:mm")</span>
             </div>
             @if (!string.IsNullOrEmpty(_model.TeacherName))
             {

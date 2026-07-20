@@ -5,6 +5,7 @@
    Action: the WHOLE row opens the detail (Smith 2026-07-09) — hover/focus/press respond on the whole
    item, not just the chevron (a decorative affordance). Non-interactive (an article) with no handler. *@
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <div class="@_cardClass @(_clickable ? "fc-card--clickable" : "")"
      role="@(_clickable ? "button" : "article")"
@@ -157,7 +158,7 @@
 
         if (Item.HasTime)
         {
-            var s = Item.StartUtc.ToLocalTime();
+            var s = StudioTime.ToDisplay(Item.StartUtc);
             _startTime = s.ToString("HH:mm");
             _relativeDay = RelativeDay(s.Date);
         }

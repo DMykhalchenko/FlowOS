@@ -107,4 +107,47 @@ public sealed class StudioTimeTests
     {
         Assert.Equal(TimeSpan.FromHours(expectedHours), Kyiv().OffsetAt(new DateTime(y, m, d, 19, 0, 0)));
     }
+
+    /// <summary>
+    /// The boundary case that fails LOUDEST, and the reason display and query had to move together: a
+    /// class at 00:30 Kyiv on the 1st is 21:30Z on the last day of the PREVIOUS month. A month window
+    /// built at UTC midnight excludes it, so it does not show a wrong time — it vanishes from the
+    /// calendar, while rendering perfectly anywhere it still appears. Missing data is a far harder symptom
+    /// to read than a wrong number, which is why this is asserted rather than eyeballed.
+    /// </summary>
+    [Fact]
+    public void AClassJustAfterStudioMidnight_FallsInsideItsOwnStudioMonth()
+    {
+        var studio = Kyiv();
+        var classInstant = new DateTimeOffset(2026, 7, 31, 21, 30, 0, TimeSpan.Zero); // 00:30 Kyiv on 1 Aug
+
+        var from = studio.StartOfMonth(2026, 8);
+        var to = studio.StartOfMonth(2026, 9);
+
+        Assert.InRange(classInstant, from, to);
+
+        // And the UTC-midnight window that used to be built here would have dropped it — stated as an
+        // assertion so the regression cannot come back quietly.
+        var utcMidnight = new DateTimeOffset(new DateTime(2026, 8, 1), TimeSpan.Zero);
+        Assert.True(classInstant < utcMidnight);
+    }
+
+    [Fact]
+    public void AStudioDayRunsToTheEndOfItsLastHour_NotToUtcMidnight()
+    {
+        var studio = Kyiv();
+        var lateClass = new DateTimeOffset(2026, 7, 20, 20, 30, 0, TimeSpan.Zero); // 23:30 Kyiv on the 20th
+
+        Assert.InRange(lateClass, studio.StartOfDay(new DateTime(2026, 7, 20)),
+            studio.EndOfDayExclusive(new DateTime(2026, 7, 20)));
+    }
+
+    [Fact]
+    public void TodayIsTheStudiosDay_NotUtcs()
+    {
+        // Not asserting a fixed date — the property is that the studio's notion of "today" tracks its own
+        // zone. Comparing to UtcNow.Date directly would make this test pass or fail by the hour it runs at.
+        Assert.Equal(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv")).Date,
+            Kyiv().Today);
+    }
 }

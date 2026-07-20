@@ -40,6 +40,7 @@
 @inject IJSRuntime JS
 @inject ActiveFacetRoles FacetRoles
 @inject FlowOS.Web.Student.IFollowClient FollowClient
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IAsyncDisposable
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
@@ -1423,7 +1424,7 @@
     private bool _dayMarkers;
 
     private string? DayLabel(IReadOnlyList<IEventFeedItem> rows, int i)
-        => _dayMarkers ? FeedDayMarkerRule.DayLabel(rows.Cast<IFeedItem>().ToList(), i) : null;
+        => _dayMarkers ? FeedDayMarkerRule.DayLabel(rows.Cast<IFeedItem>().ToList(), i, StudioTime) : null;
 
     private void OpenItem(IEventFeedItem item)
     {

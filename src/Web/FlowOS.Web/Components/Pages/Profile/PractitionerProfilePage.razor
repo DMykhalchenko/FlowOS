@@ -19,6 +19,7 @@
 @inject ActiveFacetRoles FacetRoles
 @implements IDisposable
 @inject ILogger<PractitionerProfilePage> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 @* Own-mode role profile (page-canon §5a) — the dock «Профіль» destination for a practitioner or host.
    Renders the shared <Profile> projection with own-mode edit affordances (avatar + location); a
@@ -163,8 +164,8 @@ else
     }
 
     private static string RowInitial(string s) => string.IsNullOrEmpty(s) ? "?" : s[..1].ToUpperInvariant();
-    private static string RowDate(DateTimeOffset utc) => utc.ToLocalTime().ToString("d MMM");
-    private static string RowTrailing(DateTimeOffset utc) => utc.ToLocalTime().ToString("HH:mm");
+    private string RowDate(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("d MMM");
+    private string RowTrailing(DateTimeOffset utc) => StudioTime.ToDisplay(utc).ToString("HH:mm");
 
     // The hero role follows the ACTIVE facet (#2057); role membership is the fallback only before the
     // facet resolves. A teacher-and-host active in the Teacher facet reads Teacher, not Host.

@@ -15,6 +15,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<WaitlistDetail> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IDisposable
 
 <div class="spd-shell">
@@ -31,8 +32,8 @@
         {
             <div class="spd-row">
                 <span class="spd-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
-                <span class="spd-row-tx">@start.ToLocalTime().ToString("dddd, d MMMM")</span>
-                <span class="spd-row-rt">@start.ToLocalTime().ToString("HH:mm")</span>
+                <span class="spd-row-tx">@StudioTime.ToDisplay(start).ToString("dddd, d MMMM")</span>
+                <span class="spd-row-rt">@StudioTime.ToDisplay(start).ToString("HH:mm")</span>
             </div>
         }
         <div class="spd-row">

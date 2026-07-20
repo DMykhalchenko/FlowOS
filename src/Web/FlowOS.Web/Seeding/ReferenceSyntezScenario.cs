@@ -148,7 +148,7 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
 
             var materialised = await materialise
                 .HandleAsync(new MaterialiseRecurringSlotsCommand(
-                    tenantId, new RecurringScheduleId(scheduleResult.ScheduleId), now, to), cancellationToken)
+                    tenantId, new RecurringScheduleId(scheduleResult.ScheduleId), now, to, "Europe/Kyiv"), cancellationToken)
                 .ConfigureAwait(false);
 
             foreach (var slotId in materialised.SlotIds)

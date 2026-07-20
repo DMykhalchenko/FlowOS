@@ -5,6 +5,7 @@
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Scheduling
 @inject IScheduleAdminClient ScheduleClient
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <FlowEntityPicker T="ScheduleSlotDto"
                   RootClass="flow-slot-picker"
@@ -65,7 +66,7 @@
         await SelectedChanged.InvokeAsync(null);
     }
 
-    // Show local time, not raw UTC (#2023) — matches FlowCard's ToLocalTime() convention.
-    private static string FormatWhen(ScheduleSlotDto slot) =>
-        slot.StartUtc.ToLocalTime().ToString("ddd, dd MMM · HH:mm");
+    // Show studio time, not raw UTC (#2023) — via StudioTime (#3058), so it is no longer static.
+    private string FormatWhen(ScheduleSlotDto slot) =>
+        StudioTime.ToDisplay(slot.StartUtc).ToString("ddd, dd MMM · HH:mm");
 }

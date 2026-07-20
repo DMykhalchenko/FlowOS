@@ -1,5 +1,6 @@
 using System.Globalization;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Scheduling;
 
 namespace FlowOS.Web.Feed;
 
@@ -38,15 +39,20 @@ internal static class FeedDayMarkerRule
     public static bool ShouldMarkDays(FeedRole role, DateTimeOffset from, DateTimeOffset to)
         => !NoMarkers.Contains(role) && (to - from).TotalDays > AWeek;
 
-    // The label for row i, or null when it shares its day with the row above it. Local time: a day boundary
-    // is a boundary where the person is, not in UTC.
-    public static string? DayLabel(IReadOnlyList<IFeedItem> rows, int i)
+    // The label for row i, or null when it shares its day with the row above it.
+    //
+    // The frame is the STUDIO's, via StudioTime — not the server's (#3058). `ToLocalTime()` here answered in
+    // the container's zone (UTC), and this is the one place where the wrong frame does not merely print a
+    // wrong hour: it decides WHICH DAY a row belongs to, so a 00:30 Kyiv row folds into the previous date
+    // and the divider lands between the wrong two rows. The class is static, so the zone arrives as an
+    // argument rather than a hidden ambient — that also keeps the rule testable as a rule.
+    public static string? DayLabel(IReadOnlyList<IFeedItem> rows, int i, StudioTime studioTime)
     {
         if (!rows[i].HasTime)
             return null;
 
-        var day = rows[i].FeedTime.ToLocalTime().Date;
-        if (i > 0 && rows[i - 1].HasTime && rows[i - 1].FeedTime.ToLocalTime().Date == day)
+        var day = studioTime.ToDisplay(rows[i].FeedTime).Date;
+        if (i > 0 && rows[i - 1].HasTime && studioTime.ToDisplay(rows[i - 1].FeedTime).Date == day)
             return null;
 
         return day.ToString("d MMMM", CultureInfo.CurrentUICulture);

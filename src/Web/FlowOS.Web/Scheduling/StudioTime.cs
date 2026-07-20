@@ -79,6 +79,35 @@ public sealed class StudioTime
     /// </summary>
     public TimeSpan OffsetAt(DateTime wallClock) => _zone.GetUtcOffset(wallClock);
 
+    /// <summary>
+    /// Today's date AS THE STUDIO SEES IT. `DateTime.UtcNow.Date` is a different day for three hours every
+    /// evening: at 22:00 in Kyiv it still answers yesterday, so a calendar built on it highlights the
+    /// wrong cell exactly when someone is looking at tonight's class.
+    /// </summary>
+    public DateTime Today => TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, _zone).Date;
+
+    /// <summary>
+    /// The instant a studio day begins — the boundary form, and the one that fails LOUDEST if it is wrong.
+    ///
+    /// Query ranges built at UTC midnight do not merely display an odd number, they change which rows come
+    /// back: a class at 00:30 Kyiv on the 1st is 21:30Z on the last day of the PREVIOUS month, so a month
+    /// window starting at 1st 00:00Z drops it entirely. It then renders perfectly — wherever it still
+    /// appears. A wrong boundary looks like missing data, not like a wrong time, which is why display and
+    /// query have to move together (#3058, found by Zenbook).
+    /// </summary>
+    public DateTimeOffset StartOfDay(DateTime studioDate)
+    {
+        var wall = DateTime.SpecifyKind(studioDate.Date, DateTimeKind.Unspecified);
+        return new DateTimeOffset(wall, _zone.GetUtcOffset(wall)).ToUniversalTime();
+    }
+
+    /// <summary>The instant after the last moment of a studio day — an exclusive upper bound.</summary>
+    public DateTimeOffset EndOfDayExclusive(DateTime studioDate) => StartOfDay(studioDate.Date.AddDays(1));
+
+    /// <summary>The instant a studio month begins.</summary>
+    public DateTimeOffset StartOfMonth(int year, int month) => StartOfDay(new DateTime(year, month, 1));
+
+
     private static TimeZoneInfo Resolve(string id)
     {
         try

@@ -71,6 +71,13 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddAuthorization(options =>
             options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser()));
 
+        // #3058 — FlowCard and FeedPage now resolve StudioTime to render a slot's hour, and FlowCard is
+        // rendered by a large share of this suite: without the registration every one of those tests fails
+        // on DI rather than on anything it asserts. Built from empty configuration on purpose, so tests
+        // exercise the same Europe/Kyiv default the app falls back to.
+        Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(
+            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
+
         Services.RemoveAll<IAuthorizationService>();
         Services.AddSingleton<IAuthorizationService, AllowAuthorizationService>();
 

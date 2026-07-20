@@ -871,7 +871,10 @@
                         return;
                     }
                     // Include the whole until-day: an occurrence at any time on that date must qualify.
-                    untilUtc = new DateTimeOffset(untilDate.Year, untilDate.Month, untilDate.Day, 23, 59, 59, TimeSpan.Zero);
+                    // #3058 — "that date" is a STUDIO day. Built at 23:59:59 UTC it ended at 02:59 the next
+                    // morning in Kyiv while cutting the last three hours of the intended final day, so a
+                    // series «until the 20th» quietly lost its 21:00 class on the 20th.
+                    untilUtc = StudioTime.EndOfDayExclusive(new DateTime(untilDate.Year, untilDate.Month, untilDate.Day));
                 }
 
                 await ScheduleClient.CreateSlotSeriesAsync(

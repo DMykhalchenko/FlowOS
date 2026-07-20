@@ -30,6 +30,7 @@
 @inject GetBookingByIdQueryHandler BookingByIdQuery
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <PageTitle>@(Slot is not null ? Localizer["Booking.PageTitlePrefix"] + Slot.Title : Localizer["Booking.PageTitleDefault"])</PageTitle>
 <HeadContent>
@@ -65,7 +66,7 @@ else if (_state == BookState.Success)
             <div class="bk-success-icon" aria-hidden="true">✓</div>
             <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
             <div class="bk-slot-card bk-slot-card--confirmed">
-                <div class="bk-slot-time">@Slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM · HH:mm") – @Slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
+                <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
                 <div class="bk-slot-title">@Slot.Title</div>
                 <div class="bk-slot-studio">@Slot.StudioName</div>
             </div>
@@ -86,7 +87,7 @@ else if (_state == BookState.Returned)
             <div class="bk-success-icon" aria-hidden="true">✓</div>
             <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
             <div class="bk-slot-card bk-slot-card--confirmed">
-                <div class="bk-slot-time">@Slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM · HH:mm") – @Slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
+                <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
                 <div class="bk-slot-title">@Slot.Title</div>
                 <div class="bk-slot-studio">@Slot.StudioName</div>
             </div>
@@ -101,7 +102,7 @@ else if (_state == BookState.PayRedirect && _checkout is not null)
        checkout (same pattern as the admin CheckoutPage) — CSP-safe (no inline script). *@
     <div class="bk-shell">
         <div class="bk-slot-card">
-            <div class="bk-slot-time">@Slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM · HH:mm") – @Slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
+            <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
             <div class="bk-slot-title">@Slot.Title</div>
             <div class="bk-slot-studio">@Slot.StudioName</div>
         </div>
@@ -120,7 +121,7 @@ else
         <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
 
         <div class="bk-slot-card">
-            <div class="bk-slot-time">@Slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM · HH:mm") – @Slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
+            <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
             <div class="bk-slot-title">@Slot.Title</div>
             <div class="bk-slot-studio">@Slot.StudioName</div>
             @if (Slot.Available <= 2)

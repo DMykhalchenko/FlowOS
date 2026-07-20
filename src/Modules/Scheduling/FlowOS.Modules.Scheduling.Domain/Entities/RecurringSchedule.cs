@@ -91,7 +91,13 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
 
     // Materialises concrete ScheduleSlot instances for each DayOfWeek occurrence in [from, to].
     // All slots carry RecurrenceGroupId = Id.Value, linking them back to this template (DEC-034).
-    public IReadOnlyList<ScheduleSlot> MaterialiseSlots(DateTimeOffset from, DateTimeOffset to)
+    //
+    // #3058 — `zone` is required, and the required-ness is the point. This aggregate holds a WALL CLOCK
+    // (DayOfWeek + StartTime + Duration) while its sibling ScheduleSlot holds a TimeRange of true
+    // instants: the two disagree about what a time IS, which is where the ambiguity lived. Until the zone
+    // is named, "Saturdays at 17:00" does not identify a moment, and the old signature let a caller skip
+    // saying so — it then assumed UTC, silently, for every occurrence of every series.
+    public IReadOnlyList<ScheduleSlot> MaterialiseSlots(DateTimeOffset from, DateTimeOffset to, TimeZoneInfo zone)
     {
         if (to <= from)
             throw new InvalidOperationException("scheduling.recurring_materialise_invalid_range");
@@ -104,7 +110,23 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
         {
             if (current.DayOfWeek == DayOfWeek)
             {
-                var startUtc = new DateTimeOffset(current + StartTime, TimeSpan.Zero);
+                // #3058 — `StartTime` is a WALL CLOCK ("Saturdays at 17:00"), and a wall clock means
+                // nothing without a zone. This used to be `new DateTimeOffset(current + StartTime,
+                // TimeSpan.Zero)`, which did not convert it but RELABELLED it as UTC — so every occurrence
+                // of every recurring schedule landed three hours off in summer Kyiv, silently, without an
+                // admin ever touching the create form.
+                //
+                // The zone is a PARAMETER, never read from config here: the domain has no infrastructure
+                // dependencies, and passing it makes the ambiguity impossible to ignore — you cannot
+                // materialise a schedule without saying what "17:00" means. The offset is resolved per
+                // occurrence, not once, because a series spanning a DST change needs a different offset
+                // on either side of it.
+                // `current` descends from `from.UtcDateTime.Date`, so it carries Kind=Utc — and a
+                // DateTimeOffset refuses any non-zero offset on a Utc-kind DateTime. The Kind has to be
+                // dropped explicitly, because this value is neither UTC nor local: it is a wall clock,
+                // which is exactly the distinction the old code collapsed.
+                var wallClock = DateTime.SpecifyKind(current + StartTime, DateTimeKind.Unspecified);
+                var startUtc = new DateTimeOffset(wallClock, zone.GetUtcOffset(wallClock)).ToUniversalTime();
                 var endUtc = startUtc + Duration;
                 slots.Add(ScheduleSlot.Create(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, HallId, InstructorId, Id.Value));
             }

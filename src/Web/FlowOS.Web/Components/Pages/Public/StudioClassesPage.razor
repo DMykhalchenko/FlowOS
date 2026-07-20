@@ -8,6 +8,7 @@
 @inject IPublicScheduleClient Schedule
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 
 <PageTitle>@(StudioName is not null ? StudioName + Localizer["StudioClasses.ClassesSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
@@ -95,7 +96,7 @@ else
                             var full = !cancelled && available == 0;
                             var fillingUp = !cancelled && available > 0 && available <= FillingUpThreshold;
                             <div class="cls-card @(cancelled ? "cls-card--cancelled" : fillingUp || full ? "cls-card--urgent" : "")">
-                                <div class="cls-card-time">@slot.StartUtc.ToLocalTime().ToString("HH:mm") – @slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
+                                <div class="cls-card-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(slot.EndUtc).ToString("HH:mm")</div>
                                 <div class="cls-card-title">@slot.Title</div>
                                 <div class="cls-card-footer">
                                     @if (cancelled)
@@ -144,9 +145,12 @@ else
     // constant (was the hardcoded `Available <= 2` magic number duplicated here and on the booking page).
     private const int FillingUpThreshold = 2;
 
+    // The day key must be the STUDIO's day, not the server's (#3058). A 00:30 Kyiv class is 21:30Z the
+    // previous date, so grouping on a UTC-framed date files it under the wrong heading entirely — a
+    // wrong frame here moves the row to another DAY, not merely an hour.
     private List<IGrouping<DateOnly, PublicClassSlot>> Groups =>
         _slots
-            .GroupBy(s => DateOnly.FromDateTime(s.StartUtc.ToLocalTime().DateTime))
+            .GroupBy(s => DateOnly.FromDateTime(StudioTime.ToDisplay(s.StartUtc).DateTime))
             .OrderBy(g => g.Key)
             .ToList();
 

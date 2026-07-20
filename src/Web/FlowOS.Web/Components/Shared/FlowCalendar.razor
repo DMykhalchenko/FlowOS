@@ -1,5 +1,6 @@
 @typeparam TItem where TItem : IEventFeedItem
 @using System.Globalization
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Nav
 
@@ -286,7 +287,7 @@
         {
             var anchor = _mode == CalendarMode.Month
                 ? new DateOnly(_year, _month, 1)
-                : DateOnly.FromDateTime(_weekStart.UtcDateTime);
+                : DateOnly.FromDateTime(StudioTime.ToDisplay(_weekStart).Date);
             return Capitalize(anchor.ToString("MMMM yyyy", CultureInfo.CurrentCulture));
         }
     }
@@ -323,7 +324,7 @@
         }
         else
         {
-            _weekStart -= TimeSpan.FromDays(7);
+            _weekStart = StudioTime.StartOfDay(StudioTime.ToDisplay(_weekStart).Date.AddDays(-7));
             _selectedWeekDay = null;
         }
         await LoadAsync();
@@ -338,7 +339,7 @@
         }
         else
         {
-            _weekStart += TimeSpan.FromDays(7);
+            _weekStart = StudioTime.StartOfDay(StudioTime.ToDisplay(_weekStart).Date.AddDays(7));
             _selectedWeekDay = null;
         }
         await LoadAsync();
@@ -362,15 +363,19 @@
         {
             if (_mode == CalendarMode.Month)
             {
-                var from = new DateTimeOffset(new DateTime(_year, _month, 1), TimeSpan.Zero);
-                var to = from.AddMonths(1);
+                // #3058 — the window is a STUDIO month, not a UTC one. Built at UTC midnight, a class at
+                // 00:30 Kyiv on the 1st is 21:30Z on the last day of the previous month and simply never
+                // comes back from the query — it then renders correctly wherever it still appears, so the
+                // symptom is a missing class rather than a wrong time.
+                var from = StudioTime.StartOfMonth(_year, _month);
+                var to = StudioTime.StartOfMonth(_month == 12 ? _year + 1 : _year, _month == 12 ? 1 : _month + 1);
                 var items = await LoadItems(from, to);
                 _cells = BuildCells(items);
                 SelectTodayByDefault();
             }
             else
             {
-                var to = _weekStart + TimeSpan.FromDays(7);
+                var to = StudioTime.StartOfDay(StudioTime.ToDisplay(_weekStart).Date.AddDays(7));
                 var items = await LoadItems(_weekStart, to);
                 _weekDays = BuildWeekDays(items);
             }
@@ -491,8 +496,11 @@
 
     private List<WeekDay> BuildWeekDays(IReadOnlyList<TItem> items)
     {
-        var today = DateTime.UtcNow.Date;
-        var start = _weekStart.UtcDateTime.Date;
+        // #3058 — 'today' as the STUDIO sees it: DateTime.UtcNow.Date is still yesterday for the three
+        // hours of every Kyiv evening, so the highlighted cell was wrong exactly when someone was looking
+        // at tonight's class.
+        var today = StudioTime.Today;
+        var start = StudioTime.ToDisplay(_weekStart).Date;
         return Enumerable.Range(0, 7)
             .Select(d =>
             {
@@ -535,10 +543,13 @@
             _       => "fcal-line--take",
         };
 
-    private static DateTimeOffset CurrentWeekStart()
+    // #3058 — no longer static, because the week a person is looking at starts on the studio's Monday,
+    // not on UTC's. Which DAY it is differs between the two for three hours every evening, so a UTC-based
+    // week start can put the whole grid one day out and drop the last day's classes off the query.
+    private DateTimeOffset CurrentWeekStart()
     {
-        var today = DateTime.UtcNow.Date;
+        var today = StudioTime.Today;
         var diff = ((int)today.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
-        return new DateTimeOffset(today.AddDays(-diff), TimeSpan.Zero);
+        return StudioTime.StartOfDay(today.AddDays(-diff));
     }
 }

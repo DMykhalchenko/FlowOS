@@ -16,6 +16,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 @inject ILogger<BookingDetail> Logger
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @implements IDisposable
 
 <div class="spd-shell">
@@ -24,7 +25,7 @@
         <h1 class="spd-hero-title">@ClassTitle</h1>
         <div class="spd-hero-sub">
             @(Booking.ClassStartUtc is { } start
-                ? start.ToLocalTime().ToString("dddd, d MMMM · HH:mm")
+                ? StudioTime.ToDisplay(start).ToString("dddd, d MMMM · HH:mm")
                 : Localizer["Waitlist.UnknownClass"])
         </div>
     </header>
