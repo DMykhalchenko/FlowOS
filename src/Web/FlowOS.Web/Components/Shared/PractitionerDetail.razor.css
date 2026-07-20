@@ -9,12 +9,35 @@
     gap: var(--space-4);
 }
 
+/* #2818 — a ROW, not a column: an identity block is a face beside a name. At 390px a 64px avatar plus
+   the text column fits without wrapping, which is why the avatar is 64 here and 96 on the full profile
+   page — a detail sheet is not a page. align-items:center keeps the face optically level with the name
+   rather than with the eyebrow above it. */
 .prd-hero {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    position: relative;
+}
+
+/* min-width:0 so a long display name can ellipsis inside the flex row instead of pushing the avatar
+   off the left edge — without it, flex children refuse to shrink below their content. */
+.prd-hero-id {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding-bottom: var(--space-3);
-    position: relative;
+    min-width: 0;
+}
+
+/* Wraps rather than truncates: city and the conducted tally are both identity facts, and on a narrow
+   phone the second one dropping to its own line reads better than either being cut. */
+.prd-hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
 }
 
 .prd-hero::after {

@@ -76,6 +76,41 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
                     && (p.Role == ActRole.Teacher || p.Role == ActRole.Host)),
                 cancellationToken);
 
+    // Batch twin of CountConductedBySubjectAsync, for the Discover projection, which resolves many
+    // practitioners at once (#2818). Written rather than looping the singular one for the same reason
+    // PractitionerDiscoveryFeedSource already batches avatars: one round trip, not one per row.
+    //
+    // Counts OCCURRENCES, not parts — matching the singular version, whose Any(...) makes an occurrence
+    // count once however many matching parts it holds. The Distinct() is what preserves that: without
+    // it a subject present twice in one occurrence would be tallied twice, and the two methods would
+    // quietly disagree about the same person.
+    public async Task<IReadOnlyDictionary<TrustSubjectRef, int>> CountConductedBySubjectsAsync(
+        IReadOnlyCollection<TrustSubjectRef> subjects, CancellationToken cancellationToken)
+    {
+        if (subjects.Count == 0)
+            return new Dictionary<TrustSubjectRef, int>();
+
+        // A List, not the IReadOnlyCollection parameter: EF translates List.Contains to SQL IN, and
+        // the interface type binds to MemoryExtensions.Contains instead, which it cannot translate.
+        var wanted = subjects.ToList();
+
+        var rows = await _db.ActOccurrences
+            .Where(o => o.Status == OccurrenceStatus.Sealed)
+            .SelectMany(o => o.Parts
+                .Where(p => p.Subject != null
+                    && wanted.Contains(p.Subject.Value)
+                    && p.Fulfilment == PartFulfilment.Present
+                    && (p.Role == ActRole.Teacher || p.Role == ActRole.Host))
+                .Select(p => new { Subject = p.Subject!.Value, OccurrenceId = o.Id }))
+            .Distinct()
+            .GroupBy(x => x.Subject)
+            .Select(g => new { Subject = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.ToDictionary(r => r.Subject, r => r.Count);
+    }
+
     public Task<int> CountAttendedBySubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken)
         => _db.ActOccurrences
             .CountAsync(o => o.Status == OccurrenceStatus.Sealed

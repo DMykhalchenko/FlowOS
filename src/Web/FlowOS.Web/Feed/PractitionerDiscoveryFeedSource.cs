@@ -1,5 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Queries;
@@ -26,6 +28,7 @@ internal sealed class PractitionerDiscoveryFeedSource
     private readonly IBookingRepository _bookings;
     private readonly IStringLocalizer<PublicResource> _localizer;
     private readonly IPersonAvatarClient _personAvatar;
+    private readonly GetConductedClassCountsQueryHandler _conductedCounts;
 
     public PractitionerDiscoveryFeedSource(
         GetPractitionersByDisciplineHandler practitioners,
@@ -34,7 +37,8 @@ internal sealed class PractitionerDiscoveryFeedSource
         ITenantRepository tenants,
         IBookingRepository bookings,
         IStringLocalizer<PublicResource> localizer,
-        IPersonAvatarClient personAvatar)
+        IPersonAvatarClient personAvatar,
+        GetConductedClassCountsQueryHandler conductedCounts)
     {
         _practitioners = practitioners;
         _slots = slots;
@@ -43,6 +47,7 @@ internal sealed class PractitionerDiscoveryFeedSource
         _bookings = bookings;
         _localizer = localizer;
         _personAvatar = personAvatar;
+        _conductedCounts = conductedCounts;
     }
 
     // studioTenantId is passed ONLY by the host's «Практики» cell (#2543). When it is set, each row also
@@ -91,6 +96,16 @@ internal sealed class PractitionerDiscoveryFeedSource
 
         // #2681 — the row IS a person, so its face comes from the person, not from the practitioner
         // profile the row was built from. One call for the whole cell, not one per row.
+        // Batched beside the faces, and for the same reason: one round trip for every row about to be
+        // rendered, not one per row. Absent from the dictionary means "has taught none through this
+        // platform", which the hero renders as SILENCE rather than as a zero (#2818).
+        var conducted = await _conductedCounts
+            .HandleAsync(
+                new GetConductedClassCountsQuery(
+                    [.. byActor.Keys.Select(id => TrustSubjectRef.From(new PlatformActorId(id)))]),
+                cancellationToken)
+            .ConfigureAwait(false);
+
         var faces = await _personAvatar
             .GetManyAsync([.. byActor.Keys.Select(id => new PlatformActorId(id))], cancellationToken)
             .ConfigureAwait(false);
@@ -137,6 +152,14 @@ internal sealed class PractitionerDiscoveryFeedSource
                 // summary (#2519's original reasoning still holds for exactly this state).
                 var subLine = has ? null : _localizer["Feed.Practitioner.NoClasses"].Value;
 
+                // Absent OR zero collapses to null here rather than in the view: one place decides
+                // what "nothing to say" means, so a second surface reusing this DTO cannot accidentally
+                // render «0».
+                var conductedCount = conducted.TryGetValue(
+                    TrustSubjectRef.From(new PlatformActorId(p.ActorId)), out var cc) && cc > 0
+                    ? cc
+                    : (int?)null;
+
                 return new PractitionerFeedItemDto(
                     p.ActorId,
                     p.DisplayName,
@@ -148,7 +171,8 @@ internal sealed class PractitionerDiscoveryFeedSource
                     p.CreatedAtUtc,
                     subLine,
                     ProfileId: p.Id,
-                    CollaborationStatus: standing.GetValueOrDefault(p.ActorId));
+                    CollaborationStatus: standing.GetValueOrDefault(p.ActorId),
+                    ConductedClasses: conductedCount);
             })
             .ToList();
     }
@@ -174,7 +198,11 @@ public sealed record PractitionerFeedItemDto(
     // student's Discover, which has no studio and no invite to offer; the host's «Практики» cell fills
     // them so the dock can show what the DOMAIN allows rather than a key that would be refused.
     Guid? ProfileId = null,
-    string? CollaborationStatus = null) : IEventFeedItem
+    string? CollaborationStatus = null,
+    // #2818 — sealed occurrences this person taught or hosted, cross-tenant (#1753). NULL, not 0, when
+    // they have taught none through the platform: a teacher who has not taught HERE is not a teacher
+    // who has taught NONE, and the hero renders null as silence rather than as a number.
+    int? ConductedClasses = null) : IEventFeedItem
 {
     public bool HasUpcoming => Classes.Count > 0;
 
