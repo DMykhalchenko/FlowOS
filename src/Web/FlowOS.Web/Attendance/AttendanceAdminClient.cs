@@ -52,6 +52,10 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     private readonly RecordPartNotFulfilledHandler _recordNotFulfilled;
     private readonly IBookingAdminClient _bookingClient;
     private readonly ICrmAdminClient _crmClient;
+    // #3104 — read the booking to learn which membership admitted it. IBookingAdminClient has no
+    // by-id read, and this class already composes Application handlers directly, so this follows the
+    // shape that is here rather than widening an interface every fake would have to grow a member for.
+    private readonly GetBookingByIdQueryHandler _getBookingById;
 
     public AttendanceAdminClient(
         GetAttendanceByBookingQueryHandler getByBooking,
@@ -65,8 +69,10 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         RecordTeacherPresentHandler recordTeacherPresent,
         RecordPartNotFulfilledHandler recordNotFulfilled,
         IBookingAdminClient bookingClient,
-        ICrmAdminClient crmClient)
+        ICrmAdminClient crmClient,
+        GetBookingByIdQueryHandler getBookingById)
     {
+        _getBookingById = getBookingById;
         _getByBooking = getByBooking;
         _markAttendance = markAttendance;
         _openOccurrence = openOccurrence;
@@ -103,8 +109,19 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     {
         try
         {
+            // #3104 — spend the membership the booking RECORDED, never one resolved afresh here. See
+            // BookingDto.MembershipId: a second resolve at attendance time can pick a different
+            // membership than the one that admitted the person, and a test asserting "the balance fell
+            // by one" cannot tell the two apart. A null booking or a null MembershipId consumes nothing.
+            var booking = await _getBookingById.HandleAsync(
+                new GetBookingByIdQuery(
+                    new TenantId(tenantId),
+                    new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(bookingId)),
+                cancellationToken).ConfigureAwait(false);
+
             var record = await _markAttendance.HandleAsync(
-                new MarkAttendanceCommand(new TenantId(tenantId), new BookingId(bookingId), mark),
+                new MarkAttendanceCommand(
+                    new TenantId(tenantId), new BookingId(bookingId), mark, booking?.MembershipId),
                 cancellationToken).ConfigureAwait(false);
 
             return AttendanceAdminResult.Success(record);

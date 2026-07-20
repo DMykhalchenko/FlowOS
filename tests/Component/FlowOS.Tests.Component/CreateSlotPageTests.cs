@@ -911,7 +911,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
             Bookings.Add((clientId, slotId, slotCapacity));
             return Task.FromResult(new BookingDto(
-                Guid.NewGuid(), clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
+                Guid.NewGuid(), clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null,
+                MembershipId: null));
         }
 
         public Task<IReadOnlyList<BookingDto>> GetSlotBookingsAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
