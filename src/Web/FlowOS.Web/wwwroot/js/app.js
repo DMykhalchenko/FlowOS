@@ -38,32 +38,27 @@ document.addEventListener('click', function (e) {
 // 'self'` blocks inline on* handlers, so the markup cannot call any of this directly (#602).
 window.flowosCrop = (function () {
     var drag = null;
+    var geometry = window.flowosCropGeometry;
 
     function imgOf(stage) { return stage.querySelector('.fu-crop-img'); }
-    function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
     function num(stage, key, def) { var v = parseFloat(stage.dataset[key]); return isFinite(v) ? v : def; }
 
+    // #3078 — the ARITHMETIC lives in `crop-geometry.js`, as pure functions over numbers, so `dotnet test`
+    // can execute the very code that ships instead of a C# port of it that could drift. What stays here is
+    // the DOM half: measuring the stage, reading the dataset, writing styles.
+    //
     // Everything derivable from the photo and the frame is DERIVED, never stored. `zMax` in particular:
     // it is a function of the stage box, so a resize changes it — and a copy kept in the dataset would
     // then describe the previous geometry until something happened to rewrite it. Deriving it makes that
     // class of staleness unrepresentable rather than merely unlikely.
-    function geom(stage) {
+    function measure(stage) {
         var img = imgOf(stage);
         if (!img || !img.naturalWidth) return null;
 
         var box = stage.getBoundingClientRect();
         if (box.width === 0 || box.height === 0) return null;
 
-        var cover = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
-        return {
-            img: img, W: box.width, H: box.height,
-            NW: img.naturalWidth, NH: img.naturalHeight,
-            cover: cover,
-            // Never above 1:1 of the source: past that the canvas would be inventing pixels, which is not
-            // something anybody asked a framing control to do. A photo already smaller than the frame gets
-            // no zoom range at all rather than a range that upscales.
-            zMax: Math.max(1, 1 / cover)
-        };
+        return { img: img, W: box.width, H: box.height, NW: img.naturalWidth, NH: img.naturalHeight };
     }
 
     // The photo's placement is kept as a FOCAL POINT (cx, cy — a fraction of the image) plus a zoom
@@ -75,29 +70,24 @@ window.flowosCrop = (function () {
     // of this control made positioning and zooming the same gesture and every precise crop came back
     // blown up.
     function layout(stage) {
-        var g = geom(stage);
-        if (g === null) return;
+        var m = measure(stage);
+        if (m === null) return;
 
-        var z = clamp(num(stage, 'z', 1), 1, g.zMax);
-        var s = g.cover * z;
-        var dw = g.NW * s, dh = g.NH * s;
-        var cx = clamp(num(stage, 'cx', 0.5), 0, 1);
-        var cy = clamp(num(stage, 'cy', 0.5), 0, 1);
-
-        // Clamped so the frame is always fully covered — an empty strip inside the frame is not a picture.
-        var left = clamp(g.W / 2 - cx * dw, g.W - dw, 0);
-        var top = clamp(g.H / 2 - cy * dh, g.H - dh, 0);
+        var g = geometry.frame({
+            W: m.W, H: m.H, NW: m.NW, NH: m.NH,
+            cx: num(stage, 'cx', 0.5), cy: num(stage, 'cy', 0.5), z: num(stage, 'z', 1)
+        });
 
         // Write the CLAMPED focal back, so dragging past an edge cannot bank up an invisible offset that
         // the photo then has to travel through before it moves again.
-        stage.dataset.cx = (g.W / 2 - left) / dw;
-        stage.dataset.cy = (g.H / 2 - top) / dh;
-        stage.dataset.z = z;
+        stage.dataset.cx = g.cx;
+        stage.dataset.cy = g.cy;
+        stage.dataset.z = g.z;
 
-        g.img.style.width = dw + 'px';
-        g.img.style.height = dh + 'px';
-        g.img.style.left = left + 'px';
-        g.img.style.top = top + 'px';
+        m.img.style.width = g.dw + 'px';
+        m.img.style.height = g.dh + 'px';
+        m.img.style.left = g.left + 'px';
+        m.img.style.top = g.top + 'px';
     }
 
     function rangeFor(stage) {
@@ -108,13 +98,15 @@ window.flowosCrop = (function () {
         var range = rangeFor(stage);
         if (range === null) return;
 
-        var g = geom(stage);
-        if (g === null) return;
+        var m = measure(stage);
+        if (m === null) return;
+
+        var zMax = geometry.zoomCeiling(geometry.cover(m.W, m.H, m.NW, m.NH));
 
         // A photo that cannot be zoomed without upscaling gets a DISABLED rail rather than a live control
         // that refuses every move — the second is indistinguishable from a broken one.
-        range.disabled = g.zMax <= 1.001;
-        range.value = range.disabled ? 0 : Math.round(((num(stage, 'z', 1) - 1) / (g.zMax - 1)) * 100);
+        range.disabled = zMax <= 1.001;
+        range.value = range.disabled ? 0 : Math.round(((num(stage, 'z', 1) - 1) / (zMax - 1)) * 100);
     }
 
     document.addEventListener('pointerdown', function (e) {
@@ -150,10 +142,11 @@ window.flowosCrop = (function () {
         var stage = document.getElementById(range.dataset.stage || '');
         if (stage === null) return;
 
-        var g = geom(stage);
-        if (g === null) return;
+        var m = measure(stage);
+        if (m === null) return;
 
-        stage.dataset.z = 1 + (parseFloat(range.value) / 100) * (g.zMax - 1);
+        var zMax = geometry.zoomCeiling(geometry.cover(m.W, m.H, m.NW, m.NH));
+        stage.dataset.z = 1 + (parseFloat(range.value) / 100) * (zMax - 1);
         layout(stage);
     });
 
@@ -236,11 +229,13 @@ window.flowosCrop = (function () {
             var box = stage.getBoundingClientRect();
             // Read the scale back off what is actually on screen, so what is cropped is exactly what the
             // person was looking at — rather than a second, independently-derived idea of the framing.
-            var s = img.offsetWidth / img.naturalWidth;
-            var sx = clamp(-img.offsetLeft / s, 0, img.naturalWidth);
-            var sy = clamp(-img.offsetTop / s, 0, img.naturalHeight);
-            var sw = clamp(box.width / s, 1, img.naturalWidth - sx);
-            var sh = clamp(box.height / s, 1, img.naturalHeight - sy);
+            var r = geometry.sourceRect({
+                W: box.width, H: box.height,
+                NW: img.naturalWidth, NH: img.naturalHeight,
+                scale: img.offsetWidth / img.naturalWidth,
+                left: img.offsetLeft, top: img.offsetTop
+            });
+            var sx = r.sx, sy = r.sy, sw = r.sw, sh = r.sh;
 
             // The canvas is sized in SOURCE pixels, so the output carries the resolution the photo
             // actually had under the frame. `s <= 1` is guaranteed by the zoom clamp, which is what makes

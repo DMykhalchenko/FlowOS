@@ -257,6 +257,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Integration.Pa
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Integration.Outbox", "tests\Integration\FlowOS.Tests.Integration.Outbox\FlowOS.Tests.Integration.Outbox.csproj", "{8F9EB636-27E0-4488-B772-61EEE554C6B3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.Web.ClientScripts", "tests\Unit\FlowOS.Tests.Unit.Web.ClientScripts\FlowOS.Tests.Unit.Web.ClientScripts.csproj", "{53BD0B6C-CEBA-4C80-9956-8B67F22795DF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1467,6 +1469,18 @@ Global
 		{8F9EB636-27E0-4488-B772-61EEE554C6B3}.Release|x64.Build.0 = Release|Any CPU
 		{8F9EB636-27E0-4488-B772-61EEE554C6B3}.Release|x86.ActiveCfg = Release|Any CPU
 		{8F9EB636-27E0-4488-B772-61EEE554C6B3}.Release|x86.Build.0 = Release|Any CPU
+		{53BD0B6C-CEBA-4C80-9956-8B67F22795DF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{53BD0B6C-CEBA-4C80-9956-8B67F22795DF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{53BD0B6C-CEBA-4C80-9956-8B67F22795DF}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{53BD0B6C-CEBA-4C80-9956-8B67F22795DF}.Debug|x64.Build.0 = Debug|Any CPU
+		{53BD0B6C-CEBA-4C80-9956-8B67F22795DF}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{53BD0B6C-CEBA-4C80-9956-8B67F22795DF}.Debug|x86.Build.0 = Debug|Any CPU
+		{53BD0B6C-CEBA-4C80-9956-8B67F22795DF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{53BD0B6C-CEBA-4C80-9956-8B67F22795DF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{53BD0B6C-CEBA-4C80-9956-8B67F22795DF}.Release|x64.ActiveCfg = Release|Any CPU
+		{53BD0B6C-CEBA-4C80-9956-8B67F22795DF}.Release|x64.Build.0 = Release|Any CPU
+		{53BD0B6C-CEBA-4C80-9956-8B67F22795DF}.Release|x86.ActiveCfg = Release|Any CPU
+		{53BD0B6C-CEBA-4C80-9956-8B67F22795DF}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1597,5 +1611,6 @@ Global
 		{E64CC9F1-A076-452B-9952-158956159A99} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
 		{D05AB841-68F1-456F-8B99-5C01BE616D39} = {7FE459BC-C936-DDF7-F97E-DEA2697C6998}
 		{8F9EB636-27E0-4488-B772-61EEE554C6B3} = {7FE459BC-C936-DDF7-F97E-DEA2697C6998}
+		{53BD0B6C-CEBA-4C80-9956-8B67F22795DF} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
 	EndGlobalSection
 EndGlobal
