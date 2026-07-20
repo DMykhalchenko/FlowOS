@@ -18,6 +18,7 @@
 @using Microsoft.AspNetCore.WebUtilities
 @using FlowOS.Web.Payments
 @using FlowOS.Modules.Payments.Domain.ValueObjects
+@inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IScheduleAdminClient ScheduleClient
 @inject IPaymentProviderConnectionsClient Payments
 @inject IBookingAdminClient BookingClient
@@ -429,13 +430,13 @@
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
-    // The datetime-local picker yields a wall-clock value with no zone; treat it as UTC.
-    private static bool TryParseUtc(string? text, out DateTimeOffset value)
-        => DateTimeOffset.TryParse(
-            text,
-            CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
-            out value);
+    // #3058 — the old body read: "the datetime-local picker yields a wall-clock value with no zone;
+    // treat it as UTC." The first half is right and the second does not follow. `AssumeUniversal` does
+    // not CONVERT a wall-clock time, it RELABELS it, so an admin typing 19:00 stored 19:00Z instead of
+    // the 16:00Z that 19:00 means in summer Kyiv. It survived because the display half was wrong in the
+    // opposite direction on a UTC container, and the two cancelled exactly where people look.
+    private bool TryParseUtc(string? text, out DateTimeOffset value)
+        => StudioTime.TryParseWallClock(text, out value);
 
     protected override void OnInitialized()
     {
