@@ -41,6 +41,43 @@ public sealed class BookingHandlerTests
         Assert.Equal("Confirmed", dto.Status);
     }
 
+    // #3106 — the assertion the neighbouring test above CANNOT make.
+    //
+    // `CreateBooking_EligibleMembership_CreatesBooking` passes a membership id and asserts only the status,
+    // so it passes whether the booking records the membership or throws it away — which is exactly what the
+    // code did until now (#3096 handed the id to the gate and dropped it). This asserts the FACT survives.
+    [Fact]
+    public async Task CreateBooking_WithAMembership_RecordsWhichOneAdmittedThem()
+    {
+        var repo = new FakeBookingRepository();
+        var handler = new CreateBookingHandler(repo, new FakeMembershipValidationPort(eligible: true));
+        var membership = Guid.NewGuid();
+
+        var dto = await handler.HandleAsync(
+            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), MembershipId: membership),
+            CancellationToken.None);
+
+        var stored = await repo.FindAsync(new BookingId(dto.Id), Tenant, CancellationToken.None);
+        Assert.Equal(membership, stored!.MembershipId);
+    }
+
+    // The pair that keeps null meaningful. Without it, "this person paid per class" and "we failed to
+    // record the membership" are the same row — and that ambiguity is precisely how an unused MembershipId
+    // sat unnoticed long enough to become #3093. In a column it would be unfixable after the fact.
+    [Fact]
+    public async Task CreateBooking_WithoutAMembership_RecordsNullMeaningPayPerClass()
+    {
+        var repo = new FakeBookingRepository();
+        var handler = new CreateBookingHandler(repo);
+
+        var dto = await handler.HandleAsync(
+            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)),
+            CancellationToken.None);
+
+        var stored = await repo.FindAsync(new BookingId(dto.Id), Tenant, CancellationToken.None);
+        Assert.Null(stored!.MembershipId);
+    }
+
     [Fact]
     public async Task CreateBooking_ExhaustedMembership_ThrowsBeforeBooking()
     {

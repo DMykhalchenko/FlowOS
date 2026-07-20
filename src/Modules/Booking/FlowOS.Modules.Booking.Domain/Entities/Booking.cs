@@ -25,6 +25,24 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     // seo-analytics-attribution.md). Null when the visitor arrived with no campaign context.
     public AttributionInfo? Attribution { get; private set; }
 
+    // #3106 — the membership this booking was made against, or null for pay-per-class.
+    //
+    // A RECORDED FACT, not a decision: the composition resolves which membership applies (owner ruling
+    // 2026-07-20 — the one expiring soonest) and the booking remembers WHICH, so the answer to "what was
+    // I let in on" survives. Until now it did not: the id reached the command, was handed to the
+    // validation gate, and was then dropped (#3096).
+    //
+    // Two things depend on this being stored rather than re-derived. A client asking which membership
+    // their visit came from has no other source — `RemainingVisits` has already moved by then. And visit
+    // consumption (#3104) must spend from the SAME membership the person was admitted on; re-resolving at
+    // attendance time is a second choice, made another day against different data, and could quietly take
+    // the visit from a different membership while every test still reported "a visit was consumed".
+    //
+    // Null is a first-class answer meaning pay-per-class. It must never come to mean "we forgot to record
+    // it" — that ambiguity is exactly what let `MembershipId` sit unused and unnoticed for so long, and in
+    // a column it would be unfixable after the fact.
+    public Guid? MembershipId { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
 
@@ -33,7 +51,7 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     // Required by EF Core for materialization.
     private Booking() { }
 
-    private Booking(BookingId id, TenantId tenantId, ClientId clientId, SlotId slotId, DateTimeOffset requestedAtUtc, AttributionInfo? attribution)
+    private Booking(BookingId id, TenantId tenantId, ClientId clientId, SlotId slotId, DateTimeOffset requestedAtUtc, AttributionInfo? attribution, Guid? membershipId)
     {
         Id = id;
         TenantId = tenantId;
@@ -42,6 +60,7 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
         RequestedAtUtc = requestedAtUtc;
         Status = BookingStatus.Requested;
         Attribution = attribution;
+        MembershipId = membershipId;
     }
 
     // #3006 — `bookerIsSlotInstructor` is REQUIRED, positionally, with no default. The teacher of a class
@@ -63,7 +82,7 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     //
     // The times are passed rather than resolved here because Booking must not reference Scheduling — the
     // same constraint that makes `Cancel` take `classStartUtc`. The domain decides; the caller only reports.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null)
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null)
     {
         if (tenantSuspended)
         {
@@ -83,7 +102,7 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.class_already_started");
         }
 
-        var booking = new Booking(BookingId.New(), tenantId, clientId, slotId, nowUtc, attribution);
+        var booking = new Booking(BookingId.New(), tenantId, clientId, slotId, nowUtc, attribution, membershipId);
         booking.AddEvent(new BookingCreated(tenantId, booking.Id, clientId, slotId, nowUtc));
         return booking;
     }
