@@ -1910,6 +1910,12 @@
   <data name="Detail.SignUpConfirmed" xml:space="preserve">
     <value>Confirmed</value>
   </data>
+  <data name="Detail.WaitlistCount" xml:space="preserve">
+    <value>In queue · {0}</value>
+  </data>
+  <data name="Detail.SignUpWaitlisted" xml:space="preserve">
+    <value>In queue</value>
+  </data>
   <data name="Detail.SignUpNoAccount" xml:space="preserve">
     <value>no account</value>
   </data>

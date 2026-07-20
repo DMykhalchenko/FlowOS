@@ -37,6 +37,7 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<ExpireWaitlistPromotionsHandler>();
         services.AddScoped<GetWaitlistPositionHandler>();
         services.AddScoped<GetClientWaitlistEntryHandler>();
+        services.AddScoped<GetSlotWaitlistQueryHandler>();
         services.AddScoped<GetSlotBookingsQueryHandler>();
         services.AddScoped<GetBookingByIdQueryHandler>();
 

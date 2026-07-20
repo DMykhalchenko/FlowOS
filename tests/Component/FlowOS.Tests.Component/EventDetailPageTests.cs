@@ -366,7 +366,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     // ── «Хто записався» (#3111) ──────────────────────────────────────────────
 
     private void UseSignUps(params FlowOS.Web.Scheduling.SignUpEntry[] entries)
-        => Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient>(_ => new FakeSignUpListClient(entries));
+        => UseSignUpsView(new FlowOS.Web.Scheduling.SignUpListView(entries, []));
+
+    private void UseSignUpsAndWaitlist(
+        FlowOS.Web.Scheduling.SignUpEntry[] signedUp, FlowOS.Web.Scheduling.SignUpEntry[] waitlisted)
+        => UseSignUpsView(new FlowOS.Web.Scheduling.SignUpListView(signedUp, waitlisted));
+
+    private void UseSignUpsView(FlowOS.Web.Scheduling.SignUpListView? view)
+        => Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient>(_ => new FakeSignUpListClient(view));
 
     private static FlowOS.Web.Scheduling.SignUpEntry Person(
         string name, string? phone = null, string? email = null, bool hasAccount = true)
@@ -525,14 +532,62 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".ev-signup-row"));
     }
 
+    // #3121 — «У черзі» is its own labelled section, IN QUEUE ORDER, and a queued person must not read as a
+    // confirmed one. The control that makes this able to fail: a confirmed sign-up is rendered alongside,
+    // and the assertions are about what distinguishes the queued rows FROM it — the section label, the
+    // «In queue» sub-line, and the top-of-queue order. A test that only checked "the name appears" would
+    // pass on a page that folded the two lists into one, which is the whole defect.
+    [Fact]
+    public void SignUps_Waitlist_IsItsOwnSection_InOrder_AndDoesNotReadAsConfirmed()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseSignUpsAndWaitlist(
+            signedUp: [Person("Олена Коваль", phone: "+380671234567")],
+            // Order is the point — Соломія is first in the queue, Богдан second. The client returns them in
+            // position order; the section must render them in that order, top = next to call.
+            waitlisted: [Person("Соломія Гай", phone: "+380501112233"), Person("Богдан Пена")]);
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        var key = dock.Current!.Keys!.Single(k => k.Label == "Who signed up");
+        cut.InvokeAsync(() => key.OnClick.Invoke());
+
+        // Its own labelled section, distinct from «Signed up» — two queued, one confirmed.
+        cut.WaitForAssertion(() => Assert.Contains("In queue · 2", cut.Markup));
+        Assert.Contains("Signed up · 1", cut.Markup);
+
+        // Three rows total: one confirmed + two queued.
+        var rows = cut.FindAll(".ev-signup-row");
+        Assert.Equal(3, rows.Count);
+
+        // The queued rows are NAMED and in queue order — Соломія before Богдан.
+        var soloIndex = rows.ToList().FindIndex(r => r.TextContent.Contains("Соломія Гай"));
+        var bohdanIndex = rows.ToList().FindIndex(r => r.TextContent.Contains("Богдан Пена"));
+        Assert.True(soloIndex >= 0 && bohdanIndex >= 0);
+        Assert.True(soloIndex < bohdanIndex, "the queue must render in position order, top = next");
+
+        // A queued person does not read as confirmed: their sub-line says «In queue», Олена's says
+        // «Confirmed». Collapsing the two lists would make Соломія read «Confirmed», which she is not.
+        var soloRow = rows.Single(r => r.TextContent.Contains("Соломія Гай"));
+        Assert.Contains("In queue", soloRow.QuerySelector(".ev-signup-sub")!.TextContent);
+        Assert.DoesNotContain("Confirmed", soloRow.QuerySelector(".ev-signup-sub")!.TextContent);
+    }
+
     private sealed class FakeSignUpListClient : FlowOS.Web.Scheduling.ISignUpListClient
     {
-        private readonly IReadOnlyList<FlowOS.Web.Scheduling.SignUpEntry> _entries;
-        public FakeSignUpListClient(IReadOnlyList<FlowOS.Web.Scheduling.SignUpEntry> entries) => _entries = entries;
+        private readonly FlowOS.Web.Scheduling.SignUpListView? _view;
+        public FakeSignUpListClient(FlowOS.Web.Scheduling.SignUpListView? view) => _view = view;
 
-        public Task<IReadOnlyList<FlowOS.Web.Scheduling.SignUpEntry>?> GetAsync(
+        public Task<FlowOS.Web.Scheduling.SignUpListView?> GetAsync(
             Guid slotId, System.Security.Claims.ClaimsPrincipal viewer, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<FlowOS.Web.Scheduling.SignUpEntry>?>(_entries);
+            => Task.FromResult(_view);
     }
 
     // ── The facet arrives AFTER the component resolved its identity (#3129) ──────────────────

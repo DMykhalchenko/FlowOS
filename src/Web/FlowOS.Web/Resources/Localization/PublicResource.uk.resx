@@ -1910,6 +1910,12 @@
   <data name="Detail.SignUpConfirmed" xml:space="preserve">
     <value>Підтверджено</value>
   </data>
+  <data name="Detail.WaitlistCount" xml:space="preserve">
+    <value>У черзі · {0}</value>
+  </data>
+  <data name="Detail.SignUpWaitlisted" xml:space="preserve">
+    <value>У черзі</value>
+  </data>
   <data name="Detail.SignUpNoAccount" xml:space="preserve">
     <value>без облікованки</value>
   </data>
