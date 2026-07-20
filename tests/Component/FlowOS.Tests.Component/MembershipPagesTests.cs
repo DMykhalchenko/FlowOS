@@ -138,6 +138,95 @@ public sealed class MembershipPagesTests : FlowOSTestContext
             .AddChildContent<CreateMembershipPage>());
     }
 
+    // #3077 — a one-day drop-in pass (validFrom == validUntil) must be creatable from the admin form.
+    //
+    // #3066 made this representable in the aggregate on purpose — «a drop-in day pass is an ordinary thing
+    // to sell» — but the form kept the instant comparison `validUntil > validFrom` that #3066 had removed
+    // from the domain, in BOTH the save-key gate and the save handler. So the domain accepted a window the
+    // only surface that sells one refused to submit: fixed in the aggregate, unreachable from the product.
+    //
+    // Found by driving the live admin form, not by reading it. Every unit test stayed green throughout,
+    // because they exercise the aggregate — which was already correct. Nothing below the UI was wrong.
+    [Fact]
+    public void CreateMembership_Accepts_SingleDayPass_WhenValidFromEqualsValidUntil()
+    {
+        var tenantId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
+
+        var cut = RenderCreateMembershipPage(tenantId);
+        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
+        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+
+        cut.Find("input[name=membership-plan-name]").Change("Drop-in day pass");
+        cut.Find("input[name=membership-visits]").Change("1");
+        cut.Find("input[name=membership-valid-from]").Change("2026-08-20T00:00");
+        cut.Find("input[name=membership-valid-until]").Change("2026-08-20T00:00");
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Drop-in day pass", _membershipClient.CreatedPlanName);
+            Assert.Equal(clientId, _membershipClient.CreatedClientId);
+            // The one day the pass covers reaches the domain as one day at both ends — not silently
+            // widened by the UI to make the old guard pass.
+            Assert.Equal(_membershipClient.CreatedValidFrom, _membershipClient.CreatedValidUntil);
+            Assert.Equal(new DateTime(2026, 8, 20), _membershipClient.CreatedValidUntil.UtcDateTime.Date);
+        });
+    }
+
+    // The other half of the same rule, and the reason the guard compares DATES rather than instants: the
+    // aggregate normalises both ends to midnight before checking, so 10:00 → 08:00 on ONE day is a valid
+    // single-day window there. An instant comparison in the form would reject it — a guard answering a
+    // different question than the aggregate's can only drift away from it.
+    [Fact]
+    public void CreateMembership_Accepts_SameDayWindow_WhenUntilTimeIsEarlierThanFromTime()
+    {
+        var tenantId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
+
+        var cut = RenderCreateMembershipPage(tenantId);
+        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
+        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+
+        cut.Find("input[name=membership-plan-name]").Change("Same-day window");
+        cut.Find("input[name=membership-visits]").Change("1");
+        cut.Find("input[name=membership-valid-from]").Change("2026-08-20T10:00");
+        cut.Find("input[name=membership-valid-until]").Change("2026-08-20T08:00");
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
+
+        cut.WaitForAssertion(() => Assert.Equal("Same-day window", _membershipClient.CreatedPlanName));
+    }
+
+    // A window that ends on an EARLIER DAY is still invalid — the fix widens the rule by exactly one day,
+    // it does not remove it. Without this, the two tests above would also pass if the guard were deleted.
+    [Fact]
+    public void CreateMembership_Rejects_WindowEndingOnAnEarlierDay()
+    {
+        var tenantId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
+
+        var cut = RenderCreateMembershipPage(tenantId);
+        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
+        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+
+        cut.Find("input[name=membership-plan-name]").Change("Backwards window");
+        cut.Find("input[name=membership-visits]").Change("1");
+        cut.Find("input[name=membership-valid-from]").Change("2026-08-20T00:00");
+        cut.Find("input[name=membership-valid-until]").Change("2026-08-19T00:00");
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
+
+        // No error message to assert on: the guard holds the dock's save key disabled, so OnSave never
+        // runs and nothing is rendered to say why. The observable is that the create never happened —
+        // which is exactly what fails if the guard is loosened past one day or removed outright.
+        cut.WaitForAssertion(() => Assert.False(_membershipClient.CreateCalled));
+    }
+
     // ── Edit mode (#1414) ────────────────────────────────────────────────
 
     [Fact]
@@ -241,6 +330,8 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         public string CreatedPlanName { get; private set; } = string.Empty;
         public int CreatedVisits { get; private set; }
         public bool CreatedIsUnlimited { get; private set; }
+        public DateTimeOffset CreatedValidFrom { get; private set; }
+        public DateTimeOffset CreatedValidUntil { get; private set; }
         public bool CreateCalled { get; private set; }
         public Guid? SuspendedMembershipId { get; private set; }
         public string SuspendedReasonCode { get; private set; } = string.Empty;
@@ -309,6 +400,8 @@ public sealed class MembershipPagesTests : FlowOSTestContext
             CreatedPlanName = planName;
             CreatedVisits = visits;
             CreatedIsUnlimited = isUnlimited;
+            CreatedValidFrom = validFrom;
+            CreatedValidUntil = validUntil;
             CreateCalled = true;
             return Task.FromResult(new MembershipDto(Guid.NewGuid(), clientId, planName, visits, "Active", validFrom, validUntil));
         }
