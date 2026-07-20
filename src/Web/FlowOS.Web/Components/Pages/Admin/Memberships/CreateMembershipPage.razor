@@ -193,7 +193,7 @@
         (_isUnlimited || (int.TryParse(_visitsText, out var visits) && visits > 0)) &&
         TryParseUtc(_validFromText, out var validFrom) &&
         TryParseUtc(_validUntilText, out var validUntil) &&
-        validUntil > validFrom;
+        IsValidWindow(validFrom, validUntil);
 
     private bool CanSave => IsEdit ? FieldsValid : (_selectedClient is not null && FieldsValid);
 
@@ -248,6 +248,20 @@
         _validFromText = from.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
         _validUntilText = from.AddDays(30).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
+
+    // #3077 — the SAME rule Membership.Create enforces, stated in the same terms: a validity window is a
+    // range of DAYS, so it is invalid only when it ends on an earlier DAY than it starts. Found live: the
+    // form still carried the instant comparison (`validUntil > validFrom`) that #3066 removed from the
+    // aggregate, so a one-day drop-in pass — which #3066 deliberately made representable, and which the
+    // aggregate accepts — could not be created through the only surface that sells one. The domain fix was
+    // real and unreachable from the product.
+    //
+    // Comparing DATES rather than instants is what keeps the two in step. The form parses raw text, while
+    // the aggregate normalises both ends to midnight before checking; an instant comparison here would also
+    // have rejected 10:00 → 08:00 on one day, which the aggregate accepts as a single valid day. Any guard
+    // that answers a different question than the aggregate's is a guard that can only diverge from it.
+    private static bool IsValidWindow(DateTimeOffset validFrom, DateTimeOffset validUntil) =>
+        validUntil.Date >= validFrom.Date;
 
     private static bool TryParseUtc(string? text, out DateTimeOffset value)
         => DateTimeOffset.TryParse(
@@ -323,7 +337,7 @@
             return;
         }
         if (!TryParseUtc(_validFromText, out var validFrom) ||
-            !TryParseUtc(_validUntilText, out var validUntil) || validUntil <= validFrom)
+            !TryParseUtc(_validUntilText, out var validUntil) || !IsValidWindow(validFrom, validUntil))
         {
             _isSuccess = false;
             _message = Localizer["CreateMembership.InvalidDates"];
