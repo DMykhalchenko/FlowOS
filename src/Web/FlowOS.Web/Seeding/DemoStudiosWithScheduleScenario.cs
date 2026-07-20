@@ -2,6 +2,7 @@ using Bogus;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
+using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -160,6 +161,20 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
         var hallId = await services.GetRequiredService<CreateHallHandler>()
             .HandleAsync(new CreateHallCommand(tenantId, "Головний зал", 20, Equipment: "Килимки · блоки · ремені",
                 PhotoUrl: hallPhoto, DisciplinesWelcomed: studio.Disciplines), cancellationToken)
+            .ConfigureAwait(false);
+
+        // #3115 — the admin disciplines gate reads the TENANT-level place_characteristics
+        // (AdminDisciplineGateState → GetDisciplinesWelcomedAsync), NOT the hall's DisciplinesWelcomed
+        // just above. Without this row every demo host is redirected to /admin/settings/disciplines on
+        // every /admin/* route, so no admin surface is reachable from a demo seed at all.
+        //
+        // #2866 diagnosed exactly this and fixed it — in ReferenceSyntezScenario only. The demo profile
+        // kept the half that #2866 identified as insufficient, with the explanation sitting in the
+        // sibling file. Nothing failed, because the gate is CORRECT behaviour for a studio that has
+        // declared nothing; it reads as the product working, which is why it survived a year of
+        // /admin/* screenshots that were quietly photographing the gate.
+        await services.GetRequiredService<SetDisciplinesWelcomedHandler>()
+            .HandleAsync(new SetDisciplinesWelcomedCommand(tenantId, studio.Disciplines, "seed"), cancellationToken)
             .ConfigureAwait(false);
 
         var instructorDto = await services.GetRequiredService<CreateStudioInstructorHandler>()
