@@ -40,11 +40,14 @@ public interface IBookingAdminClient
     // 24h window the Telegram path already uses (TelegramBookingAdapter.DefaultCancellationWindow) rather
     // than inventing a third convention. That the window is a constant in two places, and not a studio
     // setting, is recorded as an open question — not multiplied here.
+    // #3082 — the overload that TOOK `classStartUtc` and `cancellationWindow` from its caller is gone, not
+    // deprecated. It had no production caller left (only test stubs throwing NotSupportedException), and
+    // leaving an unsafe shape available is how the HTTP endpoint came to use it in the first place: the
+    // safe path above was written for the admin form and the dangerous one stayed reachable beside it.
     Task<BookingDto> CancelBookingWithReasonAsync(TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken);
 
     Task<PagedResult<BookingDto>> GetClientBookingsAsync(TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken);
     Task<BookingDto> CreateBookingAsync(TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken);
-    Task<BookingDto> CancelBookingAsync(TenantId tenantId, Guid bookingId, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode, CancellationToken cancellationToken);
     Task<ClassAvailabilityDto?> GetSlotAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
 
     // #2278 — the confirmed roster for a slot, used to pre-populate ActOccurrence Pending parts at Open.
@@ -116,12 +119,6 @@ public sealed class BookingAdminClient : IBookingAdminClient
                 BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slotStartUtc),
             cancellationToken).ConfigureAwait(false);
     }
-
-    public Task<BookingDto> CancelBookingAsync(
-        TenantId tenantId, Guid bookingId, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode, CancellationToken cancellationToken)
-        => _cancel.HandleAsync(
-            new CancelBookingCommand(tenantId, new BookingId(bookingId), classStartUtc, cancellationWindow, reasonCode),
-            cancellationToken);
 
     public Task<ClassAvailabilityDto?> GetSlotAvailabilityAsync(
         TenantId tenantId, Guid slotId, CancellationToken cancellationToken)

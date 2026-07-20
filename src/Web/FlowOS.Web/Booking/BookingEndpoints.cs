@@ -81,23 +81,27 @@ internal static class BookingEndpoints
             return Results.Created($"/bookings/{booking.Id}", booking);
         });
 
+        // #3082 — the caller gives the REASON and nothing else. It used to send `ClassStartUtc` and
+        // `CancellationWindow` in the body, and `Booking.Cancel` computes its entire deadline from exactly
+        // those two (`classStartUtc - cancellationWindow`) — so the caller supplied both the fact and the
+        // rule it was checked against, and the guard could not fail for anyone who did not want it to.
+        //
+        // The rule this restores was already written, one file over, for the retired /admin/bookings form
+        // (#2536, `IBookingAdminClient.CancelBookingWithReasonAsync`): the class start is a FACT OF THE
+        // SLOT and the window is a STUDIO POLICY; neither is the caller's to give. It was applied there and
+        // not to this endpoint. So this delegates to that path rather than restating it — a third copy of
+        // the resolve-and-apply logic is how the two would drift apart again.
         group.MapDelete("/{id:guid}", async (
             Guid id,
             [FromBody] CancelBookingRequest request,
             ClaimsPrincipal user,
-            CancelBookingHandler handler,
+            IBookingAdminClient bookings,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
-            var booking = await handler.HandleAsync(
-                new CancelBookingCommand(
-                    tenantId,
-                    new BookingId(id),
-                    request.ClassStartUtc,
-                    request.CancellationWindow,
-                    request.ReasonCode), ct);
+            var booking = await bookings.CancelBookingWithReasonAsync(tenantId, id, request.ReasonCode, ct);
             return Results.Ok(booking);
         });
 
@@ -168,5 +172,8 @@ internal static class BookingEndpoints
 }
 
 internal sealed record CreateBookingRequest(Guid ClientId, Guid SlotId, int SlotCapacity);
-internal sealed record CancelBookingRequest(DateTimeOffset ClassStartUtc, TimeSpan CancellationWindow, string ReasonCode);
+// #3082 — the two fields this used to carry are GONE, not validated. A value the caller must not be
+// trusted with is best not accepted at all: a validated field still has to be got right at every call
+// site, while an absent one cannot be got wrong.
+internal sealed record CancelBookingRequest(string ReasonCode);
 internal sealed record JoinWaitlistRequest(Guid ClientId, Guid SlotId, int SlotCapacity);
