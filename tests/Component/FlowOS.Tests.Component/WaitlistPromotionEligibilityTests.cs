@@ -78,6 +78,58 @@ public sealed class WaitlistPromotionEligibilityTests
         Assert.True(await adapter.IsEligibleForPromotionAsync(Tenant, Client, CancellationToken.None));
     }
 
+    // #3096 — the case that could not happen while nobody called this method, and broke the moment
+    // somebody did.
+    //
+    // An unlimited membership carries RemainingVisits = 0 BY CONSTRUCTION (Membership.cs:135), and is
+    // usable precisely because `IsValidOn` reads `(IsUnlimited || RemainingVisits > 0)`. The old
+    // `if (RemainingVisits <= 0) throw` in this adapter therefore refused every unlimited holder — it just
+    // never ran, because no booking path passed a membership id (#3093). Threading the id through is what
+    // would have shipped it.
+    [Fact]
+    public async Task AnUnlimitedMembership_CanBook_EvenThoughItHasNoVisitCounter()
+    {
+        var unlimited = Membership.Create(
+            Tenant, new MembershipClientId(Client), "Unlimited", visits: 0,
+            validFrom: DateTimeOffset.UtcNow.AddDays(-1), validUntil: DateTimeOffset.UtcNow.AddDays(30),
+            isUnlimited: true);
+
+        Assert.Equal(0, unlimited.RemainingVisits);   // the trap, stated
+
+        var adapter = AdapterOver([unlimited]);
+
+        Assert.True(await adapter.ValidateForBookingAsync(Tenant, unlimited.Id.Value, CancellationToken.None));
+    }
+
+    // The counted membership still works, and this is the pair that proves the deletion was a DELETION of
+    // dead code rather than a hole: eligibility is still decided, just by the aggregate.
+    [Fact]
+    public async Task ACountedMembershipWithVisitsLeft_CanBook()
+    {
+        var counted = Active();
+        var adapter = AdapterOver([counted]);
+
+        Assert.True(await adapter.ValidateForBookingAsync(Tenant, counted.Id.Value, CancellationToken.None));
+    }
+
+    // And a spent one is still refused — by `IsValidOn`, which is what makes the removed Web-side check
+    // redundant rather than missed. If this ever goes green-by-absence, eligibility has moved and nobody
+    // said so.
+    [Fact]
+    public async Task ACountedMembershipWithNoVisitsLeft_IsStillRefused()
+    {
+        var spent = Membership.Create(
+            Tenant, new MembershipClientId(Client), "One class", visits: 1,
+            validFrom: DateTimeOffset.UtcNow.AddDays(-1), validUntil: DateTimeOffset.UtcNow.AddDays(30));
+        spent.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), DateOnly.FromDateTime(DateTime.UtcNow), DateTimeOffset.UtcNow);
+
+        var adapter = AdapterOver([spent]);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => adapter.ValidateForBookingAsync(Tenant, spent.Id.Value, CancellationToken.None));
+        Assert.Equal("membership.expired", ex.Message);
+    }
+
     private static Membership Active() => Membership.Create(
         Tenant, new MembershipClientId(Client), "Demo", visits: 10,
         validFrom: DateTimeOffset.UtcNow.AddDays(-1), validUntil: DateTimeOffset.UtcNow.AddDays(30));
