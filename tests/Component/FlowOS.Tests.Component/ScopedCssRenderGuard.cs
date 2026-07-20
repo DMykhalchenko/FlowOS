@@ -147,23 +147,30 @@ internal static class ScopedCssRenderGuard
                 Recorded.Add($"<{element.LocalName} style=\"{style}\">");
     }
 
+    /// <summary>
+    /// The scoped rules one stylesheet declares, grouped by scope attribute.
+    ///
+    /// #3063 — lifted out of <see cref="Build"/> so that comment-stripping is provable rather than
+    /// asserted. Stripping comments made this guard quiet, and the same green would follow from it
+    /// having stopped reading selectors altogether; from outside, a guard that reports nothing
+    /// because the code is clean and one that reports nothing because it went blind look identical.
+    /// <c>ScopedCssRenderGuardTests</c> pins both directions on fixture CSS.
+    /// </summary>
+    internal static IReadOnlyList<ScopedComponent> ParseScopedComponents(string rawCss, string owner) =>
+        ScopedSelector.Matches(Comments.Replace(rawCss, string.Empty))
+            .GroupBy(m => m.Groups["scope"].Value, m => m.Groups["cls"].Value)
+            .Select(g => new ScopedComponent(g.Key, owner, g.ToHashSet(StringComparer.Ordinal)))
+            .ToList();
+
     private static IReadOnlyList<ScopedComponent> Build()
     {
         var scopedCss = FindScopedCssDirectory(FindWebProject());
         var components = new List<ScopedComponent>();
 
         foreach (var file in Directory.EnumerateFiles(scopedCss, "*.rz.scp.css", SearchOption.AllDirectories))
-        {
-            var css = Comments.Replace(File.ReadAllText(file), string.Empty);
-            var owner = Path.GetFileName(file).Replace(".rz.scp.css", string.Empty);
-
-            var byScope = ScopedSelector.Matches(css)
-                .GroupBy(m => m.Groups["scope"].Value, m => m.Groups["cls"].Value);
-
-            foreach (var group in byScope)
-                components.Add(new ScopedComponent(
-                    group.Key, owner, group.ToHashSet(StringComparer.Ordinal)));
-        }
+            components.AddRange(ParseScopedComponents(
+                File.ReadAllText(file),
+                Path.GetFileName(file).Replace(".rz.scp.css", string.Empty)));
 
         // Silence is not evidence: a guard that quietly passes when it cannot read its inputs is the
         // defect it exists to catch. Say so instead.

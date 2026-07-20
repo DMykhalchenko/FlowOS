@@ -146,6 +146,27 @@ Rules:
 6. `#nullable disable` is not allowed without documented rationale and review.
 7. Null-forgiving operator (`!`) must be intentional and reviewable in changed code.
 
+## A guard that reads source must distinguish a DECLARATION from a MENTION
+
+Trace: `#3063`. Applies to every test that parses source, CSS, or Markdown with a regex.
+
+A guard that pattern-matches text tends to count a **mention** of a thing as an **assertion** of it. It then reports documentation as a defect — and the natural fix for that report is to delete the sentence, so the guard ends up editing the docs it was meant to protect. This has happened three times, in guards written by two different people:
+
+| Guard | The mention it read as a declaration |
+|---|---|
+| `ScopedCssRenderGuard` (`#3002`) | A CSS **comment** in `Profile.razor.css` explaining that `.pf-av-edit[b-profile]` would match nothing — reported 14 times, as the very sentence documenting the bug the guard exists to catch. |
+| `TokenAllowlistGuardTests` (`#3056`) | A comment naming `--el` counted as a use of it, so the guard failed on a token whose only remaining occurrences were prose. |
+| `PageSpecRouteGuardTests` (`#3063`) | Same-line **prose**, not a comment: every backticked path on the `**Route**` line was read as declared, including one named because it had been REMOVED. |
+
+**The rule.** Ask what makes something a declaration and match *that*, rather than matching the thing's shape wherever it appears. Usually the answer is a **position** (the head of a metadata cell, the left side of a `:`) or a **context** (outside comments, outside string literals). Comments are one kind of mention; same-line prose is another; a string literal in test data would be a third.
+
+**Two obligations follow, and skipping the second is how this rule turns into its own defect:**
+
+1. **Prove the narrowing.** A fixture showing the mention is no longer reported.
+2. **Prove the guard still fails on a real violation.** *A guard that stops reporting prose by also going blind is the worse outcome*, and the two are indistinguishable from outside — both are green. Every narrowing therefore ships with a test that the guard still speaks. In practice this means lifting the detection rule out of the scan loop into a function that takes text and returns findings, so fixtures can drive it; a rule reachable only through the real tree can be shown to stay quiet, never to still catch anything.
+
+**Prefer failing loudly over skipping.** When a positional parser cannot read its target, it must report that, not continue. Silence in a guard reads as a pass, so a reformatted file would otherwise switch the check off with nothing to show for it.
+
 ## Relationship to M0 Quality Issues
 
 - `#38`: local CI entrypoint (`dev.ps1`) foundation.
