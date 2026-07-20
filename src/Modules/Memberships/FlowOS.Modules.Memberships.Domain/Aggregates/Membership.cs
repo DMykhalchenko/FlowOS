@@ -29,16 +29,27 @@ public sealed class Membership : ITenantOwned, IHasDomainEvents
 
     /// <summary>
     /// #3066 — a membership's boundaries are DATES, not moments. Nothing in the product expresses a
-    /// membership expiring at a time of day: the admin form collects a date, and the time component is
-    /// always zero. Comparing them as instants is what lost the customer the final day they paid for —
-    /// «until 20 August» stored midnight, and <c>now &lt;= ValidUntil</c> made it invalid from 00:00 on the
-    /// 20th.
+    /// membership expiring at a time of day. Comparing them as instants is what lost the customer the final
+    /// day they paid for — «until 20 August» stored midnight, and <c>now &lt;= ValidUntil</c> made it invalid
+    /// from 00:00 on the 20th.
     ///
     /// <para>Reading the UTC date component is safe because <see cref="NormaliseToDayBoundary"/> guarantees
-    /// the stored offset is zero (#3075) — the aggregate enforces that precondition rather than assuming
-    /// its callers honour it. This is deliberately NOT the studio-zone conversion #3058 applies to slots —
-    /// a slot is a moment and must be converted; a membership boundary is a label that was never in any
-    /// zone, so converting it could only move it.</para>
+    /// it (#3075) — the aggregate enforces that precondition rather than assuming its callers honour it.
+    /// This is deliberately NOT the studio-zone conversion #3058 applies to slots — a slot is a moment and
+    /// must be converted; a membership boundary is a label that was never in any zone, so converting it
+    /// could only move it.</para>
+    ///
+    /// <para><b>#3084 — what this comment used to claim, and why the correction matters.</b> It said "the
+    /// admin form collects a date, and the time component is always zero", offering that as the reason
+    /// reading the UTC date component is safe. The first clause is true of the FORM and false of the
+    /// system: <c>POST /memberships</c> takes both boundaries straight from the request body as raw
+    /// <see cref="DateTimeOffset"/> values, so any time of day and any offset can arrive. A stored row
+    /// found in a live database read <c>2026-08-15 20:03:44+00</c> — not midnight, and not from the form.
+    ///
+    /// The guarantee is therefore the NORMALISATION, never an assumption about callers. Stated because the
+    /// old wording invited exactly the wrong repair: someone trusting "callers always send midnight" could
+    /// remove the normalisation as redundant, and every existing test would stay green while the API path
+    /// silently reverted to storing whatever it was handed.</para>
     /// </summary>
     public DateOnly ValidFromDate => DateOnly.FromDateTime(ValidFrom.UtcDateTime);
 
