@@ -59,7 +59,15 @@ public sealed class MembershipsDbContext : DbContext
                 c.ToTable("membership_consumed_visits", "memberships");
                 c.WithOwner().HasForeignKey("membership_id");
                 c.Property(v => v.AttendanceId).HasColumnName("attendance_id");
-                c.HasKey("membership_id", nameof(ConsumedVisit.AttendanceId));
+
+                // #3114 — the key is a STORE-GENERATED surrogate, not the composite
+                // (membership_id, attendance_id) it used to be. That composite was entirely
+                // caller-supplied, and EF classifies a child discovered on a tracked parent by whether
+                // its key already carries a value: a new ConsumedVisit therefore arrived as Modified —
+                // an existing row — and since all of its properties were key parts, the "update" had no
+                // column to write and EF emitted NO SQL. Everything below was correct and unreachable.
+                c.Property(v => v.Id).HasColumnName("id").ValueGeneratedOnAdd();
+                c.HasKey(v => v.Id);
 
                 // #3093 — UNIQUE ON THE ATTENDANCE ALONE, not on the (membership, attendance) pair.
                 //
