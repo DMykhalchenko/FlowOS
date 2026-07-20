@@ -392,6 +392,49 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void SignUps_HostWhoseFacetIsNotActive_IsNotOfferedTheKey()
+    {
+        // FOUND LIVE, not by this suite (#3111). A demo host whose Host facet was not ACTIVE saw
+        // «Хто записався» while «Редагувати» and «Провести заняття» were correctly withheld — i.e. the
+        // studio's contact list was offered to a host browsing their own STUDENT feed. That is exactly
+        // the defect #2762 fixed for «Редагувати», repeated by a key written after it. Note what makes
+        // this test meaningful: ActivateHostFacet() is NOT called, and the role claim alone is not enough.
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseSignUps();
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Who signed up");
+    }
+
+    [Fact]
+    public void SignUps_TheClassesOwnInstructor_NeedsNoFacet()
+    {
+        // Teaching this class is not a role you switch into, so the instructor half has no facet gate.
+        var id = Guid.NewGuid();
+        var instructorActorId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", instructorActorId, 8, 4, "BookingOpen", null, null));
+        UseSignUps();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, instructorActorId.ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Who signed up");
+    }
+
+    [Fact]
     public void SignUps_AStudent_IsNotOfferedTheKey()
     {
         var id = Guid.NewGuid();

@@ -535,8 +535,18 @@
             // key. Never a second copy of the logic: a component-local variant would drift from the
             // server's, and the drift is invisible in both directions — a key with no data behind it, or
             // data reachable without a key.
+            // The host half rides on _canEdit — the ACTIVE Host facet, not mere Host membership (#2762).
+            // Found live: a demo host whose facet was not active saw «Хто записався» while «Провести
+            // заняття» and «Редагувати» were correctly withheld, i.e. this key would have offered the
+            // studio's contact list to a host browsing their own STUDENT feed. That is the exact defect
+            // #2762 fixed for «Редагувати», repeated by a key written after it. 977 green tests did not
+            // see it; opening the page as a real host did.
+            //
+            // The instructor half needs no facet: teaching this class is not a role you switch into.
+            // Standing is still enforced server-side by the client — this only decides what to OFFER.
             _canSeeSignUps = model is not null && _signUpViewer is not null
-                && FlowOS.Web.Scheduling.SignUpVisibility.MayView(model.TenantId, model.InstructorActorId, _signUpViewer);
+                && (_canEdit
+                    || (model.InstructorActorId is { } teachingActor && _actor is { } viewerActor && teachingActor == viewerActor.Value));
 
             // #2523 — you cannot attend the thing you are RUNNING. The dock offered «Записатися» to any
             // viewer of a non-full slot, including the studio host of its tenant and the very instructor
