@@ -13,7 +13,12 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 {
     // Reflection stays meaningful only while the act is fresh; after this window the inbox
     // closes and no new signal may be issued (T3b).
-    public static readonly TimeSpan ReflectionWindow = TimeSpan.FromHours(24);
+    //
+    // #3089 — 48h, measured from `ExpectedEndAt`. It was 24h from `SealedAt`, and re-anchoring without
+    // re-sizing would have SHORTENED it in wall-clock terms for every timeout-sealed act: those seal up to
+    // 24h after opening, so the old window could start a full day after the class. 48h from the end of the
+    // class keeps an evening class reachable two evenings later.
+    public static readonly TimeSpan ReflectionWindow = TimeSpan.FromHours(48);
 
     private readonly List<object> _domainEvents = [];
     private readonly List<ParticipantPart> _parts = [];
@@ -363,6 +368,8 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
                 continue;
             if (_issuedSignals.Any(s => s.Signaller == self && s.Subject == part.Subject.Value && s.EdgeKind == part.Role))
                 continue;
+            if (IsDormant(selfPart, part))
+                continue;
             edges.Add(new ReflectionEdge(part.Subject.Value, part.Role));
         }
 
@@ -387,9 +394,35 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
             _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, teacher.Subject!.Value, host.Subject!.Value, ActRole.Host));
     }
 
+    // #3089, owner ruling 2026-07-20 — an edge SLEEPS while both its ends rest on nothing but the word of
+    // the people it would benefit.
+    //
+    // Self-attestation is what makes the closing form possible at all (#3088), and it is also what a pair
+    // of colluding accounts can manufacture: schedule a class, both confirm themselves, harvest trust for a
+    // room nobody entered. The ruling deliberately does NOT discount the magnitude of such an edge —
+    // magnitudes are governed configuration (DEC-027/053), and an engineer inventing a discount is the
+    // system quietly judging how honest people are. Instead the edge is simply not offered until ONE end is
+    // corroborated: host-marked, or host-marked and self-confirmed. One outside witness is enough.
+    //
+    // This costs an honest pair nothing they would notice — a host who marks their roster corroborates
+    // every student at once — and it removes the two-account farm entirely.
+    private static bool IsDormant(ParticipantPart signaller, ParticipantPart subject)
+        => signaller.Evidence == PresenceEvidence.SelfAttested && subject.Evidence == PresenceEvidence.SelfAttested;
+
     // Single source of truth for the reflection window: sealed and within ReflectionWindow of SealedAt.
+    // #3089 — anchored on when the CLASS ENDED, not on when the act was settled.
+    //
+    // It used to require `Sealed`, and sealing requires EVERY part resolved — so one silent participant
+    // held everyone else's trust hostage, and under the closing form (#3088) a person would have had to
+    // come back a second time once the class settled. My trust toward the teacher does not depend on
+    // whether some other student confirmed attendance.
+    //
+    // Anchoring on `ExpectedEndAt` also stops the window from stretching: the timeout path seals up to 24h
+    // after opening, so a seal-anchored window meant the reflection inbox closed at an hour nobody could
+    // predict from the class itself. Now it is 48h from the end of the class, always — long enough that an
+    // evening class is still reachable two evenings later, which the old 24h-from-seal was not.
     private bool IsReflectionWindowOpen(DateTimeOffset now)
-        => Status == OccurrenceStatus.Sealed && SealedAt is not null && now <= SealedAt.Value + ReflectionWindow;
+        => Status != OccurrenceStatus.Abandoned && now <= ExpectedEndAt + ReflectionWindow;
 
     // Note what this does NOT reject: `Closing`. A class being over is exactly when the roster is still
     // being reconciled — refusing presence there would make the closing form impossible (#3087).
