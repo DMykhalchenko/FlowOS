@@ -22,7 +22,18 @@ namespace FlowOS.Tests.Component;
 // «Follow»/«Invite» landed next to it (#2519/#2543): one dock, two languages.
 public sealed class EventDetailPageTests : FlowOSTestContext
 {
+    // A class that has ALREADY BEGUN. Most tests here want this: the conduct key («Провести заняття»)
+    // appears only from StartUtc onwards, so the whole Conduct_* group depends on it being past —
+    // `Conduct_KeyIsAbsent_BeforeTheClassBegins` even declares its own local `future` to say so.
     private static readonly DateTimeOffset Start = new(2025, 6, 1, 8, 0, 0, TimeSpan.Zero);
+
+    // #3067 — a class that has NOT begun, for the tests about the BOOKING keys.
+    //
+    // One constant used to serve both states, which is how five booking-key tests came to assert that
+    // «Записатися» appears on a class from June 2025. They passed because nothing withheld the key on a
+    // past class — the fixture encoded the defect it should have caught. Relative, so it cannot silently
+    // drift into the past the way a fixed date does. No test asserts on the rendered date.
+    private static readonly DateTimeOffset Upcoming = DateTimeOffset.UtcNow.AddDays(7);
 
     private readonly FakeAttendanceAdminClient _attendanceClient = new();
 
@@ -44,7 +55,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void Free_RendersPersonFocusHeroCapacity_AndBookKeyOnDock()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
@@ -112,7 +123,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void APractitionerViewingSomeoneElsesClass_StillGetsTheBookingKey()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
 
         // A Host — but of a DIFFERENT tenant than the class's.
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -168,7 +179,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void Full_PutsWaitlistKeyOnDock_NotBook()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Марія", null, 6, 6, "BookingOpen", null, null));
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Марія", null, 6, 6, "BookingOpen", null, null));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
@@ -183,7 +194,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public async Task BookDockKey_OpensAStepInTheBody_NotANestedSheet()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -216,7 +227,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // Unit tests could not see that (they assert markup, not layout); what they CAN guard is the cause
         // — that no nested sheet is rendered at all. If either class returns, so does the bug.
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
         var dock = Services.GetRequiredService<ShellDockState>();

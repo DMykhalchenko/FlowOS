@@ -30,12 +30,18 @@ public sealed class UpdateScheduleSlotHandler
     private readonly IScheduleSlotRepository _repository;
     private readonly IHallRepository _halls;
     private readonly IDisciplineTaxonomyReader _taxonomy;
+    private readonly TimeProvider _clock;
 
-    public UpdateScheduleSlotHandler(IScheduleSlotRepository repository, IHallRepository halls, IDisciplineTaxonomyReader taxonomy)
+    public UpdateScheduleSlotHandler(
+        IScheduleSlotRepository repository,
+        IHallRepository halls,
+        IDisciplineTaxonomyReader taxonomy,
+        TimeProvider? clock = null)
     {
         _repository = repository;
         _halls = halls;
         _taxonomy = taxonomy;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public async Task<ScheduleSlotDto> HandleAsync(
@@ -58,7 +64,9 @@ public sealed class UpdateScheduleSlotHandler
         var hall = await _halls.FindAsync(hallId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("schedule.hall_not_found");
 
-        slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc));
+        // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
+        // untouched, so the details below can still be corrected on a past class.
+        slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow());
         slot.UpdateDetails(command.Title, command.Discipline, hall.Id, command.Capacity, command.PriceKopecks, hall.Capacity, command.Description);
         slot.SetCoverImage(command.CoverImageUrl);
 

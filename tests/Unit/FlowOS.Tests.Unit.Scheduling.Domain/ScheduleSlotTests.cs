@@ -349,9 +349,71 @@ public sealed class ScheduleSlotTests
         slot.Cancel("ops.cancelled");
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            slot.UpdateTimeRange(ValidRange()));
+            slot.UpdateTimeRange(ValidRange(), DateTimeOffset.UtcNow));
 
         Assert.Equal("schedule.class_cancelled", ex.Message);
+    }
+
+    // ── #3067 — a class that has begun is a record of what happened ──────
+    //
+    // The rule is not "past classes are frozen" but the narrower one: fields OTHER AGGREGATES point at
+    // freeze once the class starts. StartUtc is such an anchor — the attendance occurrence, its bookings,
+    // and the 24h reflection window all hang off it — so moving it after the fact silently relocates data
+    // other modules already reference. A title nobody else reads stays editable, because fixing a typo
+    // repairs the record's description while moving the time falsifies when it happened.
+
+    private static TimeRange PastRange() =>
+        new(DateTimeOffset.UtcNow.AddHours(-3), DateTimeOffset.UtcNow.AddHours(-2));
+
+    [Fact]
+    public void UpdateTimeRange_MovingAClassThatAlreadyStarted_IsRefused()
+    {
+        var past = PastRange();
+        var slot = ScheduleSlot.Create(TenantId.New(), "Conducted", past, 8, "Hatha", Space);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            slot.UpdateTimeRange(new TimeRange(past.StartUtc.AddHours(1), past.EndUtc.AddHours(1)), DateTimeOffset.UtcNow));
+
+        Assert.Equal("schedule.slot_already_started", ex.Message);
+    }
+
+    // THE TRAP, and the reason this guard is not simply "is the slot past" (flagged by Tesseract before it
+    // shipped): the edit form posts EVERY field, the unmodified time included. A guard that refused any
+    // UpdateTimeRange call on a past slot would fail an innocent title correction with a time error — and
+    // that would arrive later as its own bug report, about being unable to fix a typo. An unchanged range
+    // must be a silent no-op.
+    [Fact]
+    public void UpdateTimeRange_ResubmittingTheSameRangeOnAPastClass_IsAllowed()
+    {
+        var past = PastRange();
+        var slot = ScheduleSlot.Create(TenantId.New(), "Conducted", past, 8, "Hatha", Space);
+
+        slot.UpdateTimeRange(past, DateTimeOffset.UtcNow);
+
+        Assert.Equal(past, slot.TimeRange);
+    }
+
+    // The companion to the above: the details of a past class remain correctable. Without this, the guard
+    // could pass every refusal test while having quietly frozen the whole record.
+    [Fact]
+    public void UpdateDetails_OnAClassThatAlreadyStarted_StillCorrectsTheRecord()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Tyop", PastRange(), 8, "Hatha", Space);
+
+        slot.UpdateDetails("Typo fixed", "Hatha", Space, 8, null, null);
+
+        Assert.Equal("Typo fixed", slot.Title);
+    }
+
+    [Fact]
+    public void UpdateTimeRange_MovingAFutureClass_IsStillAllowed()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Upcoming", ValidRange(), 8, "Hatha", Space);
+        var moved = new TimeRange(DateTimeOffset.UtcNow.AddDays(2), DateTimeOffset.UtcNow.AddDays(2).AddHours(1));
+
+        slot.UpdateTimeRange(moved, DateTimeOffset.UtcNow);
+
+        Assert.Equal(moved, slot.TimeRange);
     }
 
     [Fact]

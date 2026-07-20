@@ -17,7 +17,7 @@ public sealed class WaitlistEntryTests
         var (tenantId, clientId, slotId) = Ids();
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: false, duplicateWaitlistEntry: false, nextPosition: 1));
+            WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: false, duplicateWaitlistEntry: false, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow));
 
         Assert.Equal("booking.slot_not_at_capacity", ex.Message);
     }
@@ -28,7 +28,7 @@ public sealed class WaitlistEntryTests
         var (tenantId, clientId, slotId) = Ids();
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: true, nextPosition: 1));
+            WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: true, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow));
 
         Assert.Equal("booking.duplicate_waitlist_entry", ex.Message);
     }
@@ -38,7 +38,7 @@ public sealed class WaitlistEntryTests
     {
         var (tenantId, clientId, slotId) = Ids();
 
-        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 3);
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 3, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
         Assert.Equal(WaitlistStatus.Queued, entry.Status);
         Assert.Equal(3, entry.Position);
@@ -52,7 +52,7 @@ public sealed class WaitlistEntryTests
     public void TryPromote_WhenMembershipValid_PromotesAndEmitsEvent()
     {
         var (tenantId, clientId, slotId) = Ids();
-        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1);
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
         var promoted = entry.TryPromote(membershipValid: true, BookingId.New());
 
@@ -69,7 +69,7 @@ public sealed class WaitlistEntryTests
     public void TryPromote_RecordsTheCancellationItAnswered()
     {
         var (tenantId, clientId, slotId) = Ids();
-        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1);
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         var freedSeat = BookingId.New();
 
         entry.TryPromote(membershipValid: true, freedSeat);
@@ -81,7 +81,7 @@ public sealed class WaitlistEntryTests
     public void TryPromote_WhenMembershipInvalid_AnswersNoSeat()
     {
         var (tenantId, clientId, slotId) = Ids();
-        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1);
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
         entry.TryPromote(membershipValid: false, BookingId.New());
 
@@ -94,7 +94,7 @@ public sealed class WaitlistEntryTests
     public void TryPromote_WhenMembershipInvalid_ReturnsFalseAndDoesNotChangeState()
     {
         var (tenantId, clientId, slotId) = Ids();
-        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1);
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
         var promoted = entry.TryPromote(membershipValid: false, BookingId.New());
 
@@ -107,7 +107,7 @@ public sealed class WaitlistEntryTests
     public void TryPromote_WhenAlreadyPromoted_ThrowsInvalidWaitlistTransition()
     {
         var (tenantId, clientId, slotId) = Ids();
-        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1);
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         entry.TryPromote(membershipValid: true, BookingId.New());
 
         var ex = Assert.Throws<InvalidOperationException>(() => entry.TryPromote(membershipValid: true, BookingId.New()));
@@ -119,7 +119,7 @@ public sealed class WaitlistEntryTests
     public void Remove_WhenQueued_SetsRemovedStatus()
     {
         var (tenantId, clientId, slotId) = Ids();
-        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1);
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
 
         entry.Remove("client_requested");
 
@@ -132,11 +132,79 @@ public sealed class WaitlistEntryTests
     public void Remove_WhenAlreadyPromoted_ThrowsInvalidWaitlistTransition()
     {
         var (tenantId, clientId, slotId) = Ids();
-        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1);
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         entry.TryPromote(membershipValid: true, BookingId.New());
 
         var ex = Assert.Throws<InvalidOperationException>(() => entry.Remove("too_late"));
 
         Assert.Equal("booking.invalid_waitlist_transition", ex.Message);
+    }
+
+    // ── #3067 — the queue for a class that has begun ─────────────────────
+    //
+    // This is the likelier half of the defect, not the afterthought: a class that already happened is very
+    // often FULL, and EventDetail routes a full class to «Долучитись» instead of the book key. So the
+    // past-class path landed here by default. Queueing for a class that has begun is nonsense one step
+    // removed — the queue exists to fill a seat someone vacates, and nobody vacates a seat in a class
+    // that is over.
+
+    [Fact]
+    public void Join_WhenClassAlreadyStarted_ThrowsClassAlreadyStarted()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+        var now = DateTimeOffset.UtcNow;
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            WaitlistEntry.Join(tenantId, clientId, slotId,
+                slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1,
+                slotStartUtc: now.AddHours(-1), nowUtc: now));
+
+        Assert.Equal("booking.class_already_started", ex.Message);
+    }
+
+    [Fact]
+    public void Join_AtTheExactStartInstant_IsRefused()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+        var start = DateTimeOffset.UtcNow;
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            WaitlistEntry.Join(tenantId, clientId, slotId,
+                slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1,
+                slotStartUtc: start, nowUtc: start));
+
+        Assert.Equal("booking.class_already_started", ex.Message);
+    }
+
+    // The guard must not turn away the queue it exists to protect.
+    [Fact]
+    public void Join_BeforeTheClassStarts_StillQueues()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+        var start = DateTimeOffset.UtcNow;
+
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId,
+            slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1,
+            slotStartUtc: start, nowUtc: start.AddSeconds(-1));
+
+        Assert.Equal(WaitlistStatus.Queued, entry.Status);
+        Assert.Single(entry.DomainEvents.OfType<WaitlistEntryCreated>());
+    }
+
+    // The capacity and duplicate guards run BEFORE the time guard, so a past class that is not full still
+    // answers "not at capacity". Pinned because the ordering is load-bearing for the caller: EventDetail
+    // only reaches Join when the class is full, and a reordering here would change which error it shows.
+    [Fact]
+    public void Join_PastClassThatIsNotFull_StillReportsNotAtCapacity()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+        var now = DateTimeOffset.UtcNow;
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            WaitlistEntry.Join(tenantId, clientId, slotId,
+                slotAtCapacity: false, duplicateWaitlistEntry: false, nextPosition: 1,
+                slotStartUtc: now.AddHours(-1), nowUtc: now));
+
+        Assert.Equal("booking.slot_not_at_capacity", ex.Message);
     }
 }

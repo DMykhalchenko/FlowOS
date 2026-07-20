@@ -37,7 +37,7 @@ public sealed class StudentBookingClientTests
         Assert.NotEqual(actor.Value, client.Id.Value);
 
         // A confirmed FUTURE booking stored under the CRM client id (never the actor id).
-        var booking = Booking.Create(tenantId, new BookingClientId(client.Id.Value), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false);
+        var booking = Booking.Create(tenantId, new BookingClientId(client.Id.Value), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
 
         var sut = new StudentBookingClient(

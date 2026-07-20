@@ -174,7 +174,7 @@ public sealed class WaitlistPromotionThroughTheOutboxTests : IClassFixture<Outbo
         {
             for (var seat = 0; seat < capacity; seat++)
             {
-                var booking = BookingAggregate.Create(_tenant, ClientId.New(), slotId, tenantSuspended: false, bookerIsSlotInstructor: false);
+                var booking = BookingAggregate.Create(_tenant, ClientId.New(), slotId, tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
                 booking.Confirm(remainingCapacity: capacity - seat, duplicateActiveBooking: false);
                 db.Bookings.Add(booking);
 
@@ -189,7 +189,7 @@ public sealed class WaitlistPromotionThroughTheOutboxTests : IClassFixture<Outbo
             {
                 db.WaitlistEntries.Add(WaitlistEntry.Join(
                     _tenant, client, slotId,
-                    slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: position++));
+                    slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: position++, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow));
             }
 
             await db.SaveChangesAsync();

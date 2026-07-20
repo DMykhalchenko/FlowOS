@@ -17,7 +17,7 @@ public sealed class GetBookingByIdQueryTests
     {
         var repo = new FakeBookingRepository();
         var created = await new CreateBookingHandler(repo).HandleAsync(
-            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false), CancellationToken.None);
+            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
 
         var dto = await new GetBookingByIdQueryHandler(repo).HandleAsync(
             new GetBookingByIdQuery(Tenant, new BookingId(created.Id)), CancellationToken.None);

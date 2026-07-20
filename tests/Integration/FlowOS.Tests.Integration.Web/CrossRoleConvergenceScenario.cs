@@ -158,7 +158,8 @@ public sealed class CrossRoleConvergenceScenario
         var booking = await new CreateBookingHandler(new BookingRepository(bookingDb))
             .HandleAsync(new CreateBookingCommand(
                 tenant, new ClientId(crmClientId.Value), new SlotId(Guid.NewGuid()),
-                SlotCapacity: 12, TenantSuspended: false, BookerIsSlotInstructor: false), CancellationToken.None);
+                SlotCapacity: 12, TenantSuspended: false, BookerIsSlotInstructor: false,
+                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
 
         return (crmClientId.Value, booking.Id);
     }

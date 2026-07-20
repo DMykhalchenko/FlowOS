@@ -125,8 +125,12 @@ public sealed class RescheduleClient : IRescheduleClient
             await sp.GetRequiredService<CreateBookingHandler>()
                 .HandleAsync(
                     // #3006 — a move onto a class you teach is the same seat as booking it outright.
+                    // #3067 — the target slot's own start. Previously bounded only indirectly, by the
+                    // caller passing `fromUtc = now` when listing candidates: a window bound, not a guard,
+                    // and correct only by accident of that one caller's argument.
                     new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(newSlotId), detail.Capacity, TenantSuspended: false,
-                        BookerIsSlotInstructor: detail.InstructorActorId == actor.Value),
+                        BookerIsSlotInstructor: detail.InstructorActorId == actor.Value,
+                        SlotStartUtc: detail.StartUtc),
                     cancellationToken)
                 .ConfigureAwait(false);
             return RescheduleOutcome.Rescheduled;

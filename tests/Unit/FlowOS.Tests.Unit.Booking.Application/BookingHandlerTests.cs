@@ -21,7 +21,7 @@ public sealed class BookingHandlerTests
         var handler = new CreateBookingHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false),
+            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)),
             CancellationToken.None);
 
         Assert.Equal("Confirmed", dto.Status);
@@ -35,7 +35,7 @@ public sealed class BookingHandlerTests
         var handler = new CreateBookingHandler(repo, new FakeMembershipValidationPort(eligible: true));
 
         var dto = await handler.HandleAsync(
-            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, MembershipId: Guid.NewGuid()),
+            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), MembershipId: Guid.NewGuid()),
             CancellationToken.None);
 
         Assert.Equal("Confirmed", dto.Status);
@@ -48,7 +48,7 @@ public sealed class BookingHandlerTests
         var handler = new CreateBookingHandler(repo, new FakeMembershipValidationPort(eligible: false));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
-            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, MembershipId: Guid.NewGuid()),
+            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1), MembershipId: Guid.NewGuid()),
             CancellationToken.None));
 
         Assert.Equal(0, await repo.CountByClientAsync(Tenant, Client, CancellationToken.None));
@@ -76,7 +76,7 @@ public sealed class BookingHandlerTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: true, BookerIsSlotInstructor: false),
+                new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: true, BookerIsSlotInstructor: false, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)),
                 CancellationToken.None));
     }
 
@@ -88,7 +88,7 @@ public sealed class BookingHandlerTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 0, TenantSuspended: false, BookerIsSlotInstructor: false),
+                new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 0, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)),
                 CancellationToken.None));
     }
 
@@ -99,12 +99,12 @@ public sealed class BookingHandlerTests
         var handler = new CreateBookingHandler(repo);
 
         await handler.HandleAsync(
-            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false),
+            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)),
             CancellationToken.None);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false),
+                new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)),
                 CancellationToken.None));
     }
 
@@ -115,7 +115,7 @@ public sealed class BookingHandlerTests
     {
         var repo = new FakeBookingRepository();
         var created = await new CreateBookingHandler(repo).HandleAsync(
-            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false),
+            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)),
             CancellationToken.None);
 
         var classStart = DateTimeOffset.UtcNow.AddHours(2);
@@ -132,7 +132,7 @@ public sealed class BookingHandlerTests
     {
         var repo = new FakeBookingRepository();
         var created = await new CreateBookingHandler(repo).HandleAsync(
-            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false),
+            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, BookerIsSlotInstructor: false, SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)),
             CancellationToken.None);
 
         var classStart = DateTimeOffset.UtcNow.AddMinutes(-1);
@@ -162,10 +162,10 @@ public sealed class BookingHandlerTests
         var repo = new FakeBookingRepository();
         var createHandler = new CreateBookingHandler(repo);
 
-        await createHandler.HandleAsync(new CreateBookingCommand(Tenant, Client, Slot, 10, false, false), CancellationToken.None);
-        await createHandler.HandleAsync(new CreateBookingCommand(Tenant, Client, SlotId.New(), 10, false, false), CancellationToken.None);
-        await createHandler.HandleAsync(new CreateBookingCommand(Tenant, otherClient, SlotId.New(), 10, false, false), CancellationToken.None);
-        await createHandler.HandleAsync(new CreateBookingCommand(otherTenant, Client, SlotId.New(), 10, false, false), CancellationToken.None);
+        await createHandler.HandleAsync(new CreateBookingCommand(Tenant, Client, Slot, 10, false, false, DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
+        await createHandler.HandleAsync(new CreateBookingCommand(Tenant, Client, SlotId.New(), 10, false, false, DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
+        await createHandler.HandleAsync(new CreateBookingCommand(Tenant, otherClient, SlotId.New(), 10, false, false, DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
+        await createHandler.HandleAsync(new CreateBookingCommand(otherTenant, Client, SlotId.New(), 10, false, false, DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
 
         var result = await new GetClientBookingsQueryHandler(repo).HandleAsync(
             new GetClientBookingsQuery(Tenant, Client, FlowOS.BuildingBlocks.Application.Pagination.PageRequest.Of(1, 100)), CancellationToken.None);

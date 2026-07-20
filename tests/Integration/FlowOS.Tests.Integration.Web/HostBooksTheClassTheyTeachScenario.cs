@@ -127,7 +127,8 @@ public sealed class HostBooksTheClassTheyTeachScenario
             .HandleAsync(new CreateBookingCommand(
                 tenant, new ClientId(crmClientId.Value), new SlotId(slotId),
                 SlotCapacity: 12, TenantSuspended: false,
-                BookerIsSlotInstructor: bookerIsSlotInstructor), CancellationToken.None);
+                BookerIsSlotInstructor: bookerIsSlotInstructor,
+                SlotStartUtc: DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
 
         return booking.Id;
     }

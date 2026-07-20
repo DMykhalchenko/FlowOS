@@ -167,8 +167,14 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
                 await createBooking.HandleAsync(
                     // #3006 — false is a fact here, not a shortcut: these slots are created with no
                     // instructor assigned, and the bookers are seeded students, never the host.
+                    // #3067 — these slots are seeded at now+3/+5 days, so the past-class guard is satisfied
+                    // by construction. The historical class the demo profile also seeds (a conducted and
+                    // sealed occurrence two hours ago) does NOT come through here: it is modelled in
+                    // Attendance, not Booking — a booking is a forward commitment, attendance is the record
+                    // of what happened. Worth stating, because "the seed creates past classes" is true and
+                    // would otherwise look like this guard's first casualty.
                     new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(demoSlot.Id), d.Capacity, TenantSuspended: false,
-                        BookerIsSlotInstructor: false),
+                        BookerIsSlotInstructor: false, SlotStartUtc: now.AddDays(d.DayOffset)),
                     cancellationToken).ConfigureAwait(false);
             }
         }

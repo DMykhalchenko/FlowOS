@@ -557,6 +557,17 @@
             {
                 // no booking key
             }
+            // #3067 — a class that has begun offers neither key. The Reschedule key above already applied
+            // this rule and cited the detail-sheet law («keys = the guards»); the two booking keys did not,
+            // three lines apart in the same block. Here the aggregate did not refuse either, so the offer
+            // was honoured: a booking on a class that already happened was created AND confirmed.
+            // Booking.Create/WaitlistEntry.Join now refuse it, and this stops offering what they refuse —
+            // that order matters, because the surface is not what makes it true.
+            else if (_model.StartUtc <= DateTimeOffset.UtcNow)
+            {
+                // no booking key on a class that has started — the sheet says why (below), so the absence
+                // reads as a rule rather than as a bug.
+            }
             else if (_model.IsFull)
                 keys.Add(new DockKey(Localizer["Detail.JoinWaitlist"].Value, "waitlist", OnWaitlist, DockKeyKind.Primary, Enabled: !_busy));
             else
