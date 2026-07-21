@@ -1,0 +1,57 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Attendance.Application.Commands;
+
+// #3155 — the closing form's «I was there», after the class sealed. Subject is the acting participant's
+// own actor (the Web layer wraps their PlatformActorId). The presence proof is re-evaluated inside the
+// aggregate, so this handler carries it exactly as the seal handler does.
+public sealed record SelfAttestAfterSealCommand(TenantId TenantId, ActOccurrenceId OccurrenceId, TrustSubjectRef Subject);
+
+public sealed class SelfAttestAfterSealHandler
+{
+    private readonly IActOccurrenceRepository _repository;
+    private readonly IPresenceProof _presenceProof;
+
+    public SelfAttestAfterSealHandler(IActOccurrenceRepository repository, IPresenceProof presenceProof)
+    {
+        _repository = repository;
+        _presenceProof = presenceProof;
+    }
+
+    public async Task HandleAsync(SelfAttestAfterSealCommand command, CancellationToken cancellationToken)
+    {
+        var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("act.occurrence_not_found");
+
+        occurrence.SelfAttestAfterSeal(command.Subject, _presenceProof, DateTimeOffset.UtcNow);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
+// #3155 — a confirmed booker who was never laid as a part joins the sealed record. The composing (Web)
+// layer verifies the confirmed booking BEFORE issuing this; the aggregate stands up their Present part.
+public sealed record JoinBySelfAttestCommand(TenantId TenantId, ActOccurrenceId OccurrenceId, TrustSubjectRef Subject);
+
+public sealed class JoinBySelfAttestHandler
+{
+    private readonly IActOccurrenceRepository _repository;
+    private readonly IPresenceProof _presenceProof;
+
+    public JoinBySelfAttestHandler(IActOccurrenceRepository repository, IPresenceProof presenceProof)
+    {
+        _repository = repository;
+        _presenceProof = presenceProof;
+    }
+
+    public async Task HandleAsync(JoinBySelfAttestCommand command, CancellationToken cancellationToken)
+    {
+        var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("act.occurrence_not_found");
+
+        occurrence.JoinBySelfAttest(command.Subject, _presenceProof, DateTimeOffset.UtcNow);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}

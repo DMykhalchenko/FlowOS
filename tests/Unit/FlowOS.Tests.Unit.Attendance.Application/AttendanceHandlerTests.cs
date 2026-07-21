@@ -1072,3 +1072,56 @@ public sealed class OpenOccurrenceOnScheduleHandlerTests
         Assert.Equal(2, stored.Parts.Count(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Pending));
     }
 }
+
+// #3155 — the post-seal self-attest command wiring (the aggregate rules are covered in the domain suite).
+public sealed class PostSealSelfAttestHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly IPresenceProof Assembled = new AssembledStub();
+
+    private static TrustSubjectRef ASubject()
+        => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    private static ActOccurrence SealedWithTimedOutStudent(out TrustSubjectRef student)
+    {
+        var host = ASubject();
+        student = ASubject();
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), host, DateTimeOffset.UtcNow);
+        occ.ExpectPart(ActRole.Student, student);
+        occ.ResolvePendingPartsAsNotFulfilled();
+        occ.Seal(Assembled);
+        return occ;
+    }
+
+    [Fact]
+    public async Task SelfAttestAfterSeal_RaisesTheTimeoutPart_ToPresent()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var occ = SealedWithTimedOutStudent(out var student);
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        await new SelfAttestAfterSealHandler(repo, Assembled)
+            .HandleAsync(new SelfAttestAfterSealCommand(Tenant, occ.Id, student), CancellationToken.None);
+
+        Assert.Equal(PartFulfilment.Present, occ.Parts.Single(p => p.Subject == student).Fulfilment);
+    }
+
+    [Fact]
+    public async Task JoinBySelfAttest_AddsAPresentStudentPart()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var occ = SealedWithTimedOutStudent(out _);
+        await repo.AddAsync(occ, CancellationToken.None);
+        var newcomer = ASubject();
+
+        await new JoinBySelfAttestHandler(repo, Assembled)
+            .HandleAsync(new JoinBySelfAttestCommand(Tenant, occ.Id, newcomer), CancellationToken.None);
+
+        Assert.Equal(PartFulfilment.Present, occ.Parts.Single(p => p.Subject == newcomer).Fulfilment);
+    }
+
+    private sealed class AssembledStub : IPresenceProof
+    {
+        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
+    }
+}

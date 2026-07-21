@@ -26,6 +26,36 @@ public sealed class ActOccurrenceTests
     }
 
     // #2093 — denormalized from Scheduling.ScheduleSlot.Discipline, feeds the per-discipline aura weight.
+    // #3155 — the two non-fulfilment paths must record DISTINCT provenance, because only a Timeout one may
+    // later be self-attested back to Present. Before this both went through MarkNotFulfilled with
+    // RecordedBy=default and were indistinguishable.
+    [Fact]
+    public void Timeout_NonFulfilment_HasTimeoutProvenance()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+
+        occ.ResolvePendingPartsAsNotFulfilled();
+
+        var part = occ.Parts.Single(p => p.Role == ActRole.Student);
+        Assert.Equal(PartFulfilment.NotFulfilled, part.Fulfilment);
+        Assert.Equal(NonFulfilmentSource.Timeout, part.NonFulfilmentSource);
+    }
+
+    [Fact]
+    public void HostRosterNoShow_HasHostProvenance_NotTimeout()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+
+        occ.RecordPartNotFulfilled(ActRole.Student, student);
+
+        var part = occ.Parts.Single(p => p.Role == ActRole.Student);
+        Assert.Equal(NonFulfilmentSource.Host, part.NonFulfilmentSource);
+    }
+
     // #3142 — the clock-opened path. Its whole reason to exist is that the Host part is PENDING, not
     // Present: an occurrence no one touched holds no proof the host was there, so it must not seed host
     // trust. The manual Open() below is the control — it lays the SAME host Present, so this pair proves
@@ -791,8 +821,171 @@ public sealed class ActOccurrenceTests
         Assert.Single(occ.Parts, p => p.Role == ActRole.Teacher);
     }
 
+    // ── #3155 post-seal self-attestation ────────────────────────────────────
+
+    // Build a sealed occurrence (Host present from Open) with one student the timeout recorded
+    // NotFulfilled, and a second present student so the class assembled at seal.
+    private static ActOccurrence SealedWithTimedOutStudent(out TrustSubjectRef host, out TrustSubjectRef timedOut)
+    {
+        host = ASubject();
+        timedOut = ASubject();
+        var present = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        occ.ExpectPart(ActRole.Student, timedOut);
+        occ.ExpectPart(ActRole.Student, present);
+        occ.RecordStudentPresent(present, host, CommitKind.Booked);
+        occ.ResolvePendingPartsAsNotFulfilled(); // timedOut → Timeout NotFulfilled
+        occ.Seal(Mutual);                        // host + present student → assembled at seal
+        return occ;
+    }
+
+    [Fact]
+    public void SelfAttestAfterSeal_RaisesTimeoutPart_ToPresent_AndRaisesTheirHostEdge()
+    {
+        var occ = SealedWithTimedOutStudent(out var host, out var student);
+        var before = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().Count();
+
+        occ.SelfAttestAfterSeal(student, Mutual, DateTimeOffset.UtcNow);
+
+        var part = occ.Parts.Single(p => p.Subject == student);
+        Assert.Equal(PartFulfilment.Present, part.Fulfilment);
+        Assert.NotNull(part.SelfAttestedAt);
+        // The class was already assembled, so only this student's own edge to the host is added.
+        var added = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().Skip(before).ToList();
+        Assert.Contains(added, e => e.From == student && e.To == host && e.EdgeKind == ActRole.Host);
+    }
+
+    [Fact]
+    public void SelfAttestAfterSeal_RefusesAHostRosterNoShow()
+    {
+        var host = ASubject();
+        var student = ASubject();
+        var present = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        occ.ExpectPart(ActRole.Student, student);
+        occ.ExpectPart(ActRole.Student, present);
+        occ.RecordStudentPresent(present, host, CommitKind.Booked);
+        occ.RecordPartNotFulfilled(ActRole.Student, student); // HOST no-show → Host provenance
+        occ.Seal(Mutual);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.SelfAttestAfterSeal(student, Mutual, DateTimeOffset.UtcNow));
+        Assert.Equal("act.non_fulfilment_not_self_correctable", ex.Message);
+    }
+
+    [Fact]
+    public void SelfAttestAfterSeal_RefusesAnArbiterResolution()
+    {
+        var host = ASubject();
+        var student = ASubject();
+        var present = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        occ.ExpectPart(ActRole.Student, student);
+        occ.ExpectPart(ActRole.Student, present);
+        occ.RecordStudentPresent(present, host, CommitKind.Booked);
+        occ.HostResolvePresence(student, PartFulfilment.NotFulfilled, host, DateTimeOffset.UtcNow); // arbiter → Host
+        occ.Seal(Mutual);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.SelfAttestAfterSeal(student, Mutual, DateTimeOffset.UtcNow));
+        Assert.Equal("act.non_fulfilment_not_self_correctable", ex.Message);
+    }
+
+    [Fact]
+    public void SelfAttestAfterSeal_RefusesWhenNotSealed()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+        var s = ASubject();
+        occ.ExpectPart(ActRole.Student, s);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.SelfAttestAfterSeal(s, Mutual, DateTimeOffset.UtcNow));
+        Assert.Equal("act.occurrence_not_sealed", ex.Message);
+    }
+
+    [Fact]
+    public void SelfAttestAfterSeal_RefusesOutsideTheReflectionWindow()
+    {
+        var occ = SealedWithTimedOutStudent(out _, out var student);
+        var afterWindow = occ.ExpectedEndAt + ActOccurrence.ReflectionWindow + TimeSpan.FromMinutes(1);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.SelfAttestAfterSeal(student, Mutual, afterWindow));
+        Assert.Equal("act.reflection_window_closed", ex.Message);
+    }
+
+    [Fact]
+    public void SelfAttestAfterSeal_Twice_RefusesTheSecond_AlreadyPresent()
+    {
+        var occ = SealedWithTimedOutStudent(out _, out var student);
+        occ.SelfAttestAfterSeal(student, Mutual, DateTimeOffset.UtcNow);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.SelfAttestAfterSeal(student, Mutual, DateTimeOffset.UtcNow));
+        Assert.Equal("act.already_present", ex.Message);
+    }
+
+    [Fact]
+    public void JoinBySelfAttest_CreatesAPresentSelfAttestedStudentPart()
+    {
+        var occ = SealedWithTimedOutStudent(out _, out _);
+        var newcomer = ASubject();
+
+        occ.JoinBySelfAttest(newcomer, Mutual, DateTimeOffset.UtcNow);
+
+        var part = occ.Parts.Single(p => p.Subject == newcomer);
+        Assert.Equal(ActRole.Student, part.Role);
+        Assert.Equal(PartFulfilment.Present, part.Fulfilment);
+        Assert.NotNull(part.SelfAttestedAt);
+    }
+
+    [Fact]
+    public void JoinBySelfAttest_RefusesSomeoneWhoAlreadyHasAPart()
+    {
+        var occ = SealedWithTimedOutStudent(out _, out var existing);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.JoinBySelfAttest(existing, Mutual, DateTimeOffset.UtcNow));
+        Assert.Equal("act.part_already_exists", ex.Message);
+    }
+
+    // The full-emit case: an auto-opened class whose HOST was timed out absent seals NOT assembled, so it
+    // raised NO edges. When the host later self-attests, the class assembles for the first time — every
+    // present-to-present edge must appear at once, not merely the host's own incident ones.
+    [Fact]
+    public void HostSelfAttestAfterSeal_FirstAssembly_EmitsEveryEdge_IncludingStudentTeacher()
+    {
+        var host = ASubject();
+        var teacher = ASubject();
+        var student = ASubject();
+        var occ = ActOccurrence.OpenOnSchedule(ATenant(), ASlot(), host, DateTimeOffset.UtcNow); // Host PENDING
+        occ.ExpectPart(ActRole.Teacher, teacher);
+        occ.ExpectPart(ActRole.Student, student);
+        occ.RecordTeacherPresent(teacher, host);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.ResolvePendingPartsAsNotFulfilled(); // host → Timeout NotFulfilled
+        occ.Seal(Mutual);                        // host absent → NOT assembled → zero edges
+        Assert.Empty(occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>());
+
+        occ.SelfAttestAfterSeal(host, Mutual, DateTimeOffset.UtcNow); // first assembly
+
+        var edges = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().ToList();
+        Assert.Contains(edges, e => e.From == student && e.To == host && e.EdgeKind == ActRole.Host);
+        Assert.Contains(edges, e => e.From == student && e.To == teacher && e.EdgeKind == ActRole.Teacher);
+        Assert.Contains(edges, e => e.From == teacher && e.To == host && e.EdgeKind == ActRole.Host);
+    }
+
     private static IPresenceProof AlwaysAssembled { get; } = new AlwaysAssembledStub();
     private static IPresenceProof NeverAssembled { get; } = new NeverAssembledStub();
+
+    // #3155 — the post-seal re-evaluation depends on the proof reflecting the ACTUAL parts, so these tests
+    // use a faithful copy of the production DEC-043 rule (host + at least one other present) rather than a
+    // fixed stub. The Domain project may not reference Infrastructure where the real one lives.
+    private static IPresenceProof Mutual { get; } = new MutualStub();
+
+    private sealed class MutualStub : IPresenceProof
+    {
+        public PresenceProofResult TryAssemble(ActOccurrence occurrence)
+        {
+            var present = occurrence.Parts.Where(p => p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue).ToList();
+            var ok = present.Any(p => p.Role == ActRole.Host) && present.Any(p => p.Role != ActRole.Host);
+            return ok ? new PresenceProofResult.Assembled() : new PresenceProofResult.NotFulfilled([ActRole.Host]);
+        }
+    }
 
     private sealed class AlwaysAssembledStub : IPresenceProof
     {
