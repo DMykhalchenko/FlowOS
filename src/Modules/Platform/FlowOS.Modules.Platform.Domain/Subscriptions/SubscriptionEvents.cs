@@ -40,3 +40,8 @@ public sealed record SubscriptionRenewed(
 // reacts to schedule the next retry or, once the limit is reached, the subject is already Suspended.
 public sealed record SubscriptionChargeFailed(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At, int DunningAttempt);
+
+// A card-on-file was attached to the subscription (#3180b) — the convert-CTA collected it near trial end,
+// or the subject replaced it. The convert-charge scheduler (#3180d) reacts to a trial that now has one.
+public sealed record SubscriptionPaymentMethodAttached(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, BillingPaymentMethodId MethodId, DateTimeOffset At);

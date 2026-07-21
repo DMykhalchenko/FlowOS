@@ -282,4 +282,28 @@ public sealed class SubscriptionTests
         var ex = Assert.Throws<InvalidOperationException>(() => sub.RecordChargeFailure(Now, maxAttempts: 3));
         Assert.Equal("platform.subscription.invalid_transition", ex.Message);
     }
+
+    // #3180b — the convert-CTA attaches the card-on-file near the end of a no-card trial.
+    [Fact]
+    public void AttachPaymentMethod_RecordsTheCard_AndRaisesAnEvent()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var methodId = BillingPaymentMethodId.New();
+
+        sub.AttachPaymentMethod(methodId, Now + TimeSpan.FromDays(13));
+
+        Assert.Equal(methodId, sub.PaymentMethodId);
+        Assert.Contains(sub.DomainEvents, e => e is SubscriptionPaymentMethodAttached a && a.MethodId == methodId);
+    }
+
+    [Fact]
+    public void AttachPaymentMethod_OnACancelledSubscription_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        sub.Cancel(Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => sub.AttachPaymentMethod(BillingPaymentMethodId.New(), Now));
+        Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
 }
