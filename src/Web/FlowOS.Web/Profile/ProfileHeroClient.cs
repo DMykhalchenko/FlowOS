@@ -8,6 +8,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Profile;
 
@@ -25,70 +26,40 @@ public sealed class ProfileHeroClient : IProfileHeroClient
     // How many recent events each profile list shows — the hero is a summary, not the full history.
     private const int EventListLimit = 8;
 
-    private readonly IPractitionerClient _practitioners;
-    private readonly IStudentClient _students;
-    private readonly GetConductedClassCountQueryHandler _conductedCount;
-    private readonly GetAttendedClassCountQueryHandler _attendedCount;
-    private readonly GetAttendedOccurrencesBySubjectQueryHandler _attendedList;
-    private readonly GetConductedOccurrencesBySubjectQueryHandler _conductedList;
-    private readonly GetConductedDisciplineDistributionQueryHandler _conductedDistribution;
-    private readonly GetAttendedDisciplineDistributionQueryHandler _attendedDistribution;
-    private readonly GetEventDetailHandler _eventDetail;
-    private readonly GetHallsHandler _halls;
-    private readonly ITenantRepository _tenants;
-    private readonly IDisciplineTaxonomyReader _taxonomy;
-    private readonly IPersonAvatarClient _personAvatar;
+    // ADR-0014 (#2454/#3157): each operation resolves its handlers/repository/clients from a fresh DI child
+    // scope instead of constructor-injecting them, so overlapping calls on the same Blazor circuit never
+    // share (and race on) the one circuit-scoped DbContext — the #2453 hazard. Both public methods open ONE
+    // scope and resolve everything (including the shared BuildEventsAsync/ExpandDistribution deps) from it.
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public ProfileHeroClient(
-        IPractitionerClient practitioners,
-        IStudentClient students,
-        GetConductedClassCountQueryHandler conductedCount,
-        GetAttendedClassCountQueryHandler attendedCount,
-        GetAttendedOccurrencesBySubjectQueryHandler attendedList,
-        GetConductedOccurrencesBySubjectQueryHandler conductedList,
-        GetConductedDisciplineDistributionQueryHandler conductedDistribution,
-        GetAttendedDisciplineDistributionQueryHandler attendedDistribution,
-        GetEventDetailHandler eventDetail,
-        GetHallsHandler halls,
-        ITenantRepository tenants,
-        IDisciplineTaxonomyReader taxonomy,
-        IPersonAvatarClient personAvatar)
-    {
-        _practitioners = practitioners;
-        _students = students;
-        _conductedCount = conductedCount;
-        _attendedCount = attendedCount;
-        _attendedList = attendedList;
-        _conductedList = conductedList;
-        _conductedDistribution = conductedDistribution;
-        _attendedDistribution = attendedDistribution;
-        _eventDetail = eventDetail;
-        _halls = halls;
-        _tenants = tenants;
-        _taxonomy = taxonomy;
-        _personAvatar = personAvatar;
-    }
+    public ProfileHeroClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, Guid? hostTenantId, CancellationToken ct)
     {
-        var profile = await _practitioners.GetOwnProfileAsync(actorId, ct).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var eventDetail = sp.GetRequiredService<GetEventDetailHandler>();
+        var tenants = sp.GetRequiredService<ITenantRepository>();
+        var taxonomy = sp.GetRequiredService<IDisciplineTaxonomyReader>();
+
+        var profile = await sp.GetRequiredService<IPractitionerClient>().GetOwnProfileAsync(actorId, ct).ConfigureAwait(false);
         if (profile is null)
             return null;
 
         var subject = TrustSubjectRef.From(actorId);
-        var classCount = await _conductedCount
+        var classCount = await sp.GetRequiredService<GetConductedClassCountQueryHandler>()
             .HandleAsync(new GetConductedClassCountQuery(subject), ct)
             .ConfigureAwait(false);
 
-        var conductedRefs = await _conductedList
+        var conductedRefs = await sp.GetRequiredService<GetConductedOccurrencesBySubjectQueryHandler>()
             .HandleAsync(new GetConductedOccurrencesBySubjectQuery(subject, EventListLimit), ct)
             .ConfigureAwait(false);
-        var taughtEvents = await BuildEventsAsync(conductedRefs, ct).ConfigureAwait(false);
+        var taughtEvents = await BuildEventsAsync(conductedRefs, eventDetail, tenants, taxonomy, ct).ConfigureAwait(false);
 
         // Host halls come from the host's own studio tenant — supplied by the page's auth context; a
         // non-host or a missing tenant yields no halls.
         var halls = isHost && hostTenantId is { } hostTid
-            ? (await _halls.HandleAsync(new GetHallsQuery(new TenantId(hostTid)), ct).ConfigureAwait(false))
+            ? (await sp.GetRequiredService<GetHallsHandler>().HandleAsync(new GetHallsQuery(new TenantId(hostTid)), ct).ConfigureAwait(false))
                 .Select(h => new HallSummary(h.Id, h.Name, h.Capacity)).ToList()
             : (IReadOnlyList<HallSummary>)[];
 
@@ -97,18 +68,18 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         // Sealed+Present conducted occurrences per discipline, falling back to equal-weight across
         // declared disciplines when there's no occurrence data yet (every practitioner today, until
         // occurrences start carrying a denormalized Discipline — see ActOccurrence.Open).
-        var conductedDistribution = await _conductedDistribution
+        var conductedDistribution = await sp.GetRequiredService<GetConductedDisciplineDistributionQueryHandler>()
             .HandleAsync(new GetConductedDisciplineDistributionQuery(subject), ct)
             .ConfigureAwait(false);
         var auraWeights = conductedDistribution.Count > 0
-            ? Blend(ExpandDistribution(conductedDistribution))
+            ? Blend(ExpandDistribution(conductedDistribution, taxonomy))
             : Blend(profile.Disciplines.Select(d => d.Element));
         var primaryElement = Dominant(auraWeights, DefaultElement);
 
         // #2681 — the face comes from the PERSON, not the role. It used to be `profile.AvatarRef`, off the
         // practitioner profile — the same pointer the student path below could never have, because a student
         // has no practitioner profile. Both roles now read the one face, from the one place it always was.
-        var avatarRef = await _personAvatar.GetAsync(actorId, ct).ConfigureAwait(false);
+        var avatarRef = await sp.GetRequiredService<IPersonAvatarClient>().GetAsync(actorId, ct).ConfigureAwait(false);
 
         return new ProfileHeroDto(
             profile.DisplayName,
@@ -132,37 +103,43 @@ public sealed class ProfileHeroClient : IProfileHeroClient
 
     public async Task<ProfileHeroDto?> GetStudentHeroAsync(PlatformActorId actorId, CancellationToken ct)
     {
-        var profile = await _students.GetOwnProfileAsync(actorId, ct).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var eventDetail = sp.GetRequiredService<GetEventDetailHandler>();
+        var tenants = sp.GetRequiredService<ITenantRepository>();
+        var taxonomy = sp.GetRequiredService<IDisciplineTaxonomyReader>();
+
+        var profile = await sp.GetRequiredService<IStudentClient>().GetOwnProfileAsync(actorId, ct).ConfigureAwait(false);
         if (profile is null)
             return null;
 
         var subject = TrustSubjectRef.From(actorId);
-        var classCount = await _attendedCount
+        var classCount = await sp.GetRequiredService<GetAttendedClassCountQueryHandler>()
             .HandleAsync(new GetAttendedClassCountQuery(subject), ct)
             .ConfigureAwait(false);
 
-        var attendedRefs = await _attendedList
+        var attendedRefs = await sp.GetRequiredService<GetAttendedOccurrencesBySubjectQueryHandler>()
             .HandleAsync(new GetAttendedOccurrencesBySubjectQuery(subject, EventListLimit), ct)
             .ConfigureAwait(false);
-        var attendedEvents = await BuildEventsAsync(attendedRefs, ct).ConfigureAwait(false);
+        var attendedEvents = await BuildEventsAsync(attendedRefs, eventDetail, tenants, taxonomy, ct).ConfigureAwait(false);
 
         // Student disciplines are stored as names — resolve each to its element via the taxonomy, then
         // blend (#2063), weighted by actual attendance volume where it exists (#2093) — see the
         // practitioner path above for the same proportional/fallback reasoning.
-        var attendedDistribution = await _attendedDistribution
+        var attendedDistribution = await sp.GetRequiredService<GetAttendedDisciplineDistributionQueryHandler>()
             .HandleAsync(new GetAttendedDisciplineDistributionQuery(subject), ct)
             .ConfigureAwait(false);
         var auraWeights = attendedDistribution.Count > 0
-            ? Blend(ExpandDistribution(attendedDistribution))
+            ? Blend(ExpandDistribution(attendedDistribution, taxonomy))
             : Blend(profile.DisciplinePreferences.Select(name =>
-                _taxonomy.TryGetElement(name, out var element) ? element : null));
+                taxonomy.TryGetElement(name, out var element) ? element : null));
         var primaryElement = Dominant(auraWeights, DefaultElement);
 
         // #2666 — this was the literal `AvatarRef: null`, and it was the read half of «a student cannot have
         // a face». The write half did not exist either (the avatar hung off PractitionerProfile, which a
         // student does not have), so the constant was not even wrong — there was nothing to return. Now there
         // is: the person's own avatar, which is where the IMAGE always lived (MediaScope.ForPlatform).
-        var avatarRef = await _personAvatar.GetAsync(actorId, ct).ConfigureAwait(false);
+        var avatarRef = await sp.GetRequiredService<IPersonAvatarClient>().GetAsync(actorId, ct).ConfigureAwait(false);
 
         return new ProfileHeroDto(
             profile.DisplayName,
@@ -187,7 +164,14 @@ public sealed class ProfileHeroClient : IProfileHeroClient
     // Join each Attendance occurrence ref to its Scheduling event detail + the studio (tenant) name +
     // the real discipline element (via the taxonomy — never a fake title-derived colour). Cross-module
     // stitching lives here in the composition root; Attendance/Scheduling never reference each other.
-    private async Task<IReadOnlyList<ProfileEventItemDto>> BuildEventsAsync(IReadOnlyList<SealedOccurrenceRef> refs, CancellationToken ct)
+    // Deps are passed in (resolved from the caller's per-op scope, ADR-0014) rather than read from fields —
+    // both public methods share this helper within their own scope's DbContext.
+    private static async Task<IReadOnlyList<ProfileEventItemDto>> BuildEventsAsync(
+        IReadOnlyList<SealedOccurrenceRef> refs,
+        GetEventDetailHandler eventDetail,
+        ITenantRepository tenants,
+        IDisciplineTaxonomyReader taxonomy,
+        CancellationToken ct)
     {
         if (refs.Count == 0)
             return [];
@@ -196,20 +180,20 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         var studioNames = new Dictionary<Guid, string>();
         foreach (var tenantId in refs.Select(r => r.TenantId).Distinct())
         {
-            var tenant = await _tenants.FindAsync(new TenantId(tenantId), ct).ConfigureAwait(false);
+            var tenant = await tenants.FindAsync(new TenantId(tenantId), ct).ConfigureAwait(false);
             studioNames[tenantId] = tenant?.Name ?? string.Empty;
         }
 
         var items = new List<ProfileEventItemDto>(refs.Count);
         foreach (var r in refs)
         {
-            var detail = await _eventDetail
+            var detail = await eventDetail
                 .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(r.SlotId)), ct)
                 .ConfigureAwait(false);
             if (detail is null)
                 continue; // slot deleted since the occurrence sealed — drop the row
 
-            var element = detail.Discipline is { Length: > 0 } d && _taxonomy.TryGetElement(d, out var el)
+            var element = detail.Discipline is { Length: > 0 } d && taxonomy.TryGetElement(d, out var el)
                 ? el
                 : null;
 
@@ -232,9 +216,9 @@ public sealed class ProfileHeroClient : IProfileHeroClient
     // Blend already expects, so the proportional path reuses Blend/Dominant unchanged. Each discipline
     // slug resolves to its element via the taxonomy; an unresolvable slug (removed from the taxonomy
     // since the occurrence sealed) contributes nothing rather than skewing the blend.
-    private IEnumerable<string?> ExpandDistribution(IReadOnlyDictionary<string, int> distribution) =>
+    private static IEnumerable<string?> ExpandDistribution(IReadOnlyDictionary<string, int> distribution, IDisciplineTaxonomyReader taxonomy) =>
         distribution.SelectMany(kv => Enumerable.Repeat(
-            _taxonomy.TryGetElement(kv.Key, out var element) ? element : null, kv.Value));
+            taxonomy.TryGetElement(kv.Key, out var element) ? element : null, kv.Value));
 
     // Element blend: group the disciplines' elements (case-insensitive, lowercased for the CSS variant),
     // weight = share of the total. Empty when no element resolves.
