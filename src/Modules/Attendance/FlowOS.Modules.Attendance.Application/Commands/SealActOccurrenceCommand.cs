@@ -12,6 +12,7 @@ public sealed class SealActOccurrenceHandler
     private readonly IActOccurrenceRepository _repository;
     private readonly IPresenceProof _presenceProof;
     private readonly ISealedVisitConsumptionPort _visitConsumption;
+    private readonly IClassClosedNotificationPort _closedNotification;
 
     // #3120 — the consumption port is REQUIRED, not an optional parameter defaulting to null. That
     // default is precisely how the previous gap stayed invisible: a call site that omits it compiles,
@@ -25,11 +26,13 @@ public sealed class SealActOccurrenceHandler
     public SealActOccurrenceHandler(
         IActOccurrenceRepository repository,
         IPresenceProof presenceProof,
-        ISealedVisitConsumptionPort visitConsumption)
+        ISealedVisitConsumptionPort visitConsumption,
+        IClassClosedNotificationPort closedNotification)
     {
         _repository = repository;
         _presenceProof = presenceProof;
         _visitConsumption = visitConsumption;
+        _closedNotification = closedNotification;
     }
 
     public async Task HandleAsync(SealActOccurrenceCommand command, CancellationToken cancellationToken)
@@ -42,6 +45,11 @@ public sealed class SealActOccurrenceHandler
 
         await _visitConsumption
             .ConsumeAsync(command.TenantId, occurrence.SlotId.Value, SealedPresences.Of(occurrence), cancellationToken)
+            .ConfigureAwait(false);
+
+        // #3145 — prompt every participant to the closing form after the seal is durable.
+        await _closedNotification
+            .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, ParticipantActorIds.Of(occurrence), cancellationToken)
             .ConfigureAwait(false);
     }
 }

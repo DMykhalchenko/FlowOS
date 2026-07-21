@@ -739,6 +739,12 @@
   <data name="Email.booking.confirmed.Body" xml:space="preserve">
     <value>Ваше місце підтверджено. Деталі — у FlowOS.</value>
   </data>
+  <data name="Email.attendance.class.closed.Subject" xml:space="preserve">
+    <value>Заняття завершено — підтвердіть, що ви були</value>
+  </data>
+  <data name="Email.attendance.class.closed.Body" xml:space="preserve">
+    <value>Заняття, у якому ви брали участь, завершилося. Підтвердіть присутність і поділіться довірою у FlowOS.</value>
+  </data>
   <data name="Email.telegram.waitlist.promoted.Subject" xml:space="preserve">
     <value>Для вас звільнилося місце</value>
   </data>

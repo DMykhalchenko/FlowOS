@@ -664,6 +664,19 @@ internal sealed class RecordingConsumptionPort : ISealedVisitConsumptionPort
     }
 }
 
+internal sealed class RecordingClosedNotificationPort : IClassClosedNotificationPort
+{
+    public int Calls { get; private set; }
+    public List<Guid> ParticipantActorIds { get; } = [];
+
+    public Task NotifyClosedAsync(TenantId tenantId, Guid occurrenceId, IReadOnlyList<Guid> participantActorIds, CancellationToken cancellationToken)
+    {
+        Calls++;
+        ParticipantActorIds.AddRange(participantActorIds);
+        return Task.CompletedTask;
+    }
+}
+
 
 public sealed class TimeoutSealActOccurrenceHandlerTests
 {
@@ -686,7 +699,7 @@ public sealed class TimeoutSealActOccurrenceHandlerTests
         occ.ExpectPart(ActRole.Student, ASubject());
         await repo.AddAsync(occ, CancellationToken.None);
 
-        var handler = new TimeoutSealActOccurrenceHandler(repo, Assembled, new RecordingConsumptionPort());
+        var handler = new TimeoutSealActOccurrenceHandler(repo, Assembled, new RecordingConsumptionPort(), new RecordingClosedNotificationPort());
         await handler.HandleAsync(new TimeoutSealActOccurrenceCommand(Tenant, occ.Id), CancellationToken.None);
 
         Assert.Equal(OccurrenceStatus.Sealed, occ.Status);
@@ -697,7 +710,7 @@ public sealed class TimeoutSealActOccurrenceHandlerTests
     public async Task Timeout_OccurrenceNotFound_Throws()
     {
         var repo = new FakeActOccurrenceRepository();
-        var handler = new TimeoutSealActOccurrenceHandler(repo, Assembled, new RecordingConsumptionPort());
+        var handler = new TimeoutSealActOccurrenceHandler(repo, Assembled, new RecordingConsumptionPort(), new RecordingClosedNotificationPort());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(new TimeoutSealActOccurrenceCommand(Tenant, ActOccurrenceId.New()), CancellationToken.None));
@@ -913,12 +926,31 @@ public sealed class SealedVisitConsumptionTests
         await repo.AddAsync(occurrence, CancellationToken.None);
         var consumption = new RecordingConsumptionPort();
 
-        await new SealActOccurrenceHandler(repo, Assembled, consumption)
+        await new SealActOccurrenceHandler(repo, Assembled, consumption, new RecordingClosedNotificationPort())
             .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
 
         Assert.Equal(1, consumption.Calls);
         Assert.Equal(slot.Value, consumption.SlotId);
         Assert.Equal(student, Assert.Single(consumption.Present).Subject);
+    }
+
+    // #3145 — sealing prompts every participant to the closing form. The present student AND the host both
+    // have parts, so both are notified — including a timed-out participant would be too (they can still
+    // self-attest, #3155), which is why the notification list is not the consumption list.
+    [Fact]
+    public async Task HostSeal_NotifiesEveryParticipantToTheClosingForm()
+    {
+        var (occurrence, student, _) = AnOccurrenceWithOnePresentStudent();
+        var repo = new FakeActOccurrenceRepository();
+        await repo.AddAsync(occurrence, CancellationToken.None);
+        var notifications = new RecordingClosedNotificationPort();
+
+        await new SealActOccurrenceHandler(repo, Assembled, new RecordingConsumptionPort(), notifications)
+            .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
+
+        Assert.Equal(1, notifications.Calls);
+        Assert.Contains(student.Opaque, notifications.ParticipantActorIds); // the student
+        Assert.Equal(2, notifications.ParticipantActorIds.Count);           // student + host
     }
 
     [Fact]
@@ -930,7 +962,7 @@ public sealed class SealedVisitConsumptionTests
         await repo.AddAsync(occurrence, CancellationToken.None);
         var consumption = new RecordingConsumptionPort();
 
-        await new TimeoutSealActOccurrenceHandler(repo, Assembled, consumption)
+        await new TimeoutSealActOccurrenceHandler(repo, Assembled, consumption, new RecordingClosedNotificationPort())
             .HandleAsync(new TimeoutSealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
 
         Assert.Equal(1, consumption.Calls);
@@ -949,7 +981,7 @@ public sealed class SealedVisitConsumptionTests
         await repo.AddAsync(occurrence, CancellationToken.None);
         var consumption = new RecordingConsumptionPort();
 
-        await new SealActOccurrenceHandler(repo, Assembled, consumption)
+        await new SealActOccurrenceHandler(repo, Assembled, consumption, new RecordingClosedNotificationPort())
             .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
 
         var expected = occurrence.Parts.Single(p => p.Subject == student).Id.Value;
@@ -967,7 +999,7 @@ public sealed class SealedVisitConsumptionTests
         await repo.AddAsync(occurrence, CancellationToken.None);
         var consumption = new RecordingConsumptionPort();
 
-        await new TimeoutSealActOccurrenceHandler(repo, Assembled, consumption)
+        await new TimeoutSealActOccurrenceHandler(repo, Assembled, consumption, new RecordingClosedNotificationPort())
             .HandleAsync(new TimeoutSealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
 
         Assert.Empty(consumption.Present);
@@ -987,7 +1019,7 @@ public sealed class SealedVisitConsumptionTests
         await repo.AddAsync(occurrence, CancellationToken.None);
         var consumption = new RecordingConsumptionPort();
 
-        await new SealActOccurrenceHandler(repo, Assembled, consumption)
+        await new SealActOccurrenceHandler(repo, Assembled, consumption, new RecordingClosedNotificationPort())
             .HandleAsync(new SealActOccurrenceCommand(Tenant, occurrence.Id), CancellationToken.None);
 
         Assert.Empty(consumption.Present);

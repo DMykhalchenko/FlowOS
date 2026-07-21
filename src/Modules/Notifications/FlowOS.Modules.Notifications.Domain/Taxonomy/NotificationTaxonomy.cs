@@ -30,6 +30,11 @@ public static class NotificationTaxonomy
         // telegram. prefix it was first sent under; renaming it is delivery-affecting and out of scope.
         ["telegram.waitlist.promoted"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
 
+        // #3145 — a class you took part in has closed; go confirm you were there and move trust (the
+        // closing form, #3144). A prompt to reflect, not a receipt of your own action, so Operational
+        // (opt-out-able) at Normal urgency — quiet hours may defer it and a digest may batch it.
+        ["attendance.class.closed"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // #2876 — first-run "next step" nudges. Operational/Low, uniformly: onboarding guidance is helpful
         // but never a receipt, so it must be opt-outable (Operational) and the lowest-urgency class (Low),
         // so quiet hours defer it and a digest may batch it. NudgeTemplateKeys is the shared key source.
