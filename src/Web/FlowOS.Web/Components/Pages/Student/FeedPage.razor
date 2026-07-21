@@ -62,13 +62,23 @@
             <FlowFeedGroupBar Tabs="_tabs" ActiveId="@_activeId" AnchorId="@FeedGroupPolicy.ActualId" OnActivate="ActivateAsync" />
         }
 
-        @if (_feedState == FeedState.Loading && _showSkeleton)
+        @* A loading cell shows the skeleton once it arms (SkeletonDelayMs), and before that renders
+           NOTHING when there is no prior content to hold — an initial load or an empty cell — rather
+           than falling through to the empty-state branch below (the #3192 flash: a feed merely still
+           loading showed its «порожньо»/assist barrel before its rows arrived, reading as empty not
+           loading). A switch WITH prior content stays out of this branch and keeps that content visible
+           until the new rows land — #2711's seamless swap. Decision lives in FeedDisplayPolicy so it is
+           unit-tested. *@
+        @if (FeedDisplayPolicy.ShowsLoadingPlaceholder(_feedState, _showSkeleton, _items.Count))
         {
-            <div class="me-loading" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
-                <div class="me-skel me-skel--card"></div>
-                <div class="me-skel me-skel--card"></div>
-                <div class="me-skel me-skel--card"></div>
-            </div>
+            @if (FeedDisplayPolicy.ShowsSkeleton(_feedState, _showSkeleton, _items.Count))
+            {
+                <div class="me-loading" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
+                    <div class="me-skel me-skel--card"></div>
+                    <div class="me-skel me-skel--card"></div>
+                    <div class="me-skel me-skel--card"></div>
+                </div>
+            }
         }
         else if (_feedState == FeedState.Error)
         {
@@ -856,7 +866,6 @@
     private TenantId? _tenantId;
     private bool _initialized;
 
-    private enum FeedState { Loading, Loaded, Error }
     private FeedState _feedState = FeedState.Loading;
 
     // #2711 — LoadActiveAsync used to render the skeleton unconditionally the instant it started,
