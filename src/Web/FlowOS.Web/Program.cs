@@ -40,6 +40,7 @@ using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Public;
 using FlowOS.Web.CRM;
+using FlowOS.Web.Entitlements;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Gamification;
 using FlowOS.Modules.Shop.Infrastructure;
@@ -479,8 +480,14 @@ app.MapAttendanceEndpoints();
 app.MapNotificationEndpoints();
 app.MapMembershipEndpoints();
 app.MapPaymentEndpoints();
-app.MapAchievementEndpoints();
-app.MapGamificationPointsEndpoints();
+// #3182 — Gamification (achievements + points/leaderboard/rewards) is a Pro capability, like Shop (#3181).
+// Every one of its tenant-scoped admin endpoints is gated by ProEntitlementEndpointFilter — a non-Pro
+// studio gets 403 platform.pro_required before any handler runs. This is the real security boundary; the
+// feed cell's nav-absence is only UX on top. Grouped here rather than per-endpoint because the two sets
+// don't share one route prefix (unlike Shop's /products and /orders, which self-group).
+var proGamification = app.MapGroup("").AddEndpointFilter<ProEntitlementEndpointFilter>();
+proGamification.MapAchievementEndpoints();
+proGamification.MapGamificationPointsEndpoints();
 app.MapShopEndpoints();
 app.MapGdprEndpoints();
 app.MapPractitionerEndpoints();
