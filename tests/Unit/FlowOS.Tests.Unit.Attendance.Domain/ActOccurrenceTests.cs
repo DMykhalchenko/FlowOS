@@ -96,7 +96,9 @@ public sealed class ActOccurrenceTests
         Assert.Null(occ.Discipline);
     }
 
-    // DEC-059 — OccurrenceTimeoutService's 24h grace window is measured from OpenedAt.
+    // OpenedAt is stamped at open time and survives as an AUDIT field. The timeout grace is no longer
+    // measured from it — that moved to ExpectedEndAt in #3143 (DEC-059 stated literally) — but the stamp
+    // itself is still recorded.
     [Fact]
     public void Open_SetsOpenedAt_ToNow()
     {

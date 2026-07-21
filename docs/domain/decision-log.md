@@ -1564,6 +1564,12 @@ Use this log to prevent implicit decisions and silent drift.
   (2) `TimeoutSealActOccurrenceCommand` — issued by `OccurrenceTimeoutService` (infrastructure scheduler) after
       slot end-time + 24h grace. The handler decomposes transactionally: for each `Pending` part → `RecordPartNotFulfilled`,
       then `Seal()`. Single `SaveChanges` call; no inter-step consistency hazard.
+      - #3143: the sweep now anchors this grace on `ActOccurrence.ExpectedEndAt` (added in #3087), reading literally
+        as "slot end-time + 24h" as stated here. Until then the query approximated it with `OpenedAt`, which was
+        acceptable only while opening happened at (roughly) the start; under clock-driven opening (#3142) `OpenedAt`
+        is when the sweep opened the class, potentially long after it ran, so anchoring on it would delay the timeout.
+        The sweep also includes `Closing` alongside `Open` — a class that reached its end but was never sealed must
+        still time out. `OpenedAt` survives only as an audit field.
   New aggregate invariant: `Seal()` throws `act.cannot_seal_with_pending_parts` if any part is still `Pending`,
   forcing the caller to resolve all parts first.
   Invariant-3 guard: `TrustEdgeEligibilityRaised` is emitted only for parts in `Fulfilment=Present` at seal time.
