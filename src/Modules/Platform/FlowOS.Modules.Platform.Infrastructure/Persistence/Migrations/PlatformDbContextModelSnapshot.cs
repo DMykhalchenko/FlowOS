@@ -474,6 +474,38 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("tenants", "platform");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Platform.Infrastructure.Billing.ProcessedBillingCallback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("OrderId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("order_id");
+
+                    b.Property<DateTimeOffset>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId", "Status")
+                        .IsUnique()
+                        .HasDatabaseName("uq_processed_billing_callbacks_order_status");
+
+                    b.ToTable("processed_billing_callbacks", "platform");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Platform.Infrastructure.Tenants.AdminAuditLog", b =>
                 {
                     b.Property<Guid>("Id")

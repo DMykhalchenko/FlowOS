@@ -48,6 +48,7 @@ using FlowOS.Modules.Shop.Infrastructure.Persistence;
 using FlowOS.Web.Middleware;
 using FlowOS.Web.Shop;
 using FlowOS.Web.Payments;
+using FlowOS.Web.Platform;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Scheduling;
@@ -480,6 +481,7 @@ app.MapAttendanceEndpoints();
 app.MapNotificationEndpoints();
 app.MapMembershipEndpoints();
 app.MapPaymentEndpoints();
+app.MapPlatformBillingEndpoints();
 // #3182 — Gamification (achievements + points/leaderboard/rewards) is a Pro capability, like Shop (#3181).
 // Every one of its tenant-scoped admin endpoints is gated by ProEntitlementEndpointFilter — a non-Pro
 // studio gets 403 platform.pro_required before any handler runs. This is the real security boundary; the

@@ -116,6 +116,19 @@ public static class PlatformInfrastructureExtensions
         services.AddSingleton<FlowOS.Modules.Platform.Application.Billing.IBillingProvider,
             FlowOS.Modules.Platform.Infrastructure.Billing.LiqPayBillingProvider>();
 
+        // #3180d — webhook reconciliation: the authoritative async result path. Verifier + token hasher are
+        // stateless (singleton); the repositories and callback log share the scoped PlatformDbContext so the
+        // handler commits the transition, the new payment method, and the dedup row in one transaction.
+        services.AddSingleton<FlowOS.Modules.Platform.Application.Billing.IBillingSignatureVerifier,
+            FlowOS.Modules.Platform.Infrastructure.Billing.LiqPayBillingSignatureVerifier>();
+        services.AddSingleton<FlowOS.Modules.Platform.Application.Billing.IBillingTokenHasher,
+            FlowOS.Modules.Platform.Infrastructure.Billing.Sha256BillingTokenHasher>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.IBillingPaymentMethodRepository,
+            FlowOS.Modules.Platform.Infrastructure.Subscriptions.BillingPaymentMethodRepository>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Billing.IBillingCallbackLog,
+            FlowOS.Modules.Platform.Infrastructure.Billing.BillingCallbackLog>();
+        services.AddScoped<FlowOS.Modules.Platform.Application.Billing.ReconcileBillingWebhookHandler>();
+
         AddSocialProviders(services, configuration);
 
         return services;
