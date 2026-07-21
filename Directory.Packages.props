@@ -59,6 +59,11 @@
     <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.2.0" />
     <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.12" />
     <PackageVersion Include="Spectre.Console" Version="0.56.0" />
+    <!-- Transitive-only (via Microsoft.AspNetCore.Authentication.* / OpenIddict). Pinned to the patched
+         servicing release to clear NU1903 on 10.0.8 (GHSA-23rf-6693-g89p, GHSA-8q5v-6pqq-x66h,
+         GHSA-cvvh-rhrc-wg4q, GHSA-g8r8-53c2-pm3f). Pin, not NuGetAuditSuppress, because a fixed version
+         exists — suppression is reserved for advisories with no shipped fix (see Directory.Build.props #3057). -->
+    <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.10" />
     <PackageVersion Include="Telegram.Bot" Version="22.6.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="3.10.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
