@@ -259,6 +259,7 @@ builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
 // #3111 — the sign-up list with contacts. Scope-isolated like StudioSettingsClient (ADR-0014): it is
 // opened from EventDetail, which already has its own reads in flight on the circuit's DbContext.
 builder.Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient, FlowOS.Web.Scheduling.SignUpListClient>();
+builder.Services.AddScoped<IIntegrationsAdminClient, IntegrationsAdminClient>();
 builder.Services.AddScoped<IPaymentProviderConnectionsClient, PaymentProviderConnectionsClient>();
 builder.Services.AddScoped<FlowOS.Web.Privacy.IPrivacyRequestClient, FlowOS.Web.Privacy.PrivacyRequestClient>();
 builder.Services.AddSingleton<IIconRegistry, IconRegistry>();

@@ -2752,4 +2752,76 @@
   <data name="ClientDetail.InviteHint" xml:space="preserve">
     <value>Send this link to the client. It is valid for 14 days.</value>
   </data>
+  <data name="Settings.IntegrationsLabel" xml:space="preserve">
+    <value>Integrations</value>
+  </data>
+  <data name="IntegrationsSettings.ForbiddenBody" xml:space="preserve">
+    <value>You don't have access to studio integrations.</value>
+  </data>
+  <data name="IntegrationsSettings.Intro" xml:space="preserve">
+    <value>Connected external providers and their status. Connecting new providers is coming soon.</value>
+  </data>
+  <data name="IntegrationsSettings.Loading" xml:space="preserve">
+    <value>Loading integrations…</value>
+  </data>
+  <data name="IntegrationsSettings.Empty" xml:space="preserve">
+    <value>No integrations are available for this studio yet.</value>
+  </data>
+  <data name="IntegrationsSettings.StateConnected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="IntegrationsSettings.StateError" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="IntegrationsSettings.StateNotConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="IntegrationsSettings.Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="IntegrationsSettings.LastSync" xml:space="preserve">
+    <value>Last sync</value>
+  </data>
+  <data name="IntegrationsSettings.LastError" xml:space="preserve">
+    <value>Last error</value>
+  </data>
+  <data name="IntegrationsSettings.Revoke" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="IntegrationsSettings.Revoking" xml:space="preserve">
+    <value>Disconnecting…</value>
+  </data>
+  <data name="IntegrationsSettings.Revoked" xml:space="preserve">
+    <value>{0} disconnected from {1}.</value>
+  </data>
+  <data name="IntegrationsSettings.RevokeFailed" xml:space="preserve">
+    <value>Could not disconnect. Please try again.</value>
+  </data>
+  <data name="IntegrationsSettings.LoadFailed" xml:space="preserve">
+    <value>Could not load integrations.</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.SocialLogin" xml:space="preserve">
+    <value>Social sign-in</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.CalendarSync" xml:space="preserve">
+    <value>Calendar sync</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.Messaging" xml:space="preserve">
+    <value>Messaging</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.Analytics" xml:space="preserve">
+    <value>Analytics</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.AdsConversion" xml:space="preserve">
+    <value>Ads conversions</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.BusinessProfile" xml:space="preserve">
+    <value>Business profile</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.LeadImport" xml:space="preserve">
+    <value>Lead import</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.WebhookEvents" xml:space="preserve">
+    <value>Webhook events</value>
+  </data>
 </root>

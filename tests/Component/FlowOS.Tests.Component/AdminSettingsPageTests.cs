@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Integrations.Application.Queries;
 using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Web.Admin;
@@ -38,12 +39,14 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
     private static readonly TimeSpan Liveness = TimeSpan.FromSeconds(30);
 
     private readonly TenantId _tenantId = TenantId.New();
+    private readonly FakeIntegrationsAdminClient _integrations = new();
 
     public AdminSettingsPageTests()
     {
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
         Services.AddSingleton<IStudioSettingsClient>(new FakeStudioSettingsClient());
         Services.AddSingleton<ITelegramAdminClient>(new FakeTelegramAdminClient());
+        Services.AddSingleton<IIntegrationsAdminClient>(_integrations);
         Services.AddSingleton<IDisciplineTaxonomyReader>(new NullTaxonomyReader());
         Services.AddSingleton<AdminDisciplineGateState>();
         Services.AddSingleton<IAuthenticationSchemeProvider>(
@@ -101,6 +104,33 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll("[role=tablist]"));
         Assert.Empty(cut.FindAll(".disc-gate"));
         Assert.Empty(cut.FindAll(".fdrum"));
+    }
+
+    // #1313 — the new «Інтеграції» tab: one group per provider, a health row per capability, and a
+    // Disconnect action ONLY on a revocable (connected) capability.
+    [Fact]
+    public void DeepLink_ActiveIntegrations_RendersProviderHealth_AndRevokeOnlyForConnected()
+    {
+        var cut = RenderPage(activeQuery: "integrations");
+        cut.WaitForAssertion(() => Assert.Contains("Google", cut.Markup), Liveness);
+        Assert.Contains("Meta", cut.Markup);
+        // Two capability rows; only the connected Google one is revocable → exactly one action button.
+        Assert.Equal(2, cut.FindAll(".isb-row").Count);
+        Assert.Single(cut.FindAll(".isb-row button"));
+    }
+
+    [Fact]
+    public void RevokingAConnectedCapability_CallsTheClient_AndDropsTheButton()
+    {
+        var cut = RenderPage(activeQuery: "integrations");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".isb-row button")), Liveness);
+
+        cut.Find(".isb-row button").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(1, _integrations.RevokeCalls), Liveness);
+        Assert.Equal("Google:SocialLogin", _integrations.LastRevoked);
+        // Reloaded status now reports it non-revocable, so the action is gone.
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".isb-row button")), Liveness);
     }
 
     [Fact]
@@ -272,6 +302,35 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
 
         public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
             => Task.CompletedTask;
+    }
+
+    private sealed class FakeIntegrationsAdminClient : IIntegrationsAdminClient
+    {
+        private List<TenantIntegrationAdminItem> _items =
+        [
+            // Google · Social sign-in — connected and revocable.
+            new("Google", "SocialLogin", "Active", DateTimeOffset.UtcNow, null, IsCapabilityEnabled: true, IsConfigured: true, CanRevoke: true),
+            // Meta · Messaging — allowed but not connected, so no Disconnect action.
+            new("Meta", "Messaging", "Inactive", null, null, IsCapabilityEnabled: true, IsConfigured: false, CanRevoke: false),
+        ];
+
+        public int RevokeCalls { get; private set; }
+        public string? LastRevoked { get; private set; }
+
+        public Task<IReadOnlyList<TenantIntegrationAdminItem>> GetStatusAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<TenantIntegrationAdminItem>>(_items);
+
+        public Task<bool> RevokeAsync(TenantId tenantId, string provider, string capability, CancellationToken cancellationToken)
+        {
+            RevokeCalls++;
+            LastRevoked = $"{provider}:{capability}";
+            _items = _items
+                .Select(i => i.Provider == provider && i.Capability == capability
+                    ? i with { ConnectionStatus = "Inactive", CanRevoke = false }
+                    : i)
+                .ToList();
+            return Task.FromResult(true);
+        }
     }
 
     private sealed class FakeTelegramAdminClient : ITelegramAdminClient

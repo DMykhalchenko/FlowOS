@@ -2752,4 +2752,76 @@
   <data name="ClientDetail.InviteHint" xml:space="preserve">
     <value>Надішліть це посилання клієнту. Воно дійсне 14 днів.</value>
   </data>
+  <data name="Settings.IntegrationsLabel" xml:space="preserve">
+    <value>Інтеграції</value>
+  </data>
+  <data name="IntegrationsSettings.ForbiddenBody" xml:space="preserve">
+    <value>У вас немає доступу до інтеграцій студії.</value>
+  </data>
+  <data name="IntegrationsSettings.Intro" xml:space="preserve">
+    <value>Під'єднані зовнішні провайдери та їхній стан. Під'єднання нових провайдерів — незабаром.</value>
+  </data>
+  <data name="IntegrationsSettings.Loading" xml:space="preserve">
+    <value>Завантаження інтеграцій…</value>
+  </data>
+  <data name="IntegrationsSettings.Empty" xml:space="preserve">
+    <value>Для цієї студії поки немає доступних інтеграцій.</value>
+  </data>
+  <data name="IntegrationsSettings.StateConnected" xml:space="preserve">
+    <value>Під'єднано</value>
+  </data>
+  <data name="IntegrationsSettings.StateError" xml:space="preserve">
+    <value>Помилка</value>
+  </data>
+  <data name="IntegrationsSettings.StateNotConnected" xml:space="preserve">
+    <value>Не під'єднано</value>
+  </data>
+  <data name="IntegrationsSettings.Unavailable" xml:space="preserve">
+    <value>Недоступно</value>
+  </data>
+  <data name="IntegrationsSettings.LastSync" xml:space="preserve">
+    <value>Остання синхронізація</value>
+  </data>
+  <data name="IntegrationsSettings.LastError" xml:space="preserve">
+    <value>Остання помилка</value>
+  </data>
+  <data name="IntegrationsSettings.Revoke" xml:space="preserve">
+    <value>Від'єднати</value>
+  </data>
+  <data name="IntegrationsSettings.Revoking" xml:space="preserve">
+    <value>Від'єднання…</value>
+  </data>
+  <data name="IntegrationsSettings.Revoked" xml:space="preserve">
+    <value>{0} від'єднано від {1}.</value>
+  </data>
+  <data name="IntegrationsSettings.RevokeFailed" xml:space="preserve">
+    <value>Не вдалося від'єднати. Спробуйте ще раз.</value>
+  </data>
+  <data name="IntegrationsSettings.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити інтеграції.</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.SocialLogin" xml:space="preserve">
+    <value>Вхід через соцмережу</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.CalendarSync" xml:space="preserve">
+    <value>Синхронізація календаря</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.Messaging" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.Analytics" xml:space="preserve">
+    <value>Аналітика</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.AdsConversion" xml:space="preserve">
+    <value>Конверсії реклами</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.BusinessProfile" xml:space="preserve">
+    <value>Бізнес-профіль</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.LeadImport" xml:space="preserve">
+    <value>Імпорт лідів</value>
+  </data>
+  <data name="IntegrationsSettings.Cap.WebhookEvents" xml:space="preserve">
+    <value>Події вебхуків</value>
+  </data>
 </root>
