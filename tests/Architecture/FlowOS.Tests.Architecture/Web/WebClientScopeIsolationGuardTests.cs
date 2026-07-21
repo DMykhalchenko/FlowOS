@@ -20,7 +20,10 @@ public sealed class WebClientScopeIsolationGuardTests
         // SafeLoadAsync swallowed the crash — so a studio with seven clients was told "Nobody joined in this
         // period." A degraded cell is worse than a broken one: it is calm, wrong, and believable.
         "ScheduleAdminClient", "StudioInstructorClient",
-        "PublicScheduleClient", "StudentBookingClient", "BookingAdminClient", "EventDetailClient",
+        // StudentBookingClient migrated (#3138): it raced the circuit's DbContext and emptied the «Актуальне»
+        // commitment feed intermittently — a booked-history half that silently vanished, found live while
+        // verifying #3110's attendance mark that rides on those same rows.
+        "PublicScheduleClient", "BookingAdminClient", "EventDetailClient",
         "StudentMembershipClient", "PaymentAdminClient",
         // StudentPaymentMethodsClient migrated (#2583): it raced the circuit's CrmDbContext and crashed
         // /me/settings into the ErrorBoundary the moment the shell's init gained one more await.
