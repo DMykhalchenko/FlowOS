@@ -1,0 +1,161 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain;
+using FlowOS.Modules.Attendance.Domain.Entities;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Feed;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+using AttendanceSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+
+namespace FlowOS.Tests.Component;
+
+/// <summary>
+/// #3164 — the in-app FEED door for a CONFIRMED BOOKER WHO NEVER GOT A PART. #3161 surfaced participants
+/// who HOLD a part; this proves the source ALSO surfaces a booked-but-never-checked-in student (no part at
+/// all), and only them — not an unconfirmed booking, not someone who already holds a part (that is #3161's
+/// row), not a class whose reflection window has closed.
+/// </summary>
+public sealed class TrustReflectionFeedSourceJoinableTests
+{
+    private sealed class AlwaysAssembledStub : IPresenceProof
+    {
+        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
+    }
+
+    private static readonly IPresenceProof Assembled = new AlwaysAssembledStub();
+
+    private static ActOccurrence ASealedClassWithoutAPartFor(
+        TenantId tenant, Guid slotGuid, DateTimeOffset expectedEndAt, params TrustSubjectRef[] presentStudents)
+    {
+        var host = TrustSubjectRef.From(PlatformActorId.New());
+        var occ = ActOccurrence.Open(tenant, new AttendanceSlotId(slotGuid), host, expectedEndAt, "Hatha");
+        foreach (var student in presentStudents)
+        {
+            occ.ExpectPart(ActRole.Student, student);
+            occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        }
+        occ.Seal(Assembled);
+        return occ;
+    }
+
+    private static (Client Client, Booking Booking) AConfirmedBooking(TenantId tenant, PlatformActorId actor, Guid slotGuid)
+    {
+        var client = Client.CreateLinked(tenant, actor, "booker@example.com");
+        var booking = Booking.Create(
+            tenant, new BookingClientId(client.Id.Value), new BookingSlotId(slotGuid),
+            tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        return (client, booking);
+    }
+
+    private static TrustReflectionFeedSource Build(
+        Client client, Booking booking, ActOccurrence? occurrenceForSlot)
+    {
+        var occurrences = Substitute.For<IActOccurrenceRepository>();
+        // The pending (#3161) path finds nobody here — this suite isolates the JOIN path.
+        occurrences.FindSealedWithinReflectionWindowForSubjectAsync(Arg.Any<TrustSubjectRef>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns<IReadOnlyList<ActOccurrence>>(_ => []);
+        occurrences.FindBySlotAsync(Arg.Any<AttendanceSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(occurrenceForSlot);
+
+        var clients = Substitute.For<IClientRepository>();
+        clients.GetByLinkedActorAcrossTenantsAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+            .Returns<IReadOnlyList<Client>>(_ => [client]);
+
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.GetByClientAcrossTenantsAsync(Arg.Any<BookingClientId>(), Arg.Any<CancellationToken>())
+            .Returns<IReadOnlyList<Booking>>(_ => [booking]);
+
+        var events = Substitute.For<IEventDetailClient>();
+
+        var services = new ServiceCollection();
+        services.AddSingleton(occurrences);
+        services.AddSingleton(clients);
+        services.AddSingleton(bookings);
+        services.AddScoped<GetPendingReflectionsForSubjectQueryHandler>();
+        var provider = services.BuildServiceProvider();
+
+        return new TrustReflectionFeedSource(provider.GetRequiredService<IServiceScopeFactory>(), events);
+    }
+
+    private static Task<IReadOnlyList<IEventFeedItem>> Load(TrustReflectionFeedSource source, PlatformActorId actor)
+        => source.GetAsync(actor, DateTimeOffset.UtcNow.AddDays(-7), DateTimeOffset.UtcNow.AddDays(1));
+
+    [Fact]
+    public async Task SurfacesAJoinableClosing_ForANoPartConfirmedBooker()
+    {
+        var actor = PlatformActorId.New();
+        var tenant = TenantId.New();
+        var slot = Guid.NewGuid();
+        var (client, booking) = AConfirmedBooking(tenant, actor, slot);
+        // Sealed with a DIFFERENT student present — the booker themselves holds no part.
+        var occ = ASealedClassWithoutAPartFor(tenant, slot, DateTimeOffset.UtcNow, TrustSubjectRef.From(PlatformActorId.New()));
+
+        var items = await Load(Build(client, booking, occ), actor);
+
+        var item = Assert.Single(items.OfType<TrustReflectionFeedItem>());
+        Assert.Equal(occ.Id.Value, item.OccurrenceId);
+    }
+
+    [Fact]
+    public async Task DoesNotSurface_WhenTheBookingIsNotConfirmed()
+    {
+        var actor = PlatformActorId.New();
+        var tenant = TenantId.New();
+        var slot = Guid.NewGuid();
+        var client = Client.CreateLinked(tenant, actor, "booker@example.com");
+        var requested = Booking.Create(
+            tenant, new BookingClientId(client.Id.Value), new BookingSlotId(slot),
+            tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow); // never Confirmed
+        var occ = ASealedClassWithoutAPartFor(tenant, slot, DateTimeOffset.UtcNow, TrustSubjectRef.From(PlatformActorId.New()));
+
+        var items = await Load(Build(client, requested, occ), actor);
+
+        Assert.Empty(items);
+    }
+
+    [Fact]
+    public async Task DoesNotSurface_WhenTheBookerAlreadyHoldsAPart()
+    {
+        // They are present, so they hold a part — #3161 owns that row (as a settled/self-attestable
+        // reflection), and the join door must NOT double it.
+        var actor = PlatformActorId.New();
+        var tenant = TenantId.New();
+        var slot = Guid.NewGuid();
+        var (client, booking) = AConfirmedBooking(tenant, actor, slot);
+        var occ = ASealedClassWithoutAPartFor(tenant, slot, DateTimeOffset.UtcNow, TrustSubjectRef.From(actor));
+
+        var items = await Load(Build(client, booking, occ), actor);
+
+        Assert.Empty(items.OfType<TrustReflectionFeedItem>());
+    }
+
+    [Fact]
+    public async Task DoesNotSurface_OnceTheReflectionWindowHasClosed()
+    {
+        var actor = PlatformActorId.New();
+        var tenant = TenantId.New();
+        var slot = Guid.NewGuid();
+        var (client, booking) = AConfirmedBooking(tenant, actor, slot);
+        // Ended well beyond the 48h reflection window — the join would be refused, so the door must be gone.
+        var ended = DateTimeOffset.UtcNow - ActOccurrence.ReflectionWindow - TimeSpan.FromHours(1);
+        var occ = ASealedClassWithoutAPartFor(tenant, slot, ended, TrustSubjectRef.From(PlatformActorId.New()));
+
+        var items = await Load(Build(client, booking, occ), actor);
+
+        Assert.Empty(items.OfType<TrustReflectionFeedItem>());
+    }
+}
