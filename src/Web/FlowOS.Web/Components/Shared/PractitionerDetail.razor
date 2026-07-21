@@ -48,6 +48,17 @@
                     </span>
                 }
 
+                @* #2818 — owner-declared «N років практики», the years since the practitioner's stated
+                   start. Omitted below a full year (same rule as the unified hero) and when undeclared —
+                   a reputation surface may omit but must not understate. *@
+                @if (Practitioner.PracticeSinceYear is int sinceYear && DateTimeOffset.UtcNow.Year - sinceYear is var practiceYears && practiceYears >= 1)
+                {
+                    <span class="prd-hero-sub">
+                        <FlowIcon Name="clock" Size="12" />
+                        @ProfileMetaFormatter.YearsOfPractice(Localizer, practiceYears)
+                    </span>
+                }
+
                 @* Absent below one, never «0 занять». A teacher who has not taught THROUGH THIS PLATFORM
                    is not a teacher who has taught none, and this is a reputation surface — it may omit,
                    it may not understate. The projection already collapses absent-or-zero to null so one

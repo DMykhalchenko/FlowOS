@@ -122,6 +122,10 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("location");
 
+                    b.Property<int?>("PracticeSince")
+                        .HasColumnType("integer")
+                        .HasColumnName("practice_since_year");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(60)

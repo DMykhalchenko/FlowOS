@@ -12,7 +12,9 @@ public sealed record PractitionerProfileDto(
     IReadOnlyList<string> GalleryRefs,
     string? Location,
     string? Bio,
-    DateTimeOffset CreatedAtUtc)
+    DateTimeOffset CreatedAtUtc,
+    // #2818 — trailing + defaulted so the many positional test fakes need no change; From sets it.
+    int? PracticeSinceYear = null)
 {
     public static PractitionerProfileDto From(PractitionerProfile profile) => new(
         profile.Id.Value,
@@ -26,7 +28,8 @@ public sealed record PractitionerProfileDto(
         profile.Gallery.Select(g => g.Key).ToList(),
         profile.Location?.City,
         profile.Bio?.Text,
-        profile.CreatedAtUtc);
+        profile.CreatedAtUtc,
+        profile.PracticeSince?.Year);
 }
 
 public sealed record DisciplineDto(string Name, string Category, string Element);

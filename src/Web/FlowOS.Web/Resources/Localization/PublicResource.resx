@@ -2222,4 +2222,10 @@
   <data name="Conversion.ErrorCity" xml:space="preserve">
     <value>Please enter your city.</value>
   </data>
+  <data name="ProfileBioEdit.PracticeSinceLabel" xml:space="preserve">
+    <value>Practising since (year)</value>
+  </data>
+  <data name="ProfileBioEdit.PracticeSinceHint" xml:space="preserve">
+    <value>The year you began your practice — shown as “N years of practice” on your Discover card.</value>
+  </data>
 </root>

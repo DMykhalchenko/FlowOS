@@ -22,6 +22,8 @@ public interface IPractitionerClient
     Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken);
 
     Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken);
+    // #2818 — null year clears the practice-start declaration.
+    Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken);
     Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken);
@@ -40,6 +42,7 @@ public sealed class PractitionerClient : IPractitionerClient
     private readonly MediaUploadService _uploads;
     private readonly SetPractitionerLocationHandler _setLocation;
     private readonly SetPractitionerBioHandler _setBio;
+    private readonly SetPractitionerPracticeSinceHandler _setPracticeSince;
     private readonly AddGalleryItemHandler _addGalleryItem;
     private readonly RemoveGalleryItemHandler _removeGalleryItem;
     private readonly GetPracticeQualitiesHandler _getPracticeQualities;
@@ -56,6 +59,7 @@ public sealed class PractitionerClient : IPractitionerClient
         MediaUploadService uploads,
         SetPractitionerLocationHandler setLocation,
         SetPractitionerBioHandler setBio,
+        SetPractitionerPracticeSinceHandler setPracticeSince,
         AddGalleryItemHandler addGalleryItem,
         RemoveGalleryItemHandler removeGalleryItem,
         GetPracticeQualitiesHandler getPracticeQualities)
@@ -71,6 +75,7 @@ public sealed class PractitionerClient : IPractitionerClient
         _uploads = uploads;
         _setLocation = setLocation;
         _setBio = setBio;
+        _setPracticeSince = setPracticeSince;
         _addGalleryItem = addGalleryItem;
         _removeGalleryItem = removeGalleryItem;
         _getPracticeQualities = getPracticeQualities;
@@ -105,6 +110,9 @@ public sealed class PractitionerClient : IPractitionerClient
 
     public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken)
         => _setBio.HandleAsync(new SetPractitionerBioCommand(actorId, bio), cancellationToken);
+
+    public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken)
+        => _setPracticeSince.HandleAsync(new SetPractitionerPracticeSinceCommand(actorId, year), cancellationToken);
 
     public async Task<PractitionerProfileDto> AddGalleryItemAsync(
         PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
