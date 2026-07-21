@@ -24,3 +24,24 @@ public sealed record SubscriptionSuspended(
 
 public sealed record SubscriptionCancelled(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At);
+
+// The 14-day trial ended with no confirmed payment method → the subject lapsed to Suspended (#3180,
+// owner ruling 2026-07-21). Distinct from SubscriptionCancelled: nobody chose to leave, the trial simply
+// ran out unpaid.
+public sealed record SubscriptionTrialExpired(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At);
+
+// A recurring charge succeeded and the paid period advanced (#3180). CurrentPeriodEndsAt is the new
+// period end; a receipt consumer (#334) and revenue metrics (#347) subscribe to this later.
+public sealed record SubscriptionRenewed(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At, DateTimeOffset CurrentPeriodEndsAt);
+
+// A recurring charge failed (#3180). DunningAttempt is the running failure count; the dunning worker
+// reacts to schedule the next retry or, once the limit is reached, the subject is already Suspended.
+public sealed record SubscriptionChargeFailed(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, DateTimeOffset At, int DunningAttempt);
+
+// A card-on-file was attached to the subscription (#3180b) — the convert-CTA collected it near trial end,
+// or the subject replaced it. The convert-charge scheduler (#3180d) reacts to a trial that now has one.
+public sealed record SubscriptionPaymentMethodAttached(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, BillingPaymentMethodId MethodId, DateTimeOffset At);

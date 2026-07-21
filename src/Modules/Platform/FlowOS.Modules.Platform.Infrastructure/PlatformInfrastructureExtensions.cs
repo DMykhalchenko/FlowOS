@@ -109,6 +109,13 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.BuildingBlocks.Application.Entitlements.IProEntitlementQuery,
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.ProEntitlementQuery>();
 
+        // #3180c — the platform-billing LiqPay provider + its single merchant credential (config, not
+        // per-tenant). Stateless (only IOptions), so a singleton; a separate context from client→studio Payments.
+        services.Configure<FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>(
+            configuration.GetSection(FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions.SectionName));
+        services.AddSingleton<FlowOS.Modules.Platform.Application.Billing.IBillingProvider,
+            FlowOS.Modules.Platform.Infrastructure.Billing.LiqPayBillingProvider>();
+
         AddSocialProviders(services, configuration);
 
         return services;

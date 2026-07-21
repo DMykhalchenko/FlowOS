@@ -22,6 +22,16 @@ public interface IBookingRepository
     Task<int> CountConfirmedByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken);
     Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken);
     Task<int> CountConfirmedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
+
+    // Batch of CountConfirmedForSlotAsync for the feed's booked-count enrichment (#3191), keyed by slot.
+    // Cross-tenant BY DESIGN, exactly like GetByClientAcrossTenantsAsync above (#2017): a student's
+    // «Актуальне» spans studios, so the slots to count belong to many tenants at once. A SlotId is a
+    // globally unique aggregate id (one slot lives in exactly one tenant), so a slot-only count is exact;
+    // and the confirmed-booking count is the same public capacity figure already shown on the Discover
+    // feed, not tenant-sensitive data. Grouping by tenant here would require threading the tenant through
+    // every heterogeneous feed DTO for no isolation benefit. Slots with no confirmed booking are absent
+    // from the result (the caller reads 0).
+    Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken);
     Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
     Task AddAsync(BookingAggregate booking, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);

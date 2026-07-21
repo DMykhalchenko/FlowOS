@@ -1,0 +1,58 @@
+using FlowOS.Web.Feed;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Student;
+
+namespace FlowOS.Tests.Component;
+
+// #3191 — «Актуальне» slot cards showed «N місць» (total) but never «X of N» booked, because CapacityBooked
+// was null on every source but Discover, so booking a class changed nothing on its row. The count is now
+// filled by a post-merge enrichment; ApplyBookedCounts is its pure re-projection, tested here without a DB.
+public sealed class FeedBookedCountEnrichmentTests
+{
+    private static readonly DateTimeOffset When = new(2026, 7, 21, 18, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void StampsConfirmedCount_OnBothCapacityBearingSlotDtos()
+    {
+        var scheduled = Guid.NewGuid();   // FeedEventItemDto — a schedule / booked-tracked (AsBooked) row
+        var tracked = Guid.NewGuid();     // StudentFeedItemDto — an unbooked tracked open slot
+
+        IReadOnlyList<IEventFeedItem> feed =
+        [
+            new FeedEventItemDto(scheduled, "Yoga", When, When.AddHours(1), "Studio", "Ira", CapacityTotal: 10),
+            new StudentFeedItemDto(tracked, "Pilates", When, When.AddHours(1), "Studio", "Ira", CapacityTotal: 8),
+        ];
+
+        var result = DefaultActiveFeedStore.ApplyBookedCounts(feed, new Dictionary<Guid, int> { [scheduled] = 3, [tracked] = 8 });
+
+        Assert.Equal(3, ((FeedEventItemDto)result[0]).CapacityBooked);
+        Assert.Equal(8, ((StudentFeedItemDto)result[1]).CapacityBooked);
+    }
+
+    [Fact]
+    public void ASlotWithNoConfirmedBooking_ReadsAsZero_NotNull()
+    {
+        // Absent from the count map = nobody booked yet. The card should say «0 of N», which is the truth —
+        // NOT fall back to the total-only «N spots» (that was the bug: no count at all).
+        var slot = Guid.NewGuid();
+        IReadOnlyList<IEventFeedItem> feed = [new FeedEventItemDto(slot, "Yoga", When, When.AddHours(1), "S", "I", CapacityTotal: 10)];
+
+        var result = DefaultActiveFeedStore.ApplyBookedCounts(feed, new Dictionary<Guid, int>());
+
+        Assert.Equal(0, ((FeedEventItemDto)result[0]).CapacityBooked);
+    }
+
+    [Fact]
+    public void OwnBookingRow_WithNoCapacity_IsLeftUntouched()
+    {
+        // The documented caveat: an own-booking row carries CapacityTotal == 0 (its read-model holds no
+        // capacity), so FlowCard cannot show a count for it — it must stay null, not become «0 of 0».
+        var slot = Guid.NewGuid();
+        IReadOnlyList<IEventFeedItem> feed =
+            [new FeedEventItemDto(slot, "Yoga", When, When.AddHours(1), "S", "I", CapacityTotal: 0, BookingId: Guid.NewGuid())];
+
+        var result = DefaultActiveFeedStore.ApplyBookedCounts(feed, new Dictionary<Guid, int> { [slot] = 3 });
+
+        Assert.Null(((FeedEventItemDto)result[0]).CapacityBooked);
+    }
+}

@@ -32,6 +32,18 @@ public sealed class Subscription : IHasDomainEvents
 
     public DateTimeOffset? CancelledAt { get; private set; }
 
+    // The running count of consecutive failed renewal charges (#3180). Reset to 0 on a successful Renew;
+    // when it reaches the caller's dunning limit the subject is Suspended.
+    public int DunningAttempt { get; private set; }
+
+    // When the renewal scheduler (#3180d) should next attempt a charge. Set on Renew; null while Trialing
+    // or before the first renewal, and after Cancel/Suspend (nothing left to charge).
+    public DateTimeOffset? NextChargeAt { get; private set; }
+
+    // The card-on-file to charge (#3180b). Null during the no-card trial (owner ruling: a trial starts
+    // with no card, the convert-CTA collects it); a confirmed method is the precondition for auto-renewal.
+    public BillingPaymentMethodId? PaymentMethodId { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private Subscription() { }
@@ -107,7 +119,74 @@ public sealed class Subscription : IHasDomainEvents
 
         Status = SubscriptionStatus.Cancelled;
         CancelledAt = now;
+        NextChargeAt = null;
         _domainEvents.Add(new SubscriptionCancelled(Id, Subject, now));
+    }
+
+    // The 14-day trial ended with no confirmed payment method → lapse to Suspended (data preserved,
+    // reactivatable), NOT Cancelled — nobody chose to leave (#3180, owner ruling 2026-07-21). #3178 left
+    // this as "a trial simply lapses" with no transition; this is that transition. The timing is the
+    // scheduler's to decide, but the aggregate refuses to expire a trial that is not actually over, so a
+    // mis-scheduled call cannot suspend a still-valid trial.
+    public void ExpireTrial(DateTimeOffset now)
+    {
+        if (Status != SubscriptionStatus.Trialing)
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+        if (TrialEndsAt is { } ends && now < ends)
+            throw new InvalidOperationException("platform.subscription.trial_not_ended");
+
+        Status = SubscriptionStatus.Suspended;
+        TrialEndsAt = null;
+        _domainEvents.Add(new SubscriptionTrialExpired(Id, Subject, now));
+    }
+
+    // A recurring charge succeeded — advance the paid period, arm the next charge, and clear dunning.
+    // Distinct from Activate (first activation / trial-convert / resubscribe): Renew is the ongoing
+    // success path on a subscription that is already Active or recovering from PastDue.
+    public void Renew(DateTimeOffset now, DateTimeOffset currentPeriodEndsAt, DateTimeOffset nextChargeAt)
+    {
+        if (Status is not (SubscriptionStatus.Active or SubscriptionStatus.PastDue))
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+
+        Status = SubscriptionStatus.Active;
+        CurrentPeriodEndsAt = currentPeriodEndsAt;
+        NextChargeAt = nextChargeAt;
+        DunningAttempt = 0;
+        _domainEvents.Add(new SubscriptionRenewed(Id, Subject, now, currentPeriodEndsAt));
+    }
+
+    // A recurring charge failed. The first failure moves an Active subscription into the PastDue dunning
+    // grace (Pro access preserved); each subsequent failure increments the counter. When the attempts
+    // reach the caller's dunning limit the subject is Suspended (access off, data preserved). The retry
+    // schedule and the limit are billing POLICY the caller owns (owner ruling: retry +1d/+3d/+7d, suspend
+    // after the 3rd) — the aggregate only counts and transitions.
+    public void RecordChargeFailure(DateTimeOffset now, int maxAttempts)
+    {
+        if (Status is not (SubscriptionStatus.Active or SubscriptionStatus.PastDue))
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+        if (maxAttempts <= 0)
+            throw new InvalidOperationException("platform.subscription.dunning_limit_invalid");
+
+        DunningAttempt++;
+        _domainEvents.Add(new SubscriptionChargeFailed(Id, Subject, now, DunningAttempt));
+
+        if (DunningAttempt >= maxAttempts)
+            Suspend(now);
+        else if (Status == SubscriptionStatus.Active)
+            MarkPastDue(now);
+    }
+
+    // Records the card-on-file the renewal will charge (#3180b) — the convert-CTA supplies it near the end
+    // of a no-card trial, and it can be replaced later. A link, not a lifecycle transition: it does not by
+    // itself move the subscription to Active (that is Activate, once the first charge succeeds). Refused on
+    // a Cancelled subscription — a subject who has left resubscribes before attaching a card.
+    public void AttachPaymentMethod(BillingPaymentMethodId methodId, DateTimeOffset now)
+    {
+        if (Status == SubscriptionStatus.Cancelled)
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+
+        PaymentMethodId = methodId;
+        _domainEvents.Add(new SubscriptionPaymentMethodAttached(Id, Subject, methodId, now));
     }
 
     // The single source of truth the entitlement gate (#3179) reads: does this subscription grant Pro

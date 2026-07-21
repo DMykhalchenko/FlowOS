@@ -163,4 +163,147 @@ public sealed class SubscriptionTests
         Assert.Null(sub.CancelledAt);
         Assert.True(sub.GrantsPro(Now + TimeSpan.FromDays(3)));
     }
+
+    // #3180 — the trial-lapse transition #3178 named but did not have.
+    [Fact]
+    public void ExpireTrial_AfterTheTrialEnds_LapsesToSuspended_NotCancelled()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var afterTrial = Now + Trial + TimeSpan.FromMinutes(1);
+
+        sub.ExpireTrial(afterTrial);
+
+        Assert.Equal(SubscriptionStatus.Suspended, sub.Status);
+        Assert.Null(sub.TrialEndsAt);
+        Assert.False(sub.GrantsPro(afterTrial));
+        Assert.IsType<SubscriptionTrialExpired>(sub.DomainEvents.Last());
+    }
+
+    [Fact]
+    public void ExpireTrial_BeforeTheTrialEnds_Throws_SoAMisscheduledCallCannotSuspendAValidTrial()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.ExpireTrial(Now + TimeSpan.FromDays(1)));
+        Assert.Equal("platform.subscription.trial_not_ended", ex.Message);
+        Assert.Equal(SubscriptionStatus.Trialing, sub.Status);
+    }
+
+    [Fact]
+    public void ExpireTrial_OnANonTrialingSubscription_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        sub.Activate(Now, Now + TimeSpan.FromDays(30));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.ExpireTrial(Now + Trial + TimeSpan.FromDays(1)));
+        Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
+
+    // #3180 — a successful recurring charge advances the paid period, arms the next charge, clears dunning.
+    [Fact]
+    public void Renew_AdvancesThePeriod_ArmsNextCharge_AndClearsDunning()
+    {
+        var sub = Subscription.StartTrial(APractitioner(), SubscriptionPlan.Pro, Now, Trial);
+        sub.Activate(Now, Now + TimeSpan.FromDays(30));
+        sub.RecordChargeFailure(Now + TimeSpan.FromDays(30), maxAttempts: 3); // → PastDue, attempt 1
+
+        var renewAt = Now + TimeSpan.FromDays(31);
+        sub.Renew(renewAt, currentPeriodEndsAt: renewAt + TimeSpan.FromDays(30), nextChargeAt: renewAt + TimeSpan.FromDays(30));
+
+        Assert.Equal(SubscriptionStatus.Active, sub.Status);
+        Assert.Equal(renewAt + TimeSpan.FromDays(30), sub.CurrentPeriodEndsAt);
+        Assert.Equal(renewAt + TimeSpan.FromDays(30), sub.NextChargeAt);
+        Assert.Equal(0, sub.DunningAttempt);
+        Assert.IsType<SubscriptionRenewed>(sub.DomainEvents.Last());
+    }
+
+    [Fact]
+    public void Renew_OnATrial_Throws_ItIsNotTheConvertPath()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => sub.Renew(Now, Now + TimeSpan.FromDays(30), Now + TimeSpan.FromDays(30)));
+        Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
+
+    // #3180 — dunning: the first failure enters the PastDue grace (Pro kept); the limit-th failure suspends.
+    [Fact]
+    public void RecordChargeFailure_FirstFailure_EntersPastDueGrace_AndKeepsPro()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+
+        sub.RecordChargeFailure(at, maxAttempts: 3);
+
+        Assert.Equal(SubscriptionStatus.PastDue, sub.Status);
+        Assert.Equal(1, sub.DunningAttempt);
+        Assert.True(sub.GrantsPro(at)); // grace — access preserved
+        // The failure raises BOTH facts: the charge failed (with the attempt count) AND the status moved
+        // to PastDue (RecordChargeFailure reuses MarkPastDue). A consumer can react to either.
+        Assert.Contains(sub.DomainEvents, e => e is SubscriptionChargeFailed { DunningAttempt: 1 });
+        Assert.Contains(sub.DomainEvents, e => e is SubscriptionMarkedPastDue);
+    }
+
+    [Fact]
+    public void RecordChargeFailure_ReachingTheLimit_Suspends_AndDropsPro()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+
+        sub.RecordChargeFailure(at, maxAttempts: 3);                         // 1 → PastDue
+        sub.RecordChargeFailure(at + TimeSpan.FromDays(1), maxAttempts: 3);  // 2 → PastDue
+        sub.RecordChargeFailure(at + TimeSpan.FromDays(3), maxAttempts: 3);  // 3 → Suspend
+
+        Assert.Equal(SubscriptionStatus.Suspended, sub.Status);
+        Assert.Equal(3, sub.DunningAttempt);
+        Assert.False(sub.GrantsPro(at + TimeSpan.FromDays(3)));
+        Assert.Contains(sub.DomainEvents, e => e is SubscriptionSuspended);
+    }
+
+    [Fact]
+    public void RecordChargeFailure_WithANonPositiveLimit_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.RecordChargeFailure(at, maxAttempts: 0));
+        Assert.Equal("platform.subscription.dunning_limit_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void RecordChargeFailure_OnATrial_Throws_ATrialDoesNotDun()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.RecordChargeFailure(Now, maxAttempts: 3));
+        Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
+
+    // #3180b — the convert-CTA attaches the card-on-file near the end of a no-card trial.
+    [Fact]
+    public void AttachPaymentMethod_RecordsTheCard_AndRaisesAnEvent()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var methodId = BillingPaymentMethodId.New();
+
+        sub.AttachPaymentMethod(methodId, Now + TimeSpan.FromDays(13));
+
+        Assert.Equal(methodId, sub.PaymentMethodId);
+        Assert.Contains(sub.DomainEvents, e => e is SubscriptionPaymentMethodAttached a && a.MethodId == methodId);
+    }
+
+    [Fact]
+    public void AttachPaymentMethod_OnACancelledSubscription_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        sub.Cancel(Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => sub.AttachPaymentMethod(BillingPaymentMethodId.New(), Now));
+        Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
 }

@@ -281,6 +281,74 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("privacy_requests", "platform");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Subscriptions.BillingPaymentMethod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Provider")
+                        .HasColumnType("integer")
+                        .HasColumnName("provider");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("saved_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("token");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("token_hash");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Display", "FlowOS.Modules.Platform.Domain.Subscriptions.BillingPaymentMethod.Display#CardDisplay", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Brand")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("card_brand");
+
+                            b1.Property<string>("Last4")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("card_last4");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Subject", "FlowOS.Modules.Platform.Domain.Subscriptions.BillingPaymentMethod.Subject#SubscriptionSubject", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("subject_id");
+
+                            b1.Property<int>("Kind")
+                                .HasColumnType("integer")
+                                .HasColumnName("subject_kind");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .HasDatabaseName("ix_billing_payment_methods_token_hash");
+
+                    b.ToTable("billing_payment_methods", "platform");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Subscriptions.Subscription", b =>
                 {
                     b.Property<Guid>("Id")
@@ -294,6 +362,18 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("CurrentPeriodEndsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("current_period_ends_at");
+
+                    b.Property<int>("DunningAttempt")
+                        .HasColumnType("integer")
+                        .HasColumnName("dunning_attempt");
+
+                    b.Property<DateTimeOffset?>("NextChargeAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_charge_at");
+
+                    b.Property<Guid?>("PaymentMethodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_method_id");
 
                     b.Property<int>("Plan")
                         .HasColumnType("integer")

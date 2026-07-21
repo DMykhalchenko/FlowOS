@@ -53,6 +53,25 @@ public sealed class BookingRepository : IBookingRepository
               && b.Status == Domain.Entities.BookingStatus.Confirmed,
             cancellationToken);
 
+    public async Task<IReadOnlyDictionary<SlotId, int>> CountConfirmedForSlotsAsync(
+        IReadOnlyCollection<SlotId> slotIds, CancellationToken cancellationToken)
+    {
+        if (slotIds.Count == 0)
+            return new Dictionary<SlotId, int>();
+
+        // ids.Contains(b.SlotId) over a value-object id list translates to SQL IN — the same pattern
+        // ClientRepository/ScheduleSlotRepository use. Cross-tenant by design (see IBookingRepository).
+        var ids = slotIds.Distinct().ToList();
+        var counts = await _db.Bookings
+            .Where(b => ids.Contains(b.SlotId) && b.Status == Domain.Entities.BookingStatus.Confirmed)
+            .GroupBy(b => b.SlotId)
+            .Select(g => new { SlotId = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return counts.ToDictionary(x => x.SlotId, x => x.Count);
+    }
+
     public async Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
         => await _db.Bookings
             .Where(b => b.TenantId == tenantId && b.SlotId == slotId)

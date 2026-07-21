@@ -150,6 +150,13 @@ public abstract class FlowOSTestContext : BunitContext
         // Defaults are the quiet ones — no provider, policy Off — so no existing test starts seeing a note.
         Services.AddScoped<IPaymentProviderConnectionsClient, NullPaymentProviderConnectionsClient>();
 
+        // #2874 — PaymentsSettingsBody now injects IPaymentProviderRegistry for its enabled-provider list
+        // (was a hardcoded array). Registered here for the same reason as the client above (#2981): a new
+        // @inject on a rendered component must not break every test that renders it. The real registry over
+        // an all-enabled flag set = the three providers the body used to hardcode, so behaviour is preserved.
+        Services.AddSingleton<FlowOS.Modules.Payments.Application.Registry.IPaymentProviderRegistry>(
+            new FlowOS.Modules.Payments.Application.Registry.PaymentProviderRegistry(new AllEnabledPaymentFeatureFlags()));
+
         // MainLayout injects ShellGateState (drives the dock hard-gate lock). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
         // FlowDock injects ShellDockState (drives the contextual dock). Concrete, no deps.
@@ -387,6 +394,12 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task SetFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<bool> FollowsAnyoneAsync(PlatformActorId follower, CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+
+    // #2874 — all providers enabled, so the registry yields exactly what PaymentsSettingsBody used to hardcode.
+    private sealed class AllEnabledPaymentFeatureFlags : FlowOS.Modules.Payments.Application.Registry.IPaymentFeatureFlags
+    {
+        public bool IsProviderEnabled(PaymentProvider provider) => true;
     }
 
     private sealed class NullPaymentProviderConnectionsClient : IPaymentProviderConnectionsClient
