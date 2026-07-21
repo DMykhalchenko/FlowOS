@@ -202,7 +202,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public async Task BookDockKey_OpensAStepInTheBody_NotANestedSheet()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
+        // #3176 — a PRICED class (25000 kopecks), so the pay-timing step has options and opens.
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -214,7 +215,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #2494 — the pay-timing choice is an INPUT, so it lives in the detail's own body as a step.
         Assert.Contains("ev-step", cut.Markup);
         // #3172 — this viewer holds no membership (the default fake), so «Visit from membership» is NOT
-        // offered; the always-available pay options are.
+        // offered; #3176 — the class is priced, so the pay options are.
         Assert.DoesNotContain("Visit from membership", cut.Markup);
         Assert.Contains("Pay now", cut.Markup);
 
@@ -231,8 +232,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     [Fact]
     public async Task BookingStep_OffersVisitFromMembership_OnlyWhenTheViewerHoldsOne()
     {
-        // #3172 — «Visit from membership» must appear ONLY for a viewer who actually holds a usable
-        // membership. Here they do; the no-membership case is guarded in
+        // #3172 — «Visit from membership» appears ONLY for a viewer who holds a usable membership. Here they
+        // do, on a FREE class (null price), so #3176 — «Pay now»/«Pay after» are NOT offered (nothing to
+        // pay): the membership option is the only one. The no-membership case is guarded in
         // BookDockKey_OpensAStepInTheBody_NotANestedSheet above (DoesNotContain).
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null),
@@ -247,7 +249,36 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
 
         Assert.Contains("Visit from membership", cut.Markup);
-        Assert.Contains("Pay now", cut.Markup);
+        Assert.DoesNotContain("Pay now", cut.Markup);
+    }
+
+    [Fact]
+    public async Task FreeClassWithNoMembership_BooksDirectly_WithoutAnEmptyPayTimingStep()
+    {
+        // #3176 — a free class (null price) and no membership has nothing to choose: the booking step would
+        // be an empty picker with no confirmable option. Instead the Book key books directly — no step
+        // opens, and RegisterAsync is called.
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Пробний клас", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null),
+            hasMembership: false);
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+
+        // No pay-timing step opened, and the booking went through directly.
+        cut.WaitForAssertion(() => Assert.True(client.Registered));
+        Assert.DoesNotContain("ev-step", cut.Markup);
+        Assert.DoesNotContain("Visit from membership", cut.Markup);
+        Assert.DoesNotContain("Pay now", cut.Markup);
     }
 
     [Fact]
@@ -789,11 +820,15 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         private readonly EventDetailViewModel? _model;
         private readonly Guid? _myBooking;
         private readonly bool _hasMembership;
+        public bool Registered { get; private set; }
         public FakeEventDetailClient(EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false)
         { _model = model; _myBooking = myBooking; _hasMembership = hasMembership; }
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => Task.FromResult(_model);
         public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken ct)
-            => Task.FromResult(RegisterOutcome.Booked);
+        {
+            Registered = true;
+            return Task.FromResult(RegisterOutcome.Booked);
+        }
         public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken ct)
             => Task.FromResult(RegisterOutcome.Waitlisted);
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
