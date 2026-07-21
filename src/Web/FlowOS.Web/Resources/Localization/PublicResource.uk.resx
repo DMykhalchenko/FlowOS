@@ -2066,6 +2066,27 @@
   <data name="TrustReflection.Changed" xml:space="preserve">
     <value>Так, змінила</value>
   </data>
+  <data name="TrustReflection.PresenceQuestion" xml:space="preserve">
+    <value>Ви були на цьому занятті?</value>
+  </data>
+  <data name="TrustReflection.PresenceYes" xml:space="preserve">
+    <value>Так, був</value>
+  </data>
+  <data name="TrustReflection.PresenceNo" xml:space="preserve">
+    <value>Ні, не був</value>
+  </data>
+  <data name="TrustReflection.PresenceHint" xml:space="preserve">
+    <value>Показується лише поки присутність не підтверджена. Якщо хост уже відмітив вас — одразу до питання про довіру.</value>
+  </data>
+  <data name="TrustReflection.PresenceDeclinedMessage" xml:space="preserve">
+    <value>Гаразд — дякуємо.</value>
+  </data>
+  <data name="TrustReflection.PresenceNotSelfCorrectable" xml:space="preserve">
+    <value>Присутність на цьому занятті вже підтвердив хост — тут її не змінити.</value>
+  </data>
+  <data name="TrustReflection.PresenceFailed" xml:space="preserve">
+    <value>Не вдалося зафіксувати. Спробуйте ще раз.</value>
+  </data>
   <data name="TrustReflection.ToWhomQuestion" xml:space="preserve">
     <value>Кому й куди?</value>
   </data>

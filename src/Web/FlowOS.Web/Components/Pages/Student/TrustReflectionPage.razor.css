@@ -104,6 +104,14 @@
 }
 .tr-na:hover, .tr-na:focus-visible { color: var(--sumi); outline: none; }
 
+/* presence gate (#3144): both keys disable while the self-attest is in flight */
+.tr-ya:disabled, .tr-na:disabled { opacity: .5; cursor: default; }
+.tr-ya:disabled:hover, .tr-na:disabled:hover { text-shadow: none; color: var(--sumi-3); }
+.tr-hint {
+    font-size: 11.5px; color: var(--sumi-3); line-height: 1.5;
+    max-width: 280px; margin: var(--space-3) auto 0; text-align: center;
+}
+
 /* answer step */
 .tr-q2 { font-family: var(--serif); font-size: 16px; color: var(--sumi); margin: 0; padding-top: var(--space-2); }
 

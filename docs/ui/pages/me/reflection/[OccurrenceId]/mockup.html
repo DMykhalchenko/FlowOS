@@ -1,7 +1,10 @@
-<!-- Mockup for docs/ui/pages/me/reflection/[OccurrenceId]/spec.md — /me/reflection/{OccurrenceId}
-     (page-canon §8a post-act trust decision). Layout: StudentMeLayout.
-     Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
-     Illustrates: Ask step, Answer step (per-edge direction toggles), Done step.
+<!-- Mockup for docs/ui/pages/me/reflection/[OccurrenceId]/spec.md — route /me/close/{OccurrenceId}
+     (redirect from /me/reflection; Danylo 2026-07-21). THE CLOSING FORM (#3144, owner ruling B).
+     Layout: StudentMeLayout. Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
+     Illustrates the two gates, one visit: (1) PRESENCE — retroactive post-seal self-attest
+     («Ви були на цьому занятті?»), SHOWN only when presence is unsettled and SKIPPED when the host
+     already recorded Present; then only after a confirmed presence, (2) TRUST — the
+     existing Ask → Answer (per-edge direction toggles) → Done. Declining presence ends at Done.
      Primary-accent (Зберегти) = variant C — take-coloured text, normal weight, no glow.
      Privacy note is tone+lines only (hairline accent, no filled box — §9). -->
 <!DOCTYPE html>
@@ -33,6 +36,7 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .ask-acts { display:flex; gap:10px; justify-content:center; }
 .ask-acts button { border:1px solid var(--line-1); background:transparent; padding:10px 18px; border-radius:var(--r-md); font:13px var(--sans); cursor:pointer; }
 .ask-acts .ya { border-color:var(--take); color:var(--take); }
+.corr { font-size:11px; color:var(--sumi-3); margin:16px auto 0; max-width:280px; line-height:1.5; }
 .q2 { font-size:13px; color:var(--sumi-2); margin:16px 4px 6px; }
 .note { display:flex; gap:8px; font-size:11px; color:var(--sumi-3); border-left:2px solid var(--line-1); padding:10px; margin-bottom:14px; }
 .edge { padding:12px 4px; border-bottom:1px solid var(--line); }
@@ -59,18 +63,37 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
 </div>
 <div class="state-tabs">
-  <button data-state="ask" aria-pressed="true" onclick="showState('ask')">Ask</button>
-  <button data-state="answer" aria-pressed="false" onclick="showState('answer')">Answer (edges)</button>
+  <button data-state="presence" aria-pressed="true" onclick="showState('presence')">1 · Presence</button>
+  <button data-state="ask" aria-pressed="false" onclick="showState('ask')">2 · Trust ask</button>
+  <button data-state="answer" aria-pressed="false" onclick="showState('answer')">Trust answer</button>
   <button data-state="done" aria-pressed="false" onclick="showState('done')">Done</button>
 </div>
 
 <div class="shell">
-<div class="state-panel is-active" data-state="ask">
-  <div class="hero"><div class="hero-ctx">Подія завершилась</div><h1 class="hero-title">Йога</h1></div>
+<!-- Step 1 — presence gate (#3144): retroactive post-seal self-attest. Trust is unreachable until
+     the participant confirms they were here. Declining ends the flow (no trust on a class you were not at). -->
+<div class="state-panel is-active" data-state="presence">
+  <div class="hero"><div class="hero-ctx">Заняття завершилось</div><h1 class="hero-title">Йога</h1></div>
   <div class="row"><span class="row-tx">четвер, 5 червня · 18:00–19:00</span></div>
   <div class="row"><span class="row-tx">Олена Ковальчук · викладач</span></div>
   <div class="row"><span class="row-tx">Йога-студія Ва</span></div>
   <div class="row"><span class="row-tx">Присутні</span><span class="row-rt">✓ 8</span></div>
+  <div class="ask">
+    <p class="question">Ви були на цьому занятті?</p>
+    <div class="ask-acts"><button>Ні, не був</button><button class="ya">Так, був</button></div>
+    <!-- This gate is shown ONLY when presence is the participant's to settle (a Pending part, or a
+         TIMEOUT-recorded NotFulfilled). If the HOST already recorded them Present, the gate is SKIPPED
+         and they land straight on the trust Ask (Danylo 2026-07-21 — the host is the arbiter). «Так, був»
+         raises a timeout NotFulfilled; it cannot override a host-recorded absence. -->
+    <p class="corr">Показується лише коли присутність ще не підтверджена. Якщо хост уже відмітив вас — одразу до питання про довіру.</p>
+  </div>
+</div>
+
+<!-- Step 2 — trust ask (unchanged from the reflection surface), reached only after a confirmed presence. -->
+<div class="state-panel" data-state="ask">
+  <div class="hero"><div class="hero-ctx">Ви були присутні ✓</div><h1 class="hero-title">Йога</h1></div>
+  <div class="row"><span class="row-tx">Олена Ковальчук · викладач</span></div>
+  <div class="row"><span class="row-tx">Йога-студія Ва</span></div>
   <div class="ask">
     <p class="question">Чи змінила ця подія вашу довіру?</p>
     <div class="ask-acts"><button>Ні, без змін</button><button class="ya">Так, змінила</button></div>

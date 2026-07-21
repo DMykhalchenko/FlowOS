@@ -1,4 +1,4 @@
-@page "/me/reflection/{OccurrenceId:guid}"
+@page "/me/close/{OccurrenceId:guid}"
 @attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Attendance.Domain.ValueObjects
@@ -78,7 +78,24 @@
             </div>
         </div>
 
-        @if (_step == Step.Ask)
+        @if (_step == Step.Presence)
+        {
+            <div class="tr-ask">
+                <p class="tr-question">@Localizer["TrustReflection.PresenceQuestion"]</p>
+                <div class="tr-ask-acts">
+                    <button type="button" class="tr-na" disabled="@_presenceBusy" @onclick="OnPresenceNo">@Localizer["TrustReflection.PresenceNo"]</button>
+                    <button type="button" class="tr-ya" disabled="@_presenceBusy" @onclick="OnPresenceYes">
+                        @(_presenceBusy ? "…" : Localizer["TrustReflection.PresenceYes"].Value)
+                    </button>
+                </div>
+                @if (_notice is not null)
+                {
+                    <p class="tr-notice" role="status">@_notice</p>
+                }
+                <p class="tr-hint">@Localizer["TrustReflection.PresenceHint"]</p>
+            </div>
+        }
+        else if (_step == Step.Ask)
         {
             <div class="tr-ask">
                 <p class="tr-question">@Localizer["TrustReflection.Question"]</p>
@@ -141,7 +158,7 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private enum ViewState { Loading, Loaded, Error }
-    private enum Step { Ask, Answer, Done }
+    private enum Step { Presence, Ask, Answer, Done }
 
     private ViewState _state = ViewState.Loading;
     private Step _step = Step.Ask;
@@ -150,6 +167,7 @@
 
     private PlatformActorId? _actor;
     private bool _busy;
+    private bool _presenceBusy;
     private string? _notice;
     private string _doneMessage = string.Empty;
 
@@ -178,8 +196,8 @@
     private async Task LoadAsync()
     {
         _state = ViewState.Loading;
-        _step = Step.Ask;
         _choices.Clear();
+        _notice = null;
         try
         {
             if (_actor is null)
@@ -192,6 +210,10 @@
             _model = await Client.GetAsync(_actor.Value.Value, OccurrenceId, CancellationToken.None);
             if (_model is not null)
             {
+                // Presence first, UNLESS it is already settled — the host is the arbiter, and a
+                // participant they marked present is not asked to re-confirm (spec §Presence, #3155). A
+                // settled participant lands straight on the trust question.
+                _step = _model.Presence == ClosingPresence.Settled ? Step.Ask : Step.Presence;
                 foreach (var edge in _model.Edges)
                     _choices.Add(new EdgeChoice(edge));
             }
@@ -201,6 +223,53 @@
         {
             _state = ViewState.Error;
         }
+    }
+
+    // Presence gate «Так» — the retroactive post-seal self-attest (#3155). On success the presence is a
+    // domain fact and the edges it makes eligible are raised, so we reload: the model returns Settled with
+    // its trust edges and the flow advances to the trust question.
+    private async Task OnPresenceYes()
+    {
+        if (_model is null || _actor is null) return;
+        _presenceBusy = true;
+        _notice = null;
+        try
+        {
+            var outcome = await Client.ConfirmPresenceAsync(OccurrenceId, _actor.Value.Value, CancellationToken.None);
+            switch (outcome)
+            {
+                case ConfirmPresenceOutcome.Confirmed:
+                    await LoadAsync(); // re-read: now Present, with the trust edges the confirmation raised
+                    break;
+                case ConfirmPresenceOutcome.NotSelfCorrectable:
+                    _doneMessage = Localizer["TrustReflection.PresenceNotSelfCorrectable"];
+                    _step = Step.Done;
+                    break;
+                case ConfirmPresenceOutcome.Unavailable:
+                    _model = null; // window closed / no longer sealed — nothing to process
+                    break;
+                default:
+                    _notice = Localizer["TrustReflection.PresenceFailed"];
+                    break;
+            }
+        }
+        catch
+        {
+            _notice = Localizer["TrustReflection.PresenceFailed"];
+        }
+        finally
+        {
+            _presenceBusy = false;
+        }
+    }
+
+    // «Ні» — a terminal UI no-op (spec §Presence, #3155). It writes NO domain command: a timeout-recorded
+    // NotFulfilled already states the absence, and a booker with no part simply does not join. There is no
+    // trust gate — you cannot move trust for a class you have just said you did not attend.
+    private void OnPresenceNo()
+    {
+        _doneMessage = Localizer["TrustReflection.PresenceDeclinedMessage"];
+        _step = Step.Done;
     }
 
     private void OnChanged() => _step = Step.Answer;

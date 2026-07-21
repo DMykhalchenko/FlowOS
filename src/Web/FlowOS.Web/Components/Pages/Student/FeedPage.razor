@@ -1430,7 +1430,9 @@
     {
         if (item is TrustReflectionFeedItem reflection)
         {
-            Nav.NavigateTo($"/me/reflection/{reflection.OccurrenceId}");
+            // #3144 — the door now opens the CLOSING FORM (/me/close): presence is settled here, then
+            // trust. /me/reflection still redirects, but point the live door straight at the canonical URL.
+            Nav.NavigateTo($"/me/close/{reflection.OccurrenceId}");
             return;
         }
 

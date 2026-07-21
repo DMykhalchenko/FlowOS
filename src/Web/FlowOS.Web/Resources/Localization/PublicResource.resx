@@ -2066,6 +2066,27 @@
   <data name="TrustReflection.Changed" xml:space="preserve">
     <value>Yes, it changed</value>
   </data>
+  <data name="TrustReflection.PresenceQuestion" xml:space="preserve">
+    <value>Were you at this class?</value>
+  </data>
+  <data name="TrustReflection.PresenceYes" xml:space="preserve">
+    <value>Yes, I was</value>
+  </data>
+  <data name="TrustReflection.PresenceNo" xml:space="preserve">
+    <value>No, I wasn't</value>
+  </data>
+  <data name="TrustReflection.PresenceHint" xml:space="preserve">
+    <value>Shown only until your presence is confirmed. If the host already marked you, you go straight to the trust question.</value>
+  </data>
+  <data name="TrustReflection.PresenceDeclinedMessage" xml:space="preserve">
+    <value>Alright — thank you.</value>
+  </data>
+  <data name="TrustReflection.PresenceNotSelfCorrectable" xml:space="preserve">
+    <value>Attendance for this class was settled by the host and can't be changed here.</value>
+  </data>
+  <data name="TrustReflection.PresenceFailed" xml:space="preserve">
+    <value>Couldn't record that. Please try again.</value>
+  </data>
   <data name="TrustReflection.ToWhomQuestion" xml:space="preserve">
     <value>To whom, and how?</value>
   </data>

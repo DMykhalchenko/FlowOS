@@ -45,7 +45,6 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<FindOccurrenceBySlotQueryHandler>();
         services.AddScoped<GetActOccurrenceQueryHandler>();
         services.AddScoped<IssueTrustSignalHandler>();
-        services.AddScoped<GetOccurrencesAwaitingReflectionQueryHandler>();
         services.AddScoped<GetPendingReflectionsForSubjectQueryHandler>();
         services.AddScoped<GetConductedClassCountQueryHandler>();
         services.AddScoped<GetConductedClassCountsQueryHandler>();

@@ -1,23 +1,32 @@
-# Trust reflection (`/me/reflection/{OccurrenceId}`) — page spec
+# Closing form (`/me/reflection/{OccurrenceId}`) — page spec
 
 | field | value |
 |---|---|
-| **Route** | `/me/reflection/{OccurrenceId:guid}` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/TrustReflectionPage.razor` |
+| **Route** | `/me/close/{OccurrenceId:guid}` (Danylo 2026-07-21). `/me/reflection/{OccurrenceId}` **redirects** to it (old links, the #3110 feed item) and is then retired — the surface is the closing form, not a reflection. *(This doc folder moves to `docs/ui/pages/me/close/` with the code PR that renames the route; kept here until then so `/me/reflection`'s canon still resolves during the transition.)* |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/` — the current `TrustReflectionPage.razor` is repurposed/renamed to the closing form and moved to the `/me/close` route; a redirect page keeps `/me/reflection/{id}` working. |
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
-| **Archetype** | Tenant-Mobile / Tenant-Desktop |
+| **Archetype** | Tenant-Mobile / Tenant-Desktop — a **gate form** (§4a), one decision per step |
 | **Mockup** | `./mockup.html` |
-| **Эталон** | page-canon §8a "Post-act trust decision" |
-| **Status** | scaffolded — spec pending → this pass |
+| **Эталон** | page-canon §8a "Closing form" |
+| **Status** | canon **approved** (Danylo 2026-07-21, owner ruling B; route/gate refined after the general sign-off, newer+specific wins): route `/me/close` (redirect from `/me/reflection`); the presence gate is **skipped straight to trust when the host already recorded the participant present** (the host is the arbiter — no re-asking). Code pending the post-seal self-attest domain path (#3155, co-designed with #3142/#3088). |
 
 ## Purpose
 
-The post-event trust-signal surface — a faithful implementation of page-canon §8a: appears only for events that occurred, asks an unobtrusive yes/no ("did this event change your trust?"), and only on "yes" reveals a per-edge (teacher / space) Strengthened/Weakened choice. Never numeric, never a review, one-sided and private.
+**One post-class visit where a participant confirms they were there AND moves trust — superseding the reflection-only `/me/reflection` (#3144).** Owner ruling B (Danylo, 2026-07-21): because the epic seals classes **on the clock** (auto-seal via timeout, #3142), a participant reaches this surface **after** the act is already sealed, so presence is confirmed **retroactively here** rather than assumed settled by someone else beforehand. The surface therefore has two gates in sequence — **presence, then trust** — because trust on a class you were not at is meaningless, and the trust-signal domain already refuses a signaller who is not a Present part (`act.signaller_not_participant`).
 
-## Component inventory
+This replaces #3088's split: `ConfirmOwnPresence`/`DeclineOwnPresence` shipped as domain/application with no UI, and presence + trust lived on two separate acts (the host's roster sheet, then this reflection surface). The closing form is the single place a participant settles both.
 
-Skeleton loading blocks (`tr-skel--hero`/`tr-skel--row`) · an event recap header + info line-rows (same visual family as `../event/[SlotId]/`'s hero/rows) · a two-step gate (`Ask` → `Answer`) · per-edge direction-only toggle pair (`tr-dk--up`/`tr-dk--dn`) · a contextual dock (`tr-dock`, Пізніше / Зберегти) shown only during the `Answer` step.
+### Domain dependency (co-designed with #3142/#3088, aggregate territory)
+
+The presence gate is a **post-seal self-attest**, which the aggregate does **not permit today** — `ConfirmOwnPresence` calls `EnsureOpen()` and throws `act.occurrence_already_sealed` once sealed (`ActOccurrence.cs:474`). B requires extending the aggregate to accept a self-attest after seal. The open domain question (settled with Tesseract, not in this UI spec): is a post-seal self-confirm a **corroboration** of the sealed record, or a distinct *"I was there, though the host did not mark me"* state, and how it interacts with `PresenceDisputed`. This spec describes the UI surface; it does not legislate that semantics. The UI is stable across either outcome — the participant answers *were you here?* the same way whichever the domain records underneath.
+
+## The flow — two gates, one visit
+
+1. **Recap** (always shown, unchanged from the reflection surface): four line-rows — **time · teacher · studio · «Присутні»**.
+2. **Presence gate (NEW)** — «Ви були на цьому занятті?» with two ghost buttons: **«Так, був/була»** (→ `ConfirmOwnPresence`, post-seal self-attest present) and **«Ні, не був/була»** (→ `DeclineOwnPresence`, self-attest absent).
+3. **Trust gate** (the existing reflection, reached **only** after a confirmed presence): «Чи змінила ця подія вашу довіру?» → only on «Так», per-edge Strengthened/Weakened.
+4. **Done**.
 
 ## The recap — and where each row's number comes from
 
@@ -25,32 +34,68 @@ Four line-rows: **time** · **teacher** · **studio** · **«Присутні»*
 
 **«Присутні» is the act's own count, never Scheduling's booking count** (#2598). It is the number of participants with `Role == Student` and `Fulfilment == Present` on the `ActOccurrence` itself, carried on `OccurrenceAwaitingReflectionDto.StudentsPresent`.
 
-- A **booking** is an intention someone declared beforehand; a **part** is what actually happened. They are different numbers and only one of them is true about the act. The page originally drew `recap.Booked` and so read **«Присутні ✓ 0»** to a student who had just been in the room — on the one screen whose entire purpose is asking a human for an honest judgement about another human. A screen that opens by telling you it was not paying attention has already answered the question it is asking.
-- The **teacher is not an attendee of this row**: they are named in their own row directly above it, and the row's icon is `spots` (seats). Counting them here would name the same person twice.
+- A **booking** is an intention someone declared beforehand; a **part** is what actually happened. They are different numbers and only one of them is true about the act. A screen that opens by telling you it was not paying attention has already answered the question it is asking.
+- The **teacher is not an attendee of this row**: they are named in their own row directly above it. Counting them here would name the same person twice.
 - Someone expected who never arrived (`Fulfilment == NotFulfilled`) is not present and is not counted.
 
 ## Behaviour
 
-- Loads via `ITrustReflectionClient.GetAsync`; a `null` model (already reflected, or the ~24h window closed) shows a plain "nothing to process" message with a link back to Стрічка — **not** an error state.
-- **Step `Ask`**: "Чи змінила ця подія вашу довіру?" with two ghost buttons, «Ні, без змін» and «Так, змінила».
-  - «Ні, без змін» (No change) writes **nothing** — jumps straight to `Done` with a "nothing recorded" message. Matches §8a's "neutral = not answering" — silence and an explicit "no change" both write zero signals, by design.
-  - «Так, змінила» (Yes, it changed) advances to `Answer`.
-- **Step `Answer`**: one row per trust edge (teacher, space/host — never student↔student, per §8a); each edge has an independent **Strengthened/Weakened** toggle pair. Clicking the already-active direction again clears it back to neutral (no forced choice per edge).
-- Saving (`OnSave`) issues one `Client.IssueAsync` call **per edge that has a non-null choice** — an edge left at neutral writes nothing for that edge specifically (partial signal is valid: a student can strengthen the teacher relationship while saying nothing about the space).
-- The privacy/never-numeric guarantee is stated inline as static copy directly on the answer step ("Приватно — тільки ви це бачите. Без чисел і зірок; отримувач не дізнається.").
+- Loads via `ITrustReflectionClient.GetAsync`; a `null` model (already closed, or the reflection window elapsed) shows a plain "nothing to process" message with a link back to Стрічка — **not** an error state. The window is **48h from the class's `ExpectedEndAt`** — the existing `ActOccurrence.ReflectionWindow` (#2599/#3088), deliberately shared so the closing form and the trust reflection are one "after the class" period, not two. (Do not confuse this with #3142's separate ~24h auto-open **lookback** — `ClassLifecycleOptions.LookbackWindow`, which governs how fresh a start is to auto-open, not how long the closing form stays reachable.)
+
+### Step 1 — Presence (`Presence`) — **shown only when the participant's presence is unsettled**
+
+The gate is **skipped entirely** when the host has already recorded this participant **Present** (Danylo 2026-07-21): the host is the arbiter, their record stands, and re-asking would invite the participant to re-litigate a settled fact. Such a participant lands straight on the trust `Ask`. The gate is shown only when presence is **the participant's to settle** — a Pending part, or a part a **timeout** recorded `NotFulfilled` (no one confirmed).
+
+- «Ви були на цьому занятті?» with two ghost buttons.
+- **«Так, був/була»** → the post-seal self-attest (#3155):
+  - holds a **timeout-recorded `NotFulfilled`** part → **`SelfAttestAfterSeal`** raises it to Present (self-attested);
+  - holds **no part at all** (auto-opened occurrence, #3142 lays only a Pending Host part) → **`JoinBySelfAttest`**, after the Web layer verifies they hold a confirmed booking for the slot; the aggregate creates their Present part from that verified booking — never pre-populated at open (avoids #2719's instructor-actor trap).
+  - Either way advances to the trust gate `Ask`. `act.already_present` / `act.part_already_exists` are treated as success (idempotent).
+- **«Ні, не був/була»** → a **terminal UI no-op** (Tesseract/#3155, finalized 2026-07-21): it calls **no domain command** and ends the visit at `Done`. There is nothing to write — a timeout-recorded `NotFulfilled` already states the absence («Ні» merely agrees with it), and a participant with no part simply does not join. **No trust gate** — you cannot move trust for a class you have just said you did not attend.
+- **A host-recorded `NotFulfilled` is never raisable here** — that is the host's word (a no-show mark or arbiter resolution), and self-attest does not override the judge (provenance decision, Danylo 2026-07-21; `#3155` adds the `{Timeout|Host}` provenance since today both read `RecordedBy = default`). A participant the host recorded **Present** who wishes to say "I was not there" is a **dispute of the host's record** — deliberately out of scope (the gate simply *skips* for them, per the skip rule above); a separate decision if it is ever needed.
+- The presence answer writes immediately (it is a domain fact, not a draft), so a participant who confirms present and then abandons the trust gate has still settled presence — the two gates commit independently.
+
+### Step 2 — Trust `Ask` (reached only after a confirmed presence)
+
+- «Чи змінила ця подія вашу довіру?» with two ghost buttons, «Ні, без змін» and «Так, змінила».
+  - «Ні, без змін» writes **nothing** for trust — jumps to `Done`. §8a's "neutral = not answering": silence and an explicit "no change" both write zero trust signals, by design. (Presence has already been recorded in Step 1 — "no trust change" does not undo it.)
+  - «Так, змінила» advances to `Answer`.
+
+### Step 3 — Trust `Answer`
+
+- One row per trust edge (**teacher, space/host — never student↔student**, §8a/DEC-042); each edge has an independent **Strengthened/Weakened** toggle pair. Clicking the active direction again clears it to neutral.
+- Saving (`OnSave`) issues one `Client.IssueAsync` call **per edge with a non-null choice** (attendance signal + ledger append — the same single-sourced move the reflection surface already made; the closing form must **not** build a parallel trust path). An edge left neutral writes nothing for that edge.
+- The privacy guarantee is stated inline as static copy on the answer step: «Приватно — тільки ви це бачите. Без чисел і зірок; отримувач не дізнається.»
 
 ## Required states (page-canon §8)
 
 | State | Handling |
 |---|---|
 | initial loading | Skeleton hero + two skeleton rows, `aria-busy`. |
-| not-found / window-closed | Distinct plain message + a "До стрічки" link — model is `null`, no retry offered (there's nothing to retry; the window is genuinely closed or already answered). |
+| not-found / window-closed | Distinct plain message + a "До стрічки" link — model is `null`, no retry (the window is genuinely closed or already settled). |
 | partial failure (load) | Plain error text + a "Спробувати знову" retry link — same pattern as `../event/[SlotId]/`. |
-| mutation pending | `_busy` disables Save; the Save key's own label switches to an ellipsis while in flight. |
-| mutation success | `Done` step shows a check icon + a message that varies by outcome ("no change recorded" vs. "thank you, N signals saved") + a "До стрічки" link. |
-| mutation failure | `_notice` inline text ("Не вдалося зберегти. Спробуйте ще раз.") — page stays on the `Answer` step so the student's per-edge choices aren't lost, unlike a full-page error. |
+| presence pending | The tapped presence button shows an in-flight ellipsis; both are disabled until the self-attest commits. |
+| presence declined | `Done` with "recorded — marked absent"; the trust gate is never shown. |
+| mutation pending (trust) | `_busy` disables Save; the Save key's label switches to an ellipsis. |
+| mutation success | `Done` shows a check + a message that varies by outcome ("presence recorded" / "no change recorded" / "thank you, N signals saved") + a "До стрічки" link. |
+| mutation failure | `_notice` inline text; the page stays on the current step so choices aren't lost. |
+
+## Reconciliation with #3110
+
+`TrustReflectionFeedSource` emits a `TrustReflectionFeedItem` — "the door to the trust form" — that displaces an attended booking row in «Актуальне» and, on tap, routes to `/me/reflection/{OccurrenceId}` (`FeedPage.razor:1433`). Under B this door now opens the **closing form**, so:
+
+- `FeedPage.razor`'s `NavigateTo` target changes to **`/me/close/{OccurrenceId}`** (the feed item already carries `OccurrenceId`); the `/me/reflection` redirect keeps any old/bookmarked door working through the transition.
+- The feed item's *appearance* (a pending-close row) still reads correctly: it is the row for an act awaiting the participant's close, whether that close is presence, trust, or both.
+- Because presence is now settled **on** this surface (not assumed pre-seal), the feed item should surface for a sealed act whose participant part is **still unsettled by that participant** — not only when a trust edge is pending. That widening of the feed source's selection is a code concern for the implementation PR, noted here so the surface and its door agree.
+
+## Decisions (Danylo, 2026-07-21)
+
+These refine the general appearance sign-off; where they differ from it, the newer, more specific ruling wins.
+
+- **Route → `/me/close`.** Renamed from `/me/reflection` (a reflection is only half of what the surface now does). `/me/reflection/{OccurrenceId}` **redirects** to `/me/close/{OccurrenceId}` so old links and the #3110 feed item keep working, then `/me/reflection` is retired.
+- **Presence gate skipped when the host already recorded Present.** Not shown as a light "confirm" — the host is the arbiter, and a participant they marked present goes **straight to the trust `Ask`**. The gate appears only when presence is the participant's to settle (Pending, or a **timeout**-recorded `NotFulfilled`).
+- **Self-attest raises only a timeout-recorded non-fulfilment.** A `NotFulfilled` the **host** recorded (a no-show mark, or an arbiter resolution) is final and cannot be raised by self-attest — the participant does not overrule the judge. `#3155` adds the `{Timeout|Host}` provenance the aggregate needs (today both read `RecordedBy = default`).
 
 ## Discrepancies / backlog
 
-- **No validation gate on "at least one edge answered"** beyond the Save button's own `disabled="@(_busy || !HasAnyChoice)"` — this is correct per §8's validation-failure law (per-field inline, form stays editable), just noting there's no separate error message if a student tries to save with nothing chosen; the button simply stays disabled, which is arguably the cleaner pattern and not a real gap.
-- Shares the same hero/info-row visual vocabulary as `../event/[SlotId]/` (both use icon-led line-rows) but under a different CSS class prefix (`tr-*` vs `ev-*`) — a genuine near-duplicate presentational pattern worth folding into one shared component once the components consolidation reaches this area (not a page-spec-level fix).
+- Shares the hero/info-row visual vocabulary as `../event/[SlotId]/` under a different CSS prefix (`tr-*` vs `ev-*`) — a near-duplicate presentational pattern to fold into one shared component when the consolidation reaches this area (not a page-spec-level fix).

@@ -1,0 +1,15 @@
+@page "/me/reflection/{OccurrenceId:guid}"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@inject NavigationManager Nav
+
+@* #3144 — the surface is now the CLOSING FORM at /me/close (owner ruling B, Danylo 2026-07-21): it
+   confirms presence retroactively AND moves trust, not a reflection alone. Old links and the #3110 feed
+   item's door still point here, so /me/reflection/{id} redirects to /me/close/{id} through the transition
+   and is then retired. Replace-navigation so the canonical URL is what the back button returns to. *@
+@code {
+    [Parameter] public Guid OccurrenceId { get; set; }
+
+    protected override void OnInitialized()
+        => Nav.NavigateTo($"/me/close/{OccurrenceId}", replace: true);
+}
