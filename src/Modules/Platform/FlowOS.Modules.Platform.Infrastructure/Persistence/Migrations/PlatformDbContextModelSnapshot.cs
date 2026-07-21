@@ -295,6 +295,14 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("current_period_ends_at");
 
+                    b.Property<int>("DunningAttempt")
+                        .HasColumnType("integer")
+                        .HasColumnName("dunning_attempt");
+
+                    b.Property<DateTimeOffset?>("NextChargeAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_charge_at");
+
                     b.Property<int>("Plan")
                         .HasColumnType("integer")
                         .HasColumnName("plan");
