@@ -21,6 +21,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Modules\Platform\FlowOS.Modules.Platform.Application\FlowOS.Modules.Platform.Application.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Platform\FlowOS.Modules.Platform.Domain\FlowOS.Modules.Platform.Domain.csproj" />
+    <!-- #3179 — the IProEntitlementQuery impl lives in Platform.Infrastructure; referenced here so its
+         null-handling (no subscription → not Pro) is unit-tested against a fake repository. -->
+    <ProjectReference Include="..\..\..\src\Modules\Platform\FlowOS.Modules.Platform.Infrastructure\FlowOS.Modules.Platform.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Application\FlowOS.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Domain\FlowOS.BuildingBlocks.Domain.csproj" />
   </ItemGroup>
 </Project>
