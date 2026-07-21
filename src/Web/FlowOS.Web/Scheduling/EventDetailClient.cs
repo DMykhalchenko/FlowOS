@@ -51,6 +51,12 @@ public interface IEventDetailClient
 {
     Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken);
     Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken);
+
+    // #3172 — whether this viewer holds a usable membership for the slot's tenant, so the booking step
+    // offers «Оплатити з абонемента» ONLY to someone who actually has one (the option used to be shown to
+    // everyone). Read-only: it looks the client up by linked actor (never creates one) and returns false
+    // when there is no linked client and when no membership is usable.
+    Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken);
     Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken);
     // The actor's active booking for this slot (read-only — does not create a CRM client), or null.
     Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
@@ -90,6 +96,24 @@ public sealed class EventDetailClient : IEventDetailClient
         return new EventDetailViewModel(
             detail.SlotId, detail.Title, detail.StartUtc, detail.EndUtc,
             tenant?.Name ?? string.Empty, detail.TenantId, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status, detail.HallName, detail.PriceKopecks, detail.Description, detail.CoverImageUrl);
+    }
+
+    public async Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var tenant = new TenantId(tenantId);
+        // Read-only: resolve the client by linked actor and NEVER create one (a mere viewer of the booking
+        // step must not mint a CRM record). No linked client → no membership.
+        var client = await sp.GetRequiredService<IClientRepository>()
+            .FindByLinkedActorAsync(tenant, actor, cancellationToken).ConfigureAwait(false);
+        if (client is null)
+            return false;
+
+        var membershipId = await sp.GetRequiredService<FlowOS.Web.Booking.UsableMembershipLookup>()
+            .FindForAsync(tenant, client.Id.Value, cancellationToken).ConfigureAwait(false);
+        return membershipId is not null;
     }
 
     public async Task<RegisterOutcome> RegisterAsync(

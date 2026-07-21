@@ -772,6 +772,8 @@ public sealed class FeedPageTests : FlowOSTestContext
 
         public Task<FlowOS.Web.Scheduling.RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, FlowOS.Web.Scheduling.BookingPayTiming timing, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Web.Scheduling.RegisterOutcome.Booked);
+        public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken)
+            => Task.FromResult(false);
         public Task<FlowOS.Web.Scheduling.RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Web.Scheduling.RegisterOutcome.Waitlisted);
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
