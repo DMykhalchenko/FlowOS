@@ -58,9 +58,14 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
         var windowOpensAfter = now - ActOccurrence.ReflectionWindow;
         return await _db.ActOccurrences
             .Include(o => o.Parts)
+            // #3161 — any part for this subject, not only a Present one. A timed-out participant's part is
+            // NotFulfilled, and it is self-attestable within the window (IsSelfAttestableBy); filtering to
+            // Present here would drop it before the handler could offer the closing-form door. A sealed act
+            // has no Pending parts (Seal refuses them), so this is Present or NotFulfilled either way; the
+            // handler makes the precise per-act decision (pending edges vs self-attestable vs neither).
             .Where(o => o.Status == OccurrenceStatus.Sealed
                 && o.SealedAt >= windowOpensAfter
-                && o.Parts.Any(p => p.Fulfilment == PartFulfilment.Present && p.Subject == self))
+                && o.Parts.Any(p => p.Subject == self))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }

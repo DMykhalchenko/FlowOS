@@ -32,11 +32,18 @@ public sealed class GetPendingReflectionsForSubjectQueryHandler
             .FindSealedWithinReflectionWindowForSubjectAsync(query.Self, query.Now, cancellationToken)
             .ConfigureAwait(false);
 
-        // An act with no pending edges left is answered — it must not keep asking. The aggregate decides
-        // that (already-signalled edges, never student↔student, self must have been present); the feed
-        // only shows what it hands back.
+        // Two doors, both to the closing form (#3144), decided by the aggregate:
+        //  • a present participant with edges still to appraise — PendingReflectionEdgesFor > 0 (the aggregate
+        //    drops already-signalled edges, student↔student, and acts the self was not present for); and
+        //  • a timed-out participant whose part is self-attestable within the window — IsSelfAttestableBy
+        //    (#3161). This second door was missing: the timeout seal (#3143) recorded them NotFulfilled with
+        //    no edges, so the pending-edge check alone left them an email door (#3145) but no feed door.
+        // The two are mutually exclusive per act — a self-attestable part is NotFulfilled, so it has no
+        // pending edges until the person confirms — so an act appears at most once. A Host- or SelfDeclared-
+        // provenance non-fulfilment satisfies neither and is not surfaced.
         return candidates
-            .Where(o => o.PendingReflectionEdgesFor(query.Self, query.Now).Count > 0)
+            .Where(o => o.PendingReflectionEdgesFor(query.Self, query.Now).Count > 0
+                || o.IsSelfAttestableBy(query.Self, query.Now))
             .Select(o => new PendingReflectionDto(
                 o.Id.Value,
                 o.SlotId.Value,

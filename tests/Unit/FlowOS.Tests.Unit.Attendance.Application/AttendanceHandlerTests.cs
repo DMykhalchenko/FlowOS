@@ -102,12 +102,15 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
                 && o.Parts.Any(p => p.Fulfilment == PartFulfilment.Present && p.Subject == self))
             .ToList());
     // #2601 — the same window, across every studio: the person's question has no tenant.
+    // #3161 — any part for the subject, mirroring the real repository: a timed-out participant's part is
+    // NotFulfilled, and the handler decides self-attestability. Filtering to Present here would make the
+    // fake unable to reproduce the very case the widening added.
     public Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowForSubjectAsync(TrustSubjectRef self, DateTimeOffset now, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<ActOccurrence>>(_store
             .Where(o => o.Status == OccurrenceStatus.Sealed
                 && o.SealedAt is not null
                 && o.SealedAt.Value >= now - ActOccurrence.ReflectionWindow
-                && o.Parts.Any(p => p.Fulfilment == PartFulfilment.Present && p.Subject == self))
+                && o.Parts.Any(p => p.Subject == self))
             .ToList());
 
     // Cross-tenant by design (#1753): no TenantId filter — the tally belongs to the subject.
@@ -881,6 +884,78 @@ public sealed class GetPendingReflectionsForSubjectQueryHandlerTests
             new GetPendingReflectionsForSubjectQuery(ASubject(), DateTimeOffset.UtcNow), CancellationToken.None);
 
         Assert.Empty(pending);
+    }
+
+    // A sealed act with a present host + present second student (so it assembled) and `timedOut` recorded
+    // NotFulfilled by the timeout path. `timedOut` has no pending edges — but the closing form can still
+    // raise their part (#3155), so the feed door must appear (#3161).
+    private static ActOccurrence SealedWithTimedOutStudentFor(TenantId tenant, out TrustSubjectRef timedOut)
+    {
+        var host = ASubject();
+        timedOut = ASubject();
+        var present = ASubject();
+        var occ = ActOccurrence.Open(tenant, SlotId.New(), host, DateTimeOffset.UtcNow, "Pilates");
+        occ.ExpectPart(ActRole.Student, timedOut);
+        occ.ExpectPart(ActRole.Student, present);
+        occ.RecordStudentPresent(present, host, CommitKind.Booked);
+        occ.ResolvePendingPartsAsNotFulfilled(); // timedOut → Timeout NotFulfilled
+        occ.Seal(Assembled);
+        return occ;
+    }
+
+    // #3161 — the whole point of the widening: a timed-out participant, who has no pending trust edges,
+    // still gets the closing-form door in the feed.
+    [Fact]
+    public async Task Pending_SurfacesASelfAttestableTimedOutParticipant()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var occ = SealedWithTimedOutStudentFor(TenantId.New(), out var timedOut);
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        var pending = await new GetPendingReflectionsForSubjectQueryHandler(repo).HandleAsync(
+            new GetPendingReflectionsForSubjectQuery(timedOut, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        var row = Assert.Single(pending);
+        Assert.Equal(occ.Id.Value, row.OccurrenceId);
+    }
+
+    // The provenance line: a host-recorded no-show is the host's word (#3088) and is NOT self-correctable,
+    // so it must NOT surface as a door — the control that proves the row above is provenance-gated, not
+    // "any NotFulfilled part surfaces".
+    [Fact]
+    public async Task Pending_DoesNotSurfaceAHostRecordedNoShow()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var host = ASubject();
+        var noShow = ASubject();
+        var present = ASubject();
+        var occ = ActOccurrence.Open(TenantId.New(), SlotId.New(), host, DateTimeOffset.UtcNow, "Pilates");
+        occ.ExpectPart(ActRole.Student, noShow);
+        occ.ExpectPart(ActRole.Student, present);
+        occ.RecordStudentPresent(present, host, CommitKind.Booked);
+        occ.RecordPartNotFulfilled(ActRole.Student, noShow); // HOST provenance — final
+        occ.Seal(Assembled);
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        var pending = await new GetPendingReflectionsForSubjectQueryHandler(repo).HandleAsync(
+            new GetPendingReflectionsForSubjectQuery(noShow, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.Empty(pending);
+    }
+
+    // A present participant with edges still surfaces exactly as before — the widening added a door, it did
+    // not move the existing one.
+    [Fact]
+    public async Task Pending_StillSurfacesAPresentParticipantWithEdges()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var student = ASubject();
+        await repo.AddAsync(SealedActAt(TenantId.New(), student, out _), CancellationToken.None);
+
+        var pending = await new GetPendingReflectionsForSubjectQueryHandler(repo).HandleAsync(
+            new GetPendingReflectionsForSubjectQuery(student, DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.Single(pending);
     }
 
     private sealed class AlwaysAssembledStub : IPresenceProof

@@ -920,6 +920,85 @@ public sealed class ActOccurrenceTests
         Assert.Equal("act.already_present", ex.Message);
     }
 
+    // ── #3161 the feed's self-attestable-door predicate ─────────────────────
+
+    // The row exists exactly when SelfAttestAfterSeal would accept the confirmation: a Timeout part inside
+    // the window. This is the positive case the feed-widening exists for.
+    [Fact]
+    public void IsSelfAttestableBy_TrueForATimedOutPart_WithinWindow()
+    {
+        var occ = SealedWithTimedOutStudent(out _, out var timedOut);
+
+        Assert.True(occ.IsSelfAttestableBy(timedOut, DateTimeOffset.UtcNow));
+    }
+
+    // The mutation guard for the Fulfilment check: a PRESENT participant is already answered here and must
+    // NOT be offered a presence door (a `!= Present` mutation of the predicate would wrongly qualify them).
+    [Fact]
+    public void IsSelfAttestableBy_FalseForAPresentParticipant()
+    {
+        var occ = SealedWithTimedOutStudent(out var host, out _);
+
+        Assert.False(occ.IsSelfAttestableBy(host, DateTimeOffset.UtcNow));
+    }
+
+    // Provenance guard, host arm: a roster no-show is the host's word (#3088) and is not self-correctable,
+    // so the feed must not offer the door. Mirrors SelfAttestAfterSeal_RefusesAHostRosterNoShow.
+    [Fact]
+    public void IsSelfAttestableBy_FalseForAHostRosterNoShow()
+    {
+        var host = ASubject();
+        var student = ASubject();
+        var present = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        occ.ExpectPart(ActRole.Student, student);
+        occ.ExpectPart(ActRole.Student, present);
+        occ.RecordStudentPresent(present, host, CommitKind.Booked);
+        occ.RecordPartNotFulfilled(ActRole.Student, student); // HOST provenance
+        occ.Seal(Mutual);
+
+        Assert.False(occ.IsSelfAttestableBy(student, DateTimeOffset.UtcNow));
+    }
+
+    // Provenance guard, self-declared arm: a participant's own «I was not there» is their word, not this
+    // correction path's — declining and then finding the class in the feed must not re-offer presence.
+    [Fact]
+    public void IsSelfAttestableBy_FalseForASelfDeclaredAbsence()
+    {
+        var host = ASubject();
+        var student = ASubject();
+        var present = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        occ.ExpectPart(ActRole.Student, student);
+        occ.ExpectPart(ActRole.Student, present);
+        occ.RecordStudentPresent(present, host, CommitKind.Booked);
+        occ.DeclineOwnPresence(student, DateTimeOffset.UtcNow); // SelfDeclared provenance
+        occ.Seal(Mutual);
+
+        Assert.False(occ.IsSelfAttestableBy(student, DateTimeOffset.UtcNow));
+    }
+
+    // The window closes on the same anchor SelfAttestAfterSeal uses (ExpectedEndAt + ReflectionWindow), so
+    // the feed stops offering the door at exactly the moment the aggregate would start refusing it.
+    [Fact]
+    public void IsSelfAttestableBy_FalseOnceTheReflectionWindowHasClosed()
+    {
+        var occ = SealedWithTimedOutStudent(out _, out var timedOut);
+        var afterWindow = occ.ExpectedEndAt + ActOccurrence.ReflectionWindow + TimeSpan.FromMinutes(1);
+
+        Assert.False(occ.IsSelfAttestableBy(timedOut, afterWindow));
+    }
+
+    // Once the timed-out participant self-attests, the part is Present — the door closes, having done its job.
+    [Fact]
+    public void IsSelfAttestableBy_FalseAfterTheParticipantHasSelfAttested()
+    {
+        var occ = SealedWithTimedOutStudent(out _, out var timedOut);
+        occ.SelfAttestAfterSeal(timedOut, Mutual, DateTimeOffset.UtcNow);
+
+        Assert.False(occ.IsSelfAttestableBy(timedOut, DateTimeOffset.UtcNow));
+    }
+
     [Fact]
     public void JoinBySelfAttest_CreatesAPresentSelfAttestedStudentPart()
     {
