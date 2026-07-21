@@ -465,12 +465,26 @@
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
-    private (BookingPayTiming Timing, string Label)[] PayTimings =>
-    [
-        (BookingPayTiming.FromMembership, Localizer["Detail.PayFromMembership"].Value),
-        (BookingPayTiming.PayNow, Localizer["Detail.PayNow"].Value),
-        (BookingPayTiming.PayAfter, Localizer["Detail.PayAfter"].Value),
-    ];
+    // #3172 — whether the viewer holds a usable membership, resolved when the booking step opens
+    // (OpenSheetFromDock). Gates whether «Оплатити з абонемента» is offered at all.
+    private bool _hasMembership;
+
+    // #3172 — «Оплатити з абонемента» is offered ONLY when the viewer actually holds a usable membership;
+    // it used to be shown to everyone, so a student with no membership could pick it (the booking then
+    // consumed nothing — misleading). PayNow/PayAfter are always available. Gating the pay options by the
+    // class price (a free class needs no pay-timing choice) is a separate follow-up.
+    private (BookingPayTiming Timing, string Label)[] PayTimings
+    {
+        get
+        {
+            var timings = new List<(BookingPayTiming Timing, string Label)>();
+            if (_hasMembership)
+                timings.Add((BookingPayTiming.FromMembership, Localizer["Detail.PayFromMembership"].Value));
+            timings.Add((BookingPayTiming.PayNow, Localizer["Detail.PayNow"].Value));
+            timings.Add((BookingPayTiming.PayAfter, Localizer["Detail.PayAfter"].Value));
+            return timings.ToArray();
+        }
+    }
     private bool _busy;
     private string? _notice;
 
@@ -731,7 +745,15 @@
 
     // Dock-key entrypoints: the click originates in FlowDock, so EventDetail must be told to re-render
     // after the state toggle (a same-component @onclick would re-render on its own).
-    private Task OpenSheetFromDock() { if (_busy) return Task.CompletedTask; EnterStep(Step.Booking); return Task.CompletedTask; }
+    private async Task OpenSheetFromDock()
+    {
+        if (_busy) return;
+        // #3172 — decide whether «Оплатити з абонемента» belongs in this step BEFORE showing it: only a
+        // viewer who actually holds a usable membership for this tenant sees it.
+        _hasMembership = _model is not null && _actor is not null
+            && await Client.HasUsableMembershipAsync(_model.TenantId, _actor.Value, CancellationToken.None);
+        EnterStep(Step.Booking);
+    }
     private Task OpenCancelFromDock() { if (_busy) return Task.CompletedTask; EnterStep(Step.Cancel); return Task.CompletedTask; }
 
     // #2847 — opens the reschedule step and loads the tenant's candidate slots (its own async load, unlike

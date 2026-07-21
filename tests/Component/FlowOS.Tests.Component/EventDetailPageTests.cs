@@ -37,12 +37,20 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     private readonly FakeAttendanceAdminClient _attendanceClient = new();
 
-    private void UseClient(EventDetailViewModel? model, Guid? myBooking = null)
+    private void UseClient(EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false)
     {
-        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking));
+        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking, hasMembership));
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
     }
+
+    // #3172 — a plain student viewer (a linked actor, no host/tenant), so the Book key appears and the
+    // booking step's membership-gated option depends only on whether they hold a membership.
+    private static ClaimsPrincipal StudentUser(Guid actorId) => new(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, actorId.ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Student),
+        ], "test"));
 
     private static ClaimsPrincipal HostUser(Guid actorId, Guid tenantId) => new(new ClaimsIdentity(
         [
@@ -205,7 +213,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         // #2494 — the pay-timing choice is an INPUT, so it lives in the detail's own body as a step.
         Assert.Contains("ev-step", cut.Markup);
-        Assert.Contains("Visit from membership", cut.Markup);
+        // #3172 — this viewer holds no membership (the default fake), so «Visit from membership» is NOT
+        // offered; the always-available pay options are.
+        Assert.DoesNotContain("Visit from membership", cut.Markup);
         Assert.Contains("Pay now", cut.Markup);
 
         // …and the dock morphs to the step: «Назад» leaves without acting, «Записатися» confirms and is
@@ -216,6 +226,28 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.Find(".ev-opt").Click();
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book" && k.Enabled);
+    }
+
+    [Fact]
+    public async Task BookingStep_OffersVisitFromMembership_OnlyWhenTheViewerHoldsOne()
+    {
+        // #3172 — «Visit from membership» must appear ONLY for a viewer who actually holds a usable
+        // membership. Here they do; the no-membership case is guarded in
+        // BookDockKey_OpensAStepInTheBody_NotANestedSheet above (DoesNotContain).
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null),
+            hasMembership: true);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Book").OnClick());
+
+        Assert.Contains("Visit from membership", cut.Markup);
+        Assert.Contains("Pay now", cut.Markup);
     }
 
     [Fact]
@@ -737,6 +769,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult<Guid?>(null);
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
             => Task.FromResult(CancelOutcome.Cancelled);
+        public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken ct)
+            => Task.FromResult(false);
     }
 
     private sealed class NullFollowClient : FlowOS.Web.Student.IFollowClient
@@ -754,7 +788,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         private readonly EventDetailViewModel? _model;
         private readonly Guid? _myBooking;
-        public FakeEventDetailClient(EventDetailViewModel? model, Guid? myBooking = null) { _model = model; _myBooking = myBooking; }
+        private readonly bool _hasMembership;
+        public FakeEventDetailClient(EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false)
+        { _model = model; _myBooking = myBooking; _hasMembership = hasMembership; }
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => Task.FromResult(_model);
         public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken ct)
             => Task.FromResult(RegisterOutcome.Booked);
@@ -764,6 +800,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(_myBooking);
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
             => Task.FromResult(CancelOutcome.Cancelled);
+        public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken ct)
+            => Task.FromResult(_hasMembership);
     }
 
     // #2276
