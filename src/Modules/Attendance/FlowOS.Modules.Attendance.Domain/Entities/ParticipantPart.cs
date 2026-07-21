@@ -84,17 +84,22 @@ public sealed class ParticipantPart
     // ActOccurrence.ExpectPart calls this for each. Pending parts are the NORMAL state of a freshly opened
     // occurrence, not a hypothetical — which is precisely why self-attestation has something to resolve,
     // and why an unresolved one silently blocks Seal() and every trust edge behind it.
+    // commitKind defaults to Booked — the kind every expected student/teacher part carries (#2278). The
+    // auto-opened Host part (#3142) passes HostAnchor so a Pending host still reads as the host anchor,
+    // exactly as the manually-opened Present host does; only its fulfilment differs (Pending, because the
+    // clock opened the class and holds no proof the host was there).
     internal static ParticipantPart CreatePending(
         ParticipantPartId id,
         ActRole role,
-        TrustSubjectRef? subject)
+        TrustSubjectRef? subject,
+        CommitKind commitKind = CommitKind.Booked)
         => new()
         {
             Id = id,
             Role = role,
             Subject = subject,
             Fulfilment = PartFulfilment.Pending,
-            CommitKind = CommitKind.Booked,
+            CommitKind = commitKind,
             RecordedBy = default,
         };
 

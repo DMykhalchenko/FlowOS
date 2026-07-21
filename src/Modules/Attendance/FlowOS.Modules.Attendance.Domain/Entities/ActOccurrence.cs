@@ -82,6 +82,23 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         return occurrence;
     }
 
+    // #3142 — the CLOCK opened this class, not the host. Identical to Open() except the Host part is laid
+    // PENDING, not Present: an occurrence no one touched holds no proof the host was in the room, and
+    // laying it Present would let a ghost class with one confederate harvest host trust (epic #3083). The
+    // host confirms their part later through the closing form (#3144), the same self-attestation visit any
+    // participant uses — so a Pending Host part is the normal resting state of an auto-opened occurrence,
+    // exactly as Pending student/teacher parts already are. Open() stays the manual path, where the host
+    // IS present by the act of opening the roster.
+    public static ActOccurrence OpenOnSchedule(
+        TenantId tenantId, SlotId slotId, TrustSubjectRef hostSubject, DateTimeOffset expectedEndAt, string? discipline = null)
+    {
+        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, expectedEndAt, discipline);
+        occurrence._parts.Add(ParticipantPart.CreatePending(
+            ParticipantPartId.New(), ActRole.Host, hostSubject, CommitKind.HostAnchor));
+        occurrence._domainEvents.Add(new ActOccurrenceOpened(occurrence.Id, slotId, tenantId, expectedEndAt, DateTimeOffset.UtcNow));
+        return occurrence;
+    }
+
     // #3087 — the RULE lives here, the CLOCK does not. Attendance may not read Scheduling's time
     // (DEC-059), and an aggregate that decided its own state from `DateTimeOffset.UtcNow` would be
     // untestable at a boundary and would change under a reader's feet. The composition that owns the clock

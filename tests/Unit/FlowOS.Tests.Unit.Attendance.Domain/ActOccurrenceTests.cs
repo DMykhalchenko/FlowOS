@@ -26,6 +26,60 @@ public sealed class ActOccurrenceTests
     }
 
     // #2093 — denormalized from Scheduling.ScheduleSlot.Discipline, feeds the per-discipline aura weight.
+    // #3142 — the clock-opened path. Its whole reason to exist is that the Host part is PENDING, not
+    // Present: an occurrence no one touched holds no proof the host was there, so it must not seed host
+    // trust. The manual Open() below is the control — it lays the SAME host Present, so this pair proves
+    // the two paths genuinely differ rather than the assertion passing for any host part.
+    [Fact]
+    public void OpenOnSchedule_LaysHostPartPending_NotPresent()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.OpenOnSchedule(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+
+        var hostPart = Assert.Single(occ.Parts, p => p.Role == ActRole.Host);
+        Assert.Equal(PartFulfilment.Pending, hostPart.Fulfilment);
+        Assert.Equal(OccurrenceStatus.Open, occ.Status);
+        Assert.Single(occ.DomainEvents.OfType<ActOccurrenceOpened>());
+    }
+
+    [Fact]
+    public void Open_Manual_LaysHostPartPresent_TheControl()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+
+        Assert.Equal(PartFulfilment.Present, Assert.Single(occ.Parts, p => p.Role == ActRole.Host).Fulfilment);
+    }
+
+    // A Pending host carries NO presence evidence (ParticipantPart.Evidence), so nothing about an
+    // auto-opened, unconfirmed host can seed a trust edge — the anti-abuse rule stated as data.
+    [Fact]
+    public void OpenOnSchedule_HostPart_HasNoPresenceEvidence()
+    {
+        var occ = ActOccurrence.OpenOnSchedule(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+
+        Assert.Equal(PresenceEvidence.None, Assert.Single(occ.Parts, p => p.Role == ActRole.Host).Evidence);
+    }
+
+    // The host is still the host anchor — only its fulfilment differs from the manual path, not its
+    // commit kind — so when it is later confirmed it reads exactly as a host, not a booked attendee.
+    [Fact]
+    public void OpenOnSchedule_HostPart_KeepsHostAnchorCommitKind()
+    {
+        var occ = ActOccurrence.OpenOnSchedule(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+
+        Assert.Equal(CommitKind.HostAnchor, Assert.Single(occ.Parts, p => p.Role == ActRole.Host).CommitKind);
+    }
+
+    [Fact]
+    public void OpenOnSchedule_StoresExpectedEndAtAndDiscipline()
+    {
+        var end = DateTimeOffset.UtcNow.AddHours(1);
+        var occ = ActOccurrence.OpenOnSchedule(ATenant(), ASlot(), ASubject(), end, "Vinyasa");
+
+        Assert.Equal(end, occ.ExpectedEndAt);
+        Assert.Equal("Vinyasa", occ.Discipline);
+    }
+
     [Fact]
     public void Open_WithDiscipline_StoresIt()
     {
