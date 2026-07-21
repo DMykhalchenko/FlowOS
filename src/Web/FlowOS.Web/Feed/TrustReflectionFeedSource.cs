@@ -1,8 +1,14 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.DependencyInjection;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingStatus = FlowOS.Modules.Booking.Domain.Entities.BookingStatus;
 
 namespace FlowOS.Web.Feed;
 
@@ -17,6 +23,13 @@ namespace FlowOS.Web.Feed;
 // It did: this source threw, SafeLoadAsync degraded it to empty, and the feed rendered calmly without the
 // pending-reflection row — which is the ONLY door to /me/reflection/{id} (#2601), inside a window that
 // closes in 24 hours and never reopens. A cell that lies quietly is worse than a cell that breaks.
+//
+// #3164 — it now surfaces a SECOND kind of door: a CONFIRMED BOOKER WHO NEVER GOT A PART. An auto-opened
+// class (#3142) that times out seals with no student parts, so a booked-but-never-checked-in student is
+// invisible to GetPendingReflectionsForSubjectQuery (which keys on holding a part, #3161) — yet the
+// closing form's JoinBySelfAttest path (#3155/#3144) is built exactly for them. Finding them is the
+// reverse of the closing form's own check: actor → CRM clients → confirmed bookings → the slot's sealed
+// occurrence they hold no part in. Both kinds render as the same TrustReflectionFeedItem to /me/close.
 internal sealed class TrustReflectionFeedSource
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -28,39 +41,113 @@ internal sealed class TrustReflectionFeedSource
         _events = events;
     }
 
+    // A closing-form door to render: an occurrence the person may still settle, whether they hold a part
+    // (pending/self-attestable, #3161) or only a confirmed booking (joinable, #3164).
+    private readonly record struct ClosingDoor(Guid OccurrenceId, Guid SlotId, DateTimeOffset SealedAt, string? Discipline);
+
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
         PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to)
     {
-        IReadOnlyList<PendingReflectionDto> pending;
+        var self = TrustSubjectRef.From(actorId);
+        var now = DateTimeOffset.UtcNow;
+
+        var doors = new List<ClosingDoor>();
+        var seenOccurrences = new HashSet<Guid>();
+
         await using (var scope = _scopeFactory.CreateAsyncScope())
         {
-            var handler = scope.ServiceProvider.GetRequiredService<GetPendingReflectionsForSubjectQueryHandler>();
-            pending = await handler.HandleAsync(
-                new GetPendingReflectionsForSubjectQuery(
-                    TrustSubjectRef.From(actorId), DateTimeOffset.UtcNow),
-                CancellationToken.None).ConfigureAwait(false);
+            var sp = scope.ServiceProvider;
+
+            // (1) Acts where the person holds a part still to settle — pending edges or a self-attestable
+            // timeout (#3161). These carry a part, so they can never coincide with the join case below.
+            var pending = await sp.GetRequiredService<GetPendingReflectionsForSubjectQueryHandler>()
+                .HandleAsync(new GetPendingReflectionsForSubjectQuery(self, now), CancellationToken.None)
+                .ConfigureAwait(false);
+            foreach (var p in pending)
+                if (seenOccurrences.Add(p.OccurrenceId))
+                    doors.Add(new ClosingDoor(p.OccurrenceId, p.SlotId, p.SealedAt, p.Discipline));
+
+            // (2) Acts the person confirmed-booked but never got a part in (#3164) — the reverse of the
+            // closing form's own booking check, run from the person instead of the occurrence.
+            foreach (var door in await ResolveJoinableClosingsAsync(sp, actorId, self, now).ConfigureAwait(false))
+                if (seenOccurrences.Add(door.OccurrenceId))
+                    doors.Add(door);
         }
 
         var items = new List<IEventFeedItem>();
-        foreach (var reflection in pending)
+        foreach (var door in doors)
         {
-            // The act was sealed inside the caller's window or it does not belong on this axis. The 24h
+            // The act was sealed inside the caller's window or it does not belong on this axis. The 48h
             // reflection window is shorter than Актуальне's past week, so in practice this drops nothing —
             // but the feed asked for a span, and a source that ignores the span it was given is a source
             // that will one day leak a row into a window that never asked for it.
-            if (reflection.SealedAt < from || reflection.SealedAt >= to)
+            if (door.SealedAt < from || door.SealedAt >= to)
                 continue;
 
-            var recap = await _events.GetAsync(reflection.SlotId, CancellationToken.None).ConfigureAwait(false);
-
+            var recap = await _events.GetAsync(door.SlotId, CancellationToken.None).ConfigureAwait(false);
             items.Add(new TrustReflectionFeedItem(
-                reflection.OccurrenceId,
-                reflection.SlotId,
-                recap?.Title ?? reflection.Discipline ?? string.Empty,
+                door.OccurrenceId,
+                door.SlotId,
+                recap?.Title ?? door.Discipline ?? string.Empty,
                 recap?.StudioName ?? string.Empty,
-                reflection.SealedAt));
+                door.SealedAt));
         }
 
         return items;
+    }
+
+    // #3164 — the person's confirmed bookings whose class has sealed within the window and holds no part
+    // for them. Mirrors TrustReflectionClient.HasConfirmedBookingAsync in reverse: there the occurrence is
+    // known and the booking is looked up; here the bookings are known and the occurrence is looked up. A
+    // booking carries a CRM ClientId, so the actor resolves to their client rows first (across tenants — a
+    // student's classes span studios, #2601). The `no part` guard is what keeps this disjoint from (1):
+    // once they self-attest or join, they hold a part and (1) owns the row.
+    private static async Task<IReadOnlyList<ClosingDoor>> ResolveJoinableClosingsAsync(
+        IServiceProvider sp, PlatformActorId actorId, TrustSubjectRef self, DateTimeOffset now)
+    {
+        var clients = sp.GetRequiredService<IClientRepository>();
+        var bookings = sp.GetRequiredService<IBookingRepository>();
+        var occurrences = sp.GetRequiredService<IActOccurrenceRepository>();
+
+        var doors = new List<ClosingDoor>();
+        var seen = new HashSet<Guid>();
+
+        var myClients = await clients.GetByLinkedActorAcrossTenantsAsync(actorId, CancellationToken.None).ConfigureAwait(false);
+        foreach (var client in myClients)
+        {
+            // Booking keys clients by its OWN ClientId value type (a Guid wrapper distinct from CRM's) — the
+            // two never join except through the shared Guid, so the id crosses the boundary as a value.
+            var myBookings = await bookings
+                .GetByClientAcrossTenantsAsync(new BookingClientId(client.Id.Value), CancellationToken.None)
+                .ConfigureAwait(false);
+            foreach (var booking in myBookings)
+            {
+                if (booking.Status != BookingStatus.Confirmed)
+                    continue;
+
+                var occurrence = await occurrences
+                    .FindBySlotAsync(new SlotId(booking.SlotId.Value), booking.TenantId, CancellationToken.None)
+                    .ConfigureAwait(false);
+                if (occurrence is null || occurrence.Status != OccurrenceStatus.Sealed || occurrence.SealedAt is null)
+                    continue;
+
+                // The aggregate's own window (48h from ExpectedEndAt) — the same instant SelfAttestAfterSeal
+                // and the closing form's GetAsync enforce, so the feed offers the door exactly while the
+                // join would be accepted.
+                if (now > occurrence.ExpectedEndAt + ActOccurrence.ReflectionWindow)
+                    continue;
+
+                // Holding a part means (1) already owns this row — a present or self-attestable participant
+                // is not a join candidate.
+                if (occurrence.Parts.Any(p => p.Subject == self))
+                    continue;
+
+                if (seen.Add(occurrence.Id.Value))
+                    doors.Add(new ClosingDoor(
+                        occurrence.Id.Value, occurrence.SlotId.Value, occurrence.SealedAt.Value, occurrence.Discipline));
+            }
+        }
+
+        return doors;
     }
 }
