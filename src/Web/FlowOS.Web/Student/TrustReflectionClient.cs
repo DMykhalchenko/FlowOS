@@ -249,21 +249,32 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
 
             return ConfirmPresenceOutcome.Confirmed;
         }
-        catch (InvalidOperationException ex) when (ex.Message is "act.already_present" or "act.part_already_exists")
+        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
         {
-            return ConfirmPresenceOutcome.Confirmed; // idempotent — the presence is what we wanted recorded
-        }
-        catch (InvalidOperationException ex) when (ex.Message == "act.non_fulfilment_not_self_correctable")
-        {
-            return ConfirmPresenceOutcome.NotSelfCorrectable; // the host's word — not the participant's to overturn
-        }
-        catch (InvalidOperationException ex) when (
-            ex.Message is "act.reflection_window_closed" or "act.occurrence_not_sealed"
-                or "act.occurrence_not_found" or "act.no_expected_part_for_subject")
-        {
-            return ConfirmPresenceOutcome.Unavailable;
+            // #3165 — map EVERY domain-error code the self-attest/join handlers raise, including one added
+            // to the aggregate LATER: the previous per-code arms would have let a new code leak uncaught
+            // (the reverse of the widening-a-handler trap). IsDomainErrorCode is pattern-based (a dot, no
+            // spaces), so a genuine non-domain InvalidOperationException — a real bug — still propagates.
+            return MapConfirmOutcome(ex.Message);
         }
     }
+
+    // The domain-code → outcome mapping, kept pure and TOTAL so an unrecognised code is a handled Failed,
+    // never an escape. Extracted from ConfirmPresenceAsync's catch so the rest-arm is unit-testable with a
+    // code the aggregate does not raise today (#3165).
+    internal static ConfirmPresenceOutcome MapConfirmOutcome(string code) => code switch
+    {
+        // Idempotent: the presence we wanted recorded already is.
+        "act.already_present" or "act.part_already_exists" => ConfirmPresenceOutcome.Confirmed,
+        // The host's word — not the participant's to overturn here.
+        "act.non_fulfilment_not_self_correctable" => ConfirmPresenceOutcome.NotSelfCorrectable,
+        // Nothing to process: not sealed, window closed, or the act/part is gone.
+        "act.reflection_window_closed" or "act.occurrence_not_sealed"
+            or "act.occurrence_not_found" or "act.no_expected_part_for_subject" => ConfirmPresenceOutcome.Unavailable,
+        // The rest-arm: any other domain refusal — e.g. a guard added to the aggregate after this was
+        // written — surfaces as a handled failure instead of an uncaught exception.
+        _ => ConfirmPresenceOutcome.Failed,
+    };
 
     // Does this actor hold a CONFIRMED booking for the slot? A booking carries a CRM ClientId, so the
     // actor is resolved to their client in this tenant first — a student who booked is invisible on the
