@@ -40,7 +40,11 @@ public sealed class WebClientScopeIsolationGuardTests
         // StudentPaymentMethodsClient migrated (#2583): it raced the circuit's CrmDbContext and crashed
         // /me/settings into the ErrorBoundary the moment the shell's init gained one more await.
         "StudentClient", "TrustReflectionClient",
-        "PractitionerClient", "ProfileHeroClient", "HostPaymentClient", "HostCalendarClient",
+        // ProfileHeroClient migrated (#3157): it constructor-injected nine Attendance/Scheduling/Platform
+        // query handlers + ITenantRepository (and the profile hero backs /me/profile) — both methods now
+        // open their own IServiceScopeFactory child scope, and the shared BuildEvents/ExpandDistribution
+        // helpers take the scope-resolved deps as parameters.
+        "PractitionerClient", "HostPaymentClient", "HostCalendarClient",
         // TrustLedgerClient migrated (#2489): it raced the circuit's DbContext and crashed the ONLY place a
         // practitioner can see their own trust — found by looking at the surface, not by a test.
         "DiscoverClient", "CollaborationClient", "PractitionerScheduleClient",
