@@ -168,6 +168,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         public IReadOnlyList<DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
         public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto>(null!);
+        public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken ct) => throw new NotSupportedException();
         public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto>(null!);
         public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken ct)

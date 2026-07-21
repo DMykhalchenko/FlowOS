@@ -2222,4 +2222,10 @@
   <data name="Conversion.ErrorCity" xml:space="preserve">
     <value>Будь ласка, вкажіть місто.</value>
   </data>
+  <data name="ProfileBioEdit.PracticeSinceLabel" xml:space="preserve">
+    <value>Практикую з (рік)</value>
+  </data>
+  <data name="ProfileBioEdit.PracticeSinceHint" xml:space="preserve">
+    <value>Рік, коли ви почали практику — показується як «N років практики» на вашій картці у Discover.</value>
+  </data>
 </root>

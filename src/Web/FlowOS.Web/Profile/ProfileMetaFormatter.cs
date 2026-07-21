@@ -54,6 +54,14 @@ public static class ProfileMetaFormatter
     public static string ClassCount(IStringLocalizer localizer, int n)
         => Plural(localizer, "ProfileSocial.Classes", n);
 
+    /// <summary>
+    /// «N років практики» in the correct Ukrainian form — the SAME string the unified Profile hero uses
+    /// for its practice-time, reused on Discover's PractitionerDetail so the owner-declared experience
+    /// (#2818) reads identically to the derived one and no second set of plural strings can drift.
+    /// </summary>
+    public static string YearsOfPractice(IStringLocalizer localizer, int years)
+        => Plural(localizer, "ProfileSocial.PracticeYears", years);
+
     private static string Plural(IStringLocalizer localizer, string keyPrefix, int n)
     {
         var form = UkrainianForm(n);

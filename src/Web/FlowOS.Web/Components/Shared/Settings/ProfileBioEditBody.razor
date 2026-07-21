@@ -31,6 +31,14 @@ else
                    Name="practitioner-city"
                    @bind-Value="_location" />
 
+    @* #2818 — the year the practitioner began practising, the owner-declared source for «N років практики»
+       on the Discover card. Empty clears it. Type="number" so touch devices get a numeric keypad. *@
+    <FlowLineField Label="@Localizer["ProfileBioEdit.PracticeSinceLabel"]"
+                   Name="practitioner-practice-since"
+                   Type="number"
+                   @bind-Value="_practiceSince" />
+    <p class="pbe-hint">@Localizer["ProfileBioEdit.PracticeSinceHint"]</p>
+
     <FlowTextarea Label="@Localizer["ProfileBioEdit.Label"]"
                   Name="practitioner-bio"
                   Rows="6"
@@ -45,6 +53,7 @@ else
 
     private string? _bio;
     private string? _location;
+    private string? _practiceSince;
     private bool _loading = true;
     private bool _isError;
     private string? _message;
@@ -82,6 +91,7 @@ else
             var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
             _bio = profile?.Bio;
             _location = profile?.Location;
+            _practiceSince = profile?.PracticeSinceYear?.ToString();
         }
         finally
         {
@@ -102,6 +112,20 @@ else
             return;
         }
 
+        // #2818 — an empty field clears the year; a non-numeric one is a local input error caught before any
+        // write. A valid year still faces the domain's range guards (too-early / in-future), surfaced below.
+        int? practiceSinceYear = null;
+        if (!string.IsNullOrWhiteSpace(_practiceSince))
+        {
+            if (!int.TryParse(_practiceSince.Trim(), out var parsedYear))
+            {
+                _isError = true;
+                _message = DomainErrorLocalizer.Localize("practitioner.practice_since_invalid");
+                return;
+            }
+            practiceSinceYear = parsedYear;
+        }
+
         try
         {
             await PractitionerClient.SetBioAsync(actorId.Value, _bio, CancellationToken.None);
@@ -110,6 +134,7 @@ else
             var city = _location?.Trim();
             if (!string.IsNullOrEmpty(city))
                 await PractitionerClient.SetLocationAsync(actorId.Value, city, CancellationToken.None);
+            await PractitionerClient.SetPracticeSinceAsync(actorId.Value, practiceSinceYear, CancellationToken.None);
             Nav.NavigateTo("/practitioner/profile");
         }
         catch (InvalidOperationException ex)
