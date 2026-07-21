@@ -545,6 +545,25 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         return edges;
     }
 
+    // #3161 — the FEED's counterpart to SelfAttestAfterSeal's guard: true exactly when `self` holds a part
+    // the timeout recorded NotFulfilled and the reflection window is still open, so the closing form (#3144)
+    // could raise it back to Present (SelfAttestAfterSeal, #3155). Such a part has NO pending reflection
+    // edges yet — edges are raised only once the person self-attests present — so PendingReflectionEdgesFor
+    // alone would leave a timed-out participant with an email door (#3145) but no feed door.
+    //
+    // A Host- or SelfDeclared-provenance non-fulfilment is deliberately NOT offered: the host's word is
+    // final (#3088 host-as-arbiter) and a self-declared absence is the participant's own «I was not there».
+    // The provenance check mirrors SelfAttestAfterSeal's `!= Timeout` refusal one-for-one, so the feed never
+    // shows a door the aggregate would then refuse to open.
+    public bool IsSelfAttestableBy(TrustSubjectRef self, DateTimeOffset now)
+    {
+        if (!IsReflectionWindowOpen(now))
+            return false;
+
+        var part = _parts.FirstOrDefault(p => p.Subject == self);
+        return part is { Fulfilment: PartFulfilment.NotFulfilled, NonFulfilmentSource: NonFulfilmentSource.Timeout };
+    }
+
     private void EmitEdgeEligibilities()
     {
         var presentStudents = _parts.Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue).ToList();
