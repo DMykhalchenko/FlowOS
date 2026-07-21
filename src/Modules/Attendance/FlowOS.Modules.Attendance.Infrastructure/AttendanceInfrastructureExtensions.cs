@@ -30,6 +30,7 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<MarkAttendanceHandler>();
         services.AddScoped<GetAttendanceByBookingQueryHandler>();
         services.AddScoped<OpenActOccurrenceHandler>();
+        services.AddScoped<OpenOccurrenceOnScheduleHandler>();
         services.AddScoped<RecordTeacherPresentHandler>();
         services.AddScoped<RecordStudentPresentHandler>();
         // #3088 — self-attested presence + host arbitration.

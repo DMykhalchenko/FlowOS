@@ -1,0 +1,135 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Commands;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain.Entities;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using NSubstitute;
+using Xunit;
+using AttSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
+
+namespace FlowOS.Tests.Component;
+
+// #3142 — the clock-driven open sweep. These drive the sweeper directly (the BackgroundService is a thin
+// timer around it), with a real OpenOccurrenceOnScheduleHandler over a backing store so an opened
+// occurrence is visible to the next existence check.
+public sealed class ClassLifecycleSweeperTests
+{
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    [Fact]
+    public async Task Disabled_OpensNothing()
+    {
+        var slot = SlotStartedAt(Now.AddMinutes(-10));
+        var h = new Harness(enabled: false, candidates: [slot], host: AnActor());
+
+        var opened = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(0, opened);
+        Assert.Empty(h.Store);
+    }
+
+    [Fact]
+    public async Task StartedClass_WithNoOccurrence_IsOpened_WithHostPending()
+    {
+        var slot = SlotStartedAt(Now.AddMinutes(-10));
+        var h = new Harness(enabled: true, candidates: [slot], host: AnActor());
+
+        var opened = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(1, opened);
+        var occ = Assert.Single(h.Store);
+        Assert.Equal(slot.TenantId, occ.TenantId);
+        Assert.Equal(slot.TimeRange.EndUtc, occ.ExpectedEndAt);
+        // The keystone anti-abuse rule end-to-end: the clock-opened class anchors a PENDING host.
+        Assert.Equal(PartFulfilment.Pending, Assert.Single(occ.Parts, p => p.Role == ActRole.Host).Fulfilment);
+    }
+
+    [Fact]
+    public async Task ClassAlreadyOpened_IsNotReopened()
+    {
+        var slot = SlotStartedAt(Now.AddMinutes(-10));
+        var h = new Harness(enabled: true, candidates: [slot], host: AnActor());
+        // A prior manual open (Host Present) already exists for this slot.
+        h.Store.Add(ActOccurrence.Open(slot.TenantId, new AttSlotId(slot.Id.Value), TrustSubjectRef.From(AnActor()), slot.TimeRange.EndUtc));
+
+        var opened = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(0, opened);
+        var occ = Assert.Single(h.Store);
+        // Untouched: the manual Present host was not overwritten by the sweep.
+        Assert.Equal(PartFulfilment.Present, Assert.Single(occ.Parts, p => p.Role == ActRole.Host).Fulfilment);
+    }
+
+    [Fact]
+    public async Task TenantWithNoHost_IsSkipped_NotAnchoredOnNobody()
+    {
+        var slot = SlotStartedAt(Now.AddMinutes(-10));
+        var h = new Harness(enabled: true, candidates: [slot], host: null);
+
+        var opened = await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        Assert.Equal(0, opened);
+        Assert.Empty(h.Store);
+    }
+
+    // The lookback bound is enforced by the WINDOW the sweeper asks for — it must query [now-lookback, now],
+    // so enabling the switch never back-opens a class that started before the window (DoD).
+    [Fact]
+    public async Task Queries_OnlyTheLookbackWindow_EndingAtNow()
+    {
+        var h = new Harness(enabled: true, candidates: [], host: AnActor());
+
+        await h.Sweeper.SweepAsync(Now, CancellationToken.None);
+
+        await h.Slots.Received(1).GetAllBookingOpenByDateRangeAsync(
+            Now - TimeSpan.FromHours(24), Now, Arg.Any<CancellationToken>());
+    }
+
+    private static PlatformActorId AnActor() => PlatformActorId.New();
+
+    private static ScheduleSlot SlotStartedAt(DateTimeOffset start)
+        => ScheduleSlot.Create(TenantId.New(), "Morning Vinyasa", new TimeRange(start, start.AddHours(1)), 10, "Vinyasa", HallId.New());
+
+    private sealed class Harness
+    {
+        public List<ActOccurrence> Store { get; } = [];
+        public ClassLifecycleSweeper Sweeper { get; }
+        public IScheduleSlotRepository Slots { get; }
+
+        public Harness(bool enabled, IReadOnlyList<ScheduleSlot> candidates, PlatformActorId? host)
+        {
+            var slots = Substitute.For<IScheduleSlotRepository>();
+            slots.GetAllBookingOpenByDateRangeAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+                .Returns(candidates);
+            Slots = slots;
+
+            var occurrences = Substitute.For<IActOccurrenceRepository>();
+            occurrences.FindBySlotAsync(Arg.Any<AttSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(ci => Store.FirstOrDefault(o => o.SlotId == ci.Arg<AttSlotId>() && o.TenantId == ci.Arg<TenantId>()));
+            occurrences.When(r => r.AddAsync(Arg.Any<ActOccurrence>(), Arg.Any<CancellationToken>()))
+                .Do(ci => Store.Add(ci.Arg<ActOccurrence>()));
+            occurrences.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+
+            var hostResolver = Substitute.For<ITenantHostResolver>();
+            hostResolver.ResolveHostActorAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(host);
+
+            var options = Options.Create(new ClassLifecycleOptions
+            {
+                AutoOpenEnabled = enabled,
+                LookbackWindow = TimeSpan.FromHours(24),
+            });
+
+            Sweeper = new ClassLifecycleSweeper(
+                slots, occurrences, hostResolver, new OpenOccurrenceOnScheduleHandler(occurrences),
+                options, NullLogger<ClassLifecycleSweeper>.Instance);
+        }
+    }
+}
