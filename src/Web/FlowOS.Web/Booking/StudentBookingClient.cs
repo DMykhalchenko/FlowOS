@@ -6,6 +6,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Booking;
 
@@ -38,22 +39,15 @@ public interface IStudentBookingClient
 
 public sealed class StudentBookingClient : IStudentBookingClient
 {
-    private readonly GetClientBookingsAcrossTenantsQueryHandler _bookings;
-    private readonly IClientRepository _clients;
-    private readonly IScheduleSlotRepository _slots;
-    private readonly ITenantRepository _tenants;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public StudentBookingClient(
-        GetClientBookingsAcrossTenantsQueryHandler bookings,
-        IClientRepository clients,
-        IScheduleSlotRepository slots,
-        ITenantRepository tenants)
-    {
-        _bookings = bookings;
-        _clients = clients;
-        _slots = slots;
-        _tenants = tenants;
-    }
+    // #3138 / ADR-0014 — was constructor-injecting four circuit-lifetime deps (a query handler + three
+    // repositories), so every read ran on the circuit's shared DbContext. The feed loads this alongside
+    // other components, and their overlapping async reads raced the same context — "A second operation was
+    // started on this context instance" (#2453), which failed EnrichAsync and emptied the commitment feed
+    // intermittently. Resolve per-operation from a fresh child scope instead, like StudioSettingsClient /
+    // SlotAttendanceProjectionClient (#3110).
+    public StudentBookingClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<IReadOnlyList<EnrichedBookingDto>> GetUpcomingBookingsAsync(
         PlatformActorId actorId, CancellationToken cancellationToken)
@@ -77,16 +71,26 @@ public sealed class StudentBookingClient : IStudentBookingClient
 
     private async Task<List<EnrichedBookingDto>> EnrichAsync(PlatformActorId actorId, CancellationToken cancellationToken)
     {
+        // One child scope for the whole operation — its reads run sequentially on ITS OWN DbContext, off the
+        // circuit's, so nothing on screen can race them (ADR-0014). The same "one scope, sequential reads"
+        // shape as CrmAdminClient.GetClientCardAsync.
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var clientRepo = sp.GetRequiredService<IClientRepository>();
+        var bookingsHandler = sp.GetRequiredService<GetClientBookingsAcrossTenantsQueryHandler>();
+        var tenants = sp.GetRequiredService<ITenantRepository>();
+        var slots = sp.GetRequiredService<IScheduleSlotRepository>();
+
         // #2965 — resolve the actor to every CRM client they are (one per studio they belong to); a booking
         // is stored under that per-tenant CRM client id, never the actor id. No linked client ⇒ no bookings.
-        var clients = await _clients.GetByLinkedActorAcrossTenantsAsync(actorId, cancellationToken).ConfigureAwait(false);
+        var clients = await clientRepo.GetByLinkedActorAcrossTenantsAsync(actorId, cancellationToken).ConfigureAwait(false);
         if (clients.Count == 0)
             return [];
 
         var bookings = new List<TenantScopedBookingDto>();
         foreach (var client in clients)
         {
-            var forClient = await _bookings.HandleAsync(
+            var forClient = await bookingsHandler.HandleAsync(
                 new GetClientBookingsAcrossTenantsQuery(new ClientId(client.Id.Value)), cancellationToken).ConfigureAwait(false);
             bookings.AddRange(forClient);
         }
@@ -102,12 +106,12 @@ public sealed class StudentBookingClient : IStudentBookingClient
             var tenantId = new TenantId(b.TenantId);
             if (!tenantNames.TryGetValue(b.TenantId, out var tenantName))
             {
-                var tenant = await _tenants.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
+                var tenant = await tenants.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
                 tenantName = tenant?.Name ?? string.Empty;
                 tenantNames[b.TenantId] = tenantName;
             }
 
-            var slot = await _slots.FindAsync(new ScheduleSlotId(b.SlotId), tenantId, cancellationToken).ConfigureAwait(false);
+            var slot = await slots.FindAsync(new ScheduleSlotId(b.SlotId), tenantId, cancellationToken).ConfigureAwait(false);
             result.Add(new EnrichedBookingDto(
                 b.Id,
                 b.TenantId,

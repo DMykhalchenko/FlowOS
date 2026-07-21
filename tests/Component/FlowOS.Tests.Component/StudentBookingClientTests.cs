@@ -10,6 +10,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
@@ -40,9 +41,8 @@ public sealed class StudentBookingClientTests
         var booking = Booking.Create(tenantId, new BookingClientId(client.Id.Value), new BookingSlotId(slotId.Value), tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
         booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
 
-        var sut = new StudentBookingClient(
-            new GetClientBookingsAcrossTenantsQueryHandler(
-                new FakeBookingRepository(booking, forClientId: client.Id.Value)),
+        var sut = Build(
+            new FakeBookingRepository(booking, forClientId: client.Id.Value),
             new FakeClientRepository(actor, client),
             new FakeSlotRepository(SeedFutureSlot(tenantId, slotId)),
             new NullTenantRepository());
@@ -57,8 +57,8 @@ public sealed class StudentBookingClientTests
     {
         var actor = new PlatformActorId(Guid.NewGuid());
 
-        var sut = new StudentBookingClient(
-            new GetClientBookingsAcrossTenantsQueryHandler(new FakeBookingRepository(booking: null, forClientId: Guid.Empty)),
+        var sut = Build(
+            new FakeBookingRepository(booking: null, forClientId: Guid.Empty),
             new FakeClientRepository(actor, linked: null),
             new FakeSlotRepository(seeded: null),
             new NullTenantRepository());
@@ -76,6 +76,21 @@ public sealed class StudentBookingClientTests
 
     // Returns the seeded booking ONLY when queried by the CRM client id — so a passing test proves the
     // client resolved the actor to that CRM client, not a raw actor-keyed read (which would get []).
+    // #3138 — the client resolves its reads from a child scope now, so wire the fakes through a real
+    // ServiceProvider and hand it the scope factory (the StudentPaymentMethodsClient test pattern).
+    private static StudentBookingClient Build(
+        IBookingRepository bookings, IClientRepository clients, IScheduleSlotRepository slots, ITenantRepository tenants)
+    {
+        var services = new ServiceCollection();
+        services.AddScoped(_ => bookings);
+        services.AddScoped(_ => clients);
+        services.AddScoped(_ => slots);
+        services.AddScoped(_ => tenants);
+        services.AddScoped<GetClientBookingsAcrossTenantsQueryHandler>();
+        var provider = services.BuildServiceProvider();
+        return new StudentBookingClient(provider.GetRequiredService<IServiceScopeFactory>());
+    }
+
     private sealed class FakeBookingRepository(Booking? booking, Guid forClientId) : IBookingRepository
     {
         public Task<IReadOnlyList<Booking>> GetByClientAcrossTenantsAsync(BookingClientId clientId, CancellationToken ct)
