@@ -14,9 +14,9 @@ public sealed record PendingReflectionDto(
 
 // Self-only, and deliberately tenantless (#2601). A student is a PLATFORM user with no tenant, and the
 // classes they attended this week may be at three different studios — so the question "what still wants
-// an answer from me?" cannot be asked one studio at a time. The sibling
-// GetOccurrencesAwaitingReflectionQuery stays tenant-scoped: it answers a studio's question, which is a
-// different question with a different scope.
+// an answer from me?" cannot be asked one studio at a time. (A tenant-scoped sibling that answered a
+// studio's own version of this question once existed but had no surface; it was removed with the closing
+// form, #3144, which reads the occurrence by id instead of through an inbox.)
 public sealed record GetPendingReflectionsForSubjectQuery(TrustSubjectRef Self, DateTimeOffset Now);
 
 public sealed class GetPendingReflectionsForSubjectQueryHandler
