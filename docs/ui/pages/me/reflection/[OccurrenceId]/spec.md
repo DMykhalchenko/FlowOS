@@ -9,7 +9,7 @@
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — a **gate form** (§4a), one decision per step |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | page-canon §8a "Closing form" |
-| **Status** | canon authored for #3144 (owner ruling B, Danylo 2026-07-21); **appearance sign-off pending**; post-seal self-attest domain path co-designed with #3142/#3088 |
+| **Status** | canon **approved as drawn** (Danylo 2026-07-21, owner ruling B): route `/me/reflection` kept; the presence gate is shown as a light "confirm" when the host already marked. Code pending the post-seal self-attest domain path, co-designed with #3142/#3088 |
 
 ## Purpose
 
@@ -82,10 +82,10 @@ Four line-rows: **time** · **teacher** · **studio** · **«Присутні»*
 - The feed item's *appearance* (a pending-close row) still reads correctly: it is the row for an act awaiting the participant's close, whether that close is presence, trust, or both.
 - Because presence is now settled **on** this surface (not assumed pre-seal), the feed item should surface for a sealed act whose participant part is **still unsettled by that participant** — not only when a trust edge is pending. That widening of the feed source's selection is a code concern for the implementation PR, noted here so the surface and its door agree.
 
-## Open questions (for appearance sign-off)
+## Resolved at sign-off (Danylo, 2026-07-21)
 
-- **Route name.** `/me/reflection` is retained for continuity, but it now under-describes the surface (it does presence too). Rename to `/me/close/{OccurrenceId}` with a redirect, or keep? Kept by default; flagged for the owner.
-- **Corroboration framing.** When the host already marked the participant present, is the presence gate shown at all, or auto-satisfied and skipped straight to trust? Drawn here as a lighter "confirm you were here" rather than skipped, so the participant always sees one coherent close — but this is an appearance call.
+- **Route name — KEEP `/me/reflection`.** Not renamed to `/me/close`; the route stays for continuity (the feed item already points here), the surface it serves is the closing form.
+- **Corroboration framing — SHOW the presence gate as a light "confirm".** When the host already marked the participant present, the gate is not skipped: it reads «Підтвердьте, що ви були», so the participant always sees one coherent close and their confirmation is recorded as their own corroborating self-attestation.
 
 ## Discrepancies / backlog
 
