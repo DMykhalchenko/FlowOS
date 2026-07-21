@@ -9,6 +9,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -58,53 +59,33 @@ public interface IEventDetailClient
 
 public sealed class EventDetailClient : IEventDetailClient
 {
-    private readonly GetEventDetailHandler _detail;
-    private readonly IBookingRepository _bookings;
-    private readonly ITenantRepository _tenants;
-    private readonly ResolveOrCreateLinkedClientHandler _resolveClient;
-    private readonly CreateBookingHandler _createBooking;
-    private readonly JoinWaitlistHandler _joinWaitlist;
-    private readonly IClientRepository _clients;
-    private readonly CancelBookingHandler _cancelBooking;
-    private readonly FlowOS.Web.Booking.UsableMembershipLookup _usableMembership;
+    // ADR-0014 (#2454): each operation resolves its handlers/repositories from a fresh DI child scope
+    // instead of constructor-injecting them, so overlapping calls from the event-detail pane and the
+    // master feed/calendar on the same Blazor circuit never share (and race on) the one circuit-scoped
+    // DbContext — the #2453 hazard. Every method opens ONE scope and resolves everything it needs from it,
+    // so a resolve→membership→create sequence still shares a single DbContext within the call.
+    private readonly IServiceScopeFactory _scopeFactory;
 
     private static readonly TimeSpan CancellationWindow = TimeSpan.FromHours(24);
 
-    public EventDetailClient(
-        GetEventDetailHandler detail,
-        IBookingRepository bookings,
-        ITenantRepository tenants,
-        ResolveOrCreateLinkedClientHandler resolveClient,
-        CreateBookingHandler createBooking,
-        JoinWaitlistHandler joinWaitlist,
-        IClientRepository clients,
-        CancelBookingHandler cancelBooking,
-        FlowOS.Web.Booking.UsableMembershipLookup usableMembership)
-    {
-        _detail = detail;
-        _bookings = bookings;
-        _tenants = tenants;
-        _resolveClient = resolveClient;
-        _createBooking = createBooking;
-        _joinWaitlist = joinWaitlist;
-        _clients = clients;
-        _cancelBooking = cancelBooking;
-        _usableMembership = usableMembership;
-    }
+    public EventDetailClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
     {
-        var detail = await _detail
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken)
             .ConfigureAwait(false);
         if (detail is null)
             return null;
 
         var tenantId = new TenantId(detail.TenantId);
-        var booked = await _bookings
+        var booked = await sp.GetRequiredService<IBookingRepository>()
             .CountConfirmedForSlotAsync(tenantId, new SlotId(slotId), cancellationToken)
             .ConfigureAwait(false);
-        var tenant = await _tenants.FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        var tenant = await sp.GetRequiredService<ITenantRepository>().FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         return new EventDetailViewModel(
             detail.SlotId, detail.Title, detail.StartUtc, detail.EndUtc,
@@ -114,7 +95,10 @@ public sealed class EventDetailClient : IEventDetailClient
     public async Task<RegisterOutcome> RegisterAsync(
         Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken)
     {
-        var detail = await _detail
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken)
             .ConfigureAwait(false);
         if (detail is null)
@@ -122,18 +106,19 @@ public sealed class EventDetailClient : IEventDetailClient
 
         var tenantId = new TenantId(detail.TenantId);
         // DEC-032: booking the slot resolves/creates the CRM client linked to this actor (consent).
-        var crmClientId = await _resolveClient
+        var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)
             .ConfigureAwait(false);
 
-        // #3096 — null means pay-per-class, not a failure.
-        var membershipId = await _usableMembership
+        // #3096 — null means pay-per-class, not a failure. Resolved from this same scope so its own
+        // handler shares this call's DbContext rather than the circuit's (ADR-0014).
+        var membershipId = await sp.GetRequiredService<FlowOS.Web.Booking.UsableMembershipLookup>()
             .FindForAsync(tenantId, crmClientId.Value, cancellationToken).ConfigureAwait(false);
 
         try
         {
             // Booking ≠ payment: the booking is created regardless of pay-timing (presence = the act).
-            await _createBooking.HandleAsync(
+            await sp.GetRequiredService<CreateBookingHandler>().HandleAsync(
                 // #3006 — actor-to-actor. InstructorActorId is null for an unassigned or unlinked
                 // instructor (DEC-032), and null is nobody, so it refuses no one.
                 new CreateBookingCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(slotId), detail.Capacity, TenantSuspended: false,
@@ -167,20 +152,23 @@ public sealed class EventDetailClient : IEventDetailClient
     public async Task<RegisterOutcome> JoinWaitlistAsync(
         Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken)
     {
-        var detail = await _detail
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken)
             .ConfigureAwait(false);
         if (detail is null)
             return RegisterOutcome.NotFound;
 
         var tenantId = new TenantId(detail.TenantId);
-        var crmClientId = await _resolveClient
+        var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)
             .ConfigureAwait(false);
 
         try
         {
-            await _joinWaitlist.HandleAsync(
+            await sp.GetRequiredService<JoinWaitlistHandler>().HandleAsync(
                 new JoinWaitlistCommand(tenantId, new ClientId(crmClientId.Value), new SlotId(slotId), detail.Capacity, detail.StartUtc),
                 cancellationToken).ConfigureAwait(false);
             return RegisterOutcome.Waitlisted;
@@ -193,18 +181,21 @@ public sealed class EventDetailClient : IEventDetailClient
 
     public async Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
     {
-        var detail = await _detail
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken)
             .ConfigureAwait(false);
         if (detail is null)
             return null;
 
         var tenantId = new TenantId(detail.TenantId);
-        var client = await _clients.FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
+        var client = await sp.GetRequiredService<IClientRepository>().FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
         if (client is null)
             return null;
 
-        var bookings = await _bookings
+        var bookings = await sp.GetRequiredService<IBookingRepository>()
             .GetByClientAsync(tenantId, new ClientId(client.Id.Value), 0, 200, cancellationToken)
             .ConfigureAwait(false);
 
@@ -214,7 +205,10 @@ public sealed class EventDetailClient : IEventDetailClient
 
     public async Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
     {
-        var detail = await _detail
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken)
             .ConfigureAwait(false);
         if (detail is null)
@@ -222,7 +216,7 @@ public sealed class EventDetailClient : IEventDetailClient
 
         try
         {
-            await _cancelBooking.HandleAsync(
+            await sp.GetRequiredService<CancelBookingHandler>().HandleAsync(
                 new CancelBookingCommand(
                     new TenantId(detail.TenantId),
                     new BookingId(bookingId),
