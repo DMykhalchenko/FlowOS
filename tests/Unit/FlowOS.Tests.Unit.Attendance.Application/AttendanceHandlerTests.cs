@@ -954,3 +954,82 @@ public sealed class SealedVisitConsumptionTests
         Assert.Empty(consumption.Present);
     }
 }
+
+// #3142 — the clock-driven open command: idempotent, and lays the Host part Pending.
+public sealed class OpenOccurrenceOnScheduleHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+
+    private static TrustSubjectRef ASubject()
+        => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    [Fact]
+    public async Task OpenOnSchedule_LaysHostPartPending()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var slotId = SlotId.New();
+
+        var result = await new OpenOccurrenceOnScheduleHandler(repo)
+            .HandleAsync(new OpenOccurrenceOnScheduleCommand(Tenant, slotId, ASubject(), DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
+
+        Assert.False(result.AlreadyOpen);
+        var stored = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
+        Assert.Equal(PartFulfilment.Pending, Assert.Single(stored!.Parts, p => p.Role == ActRole.Host).Fulfilment);
+    }
+
+    // The whole reason it is a separate command: a sweep runs repeatedly over the same slots, so a second
+    // call must NO-OP (AlreadyOpen=true), never throw act.occurrence_already_open the way the manual path
+    // does. Control: exactly one occurrence exists after two calls, and the id is stable.
+    [Fact]
+    public async Task OpenOnSchedule_SecondCallForSameSlot_IsNoOp_NotAnError()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var handler = new OpenOccurrenceOnScheduleHandler(repo);
+        var slotId = SlotId.New();
+        var end = DateTimeOffset.UtcNow.AddHours(1);
+
+        var first = await handler.HandleAsync(new OpenOccurrenceOnScheduleCommand(Tenant, slotId, ASubject(), end), CancellationToken.None);
+        var second = await handler.HandleAsync(new OpenOccurrenceOnScheduleCommand(Tenant, slotId, ASubject(), end), CancellationToken.None);
+
+        // Idempotent: the second call returns the SAME occurrence (no new one created) and flags it, rather
+        // than throwing. A duplicate Add would have minted a different id.
+        Assert.False(first.AlreadyOpen);
+        Assert.True(second.AlreadyOpen);
+        Assert.Equal(first.OccurrenceId, second.OccurrenceId);
+    }
+
+    // A slot a host already opened manually (Host Present) must not be re-opened by the sweep — its Host
+    // part stays Present, proving the sweep respected the existing occurrence rather than overwriting it.
+    [Fact]
+    public async Task OpenOnSchedule_OverAManuallyOpenedSlot_IsNoOp_AndLeavesHostPresent()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var slotId = SlotId.New();
+        await new OpenActOccurrenceHandler(repo)
+            .HandleAsync(new OpenActOccurrenceCommand(Tenant, slotId, ASubject(), DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
+
+        var result = await new OpenOccurrenceOnScheduleHandler(repo)
+            .HandleAsync(new OpenOccurrenceOnScheduleCommand(Tenant, slotId, ASubject(), DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
+
+        Assert.True(result.AlreadyOpen);
+        var stored = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
+        Assert.Equal(PartFulfilment.Present, Assert.Single(stored!.Parts, p => p.Role == ActRole.Host).Fulfilment);
+    }
+
+    [Fact]
+    public async Task OpenOnSchedule_WithExpectedRoster_PopulatesPendingParts()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var slotId = SlotId.New();
+        var teacher = ASubject();
+        var students = new[] { ASubject(), ASubject() };
+
+        await new OpenOccurrenceOnScheduleHandler(repo).HandleAsync(
+            new OpenOccurrenceOnScheduleCommand(Tenant, slotId, ASubject(), DateTimeOffset.UtcNow.AddHours(1), ExpectedTeacher: teacher, ExpectedStudents: students),
+            CancellationToken.None);
+
+        var stored = await repo.FindBySlotAsync(slotId, Tenant, CancellationToken.None);
+        Assert.Single(stored!.Parts, p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.Pending);
+        Assert.Equal(2, stored.Parts.Count(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Pending));
+    }
+}

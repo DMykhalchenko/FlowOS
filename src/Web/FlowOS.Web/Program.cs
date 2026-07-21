@@ -231,6 +231,14 @@ builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 // #3110 — projects a sealed class's outcome into the feed (viewer's own mark / host's count). Scope-
 // isolated (ADR-0014): it opens fresh child scopes, so it never shares the circuit's DbContext.
 builder.Services.AddScoped<FlowOS.Web.Attendance.ISlotAttendanceProjectionClient, FlowOS.Web.Attendance.SlotAttendanceProjectionClient>();
+// #3142 — classes become facts by the clock. The sweeper (scoped, resolved per tick) opens an occurrence
+// with the Host part Pending for a just-started published class; the hosted service is the timer around
+// it. Behind ClassLifecycleOptions.AutoOpenEnabled (default OFF) so it ships dark and is enabled per env.
+builder.Services.Configure<FlowOS.Web.Attendance.ClassLifecycleOptions>(
+    builder.Configuration.GetSection(FlowOS.Web.Attendance.ClassLifecycleOptions.SectionName));
+builder.Services.AddScoped<FlowOS.Web.Attendance.ITenantHostResolver, FlowOS.Web.Attendance.IdentityTenantHostResolver>();
+builder.Services.AddScoped<FlowOS.Web.Attendance.ClassLifecycleSweeper>();
+builder.Services.AddHostedService<FlowOS.Web.Attendance.ClassLifecycleService>();
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
 // #2907 — one human-label resolver shared by the inbox and the «Сповіщення» feed cell (§8: no raw key to UI).
