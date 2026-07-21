@@ -40,6 +40,10 @@ public sealed class Subscription : IHasDomainEvents
     // or before the first renewal, and after Cancel/Suspend (nothing left to charge).
     public DateTimeOffset? NextChargeAt { get; private set; }
 
+    // The card-on-file to charge (#3180b). Null during the no-card trial (owner ruling: a trial starts
+    // with no card, the convert-CTA collects it); a confirmed method is the precondition for auto-renewal.
+    public BillingPaymentMethodId? PaymentMethodId { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private Subscription() { }
@@ -170,6 +174,19 @@ public sealed class Subscription : IHasDomainEvents
             Suspend(now);
         else if (Status == SubscriptionStatus.Active)
             MarkPastDue(now);
+    }
+
+    // Records the card-on-file the renewal will charge (#3180b) — the convert-CTA supplies it near the end
+    // of a no-card trial, and it can be replaced later. A link, not a lifecycle transition: it does not by
+    // itself move the subscription to Active (that is Activate, once the first charge succeeds). Refused on
+    // a Cancelled subscription — a subject who has left resubscribes before attaching a card.
+    public void AttachPaymentMethod(BillingPaymentMethodId methodId, DateTimeOffset now)
+    {
+        if (Status == SubscriptionStatus.Cancelled)
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+
+        PaymentMethodId = methodId;
+        _domainEvents.Add(new SubscriptionPaymentMethodAttached(Id, Subject, methodId, now));
     }
 
     // The single source of truth the entitlement gate (#3179) reads: does this subscription grant Pro

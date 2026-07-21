@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using FlowOS.BuildingBlocks.Domain.Attribution;
 using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Platform;
@@ -26,6 +27,7 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
     public DbSet<PrivacyRequest> PrivacyRequests => Set<PrivacyRequest>();
     public DbSet<ConversionLead> ConversionLeads => Set<ConversionLead>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
+    public DbSet<BillingPaymentMethod> BillingPaymentMethods => Set<BillingPaymentMethod>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -191,12 +193,50 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             // #3180 — the dunning counter and the next-charge clock the renewal scheduler reads.
             b.Property(s => s.DunningAttempt).HasColumnName("dunning_attempt");
             b.Property(s => s.NextChargeAt).HasColumnName("next_charge_at");
+            // #3180b — the attached card-on-file. A plain id column, NOT an FK: BillingPaymentMethod is a
+            // separate aggregate (independent lifecycle), referenced by id like Booking.MembershipId.
+            b.Property(s => s.PaymentMethodId).HasColumnName("payment_method_id")
+             .HasConversion(new ValueConverter<BillingPaymentMethodId, Guid>(id => id.Value, raw => new BillingPaymentMethodId(raw)));
             b.Ignore(s => s.DomainEvents);
 
             // One subscription per subject (#3175) — a UNIQUE index on (subject_kind, subject_id). Created
             // via raw SQL in the migration, not the fluent API: EF cannot HasIndex a COMPLEX-property's
             // columns by name, exactly as ConversionLead's functional index is left to the migration above.
             // The application also checks the repository first; this index is the hard concurrency backstop.
+        });
+
+        // #3180b — the platform-billing card-on-file. A SEPARATE table from the client→studio Payments
+        // module's stored_payment_methods: its own token type, its own provider credential, never joined.
+        builder.Entity<BillingPaymentMethod>(b =>
+        {
+            b.ToTable("billing_payment_methods", "platform");
+            b.HasKey(m => m.Id);
+            b.Property(m => m.Id)
+             .HasConversion(id => id.Value, raw => new BillingPaymentMethodId(raw))
+             .HasColumnName("id");
+            // Same discriminated subject as Subscription — a Kind + an opaque Guid, not an FK.
+            b.ComplexProperty(m => m.Subject, sb =>
+            {
+                sb.Property(x => x.Kind).HasColumnName("subject_kind");
+                sb.Property(x => x.Id).HasColumnName("subject_id");
+            });
+            b.Property(m => m.Provider).HasColumnName("provider"); // ordinal, append-only
+            // The opaque recurring token, stored as its string value (at-rest encryption is an
+            // infrastructure concern layered on later); redacted in memory, matched by TokenHash.
+            b.Property(m => m.Token).HasColumnName("token")
+             .HasConversion(t => t.Value, raw => new RecurringToken(raw));
+            b.Property(m => m.TokenHash).HasColumnName("token_hash");
+            b.ComplexProperty(m => m.Display, db =>
+            {
+                db.Property(x => x.Brand).HasColumnName("card_brand");
+                db.Property(x => x.Last4).HasColumnName("card_last4");
+            });
+            b.Property(m => m.Status).HasColumnName("status"); // ordinal, append-only
+            b.Property(m => m.SavedAt).HasColumnName("saved_at");
+            b.Property(m => m.RevokedAt).HasColumnName("revoked_at");
+            b.Ignore(m => m.DomainEvents);
+            // A subject has at most one active card-on-file at a time; the unique lookup is by TokenHash.
+            b.HasIndex(m => m.TokenHash).HasDatabaseName("ix_billing_payment_methods_token_hash");
         });
     }
 }
