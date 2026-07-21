@@ -172,6 +172,10 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("fulfilment");
 
+                    b.Property<int?>("NonFulfilmentSource")
+                        .HasColumnType("integer")
+                        .HasColumnName("non_fulfilment_source");
+
                     b.Property<Guid>("OccurrenceId")
                         .HasColumnType("uuid")
                         .HasColumnName("occurrence_id");

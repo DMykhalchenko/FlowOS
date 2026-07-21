@@ -13,6 +13,12 @@ public sealed class ParticipantPart
     public CommitKind CommitKind { get; private set; }
     public TrustSubjectRef RecordedBy { get; private set; }
 
+    // #3155 — WHY this part is NotFulfilled, null unless it is. The timeout path and the host's roster
+    // no-show both left RecordedBy=default, so they could not be told apart; this records the difference,
+    // because only a Timeout non-fulfilment may be raised back to Present by a post-seal self-attestation
+    // (owner ruling — the host's word is final).
+    public NonFulfilmentSource? NonFulfilmentSource { get; private set; }
+
     /// <summary>
     /// #3088 — WHEN the participant said this about themselves, null if they never did.
     ///
@@ -63,6 +69,8 @@ public sealed class ParticipantPart
             RecordedBy = recordedBy,
         };
 
+    // Only the host records a fresh not-fulfilled part (a roster no-show for someone with no pending
+    // part), so #3155's provenance is Host — the host's word, never self-overturnable.
     internal static ParticipantPart CreateNotFulfilled(
         ParticipantPartId id,
         ActRole role,
@@ -75,6 +83,7 @@ public sealed class ParticipantPart
             Fulfilment = PartFulfilment.NotFulfilled,
             CommitKind = CommitKind.Booked,
             RecordedBy = default,
+            NonFulfilmentSource = ValueObjects.NonFulfilmentSource.Host,
         };
 
     // DEC-059 — a role expected but not yet checked in (roster pre-population, #2278).
@@ -103,8 +112,13 @@ public sealed class ParticipantPart
             RecordedBy = default,
         };
 
-    // DEC-059 timeout path — converts THIS part in place (never adds a duplicate part for the role).
-    internal void MarkNotFulfilled() => Fulfilment = PartFulfilment.NotFulfilled;
+    // Converts THIS part in place (never adds a duplicate part for the role). #3155 — the caller says WHY
+    // (Timeout vs Host), because that decides whether a later self-attestation may raise it back.
+    internal void MarkNotFulfilled(NonFulfilmentSource source)
+    {
+        Fulfilment = PartFulfilment.NotFulfilled;
+        NonFulfilmentSource = source;
+    }
 
     // #2278 — roster confirm: converts a Pending placeholder to Present in place (never adds a
     // duplicate part for the same role/subject). Subject is re-set because a substitute may check in
@@ -115,6 +129,7 @@ public sealed class ParticipantPart
         Fulfilment = PartFulfilment.Present;
         CommitKind = commitKind;
         RecordedBy = recordedBy;
+        NonFulfilmentSource = null;
     }
 
     // #3088 — the participant's own word about their own body.
@@ -126,6 +141,7 @@ public sealed class ParticipantPart
     {
         Fulfilment = PartFulfilment.Present;
         SelfAttestedAt = now;
+        NonFulfilmentSource = null;
     }
 
     // A person must be able to say «I was not there». Without it the only honest answer available to
@@ -135,6 +151,7 @@ public sealed class ParticipantPart
     {
         Fulfilment = PartFulfilment.NotFulfilled;
         SelfAttestedAt = now;
+        NonFulfilmentSource = ValueObjects.NonFulfilmentSource.SelfDeclared;
     }
 
     // Host arbitration (#3088). Records the host as the recorder — they are now the one asserting it —
@@ -145,5 +162,8 @@ public sealed class ParticipantPart
     {
         Fulfilment = resolution;
         RecordedBy = host;
+        // #3155 — a host-resolved non-fulfilment is the host's word; mark it Host so self-attestation can
+        // never overturn it. Resolving TO present clears any prior reason.
+        NonFulfilmentSource = resolution == PartFulfilment.NotFulfilled ? ValueObjects.NonFulfilmentSource.Host : null;
     }
 }

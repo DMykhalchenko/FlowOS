@@ -220,7 +220,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         var pending = _parts.FirstOrDefault(p => p.Role == role && p.Fulfilment == PartFulfilment.Pending
             && (subject is null ? p.Subject is null : p.Subject == subject));
         if (pending is not null)
-            pending.MarkNotFulfilled();
+            pending.MarkNotFulfilled(NonFulfilmentSource.Host);
         else
             _parts.Add(ParticipantPart.CreateNotFulfilled(ParticipantPartId.New(), role, subject));
 
@@ -326,7 +326,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         EnsureOpen();
         foreach (var pending in _parts.Where(p => p.Fulfilment == PartFulfilment.Pending).ToList())
         {
-            pending.MarkNotFulfilled();
+            pending.MarkNotFulfilled(NonFulfilmentSource.Timeout);
             _domainEvents.Add(new PartNotFulfilled(Id, pending.Role, pending.Subject, DateTimeOffset.UtcNow));
         }
     }

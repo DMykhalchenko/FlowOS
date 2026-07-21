@@ -26,6 +26,36 @@ public sealed class ActOccurrenceTests
     }
 
     // #2093 — denormalized from Scheduling.ScheduleSlot.Discipline, feeds the per-discipline aura weight.
+    // #3155 — the two non-fulfilment paths must record DISTINCT provenance, because only a Timeout one may
+    // later be self-attested back to Present. Before this both went through MarkNotFulfilled with
+    // RecordedBy=default and were indistinguishable.
+    [Fact]
+    public void Timeout_NonFulfilment_HasTimeoutProvenance()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+
+        occ.ResolvePendingPartsAsNotFulfilled();
+
+        var part = occ.Parts.Single(p => p.Role == ActRole.Student);
+        Assert.Equal(PartFulfilment.NotFulfilled, part.Fulfilment);
+        Assert.Equal(NonFulfilmentSource.Timeout, part.NonFulfilmentSource);
+    }
+
+    [Fact]
+    public void HostRosterNoShow_HasHostProvenance_NotTimeout()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+        var student = ASubject();
+        occ.ExpectPart(ActRole.Student, student);
+
+        occ.RecordPartNotFulfilled(ActRole.Student, student);
+
+        var part = occ.Parts.Single(p => p.Role == ActRole.Student);
+        Assert.Equal(NonFulfilmentSource.Host, part.NonFulfilmentSource);
+    }
+
     // #3142 — the clock-opened path. Its whole reason to exist is that the Host part is PENDING, not
     // Present: an occurrence no one touched holds no proof the host was there, so it must not seed host
     // trust. The manual Open() below is the control — it lays the SAME host Present, so this pair proves

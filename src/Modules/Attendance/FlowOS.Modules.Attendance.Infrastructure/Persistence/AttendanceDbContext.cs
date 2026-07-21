@@ -126,6 +126,9 @@ public sealed class AttendanceDbContext : DbContext
             // said" is a different fact from "said no". Collapsing them would make silence look like a
             // denial, which is exactly the confusion self-attestation exists to end.
             b.Property(p => p.SelfAttestedAt).HasColumnName("self_attested_at");
+            // #3155 — provenance of a not-fulfilled part (nullable: null unless NotFulfilled). Stored as
+            // the enum ordinal, like Fulfilment/CommitKind above; NonFulfilmentSource is append-only.
+            b.Property(p => p.NonFulfilmentSource).HasColumnName("non_fulfilment_source");
             // #3088 — Evidence is DERIVED from RecordedBy + SelfAttestedAt. Ignored explicitly: EF maps
             // get-only properties by default, and a stored copy would be a second source of the same
             // truth — which drifts, and whose stored version always wins the argument. Its own doc-comment
