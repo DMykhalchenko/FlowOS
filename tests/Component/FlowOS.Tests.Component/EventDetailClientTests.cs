@@ -18,6 +18,7 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -114,20 +115,32 @@ public sealed class EventDetailClientTests
         typeof(ScheduleSlot).GetProperty(nameof(ScheduleSlot.Id))!.SetValue(slot, id);
     }
 
+    // #3139 — EventDetailClient now resolves its handlers/repositories per-operation from an
+    // IServiceScopeFactory (ADR-0014) instead of constructor-injecting them, so the test registers the
+    // same fakes in a ServiceProvider and hands it the scope factory. The `notifications` repo is not
+    // wired into the client (the booking path notifies through the outbox, not directly) — the callers
+    // hold it only to assert nothing was added directly.
     private static EventDetailClient BuildClient(
         IScheduleSlotRepository slots,
         IClientRepository clients,
         IBookingRepository bookings,
-        INotificationRepository notifications) => new(
-        new GetEventDetailHandler(slots, new ThrowingStudioInstructorRepository(), new ThrowingHallRepository()),
-        bookings,
-        new ThrowingTenantRepository(),
-        new ResolveOrCreateLinkedClientHandler(clients),
-        new CreateBookingHandler(bookings),
-        new JoinWaitlistHandler(new ThrowingWaitlistRepository(), bookings),
-        clients,
-        new CancelBookingHandler(bookings),
-        BuildMembershipLookup());
+        INotificationRepository notifications)
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<GetEventDetailHandler>(_ =>
+            new GetEventDetailHandler(slots, new ThrowingStudioInstructorRepository(), new ThrowingHallRepository()));
+        services.AddScoped<IBookingRepository>(_ => bookings);
+        services.AddScoped<ITenantRepository>(_ => new ThrowingTenantRepository());
+        services.AddScoped<ResolveOrCreateLinkedClientHandler>(_ => new ResolveOrCreateLinkedClientHandler(clients));
+        services.AddScoped<CreateBookingHandler>(_ => new CreateBookingHandler(bookings));
+        services.AddScoped<JoinWaitlistHandler>(_ => new JoinWaitlistHandler(new ThrowingWaitlistRepository(), bookings));
+        services.AddScoped<IClientRepository>(_ => clients);
+        services.AddScoped<CancelBookingHandler>(_ => new CancelBookingHandler(bookings));
+        services.AddScoped(_ => BuildMembershipLookup());
+
+        var provider = services.BuildServiceProvider();
+        return new EventDetailClient(provider.GetRequiredService<IServiceScopeFactory>());
+    }
 
     // #3096 — the client holds no memberships here, so the lookup answers null: pay-per-class, which is
     // exactly what these tests have always exercised.
