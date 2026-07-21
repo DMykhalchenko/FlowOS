@@ -31,7 +31,10 @@ public sealed class WebClientScopeIsolationGuardTests
         // reads (GetSlotBookingsAsync, used by SealedVisitConsumptionAdapter/AttendanceAdminClient) that run
         // on the circuit alongside other components — every method now opens its own IServiceScopeFactory scope.
         "PublicScheduleClient",
-        "StudentMembershipClient", "PaymentAdminClient",
+        // StudentMembershipClient migrated (#3149): it constructor-injected GetClientMembershipsAcrossTenants-
+        // QueryHandler + ITenantRepository and ran them on the /me/profile circuit's DbContext — the method
+        // now opens its own IServiceScopeFactory child scope.
+        "PaymentAdminClient",
         // StudentPaymentMethodsClient migrated (#2583): it raced the circuit's CrmDbContext and crashed
         // /me/settings into the ErrorBoundary the moment the shell's init gained one more await.
         "StudentClient", "TrustReflectionClient",
