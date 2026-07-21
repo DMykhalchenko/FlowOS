@@ -188,6 +188,9 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             b.Property(s => s.TrialEndsAt).HasColumnName("trial_ends_at");
             b.Property(s => s.CurrentPeriodEndsAt).HasColumnName("current_period_ends_at");
             b.Property(s => s.CancelledAt).HasColumnName("cancelled_at");
+            // #3180 — the dunning counter and the next-charge clock the renewal scheduler reads.
+            b.Property(s => s.DunningAttempt).HasColumnName("dunning_attempt");
+            b.Property(s => s.NextChargeAt).HasColumnName("next_charge_at");
             b.Ignore(s => s.DomainEvents);
 
             // One subscription per subject (#3175) — a UNIQUE index on (subject_kind, subject_id). Created
