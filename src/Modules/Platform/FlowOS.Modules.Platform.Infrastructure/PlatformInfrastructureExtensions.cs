@@ -105,6 +105,9 @@ public static class PlatformInfrastructureExtensions
         // #3178 — Pro subscription/entitlement persistence.
         services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ISubscriptionRepository,
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.SubscriptionRepository>();
+        // #3179 — the cross-module Pro-entitlement gate (BuildingBlocks contract, Platform reads GrantsPro).
+        services.AddScoped<FlowOS.BuildingBlocks.Application.Entitlements.IProEntitlementQuery,
+            FlowOS.Modules.Platform.Infrastructure.Subscriptions.ProEntitlementQuery>();
 
         AddSocialProviders(services, configuration);
 
