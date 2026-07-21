@@ -210,6 +210,7 @@ public sealed class EditPlatformContentPageTests : FlowOSTestContext
 
         public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken ct) => throw new NotSupportedException();
 
 
 

@@ -43,6 +43,13 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
          .HasColumnName("bio")
          .HasMaxLength(PractitionerBio.MaxLength);
 
+        // #2818 — the owner-declared practice-start year, stored as a nullable int (null = not declared).
+        b.Property(x => x.PracticeSince)
+         .HasConversion(
+             ps => ps.HasValue ? ps.Value.Year : (int?)null,
+             raw => raw.HasValue ? new PracticeSince(raw.Value) : (PracticeSince?)null)
+         .HasColumnName("practice_since_year");
+
         b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
 
         b.Property(x => x.Slug)

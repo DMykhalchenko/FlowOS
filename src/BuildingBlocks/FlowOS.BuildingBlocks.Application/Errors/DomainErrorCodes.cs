@@ -132,6 +132,11 @@ public static class DomainErrorCodes
         public const string DisciplineAlreadyAdded = "practitioner.discipline_already_added";
         public const string DisciplineNotFound = "practitioner.discipline_not_found";
         public const string CannotRemoveLastDisciplineWhileActive = "practitioner.cannot_remove_last_discipline_while_active";
+
+        // #2818 — the owner-declared practice-start year.
+        public const string PracticeSinceInFuture = "practitioner.practice_since_in_future";
+        public const string PracticeSinceTooEarly = "practitioner.practice_since_too_early";
+        public const string PracticeSinceInvalid = "practitioner.practice_since_invalid";
     }
 
     public static class Media

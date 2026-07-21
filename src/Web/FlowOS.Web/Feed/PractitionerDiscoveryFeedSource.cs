@@ -180,7 +180,8 @@ internal sealed class PractitionerDiscoveryFeedSource
                     subLine,
                     ProfileId: p.Id,
                     CollaborationStatus: standing.GetValueOrDefault(p.ActorId),
-                    ConductedClasses: conductedCount);
+                    ConductedClasses: conductedCount,
+                    PracticeSinceYear: p.PracticeSinceYear);
             })
             .ToList();
     }
@@ -210,7 +211,10 @@ public sealed record PractitionerFeedItemDto(
     // #2818 — sealed occurrences this person taught or hosted, cross-tenant (#1753). NULL, not 0, when
     // they have taught none through the platform: a teacher who has not taught HERE is not a teacher
     // who has taught NONE, and the hero renders null as silence rather than as a number.
-    int? ConductedClasses = null) : IEventFeedItem
+    int? ConductedClasses = null,
+    // #2818 — the OWNER-DECLARED year they began practising (not derived from platform tenure). NULL when
+    // undeclared; the hero renders «N років практики» from it and omits when null.
+    int? PracticeSinceYear = null) : IEventFeedItem
 {
     public bool HasUpcoming => Classes.Count > 0;
 

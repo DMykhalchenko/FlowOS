@@ -26,7 +26,7 @@ The family spec governs how this sheet *behaves*. What it *shows* is its own, be
 | **Name** | `DisplayName` | the essence line, unchanged |
 | **City** | `City` | the existing location-pin line, unchanged |
 | **Conducted classes** | sealed attendance occurrences | **omitted entirely when zero** — see below |
-| **Years of practice** | *(not yet — see Deferred)* | must be owner-stated, never derived |
+| **Years of practice** | `PracticeSinceYear` (owner-declared) | «N років практики» via `ProfileMetaFormatter.YearsOfPractice`, computed from the declared start year; **omitted below one year and when undeclared** — owner-stated, never derived (#2818, shipped) |
 
 ### Two rules that look like polish and are not
 
@@ -40,8 +40,8 @@ Everything above arrives **on the feed row**, through `PractitionerDiscoveryFeed
 
 So a new hero field is added to the **projection**, never by calling a client from the sheet. `ProfileHeroClient` assembles a near-identical set for the *own-profile* hero and is deliberately **not** reused here: reusing it would put a fetch inside a sheet the family forbids from fetching.
 
-## Deferred
+## Years of practice — shipped (#2818, owner-declared)
 
-**Years of practice.** Owner ruling (2026-07-20, #2818): it must come from an owner-editable profile field, never derived from platform history — a teacher with twenty years who registered last month is not a beginner.
+Owner ruling (2026-07-20/21, #2818): it comes from an **owner-editable profile field**, never derived from platform history — a teacher with twenty years who registered last month is not a beginner. The field is `PractitionerProfile.PracticeSince` (a `PracticeSince` value object holding the start year, lower-bounded at 1900; the "not in the future" bound is enforced on `SetPracticeSince(year, now)`). The practitioner edits it in the «Основне» settings body (`ProfileBioEditBody`, alongside city and bio); it flows through `PractitionerProfileDto.PracticeSinceYear` → `PractitionerFeedItemDto.PracticeSinceYear` on the projection (never a client-call from the sheet), and the hero renders «N років практики» from the years since it, suppressed below one and when undeclared.
 
-Note that the derived form **already ships elsewhere**: `ProfileHeroClient` sets `PracticeYears` from `WholeYearsSince(profile.CreatedAtUtc)`, and `ProfileMetaFormatter` renders it as «практикує N років». It is suppressed below one year, so a new practitioner is not labelled "0" — but at fourteen months it states «1 рік» for someone who may have taught for twenty. So the field is not merely missing here; it is **wrong there**, and adding it to this hero means replacing that source, not adding a second one.
+**One source, not two.** The derived form previously shipped on the OWN-profile hero: `ProfileHeroClient` set `PracticeYears` from `WholeYearsSince(profile.CreatedAtUtc)`, which understated a teacher who practised before joining (at fourteen months it said «1 рік» for someone with twenty years). That source is **replaced** here too — `ProfileHeroClient` now reads `PracticeSinceYear` — so a person shows the same practice-years on Discover and on their own profile. (The student hero's `WholeYearsSince(CreatedAtUtc)` is a different fact — «member since» — and is unchanged.)

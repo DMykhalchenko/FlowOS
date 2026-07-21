@@ -42,7 +42,14 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     // as an empty string.
     public PractitionerBio? Bio { get; private set; }
 
-    // Source for derived practice-time ("практикує N років") on the hero — set once at creation.
+    // Optional self-declared year the practitioner began practising — the OWNER-EDITABLE source for
+    // "N років практики" on the Discover hero (#2818, Danylo 2026-07-21). It supersedes the CreatedAtUtc-
+    // derived value BELOW for that surface: platform tenure understates a teacher who practised for years
+    // before joining, and a reputation card may omit but must not understate. Absent → null.
+    public PracticeSince? PracticeSince { get; private set; }
+
+    // When the profile was created on the platform. Was the source for a DERIVED practice-time; for the
+    // Discover hero that is now the owner-declared PracticeSince ABOVE (#2818). Set once at creation.
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
     public IReadOnlyCollection<PractitionerDiscipline> Disciplines => _disciplines.AsReadOnly();
@@ -141,6 +148,24 @@ public sealed class PractitionerProfile : IPlatformOwned, IHasDomainEvents
     {
         EnsureNotDeleted();
         Bio = null;
+    }
+
+    // `now` is passed rather than read from a clock so the "not in the future" bound stays a domain
+    // decision, not a side effect (the value object owns the lower bound). A future year is a typo, not a
+    // practice that has not started.
+    public void SetPracticeSince(int year, DateTimeOffset now)
+    {
+        EnsureNotDeleted();
+        if (year > now.Year)
+            throw new InvalidOperationException("practitioner.practice_since_in_future");
+        PracticeSince = new PracticeSince(year);
+        AddDomainEvent(new PractitionerPracticeSinceSet(ActorId, Id, year, DateTimeOffset.UtcNow));
+    }
+
+    public void ClearPracticeSince()
+    {
+        EnsureNotDeleted();
+        PracticeSince = null;
     }
 
     public void AddDiscipline(PractitionerDiscipline discipline)

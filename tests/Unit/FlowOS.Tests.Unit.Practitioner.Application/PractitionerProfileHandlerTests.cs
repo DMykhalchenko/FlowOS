@@ -25,6 +25,22 @@ public sealed class PractitionerProfileHandlerTests
         Assert.True(repo.SaveChangesCalled);
     }
 
+    // #2818 — the owner-declared practice-start year round-trips through the DTO, and a null clears it.
+    [Fact]
+    public async Task SetPracticeSince_SetsTheYear_ThenNullClearsIt()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena Kovalenko"), CancellationToken.None);
+        var handler = new SetPractitionerPracticeSinceHandler(repo);
+
+        var set = await handler.HandleAsync(new SetPractitionerPracticeSinceCommand(Actor, 2015), CancellationToken.None);
+        Assert.Equal(2015, set.PracticeSinceYear);
+
+        var cleared = await handler.HandleAsync(new SetPractitionerPracticeSinceCommand(Actor, null), CancellationToken.None);
+        Assert.Null(cleared.PracticeSinceYear);
+    }
+
     [Fact]
     public async Task ActivatePractitionerProfile_WithDiscipline_ReturnsActive()
     {

@@ -85,7 +85,10 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             profile.DisplayName,
             profile.Location,
             profile.Bio,
-            WholeYearsSince(profile.CreatedAtUtc),
+            // #2818 — the OWNER-DECLARED practice years, replacing the CreatedAtUtc-derived value that
+            // understated a teacher who practised before joining (canon: docs/ui/components/PractitionerDetail).
+            // Null (undeclared) is suppressed by the formatter, same as a sub-one-year derived value was.
+            profile.PracticeSinceYear is int practiceSinceYear ? System.Math.Max(0, DateTimeOffset.UtcNow.Year - practiceSinceYear) : null,
             classCount,
             ShowPracticeTime: true,
             ShowGallery: true,
