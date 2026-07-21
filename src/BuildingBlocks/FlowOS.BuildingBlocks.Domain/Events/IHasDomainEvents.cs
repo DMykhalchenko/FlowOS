@@ -6,7 +6,10 @@ namespace FlowOS.BuildingBlocks.Domain.Events;
 // by coincidence of shape, related by no type — so a SaveChanges override had nothing to bind to.
 // It could not ask an entity "do you carry events?", because nothing said so. That is why every
 // module's EF mapping could declare `b.Ignore(x => x.DomainEvents)` and the events simply vanished:
-// 101 of 108 event types raised, appended, and read by no one (#2544).
+// most of the ~106 event types raised, appended, and read by no one (#2544). That vanishing is over —
+// the outbox interceptor drains this collection off the aggregate instance in its own transaction, and
+// `Ignore(DomainEvents)` is now just mapping hygiene (#3187). The remaining gap is a CONSUMER per event
+// type, not delivery.
 //
 // The aggregates keep their own private lists exactly as they are. This only names the shape they
 // already have, so the outbox can drain it inside the aggregate's own transaction.

@@ -246,7 +246,7 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     //   · AttendanceRecord is the legacy per-booking record. It has no notion of evidence at all —
     //     Present/NoShow and nothing else — so there is no self-attestation to express in it.
     //   · The bridge runs ONE WAY and only at seal: Seal() republishes AttendanceMarked (DEC-040). See the
-    //     comment there — that bridge currently delivers nothing, so nothing may be hung on it.
+    //     comment there — that bridge reaches no consumer today, so nothing may be hung on it.
     //   · An Abandoned occurrence leaves AttendanceRecord untouched, because OccurrenceAbandoned has no
     //     consumer either. An abandoned class asserts nothing about who was present, which is the correct
     //     outcome and is here reached by accident rather than by design — worth knowing before relying on it.
@@ -464,17 +464,18 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 
         // DEC-040 — republish AttendanceMarked for the legacy attendance model.
         //
-        // #3103 — THIS DELIVERS NOTHING TODAY, and the sentence it replaces said the opposite: that it
-        // republishes "so Memberships/Gamification consumers are unaffected". Verified by grep, not memory:
-        // no consumer of AttendanceMarked exists in Memberships, Gamification or Web, and DomainEvents is
-        // `Ignore()`d on BOTH AttendanceRecord and ActOccurrence in AttendanceDbContext — so these are never
-        // persisted, let alone dispatched. #2544 in the concrete: there is no dispatcher, and 101 of 108
-        // event types are read by nobody.
+        // #3103 / #3187 — this event REACHES NO CONSUMER today, though the reason has changed since this
+        // comment was written. #2544's outbox has since shipped: the interceptor reads DomainEvents off the
+        // aggregate INSTANCE (via IHasDomainEvents), so `Ignore(x => x.DomainEvents)` on AttendanceRecord and
+        // ActOccurrence is EF mapping hygiene, NOT an opt-out — AttendanceMarked IS now drained to the outbox
+        // in this transaction. What is still missing is a CONSUMER: no IOutboxEventHandler subscribes to
+        // AttendanceMarked, so the drainer marks it handled-with-no-subscriber and nothing acts on it.
         //
-        // Kept, not deleted: the events are correct, and ADR-0015's outbox is what will carry them. But do
-        // NOT hang behaviour on this. It nearly happened during #3096 — wiring membership consumption to
-        // AttendanceMarked would have compiled, passed its tests, and silently never deducted a visit. A
-        // bridge that reads as working is more dangerous than one that reads as missing.
+        // Kept, not deleted: the events are correct and now durably carried. But do NOT hang behaviour on
+        // this by assuming a listener. It nearly happened during #3096 — wiring membership consumption to
+        // AttendanceMarked would have compiled, passed its tests, and silently never deducted a visit,
+        // because no handler consumes it. To react, register an IOutboxEventHandler for it (or use the
+        // direct composed path, as visit consumption does via ISealedVisitConsumptionPort).
         foreach (var studentPart in _parts.Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present))
             _domainEvents.Add(new AttendanceMarked(TenantId, new AttendanceId(studentPart.Id.Value), new BookingId(Id.Value), SealedAt.Value, AttendanceStatus.Present));
 

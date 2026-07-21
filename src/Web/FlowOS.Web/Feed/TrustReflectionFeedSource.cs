@@ -16,7 +16,8 @@ namespace FlowOS.Web.Feed;
 //
 // Attendance knows WHICH acts still want an answer; Scheduling knows what the class was CALLED and
 // where. Neither may reach into the other, so the two are joined here, in Web — the composition root is
-// the one place the modules are allowed to meet (#1904, ADR-0015 pending).
+// the one place the modules are allowed to meet (#1904; ADR-0015's outbox is live but this feed source is
+// still a hand-built projection that queries Attendance directly rather than projecting an event — #3187).
 // #2721 — the handler is resolved PER OPERATION from a fresh child scope (ADR-0014), never
 // constructor-injected: a Scoped DbContext in Blazor Server lives for the whole CIRCUIT, so an injected
 // handler shares one AttendanceDbContext with every component on screen and loses a race against them.
