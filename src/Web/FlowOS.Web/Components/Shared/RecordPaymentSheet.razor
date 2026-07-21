@@ -23,10 +23,10 @@
     </header>
 
     @* #2941 — the §4a form pattern: flat FlowLineField line-fields (floating labels), not raw
-       placeholder-as-label inputs. component-canon §4a names payment among the forms that reuse this shell. *@
-    <FlowLineField Label="@AdminLocalizer["Payments.ClientPlaceholder"].Value" Name="pay-client" maxlength="200"
-                   Value="@_client"
-                   OnValueChange="@(e => { _client = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
+       placeholder-as-label inputs. component-canon §4a names payment among the forms that reuse this shell.
+       #3169 — required before optional (docs/ui/design-policy.md): the three fields the submit guard
+       requires (Description, Amount, Method) lead; the optional payer Client name is last, below the
+       method picker — the same shape CreateSlotPage gives its optional Опис. *@
     <FlowLineField Label="@AdminLocalizer["Payments.DescPlaceholder"].Value" Name="pay-desc" maxlength="200"
                    Value="@_desc"
                    OnValueChange="@(e => { _desc = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
@@ -51,6 +51,12 @@
             </button>
         }
     </div>
+
+    @* #3169 — optional: the payer's name is not part of the submit guard (a blank Client records a valid
+       payment), so it sits last, after the required Description/Amount/Method above. *@
+    <FlowLineField Label="@AdminLocalizer["Payments.ClientPlaceholder"].Value" Name="pay-client" maxlength="200"
+                   Value="@_client"
+                   OnValueChange="@(e => { _client = e.Value?.ToString() ?? string.Empty; RefreshDock(); })" />
 
     @if (_notice is not null)
     {

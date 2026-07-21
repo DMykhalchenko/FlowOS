@@ -272,6 +272,26 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
     }
 
     [Fact]
+    public void RecordSheet_RendersRequiredFieldsBeforeTheOptionalClientName()
+    {
+        // #3169 — required before optional (docs/ui/design-policy.md): Description, Amount and the Method
+        // picker gate the submit; the payer Client name does not (a blank Client records a valid payment),
+        // so it must render LAST. Before the fix the optional Client field led the form.
+        var store = new PaymentsOnlyFeedStore([]);
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd-pay button.asr")));
+        cut.Find(".fd-pay button.asr").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<RecordPaymentSheet>()));
+
+        var markup = cut.Markup;
+        var client = markup.IndexOf("name=\"pay-client\"", StringComparison.Ordinal);
+        Assert.True(markup.IndexOf("name=\"pay-desc\"", StringComparison.Ordinal) < client);
+        Assert.True(markup.IndexOf("name=\"pay-amount\"", StringComparison.Ordinal) < client);
+        Assert.True(markup.IndexOf("rps-methods", StringComparison.Ordinal) < client);
+    }
+
+    [Fact]
     public async Task DockAcceptKey_WhenAcceptFails_ShowsLocalizedErrorInTheSheet_ItemStays()
     {
         var item = Item("Vinyasa drop-in", 15000);
