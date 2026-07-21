@@ -47,9 +47,10 @@ public sealed class SealActOccurrenceHandler
             .ConsumeAsync(command.TenantId, occurrence.SlotId.Value, SealedPresences.Of(occurrence), cancellationToken)
             .ConfigureAwait(false);
 
-        // #3145 — prompt every participant to the closing form after the seal is durable.
+        // #3145 — prompt every participant to the closing form after the seal is durable. #3164 — slotId
+        // lets the Web adapter also reach the slot's confirmed bookers who never got a part.
         await _closedNotification
-            .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, ParticipantActorIds.Of(occurrence), cancellationToken)
+            .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, occurrence.SlotId.Value, ParticipantActorIds.Of(occurrence), cancellationToken)
             .ConfigureAwait(false);
     }
 }
