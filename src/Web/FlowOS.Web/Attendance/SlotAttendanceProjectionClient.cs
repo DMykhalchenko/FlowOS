@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
@@ -34,7 +35,12 @@ public sealed record SlotAttendanceOutcome(bool Sealed, IReadOnlyDictionary<Guid
 
     public ViewerAttendanceMark MarkFor(Guid viewerActorId)
     {
-        if (!Sealed || !StudentFulfilment.TryGetValue(viewerActorId, out var fulfilment))
+        // Match FORWARD, not by reading the opaque back as an actor id (DEC-022 / review #3136). The part's
+        // key is a TrustSubjectRef.Opaque; wrap the viewer the SAME way and compare the two opaques, exactly
+        // as SealedVisitConsumptionAdapter (#3120) does. They are equal today only because
+        // From(actor).Opaque == actor.Value — assuming that in the comparison is the coupling DEC-022 forbids.
+        var viewerOpaque = TrustSubjectRef.From(new PlatformActorId(viewerActorId)).Opaque;
+        if (!Sealed || !StudentFulfilment.TryGetValue(viewerOpaque, out var fulfilment))
             return ViewerAttendanceMark.Unknown;
 
         return fulfilment switch
