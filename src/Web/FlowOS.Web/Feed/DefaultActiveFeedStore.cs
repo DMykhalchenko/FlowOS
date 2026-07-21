@@ -1,8 +1,12 @@
 using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Student;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Feed;
@@ -37,6 +41,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly FollowedStudiosFeedSource _followedStudios;
     private readonly FollowedActorsIntentFeedSource _followedActors;
     private readonly IProEntitlementQuery _entitlements;
+    // #3191 — the feed's booked-count enrichment resolves IBookingRepository from a FRESH child scope
+    // per load (ADR-0014), never the circuit DbContext, so it cannot race the component queries on screen.
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<DefaultActiveFeedStore> _logger;
 
     public DefaultActiveFeedStore(
@@ -68,6 +75,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         FollowedStudiosFeedSource followedStudios,
         FollowedActorsIntentFeedSource followedActors,
         IProEntitlementQuery entitlements,
+        IServiceScopeFactory scopeFactory,
         ILogger<DefaultActiveFeedStore> logger)
     {
         _student = student;
@@ -98,6 +106,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _followedStudios = followedStudios;
         _followedActors = followedActors;
         _entitlements = entitlements;
+        _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
@@ -403,8 +412,58 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // The door to the trust form (#2601). Guarded like every other leg: if the reflection read fails,
         // the feed still renders — a missing question is better than a blank feed.
         var reflections = await SafeLoadAsync("actual:reflections", () => _reflections.GetAsync(actorId, from, to)).ConfigureAwait(false);
-        return MergeReflections(merged, reflections);
+        return await EnrichBookedCountsAsync(MergeReflections(merged, reflections)).ConfigureAwait(false);
     }
+
+    // #3191 — «Актуальне» slot cards showed only «N місць» (total capacity) and never «X of N booked»,
+    // because CapacityBooked is null on every source EXCEPT Discover, so booking a (tracked) class changed
+    // nothing on its row. The booked count has no single projection chokepoint (it lives across several
+    // heterogeneous feed DTOs), so it is filled HERE, once, on the merged list: batch-count confirmed
+    // bookings for the capacity-bearing slots and re-project them. FeedPage already reloads «Актуальне» on
+    // a booking change (OnBookingChanged → ReloadActiveAsync), so the count is fresh per load and updates
+    // the moment you book. Guarded: a count failure degrades to the un-enriched feed (a total-only card is
+    // better than a blank one), never throws.
+    private async Task<IReadOnlyList<IEventFeedItem>> EnrichBookedCountsAsync(IReadOnlyList<IEventFeedItem> feed)
+    {
+        var slotIds = feed.SelectMany(BookableSlotId).Distinct().ToList();
+        if (slotIds.Count == 0)
+            return feed;
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var bookings = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+            var counts = await bookings.CountConfirmedForSlotsAsync(slotIds, CancellationToken.None).ConfigureAwait(false);
+            return ApplyBookedCounts(feed, counts.ToDictionary(kv => kv.Key.Value, kv => kv.Value));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Feed booked-count enrichment failed; rendering total-only capacities.");
+            return feed;
+        }
+    }
+
+    // The slot a capacity-bearing card counts against. Only the two slot DTOs that carry a real capacity
+    // qualify; an own-booking row has CapacityTotal == 0 (its read-model holds no capacity), so FlowCard
+    // cannot show a count for it anyway (a separate read-model gap, #3191 notes) and it is skipped here.
+    private static IEnumerable<SlotId> BookableSlotId(IEventFeedItem item) => item switch
+    {
+        FeedEventItemDto d when d.CapacityTotal > 0 => [new SlotId(d.SlotId)],
+        StudentFeedItemDto d when d.CapacityTotal > 0 => [new SlotId(d.SlotId)],
+        _ => [],
+    };
+
+    // Pure re-projection (extracted for a DB-free unit test, #3191): stamp each capacity-bearing slot card
+    // with its confirmed-booking count; a slot with no confirmed booking is absent from the map and reads
+    // as 0 booked (still shown as «0 of N», which is the truth). Every non-slot item passes through as-is.
+    internal static IReadOnlyList<IEventFeedItem> ApplyBookedCounts(
+        IReadOnlyList<IEventFeedItem> feed, IReadOnlyDictionary<Guid, int> bookedBySlot) =>
+        [.. feed.Select(i => i switch
+        {
+            FeedEventItemDto d when d.CapacityTotal > 0 => d with { CapacityBooked = bookedBySlot.GetValueOrDefault(d.SlotId) },
+            StudentFeedItemDto d when d.CapacityTotal > 0 => d with { CapacityBooked = bookedBySlot.GetValueOrDefault(d.SlotId) },
+            _ => i,
+        })];
 
     // A class you attended shows ONCE. While its act still wants your reflection, the row for that class
     // IS the question — it supersedes the plain attended-booking row rather than sitting next to it, so

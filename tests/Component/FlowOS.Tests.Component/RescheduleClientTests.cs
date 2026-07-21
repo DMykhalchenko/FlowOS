@@ -205,6 +205,8 @@ public sealed class RescheduleClientTests
             => Task.FromResult(Seeded.GetValueOrDefault(id));
 
         // The seeded original is on its own slot; a positive count / active flag models the NEW slot only.
+        public Task<IReadOnlyDictionary<BookingSlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<BookingSlotId> slotIds, CancellationToken ct)
+            => Task.FromResult<IReadOnlyDictionary<BookingSlotId, int>>(new Dictionary<BookingSlotId, int>());
         public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, BookingSlotId slotId, CancellationToken ct)
             => Task.FromResult(Seeded.Values.Any(b => b.SlotId == slotId && b.Status == BookingStatus.Confirmed) ? 0 : ConfirmedForNewSlot);
 
