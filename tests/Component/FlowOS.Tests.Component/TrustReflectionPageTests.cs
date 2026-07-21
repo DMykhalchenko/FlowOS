@@ -21,9 +21,8 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
     private static readonly Guid TeacherSubject = Guid.NewGuid();
     private static readonly Guid HostSubject = Guid.NewGuid();
 
-    private void SeedTwoEdges(Guid occurrenceId)
-    {
-        _client.Model = new TrustReflectionViewModel(
+    private static TrustReflectionViewModel SettledWithTwoEdges(Guid occurrenceId) =>
+        new(
             occurrenceId,
             "Ранкова практика",
             DateTimeOffset.UtcNow.AddHours(-3),
@@ -34,8 +33,25 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
             [
                 new ReflectionEdgeView(TeacherSubject, ActRole.Teacher, "Олена Кравець", "знання й практика"),
                 new ReflectionEdgeView(HostSubject, ActRole.Host, "My Studio", "умови й безпека"),
-            ]);
-    }
+            ],
+            ClosingPresence.Settled);
+
+    // Presence unsettled: no edges yet (the aggregate yields none until Present) and the gate is shown.
+    private static TrustReflectionViewModel PresenceGate(Guid occurrenceId, ClosingPresence presence) =>
+        new(
+            occurrenceId,
+            "Ранкова практика",
+            DateTimeOffset.UtcNow.AddHours(-3),
+            DateTimeOffset.UtcNow.AddHours(-2),
+            "My Studio",
+            "Олена Кравець",
+            8,
+            [],
+            presence);
+
+    // A settled participant skips the presence gate straight to the trust question — the default for the
+    // pre-#3144 trust tests, which asserted the trust flow.
+    private void SeedTwoEdges(Guid occurrenceId) => _client.Model = SettledWithTwoEdges(occurrenceId);
 
     [Fact]
     public void Renders_Recap_And_The_Unobtrusive_Question()
@@ -123,6 +139,76 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("already reflected on, or the window is closed", cut.Markup));
     }
 
+    [Fact]
+    public void Presence_Gate_Is_Shown_When_Presence_Is_Unsettled()
+    {
+        var occurrenceId = Guid.NewGuid();
+        _client.Model = PresenceGate(occurrenceId, ClosingPresence.SelfAttestable);
+
+        var cut = RenderPage(occurrenceId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Were you at this class?", cut.Markup);
+            Assert.Contains("Yes, I was", cut.Markup);
+            Assert.Contains("No, I wasn't", cut.Markup);
+        });
+        // The trust question is unreachable until presence is confirmed.
+        Assert.DoesNotContain("Did this event change your trust?", cut.Markup);
+    }
+
+    [Fact]
+    public void Confirming_Presence_Records_It_And_Advances_To_The_Trust_Gate()
+    {
+        var occurrenceId = Guid.NewGuid();
+        _client.Model = PresenceGate(occurrenceId, ClosingPresence.SelfAttestable);
+        // After the self-attest the aggregate is Present and raises its edges; the reload returns them.
+        _client.ModelAfterConfirm = SettledWithTwoEdges(occurrenceId);
+
+        var cut = RenderPage(occurrenceId);
+        ClickText(cut, "Yes, I was");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, _client.ConfirmCalls);
+            Assert.Contains("Did this event change your trust?", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void Declining_Presence_Ends_The_Visit_With_No_Trust_Gate_And_No_Signal()
+    {
+        var occurrenceId = Guid.NewGuid();
+        _client.Model = PresenceGate(occurrenceId, ClosingPresence.SelfAttestable);
+
+        var cut = RenderPage(occurrenceId);
+        ClickText(cut, "No, I wasn't");
+
+        cut.WaitForAssertion(() =>
+        {
+            // A terminal no-op — no domain command, no trust question, no signal.
+            Assert.Equal(0, _client.ConfirmCalls);
+            Assert.DoesNotContain("Did this event change your trust?", cut.Markup);
+        });
+        Assert.Empty(_client.Issued);
+    }
+
+    [Fact]
+    public void Settled_Presence_Skips_The_Gate_Straight_To_The_Trust_Question()
+    {
+        var occurrenceId = Guid.NewGuid();
+        _client.Model = SettledWithTwoEdges(occurrenceId);
+
+        var cut = RenderPage(occurrenceId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("Were you at this class?", cut.Markup);
+            Assert.Contains("Did this event change your trust?", cut.Markup);
+        });
+        Assert.Equal(0, _client.ConfirmCalls);
+    }
+
     private static void ClickText(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string text)
         => cut.FindAll("button").First(b => b.TextContent.Contains(text, StringComparison.Ordinal)).Click();
 
@@ -151,11 +237,27 @@ public sealed class TrustReflectionPageTests : FlowOSTestContext
 
     private sealed class FakeTrustReflectionClient : ITrustReflectionClient
     {
+        private bool _confirmed;
+
         public TrustReflectionViewModel? Model { get; set; }
+
+        // What GetAsync returns AFTER a successful ConfirmPresenceAsync — mirrors the real reload, where
+        // the now-Present participant sees the trust edges the confirmation raised.
+        public TrustReflectionViewModel? ModelAfterConfirm { get; set; }
+        public ConfirmPresenceOutcome PresenceOutcome { get; set; } = ConfirmPresenceOutcome.Confirmed;
+        public int ConfirmCalls { get; private set; }
         public List<IssuedSignal> Issued { get; } = [];
 
         public Task<TrustReflectionViewModel?> GetAsync(Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken)
-            => Task.FromResult(Model);
+            => Task.FromResult(_confirmed && ModelAfterConfirm is not null ? ModelAfterConfirm : Model);
+
+        public Task<ConfirmPresenceOutcome> ConfirmPresenceAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken)
+        {
+            ConfirmCalls++;
+            if (PresenceOutcome == ConfirmPresenceOutcome.Confirmed)
+                _confirmed = true;
+            return Task.FromResult(PresenceOutcome);
+        }
 
         public Task IssueAsync(Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
         {

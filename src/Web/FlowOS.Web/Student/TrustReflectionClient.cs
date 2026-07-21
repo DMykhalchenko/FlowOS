@@ -5,9 +5,13 @@ using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Scheduling;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using BookingStatus = FlowOS.Modules.Booking.Domain.Entities.BookingStatus;
 using PractitionerActRole = FlowOS.Modules.Practitioner.Domain.TrustLedger.ActRole;
 using PractitionerTrustSubjectRef = FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustSubjectRef;
 using TrustActType = FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustActType;
@@ -20,8 +24,36 @@ namespace FlowOS.Web.Student;
 // opaque PlatformActorId of the teacher/host; Sentiment is chosen on the page (null = no signal).
 public sealed record ReflectionEdgeView(Guid Subject, ActRole EdgeKind, string DisplayName, string About);
 
-// The trust-reflection surface (T3c): the event recap stitched from the scheduling event-detail and the
-// self-only pending edges from the Attendance reflection inbox.
+// The participant's presence state on a sealed act, which decides whether the closing form shows the
+// presence gate first and, if so, which post-seal path «Так» takes (#3144/#3155).
+public enum ClosingPresence
+{
+    // Already recorded Present (a host roster mark, or an earlier self-attest). The presence gate is
+    // SKIPPED — the host is the arbiter — and the form opens straight on the trust question.
+    Settled,
+
+    // A TIMEOUT recorded this participant NotFulfilled (no one confirmed before the class sealed). «Так»
+    // → SelfAttestAfterSeal raises their own part to Present. A HOST-recorded non-fulfilment never
+    // classifies here — the host's word is final and is not the participant's to reopen.
+    SelfAttestable,
+
+    // The participant holds a confirmed booking but no part was ever laid (the roster was not
+    // pre-populated from the booking). «Так» → JoinBySelfAttest stands up their Present part.
+    Joinable,
+}
+
+// The outcome of a presence confirmation, so the page knows whether to advance to the trust gate.
+public enum ConfirmPresenceOutcome
+{
+    Confirmed,          // presence recorded (or already was) — reload and show the trust gate
+    NotSelfCorrectable, // a host-recorded absence the participant may not overturn here (#3088)
+    Unavailable,        // not sealed, window closed, or the act is gone — treat as "nothing to process"
+    Failed,             // an unexpected refusal; keep the participant on the gate with a notice
+}
+
+// The trust-reflection surface, now the CLOSING FORM (#3144): the event recap stitched from Scheduling,
+// a retroactive presence gate (#3155 post-seal self-attest), and the self-only trust edges. Presence is
+// settled here first, because trust on a class you were not at is meaningless.
 public sealed record TrustReflectionViewModel(
     Guid OccurrenceId,
     string Discipline,
@@ -30,13 +62,18 @@ public sealed record TrustReflectionViewModel(
     string StudioName,
     string TeacherName,
     int Attendees,
-    IReadOnlyList<ReflectionEdgeView> Edges);
+    IReadOnlyList<ReflectionEdgeView> Edges,
+    ClosingPresence Presence);
 
 public interface ITrustReflectionClient
 {
-    // Self-only: returns the recap + pending edges for this occurrence, or null when nothing is pending
-    // (already appraised, window closed, or the caller was not present).
+    // Self-only: the recap + presence state + any pending trust edges for this occurrence, or null when
+    // there is nothing to process (not sealed, window closed, or the caller is not a participant of it).
     Task<TrustReflectionViewModel?> GetAsync(Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken);
+
+    // The presence gate's «Так» — records the participant present on the sealed act (self-attest, or a
+    // join for a confirmed booker with no part). «Ні» writes nothing and never reaches here.
+    Task<ConfirmPresenceOutcome> ConfirmPresenceAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken);
 
     Task IssueAsync(Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken);
 }
@@ -47,10 +84,20 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
     // forward-only weighting); real config selection is out of scope here (#1098).
     private const string WeightVersion = "neutral-v1";
 
-    private readonly GetOccurrencesAwaitingReflectionQueryHandler _inbox;
     private readonly IssueTrustSignalHandler _issue;
     private readonly IEventDetailClient _events;
     private readonly IActOccurrenceRepository _occurrences;
+
+    // #3155 — the post-seal presence paths the closing form's «Так» drives.
+    private readonly SelfAttestAfterSealHandler _selfAttest;
+    private readonly JoinBySelfAttestHandler _join;
+
+    // The confirmed-booking check the Join path owes the aggregate: JoinBySelfAttest trusts that the
+    // composing (Web) layer has verified the booking before it stands up a part, so this layer verifies
+    // it. A booking's ClientId is a CRM client id, so the caller's actor is resolved to their client
+    // first (#2595/booking-clientid-is-crm-client-id).
+    private readonly IClientRepository _clients;
+    private readonly GetSlotBookingsQueryHandler _slotBookings;
 
     // Interim direct-call wiring (AGENTS.md #1904) — the trust ledger has no event dispatcher yet
     // (#2544), so this Web-layer composition is the sanctioned path from TrustSignalIssued's intent
@@ -60,18 +107,24 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
     private readonly AppendActEntryHandler _appendActEntry;
 
     public TrustReflectionClient(
-        GetOccurrencesAwaitingReflectionQueryHandler inbox,
         IssueTrustSignalHandler issue,
         IEventDetailClient events,
         IActOccurrenceRepository occurrences,
+        SelfAttestAfterSealHandler selfAttest,
+        JoinBySelfAttestHandler join,
+        IClientRepository clients,
+        GetSlotBookingsQueryHandler slotBookings,
         GetTrustLedgerHandler getLedger,
         OpenTrustLedgerHandler openLedger,
         AppendActEntryHandler appendActEntry)
     {
-        _inbox = inbox;
         _issue = issue;
         _events = events;
         _occurrences = occurrences;
+        _selfAttest = selfAttest;
+        _join = join;
+        _clients = clients;
+        _slotBookings = slotBookings;
         _getLedger = getLedger;
         _openLedger = openLedger;
         _appendActEntry = appendActEntry;
@@ -98,41 +151,133 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         if (await TenantOfAsync(occurrenceId, cancellationToken).ConfigureAwait(false) is not { } tenant)
             return null;
 
-        var pending = await _inbox.HandleAsync(
-            new GetOccurrencesAwaitingReflectionQuery(tenant, TrustSubjectRef.From(new PlatformActorId(selfActor)), DateTimeOffset.UtcNow),
-            cancellationToken).ConfigureAwait(false);
-
-        var occurrence = pending.FirstOrDefault(o => o.OccurrenceId == occurrenceId);
-        if (occurrence is null)
+        var occurrence = await _occurrences.FindAsync(new ActOccurrenceId(occurrenceId), tenant, cancellationToken).ConfigureAwait(false);
+        if (occurrence is null || occurrence.Status != OccurrenceStatus.Sealed)
             return null;
 
-        var recap = await _events.GetAsync(occurrence.SlotId, cancellationToken).ConfigureAwait(false);
+        // The window is the aggregate's own ReflectionWindow (48h from ExpectedEndAt) — the same instant
+        // SelfAttestAfterSeal enforces. Read here only to decide whether to render the form at all; the
+        // aggregate remains the authority and throws act.reflection_window_closed if it is crossed.
+        var now = DateTimeOffset.UtcNow;
+        if (now > occurrence.ExpectedEndAt + ActOccurrence.ReflectionWindow)
+            return null;
+
+        var self = TrustSubjectRef.From(new PlatformActorId(selfActor));
+        var myPart = occurrence.Parts.FirstOrDefault(p => p.Subject == self);
+
+        ClosingPresence presence;
+        if (myPart is not null)
+        {
+            if (myPart.Fulfilment == PartFulfilment.Present)
+                presence = ClosingPresence.Settled;
+            else if (myPart.Fulfilment == PartFulfilment.NotFulfilled
+                     && myPart.NonFulfilmentSource == NonFulfilmentSource.Timeout)
+                presence = ClosingPresence.SelfAttestable;
+            else
+                // A host-recorded absence (the host's word, final) or the participant's own declared
+                // absence — settled, and not theirs to reopen on this surface (spec §Presence).
+                return null;
+        }
+        else
+        {
+            if (!await HasConfirmedBookingAsync(tenant, occurrence.SlotId, selfActor, cancellationToken).ConfigureAwait(false))
+                return null; // no part and no confirmed booking — not a participant of this act
+            presence = ClosingPresence.Joinable;
+        }
+
+        var recap = await _events.GetAsync(occurrence.SlotId.Value, cancellationToken).ConfigureAwait(false);
         var teacherName = recap?.InstructorDisplayName ?? string.Empty;
         var studioName = recap?.StudioName ?? string.Empty;
 
         // Teacher edge → knowledge & practice; Host edge → conditions & safety. Teacher rows first (mockup).
-        var edges = occurrence.PendingEdges
+        // Empty until presence is settled: the aggregate only yields edges for a PRESENT participant, so a
+        // self-attest/join caller sees the presence gate first, then reloads into these once present.
+        var edges = occurrence.PendingReflectionEdgesFor(self, now)
             .OrderBy(e => e.EdgeKind == ActRole.Teacher ? 0 : 1)
             .Select(e => e.EdgeKind == ActRole.Teacher
-                ? new ReflectionEdgeView(e.Subject, e.EdgeKind, teacherName, "знання й практика")
-                : new ReflectionEdgeView(e.Subject, e.EdgeKind, studioName, "умови й безпека"))
+                ? new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, teacherName, "знання й практика")
+                : new ReflectionEdgeView(e.Subject.Opaque, e.EdgeKind, studioName, "умови й безпека"))
             .ToList();
 
-        // THE ACT ANSWERS FOR ITSELF (#2598). This number used to be `recap.Booked` — the slot's BOOKING
-        // count, out of Scheduling. A booking is an intention someone declared beforehand; a part is what
-        // actually happened, and the act records exactly who was Present. Reading the wrong one told a
-        // student who had just been in the room that «Присутні ✓ 0», on the single screen that exists to
-        // ask them for an honest judgement about another person. The recap is still Scheduling's for the
-        // things Scheduling owns — time, discipline, teacher, studio — and no longer for this.
+        // THE ACT ANSWERS FOR ITSELF (#2598). Present Student parts, counted off the act — never the
+        // slot's booking count. A booking is an intention declared beforehand; a part is what actually
+        // happened. The teacher and the studio are named in their own rows, so they are not attendees here.
+        var studentsPresent = occurrence.Parts.Count(p =>
+            p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present);
+
         return new TrustReflectionViewModel(
-            occurrence.OccurrenceId,
+            occurrence.Id.Value,
             recap?.Title ?? string.Empty,
-            recap?.StartUtc ?? occurrence.SealedAt,
-            recap?.EndUtc ?? occurrence.SealedAt,
+            recap?.StartUtc ?? occurrence.SealedAt ?? occurrence.ExpectedEndAt,
+            recap?.EndUtc ?? occurrence.SealedAt ?? occurrence.ExpectedEndAt,
             studioName,
             teacherName,
-            occurrence.StudentsPresent,
-            edges);
+            studentsPresent,
+            edges,
+            presence);
+    }
+
+    public async Task<ConfirmPresenceOutcome> ConfirmPresenceAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken)
+    {
+        if (await TenantOfAsync(occurrenceId, cancellationToken).ConfigureAwait(false) is not { } tenant)
+            return ConfirmPresenceOutcome.Unavailable;
+
+        var occurrence = await _occurrences.FindAsync(new ActOccurrenceId(occurrenceId), tenant, cancellationToken).ConfigureAwait(false);
+        if (occurrence is null)
+            return ConfirmPresenceOutcome.Unavailable;
+
+        var self = TrustSubjectRef.From(new PlatformActorId(selfActor));
+        var occurrenceIdValue = new ActOccurrenceId(occurrenceId);
+        var hasPart = occurrence.Parts.Any(p => p.Subject == self);
+
+        try
+        {
+            if (hasPart)
+            {
+                await _selfAttest.HandleAsync(
+                    new SelfAttestAfterSealCommand(tenant, occurrenceIdValue, self), cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                // The aggregate stands up a Present part on this subject's word, trusting the composing
+                // layer verified the booking — so verify it, and refuse if it is not there.
+                if (!await HasConfirmedBookingAsync(tenant, occurrence.SlotId, selfActor, cancellationToken).ConfigureAwait(false))
+                    return ConfirmPresenceOutcome.Failed;
+                await _join.HandleAsync(
+                    new JoinBySelfAttestCommand(tenant, occurrenceIdValue, self), cancellationToken).ConfigureAwait(false);
+            }
+
+            return ConfirmPresenceOutcome.Confirmed;
+        }
+        catch (InvalidOperationException ex) when (ex.Message is "act.already_present" or "act.part_already_exists")
+        {
+            return ConfirmPresenceOutcome.Confirmed; // idempotent — the presence is what we wanted recorded
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "act.non_fulfilment_not_self_correctable")
+        {
+            return ConfirmPresenceOutcome.NotSelfCorrectable; // the host's word — not the participant's to overturn
+        }
+        catch (InvalidOperationException ex) when (
+            ex.Message is "act.reflection_window_closed" or "act.occurrence_not_sealed"
+                or "act.occurrence_not_found" or "act.no_expected_part_for_subject")
+        {
+            return ConfirmPresenceOutcome.Unavailable;
+        }
+    }
+
+    // Does this actor hold a CONFIRMED booking for the slot? A booking carries a CRM ClientId, so the
+    // actor is resolved to their client in this tenant first — a student who booked is invisible on the
+    // slot's booking rows until that hop is made (booking-clientid-is-crm-client-id).
+    private async Task<bool> HasConfirmedBookingAsync(TenantId tenant, SlotId slotId, Guid selfActor, CancellationToken cancellationToken)
+    {
+        var client = await _clients.FindByLinkedActorAsync(tenant, new PlatformActorId(selfActor), cancellationToken).ConfigureAwait(false);
+        if (client is null)
+            return false;
+
+        var bookings = await _slotBookings.HandleAsync(
+            new GetSlotBookingsQuery(tenant, new BookingSlotId(slotId.Value)), cancellationToken).ConfigureAwait(false);
+
+        return bookings.Any(b => b.ClientId == client.Id.Value && b.Status == BookingStatus.Confirmed.ToString());
     }
 
     public async Task IssueAsync(Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
