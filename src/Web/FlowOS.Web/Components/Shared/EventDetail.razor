@@ -477,11 +477,19 @@
     {
         get
         {
+            // #3176 — offer only the pay-timings that mean something for THIS booking: «з абонемента» when
+            // the viewer holds a membership (#3172), «зараз»/«після» only when the class is PRICED (a free
+            // class has nothing to pay). A free class with no membership yields an empty set — the booking
+            // step then never opens; OpenSheetFromDock books directly instead.
+            var priced = _model?.PriceKopecks is > 0;
             var timings = new List<(BookingPayTiming Timing, string Label)>();
             if (_hasMembership)
                 timings.Add((BookingPayTiming.FromMembership, Localizer["Detail.PayFromMembership"].Value));
-            timings.Add((BookingPayTiming.PayNow, Localizer["Detail.PayNow"].Value));
-            timings.Add((BookingPayTiming.PayAfter, Localizer["Detail.PayAfter"].Value));
+            if (priced)
+            {
+                timings.Add((BookingPayTiming.PayNow, Localizer["Detail.PayNow"].Value));
+                timings.Add((BookingPayTiming.PayAfter, Localizer["Detail.PayAfter"].Value));
+            }
             return timings.ToArray();
         }
     }
@@ -752,6 +760,15 @@
         // viewer who actually holds a usable membership for this tenant sees it.
         _hasMembership = _model is not null && _actor is not null
             && await Client.HasUsableMembershipAsync(_model.TenantId, _actor.Value, CancellationToken.None);
+        // #3176 — a free class with no membership has nothing to choose, so the step would be an empty
+        // picker with no way to confirm. Book directly instead: RegisterAsync's booking is timing-agnostic
+        // and PayAfter carries no charge.
+        if (PayTimings.Length == 0)
+        {
+            _payTiming = BookingPayTiming.PayAfter;
+            await ConfirmBookingAsync();
+            return;
+        }
         EnterStep(Step.Booking);
     }
     private Task OpenCancelFromDock() { if (_busy) return Task.CompletedTask; EnterStep(Step.Cancel); return Task.CompletedTask; }
