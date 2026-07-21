@@ -6,6 +6,7 @@ using FlowOS.Modules.Platform.Domain.Conversion;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Places;
 using FlowOS.Modules.Platform.Domain.Privacy;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -24,6 +25,7 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
     public DbSet<PlaceCharacteristics> PlaceCharacteristics => Set<PlaceCharacteristics>();
     public DbSet<PrivacyRequest> PrivacyRequests => Set<PrivacyRequest>();
     public DbSet<ConversionLead> ConversionLeads => Set<ConversionLead>();
+    public DbSet<Subscription> Subscriptions => Set<Subscription>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -163,6 +165,35 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             // EF fluent API. It is deliberately absent from the model here so the model/snapshot stay
             // consistent with what EF can represent; the migration owns it. Case-insensitive so it matches the
             // handler's case-insensitive dedupe check (a concurrent "Kyiv"/"kyiv" race is caught here too).
+        });
+
+        builder.Entity<Subscription>(b =>
+        {
+            b.ToTable("subscriptions", "platform");
+            b.HasKey(s => s.Id);
+            b.Property(s => s.Id)
+             .HasConversion(id => id.Value, raw => new SubscriptionId(raw))
+             .HasColumnName("id");
+            // The discriminated subject (studio TenantId / practitioner PlatformActorId) — a Kind + an
+            // opaque Guid, NOT a foreign key into either identity (anti-capture; no join to a tenant table).
+            b.ComplexProperty(s => s.Subject, sb =>
+            {
+                sb.Property(x => x.Kind).HasColumnName("subject_kind");
+                sb.Property(x => x.Id).HasColumnName("subject_id");
+            });
+            // Plan / Status stored by ORDINAL (append-only enums), like Tenant.Status — never as strings.
+            b.Property(s => s.Plan).HasColumnName("plan");
+            b.Property(s => s.Status).HasColumnName("status");
+            b.Property(s => s.StartedAt).HasColumnName("started_at");
+            b.Property(s => s.TrialEndsAt).HasColumnName("trial_ends_at");
+            b.Property(s => s.CurrentPeriodEndsAt).HasColumnName("current_period_ends_at");
+            b.Property(s => s.CancelledAt).HasColumnName("cancelled_at");
+            b.Ignore(s => s.DomainEvents);
+
+            // One subscription per subject (#3175) — a UNIQUE index on (subject_kind, subject_id). Created
+            // via raw SQL in the migration, not the fluent API: EF cannot HasIndex a COMPLEX-property's
+            // columns by name, exactly as ConversionLead's functional index is left to the migration above.
+            // The application also checks the repository first; this index is the hard concurrency backstop.
         });
     }
 }

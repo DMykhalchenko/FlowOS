@@ -102,6 +102,10 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<IConversionLeadRepository, ConversionLeadRepository>();
         services.AddScoped<CaptureConversionLeadHandler>();
 
+        // #3178 — Pro subscription/entitlement persistence.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.ISubscriptionRepository,
+            FlowOS.Modules.Platform.Infrastructure.Subscriptions.SubscriptionRepository>();
+
         AddSocialProviders(services, configuration);
 
         return services;
