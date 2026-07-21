@@ -5,6 +5,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Booking;
 
@@ -56,104 +57,91 @@ public interface IBookingAdminClient
 
 public sealed class BookingAdminClient : IBookingAdminClient
 {
-    private readonly GetClientBookingsQueryHandler _getBookings;
-    private readonly CreateBookingHandler _create;
-    private readonly CancelBookingHandler _cancel;
-    private readonly GetClassAvailabilityQueryHandler _availability;
-    private readonly GetSlotBookingsQueryHandler _slotBookings;
-    private readonly IBookingRepository _bookingRepository;
-    private readonly GetTenantBookingsInWindowQueryHandler _getInWindow;
-    private readonly FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQueryHandler _getClients;
-    private readonly FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler _getSlots;
-    private readonly SlotInstructorBookerCheck _instructorCheck;
-    private readonly SlotStartLookup _slotStart;
-    private readonly UsableMembershipLookup _usableMembership;
+    // ADR-0014 (#2454/#3146): each operation resolves its handlers/repositories/lookups from a fresh DI
+    // child scope instead of constructor-injecting them, so overlapping calls on the same Blazor circuit
+    // never share (and race on) the one circuit-scoped DbContext — the #2453 hazard. Every method opens ONE
+    // scope and resolves everything it needs from it, so a multi-read composition (CreateBooking's
+    // instructor-check → slot-start → membership → create; GetInWindow's bookings → clients → slots) still
+    // shares a single DbContext within the call.
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public BookingAdminClient(
-        GetClientBookingsQueryHandler getBookings,
-        CreateBookingHandler create,
-        CancelBookingHandler cancel,
-        GetClassAvailabilityQueryHandler availability,
-        GetSlotBookingsQueryHandler slotBookings,
-        IBookingRepository bookingRepository,
-        GetTenantBookingsInWindowQueryHandler getInWindow,
-        FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQueryHandler getClients,
-        FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler getSlots,
-        SlotInstructorBookerCheck instructorCheck,
-        SlotStartLookup slotStart,
-        UsableMembershipLookup usableMembership)
-    {
-        _getBookings = getBookings;
-        _create = create;
-        _cancel = cancel;
-        _availability = availability;
-        _slotBookings = slotBookings;
-        _bookingRepository = bookingRepository;
-        _getInWindow = getInWindow;
-        _getClients = getClients;
-        _getSlots = getSlots;
-        _instructorCheck = instructorCheck;
-        _slotStart = slotStart;
-        _usableMembership = usableMembership;
-    }
+    public BookingAdminClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
-    public Task<PagedResult<BookingDto>> GetClientBookingsAsync(
+    public async Task<PagedResult<BookingDto>> GetClientBookingsAsync(
         TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)
-        => _getBookings.HandleAsync(
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetClientBookingsQueryHandler>().HandleAsync(
             new GetClientBookingsQuery(tenantId, new ClientId(clientId), PageRequest.Of(page, pageSize)),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task<BookingDto> CreateBookingAsync(
         TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken)
     {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
         // #3006 — the rule holds when a STUDIO books the seat, not only when the teacher books it
         // themselves. An operator booking the teacher into their own class produces the same impossible
         // roster, and this path never sees a PlatformActorId, so the client is resolved to one first.
-        var bookerIsSlotInstructor = await _instructorCheck
+        var bookerIsSlotInstructor = await sp.GetRequiredService<SlotInstructorBookerCheck>()
             .ForClientAsync(tenantId, clientId, slotId, cancellationToken).ConfigureAwait(false);
 
         // #3067 — resolved server-side, and a slot we cannot find is refused rather than assumed future.
-        var slotStartUtc = await _slotStart
+        var slotStartUtc = await sp.GetRequiredService<SlotStartLookup>()
             .FindStartUtcAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("booking.slot_not_found");
 
         // #3096 — null means pay-per-class, not a failure.
-        var membershipId = await _usableMembership
+        var membershipId = await sp.GetRequiredService<UsableMembershipLookup>()
             .FindForAsync(tenantId, clientId, cancellationToken).ConfigureAwait(false);
 
-        return await _create.HandleAsync(
+        return await sp.GetRequiredService<CreateBookingHandler>().HandleAsync(
             new CreateBookingCommand(tenantId, new ClientId(clientId), new SlotId(slotId), slotCapacity, TenantSuspended: false,
                 BookerIsSlotInstructor: bookerIsSlotInstructor, SlotStartUtc: slotStartUtc, MembershipId: membershipId),
             cancellationToken).ConfigureAwait(false);
     }
 
-    public Task<ClassAvailabilityDto?> GetSlotAvailabilityAsync(
+    public async Task<ClassAvailabilityDto?> GetSlotAvailabilityAsync(
         TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
-        => _availability.HandleAsync(
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var bookingRepository = sp.GetRequiredService<IBookingRepository>();
+        return await sp.GetRequiredService<GetClassAvailabilityQueryHandler>().HandleAsync(
             new GetClassAvailabilityQuery(tenantId, new ScheduleSlotId(slotId)),
-            id => _bookingRepository.CountConfirmedForSlotAsync(tenantId, new SlotId(id), cancellationToken),
-            cancellationToken);
+            id => bookingRepository.CountConfirmedForSlotAsync(tenantId, new SlotId(id), cancellationToken),
+            cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<IReadOnlyList<BookingDto>> GetSlotBookingsAsync(
+    public async Task<IReadOnlyList<BookingDto>> GetSlotBookingsAsync(
         TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
-        => _slotBookings.HandleAsync(new GetSlotBookingsQuery(tenantId, new SlotId(slotId)), cancellationToken);
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GetSlotBookingsQueryHandler>()
+            .HandleAsync(new GetSlotBookingsQuery(tenantId, new SlotId(slotId)), cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task<IReadOnlyList<TenantBookingView>> GetInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        var bookings = await _getInWindow
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var bookings = await sp.GetRequiredService<GetTenantBookingsInWindowQueryHandler>()
             .HandleAsync(new GetTenantBookingsInWindowQuery(tenantId, from, to), cancellationToken)
             .ConfigureAwait(false);
 
         if (bookings.Count == 0) return [];
 
         // One read per foreign module for the whole window — never one per row.
-        var clients = await _getClients
+        var clients = await sp.GetRequiredService<FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQueryHandler>()
             .HandleAsync(new FlowOS.Modules.CRM.Application.Queries.GetClientsByIdsQuery(
                 tenantId, [.. bookings.Select(b => b.ClientId).Distinct()]), cancellationToken)
             .ConfigureAwait(false);
 
-        var slots = await _getSlots
+        var slots = await sp.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler>()
             .HandleAsync(new FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQuery(
                 tenantId, [.. bookings.Select(b => b.SlotId).Distinct()]), cancellationToken)
             .ConfigureAwait(false);
@@ -183,14 +171,17 @@ public sealed class BookingAdminClient : IBookingAdminClient
     public async Task<BookingDto> CancelBookingWithReasonAsync(
         TenantId tenantId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
     {
-        var booking = await _bookingRepository
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var booking = await sp.GetRequiredService<IBookingRepository>()
             .FindAsync(new BookingId(bookingId), tenantId, cancellationToken)
             .ConfigureAwait(false)
             ?? throw new InvalidOperationException("booking.not_found");
 
         // The class start is a FACT OF THE SLOT — resolved, never typed. A booking whose slot has vanished
         // cannot have its deadline computed at all, and must not be cancelled on a guessed one.
-        var slots = await _getSlots
+        var slots = await sp.GetRequiredService<FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQueryHandler>()
             .HandleAsync(new FlowOS.Modules.Scheduling.Application.Queries.GetSlotsByIdsQuery(
                 tenantId, [booking.SlotId.Value]), cancellationToken)
             .ConfigureAwait(false);
@@ -198,7 +189,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
         var slot = slots.FirstOrDefault()
             ?? throw new InvalidOperationException("booking.slot_not_found");
 
-        return await _cancel.HandleAsync(
+        return await sp.GetRequiredService<CancelBookingHandler>().HandleAsync(
             new CancelBookingCommand(tenantId, new BookingId(bookingId), slot.StartUtc, DefaultCancellationWindow, reasonCode),
             cancellationToken).ConfigureAwait(false);
     }
