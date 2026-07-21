@@ -280,6 +280,15 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.Favorites:
                     groups.Add(Bind(d, (from, to) => FavoritesAsync(actorId, from, to)));
                     break;
+                // #3183 — the show-but-gate affordance. INVERSE of the Products/Orders/Achievements gate
+                // above: present only when the studio is NOT Pro. Its loader is always empty, so the cell's
+                // §6a assist card (RoleBasedFeedAssistProvider → ProUpgradeUnlock) is its whole content — the
+                // «Розблокувати Pro» upgrade prompt. Per-feature Pro cells stay absent (owner ruling); this
+                // one row replaces them, so a non-Pro studio still has a discoverable path to unlock and the
+                // ring never carries a dead cell.
+                case FeedRole.ProUpgrade when tenantId.HasValue && !isProSubject:
+                    groups.Add(Bind(d, (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])));
+                    break;
             }
         }
 

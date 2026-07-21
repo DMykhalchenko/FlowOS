@@ -27,4 +27,10 @@ public enum FeedRole
     // «Клієнти» (#2540) — the studio's roster on the axis its clients finally have: when the
     // relationship began.
     Clients,
+
+    // #3183 — NOT a data cell. The single show-but-gate affordance: for a non-Pro studio, one ring cell
+    // whose loader is always empty, so its §6a assist card IS the «Розблокувати Pro» upgrade prompt. Its
+    // presence is the INVERSE of the Pro feature cells (Products/Orders/Achievements) — shown only when the
+    // studio is NOT Pro (owner ruling 2026-07-21; per-feature cells stay absent, this one row replaces them).
+    ProUpgrade,
 }

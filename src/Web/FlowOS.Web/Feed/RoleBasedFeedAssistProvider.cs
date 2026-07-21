@@ -21,6 +21,9 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         // The STUDIO's welcomed practices — not the viewer's own (#2724). A host asking "who fits my
         // studio" is asking about the studio's declaration, and that is where it is made.
         public const string StudioDisciplines = "/admin/settings/disciplines";
+        // #3183 — the in-app upgrade destination: the capabilities × plans comparison. Backed by
+        // PlanComparisonPage; the nav-target architecture guard enforces the page exists.
+        public const string PlanComparison = "/admin/settings/billing/plans";
     }
 
     // Cards reused across empty barrels and end-of-feed slots.
@@ -65,6 +68,12 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     // feed — checked live, not assumed. A card for it would be a key behind a door nobody can open.
     private static readonly FeedAssistCard StudioWidenDisciplines = new(
         "search", "FeedAssist.Ctx.Team", "FeedAssist.Practitioners.EmptyTitle", "FeedAssist.Practitioners.EmptyDetail", Routes.StudioDisciplines);
+
+    // #3183 — the whole content of the non-Pro «Розблокувати Pro» cell (its loader is always empty). It
+    // NAMES the Pro features (Магазин · Досягнення …) so the value is concrete, and routes to the plan
+    // comparison. This is the single show-but-gate affordance the owner chose over per-feature locked cells.
+    private static readonly FeedAssistCard ProUpgradeUnlock = new(
+        "lock", "FeedAssist.Ctx.Upgrade", "FeedAssist.ProUpgrade.Title", "FeedAssist.ProUpgrade.Detail", Routes.PlanComparison);
 
     public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context, FeedEmptyReason reason = FeedEmptyReason.Unknown) =>
         context == FeedAssistContext.Empty
@@ -131,6 +140,12 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         // CAN fill — the move is to welcome more practices, not to make a first declaration (#2724).
         (FeedRole.Practitioners, FeedGroupPolicy.PractitionersId) => new FeedAssistSet(
             [StudioWidenDisciplines]),
+
+        // #3183 — the «Розблокувати Pro» cell is ALWAYS empty (no data loader), so it always resolves through
+        // the Empty path to this single upgrade card. This is not a fallback for an emptied data cell — it is
+        // the cell's entire reason to exist.
+        (FeedRole.ProUpgrade, FeedGroupPolicy.ProUpgradeId) => new FeedAssistSet(
+            [ProUpgradeUnlock]),
 
         // Nothing pending right now — unlike Spaces/Schedule, there is no "go find more" action to
         // suggest here: the group's own «Record a payment» trigger (#2326, inline in FeedPage's

@@ -1099,6 +1099,18 @@
   <data name="Feed.GroupProducts" xml:space="preserve">
     <value>Products</value>
   </data>
+  <data name="Feed.GroupProUpgrade" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="FeedAssist.Ctx.Upgrade" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="FeedAssist.ProUpgrade.Title" xml:space="preserve">
+    <value>Unlock Pro</value>
+  </data>
+  <data name="FeedAssist.ProUpgrade.Detail" xml:space="preserve">
+    <value>Shop, achievements and more — compare plans</value>
+  </data>
   <data name="Feed.ProductsEmpty" xml:space="preserve">
     <value>No products yet.</value>
   </data>

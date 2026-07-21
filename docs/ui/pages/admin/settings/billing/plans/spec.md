@@ -3,13 +3,13 @@
 | field | value |
 |---|---|
 | **Route** | `/admin/settings/billing/plans` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Settings/Billing/PlanComparisonPage.razor` *(to build — #3183)* |
-| **Layout** | AdminDisciplineGateLayout |
-| **Auth** | auth (StudioOwner) — the billing surface is StudioOwner-only (`billing-subscription-ux.md` §Billing Account) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Settings/Billing/PlanComparisonPage.razor` |
+| **Layout** | Admin (auth inherited from `Admin/_Imports.razor` — `[Authorize(Policy = StudioStaff)]`) |
+| **Auth** | auth (StudioStaff/Host) — the billing surface is StudioOwner-only in the full build (`billing-subscription-ux.md` §Billing Account); the scaffold inherits the admin StudioStaff policy |
 | **Archetype** | Admin (tablet/laptop-first, must not break mobile) |
-| **Mockup** | `./mockup.html` *(to author — #3183)* |
+| **Mockup** | `./mockup.html` *(to author — the full capabilities × plans grid; the scaffold below ships first)* |
 | **Эталон** | TRC-BILLING-001 → `docs/ui/blueprints/packaging-pricing-entitlement-ux.md` (capabilities × plans) · `docs/ui/blueprints/billing-subscription-ux.md` |
-| **Status** | spec — scaffold pending (#3183) |
+| **Status** | **scaffolded (#3183)** — honest interim (Pro feature list + «coming soon»); full plan grid + checkout pending #3180/#3184 |
 
 ## Purpose
 

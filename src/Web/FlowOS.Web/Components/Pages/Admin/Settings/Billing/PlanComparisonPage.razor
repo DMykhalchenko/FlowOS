@@ -1,0 +1,47 @@
+@page "/admin/settings/billing/plans"
+@using FlowOS.Web.Components.Shared
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+@* #3183 — the in-app upgrade destination (canon: docs/ui/pages/admin/settings/billing/plans/spec.md).
+   Reached from the in-ring «Розблокувати Pro» affordance and from Studio Settings → Billing. Authorization
+   is inherited from Admin/_Imports.razor ([Authorize(Policy = StudioStaff)]).
+
+   This is the SCAFFOLD: it states honestly what Pro unlocks and that the full capabilities × plans
+   comparison + checkout are coming. The plan catalogue (names, prices) is deliberately out of scope of the
+   pricing blueprint, and a real charge cannot complete until the billing lifecycle exists (#3180) with its
+   subscription-management surfaces (#3184) — so this NEVER shows a fake price or a checkout that charges. *@
+
+<PageTitle>@Localizer["Plans.PageTitle"] - FlowOS</PageTitle>
+
+<section class="pc" aria-labelledby="pc-title">
+    <header class="pc-head">
+        <a class="pc-back" href="/admin/settings">@Shared["Common.Back"]</a>
+        <h1 id="pc-title" class="pc-title">@Localizer["Plans.Title"]</h1>
+        <p class="pc-lead">@Localizer["Plans.Lead"]</p>
+    </header>
+
+    <ul class="pc-features" aria-label="@Localizer["Plans.FeaturesAria"]">
+        <li class="pc-feature">
+            <FlowIcon Name="shopping_cart" Size="22" />
+            <div class="pc-feature-text">
+                <span class="pc-feature-name">@Localizer["Plans.FeatureShopName"]</span>
+                <span class="pc-feature-detail">@Localizer["Plans.FeatureShopDetail"]</span>
+            </div>
+        </li>
+        <li class="pc-feature">
+            <FlowIcon Name="achievement" Size="22" />
+            <div class="pc-feature-text">
+                <span class="pc-feature-name">@Localizer["Plans.FeatureAchievementsName"]</span>
+                <span class="pc-feature-detail">@Localizer["Plans.FeatureAchievementsDetail"]</span>
+            </div>
+        </li>
+    </ul>
+
+    @* Honest interim state — full plan comparison + subscription checkout land with #3180/#3184.
+       An icon+text notice, never colour alone (packaging-pricing-entitlement-ux.md §Locked states). *@
+    <div class="pc-soon" role="status">
+        <FlowIcon Name="lock" Size="20" />
+        <p class="pc-soon-text">@Localizer["Plans.ComingSoon"]</p>
+    </div>
+</section>

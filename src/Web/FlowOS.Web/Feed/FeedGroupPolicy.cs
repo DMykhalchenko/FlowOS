@@ -34,6 +34,7 @@ public static class FeedGroupPolicy
     public const string SlotsId = "slots";
     public const string BookingsId = "bookings";
     public const string ClientsId = "clients";
+    public const string ProUpgradeId = "pro-upgrade";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -138,6 +139,14 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(ClientsId, "Feed.GroupClients", AllowsCreate: true, FeedRole.Clients));
 
+        // #3183 — the show-but-gate affordance (owner ruling 2026-07-21). This descriptor is ALWAYS resolved
+        // for a studio (Host); the store binds it ONLY for a non-Pro tenant (`!isProSubject`), the inverse of
+        // the Pro feature cells. So a non-Pro studio's ring carries one «Розблокувати Pro» cell in place of
+        // the absent Товари/Замовлення/Досягнення, and a Pro studio's ring never shows it. Resolve stays pure
+        // (it does not know entitlement); the presence decision lives in DefaultActiveFeedStore.
+        if (roles.Contains(FlowOSRoles.Host))
+            groups.Add(new FeedGroupDescriptor(ProUpgradeId, "Feed.GroupProUpgrade", AllowsCreate: false, FeedRole.ProUpgrade));
+
         return ArrangeAroundCentre(groups, RankOrderFor(roles));
     }
 
@@ -154,6 +163,13 @@ public static class FeedGroupPolicy
         ActualId, PaymentsId, ClientsId, SlotsId, StudioId, BookingsId, WaitlistId,
         OrdersId, ProductsId, MembershipsId, ContentId, NotificationsId, AchievementsId,
         PractitionersId, DiscoverId, FavoritesId,
+        // #3183 — LAST, deliberately: a persistent upgrade affordance is the lowest-frequency cell, so it
+        // belongs at the ring's back edge (the wrap seam). Appending it (rather than inserting mid-list)
+        // is also what keeps the fan-out stable — every existing cell keeps its exact position relative to
+        // «Актуальне», and only this one cell is added at the seam. Present in the ring only for a non-Pro
+        // studio (DefaultActiveFeedStore drops it otherwise), so a Pro studio's ring is byte-for-byte
+        // unchanged from before #3183.
+        ProUpgradeId,
     ];
 
     // Teacher lives in their own teaching first (Розклад/Нові учні/Простори), then the shared studio
