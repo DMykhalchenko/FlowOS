@@ -58,6 +58,9 @@ else
         case "payments":
             <PaymentsSettingsBody />
             break;
+        case "integrations":
+            <IntegrationsSettingsBody />
+            break;
         case "subscription":
             <SettingsStubBody Title="@Common["Settings.Section.Subscription"]" Message="@Common["Settings.Stub.Subscription"]" />
             break;
@@ -127,6 +130,7 @@ else
             ("disciplines", Common["Disciplines.SectionDisciplines"], studio),
             ("telegram", Localizer["Settings.TelegramLabel"], studio),
             ("payments", Common["Settings.Section.Payments"], studio),
+            ("integrations", Localizer["Settings.IntegrationsLabel"], studio),
             ("subscription", Common["Settings.Section.Subscription"], studio),
             ("notifications", Common["Settings.Section.Notifications"], studio),
         };

@@ -1,0 +1,208 @@
+@* Integrations category body (#1313, page-canon §5a settings, component-canon §1.3/§2/§4a): per-provider
+   external-integration health + disconnect/revoke on the flat/line canon — tonal-hairline sections +
+   key/value line-rows, no boxed .flow-panel form cards. The twin of TelegramSettingsBody and
+   PaymentsSettingsBody. Loads/revokes via IIntegrationsAdminClient. View + revoke only — the connect/OAuth
+   flow is a separate follow-up (needs provider app credentials), so no connect field is rendered here. *@
+
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Integrations.Application.Queries
+@using FlowOS.Web.Admin
+@inject IIntegrationsAdminClient IntegrationsClient
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+
+@if (_forbidden)
+{
+    <section class="flow-panel flow-state-panel" role="alert">
+        <h2>@Shared["Common.AccessUnavailable"]</h2>
+        <p>@Localizer["IntegrationsSettings.ForbiddenBody"]</p>
+    </section>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+    }
+
+    <p class="isb-intro">@Localizer["IntegrationsSettings.Intro"]</p>
+
+    @if (_items is null)
+    {
+        <p class="isb-loading" aria-busy="true">@Localizer["IntegrationsSettings.Loading"]</p>
+    }
+    else if (_items.Count == 0)
+    {
+        <p class="isb-empty">@Localizer["IntegrationsSettings.Empty"]</p>
+    }
+    else
+    {
+        @foreach (var group in _items.GroupBy(i => i.Provider).OrderBy(g => g.Key, StringComparer.Ordinal))
+        {
+            <section class="isb-grp" aria-label="@group.Key">
+                <div class="isb-grp-head">
+                    <span class="lbl">@group.Key</span>
+                    <span class="rule" aria-hidden="true"></span>
+                </div>
+                <div class="isb-rows">
+                    @foreach (var item in group.OrderBy(i => i.Capability, StringComparer.Ordinal))
+                    {
+                        <div class="isb-row">
+                            <div class="isb-row-main">
+                                <span class="k">@CapabilityLabel(item.Capability)</span>
+                                <span class="isb-state @StateClass(item)">
+                                    <FlowIcon Name="@StateIcon(item)" Size="14" />
+                                    <span>@StateLabel(item)</span>
+                                </span>
+                                @if (item.LastError is not null)
+                                {
+                                    <span class="isb-meta isb-meta-err">@Localizer["IntegrationsSettings.LastError"]: @item.LastError</span>
+                                }
+                                else if (item.LastSyncAt is { } sync)
+                                {
+                                    <span class="isb-meta">@Localizer["IntegrationsSettings.LastSync"]: @sync.ToLocalTime().ToString("g")</span>
+                                }
+                            </div>
+                            @if (item.CanRevoke)
+                            {
+                                <FlowButton Text="@(IsBusy(item) ? Localizer["IntegrationsSettings.Revoking"] : Localizer["IntegrationsSettings.Revoke"])"
+                                            Icon="link_off"
+                                            Style="FlowButtonStyle.Destructive"
+                                            Disabled="@(_busyKey is not null)"
+                                            Click="@(_ => RevokeAsync(item))" />
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+    }
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private TenantId? _tenantId;
+    private IReadOnlyList<TenantIntegrationAdminItem>? _items;
+    private string? _message;
+    private bool _isError;
+    private bool _forbidden;
+    private string? _busyKey;
+
+    private static string Key(TenantIntegrationAdminItem item) => $"{item.Provider}:{item.Capability}";
+    private bool IsBusy(TenantIntegrationAdminItem item) => _busyKey == Key(item);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        _forbidden = _tenantId is null;
+        if (!_forbidden)
+            await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_tenantId is null) return;
+        try
+        {
+            _items = await IntegrationsClient.GetStatusAsync(_tenantId.Value, CancellationToken.None);
+        }
+        catch
+        {
+            _message = Localizer["IntegrationsSettings.LoadFailed"];
+            _isError = true;
+        }
+    }
+
+    private async Task RevokeAsync(TenantIntegrationAdminItem item)
+    {
+        if (_tenantId is null || _busyKey is not null) return;
+
+        _busyKey = Key(item);
+        _message = null;
+
+        try
+        {
+            var revoked = await IntegrationsClient.RevokeAsync(_tenantId.Value, item.Provider, item.Capability, CancellationToken.None);
+            if (revoked)
+            {
+                _message = Localizer["IntegrationsSettings.Revoked", CapabilityLabel(item.Capability), item.Provider];
+                _isError = false;
+                await LoadAsync();
+            }
+            else
+            {
+                _message = Localizer["IntegrationsSettings.RevokeFailed"];
+                _isError = true;
+            }
+        }
+        catch
+        {
+            _message = Localizer["IntegrationsSettings.RevokeFailed"];
+            _isError = true;
+        }
+        finally
+        {
+            _busyKey = null;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    // Humanized, localized state — never the raw enum string (#2023). A capability the registry has turned
+    // off is unavailable to connect regardless of its stored status.
+    private string StateLabel(TenantIntegrationAdminItem item)
+    {
+        if (!item.IsCapabilityEnabled)
+            return Localizer["IntegrationsSettings.Unavailable"];
+        return item.ConnectionStatus switch
+        {
+            "Active" => Localizer["IntegrationsSettings.StateConnected"],
+            "Error" => Localizer["IntegrationsSettings.StateError"],
+            _ => Localizer["IntegrationsSettings.StateNotConnected"],
+        };
+    }
+
+    private string StateClass(TenantIntegrationAdminItem item)
+    {
+        if (!item.IsCapabilityEnabled)
+            return "off";
+        return item.ConnectionStatus switch
+        {
+            "Active" => "ok",
+            "Error" => "err",
+            _ => "off",
+        };
+    }
+
+    private string StateIcon(TenantIntegrationAdminItem item)
+    {
+        if (!item.IsCapabilityEnabled)
+            return "close";
+        return item.ConnectionStatus switch
+        {
+            "Active" => "link",
+            "Error" => "forbidden",
+            _ => "close",
+        };
+    }
+
+    private string CapabilityLabel(string capability) => capability switch
+    {
+        "SocialLogin" => Localizer["IntegrationsSettings.Cap.SocialLogin"],
+        "CalendarSync" => Localizer["IntegrationsSettings.Cap.CalendarSync"],
+        "Messaging" => Localizer["IntegrationsSettings.Cap.Messaging"],
+        "Analytics" => Localizer["IntegrationsSettings.Cap.Analytics"],
+        "AdsConversion" => Localizer["IntegrationsSettings.Cap.AdsConversion"],
+        "BusinessProfile" => Localizer["IntegrationsSettings.Cap.BusinessProfile"],
+        "LeadImport" => Localizer["IntegrationsSettings.Cap.LeadImport"],
+        "WebhookEvents" => Localizer["IntegrationsSettings.Cap.WebhookEvents"],
+        _ => capability,
+    };
+}
