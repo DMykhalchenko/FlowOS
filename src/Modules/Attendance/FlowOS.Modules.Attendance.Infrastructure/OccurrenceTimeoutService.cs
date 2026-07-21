@@ -10,9 +10,13 @@ namespace FlowOS.Modules.Attendance.Infrastructure;
 
 // DEC-059 — the background half of the Seal trigger: a host who never confirms shouldn't leave an
 // occurrence open forever (that would block AttendanceMarked republish and the reflection inbox
-// indefinitely). Sweeps for occurrences still Open past the 24h grace window and times each one out via
-// TimeoutSealActOccurrenceCommand (resolves Pending parts to NotFulfilled — a recorded fact, never a
-// trust evaluation — then seals; invariant 3).
+// indefinitely). Sweeps for occurrences still Open OR Closing whose class ended more than the grace
+// window ago and times each one out via TimeoutSealActOccurrenceCommand (resolves Pending parts to
+// NotFulfilled — a recorded fact, never a trust evaluation — then seals; invariant 3).
+//
+// #3143 — the grace is measured from the class's ExpectedEndAt (#3087), not OpenedAt. Under clock-driven
+// opening (#3142) OpenedAt is when the sweep opened the class, not when it ran, so the 24h here is "24h
+// after the class was meant to END" — DEC-059's rule stated literally at last.
 internal sealed class OccurrenceTimeoutService : BackgroundService
 {
     private static readonly TimeSpan SweepInterval = TimeSpan.FromHours(1);

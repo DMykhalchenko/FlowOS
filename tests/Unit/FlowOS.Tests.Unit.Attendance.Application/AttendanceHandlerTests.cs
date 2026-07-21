@@ -171,10 +171,12 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
             .Take(limit)
             .Select(o => new SealedOccurrenceRef(o.SlotId.Value, o.TenantId.Value, o.SealedAt!.Value))
             .ToList());
-    // DEC-059
+    // DEC-059 / #3143 — grace anchored on ExpectedEndAt (not OpenedAt), Open OR Closing. Mirrors the real
+    // repository query exactly.
     public Task<IReadOnlyList<OpenOccurrenceRef>> FindOpenPastGraceAsync(DateTimeOffset cutoff, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<OpenOccurrenceRef>>(_store
-            .Where(o => o.Status == OccurrenceStatus.Open && o.OpenedAt <= cutoff)
+            .Where(o => (o.Status == OccurrenceStatus.Open || o.Status == OccurrenceStatus.Closing)
+                && o.ExpectedEndAt <= cutoff)
             .Select(o => new OpenOccurrenceRef(o.Id.Value, o.TenantId.Value))
             .ToList());
     public Task AddAsync(ActOccurrence occurrence, CancellationToken ct) { _store.Add(occurrence); return Task.CompletedTask; }
@@ -742,6 +744,43 @@ public sealed class FindOpenPastGraceAsyncTests
         var results = await repo.FindOpenPastGraceAsync(DateTimeOffset.UtcNow.AddMinutes(1), CancellationToken.None);
 
         Assert.Empty(results);
+    }
+
+    // #3143 — the discriminating test the old one could not be: it seeded ExpectedEndAt == OpenedAt == now,
+    // so it passed under EITHER anchor. This occurrence was OPENED just now (recent OpenedAt) but its class
+    // ENDED 48h ago (ExpectedEndAt far past) — exactly the clock-driven shape #3142 creates. It is overdue
+    // iff the grace is measured from ExpectedEndAt; an OpenedAt anchor would wrongly spare it.
+    [Fact]
+    public async Task AnchorsOnExpectedEndAt_NotOpenedAt()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var justOpenedButLongEnded = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow.AddHours(-48));
+        await repo.AddAsync(justOpenedButLongEnded, CancellationToken.None);
+
+        var cutoff = DateTimeOffset.UtcNow.AddHours(-24); // DEC-059's end-time + 24h grace
+        var overdue = await repo.FindOpenPastGraceAsync(cutoff, CancellationToken.None);
+        Assert.Single(overdue);
+
+        // A class whose end is still in the future is never overdue, whatever its OpenedAt.
+        var future = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow.AddHours(48));
+        await repo.AddAsync(future, CancellationToken.None);
+        Assert.Single(await repo.FindOpenPastGraceAsync(cutoff, CancellationToken.None));
+    }
+
+    // A class that reached its end and advanced to Closing but was never sealed must still time out — or
+    // it blocks the reflection inbox exactly as a stuck Open one would (#3143).
+    [Fact]
+    public async Task IncludesClosingOccurrences()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var closing = ActOccurrence.Open(Tenant, SlotId.New(), ASubject(), DateTimeOffset.UtcNow.AddHours(-48));
+        closing.AdvanceToClosing(DateTimeOffset.UtcNow); // now >= ExpectedEndAt, so it may close
+        Assert.Equal(OccurrenceStatus.Closing, closing.Status);
+        await repo.AddAsync(closing, CancellationToken.None);
+
+        var overdue = await repo.FindOpenPastGraceAsync(DateTimeOffset.UtcNow.AddHours(-24), CancellationToken.None);
+
+        Assert.Single(overdue);
     }
 
     private sealed class NeverAssembledStub : IPresenceProof

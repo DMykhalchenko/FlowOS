@@ -187,10 +187,19 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
 
     // DEC-059 — feeds OccurrenceTimeoutService. System-wide (no TenantId filter — the sweep runs once
     // for the whole platform, not per tenant).
+    //
+    // #3143 — the grace is measured from EXPECTEDENDAT, not OpenedAt. OpenedAt was only ever an
+    // approximation of the class end (DEC-059 accepted it because no real end-time existed); #3087 added
+    // ExpectedEndAt, and under clock-driven opening (#3142) OpenedAt is the moment the SWEEP opened the
+    // class — which can be long after it ended — so anchoring on it would delay or skip the timeout.
+    // ExpectedEndAt <= cutoff now reads literally as DEC-059's "slot end-time + grace has passed."
+    // Closing is swept alongside Open: a class that reached its end (advanced to Closing) but was never
+    // sealed must still time out, or it blocks the reflection inbox exactly as a stuck Open one would.
     public async Task<IReadOnlyList<OpenOccurrenceRef>> FindOpenPastGraceAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)
     {
         var rows = await _db.ActOccurrences
-            .Where(o => o.Status == OccurrenceStatus.Open && o.OpenedAt <= cutoff)
+            .Where(o => (o.Status == OccurrenceStatus.Open || o.Status == OccurrenceStatus.Closing)
+                && o.ExpectedEndAt <= cutoff)
             .Select(o => new { o.Id, o.TenantId })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
