@@ -45,6 +45,18 @@ public sealed class NotificationTaxonomyTests
         Assert.True(classification.IsOptOutable);
     }
 
+    // #3145 — the class-closed prompt is Operational/Normal: a nudge to reflect, opt-out-able, deferrable by
+    // quiet hours and batchable in a digest — never a non-negotiable receipt.
+    [Fact]
+    public void ClassClosed_IsOperationalNormal_AndOptOutable()
+    {
+        Assert.True(NotificationTaxonomy.IsRegistered("attendance.class.closed"));
+        var classification = NotificationTaxonomy.Classify("attendance.class.closed");
+        Assert.Equal(NotificationCategory.Operational, classification.Category);
+        Assert.Equal(NotificationPriority.Normal, classification.Priority);
+        Assert.True(classification.IsOptOutable);
+    }
+
     // #2876 — every first-run nudge is Operational + Low: opt-outable in the preference centre (never a
     // Transactional always-on receipt) and the lowest-urgency class, so quiet hours defer it and a digest
     // may batch it. Pins the AC classification for all six keys at once.

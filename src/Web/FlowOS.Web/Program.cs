@@ -154,6 +154,9 @@ builder.Services.AddScoped<IMembershipConsumePort, MembershipConsumeAdapter>();
 // Outside Development that surfaces at the first seal, not at startup (ValidateOnBuild defaults on
 // only in Development) — fail-closed, but at first use.
 builder.Services.AddScoped<ISealedVisitConsumptionPort, SealedVisitConsumptionAdapter>();
+// #3145 — prompts each participant to the closing form when a class seals. Scope-isolated like the
+// consumption port above; composes Attendance's seal handlers with Notifications (#1904).
+builder.Services.AddScoped<FlowOS.Modules.Attendance.Application.Queries.IClassClosedNotificationPort, ClassClosedNotificationAdapter>();
 
 builder.Services.AddTenantIntegrationAdminAuthorization();
 builder.Services.AddFlowOsLocalization();

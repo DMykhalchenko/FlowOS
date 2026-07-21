@@ -739,6 +739,12 @@
   <data name="Email.booking.confirmed.Body" xml:space="preserve">
     <value>Your place is confirmed. See the details in FlowOS.</value>
   </data>
+  <data name="Email.attendance.class.closed.Subject" xml:space="preserve">
+    <value>Your class has closed — confirm you were there</value>
+  </data>
+  <data name="Email.attendance.class.closed.Body" xml:space="preserve">
+    <value>A class you took part in has closed. Confirm your attendance and share your trust in FlowOS.</value>
+  </data>
   <data name="Email.telegram.waitlist.promoted.Subject" xml:space="preserve">
     <value>A seat freed up for you</value>
   </data>

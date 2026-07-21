@@ -16,6 +16,7 @@ public sealed class TimeoutSealActOccurrenceHandler
     private readonly IActOccurrenceRepository _repository;
     private readonly IPresenceProof _presenceProof;
     private readonly ISealedVisitConsumptionPort _visitConsumption;
+    private readonly IClassClosedNotificationPort _closedNotification;
 
     // #3120 — required for the same reason as on the host handler, and this is the path where an optional
     // one would have hurt most: nobody watches a timeout seal, so a silently-null port here would stop
@@ -23,11 +24,13 @@ public sealed class TimeoutSealActOccurrenceHandler
     public TimeoutSealActOccurrenceHandler(
         IActOccurrenceRepository repository,
         IPresenceProof presenceProof,
-        ISealedVisitConsumptionPort visitConsumption)
+        ISealedVisitConsumptionPort visitConsumption,
+        IClassClosedNotificationPort closedNotification)
     {
         _repository = repository;
         _presenceProof = presenceProof;
         _visitConsumption = visitConsumption;
+        _closedNotification = closedNotification;
     }
 
     public async Task HandleAsync(TimeoutSealActOccurrenceCommand command, CancellationToken cancellationToken)
@@ -45,6 +48,12 @@ public sealed class TimeoutSealActOccurrenceHandler
         // recorded attendance and never for a class that simply timed out.
         await _visitConsumption
             .ConsumeAsync(command.TenantId, occurrence.SlotId.Value, SealedPresences.Of(occurrence), cancellationToken)
+            .ConfigureAwait(false);
+
+        // #3145 — the timeout close is exactly when the prompt matters most: no host was there to tell
+        // anyone the class is over and awaiting their confirmation.
+        await _closedNotification
+            .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, ParticipantActorIds.Of(occurrence), cancellationToken)
             .ConfigureAwait(false);
     }
 }
