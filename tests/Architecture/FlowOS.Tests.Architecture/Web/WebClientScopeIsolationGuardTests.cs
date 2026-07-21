@@ -26,7 +26,11 @@ public sealed class WebClientScopeIsolationGuardTests
         // EventDetailClient migrated (#3139): it constructor-injected NINE circuit-lifetime dependencies
         // and runs on the event-detail pane's circuit while the master feed/calendar queries the same
         // DbContext — every method now opens its own IServiceScopeFactory child scope.
-        "PublicScheduleClient", "BookingAdminClient",
+        // BookingAdminClient migrated (#3146): it constructor-injected TWELVE circuit-lifetime dependencies
+        // (handlers + IBookingRepository + the Check/Lookup composites) and backs the roster/consumption
+        // reads (GetSlotBookingsAsync, used by SealedVisitConsumptionAdapter/AttendanceAdminClient) that run
+        // on the circuit alongside other components — every method now opens its own IServiceScopeFactory scope.
+        "PublicScheduleClient",
         "StudentMembershipClient", "PaymentAdminClient",
         // StudentPaymentMethodsClient migrated (#2583): it raced the circuit's CrmDbContext and crashed
         // /me/settings into the ErrorBoundary the moment the shell's init gained one more await.
