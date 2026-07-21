@@ -1,0 +1,203 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Web.Booking;
+using FlowOS.Web.CRM;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace FlowOS.Tests.Component;
+
+/// <summary>
+/// #3164 — the email door for a CONFIRMED BOOKER WHO NEVER GOT A PART. The #3145 handler tests prove the
+/// seal hands the port its parts; this proves the port ALSO reaches the slot's confirmed bookers who hold
+/// no part (an auto-opened class that timed out, #3142, has no student parts) — and reaches nobody it
+/// should not: an unconfirmed, erased, or unlinked booking is not a person to prompt to /me/close.
+/// </summary>
+public sealed class ClassClosedNotificationAdapterTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+
+    // Every recipient the adapter actually asked to notify, captured off the real RequestNotificationHandler
+    // (channelConfigured/deferral are only flags on the row — TryAddAsync runs for every recipient).
+    private static IClassClosedNotificationPort BuildWith(
+        IReadOnlyList<BookingDto> slotBookings,
+        IReadOnlyDictionary<Guid, ClientDto?> clients,
+        out List<string> notified,
+        bool bookingsThrow = false)
+    {
+        var captured = new List<string>();
+        notified = captured;
+
+        var bookingClient = Substitute.For<IBookingAdminClient>();
+        if (bookingsThrow)
+            bookingClient.GetSlotBookingsAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+                .Returns<IReadOnlyList<BookingDto>>(_ => throw new InvalidOperationException("boom"));
+        else
+            bookingClient.GetSlotBookingsAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+                .Returns(slotBookings);
+
+        var crm = Substitute.For<ICrmAdminClient>();
+        crm.GetClientAsync(Arg.Any<TenantId>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(ci => Task.FromResult(clients.TryGetValue(ci.ArgAt<Guid>(1), out var c) ? c : null));
+
+        var notifications = Substitute.For<INotificationRepository>();
+        notifications.ExistsForCorrelationAsync(
+            Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+        notifications.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
+            .Returns(ci => { captured.Add(ci.ArgAt<NotificationRequest>(0).RecipientRef); return Task.FromResult(true); });
+
+        var request = new RequestNotificationHandler(
+            notifications,
+            Substitute.For<INotificationPreferenceRepository>(),
+            Substitute.For<IPlatformNotificationPreferenceRepository>(),
+            Substitute.For<IQuietHoursRepository>(),
+            Substitute.For<IDigestPreferenceRepository>(),
+            Substitute.For<ITenantNotificationDefaultsRepository>());
+
+        var services = new ServiceCollection();
+        services.AddSingleton(request);
+        services.AddSingleton(bookingClient);
+        services.AddSingleton(crm);
+        var provider = services.BuildServiceProvider();
+
+        return (IClassClosedNotificationPort)Activator.CreateInstance(
+            typeof(FlowOS.Web.Adapters.ClassClosedNotificationAdapter),
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<FlowOS.Web.Adapters.ClassClosedNotificationAdapter>.Instance)!;
+    }
+
+    private static BookingDto ABooking(Guid clientId, string status) => new(
+        Guid.NewGuid(), clientId, Guid.NewGuid(), status,
+        DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null, null);
+
+    private static ClientDto AClient(Guid id, Guid? linkedActor, bool erased = false) =>
+        new(id, "A", "Client", "a@example.com", null, "Active", GdprConsentGiven: true, IsErased: erased,
+            PrivateNote: null, LinkedActorId: linkedActor);
+
+    private static Task Notify(IClassClosedNotificationPort port, params Guid[] participantActorIds) =>
+        port.NotifyClosedAsync(Tenant, Guid.NewGuid(), Guid.NewGuid(), participantActorIds, CancellationToken.None);
+
+    [Fact]
+    public async Task ANoPartConfirmedBooker_IsPromptedToTheClosingForm()
+    {
+        // The #3164 case: an auto-opened+timed-out class has only a Host part, so a booked student holds no
+        // part and is absent from participantActorIds — yet must still be reached.
+        var bookerActor = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var hostActor = Guid.NewGuid();
+
+        var port = BuildWith(
+            [ABooking(clientId, "Confirmed")],
+            new Dictionary<Guid, ClientDto?> { [clientId] = AClient(clientId, bookerActor) },
+            out var notified);
+
+        await Notify(port, hostActor); // only the host part exists
+
+        Assert.Contains($"actor:{bookerActor}", notified);
+        Assert.Contains($"actor:{hostActor}", notified);
+    }
+
+    [Fact]
+    public async Task AnUnconfirmedBooking_IsNotPrompted()
+    {
+        var clientId = Guid.NewGuid();
+        var actor = Guid.NewGuid();
+
+        var port = BuildWith(
+            [ABooking(clientId, "Requested")],
+            new Dictionary<Guid, ClientDto?> { [clientId] = AClient(clientId, actor) },
+            out var notified);
+
+        await Notify(port); // no parts at all
+
+        Assert.DoesNotContain($"actor:{actor}", notified);
+    }
+
+    [Fact]
+    public async Task AnErasedClient_IsNotPrompted()
+    {
+        var clientId = Guid.NewGuid();
+        var actor = Guid.NewGuid();
+
+        var port = BuildWith(
+            [ABooking(clientId, "Confirmed")],
+            new Dictionary<Guid, ClientDto?> { [clientId] = AClient(clientId, actor, erased: true) },
+            out var notified);
+
+        await Notify(port);
+
+        Assert.DoesNotContain($"actor:{actor}", notified);
+    }
+
+    [Fact]
+    public async Task AnUnlinkedClient_HasNoActorToPrompt()
+    {
+        // A studio-held client with no platform account holds no /me/close and no way to self-attest.
+        var clientId = Guid.NewGuid();
+
+        var port = BuildWith(
+            [ABooking(clientId, "Confirmed")],
+            new Dictionary<Guid, ClientDto?> { [clientId] = AClient(clientId, linkedActor: null) },
+            out var notified);
+
+        await Notify(port);
+
+        Assert.Empty(notified);
+    }
+
+    [Fact]
+    public async Task ABookerWhoWasAlsoPresent_IsPromptedExactlyOnce()
+    {
+        // A present booker is BOTH a part-holder (participantActorIds) and a confirmed booker — the union
+        // must de-duplicate, or the correlation-idempotency is the only thing standing between them and two
+        // emails for one class.
+        var actor = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+
+        var port = BuildWith(
+            [ABooking(clientId, "Confirmed")],
+            new Dictionary<Guid, ClientDto?> { [clientId] = AClient(clientId, actor) },
+            out var notified);
+
+        await Notify(port, actor); // same actor is a part-holder AND the booker
+
+        Assert.Equal(1, notified.Count(r => r == $"actor:{actor}"));
+    }
+
+    [Fact]
+    public async Task ParticipantsAreStillPrompted_WhenThereAreNoBookings()
+    {
+        // Regression: the host/teacher/present students the seal already knew about are unaffected.
+        var host = Guid.NewGuid();
+        var student = Guid.NewGuid();
+
+        var port = BuildWith([], new Dictionary<Guid, ClientDto?>(), out var notified);
+
+        await Notify(port, host, student);
+
+        Assert.Contains($"actor:{host}", notified);
+        Assert.Contains($"actor:{student}", notified);
+    }
+
+    [Fact]
+    public async Task WhenBookerResolutionFails_ParticipantsAreStillPrompted()
+    {
+        // The seal is already durable — a failure to resolve bookers must degrade to prompting the parts,
+        // never throw back into the seal path.
+        var host = Guid.NewGuid();
+
+        var port = BuildWith([], new Dictionary<Guid, ClientDto?>(), out var notified, bookingsThrow: true);
+
+        await Notify(port, host); // must not throw
+
+        Assert.Contains($"actor:{host}", notified);
+    }
+}

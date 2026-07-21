@@ -12,6 +12,12 @@ public interface IClassClosedNotificationPort
     // occurrence's parts — the people who can act on the closing form. A surrogate/unlinked subject with no
     // account is not among them. The implementation is idempotent per (participant, occurrence): a re-seal
     // or a repeat timeout sweep must not re-notify.
+    //
+    // slotId is passed (as the sibling ISealedVisitConsumptionPort is, #3120) so the Web implementation can
+    // reach the slot's CONFIRMED bookers who never got a part — an auto-opened class that times out (#3142)
+    // has no student parts, so a booked-but-never-checked-in student is invisible to participantActorIds yet
+    // is exactly who the closing form's JoinBySelfAttest path exists for (#3164). Resolving them is a
+    // Booking×CRM composition, so it lives in the Web host, never here.
     Task NotifyClosedAsync(
-        TenantId tenantId, Guid occurrenceId, IReadOnlyList<Guid> participantActorIds, CancellationToken cancellationToken);
+        TenantId tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds, CancellationToken cancellationToken);
 }

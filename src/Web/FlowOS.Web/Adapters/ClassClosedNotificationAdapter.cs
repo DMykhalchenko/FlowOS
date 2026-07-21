@@ -1,8 +1,11 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Web.Booking;
+using FlowOS.Web.CRM;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -11,6 +14,13 @@ namespace FlowOS.Web.Adapters;
 // #3145 — requests the class-closed notification for each participant. Lives in the Web host because it
 // is the only layer that may see Attendance and Notifications at once (#1904), the same shape as
 // SealedVisitConsumptionAdapter (#3120).
+//
+// #3164 — and for a CONFIRMED BOOKER WHO NEVER GOT A PART. An auto-opened class (#3142) that times out
+// seals with only a Host part and no student parts, so a student who booked and attended but never
+// checked in is invisible to ParticipantActorIds — yet they are exactly who the closing form's
+// JoinBySelfAttest path (#3155/#3144) exists for. Resolving booker → actor is a Booking×CRM composition,
+// so it lives here, and mirrors SealedVisitConsumptionAdapter's resolution (same Web-client seams, same
+// erased/unlinked handling).
 internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationPort
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -27,15 +37,23 @@ internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationP
     }
 
     public async Task NotifyClosedAsync(
-        TenantId tenantId, Guid occurrenceId, IReadOnlyList<Guid> participantActorIds, CancellationToken cancellationToken)
+        TenantId tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds, CancellationToken cancellationToken)
     {
-        if (participantActorIds.Count == 0)
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        // Parts plus the slot's confirmed bookers, de-duplicated: a booker who WAS marked present is both a
+        // part-holder and a confirmed booker, and must be prompted once. The net-new recipients after the
+        // union are the no-part bookers — exactly the people #3164 exists to reach.
+        var bookerActorIds = await ResolveConfirmedBookerActorIdsAsync(sp, tenantId, slotId, cancellationToken)
+            .ConfigureAwait(false);
+        var recipients = participantActorIds.Concat(bookerActorIds).Distinct().ToList();
+        if (recipients.Count == 0)
             return;
 
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var request = scope.ServiceProvider.GetRequiredService<RequestNotificationHandler>();
+        var request = sp.GetRequiredService<RequestNotificationHandler>();
 
-        foreach (var actorId in participantActorIds)
+        foreach (var actorId in recipients)
         {
             try
             {
@@ -75,6 +93,45 @@ internal sealed class ClassClosedNotificationAdapter : IClassClosedNotificationP
                     ex, "Class-closed notification failed for actor {ActorId} on occurrence {OccurrenceId}.",
                     actorId, occurrenceId);
             }
+        }
+    }
+
+    // #3164 — the actors of the slot's CONFIRMED bookers. A booking carries a CRM ClientId, so the chain is
+    // slot → confirmed bookings → clients → LinkedActorId (ADR-0016). An erased client (GDPR) is not a
+    // person to prompt, and a studio-held client with no linked account has no actor to email and no
+    // /me/close to reach — both dropped. Mirrors SealedVisitConsumptionAdapter's forward resolution.
+    //
+    // Best-effort: the seal is already durable, so a failure to resolve bookers degrades to prompting only
+    // the parts — it never fails the close, exactly as an individual notification failure does not.
+    private async Task<IReadOnlyList<Guid>> ResolveConfirmedBookerActorIdsAsync(
+        IServiceProvider sp, TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var bookings = await sp.GetRequiredService<IBookingAdminClient>()
+                .GetSlotBookingsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
+            var crm = sp.GetRequiredService<ICrmAdminClient>();
+
+            var actorIds = new List<Guid>();
+            foreach (var booking in bookings)
+            {
+                if (!string.Equals(booking.Status, nameof(BookingStatus.Confirmed), StringComparison.Ordinal))
+                    continue;
+
+                var client = await crm.GetClientAsync(tenantId, booking.ClientId, cancellationToken).ConfigureAwait(false);
+                if (client is { IsErased: true })
+                    continue;
+                if (client?.LinkedActorId is { } actorId)
+                    actorIds.Add(actorId);
+            }
+
+            return actorIds;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(
+                ex, "Could not resolve confirmed bookers for slot {SlotId}; prompting parts only.", slotId);
+            return [];
         }
     }
 }

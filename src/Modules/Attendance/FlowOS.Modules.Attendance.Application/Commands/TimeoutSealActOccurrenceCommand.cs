@@ -51,9 +51,10 @@ public sealed class TimeoutSealActOccurrenceHandler
             .ConfigureAwait(false);
 
         // #3145 — the timeout close is exactly when the prompt matters most: no host was there to tell
-        // anyone the class is over and awaiting their confirmation.
+        // anyone the class is over and awaiting their confirmation. #3164 — and this is the path that
+        // produces NO student parts, so slotId is what reaches the confirmed bookers who never checked in.
         await _closedNotification
-            .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, ParticipantActorIds.Of(occurrence), cancellationToken)
+            .NotifyClosedAsync(command.TenantId, occurrence.Id.Value, occurrence.SlotId.Value, ParticipantActorIds.Of(occurrence), cancellationToken)
             .ConfigureAwait(false);
     }
 }

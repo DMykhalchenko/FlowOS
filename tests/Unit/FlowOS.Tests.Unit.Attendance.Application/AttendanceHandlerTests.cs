@@ -547,10 +547,12 @@ internal sealed class RecordingClosedNotificationPort : IClassClosedNotification
 {
     public int Calls { get; private set; }
     public List<Guid> ParticipantActorIds { get; } = [];
+    public Guid SlotId { get; private set; }
 
-    public Task NotifyClosedAsync(TenantId tenantId, Guid occurrenceId, IReadOnlyList<Guid> participantActorIds, CancellationToken cancellationToken)
+    public Task NotifyClosedAsync(TenantId tenantId, Guid occurrenceId, Guid slotId, IReadOnlyList<Guid> participantActorIds, CancellationToken cancellationToken)
     {
         Calls++;
+        SlotId = slotId;
         ParticipantActorIds.AddRange(participantActorIds);
         return Task.CompletedTask;
     }
