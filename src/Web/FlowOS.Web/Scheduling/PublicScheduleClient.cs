@@ -4,6 +4,7 @@ using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -47,37 +48,30 @@ public interface IPublicScheduleClient
 
 public sealed class PublicScheduleClient : IPublicScheduleClient
 {
-    private readonly ITenantRepository _tenants;
-    private readonly GetAvailableSlotsHandler _getSlots;
-    private readonly GetPublicClassCalendarHandler _getCalendar;
-    private readonly IBookingRepository _bookings;
-    private readonly IScheduleSlotRepository _slots;
+    // ADR-0014 (#2454/#3152): each operation resolves its handlers/repositories from a fresh DI child scope
+    // instead of constructor-injecting them, so overlapping calls on the same Blazor circuit never share
+    // (and race on) the one circuit-scoped DbContext — the #2453 hazard. Every method opens ONE scope and
+    // resolves everything it needs from it, so the tenant lookup and the slot/booking reads it composes
+    // share a single DbContext within the call.
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public PublicScheduleClient(
-        ITenantRepository tenants,
-        GetAvailableSlotsHandler getSlots,
-        GetPublicClassCalendarHandler getCalendar,
-        IBookingRepository bookings,
-        IScheduleSlotRepository slots)
-    {
-        _tenants = tenants;
-        _getSlots = getSlots;
-        _getCalendar = getCalendar;
-        _bookings = bookings;
-        _slots = slots;
-    }
+    public PublicScheduleClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
         string tenantSlug, CancellationToken cancellationToken)
     {
-        var tenant = await _tenants.FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var bookings = sp.GetRequiredService<IBookingRepository>();
+
+        var tenant = await sp.GetRequiredService<ITenantRepository>().FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
         if (tenant is null)
             return (null, []);
 
         var now = DateTimeOffset.UtcNow;
-        var slots = await _getSlots.HandleAsync(
+        var slots = await sp.GetRequiredService<GetAvailableSlotsHandler>().HandleAsync(
             new GetAvailableSlotsQuery(tenant.Id, now, now.AddDays(14)),
-            id => _bookings.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), cancellationToken),
+            id => bookings.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), cancellationToken),
             cancellationToken).ConfigureAwait(false);
 
         return (tenant.Name, slots);
@@ -89,13 +83,17 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
     public async Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
         string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        var tenant = await _tenants.FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var bookings = sp.GetRequiredService<IBookingRepository>();
+
+        var tenant = await sp.GetRequiredService<ITenantRepository>().FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
         if (tenant is null)
             return (null, []);
 
-        var slots = await _getCalendar.HandleAsync(
+        var slots = await sp.GetRequiredService<GetPublicClassCalendarHandler>().HandleAsync(
             new GetPublicClassCalendarQuery(tenant.Id, from, to),
-            id => _bookings.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), cancellationToken),
+            id => bookings.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), cancellationToken),
             cancellationToken).ConfigureAwait(false);
 
         return (tenant.Name, slots);
@@ -104,15 +102,18 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
     public async Task<PublicSlotDetail?> GetSlotDetailAsync(
         string tenantSlug, Guid slotId, CancellationToken cancellationToken)
     {
-        var tenant = await _tenants.FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var tenant = await sp.GetRequiredService<ITenantRepository>().FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
         if (tenant is null)
             return null;
 
-        var slot = await _slots.FindAsync(new ScheduleSlotId(slotId), tenant.Id, cancellationToken).ConfigureAwait(false);
+        var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindAsync(new ScheduleSlotId(slotId), tenant.Id, cancellationToken).ConfigureAwait(false);
         if (slot is null || !slot.IsBookableAt(DateTimeOffset.UtcNow))
             return null;
 
-        var confirmed = await _bookings.CountConfirmedForSlotAsync(tenant.Id, new SlotId(slotId), cancellationToken).ConfigureAwait(false);
+        var confirmed = await sp.GetRequiredService<IBookingRepository>().CountConfirmedForSlotAsync(tenant.Id, new SlotId(slotId), cancellationToken).ConfigureAwait(false);
         var available = Math.Max(0, slot.Capacity - confirmed);
 
         return new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.PriceKopecks);
@@ -121,7 +122,8 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
     public async Task<StudioNapProfile?> GetStudioNapProfileAsync(
         string tenantSlug, CancellationToken cancellationToken)
     {
-        var tenant = await _tenants.FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var tenant = await scope.ServiceProvider.GetRequiredService<ITenantRepository>().FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
         if (tenant is null)
             return null;
 

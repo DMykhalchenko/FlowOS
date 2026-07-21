@@ -30,7 +30,9 @@ public sealed class WebClientScopeIsolationGuardTests
         // (handlers + IBookingRepository + the Check/Lookup composites) and backs the roster/consumption
         // reads (GetSlotBookingsAsync, used by SealedVisitConsumptionAdapter/AttendanceAdminClient) that run
         // on the circuit alongside other components — every method now opens its own IServiceScopeFactory scope.
-        "PublicScheduleClient",
+        // PublicScheduleClient migrated (#3152): it constructor-injected ITenantRepository + two calendar
+        // handlers + IBookingRepository + IScheduleSlotRepository and backs the public /s/{slug} schedule/
+        // calendar/slot-detail surfaces — every method now opens its own IServiceScopeFactory child scope.
         // StudentMembershipClient migrated (#3149): it constructor-injected GetClientMembershipsAcrossTenants-
         // QueryHandler + ITenantRepository and ran them on the /me/profile circuit's DbContext — the method
         // now opens its own IServiceScopeFactory child scope.
