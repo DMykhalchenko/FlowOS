@@ -40,7 +40,7 @@ Four line-rows: **time** · **teacher** · **studio** · **«Присутні»*
 
 ## Behaviour
 
-- Loads via `ITrustReflectionClient.GetAsync`; a `null` model (already closed, or the ~24h window elapsed) shows a plain "nothing to process" message with a link back to Стрічка — **not** an error state.
+- Loads via `ITrustReflectionClient.GetAsync`; a `null` model (already closed, or the reflection window elapsed) shows a plain "nothing to process" message with a link back to Стрічка — **not** an error state. The window is **48h from the class's `ExpectedEndAt`** — the existing `ActOccurrence.ReflectionWindow` (#2599/#3088), deliberately shared so the closing form and the trust reflection are one "after the class" period, not two. (Do not confuse this with #3142's separate ~24h auto-open **lookback** — `ClassLifecycleOptions.LookbackWindow`, which governs how fresh a start is to auto-open, not how long the closing form stays reachable.)
 
 ### Step 1 — Presence (`Presence`) — **shown only when the participant's presence is unsettled**
 
