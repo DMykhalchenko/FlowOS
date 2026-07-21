@@ -51,7 +51,9 @@ public sealed class WebClientScopeIsolationGuardTests
         "PublicContentClient", "PlatformContentAdminClient",
         "PublicPlatformContentClient",
         "TelegramAdminClient", "PaymentProviderConnectionsClient", "PrivacyRequestClient",
-        "FollowClient",
+        // FollowClient migrated (#3154): it constructor-injected five Relationships command/query handlers +
+        // IEdgeRepository and backs the «Мої вчителі»/«Мої студії» follow toggles — every method now opens
+        // its own IServiceScopeFactory child scope.
     };
 
     private static readonly string[] CircuitLifetimeSuffixes = ["Repository", "Handler"];
