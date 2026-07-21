@@ -133,15 +133,15 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.ClientsId, "Feed.GroupClients", AllowsCreate: true, FeedRole.Clients,
                 (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])),
             // A second cell exists only so a test can switch away and back — the reload that used to
             // resurrect the deep-linked card (#2973).
             new FeedGroup(FeedGroupPolicy.SlotsId, "Feed.GroupSlots", AllowsCreate: false, FeedRole.Slots,
                 (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([])),
-        ];
+        ]);
     }
 
     private sealed class FakeCrmAdminClient(ClientDto client) : ICrmAdminClient

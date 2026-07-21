@@ -402,11 +402,11 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) => Empty;
 
-        public IReadOnlyList<FeedGroup> GetGroups(
-            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: true, FeedRole.Host, Empty),
-        ];
+        ]);
     }
 
     // #2890 — the teacher «Колаборації» working link, re-homed from the retired «Роль і студії» settings
@@ -470,11 +470,11 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) => Empty;
 
-        public IReadOnlyList<FeedGroup> GetGroups(
-            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: true, FeedRole.Teacher, Empty),
-        ];
+        ]);
     }
 
     private sealed class ShuffledActualFeedStore : IActiveFeedStore
@@ -486,12 +486,12 @@ public sealed class FeedPageTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(
-            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                 (_, _) => Task.FromResult(Items())),
-        ];
+        ]);
 
         // Deliberately unsorted input — the page must impose the descending «зараз» axis itself.
         private static IReadOnlyList<IEventFeedItem> Items()
@@ -518,12 +518,12 @@ public sealed class FeedPageTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(
-            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                 (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([MakeItem()])),
-        ];
+        ]);
 
         private TestEventItem MakeItem() =>
             new(slotId, "Yoga Flow", DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
@@ -539,12 +539,12 @@ public sealed class FeedPageTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(
-            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                 (_, _) => Task.FromResult(Items())),
-        ];
+        ]);
 
         private IReadOnlyList<IEventFeedItem> Items() =>
         [
@@ -568,14 +568,14 @@ public sealed class FeedPageTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(
-            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                 (_, _) => Task.FromResult(Items("Actual Item"))),
             new FeedGroup(FeedGroupPolicy.FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Student,
                 (_, _) => Task.FromResult(Items("Favorites Item"))),
-        ];
+        ]);
 
         private static IReadOnlyList<IEventFeedItem> Items(string title) =>
         [
@@ -596,12 +596,12 @@ public sealed class FeedPageTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(
-            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites,
                 (_, _) => Task.FromResult(Mixed())),
-        ];
+        ]);
 
         private static IReadOnlyList<IEventFeedItem> Mixed() =>
         [
@@ -628,14 +628,14 @@ public sealed class FeedPageTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(
-            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.FavoritesId, "Feed.GroupFavorites", AllowsCreate: false, FeedRole.Favorites,
                 (_, _) => Task.FromResult(Items("Edge Item"))),
             new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                 (_, _) => Task.FromResult(Items("Actual Item"))),
-        ];
+        ]);
 
         private static IReadOnlyList<IEventFeedItem> Items(string title) =>
         [
@@ -653,9 +653,9 @@ public sealed class FeedPageTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(
-            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                 (_, _) => Task.FromResult(Items("Actual Item"))),
             // #2519 — Discover projects PEOPLE, not slots: the cell renders PractitionerFeedItemDto rows,
@@ -663,7 +663,7 @@ public sealed class FeedPageTests : FlowOSTestContext
             // name, which is what the test asserts on.
             new FeedGroup(FeedGroupPolicy.DiscoverId, "Feed.GroupDiscover", AllowsCreate: false, FeedRole.Discover,
                 (_, _) => Task.FromResult(Practitioners("Discover Item"))),
-        ];
+        ]);
 
         private static IReadOnlyList<IEventFeedItem> Practitioners(string name) =>
         [
@@ -692,12 +692,12 @@ public sealed class FeedPageTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(
-            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
                 (_, _) => Task.FromResult(Items())),
-        ];
+        ]);
 
         private static IReadOnlyList<IEventFeedItem> Items()
         {
@@ -728,17 +728,18 @@ public sealed class FeedPageTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(
-            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
-            new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
-                (from, to) =>
-                {
-                    CapturedFrom = from;
-                    CapturedTo = to;
-                    return Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
-                }),
-        ];
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>(
+            [
+                new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
+                    (from, to) =>
+                    {
+                        CapturedFrom = from;
+                        CapturedTo = to;
+                        return Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+                    }),
+            ]);
     }
 
     private sealed record TestEventItem(
@@ -919,12 +920,12 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) => Empty;
 
-        public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
         {
             GetGroupsCalls++;
             LastRoles = [.. roles];
-            return [.. FeedGroupPolicy.Resolve(roles)
-                .Select(d => new FeedGroup(d.Id, d.LabelKey, d.AllowsCreate, d.Role, Empty))];
+            return Task.FromResult<IReadOnlyList<FeedGroup>>([.. FeedGroupPolicy.Resolve(roles)
+                .Select(d => new FeedGroup(d.Id, d.LabelKey, d.AllowsCreate, d.Role, Empty))]);
         }
     }
 }

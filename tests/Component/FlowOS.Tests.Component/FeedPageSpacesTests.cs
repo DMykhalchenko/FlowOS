@@ -154,11 +154,11 @@ public sealed class FeedPageSpacesTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.SpacesId, "Feed.GroupSpaces", AllowsCreate: false, FeedRole.Spaces,
                 (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])),
-        ];
+        ]);
     }
 
     private sealed class FakeClaimScheduleClient(Exception? claimException = null) : IPractitionerScheduleClient

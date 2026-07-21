@@ -25,7 +25,7 @@
             <p>@Localizer["PlaceOrder.ForbiddenBody"]</p>
         </section>
     }
-    else
+    else if (!_redirecting)
     {
         @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0, #2197). *@
         <section aria-label="@Localizer["PlaceOrder.FormAria"]">
@@ -103,6 +103,8 @@
     private bool _isSuccess;
     private bool _isLoading;
     private bool _forbidden;
+    // #3181 — set when a non-Pro studio is being redirected out, so the form is not rendered before nav.
+    private bool _redirecting;
     private TenantId? _tenantId;
 
     private string MessageClass => _isSuccess
@@ -118,6 +120,16 @@
     {
         _tenantId = await ResolveTenantAsync();
         _forbidden = _tenantId is null;
+
+        // #3181 — Shop is a Pro capability: a non-Pro studio cannot reach the place-order form. Sending them
+        // to the feed home (#2230) is the route-level gate (the endpoint filter and the absent feed cell are
+        // the other doors); TODO(#3183): replace with the paywall / upgrade UX.
+        if (_tenantId is not null && !await ShopClient.IsProAsync(_tenantId.Value, CancellationToken.None))
+        {
+            _redirecting = true;
+            Navigation.NavigateTo("/me/feed", replace: true);
+            return;
+        }
     }
 
     private void AddProduct(ProductDto product)

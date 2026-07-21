@@ -305,9 +305,9 @@ public abstract class FlowOSTestContext : BunitContext
             PlatformActorId actorId, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FlowOS.Web.Feed.FeedGroup> GetGroups(
+        public Task<IReadOnlyList<FlowOS.Web.Feed.FeedGroup>> GetGroupsAsync(
             PlatformActorId actorId, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, IReadOnlyCollection<string> roles)
-            => [];
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.Feed.FeedGroup>>([]);
     }
 
     private sealed class NullPractitionerScheduleClient : IPractitionerScheduleClient

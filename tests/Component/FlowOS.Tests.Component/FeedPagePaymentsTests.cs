@@ -131,7 +131,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
         {
             var groups = new List<FeedGroup>
             {
@@ -145,7 +145,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])));
             }
 
-            return groups;
+            return Task.FromResult<IReadOnlyList<FeedGroup>>(groups);
         }
     }
 
@@ -332,11 +332,11 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
-        [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
             new FeedGroup(FeedGroupPolicy.PaymentsId, "Feed.GroupPayments", AllowsCreate: false, FeedRole.Payments,
                 (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])),
-        ];
+        ]);
     }
 
     private sealed class FakePaymentClient(Exception? acceptException = null) : IHostPaymentClient

@@ -78,8 +78,8 @@ public sealed class CalendarPageTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([item]);
 
-        public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
-            => [];
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([]);
     }
 
     private static TestCalItem MakeItem(string title, DateOnly date)

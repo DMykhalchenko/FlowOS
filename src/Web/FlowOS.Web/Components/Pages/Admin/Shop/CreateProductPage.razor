@@ -36,7 +36,7 @@
             <p>@Localizer["CreateProduct.ForbiddenBody"]</p>
         </section>
     }
-    else
+    else if (!_redirecting)
     {
         @if (!string.IsNullOrWhiteSpace(_message))
         {
@@ -124,6 +124,9 @@
     private bool _isSuccess;
     private bool _isLoading;
     private bool _forbidden;
+    // #3181 — set when a non-Pro studio is being redirected out, so the form is not rendered in the frame
+    // before navigation completes.
+    private bool _redirecting;
     private TenantId? _tenantId;
     private bool _isAvailable = true;
 
@@ -156,6 +159,16 @@
     {
         _tenantId = await ResolveTenantAsync();
         _forbidden = _tenantId is null;
+
+        // #3181 — Shop is a Pro capability: a non-Pro studio cannot reach the create/edit form. Sending them
+        // to the feed home (#2230) is the route-level gate (the endpoint filter and the absent feed cell are
+        // the other doors); TODO(#3183): replace with the paywall / upgrade UX.
+        if (_tenantId is not null && !await ShopClient.IsProAsync(_tenantId.Value, CancellationToken.None))
+        {
+            _redirecting = true;
+            Navigation.NavigateTo("/me/feed", replace: true);
+            return;
+        }
 
         if (_tenantId is not null && IsEdit && !_editLoaded)
             await LoadForEditAsync(_tenantId.Value);

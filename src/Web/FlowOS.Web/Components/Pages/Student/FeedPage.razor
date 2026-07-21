@@ -1043,7 +1043,7 @@
             await SwitchToFacetOwningAsync(RequestedGroup);
 
         var roles = await ResolveRolesAsync();
-        _groups = FeedStore.GetGroups(_actorId.Value, _tenantId, roles);
+        _groups = await FeedStore.GetGroupsAsync(_actorId.Value, _tenantId, roles);
         // #2798 — the SAME derivation the store uses to swap «Актуальне» content, cached for the assist router.
         _actualFacet = DefaultActiveFeedStore.ResolveActualFacet(roles, _tenantId.HasValue);
         // Label from each group's own LabelKey — the single source (#2120). A local id→label switch used
@@ -1635,7 +1635,7 @@
             return;
 
         var user = (await AuthenticationStateTask).User;
-        var current = FeedStore.GetGroups(_actorId.Value, _tenantId, await ResolveRolesAsync());
+        var current = await FeedStore.GetGroupsAsync(_actorId.Value, _tenantId, await ResolveRolesAsync());
         if (current.Any(g => g.Id == groupId))
             return;
 
@@ -1653,7 +1653,7 @@
                 continue;
 
             var roles = new List<string> { FlowOSRoles.Student, role };
-            if (FeedStore.GetGroups(_actorId.Value, _tenantId, roles).Any(g => g.Id == groupId))
+            if ((await FeedStore.GetGroupsAsync(_actorId.Value, _tenantId, roles)).Any(g => g.Id == groupId))
             {
                 // SetFacet raises Changed synchronously; suppress our own handler for the duration so it
                 // doesn't start a rival reload against the one the caller is already about to do.
