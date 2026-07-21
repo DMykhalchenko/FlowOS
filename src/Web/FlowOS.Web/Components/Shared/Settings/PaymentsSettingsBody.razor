@@ -8,9 +8,11 @@
    /practitioner/settings. *@
 
 @using FlowOS.Modules.Payments.Application.Queries
+@using FlowOS.Modules.Payments.Application.Registry
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @using FlowOS.Web.Payments
 @inject IPaymentProviderConnectionsClient PaymentsClient
+@inject IPaymentProviderRegistry ProviderRegistry
 @inject IStringLocalizer<SharedResource> Shared
 
 @if (_loading)
@@ -19,7 +21,7 @@
 }
 else
 {
-    @foreach (var provider in Providers)
+    @foreach (var provider in _providers)
     {
         var row = _rows[provider];
         <section class="ps-grp" aria-label="@ProviderLabel(provider)">
@@ -139,9 +141,12 @@ else
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private static readonly PaymentProvider[] Providers = [PaymentProvider.Monobank, PaymentProvider.LiqPay, PaymentProvider.PrivatBankTerminal];
+    // #2874 — the provider list is no longer hardcoded here; it comes from IPaymentProviderRegistry (a
+    // Singleton over the payment feature flags), resolved once in OnInitializedAsync. Enabling/disabling a
+    // provider is now a config change, not an edit to this component.
+    private IReadOnlyList<PaymentProvider> _providers = [];
 
-    private readonly Dictionary<PaymentProvider, RowState> _rows = Providers.ToDictionary(p => p, _ => new RowState());
+    private Dictionary<PaymentProvider, RowState> _rows = [];
     private bool _loading = true;
     private Guid _tenantId;
     private Guid _actorId;
@@ -160,6 +165,11 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        // #2874 — the enabled providers (and thus the rows to render) come from the registry, not a
+        // hardcoded array. Populated first so every path below (including the early returns) has the rows.
+        _providers = ProviderRegistry.GetEnabledProviders();
+        _rows = _providers.ToDictionary(p => p, _ => new RowState());
+
         if (AuthenticationStateTask is null) { _loading = false; return; }
 
         var state = await AuthenticationStateTask;
@@ -320,7 +330,7 @@ else
     private async Task ReloadAsync()
     {
         var connections = await PaymentsClient.GetConnectionsAsync(_tenantId, CancellationToken.None);
-        foreach (var provider in Providers)
+        foreach (var provider in _providers)
         {
             var row = _rows[provider];
             row.Connection = connections.FirstOrDefault(c => c.Provider == provider.ToString());

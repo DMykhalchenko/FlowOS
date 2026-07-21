@@ -1,7 +1,9 @@
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Registry;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Infrastructure.LiqPay;
+using FlowOS.Modules.Payments.Infrastructure.Registry;
 using FlowOS.Modules.Payments.Infrastructure.Monobank;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Security;
@@ -28,6 +30,11 @@ public static class PaymentsInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")));
 
         services.AddSingleton<ILiqPaySignatureService, LiqPaySignatureService>();
+
+        // #2874 — the payment provider registry (mirrors Integrations): the enabled-provider list lives here,
+        // config-shaped, instead of a hardcoded array in PaymentsSettingsBody. Singleton like Integrations'.
+        services.AddSingleton<IPaymentFeatureFlags, StaticPaymentFeatureFlags>();
+        services.AddSingleton<IPaymentProviderRegistry, PaymentProviderRegistry>();
 
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<GenerateLiqPayCheckoutHandler>();
