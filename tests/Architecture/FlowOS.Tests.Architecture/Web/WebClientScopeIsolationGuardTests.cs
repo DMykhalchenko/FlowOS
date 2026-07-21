@@ -23,7 +23,10 @@ public sealed class WebClientScopeIsolationGuardTests
         // StudentBookingClient migrated (#3138): it raced the circuit's DbContext and emptied the «Актуальне»
         // commitment feed intermittently — a booked-history half that silently vanished, found live while
         // verifying #3110's attendance mark that rides on those same rows.
-        "PublicScheduleClient", "BookingAdminClient", "EventDetailClient",
+        // EventDetailClient migrated (#3139): it constructor-injected NINE circuit-lifetime dependencies
+        // and runs on the event-detail pane's circuit while the master feed/calendar queries the same
+        // DbContext — every method now opens its own IServiceScopeFactory child scope.
+        "PublicScheduleClient", "BookingAdminClient",
         "StudentMembershipClient", "PaymentAdminClient",
         // StudentPaymentMethodsClient migrated (#2583): it raced the circuit's CrmDbContext and crashed
         // /me/settings into the ErrorBoundary the moment the shell's init gained one more await.
