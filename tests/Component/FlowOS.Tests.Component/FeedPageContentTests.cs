@@ -121,12 +121,11 @@ public sealed class FeedPageContentTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
-        public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
-            =>
-            [
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
                 new(FeedGroupPolicy.ContentId, "Feed.GroupContent", AllowsCreate: false, FeedRole.Content,
                     (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items])),
-            ];
+            ]);
     }
 
     private sealed class NullFeedAssistProvider : IFeedAssistProvider

@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using FlowOS.BuildingBlocks.Application.Entitlements;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -199,6 +201,12 @@ internal sealed class ShopMediaWebFactory : WebApplicationFactory<Program>
             // TenantSuspensionMiddleware runs after UseAuthentication() and queries ITenantStatusQuery
             // for authenticated requests. These tests exercise shop media, not tenant status.
             services.AddScoped<ITenantStatusQuery, ShopAlwaysActiveTenantStatusQuery>();
+
+            // #3181 — Shop endpoints are now Pro-gated (ProEntitlementEndpointFilter). These tests exercise
+            // the product/media flow, not entitlement, so treat the tenant as Pro; the real query reads the
+            // Platform subscription DB, which this factory does not register. The gate itself is covered by
+            // ShopProGatingEndpointTests.
+            services.AddScoped<IProEntitlementQuery, ShopAlwaysProEntitlementQuery>();
         });
     }
 
@@ -214,4 +222,10 @@ internal sealed class ShopAlwaysActiveTenantStatusQuery : ITenantStatusQuery
 {
     public Task<TenantStatus?> GetStatusAsync(TenantId tenantId, CancellationToken cancellationToken)
         => Task.FromResult<TenantStatus?>(TenantStatus.Active);
+}
+
+internal sealed class ShopAlwaysProEntitlementQuery : IProEntitlementQuery
+{
+    public Task<bool> IsProAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> IsProAsync(PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(true);
 }

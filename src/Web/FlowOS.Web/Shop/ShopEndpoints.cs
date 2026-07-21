@@ -5,6 +5,7 @@ using FlowOS.Modules.Shop.Application.Commands;
 using FlowOS.Modules.Shop.Application.Queries;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
 using FlowOS.Web.Admin;
+using FlowOS.Web.Entitlements;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FlowOS.Web.Shop;
@@ -13,7 +14,10 @@ internal static class ShopEndpoints
 {
     internal static IEndpointRouteBuilder MapShopEndpoints(this IEndpointRouteBuilder app)
     {
-        var products = app.MapGroup("/products").RequireAuthorization();
+        // #3181 — Shop is a Pro capability: the whole group is gated FIRST, so a non-Pro studio gets 403
+        // before any product handler runs. The feed cell's absence and the admin-page redirect are UX; this
+        // is the security boundary.
+        var products = app.MapGroup("/products").RequireAuthorization().AddEndpointFilter<ProEntitlementEndpointFilter>();
 
         products.MapGet("/", async ([FromQuery] int page, [FromQuery] int pageSize, ClaimsPrincipal user, GetTenantProductsQueryHandler handler, CancellationToken ct) =>
         {
@@ -55,7 +59,7 @@ internal static class ShopEndpoints
             return Results.Ok(dto);
         });
 
-        var orders = app.MapGroup("/orders").RequireAuthorization();
+        var orders = app.MapGroup("/orders").RequireAuthorization().AddEndpointFilter<ProEntitlementEndpointFilter>();
 
         orders.MapGet("/", async ([FromQuery] int page, [FromQuery] int pageSize, ClaimsPrincipal user, GetTenantOrdersQueryHandler handler, CancellationToken ct) =>
         {

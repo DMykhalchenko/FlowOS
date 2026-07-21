@@ -17,6 +17,8 @@ public interface IActiveFeedStore
         PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles);
 
     // The feed-group ring for this actor, derived from their facet roles. Host groups require a
-    // tenant context; when absent they are omitted.
-    IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles);
+    // tenant context; when absent they are omitted. Async because a Pro-capability cell (Shop's
+    // «Товари»/«Замовлення», #3181; Gamification's «Досягнення», #3182) is omitted for a non-Pro tenant,
+    // which needs an IProEntitlementQuery read — so the cell (and thus its nav tab) is absent, not empty.
+    Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles);
 }

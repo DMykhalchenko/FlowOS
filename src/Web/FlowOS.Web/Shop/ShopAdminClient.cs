@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
@@ -23,6 +24,11 @@ public sealed record TenantOrderView(
 
 public interface IShopAdminClient
 {
+    // #3181 — Shop is a Pro capability. The create/edit/place-order FORM pages ask this before rendering so
+    // a non-Pro studio is redirected out (defense-in-depth alongside the endpoint filter and the absent feed
+    // cell). Routed through the client so the read runs in a fresh child scope, never the circuit DbContext.
+    Task<bool> IsProAsync(TenantId tenantId, CancellationToken cancellationToken);
+
     Task<PagedResult<ProductDto>> GetProductsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken);
 
     // The «Замовлення» cell's read (#2520): every order placed in [from, to], any status, with the client
@@ -59,6 +65,9 @@ public sealed class ShopAdminClient : IShopAdminClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         return await run(scope.ServiceProvider.GetRequiredService<THandler>()).ConfigureAwait(false);
     }
+
+    public Task<bool> IsProAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => InScopeAsync<IProEntitlementQuery, bool>(q => q.IsProAsync(tenantId, cancellationToken));
 
     public Task<PagedResult<ProductDto>> GetProductsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
         => InScopeAsync<GetTenantProductsQueryHandler, PagedResult<ProductDto>>(

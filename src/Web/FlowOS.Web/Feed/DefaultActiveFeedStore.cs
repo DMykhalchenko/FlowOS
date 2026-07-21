@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Entitlements;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -35,6 +36,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly FollowedPeopleFeedSource _followedPeople;
     private readonly FollowedStudiosFeedSource _followedStudios;
     private readonly FollowedActorsIntentFeedSource _followedActors;
+    private readonly IProEntitlementQuery _entitlements;
     private readonly ILogger<DefaultActiveFeedStore> _logger;
 
     public DefaultActiveFeedStore(
@@ -65,6 +67,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         FollowedPeopleFeedSource followedPeople,
         FollowedStudiosFeedSource followedStudios,
         FollowedActorsIntentFeedSource followedActors,
+        IProEntitlementQuery entitlements,
         ILogger<DefaultActiveFeedStore> logger)
     {
         _student = student;
@@ -94,6 +97,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _followedPeople = followedPeople;
         _followedStudios = followedStudios;
         _followedActors = followedActors;
+        _entitlements = entitlements;
         _logger = logger;
     }
 
@@ -140,7 +144,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // for this group's *identity* and silently discarded the teacher's/host's own commitments every
         // time, since TeacherCommitmentFeedSource/HostCommitmentFeedSource have no tracked content to strip).
         var actualFacet = ResolveActualFacet(roles, tenantId.HasValue);
-        foreach (var group in GetGroups(actorId, tenantId, roles))
+        foreach (var group in await GetGroupsAsync(actorId, tenantId, roles).ConfigureAwait(false))
         {
             // The calendar shows only the actor's OWN time-axis events — an ALLOWLIST of the three event
             // groups (IsCalendarEventRole), not a denylist of everything else. It used to be a denylist,
@@ -172,13 +176,21 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         return all;
     }
 
-    public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+    public async Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
     {
         var groups = new List<FeedGroup>();
 
         // Resolve once so ActualLoader and AggregateAsync's ShouldStripTrackedContent gate share the
         // same derivation — a single source of truth for the facet within this call (#2321 follow-up).
         var actualFacet = ResolveActualFacet(roles, tenantId.HasValue);
+
+        // #3181 — the studio's Pro entitlement, resolved once per ring build. A Pro-capability cell
+        // (Shop's «Товари»/«Замовлення», Gamification's «Досягнення» #3182) is only ADDED for a Pro tenant,
+        // so a non-Pro one has no cell and therefore no nav tab — absent, not an empty tab. A tenantless
+        // caller is never Pro-scoped here (the cells are tenant-scoped anyway).
+        var isProSubject = tenantId.HasValue
+            && await _entitlements.IsProAsync(tenantId.Value, CancellationToken.None).ConfigureAwait(false);
+
         foreach (var d in FeedGroupPolicy.Resolve(roles))
         {
             switch (d.Role)
@@ -221,7 +233,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     break;
                 // Window params unused — a product has no time at all, so the catalogue itself bounds this
                 // cell rather than a date range (#2512, page-canon §6).
-                case FeedRole.Products when tenantId.HasValue:
+                // #3181 — Shop is a Pro capability: the «Товари» cell (and its nav tab) is absent for a
+                // non-Pro studio, so the case only matches when isProSubject. The endpoint 403 is the real
+                // security; this removes the surface.
+                case FeedRole.Products when tenantId.HasValue && isProSubject:
                     groups.Add(Bind(d, (_, _) => SafeLoadAsync("products", () => _products.GetAsync(tenantId.Value, CancellationToken.None))));
                     break;
                 // A real window here (#2514): a notification IS an event — it was requested at an instant —
@@ -232,7 +247,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.Waitlist when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("waitlist", () => _waitlist.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
                     break;
-                case FeedRole.Orders when tenantId.HasValue:
+                // #3181 — «Замовлення» is Shop too: absent for a non-Pro studio (same gate as «Товари»).
+                case FeedRole.Orders when tenantId.HasValue && isProSubject:
                     groups.Add(Bind(d, (from, to) => SafeLoadAsync("orders", () => _orders.GetAsync(tenantId.Value, from, to, CancellationToken.None))));
                     break;
                 case FeedRole.Memberships when tenantId.HasValue:

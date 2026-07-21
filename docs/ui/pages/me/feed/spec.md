@@ -97,6 +97,7 @@ The issue that asked for this assumed a row shows only «16:24 · Mon», so last
 - **The row's next-move is «edit»** — the retired screen's Inspector had exactly one action, and it was this. The row now carries it directly (it navigates to the edit **form**, which stays a form; §6), so the Inspector is gone rather than reproduced.
 - **Create survives as a group-level trigger** → `/admin/shop/products/new`.
 - **Sourced by** `ProductsFeedSource` → `GetAllTenantProductsQuery`.
+- **Pro-gated (#3181).** Shop is a Pro capability. For a **non-Pro** studio this cell (and «Замовлення») is **absent from the ring entirely** — not an empty tab — because `DefaultActiveFeedStore` only adds the group when `IProEntitlementQuery.IsProAsync` is true, so its nav tab never exists. The absence is UX; the Shop endpoints' `ProEntitlementEndpointFilter` (403) is the real boundary. #3183 adds the paywall/upgrade affordance that replaces bare absence.
 
 **«Сповіщення»** (shipped #2514, epic #2473 — the fifth `/admin/*` fold, **HOST facet only**) — the studio's notification requests. Notifications *are* time-shaped, so unlike «Товари»/«Сторінки» this cell gets a real axis and a real window — the «Оплати» pattern exactly:
 

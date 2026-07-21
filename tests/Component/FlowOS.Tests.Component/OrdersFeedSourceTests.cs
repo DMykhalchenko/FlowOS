@@ -101,6 +101,7 @@ public sealed class OrdersFeedSourceTests
         public Task<IReadOnlyList<TenantOrderView>> GetOrdersInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
             => Task.FromResult(_orders);
 
+        public Task<bool> IsProAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult(true);
         public Task<PagedResult<ProductDto>> GetProductsAsync(TenantId tenantId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ProductDto>> GetAllProductsAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
         public Task<ProductDto?> GetProductForEditAsync(TenantId tenantId, Guid productId, CancellationToken ct) => throw new NotSupportedException();

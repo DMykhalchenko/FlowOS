@@ -163,6 +163,22 @@ public sealed class CreateProductPageTests : FlowOSTestContext
         });
     }
 
+    // #3181 — Shop is a Pro capability: a non-Pro studio reaching the create form by URL is redirected to the
+    // feed home (#2230; the interim gate before #3183's paywall UX), and the form never renders. The endpoint
+    // filter is the real security boundary; this proves the route door is shut too.
+    [Fact]
+    public void Create_ForANonProStudio_RedirectsToFeedHome_AndDoesNotRenderTheForm()
+    {
+        _shopClient.IsPro = false;
+        var tenantId = Guid.NewGuid();
+
+        var cut = RenderCreateProductPage(tenantId);
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.WaitForAssertion(() => Assert.EndsWith("/me/feed", nav.Uri));
+        Assert.Empty(cut.FindAll("input[name=product-name]"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCreateProductPage(Guid tenantId)
     {
         var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
@@ -194,6 +210,11 @@ public sealed class CreateProductPageTests : FlowOSTestContext
 
     private sealed class FakeShopAdminClient : IShopAdminClient
     {
+        // #3181 — the form pages redirect a non-Pro studio out. Default Pro so the existing form tests
+        // exercise the create/edit surface; the redirect test flips it to false.
+        public bool IsPro { get; set; } = true;
+        public Task<bool> IsProAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.FromResult(IsPro);
+
         public Guid? LastTenantId { get; private set; }
         public string CreatedName { get; private set; } = string.Empty;
         public bool CreatedIsAvailable { get; private set; }
