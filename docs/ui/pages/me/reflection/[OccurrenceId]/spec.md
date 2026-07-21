@@ -2,7 +2,7 @@
 
 | field | value |
 |---|---|
-| **Route** | **`/me/close/{OccurrenceId:guid}`** (Danylo 2026-07-21). `/me/reflection/{OccurrenceId}` **redirects** to it (old links, the #3110 feed item) and is then retired — the surface is the closing form, not a reflection. *(This doc folder moves to `docs/ui/pages/me/close/` with the code PR that renames the route; kept here until then so `/me/reflection`'s canon still resolves during the transition.)* |
+| **Route** | `/me/close/{OccurrenceId:guid}` (Danylo 2026-07-21). `/me/reflection/{OccurrenceId}` **redirects** to it (old links, the #3110 feed item) and is then retired — the surface is the closing form, not a reflection. *(This doc folder moves to `docs/ui/pages/me/close/` with the code PR that renames the route; kept here until then so `/me/reflection`'s canon still resolves during the transition.)* |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/` — the current `TrustReflectionPage.razor` is repurposed/renamed to the closing form and moved to the `/me/close` route; a redirect page keeps `/me/reflection/{id}` working. |
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
