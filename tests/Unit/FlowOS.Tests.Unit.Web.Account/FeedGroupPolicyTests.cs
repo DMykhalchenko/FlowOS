@@ -62,9 +62,11 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Host]);
         var ids = groups.Select(g => g.Id).ToArray();
 
-        // 13 cells, no «Актуальне» here, so «Оплати» — the host's highest-frequency cell — is the centre,
-        // «Клієнти»/«Заняття» flanking it, frequency fanning outward (HostRankOrder).
-        Assert.Equal(13, groups.Count);
+        // 14 cells (#3183 added «pro-upgrade»), no «Актуальне» here, so «Оплати» — the host's
+        // highest-frequency cell — is the centre, «Клієнти»/«Заняття» flanking it, frequency fanning outward
+        // (HostRankOrder). «pro-upgrade» is ranked LAST, so the fan-out appends it at the tail — every other
+        // cell keeps its exact pre-#3183 position (shown only to a non-Pro studio; the store drops it for Pro).
+        Assert.Equal(14, groups.Count);
         Assert.Equal(
             [
                 FeedGroupPolicy.PractitionersId, FeedGroupPolicy.NotificationsId, FeedGroupPolicy.MembershipsId,
@@ -72,6 +74,7 @@ public sealed class FeedGroupPolicyTests
                 FeedGroupPolicy.PaymentsId,
                 FeedGroupPolicy.ClientsId, FeedGroupPolicy.StudioId, FeedGroupPolicy.WaitlistId,
                 FeedGroupPolicy.ProductsId, FeedGroupPolicy.ContentId, FeedGroupPolicy.AchievementsId,
+                FeedGroupPolicy.ProUpgradeId,
             ],
             ids);
 
@@ -116,8 +119,8 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
         var ids = groups.Select(g => g.Id).ToList();
 
-        Assert.Equal(19, ids.Count);
-        Assert.Equal(19, ids.Distinct().Count());
+        Assert.Equal(20, ids.Count);   // #3183 — +1 for «pro-upgrade» (Host descriptor)
+        Assert.Equal(20, ids.Distinct().Count());
         Assert.Equal(FeedGroupPolicy.ActualId, ids[(ids.Count - 1) / 2]); // «Актуальне» at the physical centre
     }
 

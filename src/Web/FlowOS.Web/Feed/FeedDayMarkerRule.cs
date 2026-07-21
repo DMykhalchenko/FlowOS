@@ -25,7 +25,10 @@ internal static class FeedDayMarkerRule
 {
     // Feeds whose order is a relationship or a catalogue, not a clock.
     private static readonly HashSet<FeedRole> Timeless =
-        [FeedRole.NewStudents, FeedRole.Discover, FeedRole.Practitioners, FeedRole.Products, FeedRole.Favorites];
+        [FeedRole.NewStudents, FeedRole.Discover, FeedRole.Practitioners, FeedRole.Products, FeedRole.Favorites,
+         // #3183 — the Unlock-Pro affordance carries no rows at all (its assist card is its whole content),
+         // so it has no clock to divide by.
+         FeedRole.ProUpgrade];
 
     // Актуальне is a NAMED EXCEPTION, and naming it is more honest than dressing it up as derived. Its
     // window is a week EITHER WAY — fourteen days — so any "longer than a week" arithmetic would sweep it

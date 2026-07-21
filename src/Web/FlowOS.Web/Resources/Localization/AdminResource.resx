@@ -58,6 +58,33 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Plans.PageTitle" xml:space="preserve">
+    <value>Pro plans</value>
+  </data>
+  <data name="Plans.Title" xml:space="preserve">
+    <value>Unlock Pro</value>
+  </data>
+  <data name="Plans.Lead" xml:space="preserve">
+    <value>Pro unlocks advanced capabilities for your studio.</value>
+  </data>
+  <data name="Plans.FeaturesAria" xml:space="preserve">
+    <value>Pro features</value>
+  </data>
+  <data name="Plans.FeatureShopName" xml:space="preserve">
+    <value>Shop</value>
+  </data>
+  <data name="Plans.FeatureShopDetail" xml:space="preserve">
+    <value>Sell products and take orders from your feed.</value>
+  </data>
+  <data name="Plans.FeatureAchievementsName" xml:space="preserve">
+    <value>Achievements</value>
+  </data>
+  <data name="Plans.FeatureAchievementsDetail" xml:space="preserve">
+    <value>Reward and motivate your clients with gamification.</value>
+  </data>
+  <data name="Plans.ComingSoon" xml:space="preserve">
+    <value>Full plan comparison and subscription checkout are coming soon.</value>
+  </data>
   <data name="ClientList.Title" xml:space="preserve">
     <value>Clients</value>
   </data>

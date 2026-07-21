@@ -58,6 +58,33 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Plans.PageTitle" xml:space="preserve">
+    <value>Плани Pro</value>
+  </data>
+  <data name="Plans.Title" xml:space="preserve">
+    <value>Розблокувати Pro</value>
+  </data>
+  <data name="Plans.Lead" xml:space="preserve">
+    <value>Pro відкриває розширені можливості для вашої студії.</value>
+  </data>
+  <data name="Plans.FeaturesAria" xml:space="preserve">
+    <value>Можливості Pro</value>
+  </data>
+  <data name="Plans.FeatureShopName" xml:space="preserve">
+    <value>Магазин</value>
+  </data>
+  <data name="Plans.FeatureShopDetail" xml:space="preserve">
+    <value>Продавайте товари та приймайте замовлення просто зі стрічки.</value>
+  </data>
+  <data name="Plans.FeatureAchievementsName" xml:space="preserve">
+    <value>Досягнення</value>
+  </data>
+  <data name="Plans.FeatureAchievementsDetail" xml:space="preserve">
+    <value>Заохочуйте та мотивуйте клієнтів через гейміфікацію.</value>
+  </data>
+  <data name="Plans.ComingSoon" xml:space="preserve">
+    <value>Повне порівняння планів та оформлення підписки — незабаром.</value>
+  </data>
   <data name="ClientList.Title" xml:space="preserve">
     <value>Клієнти</value>
   </data>
