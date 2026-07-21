@@ -206,8 +206,8 @@ A creator feed (teacher/host) carries a **«Додати подію» assist row
 
 | State | Handling |
 |---|---|
-| initial loading | Three skeleton `me-skel--card` blocks, `aria-busy`. |
-| empty data | Role-contextual `FlowFeedAssist` barrel when available; otherwise a plain localized empty message. Per component-canon §6a, "empty feed → suggested action", never a blank state. |
+| initial loading | Three skeleton `me-skel--card` blocks, `aria-busy` — shown once the load outlasts a 150ms delay (`SkeletonDelayMs`, #2711); under that the cell is blank, so a fast load never flashes a skeleton on and off. **A still-loading cell is NEVER the "empty data" state below** (`FeedDisplayPolicy.ShowsLoadingPlaceholder`, #3192): before that guard, the pre-skeleton window fell through to the empty-state, so a feed merely still loading flashed its «порожньо»/assist barrel before its rows arrived — reading as empty, not loading. A group switch that still holds its previous rows keeps them on screen until the new rows land (#2711), rather than blanking. |
+| empty data | Role-contextual `FlowFeedAssist` barrel when available; otherwise a plain localized empty message. Per component-canon §6a, "empty feed → suggested action", never a blank state. Reached only once the load has **finished** (`FeedState.Loaded`) and the cell genuinely has no rows. |
 | partial failure | Plain error text (`Feed.Error`) + a `Retry` button — reloads only the active tab's data. |
 | search-filtered-empty | Distinct from true-empty: plain "no results" message, toolbar stays visible/clearable (see Behaviour). |
 | unauthorized (401) | Handled upstream by the base `[Authorize]` attribute. |
