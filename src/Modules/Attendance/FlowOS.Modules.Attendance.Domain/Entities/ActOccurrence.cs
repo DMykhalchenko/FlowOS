@@ -281,6 +281,113 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     }
 
     /// <summary>
+    /// #3155 — «I was there», AFTER the class sealed. The clock-driven timeout (#3143) seals a class whose
+    /// participants never confirmed, recording each as NotFulfilled — but a Timeout non-fulfilment is the
+    /// ABSENCE of a confirmation (DEC-040), not a judgment. Within the reflection window, the participant
+    /// may supply the missing confirmation, raising their OWN Timeout-recorded part back to Present.
+    ///
+    /// <para>It refuses a non-fulfilment the HOST recorded — a roster no-show or an arbiter resolution —
+    /// because that is the host's word (#3088 host-as-arbiter, owner ruling Danylo 2026-07-21). The
+    /// provenance added in this change is what makes the two tellable apart.</para>
+    ///
+    /// <para>The proof is re-evaluated: this participant's incident trust edges are raised only if the
+    /// occurrence's presence key NOW assembles (DEC-043 — host + at least one other present). A class whose
+    /// host never showed grants no trust until the host too confirms; #3089 dormancy then governs whether a
+    /// purely-self-attested pair moves any trust at all.</para>
+    /// </summary>
+    public void SelfAttestAfterSeal(TrustSubjectRef subject, IPresenceProof proof, DateTimeOffset now)
+    {
+        if (Status != OccurrenceStatus.Sealed)
+            throw new InvalidOperationException("act.occurrence_not_sealed");
+        if (!IsReflectionWindowOpen(now))
+            throw new InvalidOperationException("act.reflection_window_closed");
+
+        var part = OwnPartOf(subject); // throws act.no_expected_part_for_subject — caller then JoinBySelfAttest
+        if (part.Fulfilment == PartFulfilment.Present)
+            throw new InvalidOperationException("act.already_present");
+        if (part.NonFulfilmentSource != NonFulfilmentSource.Timeout)
+            throw new InvalidOperationException("act.non_fulfilment_not_self_correctable");
+
+        var wasAssembled = proof.TryAssemble(this) is PresenceProofResult.Assembled;
+        part.SelfAttestPresent(now);
+        _domainEvents.Add(new ParticipantMarkedPresent(Id, part.Role, subject, part.CommitKind, now));
+        RaiseEligibilitiesAfterPostSealPresence(part, wasAssembled, proof);
+    }
+
+    /// <summary>
+    /// #3155 — a confirmed booker who was never laid as a part joins the sealed record by self-attesting.
+    /// An auto-opened occurrence (#3142) carries only a Pending Host part, so a student has nothing to
+    /// <see cref="SelfAttestAfterSeal"/> against; this creates a Present, self-attested Student part for
+    /// them. The composing layer verifies the confirmed booking FIRST — the aggregate receives a subject
+    /// already established as a real booker, and stands up their part.
+    /// </summary>
+    public void JoinBySelfAttest(TrustSubjectRef subject, IPresenceProof proof, DateTimeOffset now)
+    {
+        if (Status != OccurrenceStatus.Sealed)
+            throw new InvalidOperationException("act.occurrence_not_sealed");
+        if (!IsReflectionWindowOpen(now))
+            throw new InvalidOperationException("act.reflection_window_closed");
+        if (_parts.Any(p => p.Subject == subject))
+            throw new InvalidOperationException("act.part_already_exists");
+
+        var wasAssembled = proof.TryAssemble(this) is PresenceProofResult.Assembled;
+        var part = ParticipantPart.CreatePending(ParticipantPartId.New(), ActRole.Student, subject);
+        part.SelfAttestPresent(now);
+        _parts.Add(part);
+        _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, subject, part.CommitKind, now));
+        RaiseEligibilitiesAfterPostSealPresence(part, wasAssembled, proof);
+    }
+
+    // #3155 — raise the trust edges a post-seal presence change makes eligible.
+    //
+    // Two cases, and getting them apart is the whole point. If the class was ALREADY assembled at seal
+    // (host was present), a late joiner adds only their OWN incident edges — the rest were raised at seal.
+    // But if the class did NOT assemble at seal (its host was absent, so the seal raised NOTHING) and this
+    // change is what FIRST assembles it — a timed-out host confirming — then every present-to-present edge
+    // becomes eligible at once, so emit the full set. Emitting only the host's incident edges there would
+    // silently drop every student↔teacher edge, which the seal never got to raise. Nothing is raised while
+    // the key does not assemble (DEC-043): a class whose host never showed grants no trust.
+    private void RaiseEligibilitiesAfterPostSealPresence(ParticipantPart node, bool wasAssembled, IPresenceProof proof)
+    {
+        if (proof.TryAssemble(this) is not PresenceProofResult.Assembled)
+            return;
+
+        if (!wasAssembled)
+        {
+            EmitEdgeEligibilities();
+            return;
+        }
+
+        var host = _parts.FirstOrDefault(p => p.Role == ActRole.Host && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
+        var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
+        var presentStudents = _parts.Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue).ToList();
+
+        switch (node.Role)
+        {
+            case ActRole.Student:
+                if (teacher is not null)
+                    _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, node.Subject!.Value, teacher.Subject!.Value, ActRole.Teacher));
+                if (host is not null)
+                    _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, node.Subject!.Value, host.Subject!.Value, ActRole.Host));
+                break;
+
+            case ActRole.Teacher:
+                foreach (var student in presentStudents)
+                    _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, student.Subject!.Value, node.Subject!.Value, ActRole.Teacher));
+                if (host is not null)
+                    _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, node.Subject!.Value, host.Subject!.Value, ActRole.Host));
+                break;
+
+            case ActRole.Host:
+                foreach (var student in presentStudents)
+                    _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, student.Subject!.Value, node.Subject!.Value, ActRole.Host));
+                if (teacher is not null)
+                    _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, teacher.Subject!.Value, node.Subject!.Value, ActRole.Host));
+                break;
+        }
+    }
+
+    /// <summary>
     /// The host settles it. PRE-SEAL ONLY — after sealing the act is a published record, and rewriting
     /// presence under it would change what a trust signal was issued about, after the fact.
     ///
