@@ -58,9 +58,27 @@
            would otherwise read brighter than tomorrow's at the rim. Today it says only «Відбулося»:
            saying «Відвідано» needs attendance the feed contract does not carry (#3110), and BookingId
            would answer a different question — booked is not attended. *@
+        @* #3110 — render whichever mark the projection handed us; do NOT read BookingId to decide,
+           because booked is not attended. Standing is enforced upstream (the source only fills the mark
+           it may show), so a viewer with no standing arrives here with Unknown/null → plain «Відбулося». *@
         @if (_isPast)
         {
-            <span class="fc-past-label">@Localizer["Feed.Happened"]</span>
+            @if (Item.RunAttendedCount is { } attendedCount)
+            {
+                <span class="fc-past-label fc-past-label--count">@Localizer["Feed.AttendedCount", attendedCount]</span>
+            }
+            else if (Item.ViewerPastMark == ViewerAttendanceMark.Attended)
+            {
+                <span class="fc-past-label fc-past-label--present">@Localizer["Feed.Attended"]</span>
+            }
+            else if (Item.ViewerPastMark == ViewerAttendanceMark.Missed)
+            {
+                <span class="fc-past-label fc-past-label--missed">@Localizer["Feed.Missed"]</span>
+            }
+            else
+            {
+                <span class="fc-past-label">@Localizer["Feed.Happened"]</span>
+            }
         }
         else
         {

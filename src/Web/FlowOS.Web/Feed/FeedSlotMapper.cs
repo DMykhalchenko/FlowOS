@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
 using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Web.Feed;
@@ -14,7 +15,11 @@ internal static class FeedSlotMapper
         IReadOnlyList<FeedSlotDto> slots,
         ITenantRepository tenants,
         IHallRepository halls,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        // #3110 — present-count per slot for a PAST class the viewer RUNS. Supplied only by the commitment
+        // sources ("classes I ran"); default empty leaves RunAttendedCount null → plain «Відбулося», so the
+        // forward-schedule callers (HostFeedSource/TeacherFeedSource) are unchanged.
+        IReadOnlyDictionary<Guid, int>? attendedBySlot = null)
     {
         if (slots.Count == 0)
             return [];
@@ -32,6 +37,9 @@ internal static class FeedSlotMapper
             .Select(s =>
             {
                 var (studioName, city) = studios.GetValueOrDefault(s.TenantId, (string.Empty, null));
+                int? attended = attendedBySlot is not null && attendedBySlot.TryGetValue(s.Id, out var count)
+                    ? count
+                    : null;
                 return (IEventFeedItem)new FeedEventItemDto(
                     s.Id,
                     s.Title,
@@ -40,9 +48,34 @@ internal static class FeedSlotMapper
                     studioName,
                     s.InstructorDisplayName,
                     CapacityTotal: s.CapacityTotal,
-                    Location: Place(s.HallId, hallNames, city));
+                    Location: Place(s.HallId, hallNames, city),
+                    AttendedCount: attended);
             })
             .ToList();
+    }
+
+    // #3110 — the present-count for each PAST slot the viewer RUNS, keyed by slot id, for the two
+    // commitment sources to hand to MapAsync. Only past slots are resolved (a future class has no
+    // attendance), grouped by tenant because a teacher's classes span studios. A slot with no sealed
+    // occurrence contributes nothing, so its row keeps «Відбулося».
+    public static async Task<IReadOnlyDictionary<Guid, int>> ResolveAttendedCountsAsync(
+        IReadOnlyList<FeedSlotDto> slots,
+        ISlotAttendanceProjectionClient attendance,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, int>();
+        foreach (var byTenant in slots.Where(s => s.EndUtc <= now).GroupBy(s => s.TenantId))
+        {
+            var slotIds = byTenant.Select(s => s.Id).Distinct().ToList();
+            var outcomes = await attendance.ForSlotsAsync(byTenant.Key, slotIds, cancellationToken).ConfigureAwait(false);
+            foreach (var (slotId, outcome) in outcomes)
+            {
+                if (outcome.PresentCount is { } count)
+                    result[slotId] = count;
+            }
+        }
+        return result;
     }
 
     // The hall when the class has one, the studio's city otherwise. Which of the two is useful depends on

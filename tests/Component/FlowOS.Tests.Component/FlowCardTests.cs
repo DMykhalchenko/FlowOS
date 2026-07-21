@@ -142,6 +142,73 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fc-booked-label"));
     }
 
+    // ── The scoped past marks (#3110, canon §6c) ────────────────────────────
+
+    [Fact]
+    public void FlowCard_BookedPast_Attended_ShowsPresentMark_NotPlainHappened()
+    {
+        var item = MakeItem(bookingId: Guid.NewGuid(), startUtc: DateTimeOffset.UtcNow.AddHours(-3),
+            viewerMark: ViewerAttendanceMark.Attended);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item).Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-past-label--present"));
+        Assert.Contains("Attended", cut.Markup);   // invariant test culture → EN
+        Assert.DoesNotContain("Missed", cut.Markup);
+    }
+
+    [Fact]
+    public void FlowCard_BookedPast_Missed_ShowsMissedMark()
+    {
+        var item = MakeItem(bookingId: Guid.NewGuid(), startUtc: DateTimeOffset.UtcNow.AddHours(-3),
+            viewerMark: ViewerAttendanceMark.Missed);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item).Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-past-label--missed"));
+        Assert.Contains("Missed", cut.Markup);
+    }
+
+    // The DoD's distinct-case guard: an ended-but-never-sealed booked class carries NO verdict (Unknown),
+    // so it must read «Відбулося», never «Пропущено». A class nobody marked cannot report a miss.
+    [Fact]
+    public void FlowCard_BookedPast_NeverSealed_ReadsHappened_NeverMissed()
+    {
+        var item = MakeItem(bookingId: Guid.NewGuid(), startUtc: DateTimeOffset.UtcNow.AddHours(-3),
+            viewerMark: ViewerAttendanceMark.Unknown);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item).Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-past-label"));
+        Assert.Empty(cut.FindAll(".fc-past-label--missed"));
+        Assert.Empty(cut.FindAll(".fc-past-label--present"));
+        Assert.Contains("Finished", cut.Markup);
+    }
+
+    [Fact]
+    public void FlowCard_RunPast_ShowsAttendanceCount()
+    {
+        // A class the viewer RAN — the one case the count is their business (§6c).
+        var item = MakeItem(startUtc: DateTimeOffset.UtcNow.AddHours(-3), runCount: 4);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item).Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-past-label--count"));
+        Assert.Contains("4", cut.FindAll(".fc-past-label--count")[0].TextContent);
+    }
+
+    [Fact]
+    public void FlowCard_FutureClass_CarriesNoPastMark_EvenWithAVerdictSet()
+    {
+        // The verdict only renders on a PAST row. A future/present class ignores it entirely.
+        var item = MakeItem(startUtc: DateTimeOffset.UtcNow.AddHours(1), viewerMark: ViewerAttendanceMark.Attended, runCount: 9);
+
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, item).Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Empty(cut.FindAll(".fc-past-label"));
+        Assert.NotEmpty(cut.FindAll(".fc-dot"));
+    }
+
     [Fact]
     public void FlowCard_PastMark_IsCarriedBySaturation_NeverByOpacity()
     {
@@ -193,7 +260,7 @@ public sealed class FlowCardTests : FlowOSTestContext
     {
         var noTeacher = new TestEventItem(Guid.NewGuid(), "Open Studio Practice",
             DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
-            "My Studio", null, 6, 2, null, InstructorNameValue: null, InstructorPhotoRef: null);
+            "My Studio", null, 6, 2, null, InstructorNameValue: null, InstructorPhotoRef: null, ViewerAttendanceMark.Unknown, null);
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, noTeacher));
 
         Assert.Equal("Open Studio Practice", cut.Find(".fc-title").TextContent.Trim());
@@ -206,7 +273,7 @@ public sealed class FlowCardTests : FlowOSTestContext
     public void FlowCard_WithEmptyTitle_TeacherEssenceOnly_NoDuplicatePracticeLine()
     {
         var item = new TestEventItem(Guid.NewGuid(), "", DateTimeOffset.UtcNow.AddHours(1),
-            DateTimeOffset.UtcNow.AddHours(2), "My Studio", null, 0, null, null, "Марія К.", null);
+            DateTimeOffset.UtcNow.AddHours(2), "My Studio", null, 0, null, null, "Марія К.", null, ViewerAttendanceMark.Unknown, null);
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, item));
 
         Assert.Equal("Марія К.", cut.Find(".fc-title").TextContent.Trim());
@@ -219,7 +286,7 @@ public sealed class FlowCardTests : FlowOSTestContext
     public void FlowCard_AriaLabel_UsesEssence_NotRawTitle()
     {
         var item = new TestEventItem(Guid.NewGuid(), "", DateTimeOffset.UtcNow.AddHours(1),
-            DateTimeOffset.UtcNow.AddHours(2), "My Studio", null, 0, null, null, "Марія К.", null);
+            DateTimeOffset.UtcNow.AddHours(2), "My Studio", null, 0, null, null, "Марія К.", null, ViewerAttendanceMark.Unknown, null);
         var cut = Render<FlowCard>(p => p
             .Add(c => c.Item, item)
             .Add(c => c.OnOpen, () => { }));
@@ -341,16 +408,19 @@ public sealed class FlowCardTests : FlowOSTestContext
     }
 
     private static TestEventItem MakeItem(
-        string? element = null, Guid? bookingId = null, string? photoRef = null, DateTimeOffset? startUtc = null) =>
+        string? element = null, Guid? bookingId = null, string? photoRef = null, DateTimeOffset? startUtc = null,
+        ViewerAttendanceMark viewerMark = ViewerAttendanceMark.Unknown, int? runCount = null) =>
         new(Guid.NewGuid(), "Yoga Flow", startUtc ?? DateTimeOffset.UtcNow.AddHours(1),
-            (startUtc ?? DateTimeOffset.UtcNow.AddHours(1)).AddHours(1), "My Studio", element, 6, 2, bookingId, "Олена", photoRef);
+            (startUtc ?? DateTimeOffset.UtcNow.AddHours(1)).AddHours(1), "My Studio", element, 6, 2, bookingId, "Олена", photoRef,
+            viewerMark, runCount);
 
     private sealed record TestEventItem(
         Guid Id, string Title,
         DateTimeOffset StartUtc, DateTimeOffset EndUtc,
         string StudioName, string? DisciplineElement,
         int CapacityTotal, int? CapacityBooked,
-        Guid? BookingId, string? InstructorNameValue, string? InstructorPhotoRef) : IEventFeedItem
+        Guid? BookingId, string? InstructorNameValue, string? InstructorPhotoRef,
+        ViewerAttendanceMark ViewerMark, int? RunCount) : IEventFeedItem
     {
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => DisciplineElement;
@@ -359,6 +429,8 @@ public sealed class FlowCardTests : FlowOSTestContext
         string? IEventFeedItem.InstructorPhotoUrl => InstructorPhotoRef;
         string? IEventFeedItem.StudioPhotoUrl => null;
         string? IEventFeedItem.Location => null;
+        ViewerAttendanceMark IEventFeedItem.ViewerPastMark => ViewerMark;
+        int? IEventFeedItem.RunAttendedCount => RunCount;
     }
 
     private static string ReadFlowCardCss()

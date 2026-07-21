@@ -228,6 +228,9 @@ builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
+// #3110 — projects a sealed class's outcome into the feed (viewer's own mark / host's count). Scope-
+// isolated (ADR-0014): it opens fresh child scopes, so it never shares the circuit's DbContext.
+builder.Services.AddScoped<FlowOS.Web.Attendance.ISlotAttendanceProjectionClient, FlowOS.Web.Attendance.SlotAttendanceProjectionClient>();
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IPersonalNotificationsClient, PersonalNotificationsClient>();
 // #2907 — one human-label resolver shared by the inbox and the «Сповіщення» feed cell (§8: no raw key to UI).
