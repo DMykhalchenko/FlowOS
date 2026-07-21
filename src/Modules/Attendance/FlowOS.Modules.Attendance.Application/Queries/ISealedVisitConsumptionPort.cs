@@ -19,10 +19,11 @@ public readonly record struct SealedPresence(Guid AttendanceId, TrustSubjectRef 
 /// <para><b>Why a port, and why it is called by the seal HANDLERS rather than by the aggregate or by an
 /// event.</b> Attendance may not reference Memberships or Booking, so the resolution lives in the
 /// composition root (#1904) behind this contract. It is emphatically NOT hung on the
-/// <c>OccurrenceSealed</c> domain event: there is no dispatcher (#2544, and every mapping
-/// <c>Ignore()</c>s DomainEvents), so that version would compile, pass its tests, and silently never
-/// spend a visit. #3105 recorded that trap after it nearly happened during #3096 — here it would cost
-/// real money instead of nothing.</para>
+/// <c>OccurrenceSealed</c> domain event: #2544's outbox now DELIVERS that event (the interceptor drains
+/// it in-transaction; <c>Ignore(DomainEvents)</c> is EF hygiene, not an opt-out — #3187), but no
+/// <c>IOutboxEventHandler</c> CONSUMES it, so hanging consumption on it would still compile, pass its
+/// tests, and silently never spend a visit. #3105 recorded that trap after it nearly happened during
+/// #3096 — here it would cost real money instead of nothing.</para>
 ///
 /// <para><b>Both seal paths must call this.</b> There are two — <c>SealActOccurrenceHandler</c> (the host
 /// confirms) and <c>TimeoutSealActOccurrenceHandler</c> (the system, after the 24h grace window,
@@ -59,8 +60,9 @@ public interface ISealedVisitConsumptionPort
     /// <para>So an implementation must make a partial failure LOUD and per-person, never abandon the
     /// remaining students, and never let a failure escape into the caller — the timeout sweep seals many
     /// occurrences in one pass, and one unpaid class must not stop the rest from being sealed at all.
-    /// The real fix is ADR-0015's outbox (#2544); until it exists this is a known manual-repair path and
-    /// says so out loud.</para>
+    /// ADR-0015's outbox is now live (#2544), but consumption stays a DIRECT composed call rather than an
+    /// event handler on purpose (the seal handlers must know a visit was spent synchronously); the
+    /// remaining hardening is a retry, so until then this is a known manual-repair path and says so out loud.</para>
     /// </summary>
     Task ConsumeAsync(
         TenantId tenantId,

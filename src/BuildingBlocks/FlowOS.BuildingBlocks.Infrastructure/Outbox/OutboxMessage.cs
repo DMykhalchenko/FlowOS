@@ -3,8 +3,10 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 namespace FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 // A domain event, durably written in the SAME transaction as the aggregate that raised it
-// (ADR-0015). This is the row that makes an event outlive the request — the thing FlowOS has never
-// had: 108 event types raised, 101 read by nobody, because persistence discarded them (#2544).
+// (ADR-0015). This is the row that makes an event outlive the request — the thing FlowOS had never had
+// before this: events discarded by persistence (~106 types raised, most read by nobody) (#2544). That
+// is ended; every raised event is now written here. The remaining gap is a CONSUMER per event type: a
+// row whose EventType has no IOutboxEventHandler is drained and marked handled-with-no-subscriber (#3187).
 //
 // Deliberately NOT a domain type. It is a persistence record about a domain event, not a concept in
 // any bounded context, so it lives in infrastructure and no module's Domain layer can see it.
