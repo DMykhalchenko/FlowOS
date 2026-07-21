@@ -1,8 +1,9 @@
-<!-- Mockup for docs/ui/pages/me/reflection/[OccurrenceId]/spec.md — /me/reflection/{OccurrenceId}
-     THE CLOSING FORM (#3144, owner ruling B). Layout: StudentMeLayout.
-     Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
+<!-- Mockup for docs/ui/pages/me/reflection/[OccurrenceId]/spec.md — route /me/close/{OccurrenceId}
+     (redirect from /me/reflection; Danylo 2026-07-21). THE CLOSING FORM (#3144, owner ruling B).
+     Layout: StudentMeLayout. Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
      Illustrates the two gates, one visit: (1) PRESENCE — retroactive post-seal self-attest
-     («Ви були на цьому занятті?»); then only after a confirmed presence, (2) TRUST — the
+     («Ви були на цьому занятті?»), SHOWN only when presence is unsettled and SKIPPED when the host
+     already recorded Present; then only after a confirmed presence, (2) TRUST — the
      existing Ask → Answer (per-edge direction toggles) → Done. Declining presence ends at Done.
      Primary-accent (Зберегти) = variant C — take-coloured text, normal weight, no glow.
      Privacy note is tone+lines only (hairline accent, no filled box — §9). -->
@@ -80,9 +81,11 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <div class="ask">
     <p class="question">Ви були на цьому занятті?</p>
     <div class="ask-acts"><button>Ні, не був</button><button class="ya">Так, був</button></div>
-    <!-- Corroboration variant (host already marked present): the question softens to
-         «Підтвердьте, що ви були» — confirming a record, not creating one. -->
-    <p class="corr">Хост відмітив вас присутнім — підтвердьте, і ми зафіксуємо це як ваше власне свідчення.</p>
+    <!-- This gate is shown ONLY when presence is the participant's to settle (a Pending part, or a
+         TIMEOUT-recorded NotFulfilled). If the HOST already recorded them Present, the gate is SKIPPED
+         and they land straight on the trust Ask (Danylo 2026-07-21 — the host is the arbiter). «Так, був»
+         raises a timeout NotFulfilled; it cannot override a host-recorded absence. -->
+    <p class="corr">Показується лише коли присутність ще не підтверджена. Якщо хост уже відмітив вас — одразу до питання про довіру.</p>
   </div>
 </div>
 

@@ -2,14 +2,14 @@
 
 | field | value |
 |---|---|
-| **Route** | `/me/reflection/{OccurrenceId:guid}` — retained for continuity (the feed item and every old link already point here); the surface it serves is now the **closing form**, not the reflection-only decision. A route rename is deliberately deferred — see *Open questions*. |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/TrustReflectionPage.razor` |
+| **Route** | **`/me/close/{OccurrenceId:guid}`** (Danylo 2026-07-21). `/me/reflection/{OccurrenceId}` **redirects** to it (old links, the #3110 feed item) and is then retired — the surface is the closing form, not a reflection. *(This doc folder moves to `docs/ui/pages/me/close/` with the code PR that renames the route; kept here until then so `/me/reflection`'s canon still resolves during the transition.)* |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/` — the current `TrustReflectionPage.razor` is repurposed/renamed to the closing form and moved to the `/me/close` route; a redirect page keeps `/me/reflection/{id}` working. |
 | **Layout** | StudentMeLayout (`Student/_Imports.razor`) |
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — a **gate form** (§4a), one decision per step |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | page-canon §8a "Closing form" |
-| **Status** | canon **approved as drawn** (Danylo 2026-07-21, owner ruling B): route `/me/reflection` kept; the presence gate is shown as a light "confirm" when the host already marked. Code pending the post-seal self-attest domain path, co-designed with #3142/#3088 |
+| **Status** | canon **approved** (Danylo 2026-07-21, owner ruling B; route/gate refined after the general sign-off, newer+specific wins): route `/me/close` (redirect from `/me/reflection`); the presence gate is **skipped straight to trust when the host already recorded the participant present** (the host is the arbiter — no re-asking). Code pending the post-seal self-attest domain path (#3155, co-designed with #3142/#3088). |
 
 ## Purpose
 
@@ -42,11 +42,14 @@ Four line-rows: **time** · **teacher** · **studio** · **«Присутні»*
 
 - Loads via `ITrustReflectionClient.GetAsync`; a `null` model (already closed, or the ~24h window elapsed) shows a plain "nothing to process" message with a link back to Стрічка — **not** an error state.
 
-### Step 1 — Presence (`Presence`)
+### Step 1 — Presence (`Presence`) — **shown only when the participant's presence is unsettled**
+
+The gate is **skipped entirely** when the host has already recorded this participant **Present** (Danylo 2026-07-21): the host is the arbiter, their record stands, and re-asking would invite the participant to re-litigate a settled fact. Such a participant lands straight on the trust `Ask`. The gate is shown only when presence is **the participant's to settle** — a Pending part, or a part a **timeout** recorded `NotFulfilled` (no one confirmed).
 
 - «Ви були на цьому занятті?» with two ghost buttons.
-- **«Так, був/була»** → `ConfirmOwnPresence` (post-seal self-attest present). Advances to the trust gate `Ask`. If the host **already** marked this participant present, the framing is a lighter **corroboration** — «Підтвердьте, що ви були» — because they are confirming a record, not creating one (see the domain co-design note; `ParticipantPart.SelfAttestPresent` preserves `RecordedBy`, so host-mark + self-attest is the corroborated state, not a collapse).
-- **«Ні, не був/була»** → `DeclineOwnPresence` (self-attest absent). Ends the flow at `Done` with a plain "recorded — you marked yourself absent" message. **No trust gate** — you cannot move trust for a class you have just said you did not attend, and the domain would refuse the signal (`act.signaller_not_participant`) anyway.
+- **«Так, був/була»** → the post-seal self-attest (`#3155`'s `SelfAttestAfterSeal` for a sealed act; `ConfirmOwnPresence` while still open). It **raises a Pending or a timeout-recorded `NotFulfilled` to Present** — supplying the confirmation that was missing. It does **not** override a `NotFulfilled` the **host** recorded (a no-show mark or an arbiter resolution): that is the host's word, and the domain refuses to raise it (provenance decision, Danylo 2026-07-21 — `#3155` adds the `{Timeout|Host}` provenance the aggregate needs to tell them apart, since today both read `RecordedBy = default`). Advances to the trust gate `Ask`.
+- **«Ні, не був/була»** → self-attest absent. Ends the flow at `Done` with a plain "recorded — you marked yourself absent" message. **No trust gate** — you cannot move trust for a class you have just said you did not attend, and the domain would refuse the signal (`act.signaller_not_participant`) anyway.
+- A participant with **no part at all** on an auto-opened occurrence (#3142 lays only a Pending Host part) reaches the gate via **`JoinBySelfAttest`** (#3155): the Web layer verifies they hold a confirmed booking for the slot, then the aggregate creates their Present part from that verified booking — never pre-populated at open (avoids #2719's instructor-actor trap).
 - The presence answer writes immediately (it is a domain fact, not a draft), so a participant who confirms present and then abandons the trust gate has still settled presence — the two gates commit independently.
 
 ### Step 2 — Trust `Ask` (reached only after a confirmed presence)
@@ -78,14 +81,17 @@ Four line-rows: **time** · **teacher** · **studio** · **«Присутні»*
 
 `TrustReflectionFeedSource` emits a `TrustReflectionFeedItem` — "the door to the trust form" — that displaces an attended booking row in «Актуальне» and, on tap, routes to `/me/reflection/{OccurrenceId}` (`FeedPage.razor:1433`). Under B this door now opens the **closing form**, so:
 
-- The route is retained, so `FeedPage.razor`'s `NavigateTo` and the feed item need **no change** — the same URL now serves the closing form.
+- `FeedPage.razor`'s `NavigateTo` target changes to **`/me/close/{OccurrenceId}`** (the feed item already carries `OccurrenceId`); the `/me/reflection` redirect keeps any old/bookmarked door working through the transition.
 - The feed item's *appearance* (a pending-close row) still reads correctly: it is the row for an act awaiting the participant's close, whether that close is presence, trust, or both.
 - Because presence is now settled **on** this surface (not assumed pre-seal), the feed item should surface for a sealed act whose participant part is **still unsettled by that participant** — not only when a trust edge is pending. That widening of the feed source's selection is a code concern for the implementation PR, noted here so the surface and its door agree.
 
-## Resolved at sign-off (Danylo, 2026-07-21)
+## Decisions (Danylo, 2026-07-21)
 
-- **Route name — KEEP `/me/reflection`.** Not renamed to `/me/close`; the route stays for continuity (the feed item already points here), the surface it serves is the closing form.
-- **Corroboration framing — SHOW the presence gate as a light "confirm".** When the host already marked the participant present, the gate is not skipped: it reads «Підтвердьте, що ви були», so the participant always sees one coherent close and their confirmation is recorded as their own corroborating self-attestation.
+These refine the general appearance sign-off; where they differ from it, the newer, more specific ruling wins.
+
+- **Route → `/me/close`.** Renamed from `/me/reflection` (a reflection is only half of what the surface now does). `/me/reflection/{OccurrenceId}` **redirects** to `/me/close/{OccurrenceId}` so old links and the #3110 feed item keep working, then `/me/reflection` is retired.
+- **Presence gate skipped when the host already recorded Present.** Not shown as a light "confirm" — the host is the arbiter, and a participant they marked present goes **straight to the trust `Ask`**. The gate appears only when presence is the participant's to settle (Pending, or a **timeout**-recorded `NotFulfilled`).
+- **Self-attest raises only a timeout-recorded non-fulfilment.** A `NotFulfilled` the **host** recorded (a no-show mark, or an arbiter resolution) is final and cannot be raised by self-attest — the participant does not overrule the judge. `#3155` adds the `{Timeout|Host}` provenance the aggregate needs (today both read `RecordedBy = default`).
 
 ## Discrepancies / backlog
 
