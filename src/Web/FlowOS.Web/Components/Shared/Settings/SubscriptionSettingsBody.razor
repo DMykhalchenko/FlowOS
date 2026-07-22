@@ -1,0 +1,177 @@
+@* «Підписка» category body (#3221 / 3184a) — the subject's OWN platform subscription, read-only.
+   Platform billing only: page-canon §76 keeps this separate from the acquiring «Платіжна система» tab.
+   Server-authoritative (billing-subscription-ux §Lifecycle) — the UI reflects Subscription state, it never
+   infers it from a local payment result. Card safe-refs are brand + last-TWO (the LiqPay callback discloses
+   no more, and no expiry — premise-checked, #3221). Invoice history has no backing data yet → honest empty
+   (feature #334). Action CTAs (convert/fix/restore/reactivate/cancel) are slice b; this slice is read-only.
+   Reads through ISubscriptionBillingClient, which is IServiceScopeFactory-scoped (ADR-0014) so this body
+   never races the circuit's PlatformDbContext with a sibling settings body (#2453). *@
+
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Billing
+@inject ISubscriptionBillingClient SubscriptionClient
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (_state == BodyState.Loading)
+{
+    <div class="sub-body" aria-busy="true">
+        <div class="sub-sk sub-sk--head"></div>
+        <div class="sub-sk sub-sk--meta"></div>
+    </div>
+}
+else if (_state == BodyState.Error)
+{
+    <p class="sub-muted sub-error" role="alert">@Shared["Subscription.LoadError"]</p>
+}
+else
+{
+    var view = _view!;
+    <div class="sub-body">
+        <section class="sub-grp" aria-label="@Shared["Subscription.PlanSection"]">
+            <div class="sub-status">
+                <span class="sub-dot sub-dot--@ToneClass(view.State)" aria-hidden="true"></span>
+                <div class="sub-status-txt">
+                    <div class="sub-status-head">
+                        <FlowIcon Name="@StateIcon(view.State)" Size="16" />
+                        <span>@Shared[TitleKey(view.State)]</span>
+                    </div>
+                    <div class="sub-status-meta sub-status-meta--@ToneClass(view.State)">@StateMeta(view)</div>
+                </div>
+            </div>
+
+            @if (view.State == SubscriptionViewState.PastDue)
+            {
+                <div class="sub-banner" role="status">
+                    <FlowIcon Name="warning-triangle" Size="16" />
+                    <span>@Shared["Subscription.PastDue.FixHint"]</span>
+                </div>
+            }
+
+            @if (view.State == SubscriptionViewState.Free)
+            {
+                <a class="sub-assist" href="/admin/settings/billing/plans">
+                    <span class="sub-assist-av" aria-hidden="true"><FlowIcon Name="lock_open" Size="16" /></span>
+                    <span class="sub-assist-b">
+                        <span class="sub-assist-t">@Shared["Subscription.Free.UnlockPro"]</span>
+                        <span class="sub-assist-d">@Shared["Subscription.Free.UnlockProSub"]</span>
+                    </span>
+                    <span class="sub-assist-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="16" /></span>
+                </a>
+            }
+        </section>
+
+        @if (view.State != SubscriptionViewState.Free)
+        {
+            <section class="sub-grp" aria-label="@Shared["Subscription.PaymentSection"]">
+                <div class="sub-grp-head"><span class="lbl">@Shared["Subscription.PaymentSection"]</span><span class="rule" aria-hidden="true"></span></div>
+                @if (view.CardBrand is { } brand && view.CardLast is { } last)
+                {
+                    <div class="sub-card">
+                        <span class="sub-card-brand">@brand</span>
+                        <span class="sub-card-tail">•• @last</span>
+                    </div>
+                }
+                else
+                {
+                    <p class="sub-muted">@Shared["Subscription.NoCard"]</p>
+                }
+            </section>
+        }
+
+        <section class="sub-grp" aria-label="@Shared["Subscription.InvoicesSection"]">
+            <div class="sub-grp-head"><span class="lbl">@Shared["Subscription.InvoicesSection"]</span><span class="rule" aria-hidden="true"></span></div>
+            <p class="sub-muted">@Shared["Subscription.InvoicesEmpty"]</p>
+        </section>
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private SubscriptionBillingView? _view;
+    private BodyState _state = BodyState.Loading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _state = BodyState.Loading;
+
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+        {
+            // The ring hides «Підписка» for a non-independent practitioner (#2184); a direct hit with no
+            // actor claim is not a subscriber — treat as error, not as the free plan (a real read never ran).
+            _state = BodyState.Error;
+            return;
+        }
+
+        try
+        {
+            _view = await SubscriptionClient.GetForPractitionerAsync(actorId.Value, CancellationToken.None);
+            _state = BodyState.Ready;
+        }
+        catch (Exception)
+        {
+            // A read FAILURE is the error state — distinct from a successful read of "no subscription" (Free).
+            // Never show a load failure as the free plan (billing-subscription-ux: reflect state, do not guess).
+            _state = BodyState.Error;
+        }
+    }
+
+    private static string ToneClass(SubscriptionViewState state) => state switch
+    {
+        SubscriptionViewState.Trialing or SubscriptionViewState.Active => "ok",
+        SubscriptionViewState.PastDue => "warn",
+        _ => "muted",
+    };
+
+    private static string StateIcon(SubscriptionViewState state) => state switch
+    {
+        SubscriptionViewState.Free => "lock",
+        SubscriptionViewState.Trialing => "clock",
+        SubscriptionViewState.Active => "success-check",
+        SubscriptionViewState.PastDue => "warning-triangle",
+        SubscriptionViewState.Suspended => "pause_circle",
+        SubscriptionViewState.Cancelled => "cancel",
+        _ => "info",
+    };
+
+    private static string TitleKey(SubscriptionViewState state) => $"Subscription.State.{state}";
+
+    private string StateMeta(SubscriptionBillingView view) => view.State switch
+    {
+        SubscriptionViewState.Free => Shared["Subscription.Free.Meta"],
+        SubscriptionViewState.Trialing => view.TrialEndsAt is { } ends
+            ? string.Format(Shared["Subscription.Trialing.Meta"].Value, DaysLeft(ends), FormatDate(ends))
+            : Shared["Subscription.Trialing.MetaNoDate"],
+        SubscriptionViewState.Active => view.CurrentPeriodEndsAt is { } renews
+            ? string.Format(Shared["Subscription.Active.Meta"].Value, FormatDate(renews))
+            : Shared["Subscription.Active.MetaNoDate"],
+        SubscriptionViewState.PastDue => Shared["Subscription.PastDue.Meta"],
+        SubscriptionViewState.Suspended => Shared["Subscription.Suspended.Meta"],
+        SubscriptionViewState.Cancelled => view.CurrentPeriodEndsAt is { } until
+            ? string.Format(Shared["Subscription.Cancelled.Meta"].Value, FormatDate(until))
+            : Shared["Subscription.Cancelled.MetaNoDate"],
+        _ => string.Empty,
+    };
+
+    // Whole days remaining, floored at 0 — a trial in its last hours reads "0 дн.", never a negative.
+    private static int DaysLeft(DateTimeOffset ends)
+    {
+        var days = (int)Math.Floor((ends - DateTimeOffset.UtcNow).TotalDays);
+        return days < 0 ? 0 : days;
+    }
+
+    // Human date, current (uk) culture, no time-of-day, no ISO — e.g. "21 серпня".
+    private static string FormatDate(DateTimeOffset value) => value.ToLocalTime().ToString("d MMMM");
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private enum BodyState { Loading, Ready, Error }
+}

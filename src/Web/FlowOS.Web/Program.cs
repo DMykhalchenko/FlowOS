@@ -258,6 +258,9 @@ builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
 builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
+// #3221 (3184a) — the subject's own «Підписка» read (platform subscription). Scope-isolated (ADR-0014): the
+// settings body shares the circuit's PlatformDbContext with its sibling bodies + the shell's gate query.
+builder.Services.AddScoped<FlowOS.Web.Billing.ISubscriptionBillingClient, FlowOS.Web.Billing.SubscriptionBillingClient>();
 // #3111 — the sign-up list with contacts. Scope-isolated like StudioSettingsClient (ADR-0014): it is
 // opened from EventDetail, which already has its own reads in flight on the circuit's DbContext.
 builder.Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient, FlowOS.Web.Scheduling.SignUpListClient>();

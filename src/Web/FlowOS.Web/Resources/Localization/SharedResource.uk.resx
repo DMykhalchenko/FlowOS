@@ -751,4 +751,76 @@
   <data name="Email.telegram.waitlist.promoted.Body" xml:space="preserve">
     <value>У занятті, на яке ви чекали, звільнилося місце. Воно ваше протягом двох годин — відкрийте FlowOS, щоб його зайняти.</value>
   </data>
+  <data name="Subscription.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити підписку. Спробуйте ще раз.</value>
+  </data>
+  <data name="Subscription.PlanSection" xml:space="preserve">
+    <value>План</value>
+  </data>
+  <data name="Subscription.PaymentSection" xml:space="preserve">
+    <value>Спосіб оплати</value>
+  </data>
+  <data name="Subscription.InvoicesSection" xml:space="preserve">
+    <value>Історія рахунків</value>
+  </data>
+  <data name="Subscription.InvoicesEmpty" xml:space="preserve">
+    <value>Історія рахунків зʼявиться згодом.</value>
+  </data>
+  <data name="Subscription.NoCard" xml:space="preserve">
+    <value>Спосіб оплати не додано.</value>
+  </data>
+  <data name="Subscription.State.Free" xml:space="preserve">
+    <value>Безкоштовний план</value>
+  </data>
+  <data name="Subscription.State.Trialing" xml:space="preserve">
+    <value>Пробний період Pro</value>
+  </data>
+  <data name="Subscription.State.Active" xml:space="preserve">
+    <value>Pro активна</value>
+  </data>
+  <data name="Subscription.State.PastDue" xml:space="preserve">
+    <value>Оплата не пройшла</value>
+  </data>
+  <data name="Subscription.State.Suspended" xml:space="preserve">
+    <value>Підписку призупинено</value>
+  </data>
+  <data name="Subscription.State.Cancelled" xml:space="preserve">
+    <value>Підписку скасовано</value>
+  </data>
+  <data name="Subscription.Free.Meta" xml:space="preserve">
+    <value>Основні можливості FlowOS. Pro відкриває Магазин, Досягнення та інше.</value>
+  </data>
+  <data name="Subscription.Free.UnlockPro" xml:space="preserve">
+    <value>Розблокувати Pro</value>
+  </data>
+  <data name="Subscription.Free.UnlockProSub" xml:space="preserve">
+    <value>Порівняти плани та можливості</value>
+  </data>
+  <data name="Subscription.Trialing.Meta" xml:space="preserve">
+    <value>Залишилось {0} дн. · завершується {1}</value>
+  </data>
+  <data name="Subscription.Trialing.MetaNoDate" xml:space="preserve">
+    <value>Пробний період</value>
+  </data>
+  <data name="Subscription.Active.Meta" xml:space="preserve">
+    <value>Наступне поновлення {0}</value>
+  </data>
+  <data name="Subscription.Active.MetaNoDate" xml:space="preserve">
+    <value>Поновлюється автоматично</value>
+  </data>
+  <data name="Subscription.PastDue.Meta" xml:space="preserve">
+    <value>Доступ Pro збережено. Ми повторимо оплату автоматично.</value>
+  </data>
+  <data name="Subscription.PastDue.FixHint" xml:space="preserve">
+    <value>Оновіть спосіб оплати, щоб не втратити Pro після завершення пільгового періоду.</value>
+  </data>
+  <data name="Subscription.Suspended.Meta" xml:space="preserve">
+    <value>Доступ до Pro вимкнено. Ваші дані збережено — нічого не видалено.</value>
+  </data>
+  <data name="Subscription.Cancelled.Meta" xml:space="preserve">
+    <value>Активна до {0}, потім перехід на безкоштовний план.</value>
+  </data>
+  <data name="Subscription.Cancelled.MetaNoDate" xml:space="preserve">
+    <value>Перехід на безкоштовний план наприкінці періоду.</value>
+  </data>
 </root>

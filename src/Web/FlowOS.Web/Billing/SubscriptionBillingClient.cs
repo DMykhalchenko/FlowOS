@@ -1,0 +1,108 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Subscriptions;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Billing;
+
+// The subject's own read of its PLATFORM subscription (the «Підписка» settings body, #3221/3184a). Platform
+// billing only — never the client→studio acquiring context (page-canon §76). One client serves both subjects:
+// a practitioner (PlatformActorId) now, a studio (TenantId) in the Studio surface slice.
+//
+// A NON-null result is always returned: Free is a first-class shown state (a subject with no Subscription row
+// IS the free/core product, Subscription.cs:11), never a "not found" that the caller must reinterpret. A read
+// FAILURE is an exception the body turns into its error state — so the body never has to tell "free" apart
+// from "load failed", the single distinction the surface most easily gets wrong.
+public interface ISubscriptionBillingClient
+{
+    Task<SubscriptionBillingView> GetForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken);
+}
+
+// The lifecycle state the «Підписка» body renders — a Web-owned projection of Subscription.Status plus the
+// Free (no-row) case, so the Razor switches on a UI type and never on the domain enum.
+public enum SubscriptionViewState
+{
+    Free,
+    Trialing,
+    Active,
+    PastDue,
+    Suspended,
+    Cancelled,
+}
+
+// Flat read projection: the state + the dates the body labels per state, and the card-on-file SAFE refs only.
+// CardLast holds what LiqPay actually discloses — the trailing TWO digits of sender_card_mask2, not four
+// (ReconcileBillingWebhookCommand.cs:218). There is no expiry: the callback never carries one and it is never
+// guessed (:221), so the surface does not render one. Card refs are null when there is no active card on file
+// (a no-card trial, or a revoked method).
+public sealed record SubscriptionBillingView(
+    SubscriptionViewState State,
+    DateTimeOffset? TrialEndsAt,
+    DateTimeOffset? CurrentPeriodEndsAt,
+    DateTimeOffset? CancelledAt,
+    string? CardBrand,
+    string? CardLast);
+
+// ADR-0014: every operation resolves its repositories from a FRESH IServiceScopeFactory child scope rather
+// than constructor-injecting them, so the «Підписка» body never shares (and races on) the circuit-scoped
+// PlatformDbContext with a sibling settings body or the shell's own gate query — the #2453 hazard.
+public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
+{
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    public SubscriptionBillingClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public Task<SubscriptionBillingView> GetForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
+        => GetAsync(SubscriptionSubject.Practitioner(actor), cancellationToken);
+
+    private async Task<SubscriptionBillingView> GetAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var subscriptions = scope.ServiceProvider.GetRequiredService<ISubscriptionRepository>();
+
+        var subscription = await subscriptions.FindBySubjectAsync(subject, cancellationToken).ConfigureAwait(false);
+        if (subscription is null)
+            return new SubscriptionBillingView(SubscriptionViewState.Free, null, null, null, null, null);
+
+        var (brand, last) = await ResolveCardAsync(scope, subscription.PaymentMethodId, cancellationToken).ConfigureAwait(false);
+
+        var state = subscription.Status switch
+        {
+            SubscriptionStatus.Trialing => SubscriptionViewState.Trialing,
+            SubscriptionStatus.Active => SubscriptionViewState.Active,
+            SubscriptionStatus.PastDue => SubscriptionViewState.PastDue,
+            SubscriptionStatus.Suspended => SubscriptionViewState.Suspended,
+            SubscriptionStatus.Cancelled => SubscriptionViewState.Cancelled,
+            // Fail loud on an unmapped status rather than silently showing a subscribed subject as Free:
+            // SubscriptionStatus is append-only, so a value added later must force a mapping decision here,
+            // not decay into the free plan. (Free is the no-row case above, never a subscription status.)
+            _ => throw new InvalidOperationException($"platform.subscription.unmapped_status:{subscription.Status}"),
+        };
+
+        return new SubscriptionBillingView(
+            state,
+            subscription.TrialEndsAt,
+            subscription.CurrentPeriodEndsAt,
+            subscription.CancelledAt,
+            brand,
+            last);
+    }
+
+    // The card the subscription will actually charge is the one it points at (PaymentMethodId), not "some
+    // method for this subject" — so a precise FindById, not a subject scan. Shown only while ACTIVE: a revoked
+    // or token-erased method is no longer a chargeable card on file, so it reads as none.
+    private static async Task<(string? Brand, string? Last)> ResolveCardAsync(
+        AsyncServiceScope scope, BillingPaymentMethodId? paymentMethodId, CancellationToken cancellationToken)
+    {
+        if (paymentMethodId is not { } methodId)
+            return (null, null);
+
+        var methods = scope.ServiceProvider.GetRequiredService<IBillingPaymentMethodRepository>();
+        var method = await methods.FindByIdAsync(methodId, cancellationToken).ConfigureAwait(false);
+        if (method is null || method.Status != BillingPaymentMethodStatus.Active)
+            return (null, null);
+
+        return (method.Display.Brand, method.Display.Last4);
+    }
+}
