@@ -29,6 +29,18 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
             .Where(s => s.ChargeInitiatedAt != null && s.ChargeInitiatedAt <= cutoff)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    // No-card trials to lapse. The race guard (#3214): PaymentMethodId == null already excludes any carded
+    // trial (and therefore any armed one, since BeginCharge needs a card), so a paid convert-charge in flight
+    // is never lapsed out from under its callback; the ChargeInitiatedAt == null clause states that invariant
+    // explicitly. The per-item handler re-checks the same predicate after re-load to close the query→apply gap.
+    public async Task<IReadOnlyList<Subscription>> FindTrialsToExpireAsync(DateTimeOffset now, CancellationToken cancellationToken)
+        => await _db.Subscriptions
+            .Where(s => s.Status == SubscriptionStatus.Trialing
+                && s.TrialEndsAt <= now
+                && s.PaymentMethodId == null
+                && s.ChargeInitiatedAt == null)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public Task AddAsync(Subscription subscription, CancellationToken cancellationToken)
     {
         _db.Subscriptions.Add(subscription);

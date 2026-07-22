@@ -133,6 +133,29 @@ public static class PlatformInfrastructureExtensions
             FlowOS.Modules.Platform.Infrastructure.Billing.BillingCallbackLog>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.ReconcileBillingWebhookHandler>();
 
+        // #3180f — the renewal scheduler + trial-lapse worker: the FIRST real outbound HTTP in platform
+        // billing. The charge parameters (price, description, callback URL) come from PlatformBillingOptions;
+        // the transport is a typed HttpClient pointed at the configured LiqPay API base; the scheduler is a
+        // hosted service driving InitiateSubscriptionChargeHandler per due subject in its own scope.
+        services.AddSingleton(sp =>
+        {
+            var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<
+                FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>>().Value;
+            return new FlowOS.Modules.Platform.Application.Billing.SubscriptionChargeOptions(
+                FlowOS.BuildingBlocks.Domain.Monetary.Money.FromUah(o.MonthlyPriceUah), o.Description, o.ServerCallbackUrl);
+        });
+        services.AddHttpClient<FlowOS.Modules.Platform.Application.Billing.IBillingHttpTransport,
+            FlowOS.Modules.Platform.Infrastructure.Billing.LiqPayBillingHttpTransport>((sp, client) =>
+        {
+            var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<
+                FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>>().Value;
+            var baseUrl = string.IsNullOrWhiteSpace(o.ApiBaseUrl) ? "https://www.liqpay.ua/" : o.ApiBaseUrl;
+            client.BaseAddress = new Uri(baseUrl);
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        services.AddScoped<FlowOS.Modules.Platform.Application.Billing.InitiateSubscriptionChargeHandler>();
+        services.AddHostedService<FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler>();
+
         AddSocialProviders(services, configuration);
 
         return services;

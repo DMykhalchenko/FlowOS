@@ -10,4 +10,13 @@ public sealed class PlatformBillingOptions
 
     public string LiqPayPublicKey { get; set; } = string.Empty;
     public string LiqPayPrivateKey { get; set; } = string.Empty;
+
+    // #3180f — the monthly Pro price (owner ruling: 500 UAH), the payer-facing description, and the public
+    // URL LiqPay POSTs the authoritative charge result to (the app's /platform/billing/callback — a
+    // deployment value). ApiBaseUrl is the LiqPay server-API root the token charge is POSTed to; overridable
+    // so a non-prod environment can point elsewhere.
+    public decimal MonthlyPriceUah { get; set; } = 500m;
+    public string Description { get; set; } = "FlowOS Pro";
+    public string ServerCallbackUrl { get; set; } = string.Empty;
+    public string ApiBaseUrl { get; set; } = "https://www.liqpay.ua/";
 }

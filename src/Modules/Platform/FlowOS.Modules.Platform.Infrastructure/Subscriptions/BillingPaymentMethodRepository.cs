@@ -1,6 +1,7 @@
 using FlowOS.Modules.Platform.Application.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace FlowOS.Modules.Platform.Infrastructure.Subscriptions;
 
@@ -18,4 +19,7 @@ public sealed class BillingPaymentMethodRepository : IBillingPaymentMethodReposi
         _db.BillingPaymentMethods.Add(method);
         return Task.CompletedTask;
     }
+
+    public Task<BillingPaymentMethod?> FindByIdAsync(BillingPaymentMethodId id, CancellationToken cancellationToken)
+        => _db.BillingPaymentMethods.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
 }

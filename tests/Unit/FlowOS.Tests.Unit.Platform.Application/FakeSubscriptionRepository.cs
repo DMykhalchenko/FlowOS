@@ -30,6 +30,12 @@ internal sealed class FakeSubscriptionRepository : ISubscriptionRepository
             .Where(s => s.ChargeInitiatedAt is not null && s.ChargeInitiatedAt <= cutoff)
             .ToList());
 
+    public Task<IReadOnlyList<Subscription>> FindTrialsToExpireAsync(DateTimeOffset now, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<Subscription>>(_stored
+            .Where(s => s.Status == SubscriptionStatus.Trialing && s.TrialEndsAt <= now
+                && s.PaymentMethodId is null && s.ChargeInitiatedAt is null)
+            .ToList());
+
     public Task AddAsync(Subscription subscription, CancellationToken cancellationToken)
     {
         _stored.Add(subscription);

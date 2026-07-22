@@ -19,6 +19,15 @@ public interface ISubscriptionRepository
     // timeout. The scheduler settles each by a status re-query, never a re-charge.
     Task<IReadOnlyList<Subscription>> FindStuckInFlightAsync(DateTimeOffset cutoff, CancellationToken cancellationToken);
 
+    // No-card trials that reached their end and must lapse (#3180f) → ExpireTrial, no provider call. HARD
+    // (Tesseract #3214): this MUST exclude carded (PaymentMethodId != null) AND armed (ChargeInitiatedAt !=
+    // null) trials — otherwise a paid convert-charge in flight could be lapsed to Suspended between
+    // BeginCharge and its callback, and the success callback (which requires Trialing) would then find
+    // Suspended and silently no-op, losing a paid subject. A no-card trial can never be armed (BeginCharge
+    // needs a card), so PaymentMethodId == null already implies not-armed; the ChargeInitiatedAt == null
+    // clause is the belt-and-braces that states the invariant.
+    Task<IReadOnlyList<Subscription>> FindTrialsToExpireAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
     Task AddAsync(Subscription subscription, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
