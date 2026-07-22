@@ -58,7 +58,7 @@ else if (!_loaded)
 else
 {
     @* data-view drives which view shows on desktop; below the tablet breakpoint CSS ignores it and shows
-       agenda only (the switcher is hidden), so the mobile collapse is pure CSS — never if(IsMobile). *@
+       agenda only (the switcher is hidden), so the mobile collapse is pure CSS, not a server-side device check. *@
     <div class="cls-shell" data-view="@_view.ToString().ToLowerInvariant()">
         <header class="cls-header">
             <div class="cls-studio-avatar" aria-hidden="true">@StudioInitials</div>
@@ -78,7 +78,7 @@ else
         </div>
 
         @* Only the active view is in the DOM. Mobile stays on Agenda because the switcher is CSS-hidden
-           there (agenda-locked by construction) — so this is a view-state branch, never an if(IsMobile). *@
+           there (agenda-locked by construction) — so this is a view-state branch, not a server-side device check. *@
         @if (_view == PublicCalendarView.Agenda)
         {
         <div class="cls-view cls-view--agenda">
