@@ -1,0 +1,21 @@
+using FlowOS.Modules.Platform.Application.Subscriptions;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+
+namespace FlowOS.Modules.Platform.Infrastructure.Subscriptions;
+
+// Persistence for the platform-billing card-on-file (#3180b/d) over the shared PlatformDbContext. AddAsync
+// only tracks the aggregate — the commit is the reconcile handler's single SaveChanges, so a new method,
+// the subscription transition, and the dedup row land in one transaction.
+public sealed class BillingPaymentMethodRepository : IBillingPaymentMethodRepository
+{
+    private readonly PlatformDbContext _db;
+
+    public BillingPaymentMethodRepository(PlatformDbContext db) => _db = db;
+
+    public Task AddAsync(BillingPaymentMethod method, CancellationToken cancellationToken)
+    {
+        _db.BillingPaymentMethods.Add(method);
+        return Task.CompletedTask;
+    }
+}
