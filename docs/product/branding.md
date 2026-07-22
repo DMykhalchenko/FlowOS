@@ -312,6 +312,6 @@ Accessibility checks:
 
 - `docs/ui/design-policy.md` — token definitions, typography, component rules
 - `docs/product/information-architecture-and-navigation.md` — **current-truth** IA & navigation (TRC-IA-NAV-001); UX principles/landing motion in the superseded `ux-ia.md` (historical)
-- `docs/product/personas-human-first.md` — user intent and workflow priorities (see docs/product/_archive/personas-and-workflow-journeys.md for historical studio-centric model)
+- `docs/product/personas-human-first.md` — user intent and workflow priorities (see _archive/product/personas-and-workflow-journeys.md for historical studio-centric model)
 - `docs/patterns/blazor-patterns.md` — Blazor component and styling patterns
 - `docs/architecture/tenant-strategy.md` — tenant isolation rules

@@ -36,7 +36,7 @@ Each ADR must include:
 |-----|-------|--------|
 | [0001](0001-adopt-modular-monolith.md) | Adopt Modular Monolith | Accepted |
 | [0002](0002-use-shared-postgresql-with-tenantid-isolation.md) | Use Shared PostgreSQL with TenantId Isolation | Accepted |
-| [0003](0003-use-wolverine-for-application-messaging.md) | Use Wolverine for Application Messaging | Accepted |
+| [0003](0003-use-wolverine-for-application-messaging.md) | Use Wolverine for Application Messaging | Superseded by [0015](0015-domain-events-as-the-feed-backbone.md) |
 | [0004](0004-define-module-boundary-and-contract-model.md) | Define Module Boundary and Contract Model | Accepted |
 | [0005](0005-telegram-channel-adapter-architecture.md) | Telegram Channel Adapter Architecture | Accepted |
 | [0006](0006-scenario-and-blueprint-visualization-strategy.md) | Scenario and Blueprint Visualization Strategy | Accepted |

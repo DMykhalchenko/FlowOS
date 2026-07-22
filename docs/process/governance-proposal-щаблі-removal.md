@@ -106,7 +106,7 @@ repetitions) — a derived view, WITHOUT named stages. Therefore §3 below takes
 ### 3. `trust-economy.md` §"Trust Milestones — Щаблі" — OPTION A (archive), owner-decided
 
 **Option A (archive as trust mechanism) — SELECTED by owner 2026-06-15:**
-> Move §Щаблі to the `_archive/` folder with a SUPERSEDED marker (mastery ≠ trust, RES-007).
+> Move §Щаблі to the `_archive/product/` folder with a SUPERSEDED marker (mastery ≠ trust, RES-007).
 > "Mastery" is removed from the product entirely; it does NOT relocate to the discipline domain
 > as practice-stages. The discipline taxonomy + qualities view (T6-2, already executed) carry
 > no named stages. The GDPR portability concern from DEC-026 (W3C VC tied to Щаблі stages) is

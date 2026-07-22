@@ -126,7 +126,7 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
 - **Результат:** реестр создан, DISC-001..007 зафиксированы. Артефакт `docs/process/_normalization/discrepancy-register.md` с тех пор удалён (рабочий файл сессии, не предназначен жить постоянно) — находки DISC-001..007 нужно сверять по PR-истории T6 (#1150, задачи #1151–#1156), не по этому пути.
 
 ### S2 — Trust-корпус (консолидация проверки)
-- **Scope:** `trust-mechanism-spec.md`, `_archive/trust-mechanism-resolution-*`,
+- **Scope:** `trust-mechanism-spec.md`, `_archive/product/trust-mechanism-resolution-*`,
   `constitutional-mechanism-gap-map.md`, `platform-hardening-roadmap.md`,
   `trust-hardening-milestones.md`, `architecture/domain/trust-ledger-blueprint.md`,
   `decision-log.md` (DEC-017,022,023,024,025,027,029,030).
@@ -230,9 +230,9 @@ Article V) — не править молча. См. DISC-001.
 ## Известное состояние docs-cleanup (чтобы не начинать заново)
 
 - **T3** (2026-06-11): сгенерирована `trace-map.md` — authoritative path→TraceID→topic;
-  выполнена архивация (`_archive/` непустые, с причинами); выставлены governance-флаги.
+  выполнена архивация (`_archive/product/` непустые, с причинами); выставлены governance-флаги.
 - **T4**: помечены skill-кандидаты (не созданы) — вкл. `trust-economy-interpreter`.
-- **RES-логи trust** уже в `product/_archive/trust-mechanism-resolution-*` —
+- **RES-логи trust** уже в `_archive/product/trust-mechanism-resolution-*` —
   консолидированы в spec (проверить полноту в S2).
 - **Дубли spec на Google Drive** (папка вне репо-зеркала) — артефакт Drive-контура, НЕ
   репозитория; в репозитории `trust-mechanism-spec.md` единственный. Игнорировать Drive-дубли.

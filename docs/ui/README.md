@@ -16,8 +16,7 @@ Status legend: ✅ authoritative · ⚠️ partially superseded (awaiting surger
 | **`contracts/`** | Cross-cutting locked rules that aren't the visual canon (auth, IA, a11y, mobile-nav, motion, data, loading). |
 | **`pages/`** | Per-route page specs — each `pages/<route>/` holds `spec.md` + `mockup.html`. Mirrors `@page` routes. |
 | **`blueprints/`** | Cross-cutting feature flows (booking, scheduling, onboarding…). Reference, **subordinate to canon**. |
-| **`_drafts/`** | Time-boxed briefs, audits, speculative P3 specs, and the consolidation plan. Not authoritative. |
-| **`_archive/`** | Superseded / declined. |
+| _(relocated)_ | Drafts and archived UI docs moved **out of `docs/`** to the repo-root `/_archive` (`_archive/ui-drafts/`, `_archive/ui/`) so they no longer compete with the live canon in the maps. Not authoritative — see [`/_archive/README.md`](../../_archive/README.md). |
 
 ## Start here — the CANON (root, locked)
 
@@ -91,9 +90,9 @@ Per-route specs (`pages/<route>/spec.md` + `mockup.html`), route-mirrored. See [
 
 18 cross-cutting feature flows, subordinate to canon. See [`blueprints/README.md`](blueprints/README.md).
 
-## Drafts — [`_drafts/`](_drafts/)
+## Drafts & archive — relocated to [`/_archive`](../../_archive/README.md)
 
-Open briefs and speculative specs still pending resolution. See [`_drafts/README.md`](_drafts/README.md).
+Open briefs, speculative specs, and superseded/declined UI docs now live outside `docs/` at the repo root: [`_archive/ui-drafts/`](../../_archive/ui-drafts/README.md) and [`_archive/ui/`](../../_archive/ui/README.md). Not authoritative.
 
 ## System docs (root)
 

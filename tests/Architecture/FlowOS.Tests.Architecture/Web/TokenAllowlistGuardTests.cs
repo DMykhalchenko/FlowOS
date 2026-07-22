@@ -12,7 +12,7 @@ namespace FlowOS.Tests.Architecture.Web;
 /// grandfathered in <see cref="KnownOrphans"/> so the build stays green, but the set
 /// is a ratchet: any NEW orphan fails this test. The baseline must only ever shrink —
 /// triage each entry (promote into the theme, or replace with a washi token) and delete
-/// it from the list. See docs/ui/_drafts/consolidation-plan.md (token triage backlog).
+/// it from the list. See _archive/ui-drafts/ui-normalization-and-feed-plan.md (token triage backlog).
 /// </summary>
 public sealed class TokenAllowlistGuardTests
 {

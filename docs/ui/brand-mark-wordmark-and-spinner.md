@@ -4,8 +4,8 @@ Trace ID: TRC-BRAND-WORDMARK-001
 Related: design-concept.md (TRC-DESIGN-CONCEPT-001), design-philosophy.md (TRC-DESIGN-PHILOSOPHY-001),
   loading-and-progress-spec.md
 Status: Logo concept SETTLED. Geometry = Claude Code render-loop task (sighted iteration).
-Decision history: see docs/_archive/brand-mark-addendum-001-dragon-enso.md and
-  docs/_archive/brand-mark-addendum-002-flow-wordmark.md.
+Decision history: see _archive/general/brand-mark-addendum-001-dragon-enso.md and
+  _archive/general/brand-mark-addendum-002-flow-wordmark.md.
 
 ---
 

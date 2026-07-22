@@ -220,5 +220,5 @@ discoverable, and the page must not confirm it exists.
 - `docs/product/trust-economy.md` — §7 privacy, tier/Довіра signal rules
 - `docs/ui/blueprints/booking-flow-waitlist-availability.md` — `/book/{sessionId}` booking flow this page enters
 - `docs/ui/blueprints/calendar-hoteling-spec.md` — shared availability indicator language, studio-as-label rule
-- `docs/ui/_archive/ui-page-map-and-plan.md` — `/p/{slug}` placement; `/practitioner/trust` (private raw ledger)
+- `_archive/ui/ui-page-map-and-plan.md` — `/p/{slug}` placement; `/practitioner/trust` (private raw ledger)
 - `docs/ui/contracts/loading-and-progress-spec.md` — loading/skeleton + transient motion

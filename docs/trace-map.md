@@ -248,14 +248,13 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | Path | Trace ID | Topic |
 |---|---|---|
 | `ui/contracts/accessibility-responsive.md` | TRC-UI-BLUEPRINT-001 | Accessibility and responsive design |
-| `ui/_drafts/ui-fitness-analysis.md` | TRC-UI-FITNESS-001 | UI fitness analysis |
 | `ui/contracts/authentication-authorization.md` | TRC-UI-BLUEPRINT-001 | Auth UX |
 | `ui/blueprints/billing-subscription-ux.md` | TRC-BILLING-001 | Billing and subscription UX |
 | `ui/blueprints/booking-flow-waitlist-availability.md` | TRC-UI-BOOKING-FLOW-001 | Booking, waitlist, availability UX |
 | `ui/brand-mark-wordmark-and-spinner.md` | TRC-BRAND-WORDMARK-001 | Logo mark — current truth ("flow" wordmark) |
 | `ui/blueprints/calendar-hoteling-spec.md` | TRC-UI-CALENDAR-001 | Admin calendar and hoteling tiles |
 | `ui/component-catalog.md` | TRC-UI-BLUEPRINT-001 | Component catalog |
-| `ui/_drafts/content-engagement-experience.md` | TRC-CONTENT-HUB-001 | Content engagement experience |
+| `_archive/ui/content-engagement-experience.md` | TRC-CONTENT-HUB-001 | Content engagement experience |
 | `ui/pages/admin/content/spec.md` | TRC-UI-CONTENT-HUB-001 | Content hub UX blueprint |
 | `ui/blueprints/cross-channel-experience.md` | TRC-CROSS-CHANNEL-UX-001 | Cross-channel experience |
 | `ui/contracts/data-access-patterns.md` | TRC-UI-BLUEPRINT-001 | Data access patterns (UI layer) |
@@ -265,9 +264,9 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `ui/contracts/frontend-architecture-and-client-experience.md` | TRC-FRONTEND-CLIENT-UX-001 | Frontend architecture |
 | `ui/blueprints/gamification-framework.md` | TRC-UI-GAMIFICATION-001 | Gamification framework (UI) |
 | `ui/icon-system-spec.md` | TRC-ICON-SYSTEM-001 | Icon system |
-| `ui/_drafts/industry-templates-presets.md` | TRC-TEMPLATES-001 | Industry templates and presets |
-| `ui/_drafts/knowledge-progression-experience.md` | TRC-KNOWLEDGE-PROGRESSION-001 | Knowledge progression UX |
-| `ui/_drafts/landing-modernization-fix-brief.md` | TRC-LANDING-FIX-001 | Landing page modernization brief |
+| `_archive/ui/industry-templates-presets.md` | TRC-TEMPLATES-001 | Industry templates and presets |
+| `_archive/ui/knowledge-progression-experience.md` | TRC-KNOWLEDGE-PROGRESSION-001 | Knowledge progression UX |
+| `_archive/ui/landing-modernization-fix-brief.md` | TRC-LANDING-FIX-001 | Landing page modernization brief |
 | `ui/contracts/loading-and-progress-spec.md` | TRC-UI-LOADING-001 | Loading and progress indicators |
 | `ui/blueprints/loyalty-rewards-experience.md` | TRC-LOYALTY-001 | Loyalty and rewards UX |
 | `ui/contracts/mobile-navigation.md` | TRC-UI-MOBILE-NAV-001 | Mobile navigation |
@@ -275,7 +274,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `ui/blueprints/notifications-ux.md` | TRC-NOTIFICATIONS-001 | Notifications UX |
 | `ui/blueprints/onboarding-first-run-blueprint.md` | TRC-ONBOARDING-STUDIO-001 | Studio tenant first-run/onboarding wizard |
 | `ui/blueprints/packaging-pricing-entitlement-ux.md` | TRC-PACKAGING-001 | Packaging, pricing, entitlement UX |
-| `ui/_archive/page-specifications.md` | TRC-UI-BLUEPRINT-001 | Page specifications |
+| `_archive/ui/page-specifications.md` | TRC-UI-BLUEPRINT-001 | Page specifications |
 | `ui/blueprints/platform-admin-console-ux.md` | TRC-ADMIN-CONSOLE-001 | Platform admin console UX |
 | `ui/pages/p/[slug]/spec.md` | TRC-UI-PUBLIC-PAGE-001 | Practitioner public page spec |
 | `ui/blueprints/privacy-consent-legal-ux.md` | TRC-PRIVACY-CONSENT-001 | Privacy consent and legal UX |
@@ -285,9 +284,8 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `ui/blueprints/scheduling-wizard-and-event-calendar-blueprint.md` | TRC-SCHEDULING-UX-001, TRC-EVENT-CALENDAR-001 | Scheduling wizard and event calendar UX |
 | `ui/blueprints/settings-ux.md` | TRC-SETTINGS-001 | Settings UX |
 | `ui/blueprints/telegram-experience.md` | TRC-TELEGRAM-UX-001 | Telegram conversational UX |
-| `ui/_drafts/ui-forms-fix-brief.md` | TRC-UI-FORMS-FIX-001 | UI forms and nav fix brief |
-| `ui/_drafts/ui-page-element-inventory.md` | TRC-UI-ELEMENT-INVENTORY-001 | Page element inventory |
-| `ui/_archive/ui-page-map-and-plan.md` | TRC-UI-PLAN-001 | Page map and plan (authoritative route list) |
+| `_archive/ui-drafts/ui-forms-fix-brief.md` | TRC-UI-FORMS-FIX-001 | UI forms and nav fix brief |
+| `_archive/ui/ui-page-map-and-plan.md` | TRC-UI-PLAN-001 | Page map and plan (authoritative route list) |
 | `ui/archetypes.md` | TRC-UI-SYSTEM-001 | UI system spec (components, tokens, archetypes) |
 | `ui/ui-visual-audit-2026-06.md` | TRC-UI-VISUAL-AUDIT-001 | Visual audit 2026-06 |
 | `ui/ux-foundation.md` | TRC-UX-FOUNDATION-001 | UX foundation principles |
@@ -296,7 +294,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 
 ## Archive Index
 
-### `docs/_archive/` — non-product docs
+### `_archive/general/` — non-product docs
 
 | File | Reason |
 |---|---|
@@ -304,7 +302,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `brand-mark-addendum-002-flow-wordmark.md` | Merged into `ui/brand-mark-wordmark-and-spinner.md` |
 | `claude-code-handoff.md` | Superseded; references voided 忍 logo and old personas |
 | `claude-code-handoff-addendum.md` | Same |
-| `flow-line-addendum-001-non-load-bearing.md` | Declined — flow-line system not implemented; spec archived as `ui/_archive/flow-line-system-spec_declined.md` |
+| `flow-line-addendum-001-non-load-bearing.md` | Declined — flow-line system not implemented; spec archived as `_archive/ui/flow-line-system-spec_declined.md` |
 | `logo-gyosho-brief.md` | 忍 logo concept — voided |
 | `logo-gyosho-final-treatment.md` | 忍 engraved logo — voided |
 | `m0-refinement.md` | M0 sprint report — milestone closed |
@@ -315,7 +313,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `milestones-roadmap.md` | Hardcoded M0–M4 roadmap, missing M5+ — live milestone set resolved via `gh api`/`flowos preplan`, never hardcoded |
 | `project-field-taxonomy-setup.md` | One-time GitHub Project field/taxonomy setup runbook — already executed |
 
-### `docs/product/_archive/` — product docs
+### `_archive/product/` — product docs
 
 | File | Reason |
 |---|---|

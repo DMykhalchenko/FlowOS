@@ -4,7 +4,7 @@ Trace ID: TRC-TRUST-MECH-SPEC-001
 Status: Current-truth specification. Consolidates TRC-TRUST-MECH-RES-001,
 TRC-TRUST-MECH-RES-002, TRC-TRUST-DRAFTS-FRAMING-001, and session resolutions
 TRC-TRUST-MECH-EDGE-001/002, TRC-TRUST-MECH-RES-003..009.
-Resolution logs archived to docs/product/_archive/. Do not append resolution
+Resolution logs archived to _archive/product/. Do not append resolution
 archaeology here — update the current-truth sections directly.
 Related: trust-economy.md (7 invariants), product-constitution.md,
 constitutional-mechanism-gap-map.md, docs/domain/intent-commitment-event-spec.md,
