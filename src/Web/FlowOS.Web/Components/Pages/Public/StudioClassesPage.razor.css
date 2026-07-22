@@ -236,3 +236,234 @@
             padding: 20px 16px max(20px, env(safe-area-inset-bottom));
         }
     }
+
+    /* ══════════ #2846 S3 — view switcher + week/month grids ══════════
+       Only the active view is rendered (StudioClassesPage), so no view-hiding is needed here. The switcher
+       is hidden on mobile so the page is agenda-locked there; the week/month grids get their grid layout
+       only ≥ the tablet breakpoint, so on a narrow width they stack into an agenda-like column. */
+    .cls-switcher { display: none; }
+
+    .cls-period-nav {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+
+    .cls-page-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 100px;
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        background: var(--paper-2, #f3ecdd);
+        color: var(--sumi, #2a2620);
+        cursor: pointer;
+    }
+
+    .cls-page-btn:hover { background: var(--paper-3, #ece2cf); }
+    .cls-page-btn:focus-visible { outline: 2px solid var(--take, #5e7a3f); outline-offset: 2px; }
+
+    .cls-period-label {
+        min-width: 172px;
+        text-align: center;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    /* Desktop (≥ tablet): show the switcher, widen the shell for the grids, and pick the view by data-view. */
+    @media (min-width: 768px) {
+        .cls-switcher { display: flex; justify-content: center; }
+
+        .cls-shell[data-view="week"],
+        .cls-shell[data-view="month"] { max-width: 900px; }
+
+        /* ── Week: seven day-columns ── */
+        .cls-week-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .cls-week-col {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .cls-week-daynum {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+            padding: 6px 0;
+            border-bottom: 1px solid var(--line-1, rgba(42,38,32,.1));
+        }
+
+        .cls-week-dow {
+            font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--sumi-3, #897e6c);
+        }
+
+        .cls-week-dom {
+            font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--sumi, #2a2620);
+        }
+
+        .cls-week-daynum--today .cls-week-dom {
+            color: var(--take, #5e7a3f);
+        }
+
+        .cls-week-slots {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .cls-week-none {
+            text-align: center;
+            color: var(--sumi-4, #b3a68d);
+            font-size: 14px;
+        }
+
+        .cls-week-row {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 8px;
+            border-radius: 10px;
+            background: var(--paper-2, #f3ecdd);
+            border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        }
+
+        .cls-week-row--cancelled {
+            background: transparent;
+            opacity: .6;
+        }
+
+        .cls-week-row--cancelled .cls-week-title {
+            text-decoration: line-through;
+            text-decoration-thickness: 1px;
+        }
+
+        .cls-week-time {
+            font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--sumi-3, #897e6c);
+        }
+
+        .cls-week-title {
+            font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--sumi, #2a2620);
+            line-height: 1.25;
+        }
+
+        /* the shared capacity chip sits under the week row title; the book button shrinks to fit a column */
+        .cls-week-row .cls-spots { font-size: 10px; }
+        .cls-week-row .cls-book-btn { margin-top: 4px; padding: 3px 10px; font-size: 11px; align-self: flex-start; }
+
+        /* ── Month: §5 day-cell density grid (rounded cells, fixed day number, per-day count) ── */
+        .cls-month-dow {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .cls-month-dow-cell {
+            text-align: center;
+            font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--sumi-3, #897e6c);
+        }
+
+        .cls-month-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .cls-month-cell {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+            padding: 8px;
+            border-radius: 12px;
+            border: 1px solid var(--line-1, rgba(42,38,32,.1));
+            background: var(--paper-2, #f3ecdd);
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .cls-month-cell:disabled {
+            background: transparent;
+            cursor: default;
+        }
+
+        .cls-month-cell--muted { opacity: .4; }
+
+        .cls-month-cell:not(:disabled):hover {
+            border-color: var(--take-line, rgba(94,122,63,.4));
+        }
+
+        .cls-month-cell--selected {
+            border-color: var(--take, #5e7a3f);
+            background: var(--take-lo, rgba(94,122,63,.08));
+        }
+
+        .cls-month-cell:focus-visible { outline: 2px solid var(--take, #5e7a3f); outline-offset: 2px; }
+
+        .cls-month-num {
+            font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--sumi, #2a2620);
+        }
+
+        .cls-month-num--today {
+            color: var(--ink-on-take, #181712);
+            background: var(--take, #5e7a3f);
+            border-radius: 100px;
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cls-month-density {
+            font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--take, #5e7a3f);
+        }
+
+        .cls-month-panel {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+    }

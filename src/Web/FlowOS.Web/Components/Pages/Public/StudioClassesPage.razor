@@ -57,7 +57,9 @@ else if (!_loaded)
 }
 else
 {
-    <div class="cls-shell">
+    @* data-view drives which view shows on desktop; below the tablet breakpoint CSS ignores it and shows
+       agenda only (the switcher is hidden), so the mobile collapse is pure CSS — never if(IsMobile). *@
+    <div class="cls-shell" data-view="@_view.ToString().ToLowerInvariant()">
         <header class="cls-header">
             <div class="cls-studio-avatar" aria-hidden="true">@StudioInitials</div>
             <div class="cls-studio-info">
@@ -70,60 +72,125 @@ else
             </div>
         </header>
 
-        @if (Groups.Count == 0)
+        @* View switcher — desktop only (CSS hides it on mobile, which stays agenda-locked). *@
+        <div class="cls-switcher">
+            <FlowSegmented Items="_viewLabels" ActiveIndex="_viewIndex" ActiveIndexChanged="OnViewChanged" />
+        </div>
+
+        @* Only the active view is in the DOM. Mobile stays on Agenda because the switcher is CSS-hidden
+           there (agenda-locked by construction) — so this is a view-state branch, never an if(IsMobile). *@
+        @if (_view == PublicCalendarView.Agenda)
         {
-            @* #2846 — empty is not a dead-end: a friendly message + the one relevant next action. *@
-            <div class="cls-empty">
-                <p class="cls-empty-msg">@Localizer["StudioClasses.Empty"]</p>
-                <a class="cls-empty-action" href="/">@Localizer["StudioClasses.BackToHome"]</a>
+        <div class="cls-view cls-view--agenda">
+            @if (AgendaGroups.Count == 0)
+            {
+                <div class="cls-empty">
+                    <p class="cls-empty-msg">@Localizer["StudioClasses.Empty"]</p>
+                    <a class="cls-empty-action" href="/">@Localizer["StudioClasses.BackToHome"]</a>
+                </div>
+            }
+            else
+            {
+                @foreach (var group in AgendaGroups)
+                {
+                    <section class="cls-day-group">
+                        <h2 class="cls-day-label">@FormatDay(group.Key)</h2>
+                        <div class="cls-cards">
+                            @foreach (var slot in group)
+                            {
+                                @AgendaCard(slot)
+                            }
+                        </div>
+                    </section>
+                }
+            }
+        </div>
+
+        }
+        else if (_view == PublicCalendarView.Week)
+        {
+        @* Week (desktop): seven day-columns of compact rows, prev/next paging. *@
+        <div class="cls-view cls-view--week">
+            <div class="cls-period-nav">
+                <button type="button" class="cls-page-btn" @onclick="PrevWeek" aria-label="@Localizer["StudioClasses.PrevPeriod"]"><FlowIcon Name="chevron_left" Size="18" /></button>
+                <span class="cls-period-label">@WeekLabel</span>
+                <button type="button" class="cls-page-btn" @onclick="NextWeek" aria-label="@Localizer["StudioClasses.NextPeriod"]"><FlowIcon Name="chevron_right" Size="18" /></button>
             </div>
+            <div class="cls-week-grid">
+                @foreach (var day in WeekDays)
+                {
+                    <div class="cls-week-col">
+                        <div class="cls-week-daynum @(day == Today ? "cls-week-daynum--today" : "")">
+                            <span class="cls-week-dow">@day.ToString("ddd")</span>
+                            <span class="cls-week-dom">@day.Day</span>
+                        </div>
+                        <div class="cls-week-slots">
+                            @{ var daySlots = SlotsOn(day); }
+                            @if (daySlots.Count == 0)
+                            {
+                                <span class="cls-week-none" aria-hidden="true">·</span>
+                            }
+                            else
+                            {
+                                @foreach (var slot in daySlots)
+                                {
+                                    @WeekRow(slot)
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
         }
         else
         {
-            @foreach (var group in Groups)
-            {
-                <section class="cls-day-group">
-                    <h2 class="cls-day-label">@FormatDay(group.Key)</h2>
-                    <div class="cls-cards">
-                        @foreach (var slot in group)
+        @* Month (desktop): §5 day-cell density grid; tap a day → that day's agenda panel. *@
+        <div class="cls-view cls-view--month">
+            <div class="cls-period-nav">
+                <button type="button" class="cls-page-btn" @onclick="PrevMonth" aria-label="@Localizer["StudioClasses.PrevPeriod"]"><FlowIcon Name="chevron_left" Size="18" /></button>
+                <span class="cls-period-label">@MonthLabel</span>
+                <button type="button" class="cls-page-btn" @onclick="NextMonth" aria-label="@Localizer["StudioClasses.NextPeriod"]"><FlowIcon Name="chevron_right" Size="18" /></button>
+            </div>
+            <div class="cls-month-dow">
+                @foreach (var dow in WeekdayHeadings)
+                {
+                    <span class="cls-month-dow-cell">@dow</span>
+                }
+            </div>
+            <div class="cls-month-grid">
+                @foreach (var day in MonthCells)
+                {
+                    var inMonth = day.Month == _anchor.Month && day.Year == _anchor.Year;
+                    var count = SlotsOn(day).Count;
+                    var isSelected = _selectedDay == day;
+                    <button type="button"
+                            class="cls-month-cell @(inMonth ? "" : "cls-month-cell--muted") @(isSelected ? "cls-month-cell--selected" : "")"
+                            @onclick="() => SelectDay(day)"
+                            disabled="@(count == 0)"
+                            aria-label="@(day.ToString("d MMMM") + (count > 0 ? ", " + Localizer["StudioClasses.MonthDayCount", count].Value : ""))">
+                        <span class="cls-month-num @(day == Today ? "cls-month-num--today" : "")">@day.Day</span>
+                        @if (count > 0)
                         {
-                            @* Capacity states are VIEW-derived from the domain facts (#2846), text + colour
-                               (never colour alone): Cancelled (inert) · Full · join waitlist · Filling up ·
-                               Spots left. Cancelled carries no book affordance; Full still links to the book
-                               route, which owns the waitlist branch. *@
-                            var cancelled = slot.Status == PublicClassStatus.Cancelled;
-                            var available = Available(slot);
-                            var full = !cancelled && available == 0;
-                            var fillingUp = !cancelled && available > 0 && available <= FillingUpThreshold;
-                            <div class="cls-card @(cancelled ? "cls-card--cancelled" : fillingUp || full ? "cls-card--urgent" : "")">
-                                <div class="cls-card-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(slot.EndUtc).ToString("HH:mm")</div>
-                                <div class="cls-card-title">@slot.Title</div>
-                                <div class="cls-card-footer">
-                                    @if (cancelled)
-                                    {
-                                        <span class="cls-spots cls-spots--cancelled">@Localizer["StudioClasses.Cancelled"]</span>
-                                    }
-                                    else if (full)
-                                    {
-                                        <span class="cls-spots cls-spots--full">@Localizer["StudioClasses.FullJoinWaitlist"]</span>
-                                        <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
-                                    }
-                                    else if (fillingUp)
-                                    {
-                                        <span class="cls-spots cls-spots--urgent">@(available == 1 ? Localizer["StudioClasses.SpotLeftSingular", available] : Localizer["StudioClasses.SpotsLeftPlural", available])</span>
-                                        <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
-                                    }
-                                    else
-                                    {
-                                        <span class="cls-spots">@Localizer["StudioClasses.SpotsAvailable", available, slot.Capacity]</span>
-                                        <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
-                                    }
-                                </div>
-                            </div>
+                            <span class="cls-month-density">@count</span>
+                        }
+                    </button>
+                }
+            </div>
+            @if (_selectedDay is { } sel)
+            {
+                <div class="cls-month-panel">
+                    <h2 class="cls-day-label">@FormatDay(sel)</h2>
+                    <div class="cls-cards">
+                        @foreach (var slot in SlotsOn(sel))
+                        {
+                            @AgendaCard(slot)
                         }
                     </div>
-                </section>
+                </div>
             }
+        </div>
         }
     </div>
 }
@@ -137,22 +204,31 @@ else
     private bool _loaded;
     private IReadOnlyList<PublicClassSlot> _slots = [];
 
-    // #2846 — the discovery window for the agenda view: the next 30 days. Week/month (S3) will widen it to
-    // the visible period. GetPublicCalendarAsync filters Draft and returns BookingOpen + Cancelled.
+    private PublicCalendarView _view = PublicCalendarView.Agenda;
+    private int _viewIndex = 2; // Список (agenda) — the default, and the only reachable state on mobile.
+    private DateOnly _anchor = DateOnly.FromDateTime(DateTime.Today);
+    private DateOnly? _selectedDay;
+    private string[] _viewLabels = [];
+
+    // #2846 — the agenda discovery window: the next 30 days. Week/month load their own visible period.
     private const int AgendaWindowDays = 30;
 
-    // «Filling up» threshold: at or below this many open spots the card warms to urgency. A single named
-    // constant (was the hardcoded `Available <= 2` magic number duplicated here and on the booking page).
+    // «Filling up» threshold: at or below this many open spots the card warms to urgency. One named constant
+    // (was the hardcoded `Available <= 2` magic number duplicated here and on the booking page).
     private const int FillingUpThreshold = 2;
 
-    // The day key must be the STUDIO's day, not the server's (#3058). A 00:30 Kyiv class is 21:30Z the
-    // previous date, so grouping on a UTC-framed date files it under the wrong heading entirely — a
-    // wrong frame here moves the row to another DAY, not merely an hour.
-    private List<IGrouping<DateOnly, PublicClassSlot>> Groups =>
-        _slots
-            .GroupBy(s => DateOnly.FromDateTime(StudioTime.ToDisplay(s.StartUtc).DateTime))
-            .OrderBy(g => g.Key)
-            .ToList();
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
+    // The loaded window grouped by STUDIO-local day (#3058 — a wrong frame moves a row to another day, not
+    // merely an hour), ascending.
+    private List<IGrouping<DateOnly, PublicClassSlot>> AgendaGroups =>
+        _slots.GroupBy(LocalDay).OrderBy(g => g.Key).ToList();
+
+    private List<PublicClassSlot> SlotsOn(DateOnly day) =>
+        _slots.Where(s => LocalDay(s) == day).OrderBy(s => s.StartUtc).ToList();
+
+    private DateOnly LocalDay(PublicClassSlot slot) =>
+        DateOnly.FromDateTime(StudioTime.ToDisplay(slot.StartUtc).DateTime);
 
     // Open spots, derived — never a backend status (#2846). Clamped at 0 (an over-booked open slot is Full).
     private static int Available(PublicClassSlot slot) => Math.Max(0, slot.Capacity - slot.BookedCount);
@@ -163,14 +239,35 @@ else
             .Take(2)
             .Select(w => char.ToUpperInvariant(w[0])));
 
+    // ── Week/month period geometry (Monday-first) ──
+    private DateOnly WeekStart => _anchor.AddDays(-((int)_anchor.DayOfWeek + 6) % 7);
+    private IEnumerable<DateOnly> WeekDays => Enumerable.Range(0, 7).Select(WeekStart.AddDays);
+    private string WeekLabel => $"{WeekStart:d MMM} – {WeekStart.AddDays(6):d MMM}";
+    private IEnumerable<string> WeekdayHeadings => Enumerable.Range(0, 7).Select(i => WeekStart.AddDays(i).ToString("ddd"));
+
+    private DateOnly MonthStart => new(_anchor.Year, _anchor.Month, 1);
+    private DateOnly MonthGridStart => MonthStart.AddDays(-((int)MonthStart.DayOfWeek + 6) % 7);
+    private IEnumerable<DateOnly> MonthCells => Enumerable.Range(0, 42).Select(MonthGridStart.AddDays);
+    private string MonthLabel => MonthStart.ToString("MMMM yyyy");
+
+    protected override void OnInitialized() =>
+        _viewLabels =
+        [
+            Localizer["StudioClasses.ViewWeek"],
+            Localizer["StudioClasses.ViewMonth"],
+            Localizer["StudioClasses.ViewAgenda"],
+        ];
+
     protected override async Task OnParametersSetAsync()
     {
         _loaded = false;
         _notFound = false;
+        _anchor = Today;
+        _view = PublicCalendarView.Agenda;
+        _viewIndex = 2;
+        _selectedDay = null;
 
-        var now = DateTimeOffset.UtcNow;
-        var (name, slots) = await Schedule.GetPublicCalendarAsync(Slug, now, now.AddDays(AgendaWindowDays), CancellationToken.None);
-
+        var name = await LoadWindowAsync();
         if (name is null)
         {
             _notFound = true;
@@ -178,18 +275,105 @@ else
         else
         {
             StudioName = name;
-            _slots = slots;
             _nap = await Schedule.GetStudioNapProfileAsync(Slug, CancellationToken.None);
         }
 
         _loaded = true;
     }
 
+    // Loads the slot window for the active view+anchor and returns the studio name (null ⇒ not found).
+    private async Task<string?> LoadWindowAsync()
+    {
+        var (from, to) = _view switch
+        {
+            PublicCalendarView.Week => (ToUtc(WeekStart), ToUtc(WeekStart.AddDays(7))),
+            PublicCalendarView.Month => (ToUtc(MonthGridStart), ToUtc(MonthGridStart.AddDays(42))),
+            _ => (DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(AgendaWindowDays)),
+        };
+        var (name, slots) = await Schedule.GetPublicCalendarAsync(Slug, from, to, CancellationToken.None);
+        _slots = slots;
+        return name;
+    }
+
+    private static DateTimeOffset ToUtc(DateOnly day) => new(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+
+    private async Task OnViewChanged(int index)
+    {
+        _viewIndex = index;
+        _view = index switch { 0 => PublicCalendarView.Week, 1 => PublicCalendarView.Month, _ => PublicCalendarView.Agenda };
+        _anchor = Today;
+        _selectedDay = null;
+        await LoadWindowAsync();
+    }
+
+    private async Task PrevWeek() { _anchor = WeekStart.AddDays(-7); await LoadWindowAsync(); }
+    private async Task NextWeek() { _anchor = WeekStart.AddDays(7); await LoadWindowAsync(); }
+    private async Task PrevMonth() { _anchor = MonthStart.AddMonths(-1); _selectedDay = null; await LoadWindowAsync(); }
+    private async Task NextMonth() { _anchor = MonthStart.AddMonths(1); _selectedDay = null; await LoadWindowAsync(); }
+    private void SelectDay(DateOnly day) => _selectedDay = _selectedDay == day ? null : day;
+
     private string FormatDay(DateOnly date)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        if (date == today) return Localizer["StudioClasses.Today"];
-        if (date == today.AddDays(1)) return Localizer["StudioClasses.Tomorrow"];
+        if (date == Today) return Localizer["StudioClasses.Today"];
+        if (date == Today.AddDays(1)) return Localizer["StudioClasses.Tomorrow"];
         return date.ToString("dddd, d MMMM");
     }
+
+    private enum PublicCalendarView { Week, Month, Agenda }
+
+    // ── Shared in-component renders (kept here, not a child component, so the page's scoped CSS reaches
+    //    them): the capacity state (text + colour, never colour alone) is derived once and shown identically
+    //    in the agenda card, the week row and the month tap-day panel (canon § Capacity states). ──
+
+    private RenderFragment AgendaCard(PublicClassSlot slot) => @<text>
+        @{
+            var cancelled = slot.Status == PublicClassStatus.Cancelled;
+            var available = Available(slot);
+            var urgent = !cancelled && available <= FillingUpThreshold;
+        }
+        <div class="cls-card @(cancelled ? "cls-card--cancelled" : urgent ? "cls-card--urgent" : "")">
+            <div class="cls-card-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(slot.EndUtc).ToString("HH:mm")</div>
+            <div class="cls-card-title">@slot.Title</div>
+            <div class="cls-card-footer">@Capacity(slot)</div>
+        </div>
+    </text>;
+
+    private RenderFragment WeekRow(PublicClassSlot slot) => @<text>
+        @{ var wCancelled = slot.Status == PublicClassStatus.Cancelled; }
+        <div class="cls-week-row @(wCancelled ? "cls-week-row--cancelled" : "")">
+            <span class="cls-week-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm")</span>
+            <span class="cls-week-title">@slot.Title</span>
+            @Capacity(slot)
+        </div>
+    </text>;
+
+    // The one capacity affordance reused by every view: cancelled is inert (no book link); full still links
+    // to the book route (which owns the waitlist branch); filling-up and open link to book.
+    private RenderFragment Capacity(PublicClassSlot slot) => @<text>
+        @{
+            var cancelled = slot.Status == PublicClassStatus.Cancelled;
+            var available = Available(slot);
+            var full = !cancelled && available == 0;
+            var fillingUp = !cancelled && available > 0 && available <= FillingUpThreshold;
+        }
+        @if (cancelled)
+        {
+            <span class="cls-spots cls-spots--cancelled">@Localizer["StudioClasses.Cancelled"]</span>
+        }
+        else if (full)
+        {
+            <span class="cls-spots cls-spots--full">@Localizer["StudioClasses.FullJoinWaitlist"]</span>
+            <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
+        }
+        else if (fillingUp)
+        {
+            <span class="cls-spots cls-spots--urgent">@(available == 1 ? Localizer["StudioClasses.SpotLeftSingular", available] : Localizer["StudioClasses.SpotsLeftPlural", available])</span>
+            <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
+        }
+        else
+        {
+            <span class="cls-spots">@Localizer["StudioClasses.SpotsAvailable", available, slot.Capacity]</span>
+            <a class="cls-book-btn" href="/s/@Slug/book/@slot.Id">@Localizer["StudioClasses.Book"]</a>
+        }
+    </text>;
 }
