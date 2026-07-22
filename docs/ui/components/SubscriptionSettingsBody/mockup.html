@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SubscriptionSettingsBody — mockup (#3221)</title>
+<style>
+  :root{
+    --washi:#e8ddc8; --paper-1:#eee5d3; --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c;
+    --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
+    --take:#5e7a3f; --take-lo:rgba(94,122,63,.13); --ouchre:#b87333; --ouchre-lo:rgba(184,115,51,.13);
+    --sans:'Zen Kaku Gothic New',system-ui,sans-serif; --serif:'Zen Old Mincho',Georgia,serif;
+    --num:'Zen Kaku Gothic Antique',system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --washi:#181712; --paper-1:#201d17; --sumi:#ebe2cf; --sumi-2:#aea48c; --sumi-3:#7b7261;
+      --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.14);
+      --take:#88a55f; --take-lo:rgba(136,165,95,.14); --ouchre:#c98843; --ouchre-lo:rgba(201,136,67,.14);
+    }
+  }
+  body{ margin:0; background:var(--washi); color:var(--sumi); font-family:var(--sans); -webkit-font-smoothing:antialiased; }
+  .gallery{ max-width:1180px; margin:0 auto; padding:24px 16px 64px; }
+  .gallery > h1{ font-family:var(--serif); font-size:22px; font-weight:600; margin:0 0 4px; }
+  .gallery > .lead{ color:var(--sumi-3); font-size:13px; margin:0 0 24px; max-width:60ch; }
+  .grid{ display:grid; gap:20px; grid-template-columns:1fr; }
+  @media(min-width:760px){ .grid{ grid-template-columns:1fr 1fr; } }
+  @media(min-width:1120px){ .grid{ grid-template-columns:1fr 1fr 1fr; } }
+
+  /* one rendered instance of the body inside a settings-detail frame */
+  .frame{ background:var(--paper-1); border:1px solid var(--line); border-radius:11px; overflow:hidden; }
+  .frame > .cap{ font-size:11px; letter-spacing:.10em; text-transform:uppercase; font-family:var(--serif);
+    color:var(--sumi-3); padding:12px 18px; border-bottom:1px solid var(--line); }
+  .body{ padding:6px 18px 18px; }
+
+  /* section: quiet eyebrow + faded hairline, no card */
+  .sec{ padding-top:16px; }
+  .sec + .sec{ margin-top:4px; }
+  .eyebrow{ font-size:11px; letter-spacing:.10em; text-transform:uppercase; font-family:var(--serif);
+    color:var(--sumi-3); margin:0 0 10px; }
+  .hair{ height:1px; background:linear-gradient(90deg,transparent,var(--line-1) 18%,var(--line-1) 82%,transparent); margin:14px 0 0; }
+
+  /* status line — dot + glyph + text (never a filled pill, never colour alone) */
+  .status{ display:flex; align-items:flex-start; gap:10px; }
+  .dot{ width:9px; height:9px; border-radius:50%; margin-top:6px; flex:0 0 9px; background:var(--sumi-3); }
+  .dot.ok{ background:var(--take); }
+  .dot.warn{ background:var(--ouchre); }
+  .status .txt{ min-width:0; }
+  .status .head{ font-size:15px; font-weight:500; display:flex; align-items:center; gap:7px; }
+  .status .head .g{ font-size:14px; opacity:.85; }
+  .status .meta{ font-size:13px; color:var(--sumi-2); margin-top:3px; }
+  .status .meta .num{ font-family:var(--num); font-weight:500; }
+  .status .meta.warn{ color:var(--ouchre); }
+
+  /* line-row (label · value) */
+  .lrow{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .lrow:last-child{ border-bottom:0; }
+  .lrow .k{ font-size:13px; color:var(--sumi-3); }
+  .lrow .v{ font-size:14px; text-align:right; }
+  .lrow .v .num{ font-family:var(--num); letter-spacing:.02em; }
+  .muted{ color:var(--sumi-3); font-size:13px; padding:9px 0; }
+
+  /* card safe-ref */
+  .card{ display:flex; align-items:center; gap:11px; padding:9px 0; }
+  .card .brand{ font-size:12px; font-weight:600; letter-spacing:.02em; padding:3px 8px; border:1px solid var(--line-1); border-radius:6px; color:var(--sumi-2); }
+  .card .tail{ font-family:var(--num); font-size:14px; letter-spacing:.06em; }
+
+  /* assist row (§6a) — forward-nav, take-toned title, trailing chevron */
+  .assist{ display:flex; align-items:center; gap:12px; padding:12px 0 4px; text-decoration:none; color:inherit; }
+  .assist .av{ width:30px; height:30px; flex:0 0 30px; border-radius:8px; background:var(--take-lo); display:grid; place-items:center; font-size:14px; }
+  .assist .b{ flex:1; min-width:0; }
+  .assist .b .t{ font-size:14px; color:var(--take); font-weight:500; }
+  .assist .b .d{ font-size:12px; color:var(--sumi-3); margin-top:1px; }
+  .assist .chev{ color:var(--sumi-3); font-size:15px; }
+
+  /* past-due banner — ouchre wash, glyph + text (not a bare pill) */
+  .banner{ display:flex; gap:10px; align-items:flex-start; background:var(--ouchre-lo); border:1px solid var(--ouchre-lo);
+    border-radius:10px; padding:11px 13px; margin-top:4px; }
+  .banner .g{ color:var(--ouchre); font-size:15px; line-height:1.2; }
+  .banner .t{ font-size:13px; }
+  .banner .t b{ color:var(--ouchre); font-weight:600; }
+
+  /* loading skeleton line */
+  .sk{ height:12px; border-radius:4px; background:linear-gradient(90deg,var(--line) 25%,var(--line-1) 37%,var(--line) 63%); background-size:400% 100%; }
+</style>
+</head>
+<body>
+<div class="gallery">
+  <h1>«Підписка» — subscription settings body (#3221 / 3184a)</h1>
+  <p class="lead">Read-only lifecycle surface inside the §4a settings detail. Every state is server-authoritative (Subscription.Status + dates). Card is brand + last-two masked, no expiry (premise-checked against the live LiqPay callback). Invoices are honestly deferred to #334. Mobile-width column; shown here as a state gallery. Action CTAs (convert/fix/restore/reactivate/cancel) arrive in slice b.</p>
+
+  <div class="grid">
+
+    <!-- FREE / no subscription -->
+    <div class="frame">
+      <div class="cap">free · no subscription row</div>
+      <div class="body">
+        <div class="sec">
+          <div class="status">
+            <span class="dot"></span>
+            <div class="txt">
+              <div class="head"><span class="g">◇</span>Безкоштовний план</div>
+              <div class="meta">Основні можливості FlowOS. Pro відкриває Магазин, Досягнення та інше.</div>
+            </div>
+          </div>
+          <a class="assist" href="#">
+            <span class="av">🔓</span>
+            <span class="b"><span class="t">Розблокувати Pro</span><span class="d">Порівняти плани та можливості</span></span>
+            <span class="chev">›</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRIALING -->
+    <div class="frame">
+      <div class="cap">trialing</div>
+      <div class="body">
+        <div class="sec">
+          <div class="status">
+            <span class="dot ok"></span>
+            <div class="txt">
+              <div class="head"><span class="g">✧</span>Пробний період Pro</div>
+              <div class="meta">Залишилось <span class="num">9 днів</span> · завершується 31 липня</div>
+            </div>
+          </div>
+        </div>
+        <div class="hair"></div>
+        <div class="sec">
+          <div class="eyebrow">Спосіб оплати</div>
+          <div class="muted">Спосіб оплати не додано</div>
+        </div>
+        <div class="hair"></div>
+        <div class="sec">
+          <div class="eyebrow">Історія рахунків</div>
+          <div class="muted">Історія рахунків зʼявиться згодом</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVE -->
+    <div class="frame">
+      <div class="cap">active</div>
+      <div class="body">
+        <div class="sec">
+          <div class="status">
+            <span class="dot ok"></span>
+            <div class="txt">
+              <div class="head"><span class="g">●</span>Pro активна</div>
+              <div class="meta">Наступне поновлення <span class="num">21 серпня</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="hair"></div>
+        <div class="sec">
+          <div class="eyebrow">Спосіб оплати</div>
+          <div class="card"><span class="brand">Visa</span><span class="tail">•• 50</span></div>
+        </div>
+        <div class="hair"></div>
+        <div class="sec">
+          <div class="eyebrow">Історія рахунків</div>
+          <div class="muted">Історія рахунків зʼявиться згодом</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAST DUE -->
+    <div class="frame">
+      <div class="cap">past due · dunning grace</div>
+      <div class="body">
+        <div class="sec">
+          <div class="status">
+            <span class="dot warn"></span>
+            <div class="txt">
+              <div class="head"><span class="g">▲</span>Оплата не пройшла</div>
+              <div class="meta warn">Доступ Pro збережено. Ми повторимо оплату автоматично.</div>
+            </div>
+          </div>
+          <div class="banner">
+            <span class="g">▲</span>
+            <span class="t"><b>Оновіть спосіб оплати</b>, щоб не втратити Pro після завершення пільгового періоду.</span>
+          </div>
+        </div>
+        <div class="hair"></div>
+        <div class="sec">
+          <div class="eyebrow">Спосіб оплати</div>
+          <div class="card"><span class="brand">Mastercard</span><span class="tail">•• 18</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUSPENDED -->
+    <div class="frame">
+      <div class="cap">suspended · core-only, data preserved</div>
+      <div class="body">
+        <div class="sec">
+          <div class="status">
+            <span class="dot"></span>
+            <div class="txt">
+              <div class="head"><span class="g">◐</span>Підписку призупинено</div>
+              <div class="meta">Доступ до Pro вимкнено. Ваші дані збережено — нічого не видалено.</div>
+            </div>
+          </div>
+        </div>
+        <div class="hair"></div>
+        <div class="sec">
+          <div class="eyebrow">Спосіб оплати</div>
+          <div class="card"><span class="brand">Visa</span><span class="tail">•• 50</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CANCELLED -->
+    <div class="frame">
+      <div class="cap">cancelled · active until period end</div>
+      <div class="body">
+        <div class="sec">
+          <div class="status">
+            <span class="dot"></span>
+            <div class="txt">
+              <div class="head"><span class="g">○</span>Підписку скасовано</div>
+              <div class="meta">Активна до <span class="num">21 серпня</span>, потім перехід на безкоштовний план.</div>
+            </div>
+          </div>
+        </div>
+        <div class="hair"></div>
+        <div class="sec">
+          <div class="eyebrow">Історія рахунків</div>
+          <div class="muted">Історія рахунків зʼявиться згодом</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOADING -->
+    <div class="frame">
+      <div class="cap">loading · line-skeletons (zero layout shift)</div>
+      <div class="body">
+        <div class="sec">
+          <div class="status">
+            <span class="dot"></span>
+            <div class="txt" style="flex:1">
+              <div class="sk" style="width:52%"></div>
+              <div class="sk" style="width:72%; margin-top:9px"></div>
+            </div>
+          </div>
+        </div>
+        <div class="hair"></div>
+        <div class="sec">
+          <div class="eyebrow">Спосіб оплати</div>
+          <div class="sk" style="width:40%; margin:6px 0"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>
