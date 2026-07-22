@@ -43,9 +43,11 @@ public sealed class FeedGroupPolicyTests
             ],
             ids);
 
-        // Create affordances are unchanged: only «Розклад» and «Клієнти» allow create.
+        // Create affordances: «Розклад» allows create (the CreateMenu's event types). «Клієнти» does NOT
+        // (#3223): the feed's only create trigger is «Додати подію», which creates a CLASS — never a client —
+        // so a roster must not carry it.
         Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.ScheduleId).AllowsCreate);
-        Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.ClientsId).AllowsCreate);
+        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ClientsId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.SpacesId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ContentId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ProductsId).AllowsCreate);
@@ -78,9 +80,10 @@ public sealed class FeedGroupPolicyTests
             ],
             ids);
 
-        // «Студія» and «Клієнти» allow create; the rest do not.
+        // «Студія» allows create (event types); «Клієнти» does NOT (#3223 — the «Додати подію» menu creates
+        // a class, not a client; see the teacher test).
         Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.StudioId).AllowsCreate);
-        Assert.True(groups.Single(g => g.Id == FeedGroupPolicy.ClientsId).AllowsCreate);
+        Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.ClientsId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.PaymentsId).AllowsCreate);
         Assert.False(groups.Single(g => g.Id == FeedGroupPolicy.NotificationsId).AllowsCreate);
 
