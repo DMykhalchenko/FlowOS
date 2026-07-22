@@ -85,6 +85,91 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-not-found")));
     }
 
+    // ── S3: week + month views + switcher. A slot at noon today is deterministically inside both the
+    //    current week (Monday-first) and the current month grid, whatever the run date/timezone. ──
+
+    private static PublicClassSlot SlotToday(Guid id, int capacity, int booked, PublicClassStatus status)
+    {
+        var start = new DateTimeOffset(DateTime.UtcNow.Date.AddHours(12), TimeSpan.Zero);
+        return new(id, $"Class {id.ToString()[..4]}", start, start.AddHours(1), capacity, booked, status);
+    }
+
+    // Clicks a switcher segment (0 = Week, 1 = Month, 2 = List) and waits for the view to render.
+    private static void SwitchTo(IRenderedComponent<StudioClassesPage> cut, int index)
+    {
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-switcher button.seg-item")));
+        cut.FindAll(".cls-switcher button.seg-item")[index].Click();
+    }
+
+    [Fact]
+    public void Agenda_IsTheDefaultView_TheGridsAreNotInTheDom()
+    {
+        var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--agenda")));
+        Assert.Empty(cut.FindAll(".cls-week-grid"));   // only the active view is rendered
+        Assert.Empty(cut.FindAll(".cls-month-grid"));
+    }
+
+    [Fact]
+    public void Switcher_OffersThreeSegments()
+    {
+        var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".cls-switcher button.seg-item").Count));
+    }
+
+    [Fact]
+    public void WeekView_RendersSevenColumns_WithABookableSlot()
+    {
+        var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
+
+        SwitchTo(cut, 0); // Week
+
+        cut.WaitForAssertion(() => Assert.Equal(7, cut.FindAll(".cls-week-col").Count));
+        Assert.Single(cut.FindAll(".cls-week-row"));
+        Assert.Contains(cut.FindAll("a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
+    }
+
+    [Fact]
+    public void WeekRow_ShowsTheSameCapacityState_Full()
+    {
+        var cut = RenderPage(SlotToday(FullId, 10, 10, PublicClassStatus.Open)); // 0 left
+
+        SwitchTo(cut, 0);
+
+        // The capacity state is derived once and rendered identically in the week row.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row .cls-spots--full")));
+    }
+
+    [Fact]
+    public void WeekRow_Cancelled_IsInert_NoBookLink()
+    {
+        var cut = RenderPage(SlotToday(CancelledId, 10, 2, PublicClassStatus.Cancelled));
+
+        SwitchTo(cut, 0);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row--cancelled")));
+        Assert.Empty(cut.FindAll("a.cls-book-btn"));
+    }
+
+    [Fact]
+    public void MonthView_ShowsDayDensity_AndTappingADayOpensItsAgenda()
+    {
+        var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
+
+        SwitchTo(cut, 1); // Month
+
+        cut.WaitForAssertion(() => Assert.Equal(42, cut.FindAll(".cls-month-cell").Count));
+        Assert.Single(cut.FindAll(".cls-month-density"));                    // one day carries a class
+
+        // Tap the day that has classes → its agenda panel opens with the bookable card.
+        cut.FindAll(".cls-month-cell").First(c => c.QuerySelector(".cls-month-density") is not null).Click();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .cls-card")));
+        Assert.Contains(cut.FindAll(".cls-month-panel a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
+    }
+
     private sealed class FakePublicScheduleClient(PublicClassSlot[] slots, bool resolves = true) : IPublicScheduleClient
     {
         public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
