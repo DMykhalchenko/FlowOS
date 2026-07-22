@@ -12,7 +12,7 @@
 | **Related** | [`../../pages/admin/settings/billing/plans/spec.md`](../../pages/admin/settings/billing/plans/spec.md) (`/admin/settings/billing/plans` — the upgrade destination, #3183) · sibling Studio surface `/admin/settings/billing` (#3184, later slice) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Issue** | #3221 (3184a — read model + practitioner read-only «Підписка») · parent Feature #3184 · epic #3175 |
-| **Status** | **spec-first (#3221)** — this component and its read model do not exist yet; the «subscription» category renders `SettingsStubBody` today. This spec is the pre-implementation artifact; it needs owner ratification before the code lands. |
+| **Status** | **approved, implementing (#3221)** — the mockup was owner-approved (Danylo, 2026-07-22); the read-only practitioner body + read model land in #3221. The «subscription» category rendered `SettingsStubBody` until this. Studio (Host-only) instance + action CTAs are slice b. |
 
 ## Purpose
 

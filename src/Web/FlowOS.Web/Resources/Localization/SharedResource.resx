@@ -751,4 +751,76 @@
   <data name="Email.telegram.waitlist.promoted.Body" xml:space="preserve">
     <value>A place has opened in a class you were waiting for. It is yours for the next two hours — open FlowOS to take it.</value>
   </data>
+  <data name="Subscription.LoadError" xml:space="preserve">
+    <value>Couldn't load your subscription. Try again.</value>
+  </data>
+  <data name="Subscription.PlanSection" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="Subscription.PaymentSection" xml:space="preserve">
+    <value>Payment method</value>
+  </data>
+  <data name="Subscription.InvoicesSection" xml:space="preserve">
+    <value>Invoices</value>
+  </data>
+  <data name="Subscription.InvoicesEmpty" xml:space="preserve">
+    <value>Invoice history will appear here later.</value>
+  </data>
+  <data name="Subscription.NoCard" xml:space="preserve">
+    <value>No payment method added.</value>
+  </data>
+  <data name="Subscription.State.Free" xml:space="preserve">
+    <value>Free plan</value>
+  </data>
+  <data name="Subscription.State.Trialing" xml:space="preserve">
+    <value>Pro trial</value>
+  </data>
+  <data name="Subscription.State.Active" xml:space="preserve">
+    <value>Pro active</value>
+  </data>
+  <data name="Subscription.State.PastDue" xml:space="preserve">
+    <value>Payment failed</value>
+  </data>
+  <data name="Subscription.State.Suspended" xml:space="preserve">
+    <value>Subscription suspended</value>
+  </data>
+  <data name="Subscription.State.Cancelled" xml:space="preserve">
+    <value>Subscription cancelled</value>
+  </data>
+  <data name="Subscription.Free.Meta" xml:space="preserve">
+    <value>FlowOS core features. Pro unlocks Shop, Achievements and more.</value>
+  </data>
+  <data name="Subscription.Free.UnlockPro" xml:space="preserve">
+    <value>Unlock Pro</value>
+  </data>
+  <data name="Subscription.Free.UnlockProSub" xml:space="preserve">
+    <value>Compare plans and features</value>
+  </data>
+  <data name="Subscription.Trialing.Meta" xml:space="preserve">
+    <value>{0} days left · ends {1}</value>
+  </data>
+  <data name="Subscription.Trialing.MetaNoDate" xml:space="preserve">
+    <value>Trial period</value>
+  </data>
+  <data name="Subscription.Active.Meta" xml:space="preserve">
+    <value>Next renewal {0}</value>
+  </data>
+  <data name="Subscription.Active.MetaNoDate" xml:space="preserve">
+    <value>Renews automatically</value>
+  </data>
+  <data name="Subscription.PastDue.Meta" xml:space="preserve">
+    <value>Pro access is preserved. We'll retry the payment automatically.</value>
+  </data>
+  <data name="Subscription.PastDue.FixHint" xml:space="preserve">
+    <value>Update your payment method so you don't lose Pro after the grace period.</value>
+  </data>
+  <data name="Subscription.Suspended.Meta" xml:space="preserve">
+    <value>Pro access is off. Your data is preserved — nothing was deleted.</value>
+  </data>
+  <data name="Subscription.Cancelled.Meta" xml:space="preserve">
+    <value>Active until {0}, then moves to the free plan.</value>
+  </data>
+  <data name="Subscription.Cancelled.MetaNoDate" xml:space="preserve">
+    <value>Moves to the free plan at period end.</value>
+  </data>
 </root>
