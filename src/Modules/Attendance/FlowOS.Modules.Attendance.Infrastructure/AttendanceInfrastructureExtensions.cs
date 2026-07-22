@@ -33,8 +33,9 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<OpenOccurrenceOnScheduleHandler>();
         services.AddScoped<RecordTeacherPresentHandler>();
         services.AddScoped<RecordStudentPresentHandler>();
-        // #3241 — hard-remove a walk-in added by mistake (roster edit at class close).
-        services.AddScoped<RemoveWalkInPartHandler>();
+        // #3241 — RemoveWalkInPartHandler is NOT registered here: it is registered with its Web caller in the
+        // wiring slice (#3241 slice c), so it never sits as an OrphanedHandlerGuard orphan (a handler DI knows
+        // but nobody resolves). Slice a (#3242) ships the domain + command only.
         // #3088 — self-attested presence + host arbitration.
         services.AddScoped<ConfirmOwnPresenceHandler>();
         services.AddScoped<DeclineOwnPresenceHandler>();
