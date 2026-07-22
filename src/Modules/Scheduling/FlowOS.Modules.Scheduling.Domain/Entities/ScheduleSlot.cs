@@ -275,12 +275,22 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         AddDomainEvent(new BookingOpened(TenantId, Id, DateTimeOffset.UtcNow, Capacity));
     }
 
-    public void Cancel(string reasonCode)
+    // A cancellation is exactly the kind of mutation other aggregates depend on — it refunds bookings,
+    // promotes the waitlist, and rewrites what happened — so it FREEZES once the class has begun, by the same
+    // rule UpdateTimeRange applies to the time field (#3067's freeze test, #3230). A class that already
+    // started did happen: its record is closed by attendance/sealing, not undone by a cancel. `nowUtc` is
+    // passed rather than read, matching UpdateTimeRange — the aggregate knows its own start.
+    public void Cancel(string reasonCode, DateTimeOffset nowUtc)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
 
+        if (nowUtc >= TimeRange.StartUtc)
+        {
+            throw new InvalidOperationException("schedule.slot_already_started");
+        }
+
         Status = ScheduleSlotStatus.Cancelled;
-        AddDomainEvent(new ClassCancelled(TenantId, Id, DateTimeOffset.UtcNow, reasonCode));
+        AddDomainEvent(new ClassCancelled(TenantId, Id, nowUtc, reasonCode));
     }
 
     private void EnsureNotCancelled()

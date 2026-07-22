@@ -482,7 +482,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     public async Task Edit_DeleteKey_Confirm_Calls_CancelSlot()
     {
         var id = Guid.NewGuid();
-        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        // #3230 — «Скасувати подію» is offered only for a class still ahead (ScheduleSlot.Cancel refuses a
+        // started one), so the cancel mechanic is exercised on a FUTURE slot; a past slot has no delete key.
+        var start = DateTimeOffset.UtcNow.AddDays(7);
         _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
 
         var cut = RenderEditPage(id);

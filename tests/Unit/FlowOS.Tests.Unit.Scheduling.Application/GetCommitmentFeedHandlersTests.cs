@@ -31,7 +31,7 @@ public sealed class GetCommitmentFeedHandlersTests
         pastAttended.OpenBooking();
         var futureDraft = Slot("Future Draft", Now.AddDays(3), instructor.Id); // future, Draft (never opened) — still a commitment
         var cancelled = Slot("Cancelled", Now.AddDays(1), instructor.Id);
-        cancelled.Cancel("studio.closed");
+        cancelled.Cancel("studio.closed", Now);
         var outOfWindow = Slot("Later", Now.AddDays(30), instructor.Id);
         outOfWindow.OpenBooking();
 
@@ -68,7 +68,7 @@ public sealed class GetCommitmentFeedHandlersTests
         pastHeld.OpenBooking();
         var futureDraft = Slot("Future Studio Draft", Now.AddDays(2), instructor.Id);
         var cancelled = Slot("Cancelled Studio", Now.AddDays(1), instructor.Id);
-        cancelled.Cancel("studio.closed");
+        cancelled.Cancel("studio.closed", Now);
 
         var slots = new FakeScheduleSlotRepository();
         foreach (var s in new[] { pastHeld, futureDraft, cancelled })

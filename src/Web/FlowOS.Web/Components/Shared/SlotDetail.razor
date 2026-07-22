@@ -74,6 +74,12 @@
     private bool IsDraft => Slot.Status == nameof(ScheduleSlotStatus.Draft);
     private bool IsCancelled => Slot.Status == nameof(ScheduleSlotStatus.Cancelled);
 
+    // #3230 — ScheduleSlot.Cancel refuses a class that has already begun (schedule.slot_already_started), so
+    // «Скасувати заняття» is offered only while the class is still ahead. Detail-sheet law: keys = the guards
+    // (the same rule EventDetail's Reschedule key applies) — an offered key the aggregate would refuse is a
+    // lie the surface tells.
+    private bool NotYetStarted => Slot.StartUtc > DateTimeOffset.UtcNow;
+
     protected override void OnParametersSet()
     {
         if (Slot.Id == _loadedId)
@@ -94,7 +100,7 @@
         if (IsDraft)
             keys.Add(new DockKey(Localizer["Slot.OpenForBooking"].Value, "check", OpenForBookingAsync, DockKeyKind.Primary, Enabled: !_busy));
 
-        if (!IsCancelled)
+        if (!IsCancelled && NotYetStarted)
         {
             keys.Add(_askingReason
                 ? new DockKey(Shared["Common.Confirm"].Value, "check", CancelAsync, DockKeyKind.Danger,
