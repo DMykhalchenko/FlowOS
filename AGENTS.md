@@ -25,7 +25,7 @@ Source-of-truth hierarchy for repository knowledge:
 4. `.github/ISSUE_TEMPLATE/*`
 5. `.github/pull_request_template.md`
 
-`docs/README.md` is the documentation discovery map. `docs/process/context-routing.md` defines knowledge ownership and command/task routing. Repository documentation and current templates override memory, assumptions, or older instructions. Raise open questions instead of inventing requirements.
+Finding a doc: `flowos context` (generated, always-fresh, ranked per-file index) is the exhaustive router; `docs/README.md` is the stable top-level areas map to pick an area. `docs/process/context-routing.md` defines knowledge ownership and command/task routing. Repository documentation and current templates override memory, assumptions, or older instructions. Raise open questions instead of inventing requirements.
 
 ## How to Start Any Task
 
@@ -34,7 +34,7 @@ Source-of-truth hierarchy for repository knowledge:
 > **Before any non-trivial work, in order:**
 > 1. `flowos status` — current work context, daemon health, staleness of every local data source. If the daemon is unreachable, see the [Daemon unavailable fallback](#implementation-lifecycle) before proceeding.
 > 2. **Subscribe to the team channel** — start a persistent `flowos msg watch` *whose output you read* *before* starting work, not after. An agent that isn't watching silently misses peer dispatches, collision flags, and CI/stuck-agent alerts.
-> 3. Read `.tmp/flowos/context-index/flowos-context-guide.md` — the ranked doc map; load the rank-1 docs for the workflow instead of guessing folders (rebuild via `flowos sync` / `flowos context rebuild` if stale). Use `docs/README.md` to find a doc by area.
+> 3. Read `.tmp/flowos/context-index/flowos-context-guide.md` — the ranked doc map; load the rank-1 docs for the workflow instead of guessing folders (rebuild via `flowos sync` / `flowos context rebuild` if stale). It is the exhaustive per-file router; use `docs/README.md` to pick a top-level area.
 > 4. Read this file for the FlowOS domain rules the FOP doesn't cover.
 
 **Per task:** load the issue with **`flowos issue get <N> --context --diagrams --diff --related --pr-comments`** (this is docs-into-task + diagram pointers — not `gh issue view`), then `flowos issue start <N>`. **Flowos-first — never reach for raw `gh`/API when a `flowos` command exists** (FOP §3). Then consult `docs/process/context-routing.md` for FlowOS routing; read only the docs relevant to the task; inspect the current implementation and repo format before proposing changes; delegate to a subagent in `.claude/agents/` when one fits (see [Subagents](#subagents)).

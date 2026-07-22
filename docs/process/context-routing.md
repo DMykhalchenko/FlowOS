@@ -6,7 +6,7 @@ Trace ID: TRC-KNOWLEDGE-ROUTING
 
 Define one authoritative source of truth for each knowledge category, and route AI/contributor context loading by command, role, and team — without creating competing sources of truth.
 
-`docs/README.md` is the primary documentation discovery map. This document defines *when* to consult which documentation.
+Finding a doc goes through two surfaces: `flowos context` (the generated, always-fresh per-file index — `flowos context rebuild` → `.tmp/flowos/context-index/flowos-context-guide.md`, ranked and grouped by workflow) for the exhaustive list, and `docs/README.md` (the stable top-level areas map) to pick an area. This document is the third surface: it defines *which source of truth owns* each knowledge area and *when* to consult which documentation.
 
 ---
 
@@ -44,7 +44,7 @@ Define one authoritative source of truth for each knowledge category, and route 
 | GitHub automation commands | `flowos` CLI (see the `flowos-tooling` skill for the full command reference) |
 | GitHub state snapshots | `.tmp/flowos/state/github-state.json`, maintained by the `flowos` daemon (`flowos sync`) |
 | Label, milestone, and project field config | Native GitHub relations/labels are canonical (the one-time `scripts/github/*.flowos.json` bootstrap seed files were removed with `tools/FlowOS.Tools.GitHub/` during the `flowos-ops` migration) — see the `flowos-tooling` skill for the current config-files source-of-truth |
-| Documentation discovery | `docs/README.md` |
+| Documentation discovery | `flowos context` generated index (exhaustive, ranked) + `docs/README.md` (top-level areas map) |
 | AI agent rules and subagents | `AGENTS.md`, `.claude/agents/` |
 | UX and information architecture | `docs/product/ux-ia.md` |
 | UI design system | `docs/ui/design-policy.md` |

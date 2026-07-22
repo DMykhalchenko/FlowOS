@@ -35,7 +35,7 @@ would go stale immediately (milestones are added continuously — see AGENTS.md 
 | Domain design rules | [Domain Design Process](docs/architecture/domain-design-process.md) |
 | Practitioner context (current focus) | [Practitioner-First Blueprint](docs/architecture/domain/practitioner-first-blueprint.md) |
 | All decisions | [Decision Log](docs/domain/decision-log.md) |
-| Full doc index | [docs/README.md](docs/README.md) |
+| A doc by area | [Documentation map](docs/README.md) — top-level areas; run `flowos context` for the full ranked per-file index |
 
 ## Core References
 
