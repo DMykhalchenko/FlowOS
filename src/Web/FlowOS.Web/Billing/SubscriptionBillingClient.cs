@@ -17,6 +17,9 @@ namespace FlowOS.Web.Billing;
 public interface ISubscriptionBillingClient
 {
     Task<SubscriptionBillingView> GetForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken);
+
+    // The Studio subject (#3231/3184b) — the tenant's own platform subscription, read from /admin/settings.
+    Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken);
 }
 
 // The lifecycle state the «Підписка» body renders — a Web-owned projection of Subscription.Status plus the
@@ -55,6 +58,9 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
 
     public Task<SubscriptionBillingView> GetForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
         => GetAsync(SubscriptionSubject.Practitioner(actor), cancellationToken);
+
+    public Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+        => GetAsync(SubscriptionSubject.Studio(tenant), cancellationToken);
 
     private async Task<SubscriptionBillingView> GetAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
     {

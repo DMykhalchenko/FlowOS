@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Billing;
 using FlowOS.Web.Components.Shared.Settings;
 using Microsoft.AspNetCore.Components;
@@ -131,7 +132,7 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
         });
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody()
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderBody(TenantId? tenant = null)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -142,7 +143,27 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<SubscriptionSettingsBody>());
+            .AddChildContent<SubscriptionSettingsBody>(child => child.Add(c => c.Tenant, tenant)));
+    }
+
+    [Fact]
+    public void Studio_Tenant_Uses_TenantPath_And_Renders()
+    {
+        _client.View = new SubscriptionBillingView(
+            SubscriptionViewState.Active, null,
+            new DateTimeOffset(2026, 8, 21, 12, 0, 0, TimeSpan.Zero), null, "Visa", "50");
+
+        var cut = RenderBody(new TenantId(Guid.NewGuid()));
+
+        cut.WaitForAssertion(() =>
+        {
+            // The Studio subject reads through GetForTenantAsync, never the practitioner path.
+            Assert.True(_client.TenantPathUsed);
+            Assert.False(_client.PractitionerPathUsed);
+            var visible = string.Concat(cut.Nodes.Select(n => n.TextContent));
+            Assert.Contains("Pro active", visible);
+            Assert.Contains("•• 50", visible);
+        });
     }
 
     private sealed class FakeSubscriptionBillingClient : ISubscriptionBillingClient
@@ -151,10 +172,22 @@ public sealed class SubscriptionSettingsBodyTests : FlowOSTestContext
             = new(SubscriptionViewState.Free, null, null, null, null, null);
 
         public Exception? Throw { get; set; }
+        public bool TenantPathUsed { get; private set; }
+        public bool PractitionerPathUsed { get; private set; }
 
         public Task<SubscriptionBillingView> GetForPractitionerAsync(PlatformActorId actor, CancellationToken cancellationToken)
-            => Throw is not null
-                ? Task.FromException<SubscriptionBillingView>(Throw)
-                : Task.FromResult(View);
+        {
+            PractitionerPathUsed = true;
+            return Result();
+        }
+
+        public Task<SubscriptionBillingView> GetForTenantAsync(TenantId tenant, CancellationToken cancellationToken)
+        {
+            TenantPathUsed = true;
+            return Result();
+        }
+
+        private Task<SubscriptionBillingView> Result()
+            => Throw is not null ? Task.FromException<SubscriptionBillingView>(Throw) : Task.FromResult(View);
     }
 }
