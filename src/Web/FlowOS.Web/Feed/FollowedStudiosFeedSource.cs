@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Feed;
 
@@ -16,22 +17,27 @@ namespace FlowOS.Web.Feed;
 // calls, merged by the caller. Naming that here rather than meeting it at runtime.
 internal sealed class FollowedStudiosFeedSource
 {
-    private readonly IEdgeRepository _edges;
-    private readonly DiscoveryFeedSource _discovery;
+    // #3200 / #2721 / ADR-0014 — NOTHING circuit-lifetime is held here. This is a tracked leg of the
+    // student's «Актуальне»; it lost the race against the ring build on the circuit's shared DbContext(s)
+    // and SafeLoadAsync degraded it to empty, so the followed studios' classes vanished silently (#3200).
+    // Both the edge repository AND the sub-source (DiscoveryFeedSource, itself circuit-injected) resolve
+    // from one fresh child scope per load — resolving DiscoveryFeedSource from this scope gives IT fresh
+    // repositories too, so the whole leg is isolated.
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public FollowedStudiosFeedSource(IEdgeRepository edges, DiscoveryFeedSource discovery)
-    {
-        _edges = edges;
-        _discovery = discovery;
-    }
+    public FollowedStudiosFeedSource(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<IReadOnlyList<DiscoverySlotFeedItemDto>> GetAsync(
         PlatformActorId followerId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        var studios = await _edges.GetFollowedStudiosAsync(followerId, cancellationToken).ConfigureAwait(false);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var edges = scope.ServiceProvider.GetRequiredService<IEdgeRepository>();
+        var discovery = scope.ServiceProvider.GetRequiredService<DiscoveryFeedSource>();
+
+        var studios = await edges.GetFollowedStudiosAsync(followerId, cancellationToken).ConfigureAwait(false);
         if (studios.Count == 0) return [];
 
         var followed = studios.Select(s => s.Value).ToHashSet();
-        return await _discovery.GetAsync(from, to, cancellationToken, studioFilter: followed).ConfigureAwait(false);
+        return await discovery.GetAsync(from, to, cancellationToken, studioFilter: followed).ConfigureAwait(false);
     }
 }

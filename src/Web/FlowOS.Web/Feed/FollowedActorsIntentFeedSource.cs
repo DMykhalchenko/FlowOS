@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Application.Queries;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Feed;
 
@@ -11,26 +12,29 @@ namespace FlowOS.Web.Feed;
 // contribute no slots.
 internal sealed class FollowedActorsIntentFeedSource
 {
-    private readonly DiscoveryFeedSource _discovery;
-    private readonly IEdgeRepository _edges;
+    // #3200 / #2721 / ADR-0014 — NOTHING circuit-lifetime is held here (see FollowedStudiosFeedSource for
+    // the full reasoning): another tracked leg of the student's «Актуальне» that lost the circuit-DbContext
+    // race and degraded to empty silently (#3200). The edge repository AND DiscoveryFeedSource resolve from
+    // one fresh child scope per load.
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public FollowedActorsIntentFeedSource(DiscoveryFeedSource discovery, IEdgeRepository edges)
-    {
-        _discovery = discovery;
-        _edges = edges;
-    }
+    public FollowedActorsIntentFeedSource(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<IReadOnlyList<DiscoverySlotFeedItemDto>> GetAsync(
         PlatformActorId followerId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var edges = scope.ServiceProvider.GetRequiredService<IEdgeRepository>();
+        var discovery = scope.ServiceProvider.GetRequiredService<DiscoveryFeedSource>();
+
         // Safety valve (#2190 §4, #2643): `GetFollowedActorsAsync` now subtracts the blockers itself — this
         // source used to do it by hand, and the two projections that did NOT copy the hand-written subtraction
         // showed a blocked follower the blocker's classes. One place, one answer.
-        var followed = await _edges.GetFollowedActorsAsync(followerId, cancellationToken).ConfigureAwait(false);
+        var followed = await edges.GetFollowedActorsAsync(followerId, cancellationToken).ConfigureAwait(false);
         if (followed.Count == 0) return [];
 
         var followedSet = followed.Select(a => a.Value).ToHashSet();
 
-        return await _discovery.GetAsync(from, to, cancellationToken, followedSet).ConfigureAwait(false);
+        return await discovery.GetAsync(from, to, cancellationToken, followedSet).ConfigureAwait(false);
     }
 }

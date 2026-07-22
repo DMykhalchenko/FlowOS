@@ -40,9 +40,12 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly FollowedPeopleFeedSource _followedPeople;
     private readonly FollowedStudiosFeedSource _followedStudios;
     private readonly FollowedActorsIntentFeedSource _followedActors;
-    private readonly IProEntitlementQuery _entitlements;
     // #3191 — the feed's booked-count enrichment resolves IBookingRepository from a FRESH child scope
     // per load (ADR-0014), never the circuit DbContext, so it cannot race the component queries on screen.
+    // #3200 — the ring build's Pro-entitlement read (IProEntitlementQuery, GetGroupsAsync) now resolves
+    // from a fresh scope for the same reason: injected circuit-scoped, it read the studio's subscription
+    // off the circuit PlatformDbContext while the active «Актуальне» cell queried the same context, and the
+    // loser's ObjectDisposedException was swallowed into an empty feed.
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<DefaultActiveFeedStore> _logger;
 
@@ -74,7 +77,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         FollowedPeopleFeedSource followedPeople,
         FollowedStudiosFeedSource followedStudios,
         FollowedActorsIntentFeedSource followedActors,
-        IProEntitlementQuery entitlements,
         IServiceScopeFactory scopeFactory,
         ILogger<DefaultActiveFeedStore> logger)
     {
@@ -105,7 +107,6 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _followedPeople = followedPeople;
         _followedStudios = followedStudios;
         _followedActors = followedActors;
-        _entitlements = entitlements;
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
@@ -197,8 +198,17 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // (Shop's «Товари»/«Замовлення», Gamification's «Досягнення» #3182) is only ADDED for a Pro tenant,
         // so a non-Pro one has no cell and therefore no nav tab — absent, not an empty tab. A tenantless
         // caller is never Pro-scoped here (the cells are tenant-scoped anyway).
-        var isProSubject = tenantId.HasValue
-            && await _entitlements.IsProAsync(tenantId.Value, CancellationToken.None).ConfigureAwait(false);
+        // #3200 — resolve the entitlement query from a FRESH child scope, never the circuit-injected one:
+        // this ring build runs concurrently with the active cell's load (FeedPage kicks OnFacetChanged's
+        // ReloadForFacetAsync fire-and-forget alongside the lifecycle reload), and both touched the circuit
+        // PlatformDbContext. A tenantless caller is never Pro-scoped, so the scope is opened only when needed.
+        bool isProSubject = false;
+        if (tenantId.HasValue)
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var entitlements = scope.ServiceProvider.GetRequiredService<IProEntitlementQuery>();
+            isProSubject = await entitlements.IsProAsync(tenantId.Value, CancellationToken.None).ConfigureAwait(false);
+        }
 
         foreach (var d in FeedGroupPolicy.Resolve(roles))
         {
