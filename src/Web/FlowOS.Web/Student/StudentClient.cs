@@ -11,7 +11,10 @@ namespace FlowOS.Web.Student;
 public interface IStudentClient
 {
     Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken);
-    Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, IReadOnlyList<string> disciplines, CancellationToken cancellationToken);
+    // #3229 — displayName is carried so the disciplines gate can provision a missing StudentProfile
+    // defensively (idempotently) before setting preferences, rather than stranding the account on
+    // student.profile_not_found. It is only used when no profile exists yet.
+    Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken);
     Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken);
     Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 }
@@ -41,6 +44,7 @@ public sealed record StudentFeedItemDto(
 public sealed class StudentClient : IStudentClient
 {
     private readonly GetStudentProfileHandler _get;
+    private readonly ActivateStudentFacetHandler _activateFacet;
     private readonly SetStudentDisciplinePreferencesHandler _setPreferences;
     private readonly SetStudentLocationHandler _setLocation;
     private readonly GetFollowedActorsHandler _getFollowed;
@@ -49,6 +53,7 @@ public sealed class StudentClient : IStudentClient
 
     public StudentClient(
         GetStudentProfileHandler get,
+        ActivateStudentFacetHandler activateFacet,
         SetStudentDisciplinePreferencesHandler setPreferences,
         SetStudentLocationHandler setLocation,
         GetFollowedActorsHandler getFollowed,
@@ -56,6 +61,7 @@ public sealed class StudentClient : IStudentClient
         ITenantRepository tenants)
     {
         _get = get;
+        _activateFacet = activateFacet;
         _setPreferences = setPreferences;
         _setLocation = setLocation;
         _getFollowed = getFollowed;
@@ -66,8 +72,19 @@ public sealed class StudentClient : IStudentClient
     public Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => _get.HandleAsync(new GetStudentProfileQuery(actorId), cancellationToken);
 
-    public Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
-        => _setPreferences.HandleAsync(new SetStudentDisciplinePreferencesCommand(actorId, disciplines), cancellationToken);
+    public async Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
+    {
+        // #3229 — provision the StudentProfile if it is missing, so an account that reached the onboarding
+        // hard-gate without one (e.g. a provisioning path that never ran) is not stranded on
+        // student.profile_not_found. ActivateStudentFacet is idempotent — a no-op when the profile exists.
+        await _activateFacet
+            .HandleAsync(new ActivateStudentFacetCommand(actorId, displayName), cancellationToken)
+            .ConfigureAwait(false);
+
+        return await _setPreferences
+            .HandleAsync(new SetStudentDisciplinePreferencesCommand(actorId, disciplines), cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     public Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
         => _setLocation.HandleAsync(new SetStudentLocationCommand(actorId, city), cancellationToken);
