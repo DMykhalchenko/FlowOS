@@ -63,7 +63,7 @@
                  SaveLabel="@SaveLabel"
                  CanSave="@(!_isLoading && !string.IsNullOrWhiteSpace(_selectedDiscipline) && !string.IsNullOrWhiteSpace(_selectedHallId))"
                  OnDelete="@(IsEdit ? RequestCancelEvent : null)"
-                 DeleteLabel="@(IsEdit ? Localizer["EditSlot.CancelEvent"].Value : null)">
+                 DeleteLabel="@(CanCancelEvent ? Localizer["EditSlot.CancelEvent"].Value : null)">
 
     @if (State == CreateSlotState.Forbidden)
     {
@@ -281,6 +281,11 @@
     // subtitle, and the danger «Скасувати подію» dock key. Guid.Empty = create.
     [Parameter] public Guid SlotId { get; set; }
     private bool IsEdit => SlotId != Guid.Empty;
+
+    // #3230 — «Скасувати подію» is offered only for a class still ahead: ScheduleSlot.Cancel refuses a
+    // started/past class (schedule.slot_already_started), and an offered key the aggregate refuses is a lie.
+    private DateTimeOffset? _loadedStartUtc;
+    private bool CanCancelEvent => IsEdit && _loadedStartUtc is { } start && start > DateTimeOffset.UtcNow;
     private bool _editLoaded;
     private int? _bookedCount;
     private bool _cancelConfirmOpen;
@@ -586,6 +591,10 @@
         }
 
         _model.Title = slot.Title;
+        // #3230 — the class's REAL start (not the editable form field): «Скасувати подію» is hidden once the
+        // class has begun, because ScheduleSlot.Cancel refuses a started class. Gating on the loaded value,
+        // not _model.Start, so typing a future time into the form cannot re-offer an action the domain refuses.
+        _loadedStartUtc = slot.StartUtc;
         _model.Start = slot.StartUtc.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
         _model.End = slot.EndUtc.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
         _model.Capacity = slot.Capacity.ToString(CultureInfo.InvariantCulture);
