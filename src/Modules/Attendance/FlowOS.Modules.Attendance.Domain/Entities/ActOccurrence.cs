@@ -209,6 +209,25 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, student, commitKind, DateTimeOffset.UtcNow));
     }
 
+    // #3241 — a walk-in the host added by mistake, hard-removed. Only a WALK-IN student part is removable this
+    // way (act.only_walk_in_removable): a Booked or self-attested part is a real prior fact (a booking, the
+    // person's own word) and is retracted via HostResolvePresence → NotFulfilled, never deleted. A walk-in was
+    // never expected, so leaving a NotFulfilled row would assert an absence that means nothing — it simply
+    // ceases to exist. Pre-seal only (EnsureOpen), like every roster edit: a sealed record is not rewritten.
+    public void RemoveWalkInPart(TrustSubjectRef subject, TrustSubjectRef removedBy)
+    {
+        EnsureOpen();
+
+        var part = _parts.FirstOrDefault(p => p.Role == ActRole.Student && p.Subject == subject)
+            ?? throw new InvalidOperationException("act.no_expected_part_for_subject");
+
+        if (part.CommitKind != CommitKind.WalkIn)
+            throw new InvalidOperationException("act.only_walk_in_removable");
+
+        _parts.Remove(part);
+        _domainEvents.Add(new WalkInPartRemoved(Id, subject, removedBy, DateTimeOffset.UtcNow));
+    }
+
     // Contract non-fulfilment fact — a missing part is not a mystery failure (blueprint §2). A matching
     // Pending placeholder (#2278) is converted in place rather than duplicated, same reasoning as
     // RecordTeacherPresent above; RecordPartNotFulfilledCommand's own no-show window gate (attendance

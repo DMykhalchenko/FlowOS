@@ -33,6 +33,8 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<OpenOccurrenceOnScheduleHandler>();
         services.AddScoped<RecordTeacherPresentHandler>();
         services.AddScoped<RecordStudentPresentHandler>();
+        // #3241 — hard-remove a walk-in added by mistake (roster edit at class close).
+        services.AddScoped<RemoveWalkInPartHandler>();
         // #3088 — self-attested presence + host arbitration.
         services.AddScoped<ConfirmOwnPresenceHandler>();
         services.AddScoped<DeclineOwnPresenceHandler>();
