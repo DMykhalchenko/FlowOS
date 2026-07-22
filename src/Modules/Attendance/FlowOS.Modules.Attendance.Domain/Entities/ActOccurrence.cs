@@ -615,7 +615,18 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
     // This costs an honest pair nothing they would notice — a host who marks their roster corroborates
     // every student at once — and it removes the two-account farm entirely.
     private static bool IsDormant(ParticipantPart signaller, ParticipantPart subject)
-        => signaller.Evidence == PresenceEvidence.SelfAttested && subject.Evidence == PresenceEvidence.SelfAttested;
+        => (signaller.Evidence == PresenceEvidence.SelfAttested && subject.Evidence == PresenceEvidence.SelfAttested)
+           || IsUncorroboratedHostMarkedWalkIn(signaller)
+           || IsUncorroboratedHostMarkedWalkIn(subject);
+
+    // #3241 — a walk-in has no booking behind them, so a host who marks one is the SOLE source AND the
+    // beneficiary: it rests on exactly the "word of the people it would benefit" that #3089 puts to sleep.
+    // A booked student's host-mark is different — the booking is independent evidence they meant to be
+    // there, which is why one host-mark corroborates a booked student but not a walk-in. So a host-marked
+    // walk-in stays dormant until the walk-in themselves corroborates it (ConfirmOwnPresence → Corroborated),
+    // which is the only thing that tells a real walk-in apart from one a host fabricated to farm trust.
+    private static bool IsUncorroboratedHostMarkedWalkIn(ParticipantPart part)
+        => part.CommitKind == CommitKind.WalkIn && part.Evidence == PresenceEvidence.HostMarked;
 
     // Single source of truth for the reflection window: sealed and within ReflectionWindow of SealedAt.
     // #3089 — anchored on when the CLASS ENDED, not on when the act was settled.

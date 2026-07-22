@@ -110,6 +110,60 @@ public sealed class TrustEligibilityDecouplingTests
         Assert.DoesNotContain(edges, e => e.Subject == peer);
     }
 
+    // #3241 — a WALK-IN has no booking behind them, so a host-mark alone is the word of one person who is
+    // also the beneficiary: the same collusion shape as a self-attested pair. Until the walk-in corroborates
+    // it themselves, the edge sleeps — otherwise a host could fabricate walk-ins and farm trust off them.
+    [Fact]
+    public void AHostMarkedWalkIn_IsOfferedNoTrustEdge_UntilTheyCorroborate()
+    {
+        var teacher = ASubject();
+        var walkIn = ASubject();
+        var occurrence = ActOccurrence.Open(TenantId.New(), SlotId.New(), HostSubject, ClassEnd);
+        occurrence.ExpectPart(ActRole.Teacher, teacher);
+        occurrence.RecordTeacherPresent(teacher, HostSubject);
+        occurrence.RecordStudentPresent(walkIn, HostSubject, CommitKind.WalkIn);
+
+        // The walk-in cannot farm trust toward people it may never have faced.
+        Assert.Empty(occurrence.PendingReflectionEdgesFor(walkIn, ClassEnd.AddHours(1)));
+        // Nor can anyone build trust toward a walk-in a host may have fabricated.
+        Assert.DoesNotContain(occurrence.PendingReflectionEdgesFor(teacher, ClassEnd.AddHours(1)), e => e.Subject == walkIn);
+    }
+
+    // The wake path: the walk-in themselves confirming is the outside witness the host-mark alone was not.
+    [Fact]
+    public void AWalkInThatConfirmsItsOwnPresence_WakesItsEdges()
+    {
+        var teacher = ASubject();
+        var walkIn = ASubject();
+        var occurrence = ActOccurrence.Open(TenantId.New(), SlotId.New(), HostSubject, ClassEnd);
+        occurrence.ExpectPart(ActRole.Teacher, teacher);
+        occurrence.RecordTeacherPresent(teacher, HostSubject);
+        occurrence.RecordStudentPresent(walkIn, HostSubject, CommitKind.WalkIn);
+
+        occurrence.ConfirmOwnPresence(walkIn, ClassEnd);
+
+        var edges = occurrence.PendingReflectionEdgesFor(walkIn, ClassEnd.AddHours(1));
+        Assert.Contains(edges, e => e.Subject == teacher && e.EdgeKind == ActRole.Teacher);
+        Assert.Contains(edges, e => e.Subject == HostSubject && e.EdgeKind == ActRole.Host);
+    }
+
+    // The gate is WALK-IN-specific, not "host-marked is dormant": a BOOKED student the host marks keeps its
+    // edge immediately, because the booking is independent evidence of intent that a walk-in has not.
+    [Fact]
+    public void AHostMarkedBookedStudent_StillGetsItsEdgeImmediately()
+    {
+        var teacher = ASubject();
+        var booked = ASubject();
+        var occurrence = ActOccurrence.Open(TenantId.New(), SlotId.New(), HostSubject, ClassEnd);
+        occurrence.ExpectPart(ActRole.Teacher, teacher);
+        occurrence.RecordTeacherPresent(teacher, HostSubject);
+        occurrence.RecordStudentPresent(booked, HostSubject, CommitKind.Booked);
+
+        var edges = occurrence.PendingReflectionEdgesFor(booked, ClassEnd.AddHours(1));
+        Assert.Contains(edges, e => e.Subject == teacher && e.EdgeKind == ActRole.Teacher);
+        Assert.Contains(edges, e => e.Subject == HostSubject && e.EdgeKind == ActRole.Host);
+    }
+
     private static readonly TrustSubjectRef HostSubject = ASubject();
 
     /// A class with a host, a teacher and one student. When <paramref name="hostMarksEveryone"/> the host
