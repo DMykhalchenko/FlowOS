@@ -82,6 +82,9 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<ITenantPaymentPolicyRepository, TenantPaymentPolicyRepository>();
         services.AddScoped<SetPaymentTimingPolicyHandler>();
         services.AddScoped<GetPaymentTimingPolicyQueryHandler>();
+        // #3239: the TenantTrialPolicy repo + Set/Get handlers are NOT registered here — they have no caller
+        // until the provider settings UI (A4, #3238). Registering them now would make orphan handlers
+        // (OrphanedHandlerGuardTests). A4 adds the DI registration together with the caller that resolves them.
 
         // #2982 — reading one payment's state by order id, for the return-from-hosted-checkout surface.
         services.AddScoped<GetPaymentStatusByOrderIdQueryHandler>();

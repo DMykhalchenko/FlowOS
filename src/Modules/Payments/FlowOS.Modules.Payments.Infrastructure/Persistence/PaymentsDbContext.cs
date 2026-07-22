@@ -14,6 +14,7 @@ public sealed class PaymentsDbContext : DbContext
     public DbSet<PaymentProviderConnection> PaymentProviderConnections => Set<PaymentProviderConnection>();
     public DbSet<StoredPaymentMethod> StoredPaymentMethods => Set<StoredPaymentMethod>();
     public DbSet<TenantPaymentPolicy> TenantPaymentPolicies => Set<TenantPaymentPolicy>();
+    public DbSet<TenantTrialPolicy> TenantTrialPolicies => Set<TenantTrialPolicy>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -159,6 +160,19 @@ public sealed class PaymentsDbContext : DbContext
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
             b.Property(p => p.TimingPolicy).HasColumnName("timing_policy");
+            b.Property(p => p.UpdatedAt).HasColumnName("updated_at");
+        });
+
+        builder.Entity<TenantTrialPolicy>(b =>
+        {
+            b.ToTable("tenant_trial_policies", "payments");
+            b.HasKey(p => p.TenantId);
+            b.Property(p => p.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(p => p.Enabled).HasColumnName("enabled");
+            b.Property(p => p.Mode).HasColumnName("mode");
+            b.Property(p => p.DiscountedPriceKopecks).HasColumnName("discounted_price_kopecks");
             b.Property(p => p.UpdatedAt).HasColumnName("updated_at");
         });
     }
