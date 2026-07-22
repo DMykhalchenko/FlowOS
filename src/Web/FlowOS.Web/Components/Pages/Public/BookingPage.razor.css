@@ -69,6 +69,19 @@
         margin-top: 4px;
     }
 
+    /* #3269 — free-trial offer badge. Outlined (never filled) in the --take tone, mirroring EventDetail's
+       .ev-trial-badge (#3259): the class is free for this viewer, but the badge must not compete with Confirm. */
+    .bk-trial-badge {
+        display: inline-block;
+        margin-top: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 9px;
+        border-radius: 999px;
+        color: var(--take, #5e7a3f);
+        box-shadow: inset 0 0 0 1px var(--take, #5e7a3f);
+    }
+
     .bk-spots-urgent {
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 12px;
