@@ -161,6 +161,8 @@ public static class PlatformInfrastructureExtensions
             client.Timeout = TimeSpan.FromSeconds(30);
         });
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.InitiateSubscriptionChargeHandler>();
+        // #3216 (3180g) — the stuck-in-flight recovery handler the scheduler's status-recheck sweep drives.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Billing.ResolveStuckChargeHandler>();
         services.AddHostedService<FlowOS.Modules.Platform.Infrastructure.Billing.SubscriptionBillingScheduler>();
 
         AddSocialProviders(services, configuration);

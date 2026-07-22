@@ -27,6 +27,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Billing;
 internal sealed class SubscriptionBillingScheduler : BackgroundService
 {
     private static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(5);
+    // How long an in-flight charge waits for its webhook before the stuck sweep re-queries its status (#3216):
+    // comfortably beyond normal callback latency, well under the +1d dunning cadence, so a lost callback
+    // self-heals the same hour.
+    private static readonly TimeSpan ReconciliationTimeout = TimeSpan.FromMinutes(30);
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<SubscriptionBillingScheduler> _logger;
@@ -47,6 +51,7 @@ internal sealed class SubscriptionBillingScheduler : BackgroundService
             {
                 await RunChargeSweepAsync(stoppingToken).ConfigureAwait(false);
                 await RunExpireTrialSweepAsync(stoppingToken).ConfigureAwait(false);
+                await RunStuckSweepAsync(stoppingToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -111,6 +116,29 @@ internal sealed class SubscriptionBillingScheduler : BackgroundService
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogWarning(ex, "Failed to expire trial for {Kind}:{Id}", subject.Kind, subject.Id);
+            }
+        }
+    }
+
+    // Settles charges whose webhook result never arrived (#3216): re-query the provider's status for each and
+    // feed the result through the reconcile core — never a re-charge. A status query that itself errors leaves
+    // the charge in-flight for the next sweep.
+    private async Task RunStuckSweepAsync(CancellationToken cancellationToken)
+    {
+        var subjects = await SnapshotAsync(
+            (repo, now) => repo.FindStuckInFlightAsync(now - ReconciliationTimeout, cancellationToken), cancellationToken).ConfigureAwait(false);
+
+        foreach (var subject in subjects)
+        {
+            try
+            {
+                await using var scope = _scopeFactory.CreateAsyncScope();
+                var handler = scope.ServiceProvider.GetRequiredService<ResolveStuckChargeHandler>();
+                await handler.HandleAsync(new ResolveStuckChargeCommand(subject), cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "Failed to resolve stuck billing charge for {Kind}:{Id}", subject.Kind, subject.Id);
             }
         }
     }

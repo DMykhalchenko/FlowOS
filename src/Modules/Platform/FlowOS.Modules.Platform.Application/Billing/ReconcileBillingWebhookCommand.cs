@@ -54,23 +54,34 @@ public sealed class ReconcileBillingWebhookHandler
 
     public async Task HandleAsync(ReconcileBillingWebhookCommand command, CancellationToken cancellationToken)
     {
-        // 1. Reject a forgery BEFORE decoding or touching any row — the signature is the only authentication
-        // an unauthenticated webhook has.
+        // Reject a forgery BEFORE decoding or touching any row — the signature is the only authentication an
+        // unauthenticated webhook has. Then hand the decoded result to the shared reconcile core.
         if (!_signature.Verify(command.Data, command.Signature))
             throw new InvalidOperationException("platform.billing.invalid_signature");
 
         var payload = Decode(command.Data);
+        await ReconcileResultAsync(payload.OrderId, payload.Status, payload.CardToken, payload.CardMask, payload.CardBrand, cancellationToken)
+            .ConfigureAwait(false);
+    }
 
-        if (!BillingOrderReference.TryParse(payload.OrderId, out var order))
+    // The reconcile core, shared by the unauthenticated webhook (above, after signature-verify + decode) and
+    // the stuck-charge status re-query (#3216 / 3180g). The status re-query is a TRUSTED direct API response to
+    // a request WE issued, not an untrusted callback, so it reaches here already decoded and WITHOUT a
+    // signature step — the (order_id, status) dedup remains the exactly-once guarantee either way, so a status
+    // result and a late original callback for the same charge apply exactly one and no-op the other.
+    public async Task ReconcileResultAsync(
+        string orderId, string status, string? cardToken, string? cardMask, string? cardBrand, CancellationToken cancellationToken)
+    {
+        if (!BillingOrderReference.TryParse(orderId, out var order))
             throw new InvalidOperationException("platform.billing.order_unrecognized");
 
-        var outcome = Classify(payload.Status);
+        var outcome = Classify(status);
         if (outcome == ChargeOutcome.Pending)
             return; // a non-terminal notification — nothing to apply, nothing to dedup.
 
-        // 2. Idempotency: a replay of the same (order_id, status) is a no-op. The unique index backs this up
-        // for a replay that races past the check (see below).
-        if (await _callbackLog.IsProcessedAsync(payload.OrderId, payload.Status, cancellationToken).ConfigureAwait(false))
+        // Idempotency: a replay of the same (order_id, status) is a no-op; the unique index backs this up for
+        // a replay that races past the check.
+        if (await _callbackLog.IsProcessedAsync(orderId, status, cancellationToken).ConfigureAwait(false))
             return;
 
         var now = DateTimeOffset.UtcNow;
@@ -78,22 +89,22 @@ public sealed class ReconcileBillingWebhookHandler
         var subscription = await _subscriptions.FindBySubjectAsync(order.Subject, cancellationToken).ConfigureAwait(false);
         if (subscription is null)
         {
-            // An orphaned callback — no subscription for this subject (a stale/foreign order that still
-            // verified and parsed). ACKNOWLEDGE it (dedup + 200) rather than throw, which would 500 the
-            // webhook and make the provider retry the doomed callback forever — the same out-of-state-callback
-            // policy the transitions follow (#3210). The dedup row is the record; there is nothing to move.
-            await _callbackLog.RecordAsync(payload.OrderId, payload.Status, now, cancellationToken).ConfigureAwait(false);
+            // An orphaned result — no subscription for this subject (a stale/foreign order that still parsed).
+            // ACKNOWLEDGE it (dedup + 200) rather than throw, which would 500 the webhook and make the provider
+            // retry the doomed callback forever — the out-of-state-callback policy the transitions follow (#3210).
+            await _callbackLog.RecordAsync(orderId, status, now, cancellationToken).ConfigureAwait(false);
             await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return;
         }
 
+        var payload = new CallbackPayload(orderId, status, cardToken, cardMask, cardBrand);
         await ApplyAsync(order, outcome, payload, subscription, now, cancellationToken).ConfigureAwait(false);
 
-        // 3. Stage the dedup row and commit everything — the transition, any new payment method, and the
-        // dedup row — in ONE SaveChanges (the repositories share the scoped PlatformDbContext). The unique
+        // Stage the dedup row and commit everything — the transition, any new payment method, and the dedup
+        // row — in ONE SaveChanges (the repositories share the scoped PlatformDbContext). The unique
         // (order_id, status) index makes a concurrent replay roll the whole transaction back rather than
         // transition twice, so the reconcile is atomic and exactly-once.
-        await _callbackLog.RecordAsync(payload.OrderId, payload.Status, now, cancellationToken).ConfigureAwait(false);
+        await _callbackLog.RecordAsync(orderId, status, now, cancellationToken).ConfigureAwait(false);
         await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
