@@ -9,6 +9,11 @@ Track high-impact domain and architecture decisions that are open, pending, or f
 
 Use this log to prevent implicit decisions and silent drift.
 
+Session rulings made in chat/Q&A that are **not yet** formalized into a numbered `DEC-NNN` entry are
+held in [`session-rulings-pending.md`](session-rulings-pending.md) — a light, findable index that
+points at where each ruling is already captured. They graduate into this log (with an id, owner, and
+code-anchor) and are removed from that file as they are formalized.
+
 ## Status Values
 
 - `Open`
