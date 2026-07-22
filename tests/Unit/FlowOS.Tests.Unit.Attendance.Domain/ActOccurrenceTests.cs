@@ -163,6 +163,60 @@ public sealed class ActOccurrenceTests
         Assert.Single(occ.Parts, p => p.Role == ActRole.Student && p.Subject == student);
     }
 
+    // #3241 — a walk-in the host added by mistake is hard-removed pre-seal: the part is gone and a
+    // WalkInPartRemoved event records who removed it.
+    [Fact]
+    public void RemoveWalkInPart_RemovesTheWalkInPart_AndRaisesEvent()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+        var walkIn = ASubject();
+        var host = ASubject();
+        occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
+
+        occ.RemoveWalkInPart(walkIn, host);
+
+        Assert.DoesNotContain(occ.Parts, p => p.Role == ActRole.Student && p.Subject == walkIn);
+        var ev = Assert.Single(occ.DomainEvents.OfType<WalkInPartRemoved>());
+        Assert.Equal(walkIn, ev.Subject);
+        Assert.Equal(host, ev.RemovedBy);
+    }
+
+    // #3241 — only a WALK-IN part is removable this way. A Booked part is a real prior fact (a booking): it is
+    // retracted via HostResolvePresence → NotFulfilled, never hard-deleted.
+    [Fact]
+    public void RemoveWalkInPart_OnABookedPart_IsRefused()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+        var booked = ASubject();
+        occ.RecordStudentPresent(booked, ASubject(), CommitKind.Booked);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.RemoveWalkInPart(booked, ASubject()));
+        Assert.Equal("act.only_walk_in_removable", ex.Message);
+        Assert.Single(occ.Parts, p => p.Role == ActRole.Student && p.Subject == booked);
+    }
+
+    [Fact]
+    public void RemoveWalkInPart_ForASubjectWithNoPart_Throws()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.RemoveWalkInPart(ASubject(), ASubject()));
+        Assert.Equal("act.no_expected_part_for_subject", ex.Message);
+    }
+
+    // #3241 — a roster edit is refused once the occurrence has left the Open/Closing window (EnsureOpen).
+    [Fact]
+    public void RemoveWalkInPart_WhenAbandoned_IsRefused()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), DateTimeOffset.UtcNow);
+        var walkIn = ASubject();
+        occ.RecordStudentPresent(walkIn, ASubject(), CommitKind.WalkIn);
+        occ.Abandon("slot_cancelled", DateTimeOffset.UtcNow);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.RemoveWalkInPart(walkIn, ASubject()));
+        Assert.Equal("act.occurrence_abandoned", ex.Message);
+    }
+
     [Fact]
     public void RecordTeacherPresent_WhenRoleAlreadyTaken_Throws()
     {
