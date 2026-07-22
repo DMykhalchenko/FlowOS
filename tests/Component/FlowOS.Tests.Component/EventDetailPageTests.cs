@@ -37,9 +37,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     private readonly FakeAttendanceAdminClient _attendanceClient = new();
 
-    private void UseClient(EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false)
+    private void UseClient(EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false)
     {
-        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking, hasMembership));
+        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible));
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
     }
@@ -336,6 +336,35 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
         Assert.DoesNotContain("ev-row--price", cut.Markup);
+    }
+
+    // #3259 — the free-trial badge shows on a PRICED class for an eligible newcomer, and is absent for a
+    // viewer who is not eligible (a returning student, or policy off).
+    [Fact]
+    public void TrialBadge_EligibleNewcomer_PricedClass_RendersBadge()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000), trialEligible: true);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Contains("ev-trial-badge", cut.Markup));
+    }
+
+    [Fact]
+    public void TrialBadge_NotEligible_RendersNoBadge()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000), trialEligible: false);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Contains("ev-row--price", cut.Markup));
+        Assert.DoesNotContain("ev-trial-badge", cut.Markup);
     }
 
     // #2247 — a described slot renders the blurb paragraph; a slot with no description renders no ev-desc.
@@ -798,6 +827,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(RegisterOutcome.Waitlisted);
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult<Guid?>(null);
+        public Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(false);
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
             => Task.FromResult(CancelOutcome.Cancelled);
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken ct)
@@ -820,9 +850,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         private readonly EventDetailViewModel? _model;
         private readonly Guid? _myBooking;
         private readonly bool _hasMembership;
+        private readonly bool _trialEligible;
         public bool Registered { get; private set; }
-        public FakeEventDetailClient(EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false)
-        { _model = model; _myBooking = myBooking; _hasMembership = hasMembership; }
+        public FakeEventDetailClient(EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false)
+        { _model = model; _myBooking = myBooking; _hasMembership = hasMembership; _trialEligible = trialEligible; }
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => Task.FromResult(_model);
         public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken ct)
         {
@@ -833,6 +864,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(RegisterOutcome.Waitlisted);
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(_myBooking);
+        public Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(_trialEligible);
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
             => Task.FromResult(CancelOutcome.Cancelled);
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken ct)

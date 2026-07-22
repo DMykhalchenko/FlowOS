@@ -111,6 +111,10 @@
      answer that question for them yet, so the badge is a STATE OF THE RECORD, not of attendance.
      Outlined rather than filled — it must not compete with the two fulfilment badges above. */
   .badge.unlinked{color:var(--sumi-3);background:transparent;box-shadow:inset 0 0 0 1px var(--line-1)}
+  /* #3259 — free-trial offer for an eligible newcomer. Outlined (never filled) so it does not compete
+     with the dock's «Записатися»; in the «take» tone, matching the «Безкоштовно» price treatment, because
+     it says the class is free FOR THEM. Reports an offer, not an action — the price stays visible beside it. */
+  .badge.trial{color:var(--take);background:transparent;box-shadow:inset 0 0 0 1px var(--take)}
   /* The reason line. Takes the full row width so the name column never reflows against it. */
   .rsub{font-size:12px;color:var(--sumi-3);flex-basis:100%;margin:0}
   .ractions{display:flex;gap:6px;flex-basis:100%}
@@ -141,7 +145,7 @@
         <div class="ev-rows">
           <div class="row"><span class="ic">🗓</span><span>субота, 4 липня</span><span class="rt">09:00–10:30</span></div>
           <div class="row"><span class="ic">🚪</span><span>Зал «Вода»</span></div>
-          <div class="row price"><span class="ic">₴</span><span>Ціна</span><span class="val rt">250.00 UAH</span></div>
+          <div class="row price"><span class="ic">₴</span><span>Ціна</span><span class="badge trial">Безкоштовне пробне</span><span class="val rt">250.00 UAH</span></div>
         </div>
         <p class="desc">Плавна практика для початку дня: розігрів, базові асани, дихальні техніки. Підходить для будь-якого рівня.</p>
         <div class="cap-box">

@@ -1826,6 +1826,9 @@
   <data name="Detail.Free" xml:space="preserve">
     <value>Безкоштовно</value>
   </data>
+  <data name="Detail.TrialBadge" xml:space="preserve">
+    <value>Безкоштовне пробне</value>
+  </data>
   <data name="Detail.NoSpotsLeft" xml:space="preserve">
     <value>Немає вільних місць</value>
   </data>

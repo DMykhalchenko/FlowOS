@@ -1826,6 +1826,9 @@
   <data name="Detail.Free" xml:space="preserve">
     <value>Free</value>
   </data>
+  <data name="Detail.TrialBadge" xml:space="preserve">
+    <value>Free trial</value>
+  </data>
   <data name="Detail.NoSpotsLeft" xml:space="preserve">
     <value>No spots left</value>
   </data>
