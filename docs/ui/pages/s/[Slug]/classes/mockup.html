@@ -30,6 +30,22 @@ body { margin:0; font-family: var(--sans); }
 .cls-book-link { color:var(--take); font-size:13px; text-decoration:none; }
 .loading-text, .notfound-text, .empty-text { color:var(--sumi-3); font-size:var(--text-sm); }
 .flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; }
+/* #2846 S3 — week + month views (desktop; mobile stays agenda). Schematic — the real visual record is the
+   live screenshots on the #2846 PR; source of truth is spec.md. */
+.seg-row { display:flex; justify-content:center; gap:0; margin:0 0 20px; }
+.seg-row button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 16px; cursor:pointer; }
+.seg-row button:first-child { border-radius:var(--r-md) 0 0 var(--r-md); }
+.seg-row button:last-child { border-radius:0 var(--r-md) var(--r-md) 0; }
+.seg-row button.on { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.wk-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
+.wk-col-h { text-align:center; font-size:10px; color:var(--sumi-3); text-transform:uppercase; padding-bottom:6px; border-bottom:1px solid var(--line); }
+.wk-slot { margin-top:6px; padding:6px; border:1px solid var(--line-1); border-radius:8px; font-size:11px; }
+.wk-slot .cls-spots { font-size:9px; }
+.mo-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+.mo-cell { aspect-ratio:1; border:1px solid var(--line-1); border-radius:12px; padding:8px; display:flex; flex-direction:column; }
+.mo-cell.muted { opacity:.4; }
+.mo-num { font-family:var(--serif); font-size:14px; }
+.mo-density { margin-top:auto; font-size:11px; font-weight:600; color:var(--take); }
 </style>
 </head>
 <body>
@@ -40,6 +56,8 @@ body { margin:0; font-family: var(--sans); }
       <button data-state="loading" aria-pressed="false" onclick="showState('loading')">Initial loading</button>
       <button data-state="empty" aria-pressed="false" onclick="showState('empty')">Empty data</button>
       <button data-state="notfound" aria-pressed="false" onclick="showState('notfound')">Not found</button>
+      <button data-state="week" aria-pressed="false" onclick="showState('week')">Week (desktop)</button>
+      <button data-state="month" aria-pressed="false" onclick="showState('month')">Month (desktop)</button>
     </div>
 
     <div class="state-panel is-active" data-state="loaded">
@@ -84,6 +102,47 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel" data-state="notfound">
       <p class="notfound-text">This studio could not be found.</p>
       <a class="flow-link" href="#">Go home</a>
+    </div>
+
+    <!-- #2846 S3 — Week view (desktop default; collapses to agenda on mobile). Same four capacity states. -->
+    <div class="state-panel" data-state="week">
+      <div class="seg-row"><button class="on">Week</button><button>Month</button><button>List</button></div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:16px;">
+        <span style="font-family:var(--serif);font-weight:600;">2 – 8 Jun</span>
+      </div>
+      <div class="wk-grid">
+        <div><div class="wk-col-h">Mon<br>2</div></div>
+        <div><div class="wk-col-h">Tue<br>3</div><div class="wk-slot"><strong>Vinyasa</strong> 18:00<br><span class="cls-spots cls-spots--urgent">Only 2</span></div></div>
+        <div><div class="wk-col-h">Wed<br>4</div></div>
+        <div><div class="wk-col-h">Thu<br>5</div><div class="wk-slot"><strong>Pilates</strong> 09:00<br><span class="cls-spots">8 of 12</span></div></div>
+        <div><div class="wk-col-h">Fri<br>6</div></div>
+        <div><div class="wk-col-h">Sat<br>7</div><div class="wk-slot" style="opacity:.6;"><strong style="text-decoration:line-through;">Restorative</strong> 10:00<br><span class="cls-spots">Cancelled</span></div></div>
+        <div><div class="wk-col-h">Sun<br>8</div></div>
+      </div>
+    </div>
+
+    <!-- #2846 S3 — Month view: §5 day-cell density grid; tapping a day opens that day's agenda (not shown). -->
+    <div class="state-panel" data-state="month">
+      <div class="seg-row"><button>Week</button><button class="on">Month</button><button>List</button></div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:16px;">
+        <span style="font-family:var(--serif);font-weight:600;">June 2026</span>
+      </div>
+      <div class="mo-grid">
+        <div class="mo-cell muted"><span class="mo-num">26</span></div>
+        <div class="mo-cell muted"><span class="mo-num">27</span></div>
+        <div class="mo-cell muted"><span class="mo-num">28</span></div>
+        <div class="mo-cell muted"><span class="mo-num">29</span></div>
+        <div class="mo-cell muted"><span class="mo-num">30</span></div>
+        <div class="mo-cell muted"><span class="mo-num">31</span></div>
+        <div class="mo-cell"><span class="mo-num">1</span></div>
+        <div class="mo-cell"><span class="mo-num">2</span><span class="mo-density">3</span></div>
+        <div class="mo-cell"><span class="mo-num">3</span><span class="mo-density">1</span></div>
+        <div class="mo-cell"><span class="mo-num">4</span></div>
+        <div class="mo-cell"><span class="mo-num">5</span><span class="mo-density">2</span></div>
+        <div class="mo-cell"><span class="mo-num">6</span></div>
+        <div class="mo-cell"><span class="mo-num">7</span></div>
+        <div class="mo-cell"><span class="mo-num">8</span></div>
+      </div>
     </div>
 
   </div>

@@ -553,6 +553,24 @@
   <data name="StudioClasses.Today" xml:space="preserve">
     <value>Сьогодні</value>
   </data>
+  <data name="StudioClasses.ViewWeek" xml:space="preserve">
+    <value>Тиждень</value>
+  </data>
+  <data name="StudioClasses.ViewMonth" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="StudioClasses.ViewAgenda" xml:space="preserve">
+    <value>Список</value>
+  </data>
+  <data name="StudioClasses.PrevPeriod" xml:space="preserve">
+    <value>Попередній період</value>
+  </data>
+  <data name="StudioClasses.NextPeriod" xml:space="preserve">
+    <value>Наступний період</value>
+  </data>
+  <data name="StudioClasses.MonthDayCount" xml:space="preserve">
+    <value>{0} занять</value>
+  </data>
   <data name="StudioClasses.Tomorrow" xml:space="preserve">
     <value>Завтра</value>
   </data>
