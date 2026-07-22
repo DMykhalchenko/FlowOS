@@ -8,14 +8,14 @@
 }
 
 .sub-grp {
-    padding-top: var(--sp-4);
+    padding-top: 16px;
 }
 
 .sub-grp-head {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
-    margin-bottom: var(--sp-3);
+    gap: 12px;
+    margin-bottom: 12px;
 }
 
 .sub-grp-head .lbl {
@@ -37,7 +37,7 @@
 .sub-status {
     display: flex;
     align-items: flex-start;
-    gap: var(--sp-3);
+    gap: 12px;
 }
 
 .sub-dot {
@@ -58,7 +58,7 @@
 .sub-status-head {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
+    gap: 8px;
     font-size: 15px;
     font-weight: 500;
     color: var(--sumi);
@@ -79,9 +79,9 @@
 .sub-banner {
     display: flex;
     align-items: flex-start;
-    gap: var(--sp-2);
-    margin-top: var(--sp-3);
-    padding: var(--sp-3);
+    gap: 8px;
+    margin-top: 12px;
+    padding: 12px;
     border-radius: var(--r-md);
     background: var(--ouchre-lo);
     font-size: 13px;
@@ -95,9 +95,9 @@
 .sub-assist {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
-    margin-top: var(--sp-3);
-    padding: var(--sp-2) 0;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 8px 0;
     text-decoration: none;
     color: inherit;
     border-radius: var(--r-sm);
@@ -146,8 +146,8 @@
 .sub-card {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
-    padding: var(--sp-2) 0;
+    gap: 12px;
+    padding: 8px 0;
 }
 
 .sub-card-brand {
@@ -170,7 +170,7 @@
 .sub-muted {
     font-size: 13px;
     color: var(--sumi-3);
-    padding: var(--sp-2) 0;
+    padding: 8px 0;
     margin: 0;
 }
 
@@ -185,8 +185,8 @@
     animation: sub-shimmer 1.4s ease infinite;
 }
 
-.sub-sk--head { width: 52%; margin: var(--sp-4) 0 0; }
-.sub-sk--meta { width: 72%; margin: var(--sp-3) 0 0; }
+.sub-sk--head { width: 52%; margin: 16px 0 0; }
+.sub-sk--meta { width: 72%; margin: 12px 0 0; }
 
 @keyframes sub-shimmer {
     0% { background-position: 100% 0; }
