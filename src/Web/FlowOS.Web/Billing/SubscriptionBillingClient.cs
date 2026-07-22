@@ -74,7 +74,10 @@ public sealed class SubscriptionBillingClient : ISubscriptionBillingClient
             SubscriptionStatus.PastDue => SubscriptionViewState.PastDue,
             SubscriptionStatus.Suspended => SubscriptionViewState.Suspended,
             SubscriptionStatus.Cancelled => SubscriptionViewState.Cancelled,
-            _ => SubscriptionViewState.Free,
+            // Fail loud on an unmapped status rather than silently showing a subscribed subject as Free:
+            // SubscriptionStatus is append-only, so a value added later must force a mapping decision here,
+            // not decay into the free plan. (Free is the no-row case above, never a subscription status.)
+            _ => throw new InvalidOperationException($"platform.subscription.unmapped_status:{subscription.Status}"),
         };
 
         return new SubscriptionBillingView(
