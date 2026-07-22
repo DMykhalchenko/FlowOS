@@ -135,6 +135,22 @@ else
                     @bind-Value="_timingValue"
                     @bind-Value:after="OnTimingChangedAsync" />
     </section>
+
+    @* #3262 — provider free-trial toggle for newcomers, placed after the payment-timing control as one
+       more settings group. Ships Free mode only; Discounted is applied in Feature B. *@
+    <section class="ps-grp" aria-label="@Shared["PaymentsSettings.TrialHeading"]">
+        <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.TrialHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+        <p class="ps-intro">@Shared["PaymentsSettings.TrialIntro"]</p>
+        @if (!string.IsNullOrWhiteSpace(_trialMessage))
+        {
+            <p class="flow-inline-message flow-inline-message-success" role="status">@_trialMessage</p>
+        }
+        <FlowSelect Label="@Shared["PaymentsSettings.TrialLabel"].Value"
+                    Name="trial-class"
+                    Options="TrialOptions"
+                    @bind-Value="_trialValue"
+                    @bind-Value:after="OnTrialChangedAsync" />
+    </section>
 }
 
 @code {
@@ -161,6 +177,17 @@ else
         new(((int)PaymentTimingPolicy.Off).ToString(), Shared["PaymentsSettings.TimingOff"]),
         new(((int)PaymentTimingPolicy.Optional).ToString(), Shared["PaymentsSettings.TimingOptional"]),
         new(((int)PaymentTimingPolicy.Required).ToString(), Shared["PaymentsSettings.TimingRequired"]),
+    ];
+
+    // #3262 — provider free-trial toggle (Free mode; Discounted applied in Feature B).
+    private string _trialValue = "0";
+    private bool _trialBusy;
+    private string? _trialMessage;
+
+    private IReadOnlyList<FlowSelectOption> TrialOptions =>
+    [
+        new("0", Shared["PaymentsSettings.TrialDisabled"]),
+        new("1", Shared["PaymentsSettings.TrialEnabled"]),
     ];
 
     protected override async Task OnInitializedAsync()
@@ -192,6 +219,9 @@ else
         var policy = await PaymentsClient.GetPaymentTimingPolicyAsync(_tenantId, CancellationToken.None);
         _timingValue = ((int)policy).ToString();
 
+        var trial = await PaymentsClient.GetTrialClassPolicyAsync(_tenantId, CancellationToken.None);
+        _trialValue = trial.Enabled ? "1" : "0";
+
         _loading = false;
     }
 
@@ -209,6 +239,25 @@ else
         finally
         {
             _timingBusy = false;
+        }
+    }
+
+    private async Task OnTrialChangedAsync()
+    {
+        if (_trialBusy || !int.TryParse(_trialValue, out var raw)) return;
+        _trialBusy = true;
+        _trialMessage = null;
+        StateHasChanged();
+        try
+        {
+            // Free mode this slice: enabling stores a Free policy (no price); disabling turns the offer off.
+            var result = await PaymentsClient.SetTrialClassPolicyAsync(
+                _tenantId, enabled: raw == 1, TrialPricingMode.Free, discountedPriceKopecks: null, CancellationToken.None);
+            _trialMessage = result.Success ? Shared["PaymentsSettings.TrialSaved"].Value : null;
+        }
+        finally
+        {
+            _trialBusy = false;
         }
     }
 

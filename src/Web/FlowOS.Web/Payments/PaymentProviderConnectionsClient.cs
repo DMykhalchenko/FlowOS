@@ -23,6 +23,11 @@ public interface IPaymentProviderConnectionsClient
     // #2949 — the studio's booking payment-timing policy (required/optional/off). Read defaults to Off.
     Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken);
     Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken);
+
+    // #3262 — the studio's trial-class policy: enable a Free trial for newcomers. Read defaults to disabled.
+    // Discounted mode is storable (A1's VO) but not applied until Feature B, so the UI ships Free only.
+    Task<TrialClassPolicyResult> GetTrialClassPolicyAsync(Guid tenantId, CancellationToken cancellationToken);
+    Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken);
 }
 
 public sealed record PaymentsAdminResult(bool Success, string? ErrorCode = null)
@@ -40,6 +45,8 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
     private readonly DisconnectPaymentProviderHandler _disconnect;
     private readonly GetPaymentTimingPolicyQueryHandler _getPolicy;
     private readonly SetPaymentTimingPolicyHandler _setPolicy;
+    private readonly GetTrialClassPolicyQueryHandler _getTrialPolicy;
+    private readonly SetTrialClassPolicyHandler _setTrialPolicy;
 
     public PaymentProviderConnectionsClient(
         GetPaymentProviderConnectionsQueryHandler getConnections,
@@ -48,7 +55,9 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
         UpdatePayoutDestinationHandler updatePayout,
         DisconnectPaymentProviderHandler disconnect,
         GetPaymentTimingPolicyQueryHandler getPolicy,
-        SetPaymentTimingPolicyHandler setPolicy)
+        SetPaymentTimingPolicyHandler setPolicy,
+        GetTrialClassPolicyQueryHandler getTrialPolicy,
+        SetTrialClassPolicyHandler setTrialPolicy)
     {
         _getConnections = getConnections;
         _connect = connect;
@@ -57,6 +66,8 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
         _disconnect = disconnect;
         _getPolicy = getPolicy;
         _setPolicy = setPolicy;
+        _getTrialPolicy = getTrialPolicy;
+        _setTrialPolicy = setTrialPolicy;
     }
 
     public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
@@ -66,6 +77,26 @@ public sealed class PaymentProviderConnectionsClient : IPaymentProviderConnectio
     {
         await _setPolicy.HandleAsync(new SetPaymentTimingPolicyCommand(new TenantId(tenantId), policy), cancellationToken);
         return PaymentsAdminResult.Ok();
+    }
+
+    public Task<TrialClassPolicyResult> GetTrialClassPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+        => _getTrialPolicy.HandleAsync(new GetTrialClassPolicyQuery(new TenantId(tenantId)), cancellationToken);
+
+    public async Task<PaymentsAdminResult> SetTrialClassPolicyAsync(
+        Guid tenantId, bool enabled, TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _setTrialPolicy.HandleAsync(
+                new SetTrialClassPolicyCommand(new TenantId(tenantId), enabled, mode, discountedPriceKopecks), cancellationToken);
+            return PaymentsAdminResult.Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            // The aggregate re-guards the mode/price invariants (trial.free_mode_forbids_price /
+            // trial.discounted_price_required); surface the key rather than a 500.
+            return PaymentsAdminResult.Fail(ex.Message);
+        }
     }
 
     public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(Guid tenantId, CancellationToken cancellationToken)

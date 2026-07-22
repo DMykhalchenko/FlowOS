@@ -148,6 +148,32 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
             Assert.Contains("in progress", cut.Markup, StringComparison.OrdinalIgnoreCase));
     }
 
+    // #3262 — the provider free-trial toggle, alongside the payment-timing control. Enabling stores a Free
+    // policy (no price this slice); disabling turns the offer off.
+    [Fact]
+    public async Task TrialToggle_Enable_PersistsAFreePolicy()
+    {
+        var client = new FakePaymentProviderConnectionsClient([]);
+        var cut = RenderWith(client);
+
+        await cut.InvokeAsync(() => cut.Find("#trial-class").Change("1"));
+
+        cut.WaitForAssertion(() => Assert.True(client.TrialEnabled));
+        Assert.Equal(TrialPricingMode.Free, client.TrialMode);
+        Assert.Null(client.TrialPrice);
+    }
+
+    [Fact]
+    public async Task TrialToggle_Disable_TurnsTheOfferOff()
+    {
+        var client = new FakePaymentProviderConnectionsClient([]) { TrialEnabled = true };
+        var cut = RenderWith(client);
+
+        await cut.InvokeAsync(() => cut.Find("#trial-class").Change("0"));
+
+        cut.WaitForAssertion(() => Assert.False(client.TrialEnabled));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(FakePaymentProviderConnectionsClient client)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
@@ -187,6 +213,21 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         public Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken ct)
         {
             TimingPolicy = policy;
+            return Task.FromResult(PaymentsAdminResult.Ok());
+        }
+
+        public bool TrialEnabled { get; set; }
+        public TrialPricingMode TrialMode { get; set; } = TrialPricingMode.Free;
+        public long? TrialPrice { get; set; }
+
+        public Task<TrialClassPolicyResult> GetTrialClassPolicyAsync(Guid tenantId, CancellationToken ct)
+            => Task.FromResult(TrialEnabled ? new TrialClassPolicyResult(true, TrialMode, TrialPrice) : TrialClassPolicyResult.Disabled);
+
+        public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken ct)
+        {
+            TrialEnabled = enabled;
+            TrialMode = mode;
+            TrialPrice = discountedPriceKopecks;
             return Task.FromResult(PaymentsAdminResult.Ok());
         }
 

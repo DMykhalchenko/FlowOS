@@ -89,6 +89,8 @@ public static class PaymentsInfrastructureExtensions
         // green on its own.
         services.AddScoped<ITenantTrialPolicyRepository, TenantTrialPolicyRepository>();
         services.AddScoped<GetTrialClassPolicyQueryHandler>();
+        // #3262 — A4 (provider trial toggle) is the first SET consumer, via PaymentProviderConnectionsClient.
+        services.AddScoped<SetTrialClassPolicyHandler>();
 
         // #2982 — reading one payment's state by order id, for the return-from-hosted-checkout surface.
         services.AddScoped<GetPaymentStatusByOrderIdQueryHandler>();
