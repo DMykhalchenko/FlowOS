@@ -109,6 +109,10 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.BuildingBlocks.Application.Entitlements.IProEntitlementQuery,
             FlowOS.Modules.Platform.Infrastructure.Subscriptions.ProEntitlementQuery>();
 
+        // #3185 — one-time Pro cutover backfill: grandfathers existing Shop/Gamification studios into a Pro
+        // trial. The Web composition root enumerates the affected subjects (cross-schema) and calls this.
+        services.AddScoped<FlowOS.Modules.Platform.Application.Subscriptions.GrandfatherProTrialHandler>();
+
         // #3180c — the platform-billing LiqPay provider + its single merchant credential (config, not
         // per-tenant). Stateless (only IOptions), so a singleton; a separate context from client→studio Payments.
         services.Configure<FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>(

@@ -422,6 +422,15 @@ if (applyMigrations)
         Environment.GetEnvironmentVariable("FLOWOS_SEED_PROFILE"),
         sp,
         CancellationToken.None);
+
+    // #3185 — Pro cutover: grandfather every studio already using Shop/Gamification into a time-boxed Pro
+    // trial so none is locked out now that those surfaces are Pro-gated. Idempotent (skips subjects that
+    // already have a subscription), so it is safe to run on every boot and no-ops once the cutover is done.
+    // After seeding so a locally-seeded studio is grandfathered too; in staging/production seeding is a no-op.
+    await ProCutoverGrandfatherBackfill.RunAsync(
+        sp.GetRequiredService<GamificationDbContext>(),
+        sp.GetRequiredService<FlowOS.Modules.Platform.Application.Subscriptions.GrandfatherProTrialHandler>(),
+        sp.GetRequiredService<TimeProvider>());
 }
 
 // HTML error-page redirects are for page navigation; /media serves assets and must return raw
