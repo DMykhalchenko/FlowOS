@@ -11,6 +11,13 @@ dotnet_analyzer_diagnostic.category-Security.severity = warning
 
 # Keep M0 low-noise while still surfacing correctness risk.
 dotnet_diagnostic.CS1591.severity = none
+# RCS1139 (add <summary> to a doc comment) fights this codebase's pervasive house style — rich
+# `/// prose` written directly, without the <summary> wrapper — and its only auto-fix inserts an EMPTY
+# <summary></summary> that documents nothing. With CS1591 already `none` (no mandatory doc ceremony),
+# enforcing RCS1139 is inconsistent noise: it was the sole source of every `dotnet format
+# --verify-no-changes` violation on main (20+ files, growing) and blocked adding the CI format gate
+# (flowos-ops#797/#803). Demote it so the gate enforces whitespace + style + every OTHER analyzer.
+dotnet_diagnostic.RCS1139.severity = none
 # Static factory methods on generic types (e.g. PagedResult<T>.From) are intentional.
 dotnet_diagnostic.CA1000.severity = none
 dotnet_diagnostic.CS8618.severity = warning
