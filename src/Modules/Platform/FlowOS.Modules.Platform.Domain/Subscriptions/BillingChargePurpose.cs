@@ -12,4 +12,9 @@ public enum BillingChargePurpose
     // A server-side recurring charge against the saved token — a renewal the scheduler drove. A success
     // advances the paid period; a failure enters dunning.
     Renewal,
+
+    // The scheduler's server-side token charge that converts a Trialing subject to paid at trial end (#3212)
+    // — the card was already attached (AttachPaymentMethod), so it is a token charge, not a hosted capture.
+    // Success → Activate; failure → the trial lapses to Suspended (owner ruling A: no paid grace).
+    Conversion,
 }

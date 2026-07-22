@@ -89,4 +89,25 @@ public sealed class BillingProviderTests
             () => Provider().BuildTokenChargeRequest(new RecurringToken(""), Context()));
         Assert.Equal("platform.billing.method_token_required", ex.Message);
     }
+
+    // --- status re-query (#3212, lost-callback recovery) ---
+
+    [Fact]
+    public void StatusRequest_IsAReadOnlyQuery_OnTheOrder_AndSigned()
+    {
+        var request = Provider().BuildStatusRequest("plat:renewal:studio:abc:nonce");
+        var payload = Decode(request.Data);
+
+        Assert.Equal("status", payload.GetProperty("action").GetString()); // read-only — can never charge
+        Assert.Equal("plat:renewal:studio:abc:nonce", payload.GetProperty("order_id").GetString());
+        Assert.False(payload.TryGetProperty("amount", out _)); // no amount on a status query
+        Assert.True(LiqPayBillingSignature.Verify(request.Data, request.Signature, Priv));
+    }
+
+    [Fact]
+    public void StatusRequest_WithNoOrderId_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Provider().BuildStatusRequest("  "));
+        Assert.Equal("platform.billing.status_order_required", ex.Message);
+    }
 }

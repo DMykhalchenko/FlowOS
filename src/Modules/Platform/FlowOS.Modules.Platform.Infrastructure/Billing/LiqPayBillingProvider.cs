@@ -61,6 +61,24 @@ public sealed class LiqPayBillingProvider : IBillingProvider
         return Sign(payload);
     }
 
+    public BillingProviderRequest BuildStatusRequest(string orderId)
+    {
+        if (string.IsNullOrWhiteSpace(orderId))
+            throw new InvalidOperationException("platform.billing.status_order_required");
+
+        // action:status is a read-only query — it returns the order's authoritative result and can never
+        // move money, so a lost-callback recovery re-queries rather than re-charges.
+        var payload = new
+        {
+            version = Version,
+            public_key = _options.LiqPayPublicKey,
+            action = "status",
+            order_id = orderId,
+        };
+
+        return Sign(payload);
+    }
+
     private static string Amount(BillingChargeContext context)
         => context.Amount.Uah.ToString("F2", CultureInfo.InvariantCulture);
 

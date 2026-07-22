@@ -9,6 +9,16 @@ public interface ISubscriptionRepository
 {
     Task<Subscription?> FindBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken);
 
+    // The renewal scheduler's due set (#3212): a Trialing subject at trial end with a card (trial-convert),
+    // OR an Active/PastDue subject whose NextChargeAt has arrived with a card (renewal). Excludes any row
+    // with a charge already in flight (ChargeInitiatedAt != null) so a re-sweep never double-charges. A
+    // no-card trial past its end is NOT returned here — that lapses via ExpireTrial, no provider call.
+    Task<IReadOnlyList<Subscription>> FindDueForChargeAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
+    // In-flight charges whose result never arrived (#3212): ChargeInitiatedAt older than the reconciliation
+    // timeout. The scheduler settles each by a status re-query, never a re-charge.
+    Task<IReadOnlyList<Subscription>> FindStuckInFlightAsync(DateTimeOffset cutoff, CancellationToken cancellationToken);
+
     Task AddAsync(Subscription subscription, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);

@@ -49,6 +49,10 @@ public sealed class ProEntitlementQueryTests
         public FakeSubscriptionRepository(Subscription? subscription) => _subscription = subscription;
         public Task<Subscription?> FindBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
             => Task.FromResult(_subscription);
+        public Task<IReadOnlyList<Subscription>> FindDueForChargeAsync(DateTimeOffset now, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<Subscription>>([]);
+        public Task<IReadOnlyList<Subscription>> FindStuckInFlightAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<Subscription>>([]);
         public Task AddAsync(Subscription subscription, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }

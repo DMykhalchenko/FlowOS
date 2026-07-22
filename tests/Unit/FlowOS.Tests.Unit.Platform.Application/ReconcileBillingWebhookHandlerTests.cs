@@ -30,7 +30,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
 
         Assert.Equal("platform.billing.invalid_signature", ex.Message);
         Assert.Equal(SubscriptionStatus.Active, sub.Status);
-        Assert.Null(sub.NextChargeAt);            // Renew never ran
+        Assert.Equal(KnownPeriodEnd, sub.CurrentPeriodEndsAt); // Renew never ran (it would advance the period)
         Assert.Empty(env.Callbacks.Recorded);     // nothing deduped
     }
 
@@ -95,7 +95,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
         await env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None);
 
         Assert.Equal(SubscriptionStatus.Active, sub.Status);
-        Assert.NotNull(sub.NextChargeAt);     // Renew sets it; Activate did not
+        Assert.True(sub.CurrentPeriodEndsAt > KnownPeriodEnd); // Renew advanced the paid period
         Assert.Equal(0, sub.DunningAttempt);
     }
 
@@ -112,6 +112,33 @@ public sealed class ReconcileBillingWebhookHandlerTests
         Assert.Equal(1, sub.DunningAttempt);
     }
 
+    // --- conversion (trial-convert token charge) ---
+
+    [Fact]
+    public async Task ConversionSuccess_ConvertsTheTrialToActive_AndArmsTheFirstRenewal()
+    {
+        var sub = TrialingSubscription();
+        var env = Env(sub);
+        var order = BillingOrderReference.New(BillingChargePurpose.Conversion, Subject);
+
+        await env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None);
+
+        Assert.Equal(SubscriptionStatus.Active, sub.Status);
+        Assert.NotNull(sub.NextChargeAt); // Activate now arms the first renewal
+    }
+
+    [Fact]
+    public async Task ConversionFailure_LapsesTheTrialToSuspended()
+    {
+        var sub = TrialEndedSubscription();
+        var env = Env(sub);
+        var order = BillingOrderReference.New(BillingChargePurpose.Conversion, Subject);
+
+        await env.Handler.HandleAsync(Command(order, "failure"), CancellationToken.None);
+
+        Assert.Equal(SubscriptionStatus.Suspended, sub.Status); // owner ruling A: no paid grace
+    }
+
     // --- idempotency ---
 
     [Fact]
@@ -125,7 +152,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
         await env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None);
 
         Assert.Equal(SubscriptionStatus.Active, sub.Status);
-        Assert.Null(sub.NextChargeAt);   // Renew was skipped — no second transition
+        Assert.Equal(KnownPeriodEnd, sub.CurrentPeriodEndsAt); // Renew was skipped — period untouched
         Assert.Equal(0, sub.DunningAttempt);
     }
 
@@ -139,7 +166,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
         await env.Handler.HandleAsync(Command(order, "processing"), CancellationToken.None);
 
         Assert.Equal(SubscriptionStatus.Active, sub.Status);
-        Assert.Null(sub.NextChargeAt);
+        Assert.Equal(KnownPeriodEnd, sub.CurrentPeriodEndsAt); // no transition
         // Not deduped — the eventual terminal callback (a different status) must still land.
         Assert.False(env.Callbacks.IsRecorded(order.ToOrderId(), "processing"));
     }
@@ -180,10 +207,21 @@ public sealed class ReconcileBillingWebhookHandlerTests
     private static Subscription TrialingSubscription()
         => Subscription.StartTrial(Subject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
 
+    // A trial whose 14 days have already elapsed — the state a conversion charge's callback finds it in
+    // (the scheduler only fires a conversion charge once TrialEndsAt<=now).
+    private static Subscription TrialEndedSubscription()
+        => Subscription.StartTrial(Subject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow.AddDays(-15), TimeSpan.FromDays(14));
+
+    // A distinctive, clearly-in-the-past period end so a Renew (which advances CurrentPeriodEndsAt to a
+    // now-based future value) is unmistakably distinguishable from a no-op that leaves it untouched. Note:
+    // since #3212 Activate also arms NextChargeAt, so NextChargeAt is no longer a "Renew didn't run" proxy —
+    // CurrentPeriodEndsAt is.
+    private static readonly DateTimeOffset KnownPeriodEnd = new(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     private static Subscription ActiveSubscription()
     {
         var sub = TrialingSubscription();
-        sub.Activate(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMonths(1));
+        sub.Activate(KnownPeriodEnd.AddDays(-30), KnownPeriodEnd);
         return sub;
     }
 
@@ -233,21 +271,7 @@ public sealed class ReconcileBillingWebhookHandlerTests
         public string Hash(string token) => "hash:" + token;
     }
 
-    private sealed class FakeSubscriptionRepository(Subscription subscription) : ISubscriptionRepository
-    {
-        public int SaveCount { get; private set; }
-
-        public Task<Subscription?> FindBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
-            => Task.FromResult<Subscription?>(subscription.Subject == subject ? subscription : null);
-
-        public Task AddAsync(Subscription subscription, CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public Task SaveChangesAsync(CancellationToken cancellationToken)
-        {
-            SaveCount++;
-            return Task.CompletedTask;
-        }
-    }
+    // Subscription repo fake is the shared FlowOS.Tests.Unit.Platform.Application.FakeSubscriptionRepository.
 
     private sealed class FakeBillingPaymentMethodRepository : IBillingPaymentMethodRepository
     {

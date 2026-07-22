@@ -45,3 +45,10 @@ public sealed record SubscriptionChargeFailed(
 // or the subject replaced it. The convert-charge scheduler (#3180d) reacts to a trial that now has one.
 public sealed record SubscriptionPaymentMethodAttached(
     SubscriptionId SubscriptionId, SubscriptionSubject Subject, BillingPaymentMethodId MethodId, DateTimeOffset At);
+
+// A recurring charge was ISSUED to the provider for this subject (#3212) — the in-flight marker was armed
+// with OrderId. Audit trail for the async money path; a future stuck-charge alert consumer subscribes here.
+// Not the RESULT (that is SubscriptionRenewed/Activated/ChargeFailed via the webhook) — only that a charge
+// was started.
+public sealed record SubscriptionChargeInitiated(
+    SubscriptionId SubscriptionId, SubscriptionSubject Subject, string OrderId, BillingChargePurpose Purpose, DateTimeOffset At);

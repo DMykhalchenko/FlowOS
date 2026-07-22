@@ -195,6 +195,10 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             // #3180 — the dunning counter and the next-charge clock the renewal scheduler reads.
             b.Property(s => s.DunningAttempt).HasColumnName("dunning_attempt");
             b.Property(s => s.NextChargeAt).HasColumnName("next_charge_at");
+            // #3212 — the in-flight-charge marker: a non-null ChargeInitiatedAt excludes the row from the
+            // due-for-charge sweep, and PendingChargeOrderId is the stable order_id reused across a retry.
+            b.Property(s => s.ChargeInitiatedAt).HasColumnName("charge_initiated_at");
+            b.Property(s => s.PendingChargeOrderId).HasColumnName("pending_charge_order_id").HasMaxLength(200);
             // #3180b — the attached card-on-file. A plain id column, NOT an FK: BillingPaymentMethod is a
             // separate aggregate (independent lifecycle), referenced by id like Booking.MembershipId.
             b.Property(s => s.PaymentMethodId).HasColumnName("payment_method_id")

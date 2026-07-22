@@ -16,10 +16,10 @@ public sealed record ReconcileBillingWebhookCommand(string Data, string Signatur
 
 public sealed class ReconcileBillingWebhookHandler
 {
-    // Billing POLICY the platform owns (owner ruling 2026-07-21): monthly Pro, dunning suspends after the
-    // 3rd consecutive failure. The aggregate only counts and advances — these say by how much.
+    // Billing POLICY the platform owns. Monthly Pro; dunning (owner ruling 2026-07-22): retry +1d then +3d,
+    // suspend on the 3rd failure. The aggregate only counts, arms and transitions — these say by how much.
     private const int BillingPeriodMonths = 1;
-    private const int MaxDunningAttempts = 3;
+    private static readonly DunningPolicy Dunning = new(MaxAttempts: 3, RetryDelays: [TimeSpan.FromDays(1), TimeSpan.FromDays(3)]);
 
     // LiqPay terminal statuses this slice acts on. Only these drive a transition; any other value
     // (processing, wait_secure, hold_wait, and post-success events like reversed/expired we do NOT yet
@@ -119,7 +119,18 @@ public sealed class ReconcileBillingWebhookHandler
                 if (outcome == ChargeOutcome.Success)
                     subscription.Renew(now, periodEnd, periodEnd);
                 else
-                    subscription.RecordChargeFailure(now, MaxDunningAttempts);
+                    subscription.RecordChargeFailure(now, Dunning);
+                break;
+
+            // The scheduler's trial-convert token charge (#3212), Trialing only. Success converts the trial
+            // to Active; a failure lapses it to Suspended (owner ruling A: a never-paid card earns no paid
+            // grace). ExpireTrial's trial-ended precondition holds because the scheduler only fires a
+            // conversion charge once TrialEndsAt<=now.
+            case BillingChargePurpose.Conversion when subscription.Status == SubscriptionStatus.Trialing:
+                if (outcome == ChargeOutcome.Success)
+                    subscription.Activate(now, periodEnd);
+                else
+                    subscription.ExpireTrial(now);
                 break;
 
                 // A failed capture (trial untouched, subject can retry the convert-CTA) and any out-of-state

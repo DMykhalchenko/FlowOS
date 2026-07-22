@@ -17,6 +17,19 @@ internal sealed class FakeSubscriptionRepository : ISubscriptionRepository
     public Task<Subscription?> FindBySubjectAsync(SubscriptionSubject subject, CancellationToken cancellationToken)
         => Task.FromResult(_stored.FirstOrDefault(s => s.Subject == subject));
 
+    public Task<IReadOnlyList<Subscription>> FindDueForChargeAsync(DateTimeOffset now, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<Subscription>>(_stored
+            .Where(s => s.ChargeInitiatedAt is null
+                && ((s.Status == SubscriptionStatus.Trialing && s.TrialEndsAt <= now && s.PaymentMethodId is not null)
+                    || (s.Status is SubscriptionStatus.Active or SubscriptionStatus.PastDue
+                        && s.NextChargeAt <= now && s.PaymentMethodId is not null)))
+            .ToList());
+
+    public Task<IReadOnlyList<Subscription>> FindStuckInFlightAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<Subscription>>(_stored
+            .Where(s => s.ChargeInitiatedAt is not null && s.ChargeInitiatedAt <= cutoff)
+            .ToList());
+
     public Task AddAsync(Subscription subscription, CancellationToken cancellationToken)
     {
         _stored.Add(subscription);

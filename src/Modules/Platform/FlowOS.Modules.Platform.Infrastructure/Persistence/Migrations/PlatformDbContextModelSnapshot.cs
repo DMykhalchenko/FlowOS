@@ -359,6 +359,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("cancelled_at");
 
+                    b.Property<DateTimeOffset?>("ChargeInitiatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("charge_initiated_at");
+
                     b.Property<DateTimeOffset?>("CurrentPeriodEndsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("current_period_ends_at");
@@ -374,6 +378,11 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("PaymentMethodId")
                         .HasColumnType("uuid")
                         .HasColumnName("payment_method_id");
+
+                    b.Property<string>("PendingChargeOrderId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("pending_charge_order_id");
 
                     b.Property<int>("Plan")
                         .HasColumnType("integer")

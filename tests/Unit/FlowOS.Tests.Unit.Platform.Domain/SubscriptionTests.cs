@@ -9,9 +9,18 @@ public sealed class SubscriptionTests
 {
     private static readonly DateTimeOffset Now = new(2026, 7, 21, 12, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan Trial = TimeSpan.FromDays(14);
+    // Owner-ruled dunning (#3212): retry +1d then +3d, suspend on the 3rd failure.
+    private static readonly DunningPolicy Dunning = new(3, [TimeSpan.FromDays(1), TimeSpan.FromDays(3)]);
 
     private static SubscriptionSubject AStudio() => SubscriptionSubject.Studio(TenantId.New());
     private static SubscriptionSubject APractitioner() => SubscriptionSubject.Practitioner(PlatformActorId.New());
+
+    private static Subscription WithCard()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        sub.AttachPaymentMethod(BillingPaymentMethodId.New(), Now);
+        return sub;
+    }
 
     [Fact]
     public void Studio_And_Practitioner_Subjects_Carry_A_Kind_And_The_Identity_Guid()
@@ -205,7 +214,7 @@ public sealed class SubscriptionTests
     {
         var sub = Subscription.StartTrial(APractitioner(), SubscriptionPlan.Pro, Now, Trial);
         sub.Activate(Now, Now + TimeSpan.FromDays(30));
-        sub.RecordChargeFailure(Now + TimeSpan.FromDays(30), maxAttempts: 3); // → PastDue, attempt 1
+        sub.RecordChargeFailure(Now + TimeSpan.FromDays(30), Dunning); // → PastDue, attempt 1
 
         var renewAt = Now + TimeSpan.FromDays(31);
         sub.Renew(renewAt, currentPeriodEndsAt: renewAt + TimeSpan.FromDays(30), nextChargeAt: renewAt + TimeSpan.FromDays(30));
@@ -235,7 +244,7 @@ public sealed class SubscriptionTests
         var at = Now + TimeSpan.FromDays(30);
         sub.Activate(Now, at);
 
-        sub.RecordChargeFailure(at, maxAttempts: 3);
+        sub.RecordChargeFailure(at, Dunning);
 
         Assert.Equal(SubscriptionStatus.PastDue, sub.Status);
         Assert.Equal(1, sub.DunningAttempt);
@@ -253,9 +262,9 @@ public sealed class SubscriptionTests
         var at = Now + TimeSpan.FromDays(30);
         sub.Activate(Now, at);
 
-        sub.RecordChargeFailure(at, maxAttempts: 3);                         // 1 → PastDue
-        sub.RecordChargeFailure(at + TimeSpan.FromDays(1), maxAttempts: 3);  // 2 → PastDue
-        sub.RecordChargeFailure(at + TimeSpan.FromDays(3), maxAttempts: 3);  // 3 → Suspend
+        sub.RecordChargeFailure(at, Dunning);                         // 1 → PastDue
+        sub.RecordChargeFailure(at + TimeSpan.FromDays(1), Dunning);  // 2 → PastDue
+        sub.RecordChargeFailure(at + TimeSpan.FromDays(3), Dunning);  // 3 → Suspend
 
         Assert.Equal(SubscriptionStatus.Suspended, sub.Status);
         Assert.Equal(3, sub.DunningAttempt);
@@ -270,8 +279,22 @@ public sealed class SubscriptionTests
         var at = Now + TimeSpan.FromDays(30);
         sub.Activate(Now, at);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => sub.RecordChargeFailure(at, maxAttempts: 0));
-        Assert.Equal("platform.subscription.dunning_limit_invalid", ex.Message);
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.RecordChargeFailure(at, new DunningPolicy(0, [])));
+        Assert.Equal("platform.subscription.dunning_schedule_invalid", ex.Message);
+    }
+
+    // #3212 — RetryDelays must cover every non-suspending failure (MaxAttempts-1), else arming would index
+    // out of range. A too-short schedule is refused up front, not discovered mid-dunning.
+    [Fact]
+    public void RecordChargeFailure_WithTooFewRetryDelays_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => sub.RecordChargeFailure(at, new DunningPolicy(3, [TimeSpan.FromDays(1)]))); // needs 2 delays
+        Assert.Equal("platform.subscription.dunning_schedule_invalid", ex.Message);
     }
 
     [Fact]
@@ -279,7 +302,7 @@ public sealed class SubscriptionTests
     {
         var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => sub.RecordChargeFailure(Now, maxAttempts: 3));
+        var ex = Assert.Throws<InvalidOperationException>(() => sub.RecordChargeFailure(Now, Dunning));
         Assert.Equal("platform.subscription.invalid_transition", ex.Message);
     }
 
@@ -305,5 +328,126 @@ public sealed class SubscriptionTests
         var ex = Assert.Throws<InvalidOperationException>(
             () => sub.AttachPaymentMethod(BillingPaymentMethodId.New(), Now));
         Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
+
+    // --- #3212 — the in-flight-charge mechanism + the two latent-bug fixes ---
+
+    // Latent-bug fix: without this the first renewal after a trial-convert never fires (Active + NextChargeAt null).
+    [Fact]
+    public void Activate_ArmsNextChargeAt_AtThePaidPeriodEnd()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var periodEnd = Now + TimeSpan.FromDays(30);
+
+        sub.Activate(Now, periodEnd);
+
+        Assert.Equal(periodEnd, sub.NextChargeAt);
+    }
+
+    // Latent-bug fix: a Suspended subject must not keep a due NextChargeAt, or the sweep re-charges it.
+    [Fact]
+    public void Suspend_ClearsNextChargeAt()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        sub.Activate(Now, Now + TimeSpan.FromDays(30));
+        sub.MarkPastDue(Now + TimeSpan.FromDays(30));
+
+        sub.Suspend(Now + TimeSpan.FromDays(37));
+
+        Assert.Null(sub.NextChargeAt);
+    }
+
+    [Fact]
+    public void RecordChargeFailure_ArmsTheNextRetry_OnTheOwnerRuledSchedule()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+
+        sub.RecordChargeFailure(at, Dunning);                       // 1st failure → retry +1d
+        Assert.Equal(at + TimeSpan.FromDays(1), sub.NextChargeAt);
+
+        var at2 = at + TimeSpan.FromDays(1);
+        sub.RecordChargeFailure(at2, Dunning);                      // 2nd failure → retry +3d
+        Assert.Equal(at2 + TimeSpan.FromDays(3), sub.NextChargeAt);
+    }
+
+    [Fact]
+    public void BeginCharge_ArmsTheInFlightMarker_AndRaisesAnEvent()
+    {
+        var sub = WithCard();
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+
+        sub.BeginCharge("order-1", BillingChargePurpose.Renewal, at);
+
+        Assert.Equal(at, sub.ChargeInitiatedAt);
+        Assert.Equal("order-1", sub.PendingChargeOrderId);
+        Assert.Contains(sub.DomainEvents,
+            e => e is SubscriptionChargeInitiated { OrderId: "order-1", Purpose: BillingChargePurpose.Renewal });
+    }
+
+    [Fact]
+    public void BeginCharge_WhenAlreadyInFlight_Throws()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now + TimeSpan.FromDays(30));
+        sub.BeginCharge("order-1", BillingChargePurpose.Renewal, Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => sub.BeginCharge("order-2", BillingChargePurpose.Renewal, Now));
+        Assert.Equal("platform.subscription.charge_already_in_flight", ex.Message);
+    }
+
+    [Fact]
+    public void BeginCharge_WithNoPaymentMethod_Throws()
+    {
+        var sub = Subscription.StartTrial(AStudio(), SubscriptionPlan.Pro, Now, Trial);
+        sub.Activate(Now, Now + TimeSpan.FromDays(30)); // Active but never attached a card
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => sub.BeginCharge("order-1", BillingChargePurpose.Renewal, Now));
+        Assert.Equal("platform.subscription.no_payment_method", ex.Message);
+    }
+
+    [Fact]
+    public void BeginCharge_OnASuspendedSubscription_Throws()
+    {
+        var sub = WithCard();
+        sub.Activate(Now, Now + TimeSpan.FromDays(30));
+        sub.MarkPastDue(Now + TimeSpan.FromDays(30));
+        sub.Suspend(Now + TimeSpan.FromDays(37));
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => sub.BeginCharge("order-1", BillingChargePurpose.Renewal, Now));
+        Assert.Equal("platform.subscription.invalid_transition", ex.Message);
+    }
+
+    [Fact]
+    public void Renew_ClearsTheInFlightMarker_SoTheRowIsSweptAgain()
+    {
+        var sub = WithCard();
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+        sub.BeginCharge("order-1", BillingChargePurpose.Renewal, at);
+
+        sub.Renew(at, at + TimeSpan.FromDays(30), at + TimeSpan.FromDays(30));
+
+        Assert.Null(sub.ChargeInitiatedAt);
+        Assert.Null(sub.PendingChargeOrderId);
+    }
+
+    [Fact]
+    public void RecordChargeFailure_ClearsTheInFlightMarker()
+    {
+        var sub = WithCard();
+        var at = Now + TimeSpan.FromDays(30);
+        sub.Activate(Now, at);
+        sub.BeginCharge("order-1", BillingChargePurpose.Renewal, at);
+
+        sub.RecordChargeFailure(at, Dunning);
+
+        Assert.Null(sub.ChargeInitiatedAt);
+        Assert.Null(sub.PendingChargeOrderId);
     }
 }
