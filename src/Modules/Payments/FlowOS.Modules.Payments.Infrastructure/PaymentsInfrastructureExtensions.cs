@@ -1,3 +1,4 @@
+using FlowOS.Modules.Payments.Application.Audit;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Registry;
@@ -91,6 +92,9 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GetTrialClassPolicyQueryHandler>();
         // #3262 — A4 (provider trial toggle) is the first SET consumer, via PaymentProviderConnectionsClient.
         services.AddScoped<SetTrialClassPolicyHandler>();
+        // #3250 — the trial-policy-change audit sink, written by the Web outbox consumer of
+        // TrialClassPolicySet (TrialClassPolicyAuditHandler). Registered alongside the policy it audits.
+        services.AddScoped<ITrialPolicyChangeAuditWriter, TrialPolicyChangeAuditWriter>();
 
         // #2982 — reading one payment's state by order id, for the return-from-hosted-checkout surface.
         services.AddScoped<GetPaymentStatusByOrderIdQueryHandler>();

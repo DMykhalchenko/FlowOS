@@ -1,6 +1,7 @@
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Tests.TestKit;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
+using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -69,9 +70,19 @@ public sealed class OutboxFixture : IAsyncLifetime
             await booking.Database.MigrateAsync();
         }
 
-        await using var scheduling = new SchedulingDbContext(
-            new DbContextOptionsBuilder<SchedulingDbContext>().UseNpgsql(ConnectionString).Options);
-        await scheduling.Database.MigrateAsync();
+        await using (var scheduling = new SchedulingDbContext(
+            new DbContextOptionsBuilder<SchedulingDbContext>().UseNpgsql(ConnectionString).Options))
+        {
+            await scheduling.Database.MigrateAsync();
+        }
+
+        // Payments: #3250's trial-policy-change audit travels through the event log, so the audit table
+        // (and the trial-policy table that raises the event) must exist in the same test database.
+        await using (var payments = new PaymentsDbContext(
+            new DbContextOptionsBuilder<PaymentsDbContext>().UseNpgsql(ConnectionString).Options))
+        {
+            await payments.Database.MigrateAsync();
+        }
 
         // Now, after every migration: no-op if a migration already owns the table, build it otherwise.
         await OutboxSchema.EnsureCreatedAsync(ConnectionString);

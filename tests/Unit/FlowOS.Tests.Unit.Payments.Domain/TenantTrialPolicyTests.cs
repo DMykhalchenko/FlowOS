@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.Events;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using Xunit;
 
@@ -67,5 +68,57 @@ public sealed class TenantTrialPolicyTests
 
         Assert.Throws<InvalidOperationException>(
             () => policy.Set(enabled: true, TrialPricingMode.Discounted, discountedPriceKopecks: null, later));
+    }
+
+    // #3250 — Create raises TrialClassPolicySet carrying the new state and null Previous* (nothing before it).
+    [Fact]
+    public void Create_RaisesTrialClassPolicySet_WithNoPreviousState()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, discountedPriceKopecks: 15000, Now);
+
+        var raised = Assert.Single(policy.DomainEvents);
+        var evt = Assert.IsType<TrialClassPolicySet>(raised);
+        Assert.Equal(Tenant, evt.TenantId);
+        Assert.True(evt.Enabled);
+        Assert.Equal(TrialPricingMode.Discounted, evt.Mode);
+        Assert.Equal(15000, evt.DiscountedPriceKopecks);
+        Assert.Null(evt.PreviousEnabled);
+        Assert.Null(evt.PreviousMode);
+        Assert.Null(evt.PreviousDiscountedPriceKopecks);
+        Assert.Equal(Now, evt.OccurredAt);
+    }
+
+    // #3250 — Set raises TrialClassPolicySet with a true before→after: Previous* is the state it replaced.
+    [Fact]
+    public void Set_RaisesTrialClassPolicySet_WithPreviousState()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: false, TrialPricingMode.Free, null, Now);
+        policy.ClearDomainEvents();
+        var later = Now.AddHours(1);
+
+        policy.Set(enabled: true, TrialPricingMode.Discounted, discountedPriceKopecks: 20000, later);
+
+        var raised = Assert.Single(policy.DomainEvents);
+        var evt = Assert.IsType<TrialClassPolicySet>(raised);
+        Assert.True(evt.Enabled);
+        Assert.Equal(TrialPricingMode.Discounted, evt.Mode);
+        Assert.Equal(20000, evt.DiscountedPriceKopecks);
+        Assert.False(evt.PreviousEnabled);
+        Assert.Equal(TrialPricingMode.Free, evt.PreviousMode);
+        Assert.Null(evt.PreviousDiscountedPriceKopecks);
+        Assert.Equal(later, evt.OccurredAt);
+    }
+
+    // A rejected Set must not raise the event — the change never happened.
+    [Fact]
+    public void Set_WhenInvalid_RaisesNoEvent()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Free, null, Now);
+        policy.ClearDomainEvents();
+
+        Assert.Throws<InvalidOperationException>(
+            () => policy.Set(enabled: true, TrialPricingMode.Discounted, discountedPriceKopecks: null, Now));
+
+        Assert.Empty(policy.DomainEvents);
     }
 }
