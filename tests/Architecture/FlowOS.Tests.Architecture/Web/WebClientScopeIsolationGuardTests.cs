@@ -132,10 +132,17 @@ public sealed class WebClientScopeIsolationGuardTests
         // as the note above predicts. Found while trying to SCREENSHOT a change to that cell (#2818):
         // the surface would not load, and the log said why. No suite reaches this — a component test
         // runs no circuit and no database.
+        // HostCommitmentFeedSource / TeacherCommitmentFeedSource / FollowedStudiosFeedSource /
+        // FollowedActorsIntentFeedSource migrated (#3200): they are the three facet arms of «Актуальне» and
+        // its tracked legs, and they lost the race against the ring build — which since #3181 reads the
+        // studio's Pro entitlement off the circuit PlatformDbContext — so the active feed's own commitments
+        // and followed sources vanished into SafeLoadAsync's empty degrade. Found live via Serilog while
+        // verifying #3191; a component test runs no circuit and no database, so no suite reached it. Each now
+        // opens its own IServiceScopeFactory child scope per load (the followed legs resolve DiscoveryFeedSource
+        // from that scope too, isolating it for this path).
         "DiscoveryFeedSource",
-        "FollowedActorsIntentFeedSource", "FollowedStudiosFeedSource",
-        "HostFeedSource", "HostCommitmentFeedSource",
-        "TeacherFeedSource", "TeacherCommitmentFeedSource",
+        "HostFeedSource",
+        "TeacherFeedSource",
         "NewStudentsFeedSource",
     };
 
