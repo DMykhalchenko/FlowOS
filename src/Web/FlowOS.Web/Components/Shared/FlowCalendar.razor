@@ -168,11 +168,22 @@
                        three event-type choices the feed offers (Заняття · Серія · Майстер-клас, #2732) —
                        the calendar is a creator's desktop too, so it must not offer a narrower create path.
                        Each launches the create form pre-dated to this day (?date=) and typed (?type=). *@
+                    @* #3234 — the create rows are pre-dated to THIS day (?date=), so they are offered only when
+                       the day is not in the past: a calendar «Заняття/Серія/Майстер-клас» on a past date would
+                       schedule a class that already happened. This is the CALENDAR AFFORDANCE only (owner
+                       ruling 2026-07-22): backdating stays reachable through the edit/direct path and the
+                       seeders — #2836 stands — so there is deliberately no domain/command guard behind it. *@
                     @if (Role == CalendarRole.Creator)
                     {
-                        <AssistRow Icon="schedule" Title="@Localizer["Feed.EventTypeClass"]" OnClick="@(() => OpenCreate("class"))" />
-                        <AssistRow Icon="recurring" Title="@Localizer["Feed.EventTypeSeries"]" OnClick="@(() => OpenCreate("series"))" />
-                        <AssistRow Icon="achievement" Title="@Localizer["Feed.EventTypeMasterclass"]" OnClick="@(() => OpenCreate("masterclass"))" />
+                        @* Only when the day is not past — a creator on a past day gets NO create rows (and not
+                           the consumer's «Знайти» either): backdating via the calendar is what the ruling
+                           removes; the domain still allows it elsewhere (#2836). *@
+                        @if (!PanelDayIsPast)
+                        {
+                            <AssistRow Icon="schedule" Title="@Localizer["Feed.EventTypeClass"]" OnClick="@(() => OpenCreate("class"))" />
+                            <AssistRow Icon="recurring" Title="@Localizer["Feed.EventTypeSeries"]" OnClick="@(() => OpenCreate("series"))" />
+                            <AssistRow Icon="achievement" Title="@Localizer["Feed.EventTypeMasterclass"]" OnClick="@(() => OpenCreate("masterclass"))" />
+                        }
                     }
                     else
                     {
@@ -268,6 +279,11 @@
     // The day the user actually picked (day header or an item within it) — distinct from the
     // week-window start, which is only the fallback until a real selection is made (#2014).
     private DateOnly? _selectedWeekDay;
+
+    // #3234 — the open day-panel's date is in the past (strictly before today), so its create rows are hidden.
+    // Today itself is NOT past (a class can still be created for later today). Uses the same UTC "today" the
+    // rest of the component marks with (OnInitializedAsync / SelectTodayByDefault).
+    private bool PanelDayIsPast => _panelDay is { } day && day.Date < DateOnly.FromDateTime(DateTime.UtcNow);
 
     private int _modeIndex => _mode == CalendarMode.Week ? 0 : 1;
     private string[] _modeLabels => [Localizer["Calendar.ModeWeek"], Localizer["Calendar.ModeMonth"]];

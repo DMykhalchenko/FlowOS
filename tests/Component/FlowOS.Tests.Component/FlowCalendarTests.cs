@@ -336,15 +336,35 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     public async Task Month_EmptyDay_StillShowsRoleAssist()
     {
         var cut = RenderMonth([], role: CalendarRole.Creator);
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
 
-        var cell = cut.FindAll(".fcal-cell").First(c => c.GetAttribute("role") == "button");
-        await cell.ClickAsync(new());
+        // #3234 — open TODAY (empty here), not the first grid cell (a leading PAST day): an empty day still
+        // offers all three creator types, but only for a day that is not in the past.
+        await cut.Find(".fcal-cell--today").ClickAsync(new());
 
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".asr").Count));
         Assert.Equal(
             ["Class", "Class series", "Masterclass"],
             cut.FindAll(".asr").Select(r => r.QuerySelector(".asr-title")!.TextContent));
+    }
+
+    // #3234 — a creator's PAST day offers NO create rows (and not the consumer «Знайти» either): a calendar
+    // «Заняття/Серія/Майстер-клас» pre-dated to a past day would schedule a class that already happened.
+    // Owner ruling 2026-07-22, calendar-affordance only — backdating stays reachable elsewhere (#2836).
+    [Fact]
+    public async Task Month_CreatorRole_PastDay_HidesCreateRows()
+    {
+        var cut = RenderMonth([], role: CalendarRole.Creator);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
+
+        // Page to the PREVIOUS month — every day there is in the past — then open one.
+        await cut.FindAll(".fcal-nav-btn").First().ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count == 0);
+
+        var pastCell = cut.FindAll(".fcal-cell").First(c => c.GetAttribute("role") == "button");
+        await pastCell.ClickAsync(new());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".asr")));
     }
 
     // ── Header period label (§5) ────────────────────────────────────────────────
