@@ -8,6 +8,7 @@
    never races the circuit's PlatformDbContext with a sibling settings body (#2453). *@
 
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Billing
 @inject ISubscriptionBillingClient SubscriptionClient
 @inject IStringLocalizer<SharedResource> Shared
@@ -89,33 +90,40 @@ else
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    // Set by the Studio host (/admin/settings, #3184b) → the tenant subject. Null on the practitioner
+    // instance (#3184a), which resolves the actor from the auth state. One body, two subjects (page-canon §76).
+    [Parameter]
+    public TenantId? Tenant { get; set; }
+
     private SubscriptionBillingView? _view;
     private BodyState _state = BodyState.Loading;
 
     protected override async Task OnInitializedAsync()
     {
         _state = BodyState.Loading;
-
-        var actorId = await GetActorIdAsync();
-        if (actorId is null)
-        {
-            // The ring hides «Підписка» for a non-independent practitioner (#2184); a direct hit with no
-            // actor claim is not a subscriber — treat as error, not as the free plan (a real read never ran).
-            _state = BodyState.Error;
-            return;
-        }
-
         try
         {
-            _view = await SubscriptionClient.GetForPractitionerAsync(actorId.Value, CancellationToken.None);
-            _state = BodyState.Ready;
+            _view = await LoadAsync();
+            // A null view means no subject could be resolved (a direct hit with no actor claim) — error, not
+            // the free plan. A read FAILURE throws below and is also the error state. Never show either as Free
+            // (billing-subscription-ux: reflect state, do not guess); "no subscription" is a non-null Free view.
+            _state = _view is null ? BodyState.Error : BodyState.Ready;
         }
         catch (Exception)
         {
-            // A read FAILURE is the error state — distinct from a successful read of "no subscription" (Free).
-            // Never show a load failure as the free plan (billing-subscription-ux: reflect state, do not guess).
             _state = BodyState.Error;
         }
+    }
+
+    private async Task<SubscriptionBillingView?> LoadAsync()
+    {
+        if (Tenant is { } tenant)
+            return await SubscriptionClient.GetForTenantAsync(tenant, CancellationToken.None);
+
+        var actorId = await GetActorIdAsync();
+        return actorId is null
+            ? null
+            : await SubscriptionClient.GetForPractitionerAsync(actorId.Value, CancellationToken.None);
     }
 
     private static string ToneClass(SubscriptionViewState state) => state switch

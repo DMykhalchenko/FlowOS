@@ -12,13 +12,13 @@
 | **Related** | [`../../pages/admin/settings/billing/plans/spec.md`](../../pages/admin/settings/billing/plans/spec.md) (`/admin/settings/billing/plans` — the upgrade destination, #3183) · sibling Studio surface `/admin/settings/billing` (#3184, later slice) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Issue** | #3221 (3184a — read model + practitioner read-only «Підписка») · parent Feature #3184 · epic #3175 |
-| **Status** | **approved, implementing (#3221)** — the mockup was owner-approved (Danylo, 2026-07-22); the read-only practitioner body + read model land in #3221. The «subscription» category rendered `SettingsStubBody` until this. Studio (Host-only) instance + action CTAs are slice b. |
+| **Status** | **shipped — practitioner (#3221, merged) + Studio (#3231/3184b)** — read-only, both subjects. Mockup owner-approved (Danylo, 2026-07-22). The «subscription» category rendered `SettingsStubBody` until this. Action CTAs (cancel/renew/convert) are slice #3184c. |
 
 ## Purpose
 
 The **subscriber-facing subscription surface** — the detail rendered inside the §4a settings surface when the **«Підписка»** category is active. It is where a subject sees, and (later slices) manages, *their own* FlowOS Pro subscription: current plan, lifecycle state, next-renewal / trial-ends / active-until dates, the card-on-file safe-refs, and invoice history.
 
-This spec covers the **practitioner** instance (`/practitioner/settings` → «Підписка», independent practitioners only, page-canon §75). The **Studio** instance (`/admin/settings` → «Підписка», Host-only) is the same body, subject-scoped to the tenant, and is a **later slice** (#3184 slice b — it also needs a Host-only gate that does not exist yet). One body, two subjects (`SubscriptionSubject.Practitioner` / `.Studio`), never both.
+This body serves **both subjects** (never both at once). The **practitioner** instance (`/practitioner/settings` → «Підписка», independent practitioners only, page-canon §75; #3221) resolves the actor from the auth state. The **Studio** instance (`/admin/settings` → «Підписка»; #3231/3184b) is the same body passed the tenant subject via its `Tenant` parameter, **Host-gated by the admin area's existing `StudioStaff = RequireRole(Host)` policy** — no new policy (the earlier "needs a Host-only gate that does not exist" was wrong: `/admin/*` already requires the Host role). One body, two subjects (`SubscriptionSubject.Practitioner` / `.Studio`).
 
 **Scope of slice 3184a — READ-ONLY.** This slice renders *state*, it does not mutate it. Convert-trial, fix-payment, restore, reactivate and cancel are **CTAs deferred to slice b** — where a destination already exists (the #3183 plans page) the surface shows a forward-nav assist row; where it does not, the state is shown without a live action. The blueprint's *"the UI reflects state, it does not infer it"* (`billing-subscription-ux.md:39`) is the governing rule: every field here comes from server state, nothing is computed client-side from a payment result.
 
@@ -69,11 +69,12 @@ Invoice/receipt history has **no persistence today** — there is no `Invoice` e
 
 ## API
 
-Self-contained — no presentational parameters. The subject is resolved internally from the auth state (the practitioner's `PlatformActorId`; the Studio instance resolves `TenantId`). State is loaded through the scope-isolated client (below).
+One optional parameter selects the subject. With `Tenant` set (the Studio host), the body reads the tenant subscription; with it null (the practitioner instance), it resolves the actor's `PlatformActorId` from the auth state. State is loaded through the scope-isolated client (below).
 
 | Parameter | Type | Purpose |
 |---|---|---|
-| `AuthenticationStateTask` | `[CascadingParameter] Task<AuthenticationState>?` | Resolves the `PlatformActorId` (practitioner) subject. |
+| `AuthenticationStateTask` | `[CascadingParameter] Task<AuthenticationState>?` | Resolves the `PlatformActorId` (practitioner) subject when `Tenant` is null. |
+| `Tenant` | `[Parameter] TenantId?` | Set by the Studio host (`/admin/settings`, #3184b) → reads the tenant subject. Null → the practitioner instance. |
 
 No `RenderFragment` slots; the drum is owned by the shell.
 
@@ -106,5 +107,5 @@ The body must **not** constructor-inject a repository, an application handler, o
 
 1. **Expiry is not shown (premise-checked, #3221).** The blueprint says brand/last4/expiry; the LiqPay integration provides brand + last-**two** + no expiry. This slice shows brand + `•• NN`. Extending to a real expiry (and a real last4) is a **backend** task on the LiqPay capture/parse, not this UI — flagged to the owner. If the owner wants expiry, it blocks on that backend change, not on this slice.
 2. **Action CTAs (convert/fix/restore/reactivate/cancel) are slice b.** 3184a is read-only. Confirm the read-only-first split is acceptable (recommended — a state-reflecting surface is shippable and safe; the mutations need the domain commands wired + confirm flows).
-3. **Studio «Підписка» (Host-only) is slice b** and needs a Host-only auth policy that does not exist today (only `StudioStaff`). Owner ruling (2026-07-22): add the Host-only gate — carried into slice b.
+3. ~~**Studio «Підписка» (Host-only) needs a new Host-only policy**~~ — **RESOLVED (#3231/3184b), premise-checked moot.** `StudioStaff = RequireRole(Host)` and all `/admin/*` inherits it (`Admin/_Imports.razor`), so the Studio instance is already Host-gated; no new policy. Active-facet gating (vs raw role) is an admin-wide concern, not billing-specific — a separate task if wanted.
 4. **Practitioner free-plan → plans destination.** The #3183 plans page is `/admin/settings/billing/plans` under the `StudioStaff` policy; an independent practitioner is not StudioStaff. The practitioner free→Pro forward-nav needs a practitioner-reachable comparison destination. For 3184a the free state is shown honestly; the exact practitioner upgrade route is confirmed before wiring the assist row's target (may reuse a `[Authorize]` comparison instance).

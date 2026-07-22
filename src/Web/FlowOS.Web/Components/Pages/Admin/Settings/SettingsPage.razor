@@ -62,7 +62,7 @@ else
             <IntegrationsSettingsBody />
             break;
         case "subscription":
-            <SettingsStubBody Title="@Common["Settings.Section.Subscription"]" Message="@Common["Settings.Stub.Subscription"]" />
+            <SubscriptionSettingsBody Tenant="_tenantId" />
             break;
         case "notifications":
             @* #2863 — the studio's tenant-level defaults sit above the admin's own personal preferences.
