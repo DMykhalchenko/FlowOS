@@ -220,4 +220,47 @@ public sealed class BookingTests
 
         Assert.Equal(now, booking.RequestedAtUtc);
     }
+
+    // #3249 — a newcomer (no prior confirmed booking in the discipline) claiming a trial gets it recorded
+    // and the claim announced.
+    [Fact]
+    public void Create_WhenTrialRequestedAndEligible_RecordsTrialAndRaisesTrialClassClaimed()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
+            tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
+            trialRequested: true, hasPriorConfirmedBookingInDiscipline: false);
+
+        Assert.True(booking.IsTrial);
+        Assert.Single(booking.DomainEvents.OfType<TrialClassClaimed>());
+        Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
+    }
+
+    // The eligibility invariant, enforced in the aggregate so no caller can bypass it: a prior CONFIRMED
+    // booking in the discipline disqualifies a trial (owner ruling — one trial per discipline).
+    [Fact]
+    public void Create_WhenTrialRequestedButPriorConfirmedInDiscipline_ThrowsNotEligible()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
+                tenantSuspended: false, bookerIsSlotInstructor: false,
+                slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
+                trialRequested: true, hasPriorConfirmedBookingInDiscipline: true));
+
+        Assert.Equal("trial.not_eligible_for_discipline", ex.Message);
+    }
+
+    // The default path is unchanged and fails closed: a booking made without requesting a trial is a
+    // normal, chargeable booking, never a trial — even for a first-timer in the discipline.
+    [Fact]
+    public void Create_WhenTrialNotRequested_IsNotATrial_EvenWithNoPriorBooking()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
+            tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
+            hasPriorConfirmedBookingInDiscipline: false);
+
+        Assert.False(booking.IsTrial);
+        Assert.Empty(booking.DomainEvents.OfType<TrialClassClaimed>());
+    }
 }
