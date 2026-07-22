@@ -292,6 +292,29 @@ public static class AccountEndpoints
         await userManager.UpdateAsync(user);
     }
 
+    // Every account starts as a Student (human-first facet model, TRC-HUMAN-FIRST-SPEC-001); Host/Teacher
+    // are deliberate LATER activations, never a sign-up default. This is the ONE place that grants the
+    // Student role AND provisions the StudentProfile, shared by every sign-up door (email/password + the two
+    // social ones) so they cannot diverge. They did diverge (#3225): social sign-up called
+    // ProvisionStudioForUserAsync instead, so a Google/Facebook account had a Host tenant but NO
+    // StudentProfile — and the student disciplines onboarding gate then threw student.profile_not_found,
+    // stranding the account. ActivateStudentFacet is idempotent (returns the existing profile), so calling
+    // this for an account that already has one is safe.
+    private static async Task ProvisionStudentForNewUserAsync(
+        FlowOSUser user,
+        string displayName,
+        UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        ActivateStudentFacetHandler activateStudent,
+        CancellationToken ct)
+    {
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Student))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Student));
+        await userManager.AddToRoleAsync(user, FlowOSRoles.Student);
+        await activateStudent.HandleAsync(
+            new ActivateStudentFacetCommand(PlatformActorId.From(user.Id), displayName), ct);
+    }
+
     internal static string BuildStudioName(string fullName)
     {
         var trimmed = fullName.Trim();
@@ -469,7 +492,7 @@ public static class AccountEndpoints
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
-        CreateHallHandler halls,
+        ActivateStudentFacetHandler activateStudent,
         string? returnUrl,
         CancellationToken cancellationToken)
     {
@@ -516,7 +539,8 @@ public static class AccountEndpoints
             return Results.Redirect(SanitizeReturnUrl(returnUrl));
         }
 
-        // New account via Google — provision user + studio.
+        // New account via Google — provision the user as a Student (human-first, #3225), like the
+        // email/password front door; a studio is a deliberate later act, never a sign-up default.
         var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email;
         var newUser = FlowOSUser.CreatePlatformUser(email, AttributionCookie.Resolve(ctx));
         newUser.EmailConfirmed = true;
@@ -527,8 +551,8 @@ public static class AccountEndpoints
 
         await userManager.AddLoginAsync(newUser, info);
 
-        await ProvisionStudioForUserAsync(
-            newUser, displayName, email, userManager, roleManager, tenantRepository, halls, cancellationToken);
+        await ProvisionStudentForNewUserAsync(
+            newUser, displayName, userManager, roleManager, activateStudent, cancellationToken);
 
         await signInManager.SignInAsync(newUser, isPersistent: false);
         return Results.Redirect(SanitizeReturnUrl(returnUrl));
@@ -667,8 +691,7 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
-        ITenantRepository tenantRepository,
-        CreateHallHandler halls,
+        ActivateStudentFacetHandler activateStudent,
         [Microsoft.AspNetCore.Mvc.FromForm] CompleteFacebookSignupRequest request,
         CancellationToken cancellationToken)
     {
@@ -701,8 +724,9 @@ public static class AccountEndpoints
             return Results.Redirect($"/account/complete-facebook-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(request.ReturnUrl))}&error=create_failed");
 
         await userManager.AddLoginAsync(newUser, info);
-        await ProvisionStudioForUserAsync(
-            newUser, displayName, email, userManager, roleManager, tenantRepository, halls, cancellationToken);
+        // Human-first Student, like the email/password door (#3225) — not a studio.
+        await ProvisionStudentForNewUserAsync(
+            newUser, displayName, userManager, roleManager, activateStudent, cancellationToken);
 
         await signInManager.SignInAsync(newUser, isPersistent: false);
         return Results.Redirect(SanitizeReturnUrl(request.ReturnUrl));
