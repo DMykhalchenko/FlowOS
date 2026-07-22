@@ -289,6 +289,9 @@ builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHand
 // reactions, not one: a failed message must not un-promote them, and must not promote the next one.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.WaitlistPromotionOnCancellationHandler>();
 builder.Services.AddScoped<IOutboxEventHandler, WaitlistPromotedNotificationHandler>();
+// #3250 — audit trail for trial-policy create/change (money-adjacent governance), the first consumer of
+// TrialClassPolicySet.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.TrialClassPolicyAuditHandler>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();

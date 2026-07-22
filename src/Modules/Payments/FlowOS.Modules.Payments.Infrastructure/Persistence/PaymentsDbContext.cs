@@ -15,6 +15,7 @@ public sealed class PaymentsDbContext : DbContext
     public DbSet<StoredPaymentMethod> StoredPaymentMethods => Set<StoredPaymentMethod>();
     public DbSet<TenantPaymentPolicy> TenantPaymentPolicies => Set<TenantPaymentPolicy>();
     public DbSet<TenantTrialPolicy> TenantTrialPolicies => Set<TenantTrialPolicy>();
+    public DbSet<TrialPolicyChangeAudit> TrialPolicyChangeAudits => Set<TrialPolicyChangeAudit>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -174,6 +175,34 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.Mode).HasColumnName("mode");
             b.Property(p => p.DiscountedPriceKopecks).HasColumnName("discounted_price_kopecks");
             b.Property(p => p.UpdatedAt).HasColumnName("updated_at");
+            // Mapping hygiene (#3187): a List<object> is not a column. The outbox interceptor reads the
+            // events off the tracked instance at SaveChanges, so ignoring the column still publishes them.
+            b.Ignore(p => p.DomainEvents);
+        });
+
+        // #3250 — the trial-policy-change audit trail. Infrastructure bookkeeping, keyed by a surrogate id;
+        // SourceOutboxMessageId is uniquely indexed so a replayed outbox event cannot write a duplicate row.
+        builder.Entity<TrialPolicyChangeAudit>(b =>
+        {
+            b.ToTable("trial_policy_change_audits", "payments");
+            b.HasKey(a => a.Id);
+            b.Property(a => a.Id).HasColumnName("id");
+            b.Property(a => a.SourceOutboxMessageId).HasColumnName("source_outbox_message_id");
+            b.Property(a => a.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(a => a.Enabled).HasColumnName("enabled");
+            b.Property(a => a.Mode).HasColumnName("mode");
+            b.Property(a => a.DiscountedPriceKopecks).HasColumnName("discounted_price_kopecks");
+            b.Property(a => a.PreviousEnabled).HasColumnName("previous_enabled");
+            b.Property(a => a.PreviousMode).HasColumnName("previous_mode");
+            b.Property(a => a.PreviousDiscountedPriceKopecks).HasColumnName("previous_discounted_price_kopecks");
+            b.Property(a => a.OccurredAt).HasColumnName("occurred_at");
+            b.HasIndex(nameof(TrialPolicyChangeAudit.SourceOutboxMessageId))
+             .IsUnique()
+             .HasDatabaseName("uq_trial_policy_change_audits_source_outbox_message_id");
+            b.HasIndex(nameof(TrialPolicyChangeAudit.TenantId))
+             .HasDatabaseName("ix_trial_policy_change_audits_tenant_id");
         });
     }
 }

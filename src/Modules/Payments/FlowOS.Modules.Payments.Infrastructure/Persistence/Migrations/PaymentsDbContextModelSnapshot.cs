@@ -381,6 +381,61 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
 
                     b.ToTable("tenant_trial_policies", "payments");
                 });
+
+            modelBuilder.Entity("FlowOS.Modules.Payments.Infrastructure.Persistence.TrialPolicyChangeAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long?>("DiscountedPriceKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("discounted_price_kopecks");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("integer")
+                        .HasColumnName("mode");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<long?>("PreviousDiscountedPriceKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("previous_discounted_price_kopecks");
+
+                    b.Property<bool?>("PreviousEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("previous_enabled");
+
+                    b.Property<int?>("PreviousMode")
+                        .HasColumnType("integer")
+                        .HasColumnName("previous_mode");
+
+                    b.Property<Guid>("SourceOutboxMessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_outbox_message_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceOutboxMessageId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_trial_policy_change_audits_source_outbox_message_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_trial_policy_change_audits_tenant_id");
+
+                    b.ToTable("trial_policy_change_audits", "payments");
+                });
 #pragma warning restore 612, 618
         }
     }
