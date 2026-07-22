@@ -20,6 +20,12 @@ public interface IBookingRepository
     // scoped by the caller's own ClientId, never used for cross-tenant listing of OTHER clients.
     Task<IReadOnlyList<BookingAggregate>> GetByClientAcrossTenantsAsync(ClientId clientId, CancellationToken cancellationToken);
     Task<int> CountConfirmedByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken);
+
+    // #3257 — the SlotIds of a client's CONFIRMED bookings in THIS tenant, for per-discipline trial
+    // eligibility. Tenant-scoped by design (Feature A #3238; cross-studio is Feature C). Booking cannot
+    // join to Scheduling, so the Web host resolves each slot's discipline and checks for a prior booking
+    // in the class's discipline.
+    Task<IReadOnlyList<SlotId>> GetConfirmedSlotIdsByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken);
     Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken);
     Task<int> CountConfirmedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
 

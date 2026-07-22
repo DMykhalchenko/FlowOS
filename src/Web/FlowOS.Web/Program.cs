@@ -216,6 +216,8 @@ builder.Services.AddScoped<FlowOS.Web.Booking.SlotInstructorBookerCheck>();
 // measures against a server-resolved instant rather than one the caller supplied.
 builder.Services.AddScoped<FlowOS.Web.Booking.SlotStartLookup>();
 builder.Services.AddScoped<FlowOS.Web.Booking.UsableMembershipLookup>();
+// #3257 — per-discipline free-trial eligibility, composed across Payments/Booking/Scheduling in the host.
+builder.Services.AddScoped<FlowOS.Web.Booking.TrialEligibilityLookup>();
 builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
 builder.Services.AddScoped<IStudentMembershipClient, StudentMembershipClient>();

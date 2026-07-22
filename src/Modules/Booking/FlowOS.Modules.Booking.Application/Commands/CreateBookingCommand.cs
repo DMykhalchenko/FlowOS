@@ -21,7 +21,13 @@ public sealed record CreateBookingCommand(
     // out — which is exactly how ScheduleSlot.IsBookableAt ended up guarding 3 of 7 entry points.
     DateTimeOffset SlotStartUtc,
     Guid? MembershipId = null,
-    AttributionInfo? Attribution = null);
+    AttributionInfo? Attribution = null,
+    // Trial-class facts, reported by the Web caller and decided by the domain (#3257, Feature A #3238):
+    // Booking cannot reach Payments or the booking history, so the caller resolves the provider-enabled +
+    // priced-class preconditions and the per-discipline newcomer check, then reports the two raw facts.
+    // Trailing and defaulted so the non-trial callers stay unchanged; Booking.Create re-guards them.
+    bool TrialRequested = false,
+    bool HasPriorConfirmedBookingInDiscipline = false);
 
 public sealed class CreateBookingHandler
 {
@@ -58,7 +64,7 @@ public sealed class CreateBookingHandler
         // #3106 — the membership travels the last step. It was validated above and then dropped; the
         // booking now REMEMBERS which one admitted this person, so consumption (#3104) spends from the
         // same one rather than resolving a second time against a later state of the data.
-        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution, command.MembershipId);
+        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline);
         booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
 
         await _repository.AddAsync(booking, cancellationToken).ConfigureAwait(false);

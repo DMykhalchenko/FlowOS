@@ -19,7 +19,9 @@ public sealed record PublicSlotDetail(
     TenantId TenantId,
     // #2950 — the class price: null = no price row, 0 = free, >0 = kopecks. The booking flow skips the
     // pay step entirely for a free class and uses this amount for the LiqPay checkout otherwise.
-    long? PriceKopecks);
+    long? PriceKopecks,
+    // #3257 — the slot's discipline slug, for per-discipline free-trial eligibility; null = no discipline.
+    string? Discipline = null);
 
 public sealed record StudioNapProfile(
     string Name,
@@ -116,7 +118,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         var confirmed = await sp.GetRequiredService<IBookingRepository>().CountConfirmedForSlotAsync(tenant.Id, new SlotId(slotId), cancellationToken).ConfigureAwait(false);
         var available = Math.Max(0, slot.Capacity - confirmed);
 
-        return new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.PriceKopecks);
+        return new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.PriceKopecks, slot.Discipline);
     }
 
     public async Task<StudioNapProfile?> GetStudioNapProfileAsync(
