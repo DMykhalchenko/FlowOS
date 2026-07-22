@@ -132,6 +132,13 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.IBillingCallbackLog,
             FlowOS.Modules.Platform.Infrastructure.Billing.BillingCallbackLog>();
         services.AddScoped<FlowOS.Modules.Platform.Application.Billing.ReconcileBillingWebhookHandler>();
+        // #3211 — the sandbox-gating flag the reconcile handler reads (default false → prod-safe).
+        services.AddSingleton(sp =>
+        {
+            var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<
+                FlowOS.Modules.Platform.Infrastructure.Billing.PlatformBillingOptions>>().Value;
+            return new FlowOS.Modules.Platform.Application.Billing.BillingReconcileOptions(o.AllowSandboxSuccess);
+        });
 
         // #3180f — the renewal scheduler + trial-lapse worker: the FIRST real outbound HTTP in platform
         // billing. The charge parameters (price, description, callback URL) come from PlatformBillingOptions;
