@@ -422,7 +422,9 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CancelSlot_ExistingSlot_TransitionsToCancelled()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, "Hatha", Space);
+        // #3230 — cancel is refused once the class has started, so this slot must be future (Now is captured
+        // at class-load and is already micro-stale at execution): CancelSlotHandler passes DateTimeOffset.UtcNow.
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddHours(1), Now.AddHours(2)), 5, "Hatha", Space);
         await repo.AddAsync(slot, CancellationToken.None);
 
         var handler = new CancelSlotHandler(repo);

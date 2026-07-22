@@ -29,7 +29,7 @@ public sealed class GetPublicClassCalendarHandlerTests
 
         var cancelled = NewSlot("Cancelled Yin");
         cancelled.OpenBooking();
-        cancelled.Cancel("studio_closed");                                 // Cancelled
+        cancelled.Cancel("studio_closed", Now);                            // Cancelled
 
         var repo = new FakeScheduleSlotRepository();
         await repo.AddAsync(draft, default);

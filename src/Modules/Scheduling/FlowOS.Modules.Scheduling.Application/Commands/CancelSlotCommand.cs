@@ -20,7 +20,7 @@ public sealed class CancelSlotHandler
         var slot = await _repository.FindAsync(command.SlotId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("schedule.slot_not_found");
 
-        slot.Cancel(command.ReasonCode);
+        slot.Cancel(command.ReasonCode, DateTimeOffset.UtcNow);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return ScheduleSlotDto.From(slot);

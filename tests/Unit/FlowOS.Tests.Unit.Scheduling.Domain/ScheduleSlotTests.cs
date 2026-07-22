@@ -334,7 +334,7 @@ public sealed class ScheduleSlotTests
     public void UpdateDetails_WhenCancelled_ThrowsCancelledError()
     {
         var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
-        slot.Cancel("ops.cancelled");
+        slot.Cancel("ops.cancelled", DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             slot.UpdateDetails("Flow", "Hatha", Space, 8, null, null));
@@ -346,7 +346,7 @@ public sealed class ScheduleSlotTests
     public void UpdateTimeRange_WhenCancelled_ThrowsCancelledError()
     {
         var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, "Hatha", Space);
-        slot.Cancel("ops.cancelled");
+        slot.Cancel("ops.cancelled", DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             slot.UpdateTimeRange(ValidRange(), DateTimeOffset.UtcNow));
@@ -393,6 +393,29 @@ public sealed class ScheduleSlotTests
         Assert.Equal(past, slot.TimeRange);
     }
 
+    // #3230 — a cancellation is a mutation other aggregates depend on (it refunds bookings, promotes the
+    // waitlist, rewrites what happened), so like the time freeze it is refused once the class has begun. The
+    // sibling of UpdateTimeRange_MovingAClassThatAlreadyStarted.
+    [Fact]
+    public void Cancel_OnAClassThatAlreadyStarted_IsRefused()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Conducted", PastRange(), 8, "Hatha", Space);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.Cancel("ops.cancelled", DateTimeOffset.UtcNow));
+
+        Assert.Equal("schedule.slot_already_started", ex.Message);
+    }
+
+    [Fact]
+    public void Cancel_BeforeTheClassStarts_Succeeds()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Upcoming", ValidRange(), 8, "Hatha", Space);
+
+        slot.Cancel("ops.cancelled", DateTimeOffset.UtcNow);
+
+        Assert.Equal(ScheduleSlotStatus.Cancelled, slot.Status);
+    }
+
     // The companion to the above: the details of a past class remain correctable. Without this, the guard
     // could pass every refusal test while having quietly frozen the whole record.
     [Fact]
@@ -420,7 +443,7 @@ public sealed class ScheduleSlotTests
     public void OpenBooking_WhenCancelled_ThrowsCancelledError()
     {
         var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
-        slot.Cancel("ops.cancelled");
+        slot.Cancel("ops.cancelled", DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(() => slot.OpenBooking());
 
@@ -454,7 +477,7 @@ public sealed class ScheduleSlotTests
     public void ClaimByPractitioner_WhenCancelled_ThrowsCancelledError()
     {
         var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
-        slot.Cancel("ops.cancelled");
+        slot.Cancel("ops.cancelled", DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(() => slot.ClaimByPractitioner(StudioInstructorId.New()));
 
@@ -536,7 +559,7 @@ public sealed class ScheduleSlotTests
     public void SetCoverImage_WhenCancelled_ThrowsCancelledError()
     {
         var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
-        slot.Cancel("ops.cancelled");
+        slot.Cancel("ops.cancelled", DateTimeOffset.UtcNow);
 
         var ex = Assert.Throws<InvalidOperationException>(() => slot.SetCoverImage("/media/new"));
 
@@ -596,7 +619,7 @@ public sealed class ScheduleSlotTests
     {
         var now = DateTimeOffset.UtcNow;
         var slot = OpenSlotWith(new TimeRange(now.AddHours(1), now.AddHours(2)));
-        slot.Cancel("ops.cancelled");
+        slot.Cancel("ops.cancelled", DateTimeOffset.UtcNow);
 
         Assert.False(slot.IsBookableAt(now));
     }
