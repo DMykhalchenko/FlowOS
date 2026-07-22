@@ -16,6 +16,19 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
         => _db.Subscriptions.FirstOrDefaultAsync(
             s => s.Subject.Kind == subject.Kind && s.Subject.Id == subject.Id, cancellationToken);
 
+    public async Task<IReadOnlyList<Subscription>> FindDueForChargeAsync(DateTimeOffset now, CancellationToken cancellationToken)
+        => await _db.Subscriptions
+            .Where(s => s.ChargeInitiatedAt == null
+                && ((s.Status == SubscriptionStatus.Trialing && s.TrialEndsAt <= now && s.PaymentMethodId != null)
+                    || ((s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.PastDue)
+                        && s.NextChargeAt <= now && s.PaymentMethodId != null)))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<Subscription>> FindStuckInFlightAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)
+        => await _db.Subscriptions
+            .Where(s => s.ChargeInitiatedAt != null && s.ChargeInitiatedAt <= cutoff)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public Task AddAsync(Subscription subscription, CancellationToken cancellationToken)
     {
         _db.Subscriptions.Add(subscription);

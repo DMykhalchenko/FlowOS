@@ -44,6 +44,17 @@ public sealed class Subscription : IHasDomainEvents
     // with no card, the convert-CTA collects it); a confirmed method is the precondition for auto-renewal.
     public BillingPaymentMethodId? PaymentMethodId { get; private set; }
 
+    // The in-flight-charge marker (#3212). A recurring charge is ISSUED by the scheduler but its
+    // authoritative result arrives LATER on the webhook — between the two a crash, a re-sweep, or a lost
+    // callback is possible. ChargeInitiatedAt is the watermark: non-null ⇒ a charge is in flight, and the
+    // due-for-charge query excludes such a row so a re-sweep cannot fire a SECOND charge. PendingChargeOrderId
+    // is the STABLE provider order_id minted once and persisted BEFORE the POST, so a crash-retry reuses it
+    // (same order_id ⇒ the provider's own idempotency + our (order_id,status) dedup collapse a redelivery)
+    // and a lost callback is resolved by a status re-query on it — never a re-charge. Cleared only when a
+    // terminal reconcile (Renew/Activate/RecordChargeFailure/ExpireTrial) resolves the attempt.
+    public DateTimeOffset? ChargeInitiatedAt { get; private set; }
+    public string? PendingChargeOrderId { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private Subscription() { }
@@ -85,7 +96,12 @@ public sealed class Subscription : IHasDomainEvents
         Status = SubscriptionStatus.Active;
         TrialEndsAt = null;
         CurrentPeriodEndsAt = currentPeriodEndsAt;
+        // Arm the first renewal at the paid-period end. Without this an activated subject sits Active with
+        // NextChargeAt null, so the renewal sweep (Active + NextChargeAt<=now) never fires and the FIRST
+        // renewal after a trial-convert silently never happens (#3212 — a latent hole in shipped 3180a/b).
+        NextChargeAt = currentPeriodEndsAt;
         CancelledAt = null;
+        ClearInFlightCharge();
         _domainEvents.Add(new SubscriptionActivated(Id, Subject, Plan, now));
     }
 
@@ -107,6 +123,10 @@ public sealed class Subscription : IHasDomainEvents
             throw new InvalidOperationException("platform.subscription.invalid_transition");
 
         Status = SubscriptionStatus.Suspended;
+        // Nothing left to charge — disarm the clock and any in-flight attempt, else a Suspended subject is
+        // still swept and charged (#3212; the field contract already promised this but only Cancel honoured it).
+        NextChargeAt = null;
+        ClearInFlightCharge();
         _domainEvents.Add(new SubscriptionSuspended(Id, Subject, now));
     }
 
@@ -120,6 +140,7 @@ public sealed class Subscription : IHasDomainEvents
         Status = SubscriptionStatus.Cancelled;
         CancelledAt = now;
         NextChargeAt = null;
+        ClearInFlightCharge();
         _domainEvents.Add(new SubscriptionCancelled(Id, Subject, now));
     }
 
@@ -137,6 +158,10 @@ public sealed class Subscription : IHasDomainEvents
 
         Status = SubscriptionStatus.Suspended;
         TrialEndsAt = null;
+        NextChargeAt = null;
+        // A failed trial-conversion charge (Smith ruling A: no paid grace for a never-paid card) lands here
+        // too, so resolve its in-flight marker (#3212).
+        ClearInFlightCharge();
         _domainEvents.Add(new SubscriptionTrialExpired(Id, Subject, now));
     }
 
@@ -152,28 +177,38 @@ public sealed class Subscription : IHasDomainEvents
         CurrentPeriodEndsAt = currentPeriodEndsAt;
         NextChargeAt = nextChargeAt;
         DunningAttempt = 0;
+        ClearInFlightCharge();
         _domainEvents.Add(new SubscriptionRenewed(Id, Subject, now, currentPeriodEndsAt));
     }
 
     // A recurring charge failed. The first failure moves an Active subscription into the PastDue dunning
-    // grace (Pro access preserved); each subsequent failure increments the counter. When the attempts
-    // reach the caller's dunning limit the subject is Suspended (access off, data preserved). The retry
-    // schedule and the limit are billing POLICY the caller owns (owner ruling: retry +1d/+3d/+7d, suspend
-    // after the 3rd) — the aggregate only counts and transitions.
-    public void RecordChargeFailure(DateTimeOffset now, int maxAttempts)
+    // grace (Pro access preserved) and arms the next retry; each subsequent failure increments the counter
+    // and re-arms. When the attempts reach the policy limit the subject is Suspended (access off, data
+    // preserved). The retry schedule and the limit are billing POLICY the caller owns (owner ruling 2026-07-22:
+    // retry +1d then +3d, suspend after the 3rd failure) — the aggregate only counts, arms and transitions.
+    // Arming NextChargeAt here (rather than in a separate consumer) keeps "record the failure" and "when to
+    // retry" one atomic decision on the same increment.
+    public void RecordChargeFailure(DateTimeOffset now, DunningPolicy policy)
     {
         if (Status is not (SubscriptionStatus.Active or SubscriptionStatus.PastDue))
             throw new InvalidOperationException("platform.subscription.invalid_transition");
-        if (maxAttempts <= 0)
-            throw new InvalidOperationException("platform.subscription.dunning_limit_invalid");
+        if (policy.MaxAttempts <= 0 || policy.RetryDelays.Count < policy.MaxAttempts - 1)
+            throw new InvalidOperationException("platform.subscription.dunning_schedule_invalid");
 
         DunningAttempt++;
         _domainEvents.Add(new SubscriptionChargeFailed(Id, Subject, now, DunningAttempt));
+        ClearInFlightCharge();
 
-        if (DunningAttempt >= maxAttempts)
-            Suspend(now);
-        else if (Status == SubscriptionStatus.Active)
-            MarkPastDue(now);
+        if (DunningAttempt >= policy.MaxAttempts)
+        {
+            Suspend(now); // also clears NextChargeAt — nothing left to charge
+        }
+        else
+        {
+            if (Status == SubscriptionStatus.Active)
+                MarkPastDue(now);
+            NextChargeAt = now + policy.RetryDelays[DunningAttempt - 1];
+        }
     }
 
     // Records the card-on-file the renewal will charge (#3180b) — the convert-CTA supplies it near the end
@@ -189,6 +224,29 @@ public sealed class Subscription : IHasDomainEvents
         _domainEvents.Add(new SubscriptionPaymentMethodAttached(Id, Subject, methodId, now));
     }
 
+    // Arms an in-flight recurring charge (#3212): the scheduler mints one order_id, persists it here BEFORE
+    // posting to the provider, and commits. From this point the due-for-charge query excludes the row (its
+    // ChargeInitiatedAt is non-null), so a re-sweep before the async result lands cannot issue a SECOND
+    // charge, and a crash-retry reloads PendingChargeOrderId and reuses the SAME order_id instead of minting
+    // a fresh one. The result is applied later by the webhook via Renew / Activate / RecordChargeFailure,
+    // each of which clears this marker. A subject with no card, in a non-chargeable state, or already
+    // mid-charge is refused — the aggregate backstop to the sweep query's own guards.
+    public void BeginCharge(string orderId, BillingChargePurpose purpose, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(orderId))
+            throw new InvalidOperationException("platform.subscription.charge_order_required");
+        if (PaymentMethodId is null)
+            throw new InvalidOperationException("platform.subscription.no_payment_method");
+        if (Status is not (SubscriptionStatus.Trialing or SubscriptionStatus.Active or SubscriptionStatus.PastDue))
+            throw new InvalidOperationException("platform.subscription.invalid_transition");
+        if (ChargeInitiatedAt is not null)
+            throw new InvalidOperationException("platform.subscription.charge_already_in_flight");
+
+        ChargeInitiatedAt = now;
+        PendingChargeOrderId = orderId;
+        _domainEvents.Add(new SubscriptionChargeInitiated(Id, Subject, orderId, purpose, now));
+    }
+
     // The single source of truth the entitlement gate (#3179) reads: does this subscription grant Pro
     // RIGHT NOW? Active and PastDue (dunning grace keeps access, billing-ux) grant it; Trialing grants it
     // only until the trial ends; Suspended/Cancelled do not. A subject with no Subscription at all is not
@@ -200,6 +258,16 @@ public sealed class Subscription : IHasDomainEvents
         SubscriptionStatus.Trialing => TrialEndsAt is { } ends && now <= ends,
         _ => false,
     };
+
+    // Resolves the in-flight-charge marker. Called by every terminal transition (Renew/Activate/
+    // RecordChargeFailure/ExpireTrial, and Cancel/Suspend) so the row becomes sweep-eligible again once its
+    // charge is done. Exactly-once application is guaranteed by the (order_id,status) dedup log, NOT by this
+    // flag, so clearing is unconditional — the marker only governs sweep-eligibility.
+    private void ClearInFlightCharge()
+    {
+        ChargeInitiatedAt = null;
+        PendingChargeOrderId = null;
+    }
 
     public void ClearDomainEvents() => _domainEvents.Clear();
 }

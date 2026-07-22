@@ -22,6 +22,11 @@ public interface IBillingProvider
 
     // The renewal charge, driven server-side by the stored recurring token (the scheduler executes it).
     BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context);
+
+    // A read-only status re-query for an order (#3212) — LiqPay action:status. Used to resolve an in-flight
+    // charge whose callback was lost: it returns the authoritative result WITHOUT any possibility of a second
+    // charge, so a stuck attempt is settled through the same reconcile path rather than re-posted.
+    BillingProviderRequest BuildStatusRequest(string orderId);
 }
 
 // The signed payload a caller posts to the provider: opaque base64 data + its signature.
