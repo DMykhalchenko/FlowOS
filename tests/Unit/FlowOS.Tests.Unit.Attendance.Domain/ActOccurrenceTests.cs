@@ -1110,6 +1110,142 @@ public sealed class ActOccurrenceTests
     // fixed stub. The Domain project may not reference Infrastructure where the real one lives.
     private static IPresenceProof Mutual { get; } = new MutualStub();
 
+    // ── #3256 — post-seal corroboration of a host-marked walk-in (activates its dormant reflection edge) ──
+    //
+    // Owner ruling (Danylo 2026-07-22): a walk-in the host marked but who did not confirm before seal may
+    // still corroborate within the reflection window. A host-mark alone is the sole source AND the
+    // beneficiary (#3089/#3254), so the walk-in's reflection edges sleep until the walk-in's own word.
+
+    private (ActOccurrence Occ, TrustSubjectRef Host, TrustSubjectRef WalkIn) SealedWithHostMarkedWalkIn()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        var walkIn = ASubject();
+        occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
+        occ.Seal(AlwaysAssembled);
+        return (occ, host, walkIn);
+    }
+
+    [Fact]
+    public void CorroborateWalkInAfterSeal_FlipsHostMarkedToCorroborated_AndWakesTheDormantReflectionEdge()
+    {
+        var (occ, host, walkIn) = SealedWithHostMarkedWalkIn();
+        var at = occ.SealedAt!.Value;
+
+        // Dormant before: a host-marked walk-in sees none of their reflection edges.
+        Assert.Empty(occ.PendingReflectionEdgesFor(walkIn, at));
+
+        occ.CorroborateWalkInAfterSeal(walkIn, at);
+
+        var part = Assert.Single(occ.Parts, p => p.Subject == walkIn);
+        Assert.Equal(PresenceEvidence.Corroborated, part.Evidence);
+        Assert.Equal(host, part.RecordedBy);
+        Assert.True(part.SelfAttestedAt.HasValue, "the walk-in's own word is what corroborates the host-mark");
+
+        // Awake now: the host edge surfaces on the reflection inbox.
+        var edges = occ.PendingReflectionEdgesFor(walkIn, at);
+        Assert.Contains(edges, e => e.Subject == host && e.EdgeKind == ActRole.Host);
+    }
+
+    [Fact]
+    public void CorroborateWalkInAfterSeal_DoesNotReRaiseEligibilities()
+    {
+        // The part was Present at seal, so Seal already emitted its eligibility edges. Corroboration only
+        // wakes the reflection surface; re-raising would double-count.
+        var (occ, _, walkIn) = SealedWithHostMarkedWalkIn();
+        var before = occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().Count();
+
+        occ.CorroborateWalkInAfterSeal(walkIn, occ.SealedAt!.Value);
+
+        Assert.Equal(before, occ.DomainEvents.OfType<TrustEdgeEligibilityRaised>().Count());
+    }
+
+    [Fact]
+    public void CorroborateWalkInAfterSeal_BeforeSeal_Throws()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        var walkIn = ASubject();
+        occ.RecordStudentPresent(walkIn, host, CommitKind.WalkIn);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => occ.CorroborateWalkInAfterSeal(walkIn, DateTimeOffset.UtcNow));
+        Assert.Equal("act.occurrence_not_sealed", ex.Message);
+    }
+
+    [Fact]
+    public void CorroborateWalkInAfterSeal_OutsideTheReflectionWindow_Throws()
+    {
+        var (occ, _, walkIn) = SealedWithHostMarkedWalkIn();
+        var tooLate = occ.ExpectedEndAt + ActOccurrence.ReflectionWindow + TimeSpan.FromMinutes(1);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => occ.CorroborateWalkInAfterSeal(walkIn, tooLate));
+        Assert.Equal("act.reflection_window_closed", ex.Message);
+    }
+
+    [Fact]
+    public void CorroborateWalkInAfterSeal_OnABookedStudent_Throws()
+    {
+        // A booked student's host-mark already corroborates — the booking is independent evidence.
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        var booked = ASubject();
+        occ.RecordStudentPresent(booked, host, CommitKind.Booked);
+        occ.Seal(AlwaysAssembled);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => occ.CorroborateWalkInAfterSeal(booked, occ.SealedAt!.Value));
+        Assert.Equal("act.not_uncorroborated_host_marked_walkin", ex.Message);
+    }
+
+    [Fact]
+    public void CorroborateWalkInAfterSeal_Twice_IsRefused_BecauseItIsAlreadyCorroborated()
+    {
+        var (occ, _, walkIn) = SealedWithHostMarkedWalkIn();
+        var at = occ.SealedAt!.Value;
+        occ.CorroborateWalkInAfterSeal(walkIn, at);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => occ.CorroborateWalkInAfterSeal(walkIn, at));
+        Assert.Equal("act.not_uncorroborated_host_marked_walkin", ex.Message);
+    }
+
+    [Fact]
+    public void CorroborateWalkInAfterSeal_ForAStranger_IsRefused()
+    {
+        var (occ, _, _) = SealedWithHostMarkedWalkIn();
+        var stranger = ASubject();
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => occ.CorroborateWalkInAfterSeal(stranger, occ.SealedAt!.Value));
+        Assert.Equal("act.no_expected_part_for_subject", ex.Message);
+    }
+
+    [Fact]
+    public void IsWalkInCorroborableBy_IsTrueForADormantWalkIn_AndFalseOnceCorroborated()
+    {
+        var (occ, _, walkIn) = SealedWithHostMarkedWalkIn();
+        var at = occ.SealedAt!.Value;
+
+        Assert.True(occ.IsWalkInCorroborableBy(walkIn, at));
+
+        occ.CorroborateWalkInAfterSeal(walkIn, at);
+        Assert.False(occ.IsWalkInCorroborableBy(walkIn, at));
+    }
+
+    [Fact]
+    public void IsWalkInCorroborableBy_IsFalseForABookedStudent()
+    {
+        var host = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host, DateTimeOffset.UtcNow);
+        var booked = ASubject();
+        occ.RecordStudentPresent(booked, host, CommitKind.Booked);
+        occ.Seal(AlwaysAssembled);
+
+        Assert.False(occ.IsWalkInCorroborableBy(booked, occ.SealedAt!.Value));
+    }
+
     private sealed class MutualStub : IPresenceProof
     {
         public PresenceProofResult TryAssemble(ActOccurrence occurrence)
