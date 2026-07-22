@@ -53,7 +53,7 @@ thin-contour containers form one family, each owning a class of icon:
 ring must not read heavier than the glyph strokes it wraps), **`padding`-only** (no width/height, so no
 layout shift), **no fill**. The ring inherits the surface's text colour, so it follows
 resting/hover/active state automatically (resting `--sumi-2`, focus/active `--take`).
-Promoted from the post-MVP note in `_drafts/brand-assets-salvage-map.md` to in-MVP for
+Promoted from the post-MVP note in `_archive/ui/brand-assets-salvage-map.md` to in-MVP for
 these slots (TRC-ICON-ADAPTER-001, issue #1785).
 
 **Scope:** top-bar actions and empty-state / standalone lead icons. **NavDock keeps its

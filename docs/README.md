@@ -134,8 +134,6 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `ui/README.md` — **authoritative frontend documentation index** (start here): all UI docs by layer, authoritative vs superseded, links to sitemap & canon
 - `ui/sitemap.md` — routable UI surface: every route with its layout, auth gate, and known issues (TRC-UI-PLAN-001)
 - `ui/design-policy.md` — initial UI design system direction for website and admin
-- `ui/_archive/page-specifications.md` — page inventory and page behavior blueprint (routes, roles, states, data dependencies)
-- `ui/component-catalog.md` — reusable UI component catalog and state contract
 - `ui/contracts/authentication-authorization.md` — authentication, authorization, route guard, and tenant-context UX
 - `ui/contracts/data-access-patterns.md` — UI data access, pagination, caching, mutation, and error handling patterns
 - `ui/blueprints/cross-channel-experience.md` — Web and Telegram channel responsibilities, account linking, tenant context, and deep-link UX
@@ -199,7 +197,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `process/project-management/project-health-dashboard.md` — project health dashboard specification
 - `process/project-management/pm-operating-instructions.md` — Codex/AI project management operating instructions
 
-(Reduction pass, 2026-07-01, #1842: removed dead references to files that no longer exist — several described `tools/FlowOS.Tools.GitHub/`/`scripts/github/`, both removed when the project migrated to the standalone `flowos-ops` CLI; `milestones-roadmap.md`/`github-bootstrap-m0-m1.md`/`project-field-taxonomy-setup.md` moved to `docs/_archive/` as historical record; the Task-vs-Bug guide from `issue-type-selection-guidelines.md` was folded into `AGENTS.md`.)
+(Reduction pass, 2026-07-01, #1842: removed dead references to files that no longer exist — several described `tools/FlowOS.Tools.GitHub/`/`scripts/github/`, both removed when the project migrated to the standalone `flowos-ops` CLI; `milestones-roadmap.md`/`github-bootstrap-m0-m1.md`/`project-field-taxonomy-setup.md` moved to `_archive/general/` as historical record; the Task-vs-Bug guide from `issue-type-selection-guidelines.md` was folded into `AGENTS.md`.)
 
 ---
 
@@ -264,8 +262,13 @@ Canonical agent rules live in `AGENTS.md` (imported by `CLAUDE.md`). Specialized
 
 ## Reports
 
-- `reports/current-iteration.md` — current iteration status snapshot
-- `reports/project-health.md` — project health dashboard snapshot
-- `reports/release-readiness.md` — release readiness checklist snapshot
-- `reports/m0-refinement.md` — M0 milestone refinement report
-- `reports/m1-refinement.md` — M1 milestone refinement report
+**Live reports are daemon-generated, not committed here.** Read
+`.tmp/flowos/reports/<owner>-<name>/{current-iteration,project-health}.md`
+(regenerate on demand with `flowos report generate`). The two files below are
+retired redirect stubs kept only as pointers to that source.
+
+- `reports/current-iteration.md` — retired stub → points at the generated report
+- `reports/project-health.md` — retired stub → points at the generated report
+
+Historical milestone-refinement reports (`m0-refinement`, `m1-refinement`) were
+relocated to `_archive/general/`; the frozen `release-readiness.md` (M0) was removed.

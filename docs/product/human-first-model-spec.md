@@ -2,7 +2,7 @@
 
 Trace ID: TRC-HUMAN-FIRST-SPEC-001
 Status: SETTLED at model level. Authoring work remaining — see §Pending below.
-Synthesized from: TRC-HUMAN-FIRST-REQ-001 + resolution logs R1–R5 (archived in `_archive/`).
+Synthesized from: TRC-HUMAN-FIRST-REQ-001 + resolution logs R1–R5 (archived in `_archive/product/`).
 Related:
 - product-constitution.md (TRC-CONSTITUTION-001) — ground truth; this spec is consistent with it
 - trust-economy.md (TRC-TRUST-ECONOMY-001) — unchanged; act-type additions pending (see §Pending)

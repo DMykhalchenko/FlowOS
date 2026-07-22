@@ -12,7 +12,7 @@ Related (read directly, not from memory):
 - trust-mechanism-spec.md (TRC-TRUST-MECH-SPEC-001) — current-truth mechanism + target diagrams
 - design-method-bias-and-counterweights.md (TRC-DESIGN-METHOD-001) — the empirical-gate guard
 - market-thesis.md (TRC-MARKET-THESIS-001) — the thesis Gate G0 validates
-- _archive/open-core-resolution-kernel-boundary.md (TRC-OPEN-CORE-RES-001), _archive/open-core-resolution-cla.md (TRC-OPEN-CORE-RES-002)
+- _archive/product/open-core-resolution-kernel-boundary.md (TRC-OPEN-CORE-RES-001), _archive/product/open-core-resolution-cla.md (TRC-OPEN-CORE-RES-002)
 - docs/domain/decision-log.md — DEC-017, DEC-022, DEC-023, DEC-024, DEC-025, DEC-027
 - Epic #452 (act taxonomy / per-role ledger projection)
 

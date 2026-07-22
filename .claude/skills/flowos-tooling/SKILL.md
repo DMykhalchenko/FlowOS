@@ -138,7 +138,7 @@ Use delivery and iteration commands when reasoning about scope, capacity, or pla
 
 - **Before starting a new iteration:** run `flowos sync`, then `flowos plan create --milestone <name>` to generate a ranked candidate slice.
 - **To pick the next issue to work on:** `flowos plan next [--slice <name>]` reads the local store (after `flowos sync`).
-- **Release readiness:** review `docs/reports/release-readiness.md` (daemon-maintained) or run `flowos drift --milestone <name>` before closing a milestone.
+- **Release readiness:** run `flowos drift --milestone <name>` before closing a milestone. (The old committed `docs/reports/release-readiness.md` was a frozen M0 snapshot, never daemon-maintained — removed in FlowOS#3247.)
 - **Capacity units:** size points (XS=1 S=2 M=3 L=5 XL=8). Missing size defaults to M=3 with a warning.
 
 ---
@@ -154,7 +154,6 @@ The `flowos-ops` daemon keeps the following files fresh. Read them at the start 
 | `.tmp/flowos/reports/<owner>-<name>/project-health.md` | Weekly (`ProjectReportScheduler`) | Open-issue findings: missing parent relations, `status:blocked` issues, missing milestones — plus a **Test coverage** row (flowos-ops#625): `76.2% line, 50.9% branch (▲ +0.4 since <sha>)`. flowos-ops#550 MVP — a reduced section set, not the retired hand-authored dashboard's full schema. `flowos report generate [--repo]` regenerates on demand. |
 | `.tmp/flowos/reports/<owner>-<name>/current-iteration.md` | Weekly (`ProjectReportScheduler`) | Live iteration metrics: milestone, issue counts by status, throughput. Same command/cadence as above. |
 | `docs/reports/project-health.md`, `docs/reports/current-iteration.md` | **Not regenerated** | Retired hand-authored snapshots, kept only as a stub pointing here (flowos-ops#550) — do not read them for current milestone/iteration state, they will not update. |
-| `docs/reports/release-readiness.md` | On demand | Gate status for the active milestone. |
 | `.tmp/flowos/daemon-state.json` | Every poll tick | Daemon cursor and last-run timestamps. Read to understand data freshness. |
 
 **Staleness rule:** if `daemon-state.json` shows `last_synced_at` older than 48 hours, run `flowos sync` manually before using any local-store commands.

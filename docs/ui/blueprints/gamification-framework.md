@@ -68,7 +68,7 @@ Define the gamification framework — the building blocks (points, levels, badge
 
 - `docs/ui/loyalty-rewards-experience.md`
 - `docs/ui/feedback-reviews-experience.md`
-- `docs/ui/knowledge-progression-experience.md`
+- `_archive/ui/knowledge-progression-experience.md`
 - `docs/ui/settings-ux.md`
 - `docs/ui/packaging-pricing-entitlement-ux.md`
 - `docs/ui/notifications-ux.md`

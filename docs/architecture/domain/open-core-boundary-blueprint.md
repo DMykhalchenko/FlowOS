@@ -4,7 +4,7 @@ Trace ID: TRC-OPEN-CORE-BOUNDARY-001
 Parent epic: #1080 (M8 GAP-6 — Open Core & Legal Contour)
 Issue: #1305
 Related:
-- TRC-OPEN-CORE-RES-001 (`docs/product/_archive/open-core-resolution-kernel-boundary.md`) — the settled structural decision this blueprint formalizes.
+- TRC-OPEN-CORE-RES-001 (`_archive/product/open-core-resolution-kernel-boundary.md`) — the settled structural decision this blueprint formalizes.
 - TRC-PRODUCT-LICENSING-001 (`docs/product/licensing-and-monetization.md`) — §16/§18 free-vs-paid boundary, §17 open-core structure, §9 feature flags.
 - TRC-CONSTITUTION-001 (`docs/product/product-constitution.md`) — Article II.5 (kernel permanently open).
 - TRC-PRACTITIONER-FIRST-001 (`docs/architecture/domain/practitioner-first-blueprint.md`) — the practitioner kernel this boundary protects.

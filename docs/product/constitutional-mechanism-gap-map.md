@@ -134,7 +134,7 @@ The gap is between *declaration* ("Довіра is non-convertible") and *mechan
 ### GAP-6 — Open-source kernel boundary (Article II.5) — RESOLVED IN PRINCIPLE
 - **Mechanism: DECIDED IN PRINCIPLE.** See `licensing-and-monetization.md §17`
   (TRC-PRODUCT-LICENSING-001) and resolution logs TRC-OPEN-CORE-RES-001/002
-  (archived to `_archive/`).
+  (archived to `_archive/product/`).
   Resolved:
   - Kernel/Pro boundary = GitLab-style mono-repo, directory-scoped Pro license, Apache
     kernel runnable standalone.

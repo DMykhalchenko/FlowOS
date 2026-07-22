@@ -1,8 +1,17 @@
 # ADR-0003: Use Wolverine for Application Messaging
 
-- Status: Accepted
+- Status: Superseded by [ADR-0015](0015-domain-events-as-the-feed-backbone.md)
 - Date: 2026-05-29
+- Superseded: 2026-07-22
 - Trace ID: TRC-ADR-0003
+
+> **Superseded.** Wolverine was never adopted — there are **zero** references to
+> it in `src/`. The event-delivery mechanism this ADR anticipated is instead the
+> **transactional outbox** decided in
+> [ADR-0015](0015-domain-events-as-the-feed-backbone.md) (`DomainEventOutboxInterceptor`
+> → `OutboxDrainWorker` → `IOutboxEventHandler`), and command handling is direct
+> pragmatic-CQRS application handlers. This record is kept for decision history;
+> do not treat its decision as in force. See ADR-0015 for the as-built model.
 
 ## Context
 
