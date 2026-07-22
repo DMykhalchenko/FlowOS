@@ -357,6 +357,44 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
         RaiseEligibilitiesAfterPostSealPresence(part, wasAssembled, proof);
     }
 
+    /// <summary>
+    /// #3256 (follow-up to #3254) — «I was there», corroborating a walk-in the HOST marked, AFTER the
+    /// class sealed. A host-marked walk-in's part is already <see cref="PartFulfilment.Present"/>, so it
+    /// cannot travel through <see cref="SelfAttestAfterSeal"/> (which only raises a Timeout-recorded
+    /// NotFulfilled part back to Present, and refuses an already-Present one). Its REFLECTION edges are
+    /// dormant (#3254 / #3089): a host marking a walk-in present is the sole source AND the beneficiary, so
+    /// <see cref="IsDormant"/> hides the walk-in from every reflection until the walk-in themselves
+    /// corroborates it. Pre-seal that is <see cref="ConfirmOwnPresence"/>; this is its post-seal twin.
+    ///
+    /// <para>Stamping SelfAttestedAt on the walk-in's own Present part flips its <see cref="PresenceEvidence"/>
+    /// from HostMarked to Corroborated (RecordedBy is kept), which is the one and only thing that wakes the
+    /// dormant reflection edges — <see cref="PendingReflectionEdgesFor"/> now surfaces them. It deliberately
+    /// does NOT re-raise <see cref="TrustEdgeEligibilityRaised"/>: unlike a Timeout part raised by
+    /// <see cref="SelfAttestAfterSeal"/>, this part was already Present at seal, so <see cref="Seal"/> ×
+    /// <see cref="EmitEdgeEligibilities"/> already emitted its eligibility edges — re-raising here would
+    /// double them. Owner ruling (Danylo 2026-07-22): yes, a post-seal walk-in corroboration path should
+    /// exist, within the reflection window. Outside it, a walk-in who never confirmed stays dormant —
+    /// fail-safe: no fabricated trust, only an under-credited real walk-in.</para>
+    /// </summary>
+    public void CorroborateWalkInAfterSeal(TrustSubjectRef subject, DateTimeOffset now)
+    {
+        if (Status != OccurrenceStatus.Sealed)
+            throw new InvalidOperationException("act.occurrence_not_sealed");
+        if (!IsReflectionWindowOpen(now))
+            throw new InvalidOperationException("act.reflection_window_closed");
+
+        var part = OwnPartOf(subject); // throws act.no_expected_part_for_subject
+        // Exactly the dormant case, and nothing else: a Present, host-marked walk-in. A booked part's
+        // host-mark already corroborates (its booking is independent evidence); an already self-attested or
+        // host-declined part has nothing to wake here. Requiring Present keeps it from resurrecting a
+        // host-resolved absence — that is SelfAttestAfterSeal's job, and only for a Timeout non-fulfilment.
+        if (part.Fulfilment != PartFulfilment.Present || !IsUncorroboratedHostMarkedWalkIn(part))
+            throw new InvalidOperationException("act.not_uncorroborated_host_marked_walkin");
+
+        part.SelfAttestPresent(now); // HostMarked → Corroborated: keeps RecordedBy, adds SelfAttestedAt
+        _domainEvents.Add(new ParticipantMarkedPresent(Id, part.Role, subject, part.CommitKind, now));
+    }
+
     // #3155 — raise the trust edges a post-seal presence change makes eligible.
     //
     // Two cases, and getting them apart is the whole point. If the class was ALREADY assembled at seal
@@ -582,6 +620,22 @@ public sealed class ActOccurrence : ITenantOwned, IHasDomainEvents
 
         var part = _parts.FirstOrDefault(p => p.Subject == self);
         return part is { Fulfilment: PartFulfilment.NotFulfilled, NonFulfilmentSource: NonFulfilmentSource.Timeout };
+    }
+
+    // #3256 — the FEED's counterpart to CorroborateWalkInAfterSeal's guard: true exactly when `self` holds a
+    // Present, host-marked walk-in part whose edge is dormant and the reflection window is still open. Such a
+    // part gives PendingReflectionEdgesFor NOTHING (its edges are skipped as dormant) and IsSelfAttestableBy
+    // nothing (it is Present, not a Timeout non-fulfilment), so without this the walk-in the host marked has
+    // no feed door at all — no reflections, no way to activate them. This is the door that lets them
+    // corroborate. Mirrors the aggregate guard one-for-one so the feed never offers a door the aggregate
+    // would then refuse.
+    public bool IsWalkInCorroborableBy(TrustSubjectRef self, DateTimeOffset now)
+    {
+        if (Status != OccurrenceStatus.Sealed || !IsReflectionWindowOpen(now))
+            return false;
+
+        var part = _parts.FirstOrDefault(p => p.Subject == self);
+        return part is { Fulfilment: PartFulfilment.Present } && IsUncorroboratedHostMarkedWalkIn(part);
     }
 
     private void EmitEdgeEligibilities()
