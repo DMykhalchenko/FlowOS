@@ -61,6 +61,11 @@ public interface IEventDetailClient
     // The actor's active booking for this slot (read-only — does not create a CRM client), or null.
     Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
     Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken);
+    // #3259 — is this slot a FREE TRIAL for this viewer (an eligible newcomer)? Read-only: never mints a CRM
+    // client just to show a badge (mirrors HasUsableMembershipAsync). False when the class is not priced, has
+    // no discipline, the studio's trial policy is off, or the viewer already has a confirmed booking in the
+    // discipline. A viewer with no linked client is a true newcomer (no bookings) and rests on policy alone.
+    Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
 }
 
 public sealed class EventDetailClient : IEventDetailClient
@@ -114,6 +119,31 @@ public sealed class EventDetailClient : IEventDetailClient
         var membershipId = await sp.GetRequiredService<FlowOS.Web.Booking.UsableMembershipLookup>()
             .FindForAsync(tenant, client.Id.Value, cancellationToken).ConfigureAwait(false);
         return membershipId is not null;
+    }
+
+    public async Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        // A trial only means anything on a priced class in a known discipline (TrialEligibilityLookup re-checks
+        // this too — the guard here just avoids the client lookup when it cannot possibly apply).
+        if (detail is null || detail.PriceKopecks is not > 0 || string.IsNullOrEmpty(detail.Discipline))
+            return false;
+
+        var tenantId = new TenantId(detail.TenantId);
+        // Read-only: a mere viewer must NOT mint a CRM record (mirrors HasUsableMembershipAsync). No linked
+        // client ⇒ a true newcomer with no bookings, so eligibility rests on the policy + discipline alone;
+        // TrialEligibilityLookup reads an empty client id as "no confirmed bookings".
+        var client = await sp.GetRequiredService<IClientRepository>()
+            .FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
+
+        var trial = await sp.GetRequiredService<FlowOS.Web.Booking.TrialEligibilityLookup>()
+            .ResolveAsync(tenantId, client?.Id.Value ?? Guid.Empty, detail.Discipline, slotPriced: true, cancellationToken)
+            .ConfigureAwait(false);
+        return trial.TrialApplies;
     }
 
     public async Task<RegisterOutcome> RegisterAsync(

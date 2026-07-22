@@ -134,6 +134,12 @@
                 <div class="ev-row ev-row--price">
                     <span class="ev-row-ic"><FlowIcon Name="payment" Size="18" /></span>
                     <span class="ev-row-tx">@(priceKopecks == 0 ? Localizer["Detail.Free"].Value : Money.FromKopecks(priceKopecks).ToDisplay())</span>
+                    @* #3259 — free-trial offer for an eligible newcomer, on a priced class. Outlined badge (§ spec),
+                       never competes with the dock's «Записатися». *@
+                    @if (_trialEligible && priceKopecks > 0)
+                    {
+                        <span class="ev-trial-badge">@Localizer["Detail.TrialBadge"]</span>
+                    }
                 </div>
             }
         </div>
@@ -447,6 +453,8 @@
     private EventDetailViewModel? _model;
 
     private PlatformActorId? _actor;
+    // #3259 — this viewer is an eligible newcomer for a free trial on this (priced) slot; drives the price-row badge.
+    private bool _trialEligible;
     private bool _isFollowing;
     private bool _isFollowingStudio;
     private string _email = string.Empty;
@@ -600,6 +608,8 @@
             var bookingId = model is not null && _actor is not null
                 ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
                 : null;
+            var trialEligible = model is not null && _actor is not null
+                && await Client.GetTrialEligibilityAsync(SlotId, _actor.Value, CancellationToken.None);
             var following = model?.InstructorActorId is { } tid && _actor is not null
                 && await Follow.IsFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), CancellationToken.None);
             var followingStudio = model is not null && _actor is not null
@@ -609,6 +619,7 @@
 
             _model = model;
             _myBookingId = bookingId;
+            _trialEligible = trialEligible;
             _isFollowing = following;
             _isFollowingStudio = followingStudio;
 
