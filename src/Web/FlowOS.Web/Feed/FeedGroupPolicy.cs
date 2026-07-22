@@ -133,11 +133,15 @@ public static class FeedGroupPolicy
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
             groups.Add(new FeedGroupDescriptor(BookingsId, "Feed.GroupBookings", AllowsCreate: false, FeedRole.Bookings));
 
-        // «Клієнти» — the studio's roster (#2540), replacing the retired /admin/crm screen. AllowsCreate:
-        // a roster is the one management list where "add one" is a real, everyday next-move (a walk-in
-        // signs up at the desk), and the create form already exists at /admin/crm/new.
+        // «Клієнти» — the studio's roster (#2540), replacing the retired /admin/crm screen. AllowsCreate is
+        // FALSE (#3223): the feed's only create affordance is FeedPage's CreateMenu «Додати подію», whose
+        // rows are hardwired to EVENT types (class/series/masterclass → /admin/schedule/new). There is no
+        // client-create branch, so on a Clients roster the button offered «Заняття» — creating a CLASS from
+        // the client list. A create affordance must open the thing its cell is about; this one never could,
+        // so it is removed rather than left asserting an action it does not perform. (Adding a real "add
+        // client" path — /admin/crm/new — is separate work, not this event-only menu.)
         if (roles.Contains(FlowOSRoles.Teacher) || roles.Contains(FlowOSRoles.Host))
-            groups.Add(new FeedGroupDescriptor(ClientsId, "Feed.GroupClients", AllowsCreate: true, FeedRole.Clients));
+            groups.Add(new FeedGroupDescriptor(ClientsId, "Feed.GroupClients", AllowsCreate: false, FeedRole.Clients));
 
         // #3183 — the show-but-gate affordance (owner ruling 2026-07-21). This descriptor is ALWAYS resolved
         // for a studio (Host); the store binds it ONLY for a non-Pro tenant (`!isProSubject`), the inverse of
