@@ -33,6 +33,7 @@
 @inject IJSRuntime JS
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject FlowOS.Web.Booking.UsableMembershipLookup UsableMembership
+@inject FlowOS.Modules.CRM.Application.Queries.IClientRepository Clients
 
 <PageTitle>@(Slot is not null ? Localizer["Booking.PageTitlePrefix"] + Slot.Title : Localizer["Booking.PageTitleDefault"])</PageTitle>
 <HeadContent>
@@ -126,6 +127,11 @@ else
             <div class="bk-slot-time">@StudioTime.ToDisplay(Slot.StartUtc).ToString("dddd, d MMMM · HH:mm") – @StudioTime.ToDisplay(Slot.EndUtc).ToString("HH:mm")</div>
             <div class="bk-slot-title">@Slot.Title</div>
             <div class="bk-slot-studio">@Slot.StudioName</div>
+            @* #3269 — free-trial offer for an eligible newcomer; outlined badge, mirrors EventDetail (#3259). *@
+            @if (_trialEligible)
+            {
+                <span class="bk-trial-badge">@Localizer["Detail.TrialBadge"]</span>
+            }
             @if (Slot.Available <= 2)
             {
                 <span class="bk-spots-urgent">@(Slot.Available == 1 ? Localizer["Booking.SpotLeftSingular", Slot.Available] : Localizer["Booking.SpotsLeftPlural", Slot.Available])</span>
@@ -201,6 +207,9 @@ else
     // exists for this order at all (checkout abandoned before the provider created one) — an expected
     // answer, distinct from Pending, and the student is told the honest version of each.
     private PaymentStatusView? _payment;
+
+    // #3269 — this viewer is an eligible newcomer for a free trial on this (priced) slot; drives the badge.
+    private bool _trialEligible;
 
     private bool IsPriced => Slot?.PriceKopecks is > 0;
     private string PriceDisplay => Slot?.PriceKopecks is { } k
@@ -283,7 +292,30 @@ else
             return;
         }
 
+        _trialEligible = await ResolveTrialEligibilityAsync();
+
         _state = BookState.Ready;
+    }
+
+    // #3269 — the free-trial badge for an eligible newcomer on the public booking page, mirroring EventDetail
+    // (#3259). Read-only: never mints a CRM client just to show a badge (a mere viewer must not). Returns false
+    // for an anonymous viewer, a free/no-discipline class, policy off, or a prior confirmed booking in the
+    // discipline — a returning student sees no badge and pays normally.
+    private async Task<bool> ResolveTrialEligibilityAsync()
+    {
+        if (Slot is null || Slot.PriceKopecks is not > 0 || string.IsNullOrEmpty(Slot.Discipline) || AuthenticationStateTask is null)
+            return false;
+
+        var auth = await AuthenticationStateTask;
+        var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
+            ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid))
+            return false;
+
+        var client = await Clients.FindByLinkedActorAsync(Slot.TenantId, new PlatformActorId(actorGuid), CancellationToken.None);
+        var trial = await TrialEligibility.ResolveAsync(
+            Slot.TenantId, client?.Id.Value ?? Guid.Empty, Slot.Discipline, slotPriced: true, CancellationToken.None);
+        return trial.TrialApplies;
     }
 
     private async Task ConfirmAsync()
