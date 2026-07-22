@@ -50,6 +50,29 @@ public sealed class SocialAccountLinkAntiforgeryTests : IDisposable
         Assert.Contains(expectedQuery, response.Headers.Location?.OriginalString);
     }
 
+    // #3235 — the exact same defect as #2085 above, one endpoint over: /account/logout was the ONLY account
+    // POST that never called .DisableAntiforgery(), so the token-less logout form (FlowAccountMenu /
+    // SignOutPage) was rejected with a 400 and sign-out silently never ran ("выход не работает"). This guards
+    // the token-less logout POST reaching HandleLogout → the sign-in redirect, not an antiforgery 400.
+    [Fact]
+    public async Task Logout_WithoutAntiforgeryToken_IsNotRejectedWith400()
+    {
+        var userId = await SeedUserWithNoSocialLoginsAsync();
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var request = new HttpRequestMessage(HttpMethod.Post, "/account/logout")
+        {
+            Content = new FormUrlEncodedContent([]),
+        };
+        request.Headers.Add(SeededUserAuthHandler.UserIdHeader, userId.ToString());
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/account/sign-in", response.Headers.Location?.OriginalString);
+    }
+
     private async Task<Guid> SeedUserWithNoSocialLoginsAsync()
     {
         using var scope = _factory.Services.CreateScope();
