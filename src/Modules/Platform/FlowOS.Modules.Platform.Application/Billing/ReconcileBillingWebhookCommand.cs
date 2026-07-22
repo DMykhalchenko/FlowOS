@@ -26,7 +26,7 @@ public sealed class ReconcileBillingWebhookHandler
     // handle) is treated as non-final — neither acted on nor deduped, so the eventual terminal callback (a
     // DIFFERENT status, hence a distinct dedup key) still lands, and a reversal is never mis-read as a
     // renewal charge-failure that would wrongly start dunning.
-    private static readonly HashSet<string> SuccessStatuses = new(StringComparer.OrdinalIgnoreCase) { "success", "sandbox" };
+    // Only "success" is unconditionally a paid success. "sandbox" is gated by config (#3211) — see Classify.
     private static readonly HashSet<string> FailureStatuses = new(StringComparer.OrdinalIgnoreCase) { "failure", "error" };
 
     private readonly IBillingSignatureVerifier _signature;
@@ -34,19 +34,22 @@ public sealed class ReconcileBillingWebhookHandler
     private readonly ISubscriptionRepository _subscriptions;
     private readonly IBillingPaymentMethodRepository _paymentMethods;
     private readonly IBillingCallbackLog _callbackLog;
+    private readonly BillingReconcileOptions _options;
 
     public ReconcileBillingWebhookHandler(
         IBillingSignatureVerifier signature,
         IBillingTokenHasher tokenHasher,
         ISubscriptionRepository subscriptions,
         IBillingPaymentMethodRepository paymentMethods,
-        IBillingCallbackLog callbackLog)
+        IBillingCallbackLog callbackLog,
+        BillingReconcileOptions options)
     {
         _signature = signature;
         _tokenHasher = tokenHasher;
         _subscriptions = subscriptions;
         _paymentMethods = paymentMethods;
         _callbackLog = callbackLog;
+        _options = options;
     }
 
     public async Task HandleAsync(ReconcileBillingWebhookCommand command, CancellationToken cancellationToken)
@@ -70,10 +73,20 @@ public sealed class ReconcileBillingWebhookHandler
         if (await _callbackLog.IsProcessedAsync(payload.OrderId, payload.Status, cancellationToken).ConfigureAwait(false))
             return;
 
-        var subscription = await _subscriptions.FindBySubjectAsync(order.Subject, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("platform.billing.subscription_not_found");
-
         var now = DateTimeOffset.UtcNow;
+
+        var subscription = await _subscriptions.FindBySubjectAsync(order.Subject, cancellationToken).ConfigureAwait(false);
+        if (subscription is null)
+        {
+            // An orphaned callback — no subscription for this subject (a stale/foreign order that still
+            // verified and parsed). ACKNOWLEDGE it (dedup + 200) rather than throw, which would 500 the
+            // webhook and make the provider retry the doomed callback forever — the same out-of-state-callback
+            // policy the transitions follow (#3210). The dedup row is the record; there is nothing to move.
+            await _callbackLog.RecordAsync(payload.OrderId, payload.Status, now, cancellationToken).ConfigureAwait(false);
+            await _subscriptions.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         await ApplyAsync(order, outcome, payload, subscription, now, cancellationToken).ConfigureAwait(false);
 
         // 3. Stage the dedup row and commit everything — the transition, any new payment method, and the
@@ -156,10 +169,15 @@ public sealed class ReconcileBillingWebhookHandler
         return method.Id;
     }
 
-    private static ChargeOutcome Classify(string status)
+    private ChargeOutcome Classify(string status)
     {
-        if (SuccessStatuses.Contains(status))
+        if (string.Equals(status, "success", StringComparison.OrdinalIgnoreCase))
             return ChargeOutcome.Success;
+        // "sandbox" activates a REAL subscription, so it counts as success only where explicitly allowed
+        // (non-prod). In production it is inert — treated as non-terminal, so it neither transitions nor
+        // dedups (#3211).
+        if (string.Equals(status, "sandbox", StringComparison.OrdinalIgnoreCase))
+            return _options.AllowSandboxSuccess ? ChargeOutcome.Success : ChargeOutcome.Pending;
         if (FailureStatuses.Contains(status))
             return ChargeOutcome.Failure;
         return ChargeOutcome.Pending;

@@ -19,4 +19,8 @@ public sealed class PlatformBillingOptions
     public string Description { get; set; } = "FlowOS Pro";
     public string ServerCallbackUrl { get; set; } = string.Empty;
     public string ApiBaseUrl { get; set; } = "https://www.liqpay.ua/";
+
+    // #3211 — whether a LiqPay "sandbox" callback status may activate a REAL subscription. FALSE in prod (a
+    // sandbox callback must be inert); a non-prod environment sets it true to run the flow end-to-end.
+    public bool AllowSandboxSuccess { get; set; }
 }

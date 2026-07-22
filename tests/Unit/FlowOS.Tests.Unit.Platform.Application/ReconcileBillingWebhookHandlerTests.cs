@@ -202,6 +202,50 @@ public sealed class ReconcileBillingWebhookHandlerTests
         Assert.True(env.Callbacks.IsRecorded(order.ToOrderId(), "success"));
     }
 
+    // --- #3210: an orphaned callback is acknowledged, never 500-looped ---
+
+    [Fact]
+    public async Task Callback_ForASubjectWithNoSubscription_IsAcknowledged_NotThrown()
+    {
+        // A subscription exists, but for a DIFFERENT subject — so FindBySubject(order.Subject) returns null.
+        var otherSubject = SubscriptionSubject.Studio(new TenantId(Guid.NewGuid()));
+        var otherSub = Subscription.StartTrial(otherSubject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow, TimeSpan.FromDays(14));
+        var env = Env(otherSub);
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+
+        await env.Handler.HandleAsync(Command(order, "success"), CancellationToken.None); // must NOT throw
+
+        Assert.Equal(SubscriptionStatus.Trialing, otherSub.Status);                 // untouched
+        Assert.True(env.Callbacks.IsRecorded(order.ToOrderId(), "success"));        // deduped so retries stop
+    }
+
+    // --- #3211: LiqPay "sandbox" activates a real subscription only where explicitly allowed ---
+
+    [Fact]
+    public async Task SandboxStatus_InProd_IsInert_NoTransition_NoDedup()
+    {
+        var sub = ActiveSubscription();
+        var env = Env(sub, allowSandbox: false); // prod default
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+
+        await env.Handler.HandleAsync(Command(order, "sandbox"), CancellationToken.None);
+
+        Assert.Equal(KnownPeriodEnd, sub.CurrentPeriodEndsAt);                       // Renew did NOT run
+        Assert.False(env.Callbacks.IsRecorded(order.ToOrderId(), "sandbox"));        // treated as non-terminal
+    }
+
+    [Fact]
+    public async Task SandboxStatus_WhenAllowed_CountsAsSuccess()
+    {
+        var sub = ActiveSubscription();
+        var env = Env(sub, allowSandbox: true); // non-prod
+        var order = BillingOrderReference.New(BillingChargePurpose.Renewal, Subject);
+
+        await env.Handler.HandleAsync(Command(order, "sandbox"), CancellationToken.None);
+
+        Assert.True(sub.CurrentPeriodEndsAt > KnownPeriodEnd);                        // Renew ran
+    }
+
     // --- helpers ---
 
     private static Subscription TrialingSubscription()
@@ -245,13 +289,14 @@ public sealed class ReconcileBillingWebhookHandlerTests
         return Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(obj)));
     }
 
-    private static TestEnv Env(Subscription seeded, bool signatureValid = true)
+    private static TestEnv Env(Subscription seeded, bool signatureValid = true, bool allowSandbox = false)
     {
         var subs = new FakeSubscriptionRepository(seeded);
         var methods = new FakeBillingPaymentMethodRepository();
         var callbacks = new FakeBillingCallbackLog();
         var handler = new ReconcileBillingWebhookHandler(
-            new StubSignatureVerifier(signatureValid), new StubTokenHasher(), subs, methods, callbacks);
+            new StubSignatureVerifier(signatureValid), new StubTokenHasher(), subs, methods, callbacks,
+            new BillingReconcileOptions(allowSandbox));
         return new TestEnv(handler, subs, methods, callbacks);
     }
 
