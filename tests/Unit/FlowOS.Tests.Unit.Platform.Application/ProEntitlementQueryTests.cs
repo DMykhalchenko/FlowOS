@@ -53,6 +53,8 @@ public sealed class ProEntitlementQueryTests
             => Task.FromResult<IReadOnlyList<Subscription>>([]);
         public Task<IReadOnlyList<Subscription>> FindStuckInFlightAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<Subscription>>([]);
+        public Task<IReadOnlyList<Subscription>> FindTrialsToExpireAsync(DateTimeOffset now, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<Subscription>>([]);
         public Task AddAsync(Subscription subscription, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }

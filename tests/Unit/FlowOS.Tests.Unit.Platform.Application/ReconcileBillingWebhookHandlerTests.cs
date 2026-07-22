@@ -282,6 +282,9 @@ public sealed class ReconcileBillingWebhookHandlerTests
             Saved.Add(method);
             return Task.CompletedTask;
         }
+
+        public Task<BillingPaymentMethod?> FindByIdAsync(BillingPaymentMethodId id, CancellationToken cancellationToken)
+            => Task.FromResult(Saved.FirstOrDefault(m => m.Id == id));
     }
 
     private sealed class FakeBillingCallbackLog : IBillingCallbackLog

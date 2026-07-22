@@ -1,0 +1,164 @@
+using FlowOS.BuildingBlocks.Domain.Monetary;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Billing;
+using FlowOS.Modules.Platform.Application.Subscriptions;
+using FlowOS.Modules.Platform.Domain.Subscriptions;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Platform.Application;
+
+// #3180f — the scheduler's per-subject charge initiation. Arms the in-flight marker and persists it BEFORE
+// the outbound POST (crash-safety), picks Renewal vs Conversion from status, and treats a transport error as
+// "unknown outcome, left in-flight, no dunning" — never as a charge failure. Applies NO transition itself
+// (that is the webhook's job).
+public sealed class InitiateSubscriptionChargeHandlerTests
+{
+    private static readonly SubscriptionSubject Subject = SubscriptionSubject.Studio(new TenantId(Guid.NewGuid()));
+    private static readonly SubscriptionChargeOptions Options =
+        new(Money.FromUah(500m), "FlowOS Pro", "https://flowos/platform/billing/callback");
+
+    [Fact]
+    public async Task RenewalOnActiveWithCard_ArmsTheMarker_AndCharges()
+    {
+        var (sub, method) = ActiveWithCard();
+        var env = Env(sub, method, BillingTransportOutcome.Delivered);
+
+        var outcome = await env.Handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
+
+        Assert.Equal(ChargeInitiationOutcome.Delivered, outcome);
+        Assert.NotNull(sub.ChargeInitiatedAt);
+        Assert.True(BillingOrderReference.TryParse(sub.PendingChargeOrderId, out var order));
+        Assert.Equal(BillingChargePurpose.Renewal, order.Purpose);
+    }
+
+    [Fact]
+    public async Task ConversionOnTrialingWithCard_UsesTheConversionPurpose()
+    {
+        var (sub, method) = TrialingWithCard();
+        var env = Env(sub, method, BillingTransportOutcome.Delivered);
+
+        await env.Handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
+
+        Assert.True(BillingOrderReference.TryParse(sub.PendingChargeOrderId, out var order));
+        Assert.Equal(BillingChargePurpose.Conversion, order.Purpose);
+    }
+
+    // The crash-safety seam: SaveChanges (persisting the marker) MUST happen before the POST, so a crash
+    // after the charge lands reuses the same order_id.
+    [Fact]
+    public async Task TheMarker_IsPersisted_BeforeThePost()
+    {
+        var (sub, method) = ActiveWithCard();
+        var env = Env(sub, method, BillingTransportOutcome.Delivered);
+
+        await env.Handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
+
+        Assert.True(env.Transport.SaveCountAtPost >= 1);  // SaveChanges ran before the POST
+        Assert.NotNull(env.Transport.MarkerAtPost);       // and the marker was set
+    }
+
+    [Fact]
+    public async Task TransportError_LeavesTheChargeInFlight_AndDoesNotDun()
+    {
+        var (sub, method) = ActiveWithCard();
+        var env = Env(sub, method, BillingTransportOutcome.TransportError);
+
+        var outcome = await env.Handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
+
+        Assert.Equal(ChargeInitiationOutcome.TransportError, outcome);
+        Assert.NotNull(sub.ChargeInitiatedAt);                 // still in flight — the stuck sweep resolves it
+        Assert.Equal(SubscriptionStatus.Active, sub.Status);   // NOT moved to PastDue/Suspended
+        Assert.Equal(0, sub.DunningAttempt);                   // a transport error is never a charge failure
+    }
+
+    [Fact]
+    public async Task NoPaymentMethod_IsSkipped_WithoutArming()
+    {
+        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow.AddMonths(-1), TimeSpan.FromDays(14));
+        sub.Activate(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(-1)); // Active, no card
+        var env = Env(sub, method: null, BillingTransportOutcome.Delivered);
+
+        var outcome = await env.Handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
+
+        Assert.Equal(ChargeInitiationOutcome.Skipped, outcome);
+        Assert.Null(sub.ChargeInitiatedAt); // BeginCharge never ran
+    }
+
+    [Fact]
+    public async Task ARevokedCard_IsSkipped()
+    {
+        var (sub, method) = ActiveWithCard();
+        method.Revoke(DateTimeOffset.UtcNow);
+        var env = Env(sub, method, BillingTransportOutcome.Delivered);
+
+        var outcome = await env.Handler.HandleAsync(new InitiateSubscriptionChargeCommand(Subject), CancellationToken.None);
+
+        Assert.Equal(ChargeInitiationOutcome.Skipped, outcome);
+        Assert.Null(sub.ChargeInitiatedAt);
+    }
+
+    // --- helpers ---
+
+    private static (Subscription Sub, BillingPaymentMethod Method) ActiveWithCard()
+    {
+        var method = AMethod();
+        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow.AddMonths(-1), TimeSpan.FromDays(14));
+        sub.AttachPaymentMethod(method.Id, DateTimeOffset.UtcNow.AddDays(-2));
+        sub.Activate(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(-1)); // Active, NextChargeAt in the past
+        return (sub, method);
+    }
+
+    private static (Subscription Sub, BillingPaymentMethod Method) TrialingWithCard()
+    {
+        var method = AMethod();
+        var sub = Subscription.StartTrial(Subject, SubscriptionPlan.Pro, DateTimeOffset.UtcNow.AddDays(-15), TimeSpan.FromDays(14)); // trial ended
+        sub.AttachPaymentMethod(method.Id, DateTimeOffset.UtcNow.AddDays(-1)); // still Trialing, now carded
+        return (sub, method);
+    }
+
+    private static BillingPaymentMethod AMethod()
+        => BillingPaymentMethod.Save(
+            Subject, BillingProvider.LiqPay, new RecurringToken("tok_1"), "hash_1",
+            new CardDisplay("Visa", "42"), DateTimeOffset.UtcNow.AddDays(-2));
+
+    private static TestEnv Env(Subscription sub, BillingPaymentMethod? method, BillingTransportOutcome outcome)
+    {
+        var subs = new FakeSubscriptionRepository(sub);
+        var transport = new RecordingTransport(outcome, subs, sub);
+        var handler = new InitiateSubscriptionChargeHandler(
+            subs, new FakeMethodRepository(method), new StubProvider(), transport, Options);
+        return new TestEnv(handler, transport);
+    }
+
+    private sealed record TestEnv(InitiateSubscriptionChargeHandler Handler, RecordingTransport Transport);
+
+    private sealed class FakeMethodRepository(BillingPaymentMethod? method) : IBillingPaymentMethodRepository
+    {
+        public Task AddAsync(BillingPaymentMethod method, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<BillingPaymentMethod?> FindByIdAsync(BillingPaymentMethodId id, CancellationToken cancellationToken)
+            => Task.FromResult(method is not null && method.Id == id ? method : null);
+    }
+
+    private sealed class StubProvider : IBillingProvider
+    {
+        public BillingProviderRequest BuildHostedCaptureRequest(BillingChargeContext context) => new("data", "sig");
+        public BillingProviderRequest BuildTokenChargeRequest(RecurringToken token, BillingChargeContext context) => new("data", "sig");
+        public BillingProviderRequest BuildStatusRequest(string orderId) => new("data", "sig");
+    }
+
+    // Captures the state at POST time so the test can prove the marker was persisted BEFORE the outbound call.
+    private sealed class RecordingTransport(BillingTransportOutcome outcome, FakeSubscriptionRepository subs, Subscription sub)
+        : IBillingHttpTransport
+    {
+        public int? SaveCountAtPost { get; private set; }
+        public DateTimeOffset? MarkerAtPost { get; private set; }
+
+        public Task<BillingTransportResult> PostAsync(BillingProviderRequest request, CancellationToken cancellationToken)
+        {
+            SaveCountAtPost = subs.SaveCount;
+            MarkerAtPost = sub.ChargeInitiatedAt;
+            return Task.FromResult(new BillingTransportResult(outcome, "{}"));
+        }
+    }
+}

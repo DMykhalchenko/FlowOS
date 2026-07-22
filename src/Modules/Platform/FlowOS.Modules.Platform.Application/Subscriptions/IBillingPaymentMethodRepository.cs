@@ -9,4 +9,7 @@ namespace FlowOS.Modules.Platform.Application.Subscriptions;
 public interface IBillingPaymentMethodRepository
 {
     Task AddAsync(BillingPaymentMethod method, CancellationToken cancellationToken);
+
+    // Loads the card-on-file a due subscription points at (#3180f) so the scheduler can charge its token.
+    Task<BillingPaymentMethod?> FindByIdAsync(BillingPaymentMethodId id, CancellationToken cancellationToken);
 }
