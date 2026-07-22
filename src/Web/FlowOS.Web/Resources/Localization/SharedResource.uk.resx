@@ -439,6 +439,24 @@
   <data name="PaymentsSettings.TimingSaved" xml:space="preserve">
     <value>Час оплати збережено.</value>
   </data>
+  <data name="PaymentsSettings.TrialHeading" xml:space="preserve">
+    <value>Безкоштовне пробне заняття</value>
+  </data>
+  <data name="PaymentsSettings.TrialIntro" xml:space="preserve">
+    <value>Дозволити новачку одне безкоштовне пробне заняття в дисципліні, яку він ще не відвідував.</value>
+  </data>
+  <data name="PaymentsSettings.TrialLabel" xml:space="preserve">
+    <value>Пробне заняття для новачків</value>
+  </data>
+  <data name="PaymentsSettings.TrialDisabled" xml:space="preserve">
+    <value>Вимкнено</value>
+  </data>
+  <data name="PaymentsSettings.TrialEnabled" xml:space="preserve">
+    <value>Увімкнено (безкоштовно)</value>
+  </data>
+  <data name="PaymentsSettings.TrialSaved" xml:space="preserve">
+    <value>Налаштування пробного заняття збережено.</value>
+  </data>
   <data name="PaymentsSettings.StateConnected" xml:space="preserve">
     <value>Під'єднано</value>
   </data>

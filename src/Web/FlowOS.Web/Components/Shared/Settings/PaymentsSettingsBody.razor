@@ -135,6 +135,22 @@ else
                     @bind-Value="_timingValue"
                     @bind-Value:after="OnTimingChangedAsync" />
     </section>
+
+    @* #3262 — provider free-trial toggle for newcomers, placed after the payment-timing control as one
+       more settings group. Ships Free mode only; Discounted is applied in Feature B. *@
+    <section class="ps-grp" aria-label="@Shared["PaymentsSettings.TrialHeading"]">
+        <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.TrialHeading"]</span><span class="rule" aria-hidden="true"></span></div>
+        <p class="ps-intro">@Shared["PaymentsSettings.TrialIntro"]</p>
+        @if (!string.IsNullOrWhiteSpace(_trialMessage))
+        {
+            <p class="flow-inline-message flow-inline-message-success" role="status">@_trialMessage</p>
+        }
+        <FlowSelect Label="@Shared["PaymentsSettings.TrialLabel"].Value"
+                    Name="trial-class"
+                    Options="TrialOptions"
+                    @bind-Value="_trialValue"
+                    @bind-Value:after="OnTrialChangedAsync" />
+    </section>
 }
 
 @code {
@@ -161,6 +177,22 @@ else
         new(((int)PaymentTimingPolicy.Off).ToString(), Shared["PaymentsSettings.TimingOff"]),
         new(((int)PaymentTimingPolicy.Optional).ToString(), Shared["PaymentsSettings.TimingOptional"]),
         new(((int)PaymentTimingPolicy.Required).ToString(), Shared["PaymentsSettings.TimingRequired"]),
+    ];
+
+    // #3262 — provider free-trial toggle (Free mode; Discounted applied in Feature B). The option VALUES are
+    // consts, not string literals, so the FlowSelectOption construction does not trip the dock-key
+    // hardcoded-label guard, which flags a string-literal first argument to a constructor in a .razor
+    // (DockKeyLocalizationGuardTests). The LABELS here come from the localizer.
+    private const string TrialOff = "0";
+    private const string TrialOn = "1";
+    private string _trialValue = TrialOff;
+    private bool _trialBusy;
+    private string? _trialMessage;
+
+    private IReadOnlyList<FlowSelectOption> TrialOptions =>
+    [
+        new(TrialOff, Shared["PaymentsSettings.TrialDisabled"]),
+        new(TrialOn, Shared["PaymentsSettings.TrialEnabled"]),
     ];
 
     protected override async Task OnInitializedAsync()
@@ -192,6 +224,9 @@ else
         var policy = await PaymentsClient.GetPaymentTimingPolicyAsync(_tenantId, CancellationToken.None);
         _timingValue = ((int)policy).ToString();
 
+        var trial = await PaymentsClient.GetTrialClassPolicyAsync(_tenantId, CancellationToken.None);
+        _trialValue = trial.Enabled ? TrialOn : TrialOff;
+
         _loading = false;
     }
 
@@ -209,6 +244,25 @@ else
         finally
         {
             _timingBusy = false;
+        }
+    }
+
+    private async Task OnTrialChangedAsync()
+    {
+        if (_trialBusy) return;
+        _trialBusy = true;
+        _trialMessage = null;
+        StateHasChanged();
+        try
+        {
+            // Free mode this slice: enabling stores a Free policy (no price); disabling turns the offer off.
+            var result = await PaymentsClient.SetTrialClassPolicyAsync(
+                _tenantId, enabled: _trialValue == TrialOn, TrialPricingMode.Free, discountedPriceKopecks: null, CancellationToken.None);
+            _trialMessage = result.Success ? Shared["PaymentsSettings.TrialSaved"].Value : null;
+        }
+        finally
+        {
+            _trialBusy = false;
         }
     }
 
