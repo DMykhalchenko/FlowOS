@@ -43,6 +43,13 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     // a column it would be unfixable after the fact.
     public Guid? MembershipId { get; private set; }
 
+    // #3249 — this booking was claimed as a free trial (Feature A, #3238). A RECORDED FACT, mirroring
+    // MembershipId: the eligibility decision is made once, here, and the booking remembers the outcome so
+    // "was this a trial?" survives without re-deriving it from booking history that has since moved on.
+    // Default false; a booking is only a trial when a caller explicitly requests one and it passes the
+    // eligibility guard below.
+    public bool IsTrial { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
 
@@ -82,7 +89,15 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     //
     // The times are passed rather than resolved here because Booking must not reference Scheduling — the
     // same constraint that makes `Cancel` take `classStartUtc`. The domain decides; the caller only reports.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null)
+    // #3249 — `trialRequested`/`hasPriorConfirmedBookingInDiscipline` are trailing and default false, and
+    // that default is SAFE, unlike the required-positional guards above (#3006/#3067): a caller that omits
+    // them books normally and is charged — no unguarded access is opened. The security concern (a free
+    // trial is not charged) can only arise when a caller explicitly asks for one, and that path is gated
+    // here. Booking cannot reach Payments or the booking history, so the caller reports the two raw facts
+    // and the domain decides — the eligibility rule (owner ruling 2026-07-22: one trial per discipline,
+    // any prior CONFIRMED booking in it disqualifies) is enforced here so no caller can bypass it. The
+    // provider-enabled + priced-class preconditions are resolved before a trial is ever requested (A3/Web).
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false)
     {
         if (tenantSuspended)
         {
@@ -102,8 +117,20 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("booking.class_already_started");
         }
 
+        if (trialRequested && hasPriorConfirmedBookingInDiscipline)
+        {
+            throw new InvalidOperationException("trial.not_eligible_for_discipline");
+        }
+
         var booking = new Booking(BookingId.New(), tenantId, clientId, slotId, nowUtc, attribution, membershipId);
         booking.AddEvent(new BookingCreated(tenantId, booking.Id, clientId, slotId, nowUtc));
+
+        if (trialRequested)
+        {
+            booking.IsTrial = true;
+            booking.AddEvent(new TrialClassClaimed(tenantId, booking.Id, clientId, slotId, nowUtc));
+        }
+
         return booking;
     }
 
