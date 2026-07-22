@@ -90,7 +90,7 @@ public sealed class StudentDisciplinesHardGateTests : FlowOSTestContext
                 Guid.NewGuid(), actorId.Value, "Test", "Active", disciplines, false, null, DateTimeOffset.UtcNow));
 
         public Task<StudentProfileDto> SetDisciplinePreferencesAsync(
-            PlatformActorId actorId, IReadOnlyList<string> selected, CancellationToken cancellationToken)
+            PlatformActorId actorId, string displayName, IReadOnlyList<string> selected, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<StudentProfileDto> SetLocationAsync(

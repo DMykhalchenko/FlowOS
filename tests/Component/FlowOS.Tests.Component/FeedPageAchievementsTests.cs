@@ -168,7 +168,7 @@ public sealed class FeedPageAchievementsTests : FlowOSTestContext
             => Task.FromResult<StudentProfileDto?>(null);
 
         public Task<StudentProfileDto> SetDisciplinePreferencesAsync(
-            PlatformActorId actorId, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
+            PlatformActorId actorId, string displayName, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<StudentProfileDto> SetLocationAsync(

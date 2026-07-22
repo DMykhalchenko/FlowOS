@@ -86,7 +86,7 @@ else
         {
             var actorId = await GetActorIdAsync();
             if (actorId is null) return;
-            await StudentClient.SetDisciplinePreferencesAsync(actorId.Value, [.._selected], CancellationToken.None);
+            await StudentClient.SetDisciplinePreferencesAsync(actorId.Value, await GetDisplayNameAsync(), [.._selected], CancellationToken.None);
             Gate.MarkComplete();
             ShellGate.SetHardGate(false);
             Nav.NavigateTo("/me/feed");
@@ -109,5 +109,14 @@ else
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    // #3229 — the display name used only if the StudentProfile has to be provisioned defensively here.
+    private async Task<string> GetDisplayNameAsync()
+    {
+        if (AuthenticationStateTask is null) return "Student";
+        var state = await AuthenticationStateTask;
+        var name = state.User.Identity?.Name;
+        return string.IsNullOrWhiteSpace(name) ? "Student" : name;
     }
 }
