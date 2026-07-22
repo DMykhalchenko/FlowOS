@@ -82,6 +82,9 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<ITenantPaymentPolicyRepository, TenantPaymentPolicyRepository>();
         services.AddScoped<SetPaymentTimingPolicyHandler>();
         services.AddScoped<GetPaymentTimingPolicyQueryHandler>();
+        services.AddScoped<ITenantTrialPolicyRepository, TenantTrialPolicyRepository>();
+        services.AddScoped<SetTrialClassPolicyHandler>();
+        services.AddScoped<GetTrialClassPolicyQueryHandler>();
 
         // #2982 — reading one payment's state by order id, for the return-from-hosted-checkout surface.
         services.AddScoped<GetPaymentStatusByOrderIdQueryHandler>();

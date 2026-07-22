@@ -354,6 +354,33 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
 
                     b.ToTable("tenant_payment_policies", "payments");
                 });
+
+            modelBuilder.Entity("FlowOS.Modules.Payments.Domain.Aggregates.TenantTrialPolicy", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<long?>("DiscountedPriceKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("discounted_price_kopecks");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("integer")
+                        .HasColumnName("mode");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("TenantId");
+
+                    b.ToTable("tenant_trial_policies", "payments");
+                });
 #pragma warning restore 612, 618
         }
     }
