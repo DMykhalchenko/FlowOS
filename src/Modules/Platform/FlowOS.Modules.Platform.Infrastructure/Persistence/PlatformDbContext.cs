@@ -9,6 +9,7 @@ using FlowOS.Modules.Platform.Domain.Places;
 using FlowOS.Modules.Platform.Domain.Privacy;
 using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Platform.Infrastructure.Billing;
 using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +29,7 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
     public DbSet<ConversionLead> ConversionLeads => Set<ConversionLead>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<BillingPaymentMethod> BillingPaymentMethods => Set<BillingPaymentMethod>();
+    public DbSet<ProcessedBillingCallback> ProcessedBillingCallbacks => Set<ProcessedBillingCallback>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -237,6 +239,23 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             b.Ignore(m => m.DomainEvents);
             // A subject has at most one active card-on-file at a time; the unique lookup is by TokenHash.
             b.HasIndex(m => m.TokenHash).HasDatabaseName("ix_billing_payment_methods_token_hash");
+        });
+
+        // #3180d — the webhook-reconciliation idempotency ledger. Infrastructure bookkeeping (like
+        // admin_audit_logs), NOT a domain aggregate. The UNIQUE (order_id, status) index is the hard
+        // backstop: a replayed callback that races past the application's IsProcessed check fails its
+        // insert, rolling the whole reconcile transaction back rather than applying a second transition.
+        builder.Entity<ProcessedBillingCallback>(b =>
+        {
+            b.ToTable("processed_billing_callbacks", "platform");
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Id).HasColumnName("id");
+            b.Property(c => c.OrderId).HasColumnName("order_id").HasMaxLength(200);
+            b.Property(c => c.Status).HasColumnName("status").HasMaxLength(50);
+            b.Property(c => c.ProcessedAt).HasColumnName("processed_at");
+            b.HasIndex(c => new { c.OrderId, c.Status })
+             .IsUnique()
+             .HasDatabaseName("uq_processed_billing_callbacks_order_status");
         });
     }
 }

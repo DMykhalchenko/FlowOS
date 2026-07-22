@@ -1,0 +1,12 @@
+using FlowOS.Modules.Platform.Domain.Subscriptions;
+
+namespace FlowOS.Modules.Platform.Application.Subscriptions;
+
+// Persistence for the platform-billing card-on-file aggregate (#3180b/d). A SIBLING of Subscription with an
+// independent lifecycle, so its own port. Backed by the SAME scoped PlatformDbContext as
+// ISubscriptionRepository, so a single SaveChanges commits a new method, the subscription transition, and
+// the dedup row in one transaction — do not call SaveChanges here mid-reconcile.
+public interface IBillingPaymentMethodRepository
+{
+    Task AddAsync(BillingPaymentMethod method, CancellationToken cancellationToken);
+}
