@@ -24,6 +24,7 @@
 @inject GenerateLiqPayCheckoutHandler CheckoutHandler
 @inject IPaymentProviderConnectionsClient Payments
 @inject ResolveOrCreateLinkedClientHandler ResolveClient
+@inject FlowOS.Web.Booking.TrialEligibilityLookup TrialEligibility
 @inject FlowOS.Modules.Scheduling.Application.Queries.IsActorSlotInstructorHandler IsSlotInstructor
 @inject ITenantStatusQuery TenantStatus
 @inject GetPaymentStatusByOrderIdQueryHandler PaymentStatusQuery
@@ -330,12 +331,23 @@ else
             var membershipId = await UsableMembership.FindForAsync(
                 Slot.TenantId, crmClientId.Value, CancellationToken.None);
 
+            // #3257 — per-discipline free-trial eligibility (Feature A). A newcomer to a priced class's
+            // discipline under a Free-mode policy books a trial and is NOT charged; a returning student in
+            // that discipline books and pays normally. Resolved before the command so the marker rides the
+            // booking and the charge is skipped in the same breath.
+            var trial = await TrialEligibility.ResolveAsync(
+                Slot.TenantId, crmClientId.Value, Slot.Discipline, IsPriced, CancellationToken.None);
+
             var booking = await BookingHandler.HandleAsync(new CreateBookingCommand(
                 Slot.TenantId, new ClientId(crmClientId.Value), new SlotId(SlotId),
                 Slot.Capacity, suspended, bookerIsSlotInstructor, Slot.StartUtc,
-                MembershipId: membershipId, Attribution: attribution), CancellationToken.None);
+                MembershipId: membershipId, Attribution: attribution,
+                TrialRequested: trial.TrialApplies,
+                HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline), CancellationToken.None);
 
-            if (!payOnline)
+            // A trial is never charged (Feature A reuses the StudioOnly no-charge flow, #2981): it takes the
+            // same success branch a free/StudioOnly booking does and never reaches the LiqPay checkout below.
+            if (!payOnline || trial.TrialApplies)
             {
                 _state = BookState.Success;
                 return;

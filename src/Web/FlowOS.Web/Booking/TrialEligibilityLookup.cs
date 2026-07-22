@@ -1,0 +1,74 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Web.Booking;
+
+/// #3257 (Feature A #3238) — answers "should THIS booking be a free trial, and does the client already
+/// have a prior confirmed booking in the class's discipline".
+///
+/// <para>Composed in the host because the decision spans three modules that must not reference each other:
+/// the studio's trial policy (Payments), the client's confirmed booking history (Booking), and each slot's
+/// discipline (Scheduling). <c>Booking.Create</c> takes the two raw facts and re-guards them; this class
+/// resolves them, exactly as <see cref="UsableMembershipLookup"/> composes the membership decision (#1904).</para>
+///
+/// <para>Tenant-scoped by design (Feature A; cross-studio identity is Feature C). Only a PRICED class in a
+/// KNOWN discipline under an ENABLED Free-mode policy can be a trial. A returning student in that discipline
+/// is not offered one and simply books normally — <c>TrialApplies</c> is false, never an exception; the
+/// domain's <c>trial.not_eligible_for_discipline</c> throw is a backstop this caller never trips.</para>
+public sealed class TrialEligibilityLookup
+{
+    private readonly GetTrialClassPolicyQueryHandler _policy;
+    private readonly IBookingRepository _bookings;
+    private readonly IScheduleSlotRepository _slots;
+
+    public TrialEligibilityLookup(GetTrialClassPolicyQueryHandler policy, IBookingRepository bookings, IScheduleSlotRepository slots)
+    {
+        _policy = policy;
+        _bookings = bookings;
+        _slots = slots;
+    }
+
+    public async Task<TrialEligibility> ResolveAsync(
+        TenantId tenantId, Guid clientId, string? slotDiscipline, bool slotPriced, CancellationToken cancellationToken)
+    {
+        // A trial only means anything on a PRICED class in a KNOWN discipline: a free class is already free,
+        // and per-discipline newcomer eligibility is undefined without a discipline.
+        if (!slotPriced || string.IsNullOrEmpty(slotDiscipline))
+            return TrialEligibility.None;
+
+        var policy = await _policy
+            .HandleAsync(new GetTrialClassPolicyQuery(tenantId), cancellationToken)
+            .ConfigureAwait(false);
+        // This slice honours Free only; Discounted is stored but not applied until Feature B.
+        if (!policy.Enabled || policy.Mode != TrialPricingMode.Free)
+            return TrialEligibility.None;
+
+        var confirmedSlotIds = await _bookings
+            .GetConfirmedSlotIdsByClientAsync(tenantId, new ClientId(clientId), cancellationToken)
+            .ConfigureAwait(false);
+
+        var hasPrior = false;
+        if (confirmedSlotIds.Count > 0)
+        {
+            var slots = await _slots
+                .GetByIdsAsync(tenantId, confirmedSlotIds.Select(s => new ScheduleSlotId(s.Value)).ToList(), cancellationToken)
+                .ConfigureAwait(false);
+            hasPrior = slots.Any(s => s.Discipline == slotDiscipline);
+        }
+
+        // A newcomer in this discipline is offered the trial; a returning student books normally.
+        return new TrialEligibility(TrialApplies: !hasPrior, HasPriorInDiscipline: hasPrior);
+    }
+}
+
+/// The two facts the booking flow needs: whether this booking should be a free trial, and the raw
+/// per-discipline history flag <c>Booking.Create</c> re-guards.
+public readonly record struct TrialEligibility(bool TrialApplies, bool HasPriorInDiscipline)
+{
+    public static TrialEligibility None { get; } = new(false, false);
+}

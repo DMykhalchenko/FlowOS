@@ -101,6 +101,7 @@ public sealed class StudentBookingClientTests
         public Task<IReadOnlyList<Booking>> GetByClientAsync(TenantId tenantId, BookingClientId clientId, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> CountByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> CountConfirmedByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<BookingSlotId>> GetConfirmedSlotIdsByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => Task.FromResult<IReadOnlyList<BookingSlotId>>([]);
         public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, BookingClientId clientId, BookingSlotId slotId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyDictionary<BookingSlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<BookingSlotId> slotIds, CancellationToken ct)
             => Task.FromResult<IReadOnlyDictionary<BookingSlotId, int>>(new Dictionary<BookingSlotId, int>());

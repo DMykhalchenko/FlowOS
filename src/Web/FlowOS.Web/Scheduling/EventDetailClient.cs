@@ -139,6 +139,14 @@ public sealed class EventDetailClient : IEventDetailClient
         var membershipId = await sp.GetRequiredService<FlowOS.Web.Booking.UsableMembershipLookup>()
             .FindForAsync(tenantId, crmClientId.Value, cancellationToken).ConfigureAwait(false);
 
+        // #3257 — per-discipline free-trial eligibility (Feature A). Resolved from this same scope so its
+        // reads share this call's DbContext (ADR-0014). A returning student in the discipline books normally;
+        // a newcomer to a priced class's discipline under a Free-mode policy is booked as a trial (IsTrial +
+        // TrialClassClaimed). This in-app path never charges, so the trial simply carries the marker.
+        var trial = await sp.GetRequiredService<FlowOS.Web.Booking.TrialEligibilityLookup>()
+            .ResolveAsync(tenantId, crmClientId.Value, detail.Discipline, detail.PriceKopecks is > 0, cancellationToken)
+            .ConfigureAwait(false);
+
         try
         {
             // Booking ≠ payment: the booking is created regardless of pay-timing (presence = the act).
@@ -151,7 +159,9 @@ public sealed class EventDetailClient : IEventDetailClient
                     // returns a slot on existence alone (no status, no time filter), and nothing between
                     // here and the aggregate consulted the clock. The booking was created AND confirmed.
                     SlotStartUtc: detail.StartUtc,
-                    MembershipId: membershipId),
+                    MembershipId: membershipId,
+                    TrialRequested: trial.TrialApplies,
+                    HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline),
                 cancellationToken).ConfigureAwait(false);
 
             // The booking.confirmed notification USED to be requested here, by hand, in a try/catch

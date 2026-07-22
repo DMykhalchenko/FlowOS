@@ -52,6 +52,10 @@ file sealed class FakeBookingRepository : IBookingRepository
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(_store.Where(b => b.ClientId == c).ToList());
     public Task<int> CountConfirmedByClientAsync(TenantId t, BkgClientId c, CancellationToken ct)
         => Task.FromResult(_store.Count(b => b.TenantId == t && b.ClientId == c && b.Status == BookingStatus.Confirmed));
+    public Task<IReadOnlyList<BkgSlotId>> GetConfirmedSlotIdsByClientAsync(TenantId t, BkgClientId c, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<BkgSlotId>>(
+            _store.Where(b => b.TenantId == t && b.ClientId == c && b.Status == BookingStatus.Confirmed)
+                  .Select(b => b.SlotId).Distinct().ToList());
     public Task<bool> HasActiveBookingForSlotAsync(TenantId t, BkgClientId c, BkgSlotId s, CancellationToken ct)
         => Task.FromResult(_store.Any(b => b.TenantId == t && b.ClientId == c && b.SlotId == s && b.Status != BookingStatus.Cancelled));
     public Task<IReadOnlyDictionary<BkgSlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<BkgSlotId> slotIds, CancellationToken ct)

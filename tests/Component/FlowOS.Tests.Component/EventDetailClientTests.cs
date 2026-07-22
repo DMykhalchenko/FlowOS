@@ -137,6 +137,7 @@ public sealed class EventDetailClientTests
         services.AddScoped<IClientRepository>(_ => clients);
         services.AddScoped<CancelBookingHandler>(_ => new CancelBookingHandler(bookings));
         services.AddScoped(_ => BuildMembershipLookup());
+        services.AddScoped(_ => BuildTrialEligibilityLookup(bookings, slots));
 
         var provider = services.BuildServiceProvider();
         return new EventDetailClient(provider.GetRequiredService<IServiceScopeFactory>());
@@ -159,6 +160,19 @@ public sealed class EventDetailClientTests
         return new FlowOS.Web.Booking.UsableMembershipLookup(
             new FlowOS.Modules.Memberships.Application.Queries.GetUsableMembershipQueryHandler(repository),
             new StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
+    }
+
+    // #3257 — no trial policy is configured in these tests, so GetTrialClassPolicy answers Disabled and the
+    // lookup short-circuits to "not a trial" before any read — exactly the pre-trial booking behaviour.
+    private static FlowOS.Web.Booking.TrialEligibilityLookup BuildTrialEligibilityLookup(
+        IBookingRepository bookings, IScheduleSlotRepository slots)
+    {
+        var policies = Substitute.For<FlowOS.Modules.Payments.Application.Queries.ITenantTrialPolicyRepository>();
+        policies.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns((FlowOS.Modules.Payments.Domain.Aggregates.TenantTrialPolicy?)null);
+        return new FlowOS.Web.Booking.TrialEligibilityLookup(
+            new FlowOS.Modules.Payments.Application.Queries.GetTrialClassPolicyQueryHandler(policies),
+            bookings, slots);
     }
 
     private sealed class FakeScheduleSlotRepository(ScheduleSlot seeded) : IScheduleSlotRepository
@@ -265,6 +279,7 @@ public sealed class EventDetailClientTests
         public Task<int> CountByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Booking>> GetByClientAcrossTenantsAsync(BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> CountConfirmedByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<BookingSlotId>> GetConfirmedSlotIdsByClientAsync(TenantId tenantId, BookingClientId clientId, CancellationToken ct) => Task.FromResult<IReadOnlyList<BookingSlotId>>([]);
         public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, BookingClientId clientId, BookingSlotId slotId, CancellationToken ct) => Task.FromResult(false);
         public Task<IReadOnlyDictionary<BookingSlotId, int>> CountConfirmedForSlotsAsync(IReadOnlyCollection<BookingSlotId> slotIds, CancellationToken ct)
             => Task.FromResult<IReadOnlyDictionary<BookingSlotId, int>>(slotIds.ToDictionary(s => s, _ => ConfirmedCountForSlot));
