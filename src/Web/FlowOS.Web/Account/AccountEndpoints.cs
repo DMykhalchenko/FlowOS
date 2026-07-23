@@ -620,7 +620,7 @@ public static class AccountEndpoints
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
         ITenantRepository tenantRepository,
-        CreateHallHandler halls,
+        ActivateStudentFacetHandler activateStudent,
         string? returnUrl,
         CancellationToken cancellationToken)
     {
@@ -678,8 +678,10 @@ public static class AccountEndpoints
             return Results.Redirect(BuildSignInUrl(returnUrl, "facebook_create_failed"));
 
         await userManager.AddLoginAsync(newUser, info);
-        await ProvisionStudioForUserAsync(
-            newUser, displayName, email, userManager, roleManager, tenantRepository, halls, cancellationToken);
+        // Human-first Student, like Google sign-in and the Facebook email-withheld completion path
+        // (#3225/#3263) — a studio is a deliberate later act, never a social sign-up default.
+        await ProvisionStudentForNewUserAsync(
+            newUser, displayName, userManager, roleManager, activateStudent, cancellationToken);
 
         await signInManager.SignInAsync(newUser, isPersistent: false);
         return Results.Redirect(SanitizeReturnUrl(returnUrl));
