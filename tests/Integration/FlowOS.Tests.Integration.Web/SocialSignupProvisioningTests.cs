@@ -26,10 +26,11 @@ namespace FlowOS.Tests.Integration.Web;
 /// ActivateStudentFacetHandlerTests; this pins the CALLBACK wiring, which requires a completed
 /// external login — supplied here by <see cref="FakeExternalAuthHandler"/>.
 ///
-/// Scope matches the task Command/Query Scope: HandleGoogleCallback (GET /account/google-callback)
-/// and HandleCompleteFacebookSignup (POST /account/complete-facebook-signup) — the two branches
-/// #3225 pointed at ProvisionStudentForNewUserAsync. HandleFacebookCallback's with-email branch
-/// still provisions a studio and is tracked separately.
+/// Scope: HandleGoogleCallback (GET /account/google-callback), HandleCompleteFacebookSignup
+/// (POST /account/complete-facebook-signup), and HandleFacebookCallback's with-email new-account
+/// branch (GET /account/facebook-callback) — all three social-signup doors now route new accounts
+/// through ProvisionStudentForNewUserAsync. The Facebook with-email branch was the third door #3225
+/// missed; #3263 closed it.
 /// </summary>
 public sealed class SocialSignupProvisioningTests : IDisposable
 {
@@ -57,6 +58,31 @@ public sealed class SocialSignupProvisioningTests : IDisposable
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var location = response.Headers.Location?.OriginalString;
         Assert.Equal("/feed", location);
+
+        await AssertProvisionedAsStudentAsync(email);
+    }
+
+    [Fact]
+    public async Task FacebookCallback_NewAccountWithEmail_ProvisionsStudent_NotStudio()
+    {
+        const string email = "new-facebook-email-user@flowos.local";
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        // The common case: Facebook shares an email, so the callback reaches the with-email
+        // new-account branch directly (no completion form). #3263: this branch used to call
+        // ProvisionStudioForUserAsync, silently making the newcomer a studio host.
+        var request = new HttpRequestMessage(HttpMethod.Get, "/account/facebook-callback?returnUrl=%2Ffeed");
+        request.Headers.Add(FakeExternalAuthHandler.ProviderHeader, "Facebook");
+        request.Headers.Add(FakeExternalAuthHandler.ProviderKeyHeader, "facebook-key-3263");
+        request.Headers.Add(FakeExternalAuthHandler.EmailHeader, email);
+        request.Headers.Add(FakeExternalAuthHandler.NameHeader, "New Facebook Email User");
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/feed", response.Headers.Location?.OriginalString);
 
         await AssertProvisionedAsStudentAsync(email);
     }
