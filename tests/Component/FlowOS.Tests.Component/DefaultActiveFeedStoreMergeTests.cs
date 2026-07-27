@@ -103,6 +103,42 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.Equal(12, item.CapacityTotal);
     }
 
+    // #3288 — two CONFIRMED bookings on one slot killed the whole «Актуальне»: the merge keyed a
+    // Dictionary by slot id, so the duplicate threw ArgumentException before the .DistinctBy on the very
+    // next line could dedupe it — and this merge is the one step in ActualAsync that is NOT wrapped in
+    // SafeLoadAsync, so the screen went to «Не вдалося завантажити події» and stayed there. Reproduced
+    // live as s8.student1@demo.flowos.ua; the state is creatable because the duplicate guard is
+    // check-then-act with no unique index behind it.
+    [Fact]
+    public void TwoBookingsOnOneSlot_RenderOnce_InsteadOfKillingTheFeed()
+    {
+        var slotId = Guid.NewGuid();
+        var first = Item(slotId, "Vinyasa", Now.AddDays(1), instructor: null, capacity: 0, bookingId: Guid.NewGuid());
+        var second = Item(slotId, "Vinyasa", Now.AddDays(1), instructor: null, capacity: 0, bookingId: Guid.NewGuid());
+
+        var merged = DefaultActiveFeedStore.MergeActual([first, second], []);
+
+        Assert.Equal(slotId, Assert.Single(merged).Id);
+    }
+
+    // The same collision reached through the tracked half: the duplicate commitment must still not throw,
+    // and the tracked slot must keep its rich projection and gain a booking badge.
+    [Fact]
+    public void TwoBookingsOnOneTrackedSlot_KeepTheRichProjection_AndDoNotThrow()
+    {
+        var slotId = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        var tracked = Item(slotId, "Vinyasa", Now.AddDays(1), instructor: "Olena", capacity: 12, bookingId: null);
+        var first = Item(slotId, "Vinyasa", Now.AddDays(1), instructor: null, capacity: 0, bookingId: bookingId);
+        var second = Item(slotId, "Vinyasa", Now.AddDays(1), instructor: null, capacity: 0, bookingId: Guid.NewGuid());
+
+        var merged = DefaultActiveFeedStore.MergeActual([first, second], [tracked]);
+
+        var item = Assert.Single(merged);
+        Assert.Equal("Olena", item.InstructorName);
+        Assert.NotNull(item.BookingId);
+    }
+
     [Fact]
     public void OwnBookingWithNoTrackedTwin_StillAppears()
     {
