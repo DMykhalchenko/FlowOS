@@ -96,6 +96,9 @@ Used by `DisciplinePicker` chips and avatar aura gradients. Never labelled — c
 |---|---|---|
 | `--dock` | `rgba(220,205,178,.55)` | Nav-dock frosted plate background |
 | `--plate` | `rgba(220,205,178,.55)` | FlowPlate frosted plate background |
+| `--dock-h` | `calc(73px + max(env(safe-area-inset-bottom) - 10px, 8px))` | The dock pill's own footprint (mirrors `.dock-wrap`). The **feed** reserves this and nothing more — its rows are meant to recede under the dock |
+| `--dock-fade-ramp` | `72px` | The `.dock-fade` roll-off band above the pill — the only band that tints content |
+| `--dock-fade-h` | `--dock-h + --dock-fade-ramp` | Everything the shell paints over the bottom of a page. **Every body holding content at rest reserves this**, so its last row comes to rest above the fade at full tone (#3315, FlowDock spec § *Fade & bottom reserve*) |
 
 ### Typography
 
