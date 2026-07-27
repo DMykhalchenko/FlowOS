@@ -130,6 +130,24 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         }
     }
 
+    // #3288 — the same protection SafeLoadAsync gives every SOURCE, for the in-memory steps between them.
+    // Every query in ActualAsync was guarded and the merge was not, so the one unguarded step is what took
+    // the screen down. A merge cannot degrade to empty like a source can — an empty feed is exactly the
+    // failure we are avoiding — so it degrades to the input it was elaborating: fewer badges, still a feed.
+    private IReadOnlyList<IEventFeedItem> SafeMerge(
+        string step, Func<IReadOnlyList<IEventFeedItem>> merge, IReadOnlyList<IEventFeedItem> fallback)
+    {
+        try
+        {
+            return merge();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Feed merge {Step} failed; falling back to the unmerged items.", step);
+            return fallback;
+        }
+    }
+
     public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
         => (from, to) => _student.GetAsync(actorId, from, to);
 
@@ -417,12 +435,15 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         // Generalized actor-follow leg (#2188, FollowEdge) — additive to the student→teacher/studio legs
         // above; MergeActual dedups by slot so a followee reachable via both edges never double-renders.
         var trackedFollowed = await SafeLoadAsync("actual:followed-actors", () => FollowedActorsIntentAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
-        var merged = MergeActual(commitments, [.. trackedTeachers, .. trackedStudios, .. trackedFollowed]);
+        var merged = SafeMerge("actual:merge",
+            () => MergeActual(commitments, [.. trackedTeachers, .. trackedStudios, .. trackedFollowed]),
+            commitments);
 
         // The door to the trust form (#2601). Guarded like every other leg: if the reflection read fails,
         // the feed still renders — a missing question is better than a blank feed.
         var reflections = await SafeLoadAsync("actual:reflections", () => _reflections.GetAsync(actorId, from, to)).ConfigureAwait(false);
-        return await EnrichBookedCountsAsync(MergeReflections(merged, reflections)).ConfigureAwait(false);
+        return await EnrichBookedCountsAsync(
+            SafeMerge("actual:reflections-merge", () => MergeReflections(merged, reflections), merged)).ConfigureAwait(false);
     }
 
     // #3191 — «Актуальне» slot cards showed only «N місць» (total capacity) and never «X of N booked»,
@@ -494,9 +515,16 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     internal static IReadOnlyList<IEventFeedItem> MergeActual(
         IReadOnlyList<IEventFeedItem> commitments, IReadOnlyList<IEventFeedItem> tracked)
     {
+        // #3288 — keyed by SLOT, and a slot can legitimately carry more than one commitment row, so this
+        // must GROUP rather than ToDictionary. It used to throw ArgumentException on the second row —
+        // before the .DistinctBy two lines down could dedupe it, and outside every SafeLoadAsync guard in
+        // ActualAsync — so one duplicated booking took the entire «Актуальне» screen down and kept it
+        // down. Which of the two bookings badges the row does not matter to the reader: the card says
+        // «you are going», and that is true of either.
         var bookedBySlot = commitments
             .Where(c => c.BookingId.HasValue)
-            .ToDictionary(c => c.Id, c => c.BookingId!.Value);
+            .GroupBy(c => c.Id)
+            .ToDictionary(g => g.Key, g => g.First().BookingId!.Value);
         var trackedSlots = tracked.Select(t => t.Id).ToHashSet();
 
         var merged = tracked.Select(t => bookedBySlot.TryGetValue(t.Id, out var bookingId) ? AsBooked(t, bookingId) : t);
