@@ -506,6 +506,56 @@ const CLAIMS = [
     },
   },
   {
+    // #3303 — the horizontal photo drum must open landed on its FOCUS tile (the cell marked
+    // data-gallery-focus, today the middle one — owner ruling: NOT the first), its neighbours peeking to
+    // either side, the same resting-focus logic the feed drum (data-fd-now) and FlowRing follow. Its
+    // 42%-of-width side padding only lands a tile dead-centre at one exact viewport width, and no browser
+    // performs an initial scroll-snap — so before #3303 the drum opened at scrollLeft=0, flush-left. This
+    // measures the MARKED focus tile, not the first, and guards the exact thing a screenshot pass keeps
+    // re-reporting as "не отцентрована".
+    id: 'gallery-drum-opens-on-focus',
+    kind: 'component',
+    description: 'The profile photo drum opens landed on its focus tile (the middle one), not flush-left',
+    route: '/practitioner/profile',
+    account: 'teacher',
+    type: 'single',
+    themes: ['light'], // centring is theme-independent — one theme is enough, halves the runs
+    async run(ctx) {
+      const v = await ctx.evaluate(`(() => {
+        const g = document.querySelector('.gallery');
+        if (!g) return '';
+        const cells = g.querySelectorAll('.gallery-cell');
+        const focus = g.querySelector('.gallery-cell[data-gallery-focus]');
+        if (!focus) return JSON.stringify({ unmarked: true, cells: cells.length });
+        // The focus tile's centre, in scrollport coordinates, vs the scrollport's own centre.
+        const delta = (focus.offsetLeft + focus.offsetWidth / 2 - g.scrollLeft) - g.clientWidth / 2;
+        const idx = [...cells].indexOf(focus);
+        return JSON.stringify({
+          delta: Math.round(delta),
+          scrollLeft: Math.round(g.scrollLeft),
+          cells: cells.length,
+          focusIndex: idx,
+        });
+      })()`);
+      if (!v)
+        return { verdict: 'INCONCLUSIVE', evidence: 'No .gallery / .gallery-cell on this profile — the drum has no photos to centre.' };
+      const p = JSON.parse(v);
+      if (p.unmarked)
+        return { verdict: 'FAIL', evidence: `Drum of ${p.cells} tiles has no [data-gallery-focus] cell — nothing tells app.js which tile to land on.` };
+      const { delta, scrollLeft, cells, focusIndex } = p;
+      const expectedIndex = Math.floor((cells - 1) / 2); // must match Gallery.FocusIndex
+      if (focusIndex !== expectedIndex)
+        return { verdict: 'FAIL', evidence: `Focus is tile ${focusIndex} of ${cells} — expected the middle (${expectedIndex}); the drum would open on the wrong photo.` };
+      // js/app.js lands the EXACT centre; then `scroll-snap-type: x mandatory` re-snaps by up to ~half
+      // the 12px inter-tile gap (a Chromium flex-gap + snap-align:center quirk), so the rest sits within
+      // ~6px of dead-centre. The guard's job is "landed ON the focus tile", not sub-pixel: a whole tile
+      // is ~130px away and flush-left (the #3303 bug) is the tile's full offset (~160px), both far past 10.
+      return Math.abs(delta) <= 10
+        ? { verdict: 'PASS', evidence: `Middle tile (${focusIndex} of ${cells}) is centred (Δ=${delta}px within snap tolerance, scrollLeft=${scrollLeft}).` }
+        : { verdict: 'FAIL', evidence: `Focus tile ${focusIndex} is ${delta}px off-centre (scrollLeft=${scrollLeft}) — the drum did not land on its resting tile.` };
+    },
+  },
+  {
     // Smith could not find how to create a RECURRING class (#2497). The three event types (Заняття ·
     // Серія занять · Майстер-клас) live behind the toolbar's «Створити», which opens .ftb-scrim/.ftb-sheet
     // — ANOTHER sheet nested inside the feed's FlowMasterDetail master, i.e. the same stacking-context

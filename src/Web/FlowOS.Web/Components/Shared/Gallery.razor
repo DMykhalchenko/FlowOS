@@ -8,10 +8,11 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <div class="gallery" role="list" aria-label="@Label">
-    @foreach (var src in Items)
+    @for (var i = 0; i < Items.Count; i++)
     {
+        var src = Items[i];
         var itemRef = ItemRefOf(src);
-        <div class="gallery-cell" role="listitem">
+        <div class="gallery-cell" role="listitem" data-gallery-focus="@(i == FocusIndex ? "true" : null)">
             <div class="gallery-thumb">
                 <img class="gallery-img" src="@src" alt="@(Alt ?? Label)" loading="lazy" />
                 @if (Editable)
@@ -105,6 +106,15 @@
     [Parameter] public string UploadingLabel { get; set; } = "Uploading…";
     [Parameter] public string AddLabel { get; set; } = "Add photo";
     [Parameter] public string MaxReachedLabel { get; set; } = "Maximum reached";
+
+    // #3303 — the drum's resting FOCUS: the tile centred at load, its neighbours peeking to either side
+    // (component-canon §6a), marked in markup so js/app.js can land the scroll on it — the same
+    // data-marker mechanism the vertical feed drum uses (`data-fd-now`, feed-focus.js #2283) and the
+    // tab ring (FlowRing) applies structurally. Owner ruling (#3303): the focus is NOT the first tile.
+    // Today it is the MIDDLE tile; the practitioner-chosen "default photo" feature will later choose
+    // this index instead — the markup and the centring code stay the same. `(Count - 1) / 2` is the
+    // exact middle for an odd count and the left-of-centre of the two middles for an even one.
+    private int FocusIndex => Items.Count > 0 ? (Items.Count - 1) / 2 : 0;
 
     // Items carries resolved "/media/{ref}" src strings (see Profile.razor's GalleryImageSrcs) — strip
     // the prefix back to the bare ref for OnRemove/Removing, so callers keep handing Gallery the same
