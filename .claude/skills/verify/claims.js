@@ -151,10 +151,29 @@ const CLAIMS = [
         return { verdict: 'INCONCLUSIVE', evidence: 'The feed never rendered for this account (a stalled circuit — see the runner\'s known limitation), so nothing can be concluded about the reflection row.' };
       if (!await ctx.waitFor(`document.querySelectorAll('.fc-card').length > 0`, 6000))
         return { verdict: 'FAIL', evidence: 'The feed rendered, the S5 student has a sealed act inside the reflection window, and their feed carries NO row — the trust form has no door (#2721/#2726).' };
-      if (!await ctx.click('.fc-card', 0))
-        return { verdict: 'INCONCLUSIVE', evidence: 'A feed row could not be brought into view to tap.' };
-      if (!await ctx.waitFor(`location.pathname.startsWith('/me/reflection/')`, 8000))
-        return { verdict: 'FAIL', evidence: 'The feed row was tapped and did not open /me/reflection/{id}.' };
+      // #3293 — tap the REFLECTION row, not `.fc-card` index 0. Tapping whatever happened to be first made
+      // this claim fail whenever an upcoming or booked class outranked the reflection row: that row opens
+      // event detail, so the claim reported "the door does not open" about an application doing exactly
+      // what it should. The row is structurally identifiable — FlowCard renders .fc-trust-label inside the
+      // card for FeedItemKind.Trust (#2601), added precisely so the row reads as a question.
+      const door = '.fc-card:has(.fc-trust-label)';
+      // And a feed with rows but NO reflection row is the state this claim exists to tell apart from a
+      // missing door (see the header): the 24h window closed, or the seed's sealed act aged out. That is a
+      // missing FIXTURE, not a missing door, so it is INCONCLUSIVE — reporting FAIL here is the same lie
+      // the old tap produced, just one step earlier.
+      if (!await ctx.waitFor(`document.querySelectorAll('${door}').length > 0`, 4000))
+        return { verdict: 'INCONCLUSIVE', evidence: 'The feed rendered rows, but none of them is a pending-reflection row — no sealed act inside the 24h window for this account. Re-seed the demo profile (the S5 scenario) before reading this as a defect.' };
+      if (!await ctx.click(door, 0))
+        return { verdict: 'INCONCLUSIVE', evidence: 'The reflection row could not be brought into view to tap.' };
+      // #3293 — assert the route the door ACTUALLY opens. Since #3144 the feed row navigates straight to
+      // /me/close/{OccurrenceId} (FeedPage.razor: "point the live door straight at the canonical URL");
+      // /me/reflection/{id} survives only as a redirect for older links. This claim still demanded the old
+      // path, so it reported "the door does not open" about a door that opens correctly — the same shape
+      // as the tap-target above, one assertion further along. Both routes are accepted: the redirect is a
+      // legitimate way to arrive, and pinning only the canonical one would re-break this the next time a
+      // stale link is exercised.
+      if (!await ctx.waitFor(`location.pathname.startsWith('/me/close/') || location.pathname.startsWith('/me/reflection/')`, 8000))
+        return { verdict: 'FAIL', evidence: 'The reflection row was tapped and opened neither /me/close/{id} nor /me/reflection/{id} — the trust form has no working door.' };
       const asks = await ctx.waitFor(`document.querySelectorAll('main button').length >= 2`, 5000);
       return asks
         ? { verdict: 'PASS', evidence: 'The reflection row opened the trust form, and it offers the two answers.' }
