@@ -125,6 +125,16 @@ elif [ "${FLOWOS_EXPECT_BUILD_NODE:-}" = "1" ]; then
   emit "  ⚠ build node expected here (FLOWOS_EXPECT_BUILD_NODE=1) but not serving — 'flowos node service install'."
 fi
 
+# 3b. Claude Code usage budget (flowos-ops#827) — surface today's + rolling-7-day
+#     equivalent API cost so heavy spend (long sessions re-reading a big context,
+#     the 98%-cache-read pattern) is visible in the moment, not a week later via
+#     ccusage. Fully fail-open: no python3 / no script / any error -> silent.
+usage_script="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)/usage-budget.py"
+if command -v python3 >/dev/null 2>&1 && [ -f "$usage_script" ]; then
+  usage_line="$(timeout 6 python3 "$usage_script" 2>/dev/null || true)"
+  [ -n "$usage_line" ] && emit "$usage_line"
+fi
+
 # 4. Ranked context guide.
 guide=".tmp/flowos/context-index/flowos-context-guide.md"
 if [ -f "${CLAUDE_PROJECT_DIR:-.}/$guide" ]; then
