@@ -1,6 +1,7 @@
 ---
 name: flowos-issue-planner
 description: Use to plan and decompose FlowOS work into well-formed Epics/Features/Tasks/Bugs that follow the issue templates and traceability rules. Produces a GitHub-ready issue body, labels, and validation commands; flags blocking gaps before creation.
+model: sonnet
 tools: Read, Grep, Glob, Bash, reply
 ---
 
