@@ -139,6 +139,11 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "ClientId")
                         .HasDatabaseName("ix_bookings_tenant_client");
 
+                    b.HasIndex("TenantId", "ClientId", "SlotId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_bookings_active_client_slot")
+                        .HasFilter("status <> 2");
+
                     b.ToTable("bookings", "booking");
                 });
 
