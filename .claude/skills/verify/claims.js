@@ -59,6 +59,11 @@ const ACCOUNTS = {
   // the trap this map's own note warns about. Keep it complete.
   s5teacher: { email: 's5.teacher@demo.flowos.ua', password: 'Demo!S5#2026' },
   s5student: { email: 's5.student1@demo.flowos.ua', password: 'Demo!S5#2026' },
+  // The S10 pair (#3294): the only two accounts in the demo that can observe the free-trial decision.
+  // They differ in exactly ONE fact — a confirmed booking in Hatha — so the badge claim below and its
+  // control read the same slot on the same route and can only disagree because of who is looking.
+  s10newcomer: { email: 's10.student.newcomer@demo.flowos.ua', password: 'Demo!S10#2026' },
+  s10returning: { email: 's10.student.returning@demo.flowos.ua', password: 'Demo!S10#2026' },
 };
 const VIEWPORTS = { mobile: [390, 844], desktop: [1440, 900] };
 const THEMES = ['light', 'dark'];
@@ -723,6 +728,61 @@ const CLAIMS = [
       return { verdict: 'PASS', evidence: `${plates.map(p => p.sel).join(', ')} each carry an opaque gradient reaching the page tone ${page}, and none is masked.` };
     },
   },
+
+  // #3294 — THE FREE-TRIAL BADGE, and its control.
+  //
+  // The trial feature (#3238) shipped complete and then sat for weeks in a state no live check could
+  // distinguish from broken: TrialEligibilityLookup needs a priced slot, a known discipline, an enabled
+  // policy and Free mode all at once, the demo profile satisfied NONE of them, and the page renders the
+  // same nothing whether the feature is absent, misconfigured or wrong. The demo-s10 scenario supplies
+  // the four conditions; these two claims are what turn them into an answer.
+  //
+  // They are a PAIR and neither is worth much alone. The badge appearing proves the four conditions were
+  // met; only its ABSENCE for a student who differs by one confirmed booking proves the per-discipline
+  // rule is being applied rather than the badge being unconditional. A change that offered a free trial
+  // to everyone forever would pass the first claim and read as correct.
+  ...[
+    { id: 'trial-badge-shows-for-an-eligible-newcomer', account: 's10newcomer', expectBadge: true },
+    { id: 'trial-badge-hidden-for-a-returning-student', account: 's10returning', expectBadge: false },
+  ].map(({ id, account, expectBadge }) => ({
+    id,
+    kind: 'component',
+    description: expectBadge
+      ? 'The free-trial badge renders on the public booking page for a newcomer in the discipline (#3294)'
+      : 'The free-trial badge is withheld from a student with a prior confirmed booking in the discipline (#3294)',
+    route: '/s/demo-s10/classes',
+    account,
+    type: 'single',
+    viewports: ['mobile'],
+    async run(ctx) {
+      // Both students open the SAME class — the second of the tenant's two seeded slots, which neither has
+      // booked. Positional, not by title: the titles are seed prose and the harness has been burned by
+      // text selectors before. Asserting the count first is what keeps "the seed changed shape" from
+      // quietly becoming "the badge disappeared".
+      if (!await ctx.waitFor(`document.querySelectorAll('.cls-book-btn').length >= 2`, 8000))
+        return { verdict: 'INCONCLUSIVE', evidence: 'demo-s10 does not show its two bookable classes — the seed did not run, or the public classes page is not listing them.' };
+      if (!await ctx.click('.cls-book-btn', 1))
+        return { verdict: 'INCONCLUSIVE', evidence: 'The second class\'s book link could not be scrolled into view to click.' };
+
+      // Wait for the slot card, NOT for the badge: waiting for the badge would make an unrendered page
+      // and a correctly-withheld badge the same observation, which is exactly the mistake the control
+      // exists to avoid.
+      if (!await ctx.waitFor(`!!document.querySelector('.bk-slot-card')`, 8000))
+        return { verdict: 'INCONCLUSIVE', evidence: 'The booking page never rendered its slot card, so the badge could not be observed either way.' };
+
+      const priced = await ctx.evaluate(`(() => !!document.querySelector('.bk-pay-price, .bk-pay-step'))()`);
+      const badge = await ctx.exists('.bk-trial-badge');
+
+      if (expectBadge) {
+        return badge
+          ? { verdict: 'PASS', evidence: `The free-trial badge renders for an eligible newcomer on a priced class (pay step present: ${priced}).` }
+          : { verdict: 'FAIL', evidence: `The booking page rendered for an eligible newcomer on a priced class and NO .bk-trial-badge appeared — one of the four conditions (priced slot, discipline, policy enabled, mode Free) is not holding at runtime. Pay step present: ${priced}.` };
+      }
+      return badge
+        ? { verdict: 'FAIL', evidence: 'The free-trial badge is shown to a student who already has a confirmed booking in this discipline — the per-discipline eligibility rule is not being applied, so the badge is effectively unconditional.' }
+        : { verdict: 'PASS', evidence: 'The badge is correctly withheld from a returning student in the discipline, on the same class where the newcomer is offered it.' };
+    },
+  })),
 ];
 
 // ── Preflight: is the server ALIVE, and is it THIS build? ──────────────────────────────────────
