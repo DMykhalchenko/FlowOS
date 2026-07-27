@@ -20,6 +20,7 @@
 @using FlowOS.Modules.Payments.Domain.ValueObjects
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
 @inject IScheduleAdminClient ScheduleClient
+@inject IStudioInstructorClient InstructorClient
 @inject IPaymentProviderConnectionsClient Payments
 @inject IBookingAdminClient BookingClient
 @inject IPractitionerClient PractitionerClient
@@ -61,7 +62,7 @@
                  ParentHref="/admin/schedule"
                  OnSave="SaveFromDock"
                  SaveLabel="@SaveLabel"
-                 CanSave="@(!_isLoading && !string.IsNullOrWhiteSpace(_selectedDiscipline) && !string.IsNullOrWhiteSpace(_selectedHallId))"
+                 CanSave="@(!_isLoading && !string.IsNullOrWhiteSpace(_selectedDiscipline) && !string.IsNullOrWhiteSpace(_selectedHallId) && !string.IsNullOrWhiteSpace(_selectedInstructorId))"
                  OnDelete="@(IsEdit ? RequestCancelEvent : null)"
                  DeleteLabel="@(CanCancelEvent ? Localizer["EditSlot.CancelEvent"].Value : null)">
 
@@ -152,6 +153,30 @@
                             Placeholder="@Localizer["CreateSlot.HallPlaceholder"]"
                             @bind-Value="_selectedHallId"
                             @bind-Value:after="OnHallChanged" />
+
+                @* Викладач (#3261) — required: a class is taught by someone, and the studio's own roster is
+                   who that can be. Required in the Web layer only, exactly like Дисципліна and Простір above;
+                   ScheduleSlot.InstructorId stays nullable at the domain, so a slot created before this field
+                   simply loads unselected here. *@
+                <FlowSelect Label="@Localizer["CreateSlot.Instructor"]"
+                            Name="slot-instructor"
+                            Options="_instructorOptions"
+                            Placeholder="@Localizer["CreateSlot.InstructorPlaceholder"]"
+                            @bind-Value="_selectedInstructorId" />
+
+                @* An empty roster must not dead-end the form. Unlike the space-less Teacher (#2763), which
+                   swaps the whole panel because a class with nowhere to happen cannot be authored at all, a
+                   missing instructor blocks exactly one field — so this is inline and everything already
+                   typed survives the trip to add one. *@
+                @if (_instructorsLoaded && _instructorOptions.Count == 0)
+                {
+                    <p class="cs-mismatch">
+                        <FlowIcon Name="info" Size="14" />
+                        <a class="flow-btn-link" href="@($"/practitioner/instructors/new?returnUrl={Uri.EscapeDataString(Navigation.Uri)}")">
+                            @Localizer["CreateSlot.NeedsInstructorCta"]
+                        </a>
+                    </p>
+                }
 
                 @* The mismatch HINT (page-canon §6c C). The space declares which practices belong in it;
                    scheduling a different one is allowed and merely SAID — "the system surfaces matches and
@@ -317,6 +342,13 @@
     private IReadOnlyList<HallDto> _halls = [];
     private string? _selectedHallId;
     private bool _hallsLoaded;
+
+    // Викладач (#3261) — the tenant's studio-instructor roster; option value = the roster entry id carried
+    // to Scheduling as a plain Guid. _instructorsLoaded distinguishes "not read yet" from "read, and the
+    // studio genuinely has nobody" — only the second may show the add-an-instructor affordance.
+    private IReadOnlyList<FlowSelectOption> _instructorOptions = [];
+    private string? _selectedInstructorId;
+    private bool _instructorsLoaded;
 
     // Дисципліна (#2154) — the Practitioner discipline taxonomy read by the Web host; option value =
     // the taxonomy slug carried to Scheduling, Element = the colour dot. Empty value = no discipline.
@@ -569,6 +601,11 @@
         if (_tenantId is not null && !_hallsLoaded)
             await LoadHallsAsync(_tenantId.Value);
 
+        // #3261 — loaded here, with halls and disciplines, and NOT after first render like the payment
+        // context: the roster is needed to DRAW a required field, not to add a sentence to the form.
+        if (_tenantId is not null && !_instructorsLoaded)
+            await LoadInstructorsAsync(_tenantId.Value);
+
         if (_tenantId is not null && !IsEdit && !_isHost && _halls.Count == 0)
             _requiresSpaceOnboarding = true;
 
@@ -600,6 +637,9 @@
         _model.Capacity = slot.Capacity.ToString(CultureInfo.InvariantCulture);
         _selectedHallId = slot.HallId?.ToString() ?? string.Empty;
         _selectedDiscipline = slot.Discipline ?? string.Empty;
+        // #3261 — empty for a slot created before the field existed; the form then starts unselected and the
+        // dock stays inert until the host names one, which is the correct reading of "required from now on".
+        _selectedInstructorId = slot.InstructorId?.ToString() ?? string.Empty;
         _price = slot.PriceKopecks is { } kopecks
             ? Money.FromKopecks(kopecks).Uah.ToString(CultureInfo.InvariantCulture)
             : null;
@@ -670,6 +710,17 @@
             _selectedHallId = _halls[0].Id.ToString();
             OnHallChanged();
         }
+    }
+
+    // #3261 — the tenant's instructor roster, once. No placeholder OPTION (#2766): FlowSelect draws its own
+    // placeholder on the trigger. Nothing is preselected even when the studio has exactly one instructor:
+    // unlike the default space (#2825, which every studio has by definition and is genuinely a default),
+    // who teaches is a decision, and a silently-preselected teacher is one nobody chose.
+    private async Task LoadInstructorsAsync(TenantId tenantId)
+    {
+        _instructorsLoaded = true;
+        var instructors = await InstructorClient.GetInstructorsAsync(tenantId, CancellationToken.None);
+        _instructorOptions = instructors.Select(i => new FlowSelectOption(i.Id.ToString(), i.DisplayName)).ToList();
     }
 
     // Picking a hall defaults Capacity to that hall's capacity when the user hasn't typed one yet.
@@ -818,6 +869,15 @@
             _message = Localizer["CreateSlot.SpaceRequired"];
             return;
         }
+        // #3261 — a class is taught by someone. Same shape as the two rules above: the dock's confirm key is
+        // already inert without an instructor, but the EditForm can be submitted directly (Enter in a field),
+        // so it is enforced here too — a validation message, never a crash.
+        if (string.IsNullOrWhiteSpace(_selectedInstructorId))
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateSlot.InstructorRequired"];
+            return;
+        }
         // Ціна is a UAH decimal at the boundary; convert to raw kopecks via Money. Empty = no price.
         long? priceKopecks = null;
         if (!string.IsNullOrWhiteSpace(_price))
@@ -838,6 +898,7 @@
         try
         {
             Guid? hallId = Guid.TryParse(_selectedHallId, out var parsed) ? parsed : null;
+            Guid? instructorId = Guid.TryParse(_selectedInstructorId, out var parsedInstructor) ? parsedInstructor : null;
             var discipline = _selectedDiscipline.Trim();
             var description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim();
             // #2095 — uploads the pending file (if one was picked) via MediaUploadService and returns its
@@ -849,7 +910,7 @@
             if (IsEdit)
             {
                 await ScheduleClient.UpdateSlotAsync(
-                    _tenantId.Value, SlotId, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, description, coverImageUrl, CancellationToken.None);
+                    _tenantId.Value, SlotId, _model.Title!.Trim(), start, end, capacity, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None);
                 Navigation.NavigateTo("/admin/schedule");
                 return;
             }
@@ -887,13 +948,13 @@
                 }
 
                 await ScheduleClient.CreateSlotSeriesAsync(
-                    _tenantId.Value, _model.Title!.Trim(), start, end, capacity, frequency, untilUtc, occurrenceCount, hallId, discipline, priceKopecks, description, coverImageUrl, CancellationToken.None);
+                    _tenantId.Value, _model.Title!.Trim(), start, end, capacity, frequency, untilUtc, occurrenceCount, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None);
                 Navigation.NavigateTo("/admin/schedule");
                 return;
             }
 
             var slot = await ScheduleClient.CreateSlotAsync(
-                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, description, coverImageUrl, CancellationToken.None);
+                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None);
 
             // Web-host orchestration: book each picked participant into the new slot. Bookings are
             // independent — a failure (duplicate / class full) never rolls back the created slot; we

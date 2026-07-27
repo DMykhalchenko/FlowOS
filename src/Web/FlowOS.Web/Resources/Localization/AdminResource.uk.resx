@@ -640,6 +640,18 @@
   <data name="CreateSlot.HallPlaceholder" xml:space="preserve">
     <value>Оберіть простір</value>
   </data>
+  <data name="CreateSlot.Instructor" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="CreateSlot.InstructorPlaceholder" xml:space="preserve">
+    <value>Оберіть викладача</value>
+  </data>
+  <data name="CreateSlot.InstructorRequired" xml:space="preserve">
+    <value>Оберіть викладача — заняття веде хтось, і учасники мають знати хто.</value>
+  </data>
+  <data name="CreateSlot.NeedsInstructorCta" xml:space="preserve">
+    <value>Додати викладача</value>
+  </data>
   <data name="CreateSlot.Price" xml:space="preserve">
     <value>Ціна</value>
   </data>

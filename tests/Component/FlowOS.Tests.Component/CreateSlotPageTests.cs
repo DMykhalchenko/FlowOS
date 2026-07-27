@@ -34,6 +34,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     private readonly FakeBookingAdminClient _bookingClient = new();
     private readonly FakeCrmAdminClient _crmClient = new();
     private readonly FakePractitionerClient _practitionerClient = new();
+    private readonly FakeStudioInstructorClient _instructorClient = new();
 
     public CreateSlotPageTests()
     {
@@ -43,6 +44,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Services.AddSingleton<IBookingAdminClient>(_bookingClient);
         Services.AddSingleton<ICrmAdminClient>(_crmClient);
         Services.AddSingleton<IPractitionerClient>(_practitionerClient);
+        Services.AddSingleton<IStudioInstructorClient>(_instructorClient);
     }
 
     [Fact]
@@ -77,6 +79,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
 
         var titleInput = cut.Find("input[name=slot-title]");
@@ -93,6 +96,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
 
         var nav = Services.GetRequiredService<NavigationManager>();
@@ -108,6 +112,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         cut.Find("select[name=slot-discipline]").Change("Ashtanga Mysore");
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();
 
         Assert.Equal("Ashtanga Mysore", _scheduleClient.LastDiscipline);
@@ -191,6 +196,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("textarea[name=slot-description]").Change("A gentle morning practice.");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();
 
         Assert.Equal("A gentle morning practice.", _scheduleClient.LastDescription);
@@ -208,6 +214,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         var input = cut.FindComponent<InputFile>();
         input.UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "cover.jpg", contentType: "image/jpeg"));
         cut.Find("form").Submit();
@@ -225,6 +232,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();
 
         Assert.False(_scheduleClient.UploadCalled);
@@ -240,6 +248,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();
 
         Assert.Null(_scheduleClient.LastDescription);
@@ -255,6 +264,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-price]").Change("250.50");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();
 
         Assert.Equal(25050, _scheduleClient.LastPriceKopecks);
@@ -269,6 +279,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();
 
         Assert.Null(_scheduleClient.LastPriceKopecks);
@@ -286,6 +297,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         AddParticipantViaPicker(cut, "Marta");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();
 
         var booking = Assert.Single(_bookingClient.Bookings);
@@ -327,6 +339,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         AddParticipantViaPicker(cut, "Marta");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.CreateCalled);
@@ -347,6 +360,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.SeriesCreated);
@@ -365,6 +379,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();
 
         var nav = Services.GetRequiredService<NavigationManager>();
@@ -389,6 +404,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.CreateCalled);
@@ -405,6 +421,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.CreateCalled);
@@ -469,6 +486,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("8");
         SelectDiscipline(cut);
         SelectSpace(cut);
+        SelectInstructor(cut);
         cut.Find("form").Submit();
 
         Assert.True(_scheduleClient.UpdateCalled);
@@ -675,6 +693,72 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("Choose a space", cut.Markup);
     }
 
+    // #3261 — a class is taught by someone. Same shape as the space rule above: nothing is preselected
+    // (who teaches is a decision, not a default), so a submit without a choice is refused with a message.
+    [Fact]
+    public void Should_Not_Create_When_No_Instructor_Selected()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        cut.Find("form").Submit();
+
+        Assert.False(_scheduleClient.CreateCalled);
+        Assert.Contains("Choose a teacher", cut.Markup);
+    }
+
+    // #3261 — and the chosen one actually reaches the command; a required field the save silently drops
+    // would pass the refusal test above while storing nothing.
+    [Fact]
+    public void Should_Pass_Selected_Instructor_To_CreateSlot()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.CreateCalled);
+        Assert.Equal(FakeStudioInstructorClient.DefaultInstructorId, _scheduleClient.LastInstructorId);
+    }
+
+    // #3261 — a studio with nobody on the roster must not face a required field it cannot fill. The
+    // affordance is inline (unlike the space-less Teacher's whole-panel swap, #2763) so everything
+    // already typed survives the trip.
+    [Fact]
+    public void AnEmptyRoster_OffersToAddATeacher()
+    {
+        _instructorClient.NoInstructors = true;
+
+        var cut = RenderPage();
+
+        Assert.Contains("/practitioner/instructors/new", cut.Markup);
+        Assert.Contains("Add a teacher", cut.Markup);
+    }
+
+    // #3261 — edit prefill: the select starts on the slot's current instructor, so an ordinary edit does
+    // not silently reassign the class to whoever the host happens to pick again.
+    [Fact]
+    public void Edit_Prefills_TheSlotsCurrentInstructor()
+    {
+        var slotId = Guid.NewGuid();
+        _scheduleClient.SlotForEdit = new SlotEditDto(
+            slotId, "Existing", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            12, FakeScheduleAdminClient.DefaultSpaceId, "Ashtanga Mysore", null, "BookingOpen", null, null,
+            FakeStudioInstructorClient.DefaultInstructorId);
+
+        var cut = RenderEditPage(slotId);
+
+        var select = cut.Find("select[name=slot-instructor]");
+        Assert.Equal(FakeStudioInstructorClient.DefaultInstructorId.ToString(), select.GetAttribute("value"));
+    }
+
     // page-canon §6c C — the space's declaration INFORMS; it never forbids. Scheduling a practice the
     // space does not welcome shows a note AND still saves. This is deliberately the opposite of the
     // student's own hard filter (§6c A): your own choice filters FOR you; a host's declaration only
@@ -688,6 +772,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         SelectDiscipline(cut, "Ashtanga Mysore");
         SelectSpace(cut, FakeScheduleAdminClient.HathaOnlySpaceId);   // welcomes Hatha only
+        SelectInstructor(cut);
 
         Assert.Contains("does not list", cut.Markup);   // it is SAID
 
@@ -705,6 +790,14 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, Guid? spaceId = null)
         => cut.Find("select[name=slot-hall]")
               .Change((spaceId ?? FakeScheduleAdminClient.DefaultSpaceId).ToString());
+
+    // #3261 — a class is taught by someone, so saving needs an instructor just as it needs a practice
+    // and a space. Unlike a space, a studio CAN genuinely have no instructors yet (nothing seeds one),
+    // which is why the fake has a NoInstructors switch and the page has an add-one affordance.
+    private static void SelectInstructor(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, Guid? instructorId = null)
+        => cut.Find("select[name=slot-instructor]")
+              .Change((instructorId ?? FakeStudioInstructorClient.DefaultInstructorId).ToString());
 
     // Add a participant through the FlowClientPicker: open the picker via the §4a add-row, run the
     // CRM search, then click the chosen client's Select action. Mirrors GamificationPageTests.
@@ -748,6 +841,24 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             .AddChildContent<CreateSlotPage>());
     }
 
+    // #3261 — the tenant's instructor roster behind the required Викладач select.
+    private sealed class FakeStudioInstructorClient : IStudioInstructorClient
+    {
+        public static readonly Guid DefaultInstructorId = Guid.NewGuid();
+
+        // A studio with nobody on the roster yet — the state that must offer «add a teacher» rather
+        // than leave a required field permanently un-fillable.
+        public bool NoInstructors { get; set; }
+
+        public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, CancellationToken cancellationToken)
+            => Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null));
+
+        public Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<StudioInstructorDto>>(NoInstructors
+                ? []
+                : [new StudioInstructorDto(DefaultInstructorId, "Олена Ковальчук", null)]);
+    }
+
     private sealed class FakeScheduleAdminClient : IScheduleAdminClient
     {
         public bool ThrowOnCreate { get; set; }
@@ -779,6 +890,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             ]);
 
         public string? LastDiscipline { get; private set; }
+        // #3261 — the instructor the form carried into the save; asserted by the required-field tests.
+        public Guid? LastInstructorId { get; private set; }
         public long? LastPriceKopecks { get; private set; }
         public string? LastDescription { get; private set; }
         public string? LastCoverImageUrl { get; private set; }
@@ -804,13 +917,14 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
-            int capacity, Guid? hallId, string? discipline, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
+            int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
         {
             if (ThrowOnCreate)
                 throw new InvalidOperationException("Unexpected error occurred.");
 
             CreateCalled = true;
             LastDiscipline = discipline;
+            LastInstructorId = instructorId;
             LastPriceKopecks = priceKopecks;
             LastDescription = description;
             LastCoverImageUrl = coverImageUrl;
@@ -823,9 +937,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity,
             RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount,
-            Guid? hallId, string? discipline, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
+            Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
         {
             SeriesCreated = true;
+            LastInstructorId = instructorId;
             LastSeriesFrequency = frequency;
             LastSeriesCount = occurrenceCount;
             LastSeriesUntil = untilUtc;
@@ -856,6 +971,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public int LastUpdateCapacity { get; private set; }
         public Guid? LastUpdateHallId { get; private set; }
         public string? LastUpdateDiscipline { get; private set; }
+        public Guid? LastUpdateInstructorId { get; private set; }
         public long? LastUpdatePriceKopecks { get; private set; }
         public string? LastUpdateDescription { get; private set; }
         public string? LastUpdateCoverImageUrl { get; private set; }
@@ -870,9 +986,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public Task<ScheduleSlotDto> UpdateSlotAsync(
             TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
-            int capacity, Guid? hallId, string? discipline, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
+            int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
         {
             UpdateCalled = true;
+            LastUpdateInstructorId = instructorId;
             LastUpdateSlotId = slotId;
             LastUpdateTitle = title;
             LastUpdateCapacity = capacity;
