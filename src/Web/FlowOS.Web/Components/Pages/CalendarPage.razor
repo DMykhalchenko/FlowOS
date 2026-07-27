@@ -38,6 +38,7 @@
                               Role="_menuRole"
                               LoadItems="FeedStore.GetAggregateLoader(_actorId.Value, _tenantId, _roles)"
                               OnItemSelected="SelectSlot"
+                              OnDayPanelOpened="ClearSelection"
                               EmptyMessage="@Localizer["Calendar.Empty"]" />
             </Master>
             <Detail>
@@ -67,6 +68,9 @@
 
     private void SelectSlot(IEventFeedItem item) => _selectedSlot = item.Id;
 
+    // Also the day-panel's reset (#3302): the drill-in is date → day-panel → EventDetail, so re-opening
+    // the day-panel steps BACK to the middle rung and the detail below it is no longer what was picked.
+    // Left open, it stays on the previous day's class while the panel lists another day's.
     private void ClearSelection() => _selectedSlot = null;
 
     // The calendar is a facet-scoped surface, so it must re-resolve when the person changes hat — and it

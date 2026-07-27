@@ -9,6 +9,7 @@ using FlowOS.Web.Feed;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -67,16 +68,112 @@ public sealed class CalendarPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cal-nav-link"));
     }
 
+    // #3302 — the drill-in is date → day-panel → EventDetail, so re-opening the day-panel steps BACK to
+    // the middle rung: the detail below it belongs to the day that is no longer selected. Left open, the
+    // page holds an invalid state with two symptoms — the detail freezes on the previous day's class
+    // («зависла»), and on wide the calendar's grid+panel columns are squeezed into FlowMasterDetail's
+    // 340px master, so the month grid overflows behind the panel. The other direction (opening a class
+    // closes the panel) was already enforced in FlowCalendar.SelectItem.
+    [Fact]
+    public async Task Calendar_SelectingAnotherDay_ClosesTheDetailOfThePreviousDay()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // Another day of the SAME month, so both cells are in one rendered grid.
+        var otherDay = today.Day == 1 ? today.AddDays(1) : today.AddDays(-1);
+
+        Services.AddScoped<IActiveFeedStore>(_ => new AggregateOnlyFeedStore(
+            MakeItem("Today's class", today),
+            MakeItem("Other day's class", otherDay)));
+        UseEventDetailStubs();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CalendarPage>());
+
+        // The default today-focus already lists today's class; open its EventDetail from that row.
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .fc-open").Count > 0);
+        await cut.Find(".fcal-panel .fc-open").ClickAsync(new());
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".ev-shell").Count > 0);
+        Assert.Empty(cut.FindAll(".fcal-panel"));
+
+        var otherCell = cut.FindAll(".fcal-cell")
+            .First(c => c.GetAttribute("aria-label") == otherDay.ToString("d MMMM"));
+        await otherCell.ClickAsync(new());
+
+        cut.WaitForAssertion(() =>
+        {
+            // The day-panel is the open drill-in step…
+            Assert.Single(cut.FindAll(".fcal-panel"));
+            // …and nothing deeper is open beside it.
+            Assert.Empty(cut.FindAll(".ev-shell"));
+            Assert.Empty(cut.FindAll(".fmd-detail-open"));
+        });
+    }
+
+    // #3302, the second reachable path — and the reason the reset does not hang off the day CLICK alone.
+    // Opening a class from the Week barrel leaves the detail open; switching back to Місяць re-opens the
+    // default today-focus panel with no click involved, landing in the same invalid state.
+    [Fact]
+    public async Task Calendar_ReturningToMonth_ClosesTheDetailOpenedFromTheWeekBarrel()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        Services.AddScoped<IActiveFeedStore>(_ => new AggregateOnlyFeedStore(MakeItem("Week class", today)));
+        UseEventDetailStubs();
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CalendarPage>());
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-grid").Count > 0);
+
+        // Тиждень is the segmented control's first item; open the class from the barrel.
+        await cut.FindAll(".seg-item").First().ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week .fc-open").Count > 0);
+        await cut.Find(".fcal-week .fc-open").ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.FindAll(".ev-shell").Count > 0);
+
+        // Back to Місяць — the today-focus panel re-opens on its own.
+        await cut.FindAll(".seg-item").Last().ClickAsync(new());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".fcal-panel"));
+            Assert.Empty(cut.FindAll(".ev-shell"));
+        });
+    }
+
+    // EventDetail's own behaviour is covered by EventDetailPageTests; here it only has to RENDER (the
+    // assertion is on whether the detail is OPEN, not on what it says), so its two clients the base
+    // context does not already register are substitutes — no slot behind the id, «not found» body.
+    private void UseEventDetailStubs()
+    {
+        Services.AddScoped(_ => Substitute.For<FlowOS.Web.Scheduling.IEventDetailClient>());
+        Services.AddScoped(_ => Substitute.For<FlowOS.Web.Attendance.IAttendanceAdminClient>());
+    }
+
     // Student/participation feed empty; the aggregate carries the created event — so a test that sees
     // the event on the calendar proves the page reads the aggregate loader, not GetLoader.
-    private sealed class AggregateOnlyFeedStore(IEventFeedItem item) : IActiveFeedStore
+    private sealed class AggregateOnlyFeedStore(params IEventFeedItem[] items) : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
             => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
 
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
-            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([item]);
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>(items);
 
         public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => Task.FromResult<IReadOnlyList<FeedGroup>>([]);

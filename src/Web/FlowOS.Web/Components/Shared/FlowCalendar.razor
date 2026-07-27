@@ -254,6 +254,17 @@
     [Parameter]
     public EventCallback<TItem> OnItemSelected { get; set; }
 
+    // #3302 — the day-panel became the open drill-in step, so any DEEPER detail the host still shows
+    // belongs to a previous step and must close. SelectItem already enforces the other direction
+    // (opening a class closes the panel); without this one the two coexist, which is not a cosmetic
+    // double-render but an invalid state with two visible symptoms: on wide the calendar's own
+    // grid+panel columns are squeezed into FlowMasterDetail's 340px master and the month grid overflows
+    // BEHIND the panel, and the detail pane keeps showing a class from the previously-selected day —
+    // read as «зависла». Fires whenever the panel opens, including the default today-focus, since a
+    // mode switch back to Month re-opens it with no click involved.
+    [Parameter]
+    public EventCallback OnDayPanelOpened { get; set; }
+
     private enum CalState { Loading, Loaded, Error }
 
     private sealed record DayCell(DateOnly Date, bool IsCurrentMonth, bool IsToday, List<TItem> Items);
@@ -387,7 +398,7 @@
                 var to = StudioTime.StartOfMonth(_month == 12 ? _year + 1 : _year, _month == 12 ? 1 : _month + 1);
                 var items = await LoadItems(from, to);
                 _cells = BuildCells(items);
-                SelectTodayByDefault();
+                await SelectTodayByDefaultAsync();
             }
             else
             {
@@ -407,7 +418,7 @@
     // Focus today on first open (calendar canon — "наступний крок": lead to the nearest event).
     // Wide screens render it as the master-detail; mobile keeps the sheet closed (CSS) until the
     // user taps a day. Month navigation does not re-trigger this. #1779
-    private void SelectTodayByDefault()
+    private async Task SelectTodayByDefaultAsync()
     {
         if (_panelUserOpened) return;
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -420,6 +431,7 @@
         _panelDay = cell;
         _panelUserOpened = false;
         _focusPanelOnRender = false;
+        await OnDayPanelOpened.InvokeAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -444,6 +456,7 @@
             _panelDay = cell;
             _panelUserOpened = true;
             _focusPanelOnRender = true;
+            await OnDayPanelOpened.InvokeAsync();
             await OnDateClick.InvokeAsync(cell.Date);
         }
     }
