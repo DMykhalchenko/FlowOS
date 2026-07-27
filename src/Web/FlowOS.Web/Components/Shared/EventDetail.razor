@@ -79,10 +79,18 @@
                    host too, offering «follow your own studio» right next to «Редагувати». *@
                 @if (_canEdit)
                 {
-                    @* Host/owner edit affordance (#2173): host of THIS event's tenant only. *@
-                    <a class="ev-hero-act" href="@($"/admin/schedule/{SlotId}/edit")">
-                        <FlowIcon Name="edit" Size="15" /><span>@Localizer["Detail.Edit"]</span>
-                    </a>
+                    @* Host/owner edit affordance (#2173): host of THIS event's tenant only. Withheld once the
+                       class has begun (#3297) — the domain refuses editing a started slot
+                       (ScheduleSlot.UpdateTimeRange/UpdateDetails → schedule.slot_already_started, boundary
+                       nowUtc >= StartUtc), so the link must not offer an action the aggregate rejects. _canEdit
+                       stays the OUTER ownership gate so a host of a begun class shows no studio action at all —
+                       not this link, and not the studio-follow below (following your own studio is nonsense). *@
+                    @if (_model.StartUtc > DateTimeOffset.UtcNow)
+                    {
+                        <a class="ev-hero-act" href="@($"/admin/schedule/{SlotId}/edit")">
+                            <FlowIcon Name="edit" Size="15" /><span>@Localizer["Detail.Edit"]</span>
+                        </a>
+                    }
                 }
                 else if (_actor is not null)
                 {
