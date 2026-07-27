@@ -20,8 +20,9 @@
 /* Bottom clearance must clear FlowDock's actual clickable footprint (.dock-wrap: ~57px pill +
    safe-area bottom padding ≈ 80px), not just its decorative 300px .dock-fade gradient — 96px left
    the disciplines Save button and the Role-activation cards sitting directly under the dock's real
-   hit-testing area, unclickable on mobile (#2404). 180px gives every last-row action real room to
-   scroll clear, independent of the fade's own (larger, purely visual) extent.
+   hit-testing area, unclickable on mobile (#2404). It now reserves --dock-fade-h — the dock's footprint
+   PLUS the fade's roll-off ramp — because clearing the pill alone still left the last row under the
+   fade's tone; #2404's 180px cleared the hit area and never the tone (#3315).
    The 3-value shorthand this override replaced (`14px 0 180px`) zeroed left AND right along with it —
    SettingsShell.razor.css's own `.ss-body` rule supplies the side inset (var(--space-4)) that this page
    override was meant to keep, not cancel; every control on every settings page sat edge-to-edge on
@@ -30,7 +31,7 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 14px var(--space-4) 180px;
+    padding: 14px var(--space-4) calc(var(--dock-fade-h) + var(--space-4));
     scrollbar-width: thin;
     scrollbar-color: var(--take-lo) transparent;
 }

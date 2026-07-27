@@ -479,10 +479,12 @@ a {
     margin: 0;
 }
 
-/* Reserve space so content is never hidden behind the floating dock pill (~76px + safe area). */
+/* Reserve space so resting content clears everything the shell paints over the bottom of the page —
+   the dock pill AND the fade's roll-off ramp above it (--dock-fade-h, #3315). Reserving the pill
+   alone left the last row of every scrolled-to-end surface under the fade's tone. */
 .flow-content {
     padding: var(--space-6);
-    padding-bottom: calc(var(--space-6) + 76px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--space-6) + var(--dock-fade-h));
     overflow-y: auto;
     overscroll-behavior: contain;
     min-height: 0;
@@ -861,7 +863,7 @@ a {
 
     .flow-content {
         padding: var(--space-4);
-        padding-bottom: calc(var(--space-4) + 76px + env(safe-area-inset-bottom));
+        padding-bottom: calc(var(--space-4) + var(--dock-fade-h));
     }
 
     .flow-admin-page-header {
@@ -1677,6 +1679,10 @@ a {
     padding-top: 0;
     padding-left: 0;
     padding-right: 0;
+    /* The feed is the ONE surface that must NOT reserve the fade's ramp (#3315): its rows are meant to
+       dissolve under the dock as they recede — that roll-off is what the ramp is for. It clears the
+       pill's own footprint and nothing more. */
+    padding-bottom: calc(var(--space-4) + var(--dock-h));
     /* The feed scrolls but hides its scrollbar (Smith 2026-07-07) — no visible scroll chrome. */
     scrollbar-width: none;
 }
@@ -1768,14 +1774,14 @@ a {
     overflow-y: auto;
     min-width: 0;
     padding: var(--space-4, 16px);
-    /* clear island dock on desktop */
-    padding-bottom: calc(var(--space-4, 16px) + 72px);
+    /* clear the dock AND the fade ramp above it (#3315) */
+    padding-bottom: calc(var(--space-4, 16px) + var(--dock-fade-h));
 }
 
 @media (max-width: 759px) {
-    /* clear floating dock pill on mobile */
+    /* clear the dock AND the fade ramp above it (#3315) */
     .flow-app-master {
-        padding-bottom: calc(var(--space-4, 16px) + 76px + env(safe-area-inset-bottom));
+        padding-bottom: calc(var(--space-4, 16px) + var(--dock-fade-h));
     }
 }
 
@@ -1946,7 +1952,7 @@ a {
 .flow-create-body {
     overflow-y: auto;
     padding: 0 20px;
-    padding-bottom: max(120px, calc(96px + env(safe-area-inset-bottom)));
+    padding-bottom: calc(var(--dock-fade-h) + var(--space-3));
 }
 
 .flow-create-form {

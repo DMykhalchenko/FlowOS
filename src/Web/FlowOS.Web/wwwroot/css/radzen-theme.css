@@ -349,6 +349,15 @@
     --take-rgb:   94,122,63;
     --paper-rgb:  232,221,200;
 
+    /* Dock geometry (#3315) — ONE source for what the shell paints over the bottom of every page, so a
+       scroll body can reserve exactly that and no less. --dock-h mirrors .dock-wrap's own footprint
+       (pill + its floor); --dock-fade-h adds the roll-off ramp above it. A resting-content body
+       (a form, a settings list, a detail sheet) reserves --dock-fade-h; a FEED does not — its rows are
+       meant to dissolve under the dock, which is what the ramp is for. */
+    --dock-h:      calc(73px + max(env(safe-area-inset-bottom) - 10px, 8px));
+    --dock-fade-ramp: 72px;
+    --dock-fade-h: calc(var(--dock-h) + var(--dock-fade-ramp));
+
     /* ── Added tokens (orphan triage 2026-06-27) — see docs/ui/design-tokens.md.
        The deprecated --sp-*/--color-*/--radius-*/etc. bridge aliases were migrated to
        washi at call sites and removed (#1731). These are the genuine additions. */
