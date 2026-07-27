@@ -33,7 +33,12 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 0 var(--space-2) var(--space-2);
+    /* Symmetric vertical breathing room (#3296): the period label is the first child, so a padding-top:0
+       glued «Липень 2026» to the header's top edge under the notifications bar while the toggle row had a
+       clear gap below. Top now matches bottom (var(--space-2)). This is the header's OWN box padding — it
+       moves with the sticky header and does NOT reintroduce the scroller-side top offset #2962 removed
+       (that lived on .cal-shell / .flow-content, which still zero their top padding so the header pins flush). */
+    padding: var(--space-2);
     border-bottom: 1px solid var(--line);
     margin-bottom: var(--space-2);
 }

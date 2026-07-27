@@ -27,6 +27,19 @@ public sealed class CalendarStickyHeaderCssGuardTests
     }
 
     [Fact]
+    public void PeriodHeader_HasSymmetricVerticalPadding_SoTheMonthLabelIsNotGluedToTheTop()
+    {
+        // #3296 — the period label («Липень 2026») is the header's FIRST child, so a padding-top:0 glued it
+        // to the top edge under the notifications bar while the toggle row had breathing room below. Top
+        // padding must be non-zero and match the bottom. This is the header's OWN box padding — it does NOT
+        // conflict with the flush-pin invariant above, which is enforced on .cal-shell / .flow-content.
+        // Anchor to the standalone rule (line-start), not the `.fcal-shell--has-panel .fcal-header` descendant.
+        var padding = Declaration(Rule(ReadShared("FlowCalendar.razor.css"), "\n\\.fcal-header\\s*\\{"), "padding");
+        // The shorthand top value (first token) must not be 0 — that is the #3296 bug.
+        Assert.DoesNotMatch(new Regex(@"^\s*0(\s|$)"), padding);
+    }
+
+    [Fact]
     public void CalendarScroller_ZeroesTopPadding_SoTheStickyHeaderPinsFlush()
     {
         var body = Rule(ReadAppCss(), @"\.flow-content:has\(\.cal-shell\)");
