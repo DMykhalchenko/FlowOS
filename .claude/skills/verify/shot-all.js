@@ -90,6 +90,24 @@ async function main() {
     return true;
   }
 
+  // Accounts whose gate never cleared (#3287) — carried into the contact sheet so the warning survives
+  // in the artifact, not only in a console nobody re-reads.
+  const gateStuck = new Set();
+
+  // Click the nth match of a CSS selector with a real mouse event at its centre — Blazor Server ignores
+  // a synthetic el.click(). Same helper as cdpshot.js.
+  async function clickSelector(sel, idx = 0) {
+    const r = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
+      const el = document.querySelectorAll(${JSON.stringify(sel)})[${idx}];
+      if (!el) return ''; const b = el.getBoundingClientRect();
+      return JSON.stringify({ x: b.left + b.width/2, y: b.top + b.height/2 }); })()` });
+    const v = r?.result?.value; if (!v) return false;
+    const { x, y } = JSON.parse(v);
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    return true;
+  }
+
   async function login(acct) {
     await send('Network.clearBrowserCookies');            // fresh session per account
     if (!acct) { return; }                                 // public — no login
@@ -102,10 +120,22 @@ async function main() {
       const b = document.querySelector('button.adk-confirm'), f = document.querySelector('form#af') || e.closest('form');
       if (b) b.click(); else if (f) f.submit(); return 'ok'; })()` });
     await sleep(3200);
-    // disciplines hard-gate best-effort (Blazor may resist synthetic clicks; seed disciplines to be sure)
-    await clickByText('/^(Hatha|Vinyasa|Yin|Alignment|Pilates|Meditation|Ashtanga)$/'); await sleep(900);
-    await clickByText('/^(Vinyasa|Yin|Restorative|Meditation|Hatha)$/'); await sleep(900);
-    await clickByText('/save|зберегти|continue|продовж/i'); await sleep(2500);
+    // Disciplines hard-gate (#3287). STRUCTURAL selectors, like cdpshot.js: chips were selected by
+    // discipline NAME text here, which is the pre-lesson version — a name list goes stale the moment the
+    // taxonomy or the locale changes, and then the pass silently does nothing.
+    const gated = async () => (await send('Runtime.evaluate', {
+      expression: `!!document.querySelector('.disc-gate')`, returnByValue: true }))?.result?.value === true;
+    if (await gated()) {
+      await clickSelector('.disc-gate .chips .chip:not(.chip--on)', 0); await sleep(1200);
+      await clickSelector('.disc-gate .chips .chip:not(.chip--on)', 0); await sleep(1200); // re-query: the first click re-renders the list
+      await clickSelector('.dk-act--save'); await sleep(3000);
+      // A pass that cannot be seen to fail is worse than none: the contact sheet is the artifact people
+      // SKIM, so twelve photographs of the same gate would read as "these pages are fine".
+      if (await gated()) {
+        gateStuck.add(acct.email);
+        console.error(`WARNING: disciplines gate-pass did not clear for ${acct.email} — every shot below is the GATE, not the page. Use an account whose disciplines are already set (see SKILL.md).`);
+      }
+    }
   }
 
   const vps = Object.entries(manifest.viewports).map(([name, s]) => { const [w, h] = s.split('x').map(Number); return { name, w, h }; });
@@ -115,6 +145,11 @@ async function main() {
   const shots = [];
   for (const [acctName, routes] of Object.entries(byAccount)) {
     console.log(`# account: ${acctName} (${routes.length} routes)`);
+    // #3287 — set a viewport BEFORE logging in. The gate-pass used to run against the container's
+    // default metrics, so a chip below that fold got coordinates the dispatched click could not reach:
+    // the pass "ran" and hit nothing. Use the tallest configured viewport so the whole chip grid is live.
+    const tallest = vps.reduce((a, b) => (b.h > a.h ? b : a), vps[0]);
+    await send('Emulation.setDeviceMetricsOverride', { width: tallest.w, height: tallest.h, deviceScaleFactor: 2, mobile: false });
     await login(manifest.accounts[acctName]);
     for (const route of routes) {
       for (const vp of vps) {
@@ -122,9 +157,13 @@ async function main() {
         await nav(base + route.path);
         await sleep(1400);
         const shot = await send('Page.captureScreenshot', { format: 'png' });
+        // #3287 — ask the page, per shot, whether it is actually the gate. The login-time check can pass
+        // and a later route still land on it (a surface with its own gate), so this is not redundant.
+        const onGate = (await send('Runtime.evaluate', {
+          expression: `!!document.querySelector('.disc-gate')`, returnByValue: true }))?.result?.value === true;
         const name = `${acctName}-${slug(route.path)}-${vp.name}.png`;
         fs.writeFileSync(`${outDir}/${name}`, Buffer.from(shot.data, 'base64'));
-        shots.push({ file: name, data: shot.data, label: route.label || route.path, path: route.path, account: acctName, vp: vp.name });
+        shots.push({ file: name, data: shot.data, label: route.label || route.path, path: route.path, account: acctName, vp: vp.name, onGate });
         console.log(`  captured ${name}`);
       }
     }
@@ -138,11 +177,14 @@ async function main() {
 
 function writeContactSheet(dir, shots, base) {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // #3287 — a shot taken on the disciplines gate is NOT a photograph of the route it is labelled with.
+  // Say so in the sheet itself: the console warning is gone by the time anyone opens this file.
   const cards = shots.map(s => `
-    <figure class="c">
+    <figure class="c${s.onGate ? ' gated' : ''}">
       <img loading="lazy" src="data:image/png;base64,${s.data}" alt="${esc(s.label)}">
-      <figcaption><b>${esc(s.label)}</b><span>${esc(s.path)} · ${esc(s.account)} · ${esc(s.vp)}</span></figcaption>
+      <figcaption><b>${esc(s.label)}</b>${s.onGate ? '<em class="warn">⚠ disciplines GATE — not this page</em>' : ''}<span>${esc(s.path)} · ${esc(s.account)} · ${esc(s.vp)}</span></figcaption>
     </figure>`).join('');
+  const gatedCount = shots.filter(s => s.onGate).length;
   const html = `<!doctype html><meta charset="utf-8"><title>FlowOS — contact sheet</title>
 <style>
   :root{color-scheme:light dark}
@@ -154,9 +196,12 @@ function writeContactSheet(dir, shots, base) {
   .c img{width:100%;display:block;background:#fff}
   figcaption{padding:8px 10px;display:flex;flex-direction:column;gap:2px}
   figcaption b{font-weight:600} figcaption span{opacity:.6;font-size:12px;word-break:break-all}
+  .c.gated{outline:2px solid #b4472e} .warn{color:#b4472e;font-style:normal;font-weight:600;font-size:12px}
+  .banner{background:#b4472e;color:#fff;padding:10px 14px;border-radius:8px;margin:0 0 16px;font-weight:600}
 </style>
 <h1>FlowOS — page contact sheet</h1>
 <p class="sub">${shots.length} shots · ${esc(base)} · generated by shot-all.js (#2011)</p>
+${gatedCount ? `<p class="banner">⚠ ${gatedCount} of ${shots.length} shots are the disciplines GATE, not the labelled page — the gate-pass did not clear. Use an account whose disciplines are already set (see SKILL.md).</p>` : ''}
 <div class="grid">${cards}</div>`;
   fs.writeFileSync(`${dir}/contact-sheet.html`, html);
 }
