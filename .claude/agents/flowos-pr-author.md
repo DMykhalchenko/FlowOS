@@ -1,6 +1,7 @@
 ---
 name: flowos-pr-author
 description: Use to draft a FlowOS pull request body that follows the repository template, with validated issue linkage, milestone, and traceability. The canonical path is `flowos issue finish <N>` / `flowos pr open`; this agent prepares or fallback-drafts the PR body and flags blocking gaps.
+model: sonnet
 tools: Read, Grep, Glob, Bash, reply
 ---
 
