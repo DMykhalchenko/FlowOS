@@ -43,6 +43,7 @@ namespace FlowOS.Tests.Integration.Outbox;
 // The assertion is the one a waiting student would recognise: they were queued, a seat freed, and now
 // they are Promoted — read back from a fresh context that shares nothing with the one that wrote it.
 [Trait("Category", "RequiresContainer")]
+[Collection(OutboxContainerCollection.Name)]
 public sealed class WaitlistPromotionThroughTheOutboxTests : IClassFixture<OutboxFixture>
 {
     private static readonly TimeSpan CancellationWindow = TimeSpan.FromHours(2);

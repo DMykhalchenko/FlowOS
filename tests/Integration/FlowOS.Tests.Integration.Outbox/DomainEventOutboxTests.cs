@@ -13,6 +13,7 @@ namespace FlowOS.Tests.Integration.Outbox;
 // ADR-0015 / #2549. The claim under test is ATOMICITY: a domain event exists if and only if the
 // aggregate's transaction committed. Everything else the outbox does is downstream of that.
 [Trait("Category", "RequiresContainer")]
+[Collection(OutboxContainerCollection.Name)]
 public sealed class DomainEventOutboxTests : IClassFixture<OutboxFixture>
 {
     private readonly OutboxFixture _db;

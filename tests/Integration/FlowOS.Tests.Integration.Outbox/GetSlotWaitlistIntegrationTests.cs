@@ -17,6 +17,7 @@ namespace FlowOS.Tests.Integration.Outbox;
 // fixture migrates the real BookingDbContext, and "the queue in the real database" is exactly the claim
 // only a real database can carry (#2555). The two are independent — this one touches no event log.
 [Trait("Category", "RequiresContainer")]
+[Collection(OutboxContainerCollection.Name)]
 public sealed class GetSlotWaitlistIntegrationTests : IClassFixture<OutboxFixture>
 {
     private readonly OutboxFixture _db;

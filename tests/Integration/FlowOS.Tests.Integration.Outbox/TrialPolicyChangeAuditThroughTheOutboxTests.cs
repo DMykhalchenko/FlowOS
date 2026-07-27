@@ -21,6 +21,7 @@ namespace FlowOS.Tests.Integration.Outbox;
 //   3. The drainer finds the subscriber and calls it.
 //   4. The audit row PERSISTS in Postgres, read back from a fresh context.
 [Trait("Category", "RequiresContainer")]
+[Collection(OutboxContainerCollection.Name)]
 public sealed class TrialPolicyChangeAuditThroughTheOutboxTests : IClassFixture<OutboxFixture>
 {
     private readonly OutboxFixture _db;

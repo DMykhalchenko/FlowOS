@@ -12,6 +12,7 @@ namespace FlowOS.Tests.Integration.Outbox;
 // ticks it: a worker you can only observe by waiting for a timer is a worker whose behaviour nobody
 // actually asserts.
 [Trait("Category", "RequiresContainer")]
+[Collection(OutboxContainerCollection.Name)]
 public sealed class OutboxDrainerTests : IClassFixture<OutboxFixture>
 {
     private readonly OutboxFixture _db;
