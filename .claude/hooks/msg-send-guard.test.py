@@ -20,8 +20,8 @@ _spec.loader.exec_module(guard)
 
 
 def blocks(command):
-    """Mirror main()'s decision at the function level: a msg-send command with substitution
-    inside double quotes blocks; anything else allows."""
+    """Mirror main()'s decision at the function level: a recognised prose-carrying command with
+    substitution inside double quotes blocks; anything else allows."""
     import shlex
     if command.lstrip().startswith("FLOWOS_GUARD_OFF=1") or "flowos-guard:allow" in command:
         return False
@@ -29,7 +29,7 @@ def blocks(command):
         tokens = shlex.split(command)
     except ValueError:
         return False
-    if not guard.is_msg_send(tokens):
+    if guard.guarded_command(tokens) is None:
         return False
     return guard.has_substitution_in_double_quotes(command)
 
@@ -47,6 +47,20 @@ CASES = [
     # THE Tesseract case: markdown backticks in SINGLE quotes PASS, identical in DOUBLE quotes FAIL.
     ("flowos msg send 'see `CiSteps.Default` and the `format` step'", False),
     ('flowos msg send "see `CiSteps.Default` and the `format` step"', True),
+
+    # --- flowos issue create: the flowos-ops#834 live incident and its prose flags ---
+    ('flowos issue create "fix: tap `.fc-card` at INDEX 0"', True),        # backtick in the title
+    ('flowos issue create "t" --objective "tap `.fc-trust-label` then wait"', True),  # in --objective
+    ('flowos issue create "t" --actual "output was $(git rev-parse HEAD)"', True),    # in --actual
+    ("flowos issue create 'fix: tap `.fc-card`' --objective 'safe `sel`'", False),    # single-quoted, safe
+    ('flowos issue create "plain title" --priority P2 --type bug', False),            # no substitution
+
+    # --- gh issue/pr create --body ---
+    ('gh issue create --repo o/r --body "see `Foo.Bar` above"', True),
+    ('gh pr create --title "t" --body "ran $(nproc) jobs"', True),
+    ("gh issue create --body 'markdown `code` stays literal in single quotes'", False),
+    ("gh pr create --body-file body.md --title \"plain title\"", False),   # file form, no substitution
+    ("gh pr view 42", False),                                              # gh, but not a create
 
     # --- must ALLOW ---
     ('flowos msg send "plain coordination message, no substitution"', False),
@@ -89,6 +103,8 @@ def run():
         ('flowos msg send "x `y`"', 2),
         ("flowos msg send 'x `y`'", 0),
         ("flowos msg send --file m.md", 0),
+        ('flowos issue create "x `y`"', 2),
+        ('gh pr create --body "x $(y)"', 2),
     ]
     for command, expected_code in sub_cases:
         code = _run_subprocess(command)
@@ -105,7 +121,7 @@ def run():
         if proc.returncode != 0:
             failures.append((bad, "exit 0 (fail-open)", f"exit {proc.returncode}"))
 
-    total = len(CASES) + 3 + 4
+    total = len(CASES) + len(sub_cases) + 4
     print(f"\n{total - len(failures)}/{total} passed")
     if failures:
         for command, expected, actual in failures:
