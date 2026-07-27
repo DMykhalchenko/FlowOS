@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""PreToolUse guard — block command substitution inside DOUBLE quotes in `flowos msg send`.
+"""PreToolUse guard — block command substitution inside DOUBLE quotes in the CLI commands that
+carry long prose in a double-quoted argument.
 
-A `flowos msg send "… ` … ` …"` or `flowos msg send "… $(…) …"` has its content
-substituted by BASH before `flowos` is ever executed. The message silently loses text, or
-splices in unrelated command output. This is not fixable anywhere downstream: by the time the
-CLI sees its argv, substitution has already happened and the original text no longer exists —
-the CLI cannot tell it from text a human genuinely typed. The PreToolUse layer is the ONLY place
-this is catchable, because it sees the command line *before* bash expands it (flowos-ops#799).
+A `flowos msg send "… ` … ` …"`, `flowos issue create "… ` … `"`, or a `gh issue/pr create
+--body "… $(…) …"` has its content substituted by BASH before the CLI is ever executed. The text
+silently loses content, or splices in unrelated command output. This is not fixable anywhere
+downstream: by the time the CLI sees its argv, substitution has already happened and the original
+text no longer exists — the CLI cannot tell it from text a human genuinely typed. The PreToolUse
+layer is the ONLY place this is catchable, because it sees the command line *before* bash expands it
+(flowos-ops#799). A mangled chat message is read once by a human who can ask again; a mangled issue
+body becomes the durable record everyone works from afterwards (flowos-ops#834).
 
 Precise by design (Tesseract's constraint — a guard that over-blocks gets switched off, and a
 disabled guard is worse than none):
@@ -16,17 +19,22 @@ disabled guard is worse than none):
   • The dangerous construct is precisely a backtick or `$(` inside DOUBLE quotes, the only context
     where substitution occurs. So this is a LEXICAL, quote-state check — like flowos-first-guard's
     shlex approach — not a character scan.
-  • `--file` / `--stdin` / heredoc forms carry no such double-quoted text and pass untouched.
+  • A backslash-escaped backtick/`$` inside double quotes (`\\`…\\``) is literal and passes.
+  • `--file` / `--stdin` / `--body-file` / heredoc forms carry no such double-quoted text and pass.
 
-Fail-open, like the sibling guards: any parse problem, or a command that is not `flowos msg send`,
-exits 0. Override with a real leading `FLOWOS_GUARD_OFF=1` env assignment, or a `flowos-guard:allow`
-marker in the command.
+Only a fixed set of prose-carrying commands is inspected; every other command passes untouched. The
+whole-command quote-state walk is command-agnostic, so it covers every prose flag of a recognised
+command (`flowos issue create`'s --objective/--actual/--dod/--criteria/--diagrams-reviewed and its
+title, `gh`'s --body/--title) without enumerating them — a new prose flag is covered automatically.
 
-Known limitation (under-blocks, never false-blocks): a `flowos msg send` that is not the first
-command in a chain (`echo x && flowos msg send "…$(y)…"`) is not inspected — msg send is
-effectively always standalone. And `$VAR` / `${VAR}` variable expansion is out of scope here: the
-issue targets command substitution (backtick / `$(`), and a bare `$` in prose is common enough that
-blocking it would cost more trust than it saves.
+Fail-open, like the sibling guards: any parse problem, or an unrecognised command, exits 0. Override
+with a real leading `FLOWOS_GUARD_OFF=1` env assignment, or a `flowos-guard:allow` marker in the
+command.
+
+Known limitation (under-blocks, never false-blocks): a guarded command that is not the first command
+in a chain (`echo x && flowos msg send "…$(y)…"`) is not inspected. And `$VAR` / `${VAR}` variable
+expansion is out of scope: the issue targets command substitution (backtick / `$(`), and a bare `$`
+in prose is common enough that blocking it would cost more trust than it saves.
 """
 import json
 import re
@@ -36,18 +44,37 @@ _ENV_ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 _WRAPPERS = {"sudo", "env", "command", "nohup", "time", "builtin", "exec", "setsid", "stdbuf"}
 _OPERATORS = ";&|\n"
 
-BLOCK_MESSAGE = """🚫 `flowos msg send` with a backtick or $(...) INSIDE DOUBLE QUOTES.
-Bash runs the substitution BEFORE flowos sees the text, so the message silently loses content or
-splices in command output — and it cannot be recovered downstream (flowos-ops#799).
+# Per-command file-based remedy line(s) shown in the block message. `flowos issue create` has NO
+# file-input flag (verified against its --help), so its only remedies are single-quoting or
+# backslash-escaping — do not invent a --file for it.
+_FILE_REMEDY = {
+    "flowos msg send": [
+        "  • from a file:    flowos msg send --file message.md",
+        "  • from stdin:     flowos msg send --stdin <<'EOF' … EOF",
+    ],
+    "gh issue create": ["  • from a file:    gh issue create --body-file body.md"],
+    "gh pr create": ["  • from a file:    gh pr create --body-file body.md"],
+    "flowos issue create": [],  # no file-input flag; single-quote / escape are the remedies
+}
 
-Keep the text intact — pick one:
-  • single quotes:  flowos msg send '… `code` …'            (bash never touches backticks in '')
-  • from a file:    flowos msg send --file message.md
-  • from stdin:     flowos msg send --stdin <<'EOF'
-                    … `code` and $(literal) stay literal …
-                    EOF
 
-Genuinely need the shell value substituted? FLOWOS_GUARD_OFF=1 flowos msg send "…"."""
+def _block_message(label):
+    """A command-aware block message: the universal single-quote / escape remedies always apply;
+    the file-based remedy is appended only for commands that actually offer one."""
+    lines = [
+        f"🚫 `{label}` with a backtick or $(...) INSIDE DOUBLE QUOTES.",
+        "Bash runs the substitution BEFORE the CLI sees the text, so the argument silently loses",
+        "content or splices in command output — and it cannot be recovered downstream",
+        "(flowos-ops#799, flowos-ops#834).",
+        "",
+        "Keep the text intact — pick one:",
+        "  • single quotes:  '… `code` …'          (bash never touches backticks in '')",
+        "  • escape it:      \"… \\`code\\` and \\$(x) …\"   (backslash makes them literal)",
+    ]
+    lines.extend(_FILE_REMEDY.get(label, []))
+    lines.append("")
+    lines.append(f"Genuinely need the shell value substituted? FLOWOS_GUARD_OFF=1 {label} …")
+    return "\n".join(lines)
 
 
 def _strip_leading(tokens):
@@ -63,16 +90,27 @@ def _strip_leading(tokens):
     return tokens[i:]
 
 
-def is_msg_send(tokens):
-    """True when the (normalised) command is `flowos msg send …` or the `flowos msg "…"` shorthand."""
+def guarded_command(tokens):
+    """Return a short label for the prose-carrying command this is, or None. Recognises the
+    commands whose double-quoted argument bash would silently mangle: `flowos msg send` (and the
+    `flowos msg "…"` shorthand), `flowos issue create`, and `gh issue/pr create`."""
     rest = _strip_leading(tokens)
-    return len(rest) >= 2 and rest[0] == "flowos" and rest[1] == "msg"
+    if len(rest) < 2:
+        return None
+    if rest[0] == "flowos":
+        if rest[1] == "msg":
+            return "flowos msg send"
+        if rest[1] == "issue" and len(rest) >= 3 and rest[2] == "create":
+            return "flowos issue create"
+    if rest[0] == "gh" and len(rest) >= 3 and rest[1] in ("issue", "pr") and rest[2] == "create":
+        return f"gh {rest[1]} create"
+    return None
 
 
 def has_substitution_in_double_quotes(command):
     """Walk the raw command tracking quote state; return True on an unescaped backtick or `$(` that
     falls inside a double-quoted region. Stops at the first UNQUOTED shell operator, so only the
-    `flowos msg send` command itself is inspected, never a chained neighbour."""
+    guarded command itself is inspected, never a chained neighbour."""
     i, n = 0, len(command)
     in_single = in_double = False
     while i < n:
@@ -125,11 +163,12 @@ def main():
     except ValueError:
         return 0  # unbalanced quotes — never block on ambiguity
 
-    if not is_msg_send(tokens):
+    label = guarded_command(tokens)
+    if label is None:
         return 0
 
     if has_substitution_in_double_quotes(command):
-        sys.stderr.write(BLOCK_MESSAGE.strip() + "\n")
+        sys.stderr.write(_block_message(label).strip() + "\n")
         return 2
     return 0
 
