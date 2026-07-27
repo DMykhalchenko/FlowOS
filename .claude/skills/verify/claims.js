@@ -106,18 +106,142 @@ async function openBookableEvent(ctx) {
 
   if (!await ctx.waitFor(`document.querySelectorAll('.prd-row').length > 0`, 4000))
     return { verdict: 'INCONCLUSIVE', evidence: 'That practitioner has no upcoming class to book.' };
-  if (!await ctx.click('.prd-row', 0))
+
+  // #3306 — the LAST row, not the first. The rows are chronological, so the first one is the SOONEST
+  // class — and the demo's soonest is inside the 24h cancellation window, where the domain rightly
+  // refuses a cancel (booking.cancellation_window_expired). A booking claim that cannot undo itself
+  // leaves the seat taken, and every booking claim after it then finds «already booked» and goes quiet:
+  // one run of the harness disarmed the booking guards until the next re-seed. Verified live —
+  // `window-closed` came back from the cancel, on this exact walk. The furthest-out class is the one
+  // that can be booked AND given back, which is what makes these claims repeatable.
+  //
+  // Walk BACKWARDS rather than trusting one index: `ctx.click` addresses the VISIBLE rows (it filters on
+  // `offsetParent`) and refuses a row it cannot bring fully into the viewport, so a count taken over all
+  // of them can name a row that click cannot reach — observed live as «that practitioner has no upcoming
+  // class to book» against a practitioner who plainly had several. Falling back towards the first row
+  // keeps a reachable class rather than reporting an empty one.
+  const rows = Number(await ctx.evaluate(
+    `[...document.querySelectorAll('.prd-row')].filter(e => e.offsetParent !== null).length`)) || 0;
+  let tapped = false, opened = false;
+  for (let i = rows - 1; i >= 0 && !opened; i--) {
+    if (!await ctx.click('.prd-row', i)) continue;
+    tapped = true;
+    opened = await ctx.waitFor(`!!document.querySelector('.ev-shell')`, 8000);
+  }
+  if (!tapped)
     return { verdict: 'INCONCLUSIVE', evidence: 'That practitioner has no upcoming class to book.' };
-  if (!await ctx.waitFor(`!!document.querySelector('.ev-shell')`, 8000))
-    return { verdict: 'FAIL', evidence: 'A class row was tapped and no event detail opened.' };
+  if (!opened)
+    return { verdict: 'FAIL', evidence: `A class row was tapped and no event detail opened (all ${rows} row(s) tried).` };
+
+  // #3306 — the shell renders before the slot's numbers do, and both booking claims read the capacity
+  // meter as their FIRST act. Reading it a beat too early returned «could not read the capacity meter»
+  // — an INCONCLUSIVE about the harness's timing dressed as one about the fixture. Best-effort: a slot
+  // that genuinely has no meter still falls through, and the claims say so on their own.
+  await ctx.waitFor(`!!document.querySelector('.ev-cap-track[role=progressbar]')`, 4000);
 
   return {};
 }
 
 // The dock's PRIMARY key, by structure. Never by its words: the app renders «Book» in English and
 // «Записатися» in Ukrainian, and a claim keyed to one of them silently stops observing in the other.
+//
+// #3306 — structural is not the same as UNAMBIGUOUS. The primary key is whatever the sheet's state
+// makes primary: «Записатися» on a bookable class, «Долучитись» when it is full, and «Перенести» on a
+// class the viewer has ALREADY booked (EventDetail: `_myBookingId is not null` → Reschedule is
+// Primary). Pressing it therefore does not mean «book» — the caller must check what came back.
 async function pressDockPrimary(ctx) {
   return await ctx.click('.dk-act--save', 0);
+}
+
+// #3306 — WHICH step is open, structurally. Every step renders the same `.ev-step` box, so «a step
+// opened» says nothing about which one, and both booking claims took that as «the booking step opened».
+// Costing, in one run: one FALSE PASS (a reschedule step judged as the booking step) and two FALSE
+// FAILs («the booking step rendered no pay-timing option to choose» — the reschedule step has no
+// options because it is not the booking step).
+//
+// Discriminated by each step's own controls, never by its aria-label: that is localized, the trap this
+// file already documents twice. `.ev-opt` belongs to the booking step alone, and a booking step ALWAYS
+// carries at least one — it does not open at all when there is nothing to choose (see bookingLanded
+// below). The label is carried only as EVIDENCE, where a human reads it and no matcher does.
+async function stepKind(ctx) {
+  const v = await ctx.evaluate(`(() => {
+    const s = document.querySelector('.ev-step');
+    if (!s) return JSON.stringify({ kind: 'none', label: '' });
+    const kind = s.querySelector('.ev-opt') ? 'booking'
+      : s.querySelector('.ev-reason') ? 'cancel'
+      : s.querySelector('.ev-resched-list, .ev-resched-opt') ? 'reschedule'
+      : 'other';
+    return JSON.stringify({ kind, label: s.getAttribute('aria-label') || '' });
+  })()`);
+  return JSON.parse(v || '{"kind":"none","label":""}');
+}
+
+// #3306 — does the viewer ALREADY hold a booking on the open class? At rest the danger key exists only
+// when `_myBookingId is not null`, so this is «I am booked», read off the dock. Asking it BEFORE
+// pressing anything is what turns a poisoned fixture into an honest INCONCLUSIVE instead of a FAIL
+// against the app: the previous claim booked and never undid it, and every claim after it measured a
+// sheet in a state its author never considered.
+async function viewerHoldsBooking(ctx) {
+  return !!(await ctx.evaluate(
+    `!document.querySelector('.ev-step') && !!document.querySelector('.dk-act--danger')`));
+}
+
+// #3306 — the free-class path (#3176): a class with no price and a viewer with no membership has NO
+// pay-timing to choose, so OpenSheetFromDock books DIRECTLY and no step ever opens. «No step» is
+// therefore two completely different facts — a booking that happened without one, or a key that did
+// nothing — and only the second is a defect. This is the difference, read off the outcome.
+async function bookingLanded(ctx, seatsBefore) {
+  return await ctx.waitFor(`(() => {
+    if (/you're booked|ви записані|заброньовано/i.test(document.body.innerText)) return true;
+    const bar = document.querySelector('.ev-cap-track[role=progressbar]');
+    if (!bar) return false;
+    return (Number(bar.getAttribute('aria-valuemax')) - Number(bar.getAttribute('aria-valuenow'))) !== ${seatsBefore};
+  })()`, 8000);
+}
+
+// PUT THE SEAT BACK. Shared by both booking claims because both can now BOOK — the free-class press
+// books with no step at all, so the claim that only meant to look at the step mutates the fixture too.
+// A mutating claim that does not undo itself runs exactly once per seed and reports «already booked»
+// forever after, silently ceasing to guard the thing it was written for (#2717). Cancelling also puts
+// the other half of the path under test for free.
+async function cancelBooking(ctx, seatsBefore) {
+  if (!await ctx.click('.dk-act--danger', 0)) return { ok: false, reason: 'no-cancel-key' };
+  await ctx.waitFor(`!!document.querySelector('.ev-reason')`, 3000);
+
+  // A reason is REQUIRED — the confirm key stays disabled without one (EventDetail gates it on
+  // `!string.IsNullOrWhiteSpace(_cancelReason)`).
+  await ctx.evaluate(`(() => { const i = document.querySelector('.ev-reason'); if (i) { i.value = 'verify-harness'; i.dispatchEvent(new Event('input', { bubbles: true })); } })()`);
+
+  // #3306 — WAIT for the key to become ENABLED, do not just press it. The confirm is disabled until the
+  // reason reaches the server (`!string.IsNullOrWhiteSpace(_cancelReason)`), a disabled `.dk-act` carries
+  // `pointer-events: none`, and a CDP mouse event dispatched at its coordinates therefore lands on
+  // NOTHING — while `click()` still reports success, because it found the element and dispatched. The
+  // cancel then silently never happened and the claim reported «the seat did not come back», i.e. a
+  // broken cancel, about an app that was never asked. Seen live: the same claim restored the fixture on
+  // one run and reported seat-not-returned on the next, with no change to either side.
+  if (!await ctx.waitFor(`(() => { const k = document.querySelector('.dk-act--danger'); return !!k && !k.disabled; })()`, 4000))
+    return { ok: false, reason: 'confirm-stayed-disabled' };
+
+  // The cancel CONFIRM is itself a DANGER key, not the save key — destructive confirms are red, and a
+  // harness that reaches for the primary here presses nothing and then blames the app. (It did.)
+  if (!await ctx.click('.dk-act--danger', 0)) return { ok: false, reason: 'no-confirm-key' };
+
+  // Settle on the seat coming back OR on the booking simply being gone from the dock — the meter can lag
+  // a re-render, and «I am no longer booked» is the same fact read off a different surface.
+  const back = await ctx.waitFor(`(() => {
+    const b = document.querySelector('.ev-cap-track[role=progressbar]');
+    if (b && (Number(b.getAttribute('aria-valuemax')) - Number(b.getAttribute('aria-valuenow'))) === ${seatsBefore}) return true;
+    return !document.querySelector('.ev-step') && !document.querySelector('.dk-act--danger');
+  })()`, 10000);
+  if (back) return { ok: true, reason: 'restored' };
+
+  // A REFUSAL IS NOT A DEFECT. The domain refuses a cancel inside the 24h window
+  // (booking.cancellation_window_expired) and EventDetail SAYS so («Detail.CancelWindowClosed»).
+  // Reading that as a broken cancel cries wolf about the very thing this repo cares most about —
+  // and it did, against a fixture class that started in exactly 24h (#2735).
+  const refused = await ctx.evaluate(
+    `(() => /вікно скасування|cancellation window|скасувати вже не можна/i.test(document.body.innerText))()`);
+  return { ok: false, reason: refused ? 'window-closed' : 'seat-not-returned', left: await capacityLeft(ctx) };
 }
 
 // Seats left, read off the meter the person reads. Returns null when there is no meter to read — which is
@@ -335,15 +459,58 @@ const CLAIMS = [
       const reached = await openBookableEvent(ctx);
       if (reached.verdict) return reached;
 
+      // #3306 — ask what state this sheet is in BEFORE pressing. On a class the viewer already booked
+      // the primary key is «Перенести», and pressing it opens a reschedule step this claim would then
+      // judge as the booking step (it did — a PASS in dark that was measuring the wrong step).
+      if (await viewerHoldsBooking(ctx))
+        return {
+          verdict: 'INCONCLUSIVE',
+          evidence: 'This account ALREADY holds a booking on this class, so the dock\'s primary key is «Перенести», not «Записатися» '
+            + '— the booking step cannot be reached from here. Re-seed the demo profile (an earlier run left the booking behind).',
+        };
+
+      const seats = await capacityLeft(ctx);
+
       if (!await pressDockPrimary(ctx))
         return { verdict: 'INCONCLUSIVE', evidence: 'No primary dock key on the event (slot full, already booked, or not bookable).' };
 
       await ctx.waitFor(`!!document.querySelector('.ev-step')`, 3000);
+      const step = await stepKind(ctx);
+
+      if (step.kind !== 'booking') {
+        if (step.kind !== 'none')
+          return {
+            verdict: 'INCONCLUSIVE',
+            evidence: `The primary key opened the ${step.kind} step (aria-label "${step.label}"), not the booking step — `
+              + 'this class is in a state whose primary action is something other than booking, so the booking step is unobservable here.',
+          };
+
+        // #3176 — a FREE class with no membership has nothing to choose, so the app books directly and
+        // the step legitimately never opens. That is correct behaviour, not a missing step: reporting
+        // FAIL here (as this claim did, permanently, because the demo seed has 0 priced slots out of 82)
+        // blames the app for obeying its own rule. The booking that just happened must still be undone.
+        if (seats !== null && await bookingLanded(ctx, seats)) {
+          const undo = await cancelBooking(ctx, seats);
+          return {
+            verdict: 'INCONCLUSIVE',
+            evidence: 'This class is FREE and the viewer holds no membership, so there is no pay-timing to choose and the app '
+              + 'books directly with no step at all (#3176) — the booking step cannot be observed against this fixture. '
+              + 'Seed a PRICED class for this account to put this claim back to work. '
+              + (undo.ok ? 'The booking it made was cancelled, so the fixture is restored.'
+                : `WARNING: the booking it made could NOT be undone (${undo.reason}) — the fixture is now dirty.`),
+          };
+        }
+      }
+
       const nested = await ctx.evaluate(`document.querySelectorAll('.ev-scrim, .ev-sheet').length`);
       const hit = await ctx.reachable('.ev-step');
 
       if (!hit.found)
-        return { verdict: 'FAIL', evidence: 'The dock key was pressed but no .ev-step rendered — the input has nowhere to live.' };
+        return {
+          verdict: 'FAIL',
+          evidence: 'The dock key was pressed and NOTHING came back — no step rendered and no booking was made. '
+            + 'The input has nowhere to live and the key did not act either.',
+        };
       if (nested > 0)
         return { verdict: 'FAIL', evidence: `A nested sheet came back: .ev-scrim/.ev-sheet = ${nested} (component-canon §6b forbids a detail sheet opening a sheet).` };
       return hit.hit
@@ -373,6 +540,15 @@ const CLAIMS = [
       const reached = await openBookableEvent(ctx);
       if (reached.verdict) return reached;
 
+      // #3306 — a fixture left booked by an earlier claim makes the primary key «Перенести», and every
+      // reading below would then be about the reschedule step. Say so instead of measuring it.
+      if (await viewerHoldsBooking(ctx))
+        return {
+          verdict: 'INCONCLUSIVE',
+          evidence: 'This account ALREADY holds a booking on this class — there is nothing left to book here, and the dock\'s '
+            + 'primary key is «Перенести». Re-seed the demo profile (an earlier run left the booking behind).',
+        };
+
       const free = await capacityLeft(ctx);
       if (free === null)
         return { verdict: 'INCONCLUSIVE', evidence: 'Could not read the capacity meter — nothing to compare against.' };
@@ -381,15 +557,40 @@ const CLAIMS = [
 
       if (!await pressDockPrimary(ctx))
         return { verdict: 'INCONCLUSIVE', evidence: 'No primary dock key (already booked, or not bookable).' };
-      if (!await ctx.waitFor(`!!document.querySelector('.ev-step')`, 3000))
-        return { verdict: 'FAIL', evidence: 'The dock key was pressed and no booking step appeared.' };
 
-      // SelectTiming only SELECTS — the dock key CONFIRMS. Choosing a timing and walking away books
-      // nothing, which is exactly the shape a hurried harness mistakes for a dead button.
-      if (!await ctx.click('.ev-step .ev-opt', 0))
-        return { verdict: 'FAIL', evidence: 'The booking step rendered no pay-timing option to choose.' };
-      if (!await pressDockPrimary(ctx))
-        return { verdict: 'FAIL', evidence: 'A timing was chosen and the dock offered no key to confirm it — the step is a dead end.' };
+      await ctx.waitFor(`!!document.querySelector('.ev-step')`, 3000);
+      const step = await stepKind(ctx);
+
+      // #3176/#3306 — TWO legitimate booking paths, and this claim guards the whole of both. A PRICED
+      // class (or a viewer with a membership) opens the pay-timing step; a FREE class has nothing to
+      // choose and books on the first press with no step at all. Demanding the step made this claim FAIL
+      // permanently against a seed whose 82 slots are all free — a guard that fires on correct behaviour
+      // is worth less than none, because it is the one people learn to ignore.
+      let path;
+      if (step.kind === 'booking') {
+        // SelectTiming only SELECTS — the dock key CONFIRMS. Choosing a timing and walking away books
+        // nothing, which is exactly the shape a hurried harness mistakes for a dead button.
+        if (!await ctx.click('.ev-step .ev-opt', 0))
+          return { verdict: 'FAIL', evidence: 'The booking step opened with no pay-timing option to choose — it renders `.ev-opt` or it does not open at all.' };
+
+        // The confirm key is disabled until the CHOICE reaches the server (`_payTiming is not null`),
+        // and a disabled `.dk-act` has `pointer-events: none` — so pressing it early lands on nothing
+        // while `click()` still reports success. Exactly the shape that made the cancel confirm silently
+        // no-op above; proven there, applied here by symmetry (this branch needs a PRICED fixture to
+        // observe, which the demo seed does not yet have).
+        await ctx.waitFor(`(() => { const k = document.querySelector('.dk-act--save'); return !!k && !k.disabled; })()`, 4000);
+        if (!await pressDockPrimary(ctx))
+          return { verdict: 'FAIL', evidence: 'A timing was chosen and the dock offered no key to confirm it — the step is a dead end.' };
+        path = 'chose a pay timing in the booking step and confirmed on the dock';
+      } else if (step.kind === 'none') {
+        path = 'this class is free, so the press booked directly with no step to choose in (#3176)';
+      } else {
+        return {
+          verdict: 'INCONCLUSIVE',
+          evidence: `The primary key opened the ${step.kind} step (aria-label "${step.label}") instead of booking — `
+            + 'this class\'s primary action is not «Записатися», so the booking path cannot be walked from here.',
+        };
+      }
 
       // Wait for the OUTCOME, not for a stopwatch. Reading the meter on a fixed timer raced a slow
       // confirm and reported «the seat did not move» about a booking that was still in flight — a flaky
@@ -425,53 +626,29 @@ const CLAIMS = [
       // once per seed and reports INCONCLUSIVE ("already booked") forever after — silently ceasing to guard
       // the thing it was written for. That is the disease this claim was written to cure (#2717); it must
       // not carry it. Cancelling also puts the OTHER half of the path under test for free.
-      const cancelled = await ctx.click('.dk-act--danger', 0);
-      if (!cancelled)
-        return { verdict: 'FAIL', evidence: `Booked (${free} → ${afterBook}) but the dock offers no way to CANCEL — a commitment you cannot undo.` };
-
-      await ctx.waitFor(`!!document.querySelector('.ev-step')`, 3000);
-
-      // A reason is REQUIRED — the confirm key stays disabled without one (EventDetail gates it on
-      // `!string.IsNullOrWhiteSpace(_cancelReason)`).
-      await ctx.evaluate(`(() => { const i = document.querySelector('.ev-reason'); if (i) { i.value = 'verify-harness'; i.dispatchEvent(new Event('input', { bubbles: true })); } })()`);
-
-      // The cancel CONFIRM is itself a DANGER key, not the save key — destructive confirms are red, and a
-      // harness that reaches for the primary here presses nothing and then blames the app. (It did.)
-      if (!await ctx.click('.dk-act--danger', 0))
-        return { verdict: 'FAIL', evidence: `Booked (${free} → ${afterBook}), the cancel step opened, and there is no key to confirm it.` };
-
-      const afterCancel = await ctx.waitFor(`(() => {
-        const b = document.querySelector('.ev-cap-track[role=progressbar]');
-        if (!b) return false;
-        return (Number(b.getAttribute('aria-valuemax')) - Number(b.getAttribute('aria-valuenow'))) === ${free};
-      })()`, 6000);
-
-      if (!afterCancel) {
-        // A REFUSAL IS NOT A DEFECT. The domain refuses a cancel inside the 24h window
-        // (booking.cancellation_window_expired) and EventDetail SAYS so («Detail.CancelWindowClosed»).
-        // Reading that as a broken cancel cries wolf about the very thing this repo cares most about —
-        // and it did, against a fixture class that started in exactly 24h (#2735).
-        const refused = await ctx.evaluate(
-          `(() => /вікно скасування|cancellation window|скасувати вже не можна/i.test(document.body.innerText))()`);
-        if (refused)
+      const undo = await cancelBooking(ctx, free);
+      if (!undo.ok) {
+        if (undo.reason === 'no-cancel-key')
+          return { verdict: 'FAIL', evidence: `Booked (${free} → ${afterBook}) but the dock offers no way to CANCEL — a commitment you cannot undo.` };
+        if (undo.reason === 'no-confirm-key')
+          return { verdict: 'FAIL', evidence: `Booked (${free} → ${afterBook}), the cancel step opened, and there is no key to confirm it.` };
+        if (undo.reason === 'window-closed')
           return {
             verdict: 'INCONCLUSIVE',
             evidence: 'The class starts inside the 24h cancellation window, so the domain REFUSED the cancel '
               + 'and the sheet said so. Booking was proven end to end; the cancel half cannot run against '
               + 'this class, and a booking is left behind — seed a class further out.',
           };
-
-        const left = await capacityLeft(ctx);
         return {
           verdict: 'FAIL',
-          evidence: `Booked and then cancelled, but the seat did NOT come back: ${free} free at the start, ${left} now. `
+          evidence: `Booked and then cancelled, but the seat did NOT come back: ${free} free at the start, ${undo.left} now. `
             + `The next run of this claim will see «already booked» and go quiet.`,
         };
       }
 
       return {
         verdict: 'PASS',
-        evidence: `Booked end to end (capacity ${free} → ${afterBook}, surface ${told ? 'said so' : 'stayed silent'}), `
+        evidence: `Booked end to end — ${path} — (capacity ${free} → ${afterBook}, surface ${told ? 'said so' : 'stayed silent'}), `
           + `then cancelled and the seat came back (${free}). Fixture restored, so this claim can run again.`,
       };
     },
