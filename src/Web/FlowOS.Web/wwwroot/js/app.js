@@ -263,3 +263,94 @@ window.flowosResolvedTimeZone = function () {
         return 'UTC';
     }
 };
+
+// #3303 — land the horizontal photo drum (<Gallery>) on its FOCUS tile, the same logic feed-focus.js
+// (#2283) uses for the vertical Стрічка drum and FlowRing uses for the tab ring: a designated cell is
+// centred at rest, its neighbours peeking to either side (component-canon §6a) — never flush-left, never
+// necessarily the first. Which cell is the focus is marked in the markup (`data-gallery-focus`), exactly
+// as the feed marks `data-fd-now`; today the Gallery marks its middle tile, and the practitioner-chosen
+// "default photo" feature will later mark that one instead — same attribute, same code here.
+//
+// Positioning mirrors feed-focus.js in two ways that matter. It reads LAYOUT geometry (offsetLeft /
+// offsetWidth), never getBoundingClientRect: the tiles carry a scroll-timeline translateZ, so their
+// client rects are the projected, foreshortened boxes and scrolling by those lands short. And it is
+// always INSTANT — a centred focus is the drum's rest state, not a motion to animate. The .gallery
+// element is itself the overflow-x scroller, so (unlike the vertical feed) there is no ancestor to walk.
+//
+// There is no pure-CSS way to set an initial scroll offset (the 42% side padding only lands a tile
+// dead-centre at one exact width, and browsers do not initial-snap), so it lives in this self-hosted
+// external script — NOT an inline <script> the CSP would strip (#602). An observer (rather than the
+// feed's per-component JS-interop) keeps this shared, interop-free presentational component unchanged
+// bar one data attribute, and re-runs across Blazor Server's post-connect render and any re-render.
+(function () {
+    var centred = new WeakSet();
+
+    // Untransformed left of an element, summed up the offsetParent chain — the horizontal twin of
+    // feed-focus.js's layoutTop. The DIFFERENCE of two such sums cancels whatever common ancestor the
+    // chains share, so the cell's offset is correct whether or not `.gallery` is the positioned
+    // offsetParent. It is static today, so this reduces to a raw cell.offsetLeft; the chain form matches
+    // feed-focus and stays correct if a positioned wrapper is ever added between the drum and the cell.
+    // offsetLeft is to the offsetParent's PADDING edge, so each hop adds that parent's left border.
+    function layoutLeft(el) {
+        var x = 0;
+        for (var n = el; n; n = n.offsetParent) {
+            x += n.offsetLeft;
+            if (n.offsetParent) x += n.offsetParent.clientLeft;
+        }
+        return x;
+    }
+
+    function centreFocus(gallery) {
+        // Fall back to the first cell only if nothing is marked, so a drum is never left flush-left.
+        var cell = gallery.querySelector('.gallery-cell[data-gallery-focus]')
+            || gallery.querySelector('.gallery-cell');
+        if (!cell) return;
+        // Set the focus cell's centre exactly under the scrollport's centre. A negative result is clamped
+        // to 0 by the browser (nothing to scroll on a drum narrower than its port). `scroll-snap-type: x
+        // mandatory` then re-snaps by up to ~half the 12px inter-tile gap (a Chromium flex-gap +
+        // snap-align:center quirk), so the rest lands within a few px of dead-centre — on the focus tile,
+        // which is the point. We do not fight the snap: it is what makes the drum feel right when scrolled.
+        var left = layoutLeft(cell) - layoutLeft(gallery) + cell.offsetWidth / 2 - gallery.clientWidth / 2;
+        gallery.scrollLeft = left;
+    }
+
+    function centreOnce(gallery) {
+        if (centred.has(gallery)) return;
+        centred.add(gallery);
+        // Measure after layout so offsetLeft/clientWidth are real; the thumbs are fixed-size so this
+        // does not wait on image decode.
+        requestAnimationFrame(function () { centreFocus(gallery); });
+    }
+
+    function scan(root) {
+        if (!root || root.nodeType !== 1) return;
+        if (root.classList && root.classList.contains('gallery')) centreOnce(root);
+        var found = root.querySelectorAll ? root.querySelectorAll('.gallery') : [];
+        for (var i = 0; i < found.length; i++) centreOnce(found[i]);
+    }
+
+    // The drum is rendered by Blazor AFTER this script runs (post-connect), so watch for it being added.
+    var observer = new MutationObserver(function (mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+            var added = mutations[i].addedNodes;
+            for (var j = 0; j < added.length; j++) scan(added[j]);
+        }
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+
+    // A width change moves the centre, so re-centre every drum currently on the page (the resting tile,
+    // not wherever the person last scrolled — a resize is a layout reset, not an interaction).
+    var pending = false;
+    window.addEventListener('resize', function () {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(function () {
+            pending = false;
+            var galleries = document.querySelectorAll('.gallery');
+            for (var i = 0; i < galleries.length; i++) centreFocus(galleries[i]);
+        });
+    });
+
+    // Cover a drum already in the DOM when this runs (enhanced-nav / prerender).
+    scan(document.documentElement);
+})();
