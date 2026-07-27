@@ -8,6 +8,9 @@ namespace FlowOS.Modules.Scheduling.Application.Queries;
 public interface IStudioInstructorRepository
 {
     Task<StudioInstructor?> FindAsync(StudioInstructorId id, TenantId tenantId, CancellationToken cancellationToken);
+    // The tenant's roster, ordered by display name — populates the create/edit class form's required
+    // instructor select (#3261). Tenant-scoped: an instructor belongs to exactly one studio.
+    Task<IReadOnlyList<StudioInstructor>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     // Cross-tenant lookup used by the student feed: find all instructor roster entries linked to the given platform actors.
     Task<IReadOnlyList<StudioInstructor>> GetByLinkedActorIdsAsync(IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken);
     // Batch lookup by roster entry IDs — used by the platform discovery feed.

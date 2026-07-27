@@ -12,6 +12,15 @@
     margin: 6px 2px 0;
 }
 
+/* #3261 — the add-an-instructor affordance reuses the .cs-mismatch note idiom, but it carries a
+   flow-btn-link rather than plain text, and that link's own padding makes the note's box taller than
+   .cs-mismatch's zero bottom margin was ever sized for: the next field's label rode up into it (seen
+   at 1440px, «Місткість» colliding with the link). The trailing space belongs to this variant, not to
+   .cs-mismatch — the plain text notes above it sit correctly today and must not move. */
+.cs-add-instructor {
+    margin-bottom: 14px;
+}
+
 /* Обкладинка заняття (#2095) — mirrors Venues' hall-photo control (VenuesPage.razor.css .ven-photo-*):
    a preview/placeholder tile, then a plain link-style trigger over a visually-hidden file input. */
 .cs-cover-wrap {

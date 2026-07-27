@@ -17,6 +17,13 @@ public sealed class StudioInstructorRepository : IStudioInstructorRepository
         => _db.StudioInstructors
               .FirstOrDefaultAsync(i => i.Id == id && i.TenantId == tenantId, cancellationToken);
 
+    public async Task<IReadOnlyList<StudioInstructor>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => await _db.StudioInstructors
+                    .Where(i => i.TenantId == tenantId)
+                    .OrderBy(i => i.DisplayName)
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<StudioInstructor>> GetByLinkedActorIdsAsync(
         IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken)
     {

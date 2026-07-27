@@ -23,7 +23,11 @@ public sealed record UpdateScheduleSlotCommand(
     // #2095 — the class cover image URL, resent whole on every save (same convention as Description):
     // the edit form carries the slot's current value forward, or the freshly uploaded one, or null to
     // clear it. Null/whitespace clears the image.
-    string? CoverImageUrl = null);
+    string? CoverImageUrl = null,
+    // #3261 — the assigned instructor. Nullable at the boundary (the domain field stays nullable, no
+    // migration); the Web edit form enforces it as required. When provided and changed, the handler
+    // reassigns via ScheduleSlot.AssignInstructor (DEC-031 substitution). Null = leave the current one.
+    StudioInstructorId? InstructorId = null);
 
 public sealed class UpdateScheduleSlotHandler
 {
@@ -69,6 +73,12 @@ public sealed class UpdateScheduleSlotHandler
         slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow());
         slot.UpdateDetails(command.Title, command.Discipline, hall.Id, command.Capacity, command.PriceKopecks, hall.Capacity, command.Description);
         slot.SetCoverImage(command.CoverImageUrl);
+
+        // #3261 — reassign the instructor only when one is named AND it actually changed, so an ordinary
+        // edit does not raise a spurious SlotInstructorAssigned event on every save. A null InstructorId
+        // means "leave the current assignment" (a caller that does not manage the instructor at all).
+        if (command.InstructorId is { } instructorId && slot.InstructorId != instructorId)
+            slot.AssignInstructor(instructorId);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

@@ -13,6 +13,10 @@ internal sealed class FakeStudioInstructorRepository : IStudioInstructorReposito
     public Task<StudioInstructor?> FindAsync(StudioInstructorId id, TenantId tenantId, CancellationToken cancellationToken)
         => Task.FromResult(_store.FirstOrDefault(i => i.Id == id && i.TenantId == tenantId));
 
+    public Task<IReadOnlyList<StudioInstructor>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<StudioInstructor>>(
+            _store.Where(i => i.TenantId == tenantId).OrderBy(i => i.DisplayName).ToList());
+
     public Task<IReadOnlyList<StudioInstructor>> GetByLinkedActorIdsAsync(
         IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<StudioInstructor>>(

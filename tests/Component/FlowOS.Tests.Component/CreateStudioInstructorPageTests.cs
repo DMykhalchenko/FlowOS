@@ -102,5 +102,8 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
             LastDisplayName = displayName;
             return Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null));
         }
+
+        public Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<StudioInstructorDto>>([]);
     }
 }
