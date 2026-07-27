@@ -93,6 +93,27 @@ public sealed class BookingRepository : IBookingRepository
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-        => _db.SaveChangesAsync(cancellationToken);
+    // #3291 — the unique index ux_bookings_active_client_slot is the SECOND half of the duplicate rule;
+    // Booking.Confirm's check is the first, and it is check-then-act, so the loser of a race reaches the
+    // database and is rejected there. Translate that rejection into the SAME domain error the guard
+    // raises, so both paths answer identically instead of one returning a localized message and the other
+    // an unhandled DbUpdateException. The EF/Npgsql types stay here, in infrastructure, by design: the
+    // application layer must not learn what a 23505 is.
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (IsActiveBookingUniquenessViolation(ex))
+        {
+            throw new InvalidOperationException("booking.duplicate_active_booking", ex);
+        }
+    }
+
+    // Matched on the index NAME, not on the bare SQLSTATE: 23505 covers every unique violation on this
+    // table, and translating an unrelated one into "you already booked this" would be a confident lie.
+    private static bool IsActiveBookingUniquenessViolation(DbUpdateException ex)
+        => ex.InnerException is Npgsql.PostgresException { SqlState: "23505" } pg
+           && pg.ConstraintName == "ux_bookings_active_client_slot";
 }

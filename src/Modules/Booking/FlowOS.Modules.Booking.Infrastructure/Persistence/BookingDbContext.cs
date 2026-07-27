@@ -64,6 +64,21 @@ public sealed class BookingDbContext : DbContext
             b.HasIndex(nameof(BookingAggregate.TenantId)).HasDatabaseName("ix_bookings_tenant_id");
             b.HasIndex(nameof(BookingAggregate.TenantId), nameof(BookingAggregate.ClientId))
              .HasDatabaseName("ix_bookings_tenant_client");
+
+            // #3291 — the duplicate-booking rule, enforced by the DATABASE and not only by
+            // Booking.Confirm's HasActiveBookingForSlotAsync check. That check is check-then-act: two
+            // concurrent confirms both pass it and both insert, which is how a client ends up holding two
+            // active bookings for one class (#3288 had to make the feed survive exactly that).
+            //
+            // PARTIAL, on purpose: the guard excludes only Cancelled, so cancel-then-rebook is legal and
+            // must stay legal — a Cancelled row may sit beside an active one. The filter is written against
+            // the ORDINAL 2 because Status is persisted as the enum's number, not its name; that is safe
+            // only because the enum is append-only (AGENTS.md) — renaming Cancelled is free, renumbering it
+            // would silently redefine this index.
+            b.HasIndex(nameof(BookingAggregate.TenantId), nameof(BookingAggregate.ClientId), nameof(BookingAggregate.SlotId))
+             .HasDatabaseName("ux_bookings_active_client_slot")
+             .IsUnique()
+             .HasFilter("status <> 2");
         });
 
         builder.Entity<WaitlistEntry>(b =>
