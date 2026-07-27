@@ -492,44 +492,56 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         FlowOS.Web.Scheduling.SignUpEntry[] signedUp, FlowOS.Web.Scheduling.SignUpEntry[] waitlisted)
         => UseSignUpsView(new FlowOS.Web.Scheduling.SignUpListView(signedUp, waitlisted));
 
+    private FakeSignUpListClient? _signUpClient;
+
     private void UseSignUpsView(FlowOS.Web.Scheduling.SignUpListView? view)
-        => Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient>(_ => new FakeSignUpListClient(view));
+    {
+        _signUpClient = new FakeSignUpListClient(view);
+        Services.AddScoped<FlowOS.Web.Scheduling.ISignUpListClient>(_ => _signUpClient);
+    }
 
     private static FlowOS.Web.Scheduling.SignUpEntry Person(
         string name, string? phone = null, string? email = null, bool hasAccount = true)
         => new(Guid.NewGuid(), name, phone, email, hasAccount);
 
     [Fact]
-    public async Task SignUps_HostOfThisTenant_IsOfferedTheKey()
+    public void SignUps_HostOfThisTenant_SeesTheListInline_WithoutATap()
     {
+        // #3298 — the list auto-loads for the audience; there is no «Хто записався» dock key to tap. A host
+        // of this tenant sees the sign-up rows on open, and the client's read fired exactly because they may.
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        UseSignUps();
+        UseSignUps(Person("Олена Коваль", phone: "+380671234567"), Person("Остап Ткач"));
 
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
+        // No tap: the rows appear on open.
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".ev-signup-row").Count));
+        Assert.True(_signUpClient!.Calls >= 1, "the audience's list must have been fetched");
+
+        // And no dock key is offered for it any more (#3298).
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Who signed up");
-        await Task.CompletedTask;
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Who signed up");
     }
 
     [Fact]
-    public void SignUps_HostWhoseFacetIsNotActive_IsNotOfferedTheKey()
+    public void SignUps_HostWhoseFacetIsNotActive_SeesNothing_AndTriggersNoLoad()
     {
         // FOUND LIVE, not by this suite (#3111). A demo host whose Host facet was not ACTIVE saw
         // «Хто записався» while «Редагувати» and «Провести заняття» were correctly withheld — i.e. the
         // studio's contact list was offered to a host browsing their own STUDENT feed. That is exactly
         // the defect #2762 fixed for «Редагувати», repeated by a key written after it. Note what makes
         // this test meaningful: ActivateHostFacet() is NOT called, and the role claim alone is not enough.
+        // #3298 — now that the list auto-loads, the same gate must ALSO stop the query from firing for a
+        // viewer who may not see it: no rows, and Calls == 0 (no extra query for the wrong audience).
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        UseSignUps();
+        UseSignUps(Person("Олена Коваль"));
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
@@ -537,17 +549,18 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Who signed up");
+        Assert.Empty(cut.FindAll(".ev-signup-row"));
+        Assert.Equal(0, _signUpClient!.Calls);
     }
 
     [Fact]
-    public void SignUps_TheClassesOwnInstructor_NeedsNoFacet()
+    public void SignUps_TheClassesOwnInstructor_SeesTheList_NeedsNoFacet()
     {
         // Teaching this class is not a role you switch into, so the instructor half has no facet gate.
         var id = Guid.NewGuid();
         var instructorActorId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", instructorActorId, 8, 4, "BookingOpen", null, null));
-        UseSignUps();
+        UseSignUps(Person("Олена Коваль"));
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(FlowClaimTypes.PlatformActorId, instructorActorId.ToString())], "test"));
@@ -556,44 +569,46 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Who signed up");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row")));
+        Assert.True(_signUpClient!.Calls >= 1);
     }
 
     [Fact]
-    public void SignUps_AStudent_IsNotOfferedTheKey()
+    public void SignUps_AStudent_SeesNothing_AndTriggersNoLoad()
     {
+        // #3298 DoD — an ordinary student is not the audience, so the list neither renders nor fires its
+        // query. Calls == 0 is the load-gating half: auto-loading must not cost a query for viewers who
+        // may not see it.
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
-        UseSignUps();
+        UseSignUps(Person("Олена Коваль"));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
         var dock = Services.GetRequiredService<ShellDockState>();
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Who signed up");
+        Assert.Empty(cut.FindAll(".ev-signup-row"));
+        Assert.Equal(0, _signUpClient!.Calls);
     }
 
     [Fact]
-    public void SignUps_TheKeyHasNoTimeGate_UnlikeTheConductRoster()
+    public void SignUps_AutoLoads_OnAFutureClass_WhileConductIsWithheld()
     {
-        // The whole point of the issue: the host who must warn seven people that tomorrow's class moved
-        // cannot do it from a surface that only appears once the class has started. «Провести заняття»
-        // is correctly withheld on a future class; this key is not.
+        // The whole point of the issue (#3111): the host who must warn seven people that tomorrow's class
+        // moved cannot do it from a surface that only appears once the class has started. «Провести заняття»
+        // is correctly withheld on a future class; the sign-up list is not — and now it shows without a tap.
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
-        UseSignUps();
+        UseSignUps(Person("Олена Коваль"));
 
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".ev-signup-row")));
         var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Who signed up");
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Run the class");
     }
 
@@ -613,11 +628,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        var key = dock.Current!.Keys!.Single(k => k.Label == "Who signed up");
-        cut.InvokeAsync(() => key.OnClick.Invoke());
-
+        // #3298 — the list auto-loads, no tap.
         cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".ev-signup-row").Count));
 
         // Two tel: (Олена, Марина), one mailto: (Олена). Остап has neither — and gets no dead glyph.
@@ -643,13 +654,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        var key = dock.Current!.Keys!.Single(k => k.Label == "Who signed up");
-        cut.InvokeAsync(() => key.OnClick.Invoke());
-
+        // #3298 — the empty list auto-loads and reads as empty (not a failure), no tap.
         cut.WaitForAssertion(() => Assert.Contains("Nobody has signed up yet", cut.Markup));
         Assert.Empty(cut.FindAll(".ev-signup-row"));
+        Assert.True(_signUpClient!.Calls >= 1);
     }
 
     // #3121 — «У черзі» is its own labelled section, IN QUEUE ORDER, and a queued person must not read as a
@@ -674,12 +682,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
-        var dock = Services.GetRequiredService<ShellDockState>();
-        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
-        var key = dock.Current!.Keys!.Single(k => k.Label == "Who signed up");
-        cut.InvokeAsync(() => key.OnClick.Invoke());
-
-        // Its own labelled section, distinct from «Signed up» — two queued, one confirmed.
+        // #3298 — auto-loaded, no tap. Its own labelled section, distinct from «Signed up» — two queued,
+        // one confirmed.
         cut.WaitForAssertion(() => Assert.Contains("In queue · 2", cut.Markup));
         Assert.Contains("Signed up · 1", cut.Markup);
 
@@ -705,9 +709,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         private readonly FlowOS.Web.Scheduling.SignUpListView? _view;
         public FakeSignUpListClient(FlowOS.Web.Scheduling.SignUpListView? view) => _view = view;
 
+        public int Calls { get; private set; }
+
         public Task<FlowOS.Web.Scheduling.SignUpListView?> GetAsync(
             Guid slotId, System.Security.Claims.ClaimsPrincipal viewer, CancellationToken cancellationToken)
-            => Task.FromResult(_view);
+        {
+            Calls++;
+            return Task.FromResult(_view);
+        }
     }
 
     // ── The facet arrives AFTER the component resolved its identity (#3129) ──────────────────

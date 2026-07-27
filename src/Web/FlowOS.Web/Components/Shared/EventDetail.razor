@@ -247,14 +247,21 @@
             </div>
         }
 
-        @* #3111 — «Хто записався»: a READ-ONLY step (component-canon §6b). The dock has no action for it
-           and carries «Назад» alone. Rows carry their own affordances only because those act OUTSIDE the
-           app — a tel:/mailto: hand-off competes with nothing, while a row control that mutated FlowOS
-           state would be the per-row button §6b forbids. The platform has no sender (#1967), so reaching
-           someone means handing off to the device rather than pretending to message them. *@
-        @if (_step == Step.SignUps)
+        @* #3111/#3298 — «Хто записався»: a READ-ONLY body region (component-canon §6b), AUTO-LOADED inline
+           for the host/instructor audience — no dock key, no tap (the reveal need not cost a tap for viewers
+           already entitled to it). Shown only in the default view (_step == None) so an open booking/cancel/
+           conduct/reschedule step keeps the body to itself; the load itself is gated by _canSeeSignUps in
+           LoadAsync, so an ordinary student never fetches it. Rows carry their own affordances only because
+           those act OUTSIDE the app — a tel:/mailto: hand-off competes with nothing, while a row control that
+           mutated FlowOS state would be the per-row button §6b forbids. The platform has no sender (#1967),
+           so reaching someone means handing off to the device rather than pretending to message them. *@
+        @if (_canSeeSignUps && _step == Step.None)
         {
             <div class="ev-step" role="group" aria-label="@Localizer["Detail.SignUpsStepAria"]">
+                @* #3298 — a region heading now that the list is inline, not reached by a labelled dock key:
+                   without it a list of names would appear below the capacity bar with no word for what it is.
+                   Reuses «Хто записався» (Detail.SignUps) — the retired key's own label. *@
+                <h2 class="ev-signup-heading">@Localizer["Detail.SignUps"]</h2>
                 @if (!_signUpsLoaded)
                 {
                     <p class="ev-step-hint">@Localizer["Detail.SignUpsLoading"]</p>
@@ -477,7 +484,7 @@
     private bool _ownsThisClass;
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Booking, Cancel, Conduct, Reschedule, SignUps }
+    private enum Step { None, Booking, Cancel, Conduct, Reschedule }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
 
@@ -637,6 +644,21 @@
 
             RecomputeIdentityDerived(model);
 
+            // #3298 — the sign-up list auto-loads inline for the audience that may see it (host of this
+            // tenant / the class's instructor), no dock key. Gated by _canSeeSignUps so an ordinary student
+            // triggers NO query; the client still refuses server-side (returns null) for anyone who slips
+            // past — this offer-gate is not the authorization. Re-check the generation after the await: a
+            // fast A→B selection switch reuses this instance, so a stale list must not win over B's.
+            _signUpsLoaded = false;
+            _signUps = null;
+            if (_canSeeSignUps && _signUpViewer is not null)
+            {
+                var signUps = await SignUps.GetAsync(SlotId, _signUpViewer, CancellationToken.None);
+                if (gen != _gen) return; // a newer load superseded this one
+                _signUps = signUps;
+            }
+            _signUpsLoaded = true;
+
             _state = ViewState.Loaded;
         }
         catch
@@ -712,19 +734,10 @@
                 keys.Add(new DockKey(Localizer["Detail.Conduct"].Value, "attendance", OpenConductFromDock, Enabled: !_busy));
             }
 
-            // #3111 — «Хто записався». Unlike the roster above this has NO time gate: the host who must
-            // warn seven people that tomorrow's class moved cannot do it from a surface that appears only
-            // once the class has started. It is also a different list from the roster and deliberately not
-            // built on it — the roster's open has a side effect (it opens the occurrence, #2488) and it
-            // cannot represent a client without a platform identity at all (DEC-057), which is exactly the
-            // person who needs a phone call.
-            //
-            // The same rule the client enforces, asked here only to decide whether to OFFER the key. The
-            // client refuses on its own (returns null) — this is not the gate, it is the affordance.
-            if (_canSeeSignUps)
-            {
-                keys.Add(new DockKey(Localizer["Detail.SignUps"].Value, "clients", OpenSignUpsFromDock, Enabled: !_busy));
-            }
+            // #3298 — «Хто записався» no longer has a dock key: the list auto-loads inline in the body for
+            // the host/instructor audience (LoadAsync, gated by _canSeeSignUps). A read-only region already
+            // gated to its audience need not cost a tap to reveal (component-canon §6b). The visibility rule
+            // is unchanged and still enforced server-side on the query — only the reveal moved off the dock.
 
             // #2491 — «Скасувати» is destructive (revokes a commitment, warned in its own step body) and
             // must never share a glyph with the dismissal key above it: "cancel" (circled X) reads as
@@ -900,27 +913,7 @@
     // #2278/#2488 — opens the roster STEP. The occurrence opens itself: a class that was not cancelled has
     // already happened, so there is nothing for the host to confirm about it (owner ruling). What used to be
     // a «Розпочати заняття» button is now simply what opening the roster means.
-    // #3111 — opens the read-only sign-up step and loads it. Its own load, like the reschedule step:
-    // the list is not on the slot and changes as people book.
-    private async Task OpenSignUpsFromDock()
-    {
-        if (_busy || _model is null) return;
-        EnterStep(Step.SignUps);
-        _signUpsLoaded = false;
-        _signUps = null;
-        StateHasChanged();
-
-        if (AuthenticationStateTask is not null)
-        {
-            var user = (await AuthenticationStateTask).User;
-            // The client refuses on its own and returns null; this is not a second gate, it is the call.
-            _signUps = await SignUps.GetAsync(SlotId, user, CancellationToken.None);
-        }
-
-        _signUpsLoaded = true;
-        StateHasChanged();
-    }
-
+    // (#3298 — the read-only «Хто записався» list is no longer a dock step; it auto-loads in LoadAsync.)
     private async Task OpenConductFromDock()
     {
         if (_busy || _model is null || _actor is null) return;

@@ -325,6 +325,14 @@
 /* #3111 — «Хто записався». Lines and tone (§0 law 3): hairline rows, no boxes, no filled pills, and the
    count in the section label rather than a badge (the FlowParticipants precedent — the label answers
    "how many" by being read). */
+/* #3298 — the auto-loaded region's title, «Хто записався». Quiet section heading (the section labels
+   below carry the counts); it just names the inline region the retired dock key used to name. */
+.ev-signup-heading {
+    font: 600 var(--text-sm)/1.2 var(--sans);
+    color: var(--sumi);
+    margin: 0 0 8px;
+}
+
 .ev-signup-label {
     font: 600 var(--text-xs)/1 var(--sans);
     letter-spacing: .04em;
