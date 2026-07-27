@@ -39,6 +39,16 @@ public class SeedingTests
     public void SeedProfile_DemoProfiles_IncludeMembershipConsumption(string profile)
         => Assert.Contains("demo-membership-consumption", SeedProfile.ScenariosFor(profile));
 
+    // #3294 — same reasoning one path over: the free-trial badge and the LiqPay prepayment flow are only
+    // reachable from seeded data because this scenario runs. TrialEligibilityLookup needs four conditions
+    // at once (priced slot, known discipline, policy enabled, mode Free) and renders nothing when any one
+    // is missing, so its absence looks identical to the feature being broken.
+    [Theory]
+    [InlineData("demo")]
+    [InlineData("dev-rich")]
+    public void SeedProfile_DemoProfiles_IncludeTrialClass(string profile)
+        => Assert.Contains("demo-trial-class", SeedProfile.ScenariosFor(profile));
+
     // A profile entry naming a scenario nobody implements is NOT an error at runtime: SeedRunner logs a
     // warning and carries on (SeedRunner.cs:37-41), so the seed completes, looks healthy, and silently
     // omits whatever that scenario was for. That is the exact failure this issue is about — a mechanism
