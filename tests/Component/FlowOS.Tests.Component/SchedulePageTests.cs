@@ -55,6 +55,41 @@ public sealed class SchedulePageTests : FlowOSTestContext
         Assert.Equal("Studio schedule", cut.Find("h1.sc-title").TextContent);
     }
 
+    // #3309 — FlowCalendar now reloads whenever its LoadItems reference changes, so the other calendar
+    // host has to be checked too: this page passes a METHOD GROUP, and a method group that produced a new
+    // delegate per render would re-query the whole window on every render of the page.
+    [Fact]
+    public void ReRender_DoesNotReQueryTheCalendarWindow()
+    {
+        var collaborationClient = new FakeCollaborationClient(tenantName: "Sakura Yoga Studio");
+        var scheduleClient = new FakePractitionerScheduleClient([MakeDay(MakeSlot("Morning Vinyasa"))]);
+
+        Services.AddScoped<ICollaborationClient>(_ => collaborationClient);
+        Services.AddScoped<IPractitionerScheduleClient>(_ => scheduleClient);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<SchedulePage>());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fcal-shell")));
+        Assert.Equal(1, scheduleClient.CalendarCalls);
+
+        for (var i = 0; i < 2; i++)
+        {
+            cut.Render(parameters => parameters
+                .Add(p => p.Value, authState)
+                .AddChildContent<SchedulePage>());
+        }
+
+        Assert.Equal(1, scheduleClient.CalendarCalls);
+    }
+
     [Fact]
     public void Loaded_ShowsRealStudioName_NotAnonymisedLetter()
     {
@@ -161,9 +196,14 @@ public sealed class SchedulePageTests : FlowOSTestContext
 
     private sealed class FakePractitionerScheduleClient(IReadOnlyList<PractitionerCalendarDayDto> days) : IPractitionerScheduleClient
     {
+        public int CalendarCalls { get; private set; }
+
         public Task<IReadOnlyList<PractitionerCalendarDayDto>> GetCalendarAsync(
             IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-            => Task.FromResult(days);
+        {
+            CalendarCalls++;
+            return Task.FromResult(days);
+        }
 
         public Task<IReadOnlyList<ScheduleSlotDto>> GetUnclaimedOpenSlotsAsync(
             TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)

@@ -322,13 +322,30 @@
     private static string Capitalize(string value) =>
         string.IsNullOrEmpty(value) ? value : char.ToUpper(value[0], CultureInfo.CurrentCulture) + value[1..];
 
-    protected override async Task OnInitializedAsync()
+    // The LoadItems delegate the current window was loaded with. #3309 — the window used to be loaded
+    // ONCE, from OnInitializedAsync, so a host page that rebuilds its loader when its own state resolves
+    // never got a reload: CalendarPage scopes the loader to the ACTIVE facet, and MainLayout restores the
+    // stored facet asynchronously (#2583), so the only load ran against the pre-facet Student loader and a
+    // host with 21 classes saw an empty month until paging happened to call LoadAsync again. The tell was
+    // that the day-panel's Creator assist rows were already correct: affordances re-render, data does not.
+    // Reference comparison is the contract — a host that rebuilds its delegate per render would reload per
+    // render, so CalendarPage caches its own (it changes only when the actor/tenant/roles behind it do).
+    private Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TItem>>>? _loadedWith;
+
+    protected override void OnInitialized()
     {
         _mode = Mode;
         var today = DateTime.UtcNow;
         _year = today.Year;
         _month = today.Month;
         _weekStart = CurrentWeekStart();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ReferenceEquals(LoadItems, _loadedWith))
+            return;
+        _loadedWith = LoadItems;
         await LoadAsync();
     }
 

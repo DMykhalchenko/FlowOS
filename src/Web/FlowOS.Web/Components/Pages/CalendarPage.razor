@@ -36,7 +36,7 @@
                 <FlowCalendar TItem="IEventFeedItem"
                               Mode="CalendarMode.Month"
                               Role="_menuRole"
-                              LoadItems="FeedStore.GetAggregateLoader(_actorId.Value, _tenantId, _roles)"
+                              LoadItems="_loadItems!"
                               OnItemSelected="SelectSlot"
                               OnDayPanelOpened="ClearSelection"
                               EmptyMessage="@Localizer["Calendar.Empty"]" />
@@ -60,6 +60,12 @@
     private CalendarRole _menuRole = CalendarRole.Consumer;
     private IReadOnlyList<string> _roles = [FlowOSRoles.Student];
     private bool _initialized;
+
+    // #3309 — the loader passed to FlowCalendar is CACHED, and rebuilt only when the scope it closes over
+    // actually changes. FlowCalendar reloads when this delegate's reference changes, so a loader rebuilt
+    // on every render would re-query the whole month window on every render of this page.
+    private Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>>? _loadItems;
+    private (PlatformActorId? Actor, TenantId? Tenant, string Roles)? _loaderScope;
 
     // The class selected from the calendar (a day-panel row or a week row) — its EventDetail fills the
     // detail slot. A booking change inside the detail doesn't alter the calendar's event spines (they
@@ -111,5 +117,24 @@
         _menuRole = _roles.Contains(FlowOSRoles.Teacher) || _roles.Contains(FlowOSRoles.Host)
             ? CalendarRole.Creator
             : CalendarRole.Consumer;
+
+        RebuildLoaderIfScopeChanged();
+    }
+
+    private void RebuildLoaderIfScopeChanged()
+    {
+        if (_actorId is not { } actor)
+        {
+            _loadItems = null;
+            _loaderScope = null;
+            return;
+        }
+
+        var scope = ((PlatformActorId?)actor, _tenantId, string.Join(',', _roles));
+        if (_loaderScope == scope)
+            return;
+
+        _loaderScope = scope;
+        _loadItems = FeedStore.GetAggregateLoader(actor, _tenantId, _roles);
     }
 }
