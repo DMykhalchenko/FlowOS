@@ -522,6 +522,59 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fcal-grid"));
     }
 
+    // ── LoadItems as a changing parameter (#3309) ──────────────────────────────
+
+    // The window follows the CURRENT LoadItems, not the one the component happened to be constructed
+    // with. A host page builds this delegate from state that can resolve after the first render (the
+    // active facet, #2583) — loading only in OnInitializedAsync left the calendar showing the pre-
+    // resolution scope forever, until an unrelated action (paging a month) called the loader again.
+    [Fact]
+    public async Task LoadItems_WhenReplaced_ReloadsTheWindowFromTheNewLoader()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, EmptyLoader));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-grid").Count > 0);
+        Assert.Empty(cut.FindAll(".fcal-line"));
+
+        var items = new[] { MakeItem("Class", today) };
+        cut.Render(p => p.Add(c => c.LoadItems,
+            (Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TestCalItem>>>)((_, _) =>
+                Task.FromResult<IReadOnlyList<TestCalItem>>(items))));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today .fcal-line").Count > 0);
+    }
+
+    // The control for the test above — without it, "reloads when the parameter changes" is satisfied just
+    // as well by reloading on EVERY render, which costs a full window query per render of the host page.
+    [Fact]
+    public async Task LoadItems_Unchanged_DoesNotReloadOnReRender()
+    {
+        var calls = 0;
+        Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TestCalItem>>> loader = (_, _) =>
+        {
+            calls++;
+            return Task.FromResult<IReadOnlyList<TestCalItem>>([]);
+        };
+
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, loader));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-grid").Count > 0);
+        Assert.Equal(1, calls);
+
+        cut.Render(p => p.Add(c => c.LoadItems, loader));
+        cut.Render();
+
+        Assert.Equal(1, calls);
+    }
+
+    private static Task<IReadOnlyList<TestCalItem>> EmptyLoader(DateTimeOffset from, DateTimeOffset to)
+        => Task.FromResult<IReadOnlyList<TestCalItem>>([]);
+
     // ── Helpers ─────────────────────────────────────────────────────────────────
 
     private IRenderedComponent<FlowCalendar<TestCalItem>> RenderMonth(

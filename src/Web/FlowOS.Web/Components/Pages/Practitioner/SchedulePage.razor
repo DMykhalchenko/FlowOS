@@ -49,7 +49,7 @@
            no one current tenant to attribute a "create" action to. *@
         <FlowCalendar TItem="IEventFeedItem"
                       Mode="CalendarMode.Week"
-                      LoadItems="LoadCalendarItemsAsync"
+                      LoadItems="_loadItems!"
                       EmptyMessage="@Localizer["PractitionerSchedule.Empty"]" />
     }
 </div>
@@ -61,6 +61,12 @@
     private List<TenantId> _activeTenants = [];
     private Dictionary<Guid, string> _studioNames = [];
     private SchedulePageState State { get; set; } = SchedulePageState.Loading;
+
+    // #3309 — FlowCalendar reloads when this reference changes, so it is rebuilt only when the tenant set
+    // behind it does. A method group written inline in the markup is a NEW delegate on every render, which
+    // would re-query the whole calendar window every time this page re-renders.
+    private Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>>? _loadItems;
+    private string _loaderScope = string.Empty;
 
     protected override Task OnParametersSetAsync() => LoadAsync();
 
@@ -86,6 +92,13 @@
                 .ToDictionary(g => g.Key, g => g.First().TenantName ?? string.Empty);
 
             State = _activeTenants.Count == 0 ? SchedulePageState.NoCollaborations : SchedulePageState.Loaded;
+
+            var scope = string.Join(',', _activeTenants.Select(t => t.Value));
+            if (scope != _loaderScope || _loadItems is null)
+            {
+                _loaderScope = scope;
+                _loadItems = LoadCalendarItemsAsync;
+            }
         }
         catch
         {
