@@ -151,7 +151,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+        // A FUTURE class — the edit affordance is gated on StartUtc > UtcNow (#3297).
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
 
         ActivateHostFacet();
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
@@ -162,6 +163,33 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains($"/admin/schedule/{id}/edit", cut.Find(".ev-hero-ctx").InnerHtml));
         // …and is never offered «follow your own studio»: the follow is the only <button> in the ctx.
         Assert.Empty(cut.Find(".ev-hero-ctx").QuerySelectorAll("button"));
+    }
+
+    // ── #3297 — «Редагувати» is withheld once the class has begun: the domain refuses editing a started
+    // slot (ScheduleSlot.UpdateTimeRange/UpdateDetails → schedule.slot_already_started), so the affordance
+    // must not offer an action the aggregate rejects. A host of a BEGUN class shows NO studio action beside
+    // the name — not the edit link (domain-refused) and not the studio-follow (own studio is nonsense).
+    [Fact]
+    public void HostOfThisTenant_OnBegunClass_SeesNeitherEditNorStudioFollow()
+    {
+        var id = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        // Start is 2025-06-01 — well in the past, i.e. the class has begun.
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", tenantId, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        ActivateHostFacet();
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        // Wait for the loaded hero (the studio name is present once resolved), then assert the affordance
+        // is gone rather than racing an as-yet-unrendered link.
+        cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero-ctx").InnerHtml));
+        // No edit link — the domain refuses editing a started slot.
+        Assert.DoesNotContain("/admin/schedule", cut.Find(".ev-hero-ctx").InnerHtml);
+        // …and no studio-follow either: _canEdit stays the outer ownership gate, so a host never falls
+        // through to «follow your own studio».
+        Assert.Empty(cut.Find(".ev-hero-ctx").QuerySelectorAll("button.ev-hero-act"));
     }
 
     [Fact]
