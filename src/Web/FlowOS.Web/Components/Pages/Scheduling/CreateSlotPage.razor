@@ -170,7 +170,7 @@
                    typed survives the trip to add one. *@
                 @if (_instructorsLoaded && _instructorOptions.Count == 0)
                 {
-                    <p class="cs-mismatch">
+                    <p class="cs-mismatch cs-add-instructor">
                         <FlowIcon Name="info" Size="14" />
                         <a class="flow-btn-link" href="@($"/practitioner/instructors/new?returnUrl={Uri.EscapeDataString(Navigation.Uri)}")">
                             @Localizer["CreateSlot.NeedsInstructorCta"]
