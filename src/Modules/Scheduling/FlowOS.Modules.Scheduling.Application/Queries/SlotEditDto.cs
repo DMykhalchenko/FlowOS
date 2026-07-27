@@ -16,7 +16,10 @@ public sealed record SlotEditDto(
     string Status,
     string? Description = null,
     // The class cover image URL (#2095), so the edit form can show the current image as its preview.
-    string? CoverImageUrl = null)
+    string? CoverImageUrl = null,
+    // The assigned instructor (#3261), so the edit form can prefill its required teacher select. Null
+    // for a slot created before the field existed — the form then simply starts unselected.
+    Guid? InstructorId = null)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -29,5 +32,6 @@ public sealed record SlotEditDto(
         slot.PriceKopecks,
         slot.Status.ToString(),
         slot.Description,
-        slot.CoverImageUrl);
+        slot.CoverImageUrl,
+        slot.InstructorId?.Value);
 }
