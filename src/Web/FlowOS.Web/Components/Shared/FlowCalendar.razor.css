@@ -377,11 +377,51 @@
     flex-direction: column;
 }
 
-/* A class row in the day-panel — the FlowCard is edge-to-edge; a hairline separates rows (#2245). */
+/* A class row in the day-panel lists that day's classes as feed rows under the §6 row law (#3314): the
+   row centred in the panel scrollport is the «зараз» focus — full opacity + a take-lit converging line
+   with glow — while rows above/below recede by opacity and the bottom line's width alone. The FlowCard is
+   edge-to-edge; this replaces its static hairline (#2245) with the same flat, scroll-driven treatment
+   .fcal-week-item and the feed's .fd-item carry (shared fcal-depth/fcal-line keyframes). No rotateX/scale
+   (#2382). Driven by the pure-CSS view() timeline; the panel (.fcal-panel, overflow-y:auto) is the scrollport. */
 .fcal-panel-item {
-    border-bottom: 1px solid var(--line);
+    position: relative;
+    animation: fcal-depth linear both;
+    animation-timeline: view(block);
+    animation-range: cover 0% cover 100%;
 }
-.fcal-panel-item:last-of-type { border-bottom: none; }
+
+/* Perspective LINE — each row is expressed by its bottom border (canon §0 line law). Lit to --take + glow
+   at the scrollport centre; quiet --line-1 as the row recedes. Suppresses FlowCard's static line (below). */
+.fcal-panel-item::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    height: 1px;
+    width: 90%;
+    background: var(--line-1);
+    pointer-events: none;
+    animation: fcal-line linear both;
+    animation-timeline: view(block);
+    animation-range: cover 0% cover 100%;
+}
+.fcal-panel-item:last-of-type::after { display: none; }
+
+/* The panel draws its own converging line; suppress FlowCard's static row line inside it. */
+.fcal-panel-body ::deep .fc-card::after { display: none; }
+
+/* No scroll-timeline support → a flat readable list with the original static quiet separator. */
+@supports not (animation-timeline: view()) {
+    .fcal-panel-item { animation: none; opacity: 1; }
+    .fcal-panel-item::after { animation: none; width: 100%; background: var(--line); box-shadow: none; opacity: 1; }
+}
+
+/* Reduced motion → static list, no recede (as the feed and week list do). */
+@media (prefers-reduced-motion: reduce) {
+    .fcal-panel-item { animation: none; opacity: 1; }
+    .fcal-panel-item::after { animation: none; width: 100%; background: var(--line); box-shadow: none; opacity: 1; }
+}
 
 /* Empty day-detail — a quiet note; the role assist row below still offers the next step (§6a). */
 .fcal-panel-empty-msg {
