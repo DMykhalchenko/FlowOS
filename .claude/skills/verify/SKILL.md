@@ -178,6 +178,42 @@ Pass a JSON manifest as a 4th arg to override the routes/accounts/viewports:
 >
 > Two things worth keeping from that mistake. **A caveat that explains a failure plausibly stops anyone looking for the real cause** — this one held for a year and made the tooling look like the culprit. And `cdpshot.js`'s gate-pass targets `.disc-gate .chips .chip`, which is the **student** onboarding gate; the admin gate is the settings drum at `/admin/settings/disciplines` and those selectors never matched it. The gate-pass was silently a no-op for every host account, which is exactly the shape the shooter's own `WARNING` check exists to prevent.
 
+### A feed screenshot photographs the top of the drum, NOT the feed — `captureBeyondViewport` cannot reach an inner scroll container (#3285)
+
+`Page.captureScreenshot { captureBeyondViewport: true }` extends the capture to the **page's** scroll
+height. The feed drum scrolls **inside itself**, so on `/admin/schedule` — and every feed cell — the page's
+own `scrollHeight` equals the viewport, the shot ends at the last visible row, and the rest of the feed sits
+in the DOM unphotographed.
+
+Verified live 2026-07-27 as `flow.kyiv@demo.flowos.ua`: the desktop shot showed 29 · 28 · 27 · 23 · 22 ·
+21 липня and nothing beyond, which reads exactly like *"the cell hides everything past a couple of days"*.
+The DB held **16 future + 5 past** slots running to 24 серпня, and a DOM probe found **all 21 rows present,
+dates through 24 серпня**. Nothing was missing; the window (`now ± 90d`, `WaitlistWindowDays`) was doing its
+job. Without this note the natural next step is to go fix a query that was never broken.
+
+**So never conclude "the feed is missing rows" from a screenshot — count them.**
+
+```js
+document.querySelectorAll('[class*="fc-card"]').length   // via Runtime.evaluate on the same target
+```
+
+Same shape as the stale-browser trap above: the picture is convincing, the conclusion is wrong.
+
+### Sweep-account choice decides whether a sweep can see anything (#3285)
+
+The scenario accounts (`sN.host`) own **one or two** slots each — `s7.host`'s tenant has exactly one, two
+days in the past — so a contact sheet taken from them is nearly empty and hides any defect that only shows
+with real data. For a populated host sweep use a **studio** account: `flow.kyiv@demo.flowos.ua` (16 future +
+5 past), or `sunrise.odesa` / `prana.lviv` / `lotus.dnipro`, all `Demo!Studio#2026`. Check the fixture
+*before* reading the sheet:
+
+```bash
+podman exec -i flowos_db_1 psql -U flowos -d flowos -t <<'SQL'
+select t.name, count(*) filter (where s.start_utc > now()) future, count(*) filter (where s.start_utc <= now()) past
+from scheduling.schedule_slots s join platform.tenants t on t.id = s.tenant_id group by t.name order by 2 desc;
+SQL
+```
+
 ## Claim verification — the UI Definition-of-Done gate — `claims.js` (#2475)
 
 **A screenshot alone proves nothing an assertion cannot state.** Owner ruling (Smith,
