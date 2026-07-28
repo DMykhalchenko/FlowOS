@@ -83,6 +83,11 @@ public static class AccountEndpoints
            .RequireAuthorization()
            .DisableAntiforgery();
 
+        // #3349 — the provider returns here after the link challenge. Both link handlers already
+        // pointed at these paths; nothing mapped them, so every link attempt ended on a 404.
+        app.MapGet("/account/link-google-callback", HandleLinkGoogleCallback)
+           .RequireAuthorization();
+
         app.MapPost("/account/unlink-google", HandleUnlinkGoogle)
            .RequireAuthorization()
            .DisableAntiforgery();
@@ -103,6 +108,9 @@ public static class AccountEndpoints
         app.MapPost("/account/link-facebook", HandleLinkFacebook)
            .RequireAuthorization()
            .DisableAntiforgery();
+
+        app.MapGet("/account/link-facebook-callback", HandleLinkFacebookCallback)
+           .RequireAuthorization();
 
         app.MapPost("/account/unlink-facebook", HandleUnlinkFacebook)
            .RequireAuthorization()
@@ -485,15 +493,9 @@ public static class AccountEndpoints
             : Results.Redirect("/account/verify-email?failed=true");
     }
 
-    private static IResult HandleGoogleChallenge(HttpContext ctx, string? returnUrl)
-    {
-        var sanitized = SanitizeReturnUrl(returnUrl);
-        var properties = new AuthenticationProperties
-        {
-            RedirectUri = $"/account/google-callback?returnUrl={Uri.EscapeDataString(sanitized)}"
-        };
-        return Results.Challenge(properties, ["Google"]);
-    }
+    private static IResult HandleGoogleChallenge(
+        SignInManager<FlowOSUser> signInManager, string? returnUrl)
+        => ChallengeExternalProvider(signInManager, "Google", "/account/google-callback", returnUrl);
 
     private static async Task<IResult> HandleGoogleCallback(
         HttpContext ctx,
@@ -581,9 +583,16 @@ public static class AccountEndpoints
             return Results.Redirect("/account/settings/security?info=already_linked");
 
         var properties = signInManager.ConfigureExternalAuthenticationProperties(
-            "Google", "/account/link-google-callback");
+            "Google", "/account/link-google-callback", await userManager.GetUserIdAsync(user));
         return Results.Challenge(properties, ["Google"]);
     }
+
+    private static Task<IResult> HandleLinkGoogleCallback(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager)
+        => CompleteExternalLinkAsync(
+            ctx, userManager, signInManager, "Google", "linked", "link_failed");
 
     private static async Task<IResult> HandleUnlinkGoogle(
         HttpContext ctx,
@@ -607,14 +616,25 @@ public static class AccountEndpoints
         return Results.Redirect("/account/settings/security?success=unlinked");
     }
 
-    private static IResult HandleFacebookChallenge(HttpContext ctx, string? returnUrl)
+    private static IResult HandleFacebookChallenge(
+        SignInManager<FlowOSUser> signInManager, string? returnUrl)
+        => ChallengeExternalProvider(signInManager, "Facebook", "/account/facebook-callback", returnUrl);
+
+    /// <summary>
+    /// #3349 — the properties MUST come from <see cref="SignInManager{TUser}.ConfigureExternalAuthenticationProperties"/>.
+    /// It is what writes <c>Items["LoginProvider"]</c>, and <c>GetExternalLoginInfoAsync()</c> returns null
+    /// without that key — so a hand-built <c>AuthenticationProperties</c> carrying only a RedirectUri sends the
+    /// user through the whole provider dialog and then fails the callback every single time, for every provider
+    /// and every user. That is what shipped: both sign-in doors were unreachable in production while the
+    /// callback logic behind them was covered by tests that inject the login info directly.
+    /// </summary>
+    private static IResult ChallengeExternalProvider(
+        SignInManager<FlowOSUser> signInManager, string provider, string callbackPath, string? returnUrl)
     {
         var sanitized = SanitizeReturnUrl(returnUrl);
-        var properties = new AuthenticationProperties
-        {
-            RedirectUri = $"/account/facebook-callback?returnUrl={Uri.EscapeDataString(sanitized)}"
-        };
-        return Results.Challenge(properties, ["Facebook"]);
+        var redirectUri = $"{callbackPath}?returnUrl={Uri.EscapeDataString(sanitized)}";
+        var properties = signInManager.ConfigureExternalAuthenticationProperties(provider, redirectUri);
+        return Results.Challenge(properties, [provider]);
     }
 
     private static async Task<IResult> HandleFacebookCallback(
@@ -757,8 +777,49 @@ public static class AccountEndpoints
             return Results.Redirect("/account/settings/security?info=facebook_already_linked");
 
         var properties = signInManager.ConfigureExternalAuthenticationProperties(
-            "Facebook", "/account/link-facebook-callback");
+            "Facebook", "/account/link-facebook-callback", await userManager.GetUserIdAsync(user));
         return Results.Challenge(properties, ["Facebook"]);
+    }
+
+    private static Task<IResult> HandleLinkFacebookCallback(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager)
+        => CompleteExternalLinkAsync(
+            ctx, userManager, signInManager, "Facebook", "facebook_linked", "facebook_link_failed");
+
+    /// <summary>
+    /// #3349 — the other half of the linking flow, which never existed: both link challenges pointed the
+    /// provider at /account/link-{provider}-callback and no such route was mapped, so the round trip ended
+    /// on a 404 and no account was ever linked from the security settings.
+    /// </summary>
+    private static async Task<IResult> CompleteExternalLinkAsync(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
+        string provider,
+        string successCode,
+        string errorCode)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        // The user id is the xsrf token the challenge stamped into the properties: it ties this callback to
+        // the account that started the link, so a returning external identity cannot be attached elsewhere.
+        var info = await signInManager.GetExternalLoginInfoAsync(await userManager.GetUserIdAsync(user));
+        if (info is null || info.LoginProvider != provider)
+            return Results.Redirect($"/account/settings/security?error={errorCode}");
+
+        var addLoginResult = await userManager.AddLoginAsync(user, info);
+        if (!addLoginResult.Succeeded)
+            return Results.Redirect($"/account/settings/security?error={errorCode}");
+
+        // The external cookie is a one-shot handoff; left behind it would let a later link attempt
+        // complete against this stale identity.
+        await ctx.SignOutAsync(IdentityConstants.ExternalScheme);
+        await signInManager.RefreshSignInAsync(user);
+        return Results.Redirect($"/account/settings/security?success={successCode}");
     }
 
     private static async Task<IResult> HandleUnlinkFacebook(

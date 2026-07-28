@@ -101,6 +101,8 @@ internal sealed class SocialAuthWebFactory : WebApplicationFactory<Program>
         // run, so an in-memory source arrives too late to register the handler.
         builder.UseSetting("Auth:Social:Facebook:AppId", "test-app-id");
         builder.UseSetting("Auth:Social:Facebook:AppSecret", "test-app-secret");
+        builder.UseSetting("Auth:Social:Google:ClientId", "test-client-id");
+        builder.UseSetting("Auth:Social:Google:ClientSecret", "test-client-secret");
 
         // The challenge encrypts its correlation/state payload, and the app's configured key ring
         // lives at /var/flowos — not writable from a test run.
