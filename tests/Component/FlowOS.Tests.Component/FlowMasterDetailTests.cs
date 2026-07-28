@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.RegularExpressions;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
@@ -86,6 +87,26 @@ public sealed class FlowMasterDetailTests : FlowOSTestContext
         Assert.Contains("animation:", rule);
         Assert.Contains("@keyframes fmd-sheet-in", css);
         Assert.Contains("prefers-reduced-motion", css);
+    }
+
+    // #3300 — on wide, the detail pane must scroll its OWN content. The shell clamps to viewport height
+    // + overflow:hidden when a detail is open, so a detail taller than the viewport (the client card's
+    // private note + edit block ran past the bottom, unreachable) was clipped with no scroll. The narrow
+    // sheet already owns its scroll (SheetDetail_* above); this pins the wide counterpart. Unit tests
+    // can't see the clip (they assert CSS text, not layout) — this guards the declaration that fixes it.
+    [Fact]
+    public void WideDetailPane_OwnsItsOwnScroll()
+    {
+        var css = ReadCss();
+
+        // The wide master-detail pane is the `.fmd-detail` rule carrying `flex: 1` — distinct from the
+        // base rule (min-width only) and the fixed narrow sheet (`> .fmd-detail`, position:fixed).
+        var wide = Regex.Matches(css, @"\.fmd-detail\s*\{(?<body>[^}]*)\}")
+            .Select(m => m.Groups["body"].Value)
+            .Single(b => b.Contains("flex: 1"));
+
+        Assert.Contains("overflow-y: auto", wide);
+        Assert.Contains("min-height: 0", wide);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

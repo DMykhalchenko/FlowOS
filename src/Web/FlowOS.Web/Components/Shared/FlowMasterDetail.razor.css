@@ -126,5 +126,11 @@
         position: relative;
         padding-left: 24px;
         background: var(--paper-2);
+        /* The pane owns its own scroll (#3300): the shell clamps to viewport height + overflow:hidden
+           when a detail is open, so a detail taller than the viewport (the client card's private note +
+           edit block ran past the bottom) must scroll inside the pane, not be clipped. min-height:0 lets
+           this flex child shrink below its content so overflow-y actually engages. */
+        min-height: 0;
+        overflow-y: auto;
     }
 }
