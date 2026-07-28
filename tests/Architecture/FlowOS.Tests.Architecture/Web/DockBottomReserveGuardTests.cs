@@ -129,6 +129,39 @@ public sealed class DockBottomReserveGuardTests
             + string.Join(" | ", offenders));
     }
 
+    // #3332 — the same law, from the other side. Every reserve above is sized against --dock-h, so the
+    // pill's height must be a CONSTANT and not an emergent property of its labels. `.dk-key`/`.dk-act`
+    // declared a fixed `width: 80px`, so «Скасувати заняття» wrapped inside the key: the contextual dock
+    // measured 80.7px against the nav dock's 66.8px, the pill changed height the moment a feed item
+    // opened, and --dock-h had been calibrated to the wrapped height — so the persistent nav dock
+    // under-filled its own reserve by 14px. A key grows SIDEWAYS instead (min-width + a nowrap label),
+    // which is what the canon mockups always drew. Without this guard the tokens above stay honest while
+    // the thing they measure quietly changes size.
+    [Fact]
+    public void DockKeys_GrowSideways_SoThePillsHeightStaysConstant()
+    {
+        foreach (var selector in new[] { ".dk-key", ".dk-act" })
+        {
+            var block = DeclarationBlock(DockCss, selector);
+            Assert.False(Regex.IsMatch(block, @"(?<!min-)width\s*:\s*\d"),
+                $"'{selector}' must not declare a fixed width — a long label then wraps and the pill "
+                + "grows taller than --dock-h (#3332). Use min-width.");
+            Assert.Matches(@"min-width\s*:\s*\d", block);
+        }
+
+        var label = DeclarationBlock(DockCss, ".dk-inner span");
+        Assert.Contains("white-space: nowrap", label, StringComparison.Ordinal);
+    }
+
+    // The first declaration block for an exact selector (the selector must start the line).
+    private static string DeclarationBlock(string css, string selector)
+    {
+        var m = Regex.Match(css, @"^" + Regex.Escape(selector) + @"\s*\{([^}]*)\}",
+            RegexOptions.Multiline);
+        Assert.True(m.Success, $"no rule for '{selector}' in FlowDock.razor.css");
+        return m.Groups[1].Value;
+    }
+
     private static string FindRepoRoot()
     {
         var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");

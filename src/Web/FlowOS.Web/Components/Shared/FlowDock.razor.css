@@ -73,7 +73,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 80px;
+    /* min-width, not width (#3332) — see .dk-inner span: a key grows sideways so the pill's HEIGHT
+       stays --dock-h whatever the label says. Matches the canon mockup's `.navdock .k`. */
+    min-width: 80px;
     border-radius: 14px;
     text-decoration: none;
     color: var(--sumi-3);
@@ -118,13 +120,21 @@
     color: var(--take);
 }
 
-/* Label */
+/* Label — ONE LINE, always (#3332). The dock's height is a published token (--dock-h, and the
+   --dock-fade-h every resting-content body reserves against it), so it cannot be decided by whether a
+   label happens to fit: «Скасувати заняття» wrapped inside the fixed 80px key and the contextual dock
+   rendered 80.7px against the nav dock's 66.8px — the pill visibly changed height the moment a detail
+   opened, and --dock-h had been calibrated to the wrapped height, so the nav dock under-filled its own
+   reserve by 14px. A key grows SIDEWAYS instead: the canon mockup's `.navdock .k` is `min-width:74px`
+   inside a `width:max-content` pill, which is exactly this rule — the live `width:80px` (below) was the
+   divergence. Height constant, width elastic. */
 .dk-inner span {
     font-family: var(--sans);
     font-size: 11px;
     font-weight: 600;
     letter-spacing: .01em;
     user-select: none;
+    white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -136,7 +146,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 80px;
+    /* min-width, not width (#3332) — see .dk-key. */
+    min-width: 80px;
     border: none;
     background: transparent;
     border-radius: 14px;
