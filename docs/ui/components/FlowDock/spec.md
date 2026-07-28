@@ -43,6 +43,8 @@ The dock ships with `.dock-fade` — a fixed paper-tone gradient behind it (no b
 
 The fade is **fully opaque from the top of the pill down**, so the only band that tints content is the ramp.
 
+**A key grows sideways, never downwards (#3332).** `--dock-h` is a published constant that other surfaces reserve against, so the pill's height cannot be an emergent property of its labels — yet `.dk-key`/`.dk-act` declared a fixed `width: 80px`, and «Скасувати заняття» simply wrapped inside it: the contextual dock rendered **80.7px** against the nav dock's **66.8px**, so the pill visibly changed height the moment a feed item opened, and `--dock-h` had been calibrated to the *wrapped* height — leaving the persistent nav dock under-filling its own reserve by 14px. A key is therefore **`min-width: 80px`** with a **`white-space: nowrap`** label: a long label widens its key and the `width: max-content` pill with it, and the height stays `--dock-h` whatever any present or future label says. This is what the canon mockups always drew (`.navdock .k { min-width: 74px }` inside a `width: max-content` pill); the fixed `width` was the divergence.
+
 - **A body that holds content at REST reserves `--dock-fade-h`** (`.flow-content`, `.flow-create-body`, `.flow-app-master`, `.cd-shell`, `.pf`, the settings `.ss-body`, the `FlowMasterDetail` sheet, the disciplines gate). Its last row then comes to rest above the fade at full tone — a field or an action key at the end of a form is not something to dissolve.
 - **The feed reserves `--dock-h` only** — its rows are meant to recede under the dock, and the ramp is what that roll-off *is*. This half is not an omission; retiring it would retire the fade's purpose.
 

@@ -24,7 +24,12 @@
        (§0.2). The fix is neither a mask nor a flat fill but an opaque TONE gradient — every pixel
        occludes, and the plate's tone has reached the page's by the time the plate ends. */
     background: linear-gradient(90deg, var(--paper), var(--paper-1) 7%, var(--paper-1) 93%, var(--paper));
-    margin: 0 0 10px;
+    /* NO margin (#3332). This plate is a pinned OCCLUDER, not a spacer: carrying its own 10px bottom
+       margin made the gap below the pinned header depend on whether the (count-gated) search happened
+       to render — 18px in a cell that has one, 8px or 0px in a cell that doesn't. The separation is
+       single-sourced by the consumer instead (FeedPage's `.fmd-master > *:first-child`), so every feed
+       cell starts at the same distance below the header. */
+    margin: 0;
 }
 
 /* search — full line for consumers; collapsed icon for crowded creator bars */

@@ -49,6 +49,19 @@
     flex: 0 0 auto;
 }
 
+/* ONE separation below the pinned header, identical in every feed cell (Smith 2026-07-28, #3332).
+   It used to be assembled from whatever each cell happened to carry: `.fd` (the drum cells) declared
+   padding-block-start:8px, `.fd-ct`/`.fd-pay` (the assist-row cells) declared nothing, and the search
+   plate added a 10px bottom margin of its own — but the search is COUNT-GATED, so its contribution
+   appeared and vanished with the cell's item count. Measured across five cells: the gap below the
+   header was 18px, 8px or 0px depending on which cell you switched to, on a ring whose whole purpose is
+   that switching cells changes only the content. Separation is a property of the header↔content
+   boundary, so it is declared once, here, on whatever wrapper the cell renders first — and the cells
+   and the toolbar no longer each own a piece of it. */
+.me-shell ::deep .fmd-master > *:first-child {
+    padding-block-start: var(--space-2);
+}
+
 /* Large screens: the shell is a centred, constrained floating window (page-canon §1) — full-bleed is
    mobile-only; never let the drum sprawl edge-to-edge across a wide desktop. 880px, not an
    independently-picked value (#2419) — matches FlowMasterDetail.razor.css's own sheet↔split-pane
@@ -153,8 +166,10 @@
     gap: var(--space-2);
     /* The feed STARTS under the search and its tail FADES OUT ABOVE the nav-dock (Smith 2026-07-09):
        no pull-up behind the toolbar (the top row sits just below the search at rest), and a long bottom
-       lead-out + fade so the wheel rolls off above the floating dock, never behind it. */
-    padding-block: var(--space-2) 30vh;
+       lead-out + fade so the wheel rolls off above the floating dock, never behind it.
+       The TOP separation is no longer declared here (#3332) — it belongs to every cell equally, so it
+       lives on `.fmd-master > *:first-child` above; only the drum's bottom lead-out is a `.fd` concern. */
+    padding-block: 0 30vh;
     /* Soft top edge just under the search; the longer bottom fade clears the dock (dock ≈ 84px tall
        incl. its bottom offset — fade above it). */
     -webkit-mask: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 120px), transparent);

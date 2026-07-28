@@ -50,9 +50,36 @@ public sealed class FeedWideOffsetTests
         }
     }
 
-    // The declaration block of the first rule whose selector list targets `.me-shell ::deep <selector>`.
-    private static string RuleFor(string css, string selector)
+    // #3332 (Smith, 2026-07-28: "паддинги и высота этих элементов должны быть консистентны для всех
+    // фидов") — the separation below the pinned header is declared ONCE, for every cell. It used to be
+    // assembled per cell: `.fd` carried padding-block-start, `.fd-ct`/`.fd-pay` carried nothing, and the
+    // COUNT-GATED search plate added a 10px bottom margin that appeared and vanished with the cell's item
+    // count — measured 18px / 8px / 0px across five cells of a ring whose whole point is that switching
+    // cells changes only the content. A per-cell rule cannot be checked by looking at any one cell, which
+    // is why this drifted unnoticed; the guard is that no cell owns a piece of it.
+    [Fact]
+    public void SeparationBelowThePinnedHeader_IsDeclaredOnceForEveryCell()
     {
+        var css = ReadCss();
+        Assert.Contains(".me-shell ::deep .fmd-master > *:first-child", css, StringComparison.Ordinal);
+
+        var drum = RuleFor(css, ".fd", scoped: false);
+        Assert.DoesNotContain("padding-block-start", drum, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"padding-block:\s*var\(--space", drum);
+    }
+
+    // The declaration block of the first rule whose selector list targets `.me-shell ::deep <selector>`.
+    private static string RuleFor(string css, string selector, bool scoped = true)
+    {
+        if (!scoped)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(
+                css, @"^" + System.Text.RegularExpressions.Regex.Escape(selector) + @"\s*\{([^}]*)\}",
+                System.Text.RegularExpressions.RegexOptions.Multiline);
+            Assert.True(m.Success, $"no rule for '{selector}' in FeedPage.razor.css");
+            return m.Groups[1].Value;
+        }
+
         int at = css.IndexOf($".me-shell ::deep {selector}", StringComparison.Ordinal);
         while (at > 0)
         {
