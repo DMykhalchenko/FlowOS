@@ -142,6 +142,43 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fc-booked-label"));
     }
 
+    [Fact]
+    public void FlowCard_EndedClass_InStream_DropsThePastMark_ButKeepsTheTime()
+    {
+        // #3334 — a living-stream row (the client/student feed) never wears the past-mark: §6c is a
+        // timeline-facet rule, so a finished class reads as ordinary and ages out unmarked. The mark
+        // gone, the ordinary occupancy returns; and the row still says WHEN it was — a stream shows time,
+        // it just does not build a lit axis out of it.
+        var item = MakeItem(startUtc: DateTimeOffset.UtcNow.AddHours(-3));
+
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, item)
+            .Add(c => c.OnOpen, EventCallback.Empty)
+            .Add(c => c.Stream, true));
+
+        Assert.Empty(cut.FindAll(".fc-card--past"));
+        Assert.Empty(cut.FindAll(".fc-past-label"));
+        Assert.NotEmpty(cut.FindAll(".fc-rtime"));
+        Assert.NotEmpty(cut.FindAll(".fc-dot"));
+    }
+
+    [Fact]
+    public void FlowCard_EndedClass_NotStream_StillShowsThePastMark()
+    {
+        // The scoping cuts both ways: outside the stream (the operational teacher/host facet), the mark
+        // stays. Stream defaults false, so the plain ended-class case above already proves it — this
+        // pins it explicitly against the Stream=false path so a future default flip cannot pass silently.
+        var item = MakeItem(startUtc: DateTimeOffset.UtcNow.AddHours(-3));
+
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, item)
+            .Add(c => c.OnOpen, EventCallback.Empty)
+            .Add(c => c.Stream, false));
+
+        Assert.Single(cut.FindAll(".fc-card--past"));
+        Assert.Single(cut.FindAll(".fc-past-label"));
+    }
+
     // ── The scoped past marks (#3110, canon §6c) ────────────────────────────
 
     [Fact]
