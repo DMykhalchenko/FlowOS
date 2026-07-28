@@ -37,11 +37,23 @@ A small, stable set of named conversion events measured consistently across prop
 |---|---|
 | `view_storefront` | A public storefront/offering page viewed |
 | `begin_booking` | Booking flow entered from a public surface |
-| `complete_booking` | Booking confirmed |
-| `signup_start` / `signup_complete` | Registration funnel |
+| `complete_booking` | Booking confirmed (param `pay`: `direct` \| `online_return`) |
+| `signup_complete` | Registration completed |
+| `generate_lead` | Locale-density conversion-form lead captured (param `source`: `conversion_form`) |
 | `start_trial` / `subscribe` | Plan funnel (ties to packaging/billing) |
 
 - Events are defined once (a shared taxonomy) and emitted by the relevant surfaces; names are stable to keep historical comparability.
+
+### Emission mechanism (#2636)
+
+Events are pushed to `window.dataLayer` via `window.flowosAnalytics.track(name, params)` (`wwwroot/js/gtm-loader.js`). Two declarative triggers, both structural (never keyed on localized text), so a surface emits without inline script (CSP):
+
+- **`[data-track-event="<name>"]`** on a rendered element — fired once when it appears (initial scan + a `MutationObserver`, so it works for both static-SSR pages and interactive Blazor states that render after a circuit update). Optional `data-track-*` attributes become event params.
+- **`?fos_evt=<name>`** on a URL — for server-side redirects that can't render a marker on the landing page (registration → the disciplines gate). Fired once, then stripped from the URL so a refresh can't re-fire.
+
+Current emitters: `complete_booking` + `begin_booking` (`Public/BookingPage`), `generate_lead` (`Public/ConversionFormPage` success), `signup_complete` (`/account/register` redirect). `view_storefront` / `start_trial` / `subscribe` remain to be wired as those surfaces are instrumented.
+
+**Consent gate.** `dataLayer.push` is always safe — it is a plain array append. GTM is loaded (and therefore any event delivered to GA4) **only after** the visitor grants analytics consent (`flowos:consent-changed`, from the consent banner #3340); before that, events queue in `dataLayer` and are never sent. Default is denied (Consent Mode).
 
 ## Attribution Model
 
@@ -60,8 +72,8 @@ A small, stable set of named conversion events measured consistently across prop
 | Sitemap + robots generation | ✅ Done (#739) |
 | Structured data (JSON-LD) and Open Graph on public pages | ✅ Done (#739, #740) |
 | NAP consistency and GBP deep-link integration | ✅ Done (#741) |
-| Consent-gated GTM/GA4 tag layer with Consent Mode | ⏳ Pending |
-| Shared conversion-event taxonomy and funnel emission | ⏳ Pending |
+| Consent-gated GTM/GA4 tag layer with Consent Mode | 🔧 Code shipped (#2636) — cookie-consent banner (#3340) + `gtm-loader.js` (loads GTM only post-consent, Consent Mode default-denied), container id per-env config. **Live GA4 DebugView / GTM Preview verification pending** (needs the published GTM container + GA4 property; staging carries `GTM-PD358J4X`). |
+| Shared conversion-event taxonomy and funnel emission | 🔧 Code shipped (#2636) — taxonomy above emitted from booking (begin/complete), conversion-form (`generate_lead`), signup (`signup_complete`). `view_storefront`/`start_trial`/`subscribe` still to wire. Live verification pending with the row above. |
 | UTM/referrer attribution persisted to converting records | ✅ Done (#2634) — first-touch only; last-touch and the GTM/GA4 tag layer remain pending (#1314 siblings) |
 | Search Console / Bing verification + sitemap submission | ⏳ Pending |
 

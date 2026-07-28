@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 
 namespace FlowOS.Web.Middleware;
@@ -20,13 +21,27 @@ internal sealed class SecurityHeadersMiddleware
     // subdomain, which is a different risk from "Telegram may embed us".
     private const string TelegramFrameAncestors = "https://web.telegram.org https://telegram.org";
 
+    // #2636 — GTM/GA4 hosts, added to the CSP ONLY when a GTM container is configured
+    // (Analytics:Gtm:ContainerId). Dev/base has no container, so the strict 'self' policy is unchanged
+    // there; a deployed env with a container gets exactly these hosts and nothing wildcarded to the
+    // whole web. GTM is still loaded by consent.js/gtm-loader.js only AFTER analytics consent — the CSP
+    // permits the host, the consent gate decides whether it is ever fetched.
+    // The image directive is deliberately NOT widened — ADR-0011 keeps it 'self' data: (media
+    // non-extractability, MediaCspImgSrcGuardTests). GA4 collects via the fetch/beacon directive, not
+    // the legacy image pixel, so analytics needs the script directive (load gtm.js/gtag.js) + the
+    // fetch/beacon directive (collect) only.
+    private const string GtmScriptSrc = "https://www.googletagmanager.com";
+    private const string GtmConnectSrc = "https://*.google-analytics.com https://*.googletagmanager.com https://*.analytics.google.com";
+
     private readonly RequestDelegate _next;
     private readonly bool _isDevelopment;
+    private readonly bool _analyticsEnabled;
 
-    public SecurityHeadersMiddleware(RequestDelegate next, IWebHostEnvironment env)
+    public SecurityHeadersMiddleware(RequestDelegate next, IWebHostEnvironment env, IConfiguration config)
     {
         _next = next;
         _isDevelopment = env.IsDevelopment();
+        _analyticsEnabled = !string.IsNullOrWhiteSpace(config["Analytics:Gtm:ContainerId"]);
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -64,8 +79,8 @@ internal sealed class SecurityHeadersMiddleware
                 "default-src 'none'; " +
                 "base-uri 'self'; " +
                 "style-src 'self' 'unsafe-inline'; " +
-                "script-src 'self'; " +
-                "connect-src 'self'; " +
+                $"script-src 'self'{(_analyticsEnabled ? " " + GtmScriptSrc : "")}; " +
+                $"connect-src 'self'{(_analyticsEnabled ? " " + GtmConnectSrc : "")}; " +
                 "img-src 'self' data:; " +
                 "font-src 'self'; " +
                 "frame-ancestors 'none'";

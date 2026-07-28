@@ -65,7 +65,7 @@ else if (_state == BookState.Loading || Slot is null)
 else if (_state == BookState.Success)
 {
     <div class="bk-shell">
-        <div class="bk-success-box">
+        <div class="bk-success-box" data-track-event="complete_booking" data-track-pay="direct">
             <div class="bk-success-icon" aria-hidden="true">✓</div>
             <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
             <div class="bk-slot-card bk-slot-card--confirmed">
@@ -86,7 +86,7 @@ else if (_state == BookState.Returned)
        settling callback is server-to-server and races the student's own redirect home. Claiming
        "paid" here because the browser came back would be a guess dressed as a receipt. *@
     <div class="bk-shell">
-        <div class="bk-success-box">
+        <div class="bk-success-box" data-track-event="complete_booking" data-track-pay="online_return">
             <div class="bk-success-icon" aria-hidden="true">✓</div>
             <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
             <div class="bk-slot-card bk-slot-card--confirmed">
@@ -120,7 +120,7 @@ else if (_state == BookState.PayRedirect && _checkout is not null)
 }
 else
 {
-    <div class="bk-shell">
+    <div class="bk-shell" data-track-event="begin_booking">
         <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
 
         <div class="bk-slot-card">

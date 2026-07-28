@@ -1,0 +1,89 @@
+namespace FlowOS.Tests.Architecture.Web;
+
+// #2636 — guards the consent-gated GTM/GA4 tag layer's load-bearing invariants that a render can't see:
+// GTM loads ONLY after analytics consent, the container id is config-driven (never hard-coded), and the
+// conversion-event taxonomy is actually emitted at the three surfaces. Source-level assertions so a
+// regression is caught without a browser (live GA4 DebugView is the human verification step).
+public sealed class GtmTagLayerGuardTests
+{
+    private static readonly string RepoRoot = FindRepoRoot();
+
+    private static string Read(string relative) => File.ReadAllText(Path.Combine(RepoRoot, relative));
+
+    [Fact]
+    public void GtmLoader_DefaultsConsentDenied()
+    {
+        var js = Read("src/Web/FlowOS.Web/wwwroot/js/gtm-loader.js");
+        // Consent Mode default must be denied before GTM/GA4 sees anything.
+        Assert.Contains("analytics_storage: 'denied'", js);
+        Assert.Contains("ad_storage: 'denied'", js);
+    }
+
+    [Fact]
+    public void GtmLoader_LoadsGtmOnlyWhenAnalyticsGranted()
+    {
+        var js = Read("src/Web/FlowOS.Web/wwwroot/js/gtm-loader.js");
+        // The single gate: GTM is injected only inside the analytics-granted branch.
+        Assert.Contains("if (state.analytics) loadGtm();", js);
+        // And it reacts to a live grant rather than only reading once at load.
+        Assert.Contains("flowos:consent-changed", js);
+    }
+
+    [Fact]
+    public void GtmLoader_ContainerIdIsNotHardCoded()
+    {
+        var js = Read("src/Web/FlowOS.Web/wwwroot/js/gtm-loader.js");
+        // The id comes from the server-rendered meta (App.razor ← config), never a literal in the script.
+        Assert.DoesNotContain("GTM-", js);
+        Assert.Contains("meta[name=\"flowos-gtm-container\"]", js);
+    }
+
+    [Fact]
+    public void AppRazor_RendersContainerFromConfig_AndLoadsLoaderAfterConsent()
+    {
+        var app = Read("src/Web/FlowOS.Web/Components/App.razor");
+        Assert.Contains("Analytics:Gtm:ContainerId", app);
+        Assert.Contains("flowos-gtm-container", app);
+        Assert.Contains("js/gtm-loader.js", app);
+        // consent.js must precede gtm-loader.js (the loader reads window.flowosConsent).
+        Assert.True(app.IndexOf("js/consent.js", StringComparison.Ordinal)
+            < app.IndexOf("js/gtm-loader.js", StringComparison.Ordinal),
+            "gtm-loader.js must load after consent.js");
+    }
+
+    [Fact]
+    public void BaseConfig_HasEmptyContainerId_SoDevAndBaseNoOp()
+    {
+        var appsettings = Read("src/Web/FlowOS.Web/appsettings.json");
+        Assert.Contains("\"ContainerId\": \"\"", appsettings);
+    }
+
+    [Theory]
+    // The taxonomy is emitted at the three surfaces the task names.
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor", "data-track-event=\"complete_booking\"")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor", "data-track-event=\"begin_booking\"")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor", "data-track-event=\"generate_lead\"")]
+    [InlineData("src/Web/FlowOS.Web/Account/AccountEndpoints.cs", "fos_evt=signup_complete")]
+    public void ConversionEvent_IsEmittedAtSurface(string file, string marker)
+    {
+        Assert.Contains(marker, Read(file));
+    }
+
+    private static string FindRepoRoot()
+    {
+        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
+        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
+            return envRoot;
+
+        var current = AppContext.BaseDirectory;
+        while (!string.IsNullOrWhiteSpace(current))
+        {
+            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
+                return current;
+
+            current = Directory.GetParent(current)?.FullName ?? string.Empty;
+        }
+
+        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
+    }
+}

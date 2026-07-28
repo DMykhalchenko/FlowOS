@@ -223,7 +223,10 @@ public static class AccountEndpoints
             }
         }
 
-        return Results.Redirect("/me/settings/disciplines");
+        // #2636 — fos_evt fires the signup_complete conversion event once on the landing page (gtm-loader.js
+        // reads it, then strips it from the URL so a refresh can't re-fire). This redirect is reached ONLY
+        // by a genuine new registration, so it can't over-count returning users who hit the disciplines gate.
+        return Results.Redirect("/me/settings/disciplines?fos_evt=signup_complete");
     }
 
     private static async Task<IResult> HandleCreateStudio(

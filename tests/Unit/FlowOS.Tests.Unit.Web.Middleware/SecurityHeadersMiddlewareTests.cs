@@ -1,6 +1,7 @@
 using FlowOS.Web.Middleware;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Xunit;
 
@@ -12,7 +13,7 @@ public sealed class SecurityHeadersMiddlewareTests
     public async Task InvokeAsync_SetsAllRequiredSecurityHeaders()
     {
         var context = new DefaultHttpContext();
-        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv("Production"));
+        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv("Production"), MakeConfig());
 
         await middleware.InvokeAsync(context);
 
@@ -34,7 +35,7 @@ public sealed class SecurityHeadersMiddlewareTests
         {
             nextCalled = true;
             return Task.CompletedTask;
-        }, MakeEnv("Production"));
+        }, MakeEnv("Production"), MakeConfig());
 
         await middleware.InvokeAsync(context);
 
@@ -48,7 +49,7 @@ public sealed class SecurityHeadersMiddlewareTests
     public async Task InvokeAsync_HstsHeader_OnlyForNonDevelopment(string environmentName, bool expectHsts)
     {
         var context = new DefaultHttpContext();
-        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv(environmentName));
+        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv(environmentName), MakeConfig());
 
         await middleware.InvokeAsync(context);
 
@@ -67,7 +68,7 @@ public sealed class SecurityHeadersMiddlewareTests
     {
         var context = new DefaultHttpContext();
         context.Request.Path = "/telegram-miniapp/index.html";
-        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv("Production"));
+        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv("Production"), MakeConfig());
 
         await middleware.InvokeAsync(context);
 
@@ -98,7 +99,7 @@ public sealed class SecurityHeadersMiddlewareTests
     {
         var context = new DefaultHttpContext();
         context.Request.Path = path;
-        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv("Production"));
+        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv("Production"), MakeConfig());
 
         await middleware.InvokeAsync(context);
 
@@ -109,9 +110,52 @@ public sealed class SecurityHeadersMiddlewareTests
         Assert.DoesNotContain("telegram.org", csp);
     }
 
+    // #2636 — with a GTM container configured, the analytics hosts join script-src + connect-src ONLY.
+    [Fact]
+    public async Task InvokeAsync_WhenGtmConfigured_WidensScriptAndConnect_ButNotImg()
+    {
+        var context = new DefaultHttpContext();
+        var middleware = new SecurityHeadersMiddleware(
+            _ => Task.CompletedTask, MakeEnv("Staging"), MakeConfig("GTM-PD358J4X"));
+
+        await middleware.InvokeAsync(context);
+
+        var csp = context.Response.Headers["Content-Security-Policy"].ToString();
+        Assert.Contains("script-src 'self' https://www.googletagmanager.com;", csp);
+        Assert.Contains("connect-src 'self' https://*.google-analytics.com https://*.googletagmanager.com https://*.analytics.google.com;", csp);
+        // ADR-0011: media stays non-extractable — the image directive is never widened for analytics.
+        Assert.Contains("img-src 'self' data:;", csp);
+        Assert.DoesNotContain("googletagmanager.com https://*.google-analytics.com data", csp);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenGtmNotConfigured_KeepsStrictSelf()
+    {
+        var context = new DefaultHttpContext();
+        var middleware = new SecurityHeadersMiddleware(
+            _ => Task.CompletedTask, MakeEnv("Production"), MakeConfig());
+
+        await middleware.InvokeAsync(context);
+
+        var csp = context.Response.Headers["Content-Security-Policy"].ToString();
+        Assert.Contains("script-src 'self';", csp);
+        Assert.Contains("connect-src 'self';", csp);
+        Assert.DoesNotContain("googletagmanager", csp);
+    }
+
     private static IWebHostEnvironment MakeEnv(string environmentName)
     {
         return new FakeWebHostEnvironment { EnvironmentName = environmentName };
+    }
+
+    private static IConfiguration MakeConfig(string? gtmContainerId = null)
+    {
+        return new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Analytics:Gtm:ContainerId"] = gtmContainerId,
+            })
+            .Build();
     }
 
     private sealed class FakeWebHostEnvironment : IWebHostEnvironment
