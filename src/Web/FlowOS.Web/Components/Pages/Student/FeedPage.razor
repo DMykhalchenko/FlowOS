@@ -46,6 +46,20 @@
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
 
 <div class="me-shell me-feed">
+    @* #3299 — the ring and search span the FULL feed width and sit ABOVE the master-detail split, as
+       direct children of the shell (OUTSIDE FlowMasterDetail's master pane). Opening an item's detail
+       narrows ONLY the list items below them, never the ring or the search — the original "ring stays
+       full-width above the split" rule (page-canon §feed item-open). A child of the master would be
+       squeezed to the master's width the moment a detail opens, which was the bug. *@
+    @if (_actorId is not null && _tabs.Count > 0)
+    {
+        <FlowFeedGroupBar Tabs="_tabs" ActiveId="@_activeId" AnchorId="@FeedGroupPolicy.ActualId" OnActivate="ActivateAsync" />
+    }
+    @if (ShowSearch)
+    {
+        <FlowFeedToolbar SearchText="@_query" OnSearch="OnSearch" />
+    }
+
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
@@ -57,11 +71,6 @@
     }
     else if (_actorId is not null)
     {
-        @if (_tabs.Count > 0)
-        {
-            <FlowFeedGroupBar Tabs="_tabs" ActiveId="@_activeId" AnchorId="@FeedGroupPolicy.ActualId" OnActivate="ActivateAsync" />
-        }
-
         @* A loading cell shows the skeleton once it arms (SkeletonDelayMs), and before that renders
            NOTHING when there is no prior content to hold — an initial load or an empty cell — rather
            than falling through to the empty-state branch below (the #3192 flash: a feed merely still
@@ -136,23 +145,11 @@
         }
         else
         {
-            @* Search appears only when the feed has enough items to warrant one (Smith 2026-07-07) — a
-               short feed you can take in at a glance shows no search. Gate on the unfiltered count so it
-               never vanishes mid-search.
-
-               The toolbar no longer carries «Створити» (#2497). It used to, and it opened its OWN scrim +
-               sheet inside the feed's FlowMasterDetail master — the same stacking-context trap that buried
-               the booking and cancel sheets under the nav-dock, and the third instance of it in two days
-               (component-canon §6b now forbids it outright: a detail sheet must not open another sheet).
-               There were also TWO create affordances — the toolbar's, and the law-abiding CreateMenu — and
-               the CreateMenu rendered ONLY on an empty feed. So a teacher with any classes at all could
-               reach the type picker only through the broken one, and the owner could not find how to
-               create a recurring class at all. One affordance now, the canon one, on every creator feed. *@
-            @if (_items.Count >= SearchItemThreshold)
-            {
-                <FlowFeedToolbar SearchText="@_query" OnSearch="OnSearch" />
-            }
-
+            @* Search moved to the shell header (#3299 — full-width, above the master-detail split; see the
+               ShowSearch gate). It stays count-gated (Smith 2026-07-07): a short feed you can take in at a
+               glance shows none, and the gate is on the unfiltered count so it never vanishes mid-search. It
+               no longer carries «Створити» (#2497) — that opened its own scrim+sheet inside the master, the
+               stacking trap §6b now forbids; the law-abiding CreateMenu below is the one create affordance. *@
             @if (_active?.AllowsCreate == true)
             {
                 <CreateMenu TriggerTitle="@Localizer["Feed.AddEvent"]"
@@ -954,6 +951,16 @@
     // A consumer feed shows the search only past this many items — below it the whole feed is visible at a
     // glance and a search is just noise (Smith 2026-07-07). Roughly a screenful + a bit.
     private const int SearchItemThreshold = 8;
+
+    // #3299 — the search is hoisted to the shell header (full width, above the master-detail split). It
+    // shows in the loaded-with-items state only: not while a load placeholder is up, not on error, and not
+    // when empty (the count-gate excludes empty since the threshold is > 0). This is the same condition the
+    // toolbar had inside the loaded branch, lifted to the header so it renders outside the master pane.
+    private bool ShowSearch =>
+        _actorId is not null
+        && _feedState != FeedState.Error
+        && !FeedDisplayPolicy.ShowsLoadingPlaceholder(_feedState, _showSkeleton, _items.Count)
+        && _items.Count >= SearchItemThreshold;
     // The «в календар» terminus only appears once the feed is long enough that the jump earns its
     // place — a short, fully-visible list needs no forward cap (#2244, Smith 2026-07-08).
     private const int CalendarTerminusThreshold = 15;
