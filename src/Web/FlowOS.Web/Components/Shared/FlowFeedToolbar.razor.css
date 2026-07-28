@@ -66,15 +66,34 @@
    (removed in #2497) and needed to reserve the right side for it. The bar is search alone now
    (see the file-top comment), so the icon sits at its natural flex-start position instead of
    drifting to the far right with nothing else in the row to justify it. */
+/* Collapsed search — the WHOLE ROW is the target, not the glyph (#3332). It was an `inline-flex` 30×30
+   button holding an 18px icon: under the 44px minimum, and adrift in a 48px plate that then read as an
+   empty band rather than a control. Full-width flex + the placeholder line makes the plate's height its
+   hit area (48px ≥ 44) and gives the band something to say. */
 .ftb-icon {
     appearance: none;
     background: none;
     border: 0;
     cursor: pointer;
     color: var(--sumi-3);
-    display: inline-flex;
-    padding: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 30px;
+    padding: 0 4px;
     border-radius: 9px;
+    text-align: start;
+    font: inherit;
+}
+
+.ftb-icon-label {
+    font: var(--text-xs)/1 var(--sans);
+    color: var(--sumi-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .ftb-icon:hover,

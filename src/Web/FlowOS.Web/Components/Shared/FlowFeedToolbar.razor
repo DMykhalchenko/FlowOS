@@ -24,8 +24,13 @@
         }
         else
         {
+            @* Collapsed: icon AND the placeholder line, and the whole row is the target (#3332). A bare
+               18px glyph alone in a 48px plate read as an empty band — the plate looked "too tall" when
+               what it actually was, was empty — and its 30px hit area sat under the 44px minimum. Saying
+               what the row is for costs nothing and fills it. *@
             <button type="button" class="ftb-icon" @onclick="ExpandSearch" aria-label="@SearchText2">
                 <FlowIcon Name="search" Size="18" />
+                <span class="ftb-icon-label">@SearchText2</span>
             </button>
         }
     </div>

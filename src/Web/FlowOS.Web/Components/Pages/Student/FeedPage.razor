@@ -938,19 +938,16 @@
     private static bool IsPending(IEventFeedItem item) =>
         item is PaymentFeedItem p && string.Equals(p.Payment.Status, "Pending", StringComparison.OrdinalIgnoreCase);
 
-    // A consumer feed shows the search only past this many items — below it the whole feed is visible at a
-    // glance and a search is just noise (Smith 2026-07-07). Roughly a screenful + a bit.
-    private const int SearchItemThreshold = 8;
-
-    // #3299 — the search is hoisted to the shell header (full width, above the master-detail split). It
-    // shows in the loaded-with-items state only: not while a load placeholder is up, not on error, and not
-    // when empty (the count-gate excludes empty since the threshold is > 0). This is the same condition the
-    // toolbar had inside the loaded branch, lifted to the header so it renders outside the master pane.
-    private bool ShowSearch =>
-        _actorId is not null
-        && _feedState != FeedState.Error
-        && !FeedDisplayPolicy.ShowsLoadingPlaceholder(_feedState, _showSkeleton, _items.Count)
-        && _items.Count >= SearchItemThreshold;
+    // The search is part of the PINNED HEADER, so its presence is a geometry decision, not a content one
+    // (Smith, 2026-07-28, #3332). It used to be count-gated at ≥8 items — "a short feed you can take in at
+    // a glance needs no search" — which is true about the search and wrong about the header: the pinned
+    // stack measured 157px in a busy cell and 109px in a quiet one, so switching cells moved the whole feed
+    // by 48px. A ring exists so that changing cells changes the content and nothing else. So the gate is
+    // gone: the search renders whenever an actor is resolved — every cell, every state, including empty and
+    // error, where an inert search costs nothing and a re-appearing 48px plate would cost the whole rule.
+    // (The «в календар» terminus keeps its own count-gate — it scrolls with the content and moves nothing
+    // that is pinned.)
+    private bool ShowSearch => _actorId is not null;
     // The «в календар» terminus only appears once the feed is long enough that the jump earns its
     // place — a short, fully-visible list needs no forward cap (#2244, Smith 2026-07-08).
     private const int CalendarTerminusThreshold = 15;

@@ -87,8 +87,9 @@ public sealed class FeedPageTests : FlowOSTestContext
     // #3299 — the ring and the count-gated search span the FULL feed width and sit ABOVE the master-detail
     // split, so opening a detail (which collapses .fmd-master to its 340px basis) narrows ONLY the list
     // items, never the ring or the search. They were INSIDE the master pane and got squeezed with it — the
-    // bug. Assert both render but NEITHER lives inside the master-detail (.fmd). 10 items clears the
-    // SearchItemThreshold (8) so the search is present to be checked.
+    // bug. Assert both render but NEITHER lives inside the master-detail (.fmd). The item count no longer
+    // decides whether the search is there to check — #3332 retired the count-gate, because a PINNED plate
+    // that comes and goes moves the whole feed when you switch cells (see SearchAlwaysPresent below).
     [Fact]
     public void RingAndSearch_RenderOutsideTheMasterDetailSplit()
     {
@@ -107,6 +108,28 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".fr"));         // ring rendered
         Assert.Empty(cut.FindAll(".fmd .fr"));       // ...but NOT inside the master-detail
         Assert.Empty(cut.FindAll(".fmd .ftb"));      // search NOT inside the master-detail either
+    }
+
+    // #3332 (Smith, 2026-07-28: the paddings and heights of these elements must be consistent across every
+    // feed) — the search is part of the PINNED header, so whether it renders is a geometry decision, not a
+    // content one. Count-gated at ≥8 items, the header measured 157px in a busy cell and 109px in a quiet
+    // one, so switching cells moved the whole feed by 48px — the one thing a ring must never do. One item
+    // is far below the retired threshold; the search must be there anyway.
+    [Fact]
+    public void Search_IsPresentEvenOnAFeedFarBelowTheRetiredCountGate()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new MultiItemFeedStore(1));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftb")));
     }
 
     // TRC-FEED-PROJECTION-001 / #1984 — the feed drum must render its items on first load, driven only
