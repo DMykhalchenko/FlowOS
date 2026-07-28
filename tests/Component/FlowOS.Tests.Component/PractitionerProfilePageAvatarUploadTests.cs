@@ -232,6 +232,9 @@ public sealed class PractitionerProfilePageAvatarUploadTests : FlowOSTestContext
             Task.FromResult<PractitionerProfileDto?>(Profile());
         public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId id, string contentType, Stream stream, long size, CancellationToken ct) =>
             throw new NotSupportedException();
+        public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId id, string? itemRef, CancellationToken ct)
+            => throw new NotSupportedException();
+
         public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId id, string itemRef, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId id, string displayName, CancellationToken ct) =>

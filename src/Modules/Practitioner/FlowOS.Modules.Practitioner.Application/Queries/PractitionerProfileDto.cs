@@ -14,7 +14,10 @@ public sealed record PractitionerProfileDto(
     string? Bio,
     DateTimeOffset CreatedAtUtc,
     // #2818 — trailing + defaulted so the many positional test fakes need no change; From sets it.
-    int? PracticeSinceYear = null)
+    int? PracticeSinceYear = null,
+    // #3310 — which gallery ref the practitioner designated as their default (null = undesignated, the
+    // drum then opens on its middle tile). Same trailing-and-defaulted reason as PracticeSinceYear.
+    string? DefaultGalleryRef = null)
 {
     public static PractitionerProfileDto From(PractitionerProfile profile) => new(
         profile.Id.Value,
@@ -29,7 +32,8 @@ public sealed record PractitionerProfileDto(
         profile.Location?.City,
         profile.Bio?.Text,
         profile.CreatedAtUtc,
-        profile.PracticeSince?.Year);
+        profile.PracticeSince?.Year,
+        profile.DefaultGalleryItem?.Key);
 }
 
 public sealed record DisciplineDto(string Name, string Category, string Element);

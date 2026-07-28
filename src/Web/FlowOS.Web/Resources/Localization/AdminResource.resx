@@ -2458,6 +2458,18 @@
   <data name="MediaLibrary.Uploading" xml:space="preserve">
     <value>Uploading…</value>
   </data>
+  <data name="MediaLibrary.SetDefault" xml:space="preserve">
+    <value>Make default</value>
+  </data>
+  <data name="MediaLibrary.DefaultShort" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="MediaLibrary.SettingDefault" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="MediaLibrary.DefaultBadge" xml:space="preserve">
+    <value>Default photo</value>
+  </data>
   <data name="MediaLibrary.Remove" xml:space="preserve">
     <value>Remove</value>
   </data>

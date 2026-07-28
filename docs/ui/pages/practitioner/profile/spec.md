@@ -25,7 +25,7 @@ Shared `Profile` component (hero: avatar + role label + disciplines + location +
 
 - **`AboutContent`** — for a Host, the halls block (`pf-hall-chip`, name · capacity) from `_hero.Halls` (`PractitionerProfilePage.razor:66-73`, wired via `GetPractitionerHeroAsync`, #2150). The «про себе» bio text itself is still absent (see Discrepancies) — the read-model has no bio field.
 - **`ListContent`** — the «Де викладала» / «Заняття у студії» list of `ProfileEventRow`s over `_hero.TaughtEvents` (`:76-99`), `Focus` resolved per role (`ProfileEventFocus.Studio` for a teacher, `.Teacher` for a host).
-- The existing gallery (`ShowGallery`/`GalleryRefs`).
+- The existing gallery (`ShowGallery`/`GalleryRefs`), which **opens centred on the practitioner's designated default photo** (`DefaultGalleryRef`, #3310) — the middle tile when none is designated. The designation itself is made in the §4a drum's Галерея category (`./edit/spec.md`), not here.
 
 The retired role-scoped `Actions` anchor row (`.pf-ak`) is gone from the live page — `pf-ak` has no occurrence anywhere under `src/`.
 
