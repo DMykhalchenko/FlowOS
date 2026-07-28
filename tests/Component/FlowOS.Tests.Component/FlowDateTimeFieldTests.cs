@@ -136,7 +136,65 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".dtf-pop"));
         Assert.Empty(cut.FindAll(".dtf-grid"));
         Assert.Empty(cut.FindAll(".dtf-cal-head"));
-        Assert.Single(cut.FindAll(".dtf-time-input"));
+        // #3301 — the time control is now the deterministic 24h select-pair, not a native <input type=time>.
+        Assert.Equal(2, cut.FindAll(".dtf-time-sel").Count);
+    }
+
+    // #3301 — the desktop popup's time control must be a deterministic 24h HH:MM select-pair, NEVER a
+    // native <input type="time">: the native input renders 12h «03:00 PM» or 24h by the BROWSER's UI
+    // locale (uncontrollable from markup — the lang attribute has no effect, verified live), which leaked
+    // a 12h AM/PM spinner into our own washi popup on the class start/end fields (breaks the design
+    // system + inconsistent with the 24h fields it sits under).
+    [Fact]
+    public void DesktopPopup_TimeControl_Is24hSelectPair_NotANativeTimeInput()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value));
+
+        cut.Find(".dtf-trigger").Click();
+
+        var selects = cut.FindAll(".dtf-time-sel");
+        Assert.Equal(2, selects.Count);
+        // no native time input anywhere in the popup — that is the whole point.
+        Assert.DoesNotContain("type=\"time\"", cut.Find(".dtf-pop").OuterHtml);
+        // the hour select offers a full 24h range (00..23), so 24h is structural, not locale-dependent.
+        var hourOptions = selects[0].QuerySelectorAll("option");
+        Assert.Equal(24, hourOptions.Length);
+        Assert.Equal("00", hourOptions[0].TextContent.Trim());
+        Assert.Equal("23", hourOptions[23].TextContent.Trim());
+        Assert.Equal(60, selects[1].QuerySelectorAll("option").Length);
+    }
+
+    [Fact]
+    public void DesktopPopup_ChangingTheHourSelect_RecomposesValue_KeepingDateAndMinutes()
+    {
+        string? captured = null;
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, _value)   // 2026-07-10T14:30
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, v => captured = v))
+            .Add(c => c.ValueExpression, () => _value));
+
+        cut.Find(".dtf-trigger").Click();
+        cut.FindAll(".dtf-time-sel")[0].Change("09");
+
+        Assert.Equal("2026-07-10T09:30", captured);
+    }
+
+    [Fact]
+    public void DesktopPopup_ChangingTheMinuteSelect_RecomposesValue_KeepingDateAndHours()
+    {
+        string? captured = null;
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, _value)   // 2026-07-10T14:30
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, v => captured = v))
+            .Add(c => c.ValueExpression, () => _value));
+
+        cut.Find(".dtf-trigger").Click();
+        cut.FindAll(".dtf-time-sel")[1].Change("05");
+
+        Assert.Equal("2026-07-10T14:05", captured);
     }
 
     [Fact]

@@ -67,10 +67,30 @@
     {
         <div class="dtf-pop dtf-pop--time-only" role="dialog" aria-label="@Label" @onkeydown="OnKeyDown">
             <div class="dtf-foot">
-                <label class="dtf-time">
+                <div class="dtf-time" role="group" aria-label="@EffectiveTimeLabel">
                     <span class="dtf-time-lb">@EffectiveTimeLabel</span>
-                    <input type="time" class="dtf-time-input" value="@_time" @onchange="OnTimeChanged" />
-                </label>
+                    @* #3301 — a deterministic 24h HH:MM select-pair, NOT a native <input type="time">: the
+                       native input renders 12h/24h by the BROWSER's UI locale (uncontrollable from markup —
+                       the lang attribute has no effect, verified live), which showed «03:00 PM» inside our
+                       own popup. Two selects give guaranteed 24h and read as §2 "line + chevron, no box". *@
+                    <div class="dtf-time-fields">
+                        <select class="dtf-time-sel" @onchange="OnHourChanged"
+                                aria-label="@EffectiveHoursLabel">
+                            @foreach (var hh in HourOptions)
+                            {
+                                <option value="@hh" selected="@(hh == TimeHour)">@hh</option>
+                            }
+                        </select>
+                        <span class="dtf-time-colon" aria-hidden="true">:</span>
+                        <select class="dtf-time-sel" @onchange="OnMinuteChanged"
+                                aria-label="@EffectiveMinutesLabel">
+                            @foreach (var mm in MinuteOptions)
+                            {
+                                <option value="@mm" selected="@(mm == TimeMinute)">@mm</option>
+                            }
+                        </select>
+                    </div>
+                </div>
                 <button type="button" class="dtf-done" @onclick="Close">@EffectiveDoneLabel</button>
             </div>
         </div>
@@ -105,10 +125,30 @@
             </div>
 
             <div class="dtf-foot">
-                <label class="dtf-time">
+                <div class="dtf-time" role="group" aria-label="@EffectiveTimeLabel">
                     <span class="dtf-time-lb">@EffectiveTimeLabel</span>
-                    <input type="time" class="dtf-time-input" value="@_time" @onchange="OnTimeChanged" />
-                </label>
+                    @* #3301 — a deterministic 24h HH:MM select-pair, NOT a native <input type="time">: the
+                       native input renders 12h/24h by the BROWSER's UI locale (uncontrollable from markup —
+                       the lang attribute has no effect, verified live), which showed «03:00 PM» inside our
+                       own popup. Two selects give guaranteed 24h and read as §2 "line + chevron, no box". *@
+                    <div class="dtf-time-fields">
+                        <select class="dtf-time-sel" @onchange="OnHourChanged"
+                                aria-label="@EffectiveHoursLabel">
+                            @foreach (var hh in HourOptions)
+                            {
+                                <option value="@hh" selected="@(hh == TimeHour)">@hh</option>
+                            }
+                        </select>
+                        <span class="dtf-time-colon" aria-hidden="true">:</span>
+                        <select class="dtf-time-sel" @onchange="OnMinuteChanged"
+                                aria-label="@EffectiveMinutesLabel">
+                            @foreach (var mm in MinuteOptions)
+                            {
+                                <option value="@mm" selected="@(mm == TimeMinute)">@mm</option>
+                            }
+                        </select>
+                    </div>
+                </div>
                 <button type="button" class="dtf-done" @onclick="Close">@EffectiveDoneLabel</button>
             </div>
         </div>
@@ -144,6 +184,8 @@
     [Parameter] public string? NextMonthLabel { get; set; }
 
     private string EffectiveTimeLabel => TimeLabel ?? Localizer["DateTimeField.Time"];
+    private string EffectiveHoursLabel => Localizer["DateTimeField.Hours"];
+    private string EffectiveMinutesLabel => Localizer["DateTimeField.Minutes"];
     private string EffectiveDoneLabel => DoneLabel ?? Localizer["DateTimeField.Done"];
     private string EffectivePrevMonthLabel => PrevMonthLabel ?? Localizer["DateTimeField.PrevMonth"];
     private string EffectiveNextMonthLabel => NextMonthLabel ?? Localizer["DateTimeField.NextMonth"];
@@ -237,10 +279,28 @@
         Commit();
     }
 
-    private void OnTimeChanged(ChangeEventArgs e)
+    // #3301 — the desktop popup's 24h HH:MM select-pair. _time ("HH:mm") stays the single source of
+    // truth; each select rewrites its half and re-commits. TimeHour/TimeMinute read the CURRENT _time
+    // before it is reassigned, so the untouched half is preserved.
+    private static readonly string[] HourOptions =
+        [.. Enumerable.Range(0, 24).Select(h => h.ToString("D2", CultureInfo.InvariantCulture))];
+    private static readonly string[] MinuteOptions =
+        [.. Enumerable.Range(0, 60).Select(m => m.ToString("D2", CultureInfo.InvariantCulture))];
+
+    private string TimeHour => _time.Split(':') is [{ Length: > 0 } h, ..] ? h.PadLeft(2, '0') : "09";
+    private string TimeMinute => _time.Split(':') is [_, { Length: > 0 } m, ..] ? m.PadLeft(2, '0') : "00";
+
+    private void OnHourChanged(ChangeEventArgs e)
     {
-        var raw = e.Value?.ToString();
-        _time = string.IsNullOrWhiteSpace(raw) ? "09:00" : raw;
+        var h = e.Value?.ToString();
+        _time = $"{(string.IsNullOrWhiteSpace(h) ? "09" : h)}:{TimeMinute}";
+        if (_date is not null) Commit();
+    }
+
+    private void OnMinuteChanged(ChangeEventArgs e)
+    {
+        var m = e.Value?.ToString();
+        _time = $"{TimeHour}:{(string.IsNullOrWhiteSpace(m) ? "00" : m)}";
         if (_date is not null) Commit();
     }
 

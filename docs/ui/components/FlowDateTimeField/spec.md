@@ -14,8 +14,9 @@
 
 `Value` is the native `"yyyy-MM-ddTHH:mm"` string, so it drops into `@bind-Value` exactly like `FlowInput`.
 
-- **Mobile (≤767px): the native picker.** A phone's date wheel is better than anything we would draw — it is thumb-sized, familiar, and localized by the OS. Reimplementing it would be a worse version of a solved problem.
+- **Mobile (≤767px): the native picker.** A phone's date wheel is better than anything we would draw — it is thumb-sized, familiar, and localized by the OS. Reimplementing it would be a worse version of a solved problem. Its 12h/24h format follows the device's own locale — the OS owns that choice on mobile.
 - **Desktop (≥768px): our own popup** — a §5 calendar grid plus a time control. The browser's unstyled native popover is **never** shown there: it is the one control that would break the surface's whole visual language.
+- **The desktop time control is a deterministic 24h `HH:MM` select-pair, not a native `<input type="time">` (#3301).** A native time input renders 12h `03:00 PM` or 24h `15:00` **by the browser's UI locale**, which the app cannot set for a user — verified live: the `lang` attribute (`uk-UA`/`uk`/`en-GB`/`de`) does not change it in Chromium. So inside our own popup that native input was the one remaining native leak (§18) *and* the source of a 12h/24h inconsistency with the 24h fields it sits under. Two `<select>`s (hours `00–23`, minutes `00–59`) joined by a `:` give guaranteed 24h and read as §2 "line + chevron, no box" (the native select arrow *is* the chevron once the box is stripped to a bottom line).
 
 ## API
 
@@ -26,7 +27,7 @@
 | `Prefilled` | `bool` | Renders the field as already carrying a value (`.dtf-prefilled`). |
 | `Disabled` | `bool` | |
 | `Value` / `ValueChanged` | `string?` | The native `datetime-local` string. |
-| `TimeOnlyMode` | `bool` | #2732 — the caller has already fixed the DATE half of `Value` (e.g. a calendar day-click) and only the time is still the person's to set. Mobile renders a native `<input type="time">` instead of `datetime-local`; desktop's popup drops the calendar grid entirely and shows only the time control. The bound value's date component is untouched either way — only `HH:mm` changes. |
+| `TimeOnlyMode` | `bool` | #2732 — the caller has already fixed the DATE half of `Value` (e.g. a calendar day-click) and only the time is still the person's to set. Mobile renders a native `<input type="time">` instead of `datetime-local`; desktop's popup drops the calendar grid entirely and shows only the 24h `HH:MM` select-pair (#3301). The bound value's date component is untouched either way — only `HH:mm` changes. |
 
 ## States
 
@@ -34,4 +35,4 @@
 
 ## Discrepancies
 
-- **`.dtf-time-input` is `min-height: 32px` — below §1's 44px touch-target law.** It sits inside the **desktop-only** popup, where a mouse is the pointer, so in practice it is not a thumb target — but §1 states the rule without a device exception, and the architecture touch-target guard passes only because it does not read this file. Recorded, not silently fixed: either the § grows an explicit "pointer-precision" exception, or the control grows to 44px. **The code and the § disagree today, and this spec says so rather than documenting the code as if it were canon** — which is the entire point of the audit that produced it (#2442).
+- **The desktop time control (`.dtf-time-sel`, the 24h `HH:MM` select-pair) is `min-height: 32px` — below §1's 44px touch-target law.** It sits inside the **desktop-only** popup, where a mouse is the pointer, so in practice it is not a thumb target — but §1 states the rule without a device exception, and the architecture touch-target guard passes only because it does not read this file. Recorded, not silently fixed: either the § grows an explicit "pointer-precision" exception, or the control grows to 44px. **The code and the § disagree today, and this spec says so rather than documenting the code as if it were canon** — which is the entire point of the audit that produced it (#2442). (Was `.dtf-time-input`, a native `<input type="time">`, until #3301 replaced it with the deterministic-24h select-pair.)

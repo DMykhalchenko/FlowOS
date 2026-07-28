@@ -202,8 +202,16 @@
     color: var(--sumi-3);
 }
 
-/* The time control keeps the §2 line-field treatment (inherits .flow-input tokens via app.css). */
-.dtf-time-input {
+/* #3301 — the 24h HH:MM select-pair. §2 "line + chevron, no box": the box is stripped to a bottom
+   line and the native select arrow IS the chevron. Deterministic 24h, unlike the native <input
+   type="time"> it replaced (which the browser locale rendered as 12h «03:00 PM» inside our popup). */
+.dtf-time-fields {
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+}
+
+.dtf-time-sel {
     min-height: 32px;
     background: transparent;
     border: none;
@@ -211,9 +219,15 @@
     color: var(--sumi);
     font: 500 13px/1 var(--num, var(--sans));
     padding: 0 2px;
+    cursor: pointer;
 }
 
-.dtf-time-input:focus { border-bottom-color: var(--take); outline: none; }
+.dtf-time-sel:focus { border-bottom-color: var(--take); outline: none; }
+
+.dtf-time-colon {
+    color: var(--sumi-3);
+    font: 500 13px/1 var(--num, var(--sans));
+}
 
 .dtf-done {
     padding: 6px 12px;

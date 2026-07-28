@@ -2039,6 +2039,12 @@
   <data name="DateTimeField.Time" xml:space="preserve">
     <value>Time</value>
   </data>
+  <data name="DateTimeField.Hours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="DateTimeField.Minutes" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
   <data name="DateTimeField.Done" xml:space="preserve">
     <value>Done</value>
   </data>
