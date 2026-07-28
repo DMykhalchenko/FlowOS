@@ -90,6 +90,37 @@ public sealed class DockBottomReserveGuardTests
             + "alone leaves the last row under the fade's tone (#3315).");
     }
 
+    // #3333 — the resting-body test above is satisfied by ANY .fmd-detail rule reserving the fade, and the
+    // component has TWO scroll-owning .fmd-detail panes: the narrow bottom-sheet AND the wide master-detail
+    // pane. The narrow one reserved the fade; the wide one reserved nothing, so a wide calendar EventDetail
+    // came to rest 41px under the fade tone — and the .Any() check above stayed green the whole time. So
+    // pin it from the other side: EVERY .fmd-detail rule that owns a scroll (overflow-y) must reserve the
+    // fade, narrow sheet and wide pane alike. A pane that scrolls resting content under the dock is exactly
+    // the surface the fade rolls off of.
+    [Fact]
+    public void EveryScrollOwningDetailPane_ReservesTheFade()
+    {
+        var masterDetailCss = File.ReadAllText(Path.Combine(
+            WebRoot, "Components", "Shared", "FlowMasterDetail.razor.css"));
+
+        var scrollPanes = Regex.Matches(masterDetailCss, @"(?<sel>[^{}]*fmd-detail[^{}]*)\{(?<body>[^}]*)\}")
+            .Where(m => m.Groups["body"].Value.Contains("overflow-y"))
+            .ToList();
+
+        Assert.True(scrollPanes.Count >= 2,
+            "Expected both the narrow-sheet and the wide master-detail .fmd-detail panes to own a scroll "
+            + $"(overflow-y); found {scrollPanes.Count}. Did the selectors change?");
+
+        foreach (var pane in scrollPanes)
+        {
+            Assert.True(
+                pane.Groups["body"].Value.Contains("var(--dock-fade-h)"),
+                $"'{pane.Groups["sel"].Value.Trim()}' owns a scroll of resting content, so its bottom "
+                + "reserve must be var(--dock-fade-h) — the dock's footprint PLUS the fade ramp. The wide "
+                + "pane reserved nothing and the last row rested under the fade tone (#3333).");
+        }
+    }
+
     [Fact]
     public void Feed_ReservesThePillOnly_SoItsRowsStillDissolveUnderTheDock()
     {

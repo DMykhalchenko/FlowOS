@@ -125,6 +125,11 @@
         flex: 1;
         position: relative;
         padding-left: 24px;
+        /* The pane holds resting content and owns its own scroll, so it reserves the dock AND the fade
+           ramp — the same #3315 law the narrow sheet above already follows. Without it the last row of a
+           wide detail (the calendar EventDetail's «Заняття вже відбулося»/booking status, a client card's
+           edit block) came to rest under the dock-fade tone (#3333). */
+        padding-bottom: var(--dock-fade-h);
         background: var(--paper-2);
         /* The pane owns its own scroll (#3300): the shell clamps to viewport height + overflow:hidden
            when a detail is open, so a detail taller than the viewport (the client card's private note +
