@@ -213,7 +213,7 @@ To add when the canon stabilises (flag, don't silently skip): **no solid `--take
 A **non-blocking, bottom-anchored consent notice** shown on first visit until the visitor makes a
 choice. It is a **fourth surface kind** — not a Feed, Form or Settings, and deliberately **not** one
 of §4's modal dialogs. Full spec: [`components/CookieConsent/spec.md`](components/CookieConsent/spec.md).
-Blueprint: [`../blueprints/privacy-consent-legal-ux.md`](../blueprints/privacy-consent-legal-ux.md)
+Blueprint: [`blueprints/privacy-consent-legal-ux.md`](blueprints/privacy-consent-legal-ux.md)
 (Cookie Consent UX). It is the prerequisite the consent-gated analytics tag layer (#2636) reads.
 
 - **Why its own section:** §4 dialogs are for **destructive/irreversible confirmations** and may trap

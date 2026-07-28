@@ -4,7 +4,7 @@
 |---|---|
 | **Type** | `CookieConsent` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/CookieConsent.razor` (static markup) + `wwwroot/js/consent.js` (state) |
-| **Canon** | [`../component-canon.md`](../component-canon.md) §12 — Consent notice (system surface) |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §12 — Consent notice (system surface) |
 | **Vocabulary** | *(system surface — not Feed / Form / Settings; a document-level notice)* |
 | **Mockup** | `mockup.html` — **required** beside this spec |
 | **Status** | spec-done |
@@ -20,7 +20,7 @@ layer's default-denied Consent Mode gate has nothing to gate on until a consent 
 It is **not** a modal dialog (component-canon §4 reserves those for destructive/irreversible
 confirmations), **not** a feed drill-in sheet (§6b — those are reached by drilling into a row and
 exit with «Назад»), and **not** a settings surface. It is a fourth thing — a **system consent
-notice** — so it gets its own canon section (§11) rather than being forced into one of the three
+notice** — so it gets its own canon section (§12) rather than being forced into one of the three
 archetypes.
 
 ## Surfaces & lifecycle
