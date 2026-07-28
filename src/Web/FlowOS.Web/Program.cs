@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.FileProviders;
 using FlowOS.Web;
 using FlowOS.Media;
@@ -358,6 +359,31 @@ builder.Services.AddOutputCache(options =>
     }));
 });
 
+// #3345 — staging and prod run behind a Cloudflare Tunnel that terminates TLS and forwards plain
+// http to the container, so without this the app believes every request is http and every absolute
+// URL it generates is wrong. The visible casualty was Facebook sign-in: the OAuth challenge built
+// redirect_uri=http://staging…/signin-facebook and Facebook refused the login outright ("flowos
+// isn't using a secure connection"), because Facebook Login has required https redirect URIs since
+// 2018. Google sign-in has the same defect; it is only invisible because staging has no Google
+// credentials configured.
+//
+// KnownIPNetworks/KnownProxies must be cleared: cloudflared is a separate container, so the immediate
+// peer is a podman-network address that the defaults (loopback only) reject — leaving the header
+// silently ignored, which is exactly the failure being fixed. That is safe here because web is
+// published on 127.0.0.1:8080 and is reachable only through the tunnel.
+//
+// XForwardedFor is deliberately NOT processed. It would make the per-IP rate limiters
+// (SecurityExtensions: "anonymous", "conversion") partition on a caller-supplied header, i.e.
+// bypassable by anyone who sets it. They are wrong today in the opposite, fail-closed direction —
+// every visitor shares the tunnel's IP, so the caps apply globally — which is a separate fix
+// (must read the tunnel's own CF-Connecting-IP, not an arbitrary X-Forwarded-For).
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PlatformDbContext>("platform-db", tags: ["ready", "deep"])
     .AddDbContextCheck<IntegrationsDbContext>("integrations-db", tags: ["ready", "deep"])
@@ -441,6 +467,11 @@ if (applyMigrations)
         sp.GetRequiredService<FlowOS.Modules.Platform.Application.Subscriptions.GrandfatherProTrialHandler>(),
         sp.GetRequiredService<TimeProvider>());
 }
+
+// #3345 — must be the FIRST middleware: everything after it (auth challenges, redirects, absolute
+// URL generation, the `secure` cookie decision) reads Request.Scheme, and this is what makes that
+// scheme reflect the browser's https rather than the tunnel's plain http hop.
+app.UseForwardedHeaders();
 
 // HTML error-page redirects are for page navigation; /media serves assets and must return raw
 // status codes (404/403/401) so an <img> fails cleanly rather than following a redirect.

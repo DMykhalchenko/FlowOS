@@ -129,6 +129,17 @@ builds — no GitHub Actions (ADR-0008 §3/§4). Staging and production are isol
 volumes and DB), and nothing binds to a public port: Cloudflare Tunnel (`cloudflared`, added in
 #720) reaches `web` on `127.0.0.1`.
 
+The tunnel terminates TLS and forwards **plain http** to the container, so the app only knows the
+browser used https from the `X-Forwarded-Proto` header. `Program.cs` registers
+`UseForwardedHeaders()` as the first middleware for exactly that reason (#3345); without it every
+absolute URL the app generates is `http://`, and the OAuth challenge builds an `http://` `redirect_uri`
+that Facebook refuses outright. `KnownIPNetworks`/`KnownProxies` are cleared because `cloudflared` is
+a separate container — the ASP.NET default (loopback only) rejects its podman-network address and
+silently ignores the header. That is safe here precisely because `web` is published on
+`127.0.0.1:8080` and is unreachable except through the tunnel; a topology that exposes `web`
+directly must revisit it. `X-Forwarded-For` is deliberately not processed — see the note in
+`Program.cs`.
+
 ### One-time setup
 
 1. Install Podman + podman-compose; enable **rootless** Podman for the deploy user
