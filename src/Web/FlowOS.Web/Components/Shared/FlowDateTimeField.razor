@@ -218,7 +218,10 @@
             ? d.ToDateTime(ParseTime(_time)).ToString("HH:mm", Culture)
             : d.ToDateTime(ParseTime(_time)).ToString("d MMM yyyy, HH:mm", Culture);
 
-    private string MonthLabel => _view.ToString("LLLL yyyy", Culture);
+    // #3327 — "LLLL" is an ICU/Unicode standalone-month token, NOT a .NET custom format specifier, so
+    // .NET copies it literally ("LLLL 2026"). "MMMM" with no adjacent day specifier yields the nominative
+    // standalone month name (uk: "липень", not the genitive "липня"), which is what a month header wants.
+    private string MonthLabel => _view.ToString("MMMM yyyy", Culture);
 
     private static string[] DayHeaders =>
         [.. Enumerable.Range(0, 7).Select(i => Culture.DateTimeFormat.AbbreviatedDayNames[((int)DayOfWeek.Monday + i) % 7])];

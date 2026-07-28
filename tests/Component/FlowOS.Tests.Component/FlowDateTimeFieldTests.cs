@@ -212,6 +212,27 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
         Assert.Equal("2026-07-10T09:15", captured);
     }
 
+    // #3327 — the popup month header must render an actual month name, never the literal "LLLL yyyy":
+    // "LLLL" is an ICU standalone-month token, not a .NET format specifier, so .NET copied it verbatim.
+    // Culture-independent by construction — the literal token appears in every culture when the bug is present.
+    [Fact]
+    public void MonthHeader_RendersMonthName_NotTheLiteralFormatToken()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, _value)   // 2026-07-10T14:30 → popup opens on July 2026
+            .Add(c => c.ValueChanged, EventCallback.Factory.Create<string?>(this, _ => { }))
+            .Add(c => c.ValueExpression, () => _value));
+
+        cut.Find(".dtf-trigger").Click();
+
+        var header = cut.Find(".dtf-month").TextContent.Trim();
+        Assert.DoesNotContain("LLLL", header);
+        Assert.Contains("2026", header);
+        // the nominative standalone month name for the running culture (en: "July", uk: "липень").
+        Assert.Contains(
+            System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.MonthNames[6], header);
+    }
+
     [Fact]
     public void EmptyValue_ShowsPlaceholder_NotADate()
     {
