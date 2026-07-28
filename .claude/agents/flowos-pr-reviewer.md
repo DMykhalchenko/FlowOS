@@ -1,7 +1,6 @@
 ---
 name: flowos-pr-reviewer
 description: Use to review a FlowOS pull request against repository rules — PR body sections, issue linkage, traceability, tenant/security boundaries, test coverage, and DoD. Runs flowos pr validate and returns a pass/fail checklist. Read-only verdict.
-model: sonnet
 tools: Read, Grep, Glob, Bash, reply
 ---
 

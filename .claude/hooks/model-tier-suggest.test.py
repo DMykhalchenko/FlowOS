@@ -64,6 +64,16 @@ def test_generic_prompt_silent() -> None:
     check("generic chit-chat -> silent", mts.classify(p) is None, mts.classify(p))
 
 
+def test_ukrainian_mechanical_prompt_classified() -> None:
+    p = "запуши це, задеплой і подивись логи"
+    check("UK mechanical prompt -> mechanical", mts.classify(p) == "mechanical", mts.classify(p))
+
+
+def test_russian_reasoning_prompt_classified() -> None:
+    p = "почему этот инвариант должен жить в домене, а не в хендлере"
+    check("RU reasoning prompt -> reasoning", mts.classify(p) == "reasoning", mts.classify(p))
+
+
 def test_injected_scaffolding_ignored() -> None:
     p = ("<task-notification>run build monitor status logs deploy</task-notification>"
          " what's the weather like")
@@ -126,6 +136,72 @@ def test_subprocess_resurfaces_on_direction_change() -> None:
         check("mechanical prompt emits", "/model sonnet" in r1.stdout, repr(r1.stdout))
         check("switch to reasoning re-emits (direction changed)",
               "/model opus" in r2.stdout, repr(r2.stdout))
+
+
+def _write_transcript(path: Path, records: list[dict]) -> None:
+    with path.open("w", encoding="utf-8") as fh:
+        for r in records:
+            fh.write(json.dumps(r) + "\n")
+
+
+def _asst(ts: str, model: str) -> dict:
+    return {"timestamp": ts, "message": {"role": "assistant", "model": model}}
+
+
+def _report(state_dir: str, projects_dir: str, session_id: str | None = None):
+    argv = [sys.executable, str(MODULE_PATH), "--report"]
+    if session_id:
+        argv.append(session_id)
+    return subprocess.run(
+        argv,
+        env={"TMPDIR": state_dir, "CLAUDE_PROJECTS_DIR": projects_dir, "PATH": "/usr/bin:/bin"},
+        capture_output=True, text=True, timeout=30,
+    )
+
+
+def test_subprocess_report_nothing_emitted() -> None:
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as p:
+        r = _report(d, p)
+        check("report exit 0 on empty state", r.returncode == 0, r.stderr)
+        check("report says nothing emitted", "nothing emitted" in r.stdout, repr(r.stdout))
+
+
+def test_subprocess_report_adopted_suggestion() -> None:
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as p:
+        sid = "sess-adopted"
+        r1 = _run({"prompt": "poll CI checks, merge, push, rebase",
+                   "session_id": sid, "timestamp": "2026-07-28T20:00:00Z"}, d)
+        check("mechanical suggestion emitted", "/model sonnet" in r1.stdout, repr(r1.stdout))
+        _write_transcript(Path(p) / f"{sid}.jsonl",
+                           [_asst("2026-07-28T20:01:00Z", "claude-sonnet-5")])
+        r2 = _report(d, p, sid)
+        check("report exit 0", r2.returncode == 0, r2.stderr)
+        check("report shows adopted 1/1", "1/1" in r2.stdout, repr(r2.stdout))
+
+
+def test_subprocess_report_ignored_suggestion() -> None:
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as p:
+        sid = "sess-ignored"
+        r1 = _run({"prompt": "poll CI checks, merge, push, rebase",
+                   "session_id": sid, "timestamp": "2026-07-28T20:00:00Z"}, d)
+        check("mechanical suggestion emitted", "/model sonnet" in r1.stdout, repr(r1.stdout))
+        _write_transcript(Path(p) / f"{sid}.jsonl",
+                           [_asst("2026-07-28T20:01:00Z", "claude-opus-4-8")])
+        r2 = _report(d, p, sid)
+        check("report exit 0", r2.returncode == 0, r2.stderr)
+        check("report shows adopted 0/1 (stayed on opus)", "0/1" in r2.stdout, repr(r2.stdout))
+
+
+def test_subprocess_report_unknown_transcript() -> None:
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as p:
+        sid = "sess-no-transcript"
+        r1 = _run({"prompt": "poll CI checks, merge, push, rebase",
+                   "session_id": sid, "timestamp": "2026-07-28T20:00:00Z"}, d)
+        check("mechanical suggestion emitted", "/model sonnet" in r1.stdout, repr(r1.stdout))
+        r2 = _report(d, p, sid)  # no transcript written into p
+        check("report exit 0", r2.returncode == 0, r2.stderr)
+        check("report says no locally readable transcript",
+              "no locally readable transcript" in r2.stdout, repr(r2.stdout))
 
 
 def test_subprocess_malformed_stdin_fails_open() -> None:
