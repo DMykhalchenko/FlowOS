@@ -196,9 +196,9 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    /* Bottom clearance for the floating dock (~76px) + the home-indicator inset, since the
-       full-bleed surface drops flow-content's own safe-area padding (#1778). */
-    padding: 14px 0 calc(96px + env(safe-area-inset-bottom));
+    /* Bottom clearance for the floating dock + the fade's roll-off ramp above it (--dock-fade-h,
+       #3315), since the full-bleed surface drops flow-content's own safe-area padding (#1778). */
+    padding: 14px 0 var(--dock-fade-h);
     scrollbar-width: thin;
     scrollbar-color: var(--take-lo) transparent;
 }

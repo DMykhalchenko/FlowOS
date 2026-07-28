@@ -80,7 +80,8 @@
         background: var(--paper-2);
         border-top: 1px solid var(--line-1);
         border-radius: var(--r-xl) var(--r-xl) 0 0;
-        padding: 8px 16px calc(16px + 76px + env(safe-area-inset-bottom));
+        /* The sheet holds resting form content, so it reserves the dock AND the fade ramp (#3315). */
+        padding: 8px 16px calc(16px + var(--dock-fade-h));
         animation: fmd-sheet-in .28s cubic-bezier(.16, 1, .3, 1) both;
     }
 }

@@ -4,7 +4,7 @@
 |---|---|
 | **Type** | `FlowDock` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowDock.razor` |
-| **Canon** | [`../../component-canon.md`](../../component-canon.md) §4a — contextual dock · §3 dock-plate keys |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §4a — contextual dock · §3 dock-plate keys · [`../../page-canon.md`](../../page-canon.md) §1 — the shell fade + bottom-reserve law |
 | **Vocabulary** | Dock *(shell chrome)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done |
@@ -30,6 +30,23 @@ Mode & actions come from `ShellDockState` (injected): `ContextActive`, `Current`
 ## States
 
 Per **key/cell**, ratified language: `hover` · `press` (content sinks 1–1.5px via the inner wrapper; separators static) · `active/is-on` (lit) · `disabled` · dock-level `locked` (dim + glyph). Piano-key press (`--key-press` tone).
+
+## Fade & bottom reserve (#3315)
+
+The dock ships with `.dock-fade` — a fixed paper-tone gradient behind it (no blur, no pointer events) that rolls scrolled content off underneath the pill and fills the strips beside it. Its geometry is **one source**, shared with every scroll body on the page:
+
+| token | is | used by |
+|---|---|---|
+| `--dock-h` | the pill's own footprint (`.dock-wrap`: pill + its floor) | the fade's opaque part; the feed's reserve |
+| `--dock-fade-ramp` | the roll-off band above the pill (72px) | the fade's gradient |
+| `--dock-fade-h` | `--dock-h + --dock-fade-ramp` — everything the shell paints over the bottom | the fade's height; every resting-content reserve |
+
+The fade is **fully opaque from the top of the pill down**, so the only band that tints content is the ramp.
+
+- **A body that holds content at REST reserves `--dock-fade-h`** (`.flow-content`, `.flow-create-body`, `.flow-app-master`, `.cd-shell`, `.pf`, the settings `.ss-body`, the `FlowMasterDetail` sheet, the disciplines gate). Its last row then comes to rest above the fade at full tone — a field or an action key at the end of a form is not something to dissolve.
+- **The feed reserves `--dock-h` only** — its rows are meant to recede under the dock, and the ramp is what that roll-off *is*. This half is not an omission; retiring it would retire the fade's purpose.
+
+A reserve sized against the **pill** instead of the **fade** is the defect this replaced: 96-120px under a 300px fade that reached 219px above the dock left the last control of every form under 55-80% page tone, and #2404's 180px — chosen the same way — cleared the dock's hit area while still sitting at ~41% tone. Guarded by `DockBottomReserveGuardTests` (both halves, including the feed's exemption).
 
 ## Accessibility
 

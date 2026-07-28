@@ -1,0 +1,148 @@
+using System.Text.RegularExpressions;
+
+namespace FlowOS.Tests.Architecture.Web;
+
+// The shell paints two things over the bottom of every authenticated page: the FlowDock pill and the
+// paper-tone fade that rolls scrolled content off underneath it. A scroll body that reserves only the
+// PILL therefore comes to rest inside the FADE — which is exactly what #3315 was: the fade reached
+// 219px above a dock every body cleared with 96-120px, so the last control of every form sat under
+// 55-80% page tone. #2404 had already raised the settings reserve to 180px for the same defect and
+// fixed only the hit-testing half of it, because the number was chosen against the pill, not the fade.
+//
+// So the geometry has ONE source — --dock-h (the pill's own footprint), --dock-fade-ramp (the roll-off
+// above it) and --dock-fade-h (their sum) — and this guard holds the two halves of the law together:
+// a body that holds RESTING content reserves --dock-fade-h, and the feed, whose rows are meant to
+// dissolve under the dock, deliberately does NOT. The second half is the control: without it the guard
+// would be satisfied by reserving the ramp everywhere, which would quietly retire the roll-off.
+public sealed class DockBottomReserveGuardTests
+{
+    private static readonly string WebRoot =
+        Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
+
+    private static string AppCss => File.ReadAllText(Path.Combine(WebRoot, "wwwroot", "css", "app.css"));
+
+    private static string ThemeCss => File.ReadAllText(Path.Combine(WebRoot, "wwwroot", "css", "radzen-theme.css"));
+
+    private static string DockCss =>
+        File.ReadAllText(Path.Combine(WebRoot, "Components", "Shared", "FlowDock.razor.css"));
+
+    // A hand-rolled dock reserve: a bottom padding that adds the home-indicator inset to a pixel
+    // literal large enough to be clearing the dock (≥60px — an ordinary page gutter is 12-32px),
+    // without going through the shared tokens.
+    private static readonly Regex HandRolledDockReserve =
+        new(@"padding(-bottom)?\s*:[^;]*?\b(?:[6-9]\d|\d{3,})px[^;]*env\(safe-area-inset-bottom|"
+            + @"padding(-bottom)?\s*:[^;]*env\(safe-area-inset-bottom[^;]*?\b(?:[6-9]\d|\d{3,})px",
+            RegexOptions.Compiled);
+
+    [Theory]
+    [InlineData("--dock-h")]
+    [InlineData("--dock-fade-ramp")]
+    [InlineData("--dock-fade-h")]
+    public void DockGeometryToken_IsDefinedExactlyOnce(string token)
+    {
+        var count = Regex.Matches(ThemeCss, Regex.Escape(token) + @"\s*:").Count;
+
+        Assert.True(
+            count == 1,
+            $"{token} must be defined exactly once (found {count}) — the dock's geometry has one "
+            + "source so a scroll body can reserve exactly what the shell paints over it (#3315).");
+    }
+
+    [Fact]
+    public void DockFade_TakesItsHeightFromTheToken_NotAPixelLiteral()
+    {
+        var rule = Regex.Match(DockCss, @"\.dock-fade\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+
+        Assert.False(string.IsNullOrWhiteSpace(rule), ".dock-fade rule not found in FlowDock.razor.css.");
+        Assert.True(
+            rule.Contains("var(--dock-fade-h)"),
+            ".dock-fade must take its height from var(--dock-fade-h) — the same token the scroll "
+            + "bodies reserve. A literal height is how the fade and the reserves drifted apart (#3315).");
+        Assert.True(
+            rule.Contains("var(--dock-fade-ramp)"),
+            ".dock-fade must become fully opaque at var(--dock-fade-ramp), i.e. by the top of the "
+            + "pill — so the band that tints content is exactly the ramp a body reserves (#3315).");
+    }
+
+    // The bodies that hold content at REST. Each is a surface a user scrolls to its end and then reads
+    // or taps — a form, a settings list, a detail sheet, a profile, the onboarding gate.
+    [Theory]
+    [InlineData("wwwroot/css/app.css", ".flow-content")]
+    [InlineData("wwwroot/css/app.css", ".flow-create-body")]
+    [InlineData("wwwroot/css/app.css", ".flow-app-master")]
+    [InlineData("Components/Shared/ClientDetail.razor.css", ".cd-shell")]
+    [InlineData("Components/Shared/Profile.razor.css", ".pf")]
+    [InlineData("Components/Shared/DisciplineGate.razor.css", ".detail")]
+    [InlineData("Components/Shared/FlowMasterDetail.razor.css", ".fmd-detail")]
+    [InlineData("Components/Pages/Practitioner/SettingsPage.razor.css", ".ss-body")]
+    [InlineData("Components/Pages/Student/SettingsPage.razor.css", ".ss-body")]
+    public void RestingContentBody_ReservesTheFade_NotJustThePill(string relativePath, string selector)
+    {
+        var css = File.ReadAllText(Path.Combine(WebRoot, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+        var reserves = Regex.Matches(css, Regex.Escape(selector) + @"[^{}]*\{(?<body>[^}]*)\}")
+            .Select(m => m.Groups["body"].Value)
+            .Any(body => body.Contains("var(--dock-fade-h)"));
+
+        Assert.True(
+            reserves,
+            $"{selector} ({relativePath}) holds content at rest, so its bottom reserve must be "
+            + "var(--dock-fade-h) — the dock's footprint PLUS the fade's ramp. Reserving the pill "
+            + "alone leaves the last row under the fade's tone (#3315).");
+    }
+
+    [Fact]
+    public void Feed_ReservesThePillOnly_SoItsRowsStillDissolveUnderTheDock()
+    {
+        var rule = Regex.Match(AppCss, @"\.flow-content:has\(\.me-feed\)\s*\{(?<body>[^}]*)\}")
+            .Groups["body"].Value;
+
+        Assert.False(string.IsNullOrWhiteSpace(rule), ".flow-content:has(.me-feed) rule not found in app.css.");
+        Assert.True(
+            rule.Contains("var(--dock-h)") && !rule.Contains("var(--dock-fade-h)"),
+            "The feed must reserve var(--dock-h) — the pill alone. Its rows are MEANT to dissolve "
+            + "under the dock as they recede (component-canon §6); reserving the ramp there would "
+            + "retire the roll-off the ramp exists for (#3315).");
+    }
+
+    [Fact]
+    public void NoCssHandRollsItsOwnDockReserve()
+    {
+        // The dock's own wrapper defines the footprint the token mirrors, and the auth pages carry the
+        // AuthDock — a different surface with no fade behind it.
+        var allowed = new[] { "FlowDock.razor.css", "AccountLayout.razor.css", "radzen-theme.css" };
+
+        var offenders = Directory
+            .EnumerateFiles(WebRoot, "*.css", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                     && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
+                     && !f.Contains($"{Path.DirectorySeparatorChar}telegram-miniapp{Path.DirectorySeparatorChar}")
+                     && !allowed.Contains(Path.GetFileName(f)))
+            .SelectMany(f => HandRolledDockReserve.Matches(File.ReadAllText(f))
+                .Where(m => !m.Value.Contains("--dock"))
+                .Select(m => $"{Path.GetFileName(f)}: {m.Value.Trim()}"))
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "A bottom reserve sized in raw pixels + the home-indicator inset is a dock reserve that "
+            + "does not know how far the fade reaches — use var(--dock-fade-h) (#3315). Offenders: "
+            + string.Join(" | ", offenders));
+    }
+
+    private static string FindRepoRoot()
+    {
+        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
+        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
+            return envRoot;
+
+        var current = AppContext.BaseDirectory;
+        while (!string.IsNullOrWhiteSpace(current))
+        {
+            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
+                return current;
+            current = Directory.GetParent(current)?.FullName ?? string.Empty;
+        }
+
+        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
+    }
+}

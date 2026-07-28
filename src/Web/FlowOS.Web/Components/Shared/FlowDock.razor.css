@@ -2,17 +2,23 @@
 
 /* Paper-tone fade behind the dock — no blur, no pointer events. Reaches the bottom edge so the
    solid-paper part sits under the translucent pill AND fills the strips beside it: scrolled content
-   stays faded out behind the dock instead of reappearing opaque in the bottom band. */
+   stays faded out behind the dock instead of reappearing opaque in the bottom band.
+
+   Its reach is the dock's own footprint (--dock-h) plus a fixed roll-off ramp above it
+   (--dock-fade-ramp), and it is FULLY OPAQUE from the top of the pill down — so the band that tints
+   content is exactly the ramp, and a scroll body that reserves --dock-fade-h lands its last row above
+   it at full tone. It used to be a flat 300px reaching 219px ABOVE the dock while every body reserved
+   only 96-120px, which put the last control of every form under 55-80% page tone (#3315). */
 .dock-fade {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
-    height: calc(300px + env(safe-area-inset-bottom));
+    height: var(--dock-fade-h);
     background: linear-gradient(to bottom,
-        rgba(var(--paper-rgb), 0),
-        rgba(var(--paper-rgb), .55) 54%,
-        var(--paper) 76%);
+        rgba(var(--paper-rgb), 0) 0,
+        rgba(var(--paper-rgb), .55) 40px,
+        var(--paper) var(--dock-fade-ramp));
     pointer-events: none;
     z-index: 29;
 }
