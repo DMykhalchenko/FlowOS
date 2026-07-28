@@ -131,7 +131,7 @@
             }
             @if (GalleryRefs.Count > 0)
             {
-                <Gallery Items="GalleryImageSrcs" Label="@GalleryLabel" Alt="@GalleryAlt" />
+                <Gallery Items="GalleryImageSrcs" Label="@GalleryLabel" Alt="@GalleryAlt" FocusRef="@DefaultGalleryRef" />
             }
         </div>
     }
@@ -159,6 +159,9 @@
 
     [Parameter] public bool ShowGallery { get; set; }
     [Parameter] public IReadOnlyList<string> GalleryRefs { get; set; } = [];
+    // #3310 — the photo the practitioner designated as their default; the drum opens centred on it, and
+    // falls back to its middle tile when null. Read-only here: designating happens in the edit body.
+    [Parameter] public string? DefaultGalleryRef { get; set; }
     [Parameter] public string? GalleryLabel { get; set; }
     [Parameter] public string? GalleryAlt { get; set; }
     /// <summary>Own-mode only (#2324): link to the Profile §4a edit-form drum's Галерея category. Null = no edit affordance (e.g. peer view).</summary>

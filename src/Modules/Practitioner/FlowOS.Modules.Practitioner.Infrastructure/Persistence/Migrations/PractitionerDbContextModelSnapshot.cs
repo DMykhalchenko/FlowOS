@@ -101,6 +101,11 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<string>("DefaultGalleryItem")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("default_gallery_ref");
+
                     b.Property<string>("Disciplines")
                         .IsRequired()
                         .HasColumnType("jsonb")

@@ -2458,6 +2458,18 @@
   <data name="MediaLibrary.Uploading" xml:space="preserve">
     <value>Завантаження…</value>
   </data>
+  <data name="MediaLibrary.SetDefault" xml:space="preserve">
+    <value>Зробити головним</value>
+  </data>
+  <data name="MediaLibrary.DefaultShort" xml:space="preserve">
+    <value>Головне</value>
+  </data>
+  <data name="MediaLibrary.SettingDefault" xml:space="preserve">
+    <value>Зберігаємо…</value>
+  </data>
+  <data name="MediaLibrary.DefaultBadge" xml:space="preserve">
+    <value>Головне фото</value>
+  </data>
   <data name="MediaLibrary.Remove" xml:space="preserve">
     <value>Видалити</value>
   </data>

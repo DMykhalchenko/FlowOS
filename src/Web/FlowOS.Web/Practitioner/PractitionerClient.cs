@@ -26,6 +26,8 @@ public interface IPractitionerClient
     Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken);
+    // #3310 — a null itemRef un-designates the default photo (the drum falls back to its middle tile).
+    Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId actorId, string? itemRef, CancellationToken cancellationToken);
     Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 }
 
@@ -45,6 +47,7 @@ public sealed class PractitionerClient : IPractitionerClient
     private readonly SetPractitionerPracticeSinceHandler _setPracticeSince;
     private readonly AddGalleryItemHandler _addGalleryItem;
     private readonly RemoveGalleryItemHandler _removeGalleryItem;
+    private readonly SetDefaultGalleryItemHandler _setDefaultGalleryItem;
     private readonly GetPracticeQualitiesHandler _getPracticeQualities;
 
     public PractitionerClient(
@@ -62,6 +65,7 @@ public sealed class PractitionerClient : IPractitionerClient
         SetPractitionerPracticeSinceHandler setPracticeSince,
         AddGalleryItemHandler addGalleryItem,
         RemoveGalleryItemHandler removeGalleryItem,
+        SetDefaultGalleryItemHandler setDefaultGalleryItem,
         GetPracticeQualitiesHandler getPracticeQualities)
     {
         _getOwnProfile = getOwnProfile;
@@ -78,6 +82,7 @@ public sealed class PractitionerClient : IPractitionerClient
         _setPracticeSince = setPracticeSince;
         _addGalleryItem = addGalleryItem;
         _removeGalleryItem = removeGalleryItem;
+        _setDefaultGalleryItem = setDefaultGalleryItem;
         _getPracticeQualities = getPracticeQualities;
     }
 
@@ -130,6 +135,10 @@ public sealed class PractitionerClient : IPractitionerClient
     public Task<PractitionerProfileDto> RemoveGalleryItemAsync(
         PlatformActorId actorId, string itemRef, CancellationToken cancellationToken)
         => _removeGalleryItem.HandleAsync(new RemoveGalleryItemCommand(actorId, itemRef), cancellationToken);
+
+    public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(
+        PlatformActorId actorId, string? itemRef, CancellationToken cancellationToken)
+        => _setDefaultGalleryItem.HandleAsync(new SetDefaultGalleryItemCommand(actorId, itemRef), cancellationToken);
 
     public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => _getPracticeQualities.HandleAsync(new GetPracticeQualitiesQuery(actorId), cancellationToken);

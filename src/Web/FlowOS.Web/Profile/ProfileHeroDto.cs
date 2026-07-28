@@ -28,4 +28,7 @@ public sealed record ProfileHeroDto(
     IReadOnlyList<ProfileEventItemDto> TaughtEvents,
     // Host-only: the studio's halls (name · capacity). Empty for non-host or when no host tenant is
     // supplied. #2150.
-    IReadOnlyList<HallSummary> Halls);
+    IReadOnlyList<HallSummary> Halls,
+    // #3310 — the practitioner's designated default gallery photo; the hero drum opens centred on it.
+    // Null (undesignated, and always for a student hero, which carries no gallery) → the middle tile.
+    string? DefaultGalleryRef = null);

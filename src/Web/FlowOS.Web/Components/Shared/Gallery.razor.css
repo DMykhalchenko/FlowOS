@@ -130,6 +130,69 @@
 .gallery-remove-btn:hover:not(:disabled) { background: rgba(168, 71, 47, 1); }
 .gallery-remove-btn:disabled { opacity: .6; cursor: not-allowed; }
 
+/* #3310 — the designate control. A compact chip, NOT a full-width bar: component-canon §4 forbids a
+   stack of full-width keys, and a second one in the overlay beside .gallery-remove-btn would have been
+   exactly that. It carries its own state (--on = this is the default photo) and stays legible on touch,
+   where there is no hover to reveal anything. */
+.gallery-default-chip {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: calc(100% - 16px);
+    /* The VISUAL stays small — a 44px-tall pill would cover a quarter of a 158px tile and hide the very
+       photo it is describing. The TOUCH TARGET is 44px all the same, via the ::before hit-area below
+       (the ergonomics rule is about the hit area, not the glyph). */
+    min-height: 28px;
+    padding: 5px 9px;
+    border: none;
+    border-radius: 10px;
+    background: var(--paper-1, #eee5d3);
+    color: var(--sumi, #2a2620);
+    font-size: .6875rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    /* Un-designated tiles reveal their chip with the overlay; the DEFAULT tile's chip is always on
+       (below), because "which photo is the default" must be answerable without hovering. */
+    opacity: 0;
+    transition: opacity .15s;
+}
+
+.gallery-cell:hover .gallery-default-chip,
+.gallery-cell:focus-within .gallery-default-chip,
+.gallery-default-chip--on,
+.gallery-default-chip:focus-visible { opacity: 1; }
+
+@media (hover: none) {
+    .gallery-default-chip { opacity: 1; }
+}
+
+/* Hit area to the 44px floor without inflating the pill (layout-ergonomics: the target is the hit area,
+   not the glyph). Sits behind the chip's own content and inside the thumb, so it steals no other tap. */
+.gallery-default-chip::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+}
+
+.gallery-default-chip--on { box-shadow: 0 0 0 1px var(--take, #5e7a3f); }
+.gallery-default-chip:hover:not(:disabled) { background: var(--paper-2, #f3ecdd); }
+.gallery-default-chip:disabled { opacity: .6; cursor: not-allowed; }
+
+.gallery-default-chip:focus-visible,
+.gallery-remove-btn:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: 2px;
+}
+
+.gallery-default-mark { color: var(--take, #5e7a3f); }
+
 
 .gallery-max-notice {
     margin: 12px 0 0 12px;

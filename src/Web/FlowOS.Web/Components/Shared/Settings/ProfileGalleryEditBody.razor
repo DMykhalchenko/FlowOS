@@ -41,6 +41,9 @@ else
              Editable="true"
              OnRemove="RemoveItemAsync"
              Removing="@_removing"
+             FocusRef="@_defaultRef"
+             OnSetDefault="ToggleDefaultAsync"
+             SettingDefault="@_settingDefault"
              Uploading="_uploading"
              OnUpload="UploadItemAsync"
              OnCropped="UploadCroppedAsync"
@@ -52,7 +55,11 @@ else
              RemovingLabel="@Localizer["MediaLibrary.Removing"].Value"
              UploadingLabel="@Localizer["MediaLibrary.Uploading"].Value"
              AddLabel="@Localizer["MediaLibrary.AddPhoto"].Value"
-             MaxReachedLabel="@Localizer["MediaLibrary.MaxReached"].Value" />
+             MaxReachedLabel="@Localizer["MediaLibrary.MaxReached"].Value"
+             SetDefaultLabel="@Localizer["MediaLibrary.SetDefault"].Value"
+             ShortDefaultLabel="@Localizer["MediaLibrary.DefaultShort"].Value"
+             SettingDefaultLabel="@Localizer["MediaLibrary.SettingDefault"].Value"
+             DefaultBadgeLabel="@Localizer["MediaLibrary.DefaultBadge"].Value" />
 }
 
 @code {
@@ -63,6 +70,10 @@ else
     private const long MaxFileBytes = 10 * 1024 * 1024;
 
     private List<string> _galleryRefs = [];
+    // #3310 — the designated default photo, mirrored from every command response so the badge and the
+    // read-only drum agree without a re-fetch.
+    private string? _defaultRef;
+    private string? _settingDefault;
     private bool _loading = true;
     private bool _uploading;
     private string? _removing;
@@ -115,6 +126,7 @@ else
 
             var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
             _galleryRefs = profile?.GalleryRefs.ToList() ?? [];
+            _defaultRef = profile?.DefaultGalleryRef;
         }
         finally
         {
@@ -166,6 +178,7 @@ else
             var profile = await PractitionerClient.AddGalleryItemAsync(
                 actorId.Value, file.ContentType, stream, file.Size, CancellationToken.None);
             _galleryRefs = profile.GalleryRefs.ToList();
+            _defaultRef = profile.DefaultGalleryRef;
         }
         catch (InvalidOperationException ex)
         {
@@ -213,6 +226,7 @@ else
             var profile = await PractitionerClient.AddGalleryItemAsync(
                 actorId.Value, image.ContentType, stream, image.Bytes.LongLength, CancellationToken.None);
             _galleryRefs = profile.GalleryRefs.ToList();
+            _defaultRef = profile.DefaultGalleryRef;
         }
         catch (InvalidOperationException ex)
         {
@@ -248,6 +262,7 @@ else
             var profile = await PractitionerClient.RemoveGalleryItemAsync(
                 actorId.Value, galleryRef, CancellationToken.None);
             _galleryRefs = profile.GalleryRefs.ToList();
+            _defaultRef = profile.DefaultGalleryRef;
         }
         catch (InvalidOperationException ex)
         {
@@ -261,6 +276,46 @@ else
         finally
         {
             _removing = null;
+        }
+    }
+
+    // #3310 — one key, two meanings: pressing the CURRENT default un-designates it (a null ref clears the
+    // choice server-side), pressing any other tile designates that one. Persists immediately, like every
+    // other mutation on this surface — there is no batch commit to defer it to.
+    private async Task ToggleDefaultAsync(string galleryRef)
+    {
+        if (_settingDefault is not null || _removing is not null || _uploading) return;
+        _settingDefault = galleryRef;
+        ClearMessage();
+
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null)
+            {
+                Logger.LogWarning("Gallery default change aborted: actor id could not be resolved from claims");
+                ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
+                return;
+            }
+
+            var next = _defaultRef == galleryRef ? null : galleryRef;
+            var profile = await PractitionerClient.SetDefaultGalleryItemAsync(
+                actorId.Value, next, CancellationToken.None);
+            _galleryRefs = profile.GalleryRefs.ToList();
+            _defaultRef = profile.DefaultGalleryRef;
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowError(DomainErrorLocalizer.Localize(ex.Message), isClientRejection: true);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Gallery default change failed for {GalleryRef}", galleryRef);
+            ShowError(Shared["Common.UnexpectedError"], isClientRejection: false);
+        }
+        finally
+        {
+            _settingDefault = null;
         }
     }
 

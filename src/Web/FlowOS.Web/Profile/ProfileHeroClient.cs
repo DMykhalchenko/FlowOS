@@ -101,7 +101,8 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             profile.Slug,
             AttendedEvents: [],
             TaughtEvents: taughtEvents,
-            Halls: halls);
+            Halls: halls,
+            DefaultGalleryRef: profile.DefaultGalleryRef);
     }
 
     public async Task<ProfileHeroDto?> GetStudentHeroAsync(PlatformActorId actorId, CancellationToken ct)

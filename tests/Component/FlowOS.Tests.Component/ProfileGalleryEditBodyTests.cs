@@ -45,6 +45,70 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult(_cropResult);
     }
 
+    // #3310 — the whole point of the feature: pressing a tile's default key persists the designation and
+    // that tile becomes the one the drum opens on (data-gallery-focus), not the middle one.
+    [Fact]
+    public void PressingTheDefaultKey_DesignatesThatPhoto_AndMovesTheFocusMarker()
+    {
+        _client.GalleryRefs = ["p.abc.def1", "p.abc.def2", "p.abc.def3"];
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".gallery-default-chip").Count));
+
+        cut.FindAll(".gallery-default-chip")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("p.abc.def1", _client.DefaultGalleryRef));
+        var marked = cut.FindAll(".gallery-cell")
+            .Select((c, i) => (c, i))
+            .Where(x => x.c.HasAttribute("data-gallery-focus"))
+            .ToList();
+        Assert.Single(marked);
+        Assert.Equal(0, marked[0].i);
+        Assert.Single(cut.FindAll(".gallery-default-chip--on"));
+    }
+
+    // The same key, pressed on the tile that is already the default, un-designates it — an undo that does
+    // not cost the practitioner the photo. Without this the only way back would be deleting the picture.
+    [Fact]
+    public void PressingTheDefaultKeyOnTheChosenPhoto_UndesignatesIt()
+    {
+        _client.GalleryRefs = ["p.abc.def1", "p.abc.def2", "p.abc.def3"];
+        _client.DefaultGalleryRef = "p.abc.def1";
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gallery-default-chip--on")));
+
+        cut.FindAll(".gallery-default-chip")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Null(_client.DefaultGalleryRef));
+        Assert.Empty(cut.FindAll(".gallery-default-chip--on"));
+    }
+
+    // AC: removing the default clears it and the drum falls back to the middle tile. The clearing itself is
+    // the aggregate's (unit-tested); what this guards is that the SURFACE re-reads it from the response
+    // instead of keeping a stale badge on a photo that is gone.
+    [Fact]
+    public void RemovingTheDefaultPhoto_DropsTheBadge_AndFocusReturnsToTheMiddle()
+    {
+        _client.GalleryRefs = ["p.abc.def1", "p.abc.def2", "p.abc.def3"];
+        _client.DefaultGalleryRef = "p.abc.def1";
+
+        var cut = RenderBody();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".gallery-default-chip--on")));
+
+        cut.FindAll(".gallery-remove-btn")[0].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".gallery-cell").Count));
+        Assert.Null(_client.DefaultGalleryRef);
+        Assert.Empty(cut.FindAll(".gallery-default-chip--on"));
+        var marked = cut.FindAll(".gallery-cell")
+            .Select((c, i) => (c, i))
+            .Where(x => x.c.HasAttribute("data-gallery-focus"))
+            .ToList();
+        Assert.Single(marked);
+        Assert.Equal(0, marked[0].i);
+    }
+
     [Fact]
     public void GalleryRefs_RenderAsThumbImages_UnderTheGalleryDrum()
     {
@@ -259,6 +323,7 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
     private sealed class FakePractitionerClient(PlatformActorId actorId) : IPractitionerClient
     {
         public List<string> GalleryRefs { get; set; } = ["p.abc.def1", "p.abc.def2"];
+        public string? DefaultGalleryRef { get; set; }
 
         private PractitionerProfileDto Profile() => new(
             Guid.NewGuid(), actorId.Value, "Daria Koval", "daria-koval", "Active",
@@ -266,7 +331,9 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
             GalleryRefs: GalleryRefs,
             Location: null,
             Bio: null,
-            CreatedAtUtc: DateTimeOffset.UtcNow);
+            CreatedAtUtc: DateTimeOffset.UtcNow,
+            PracticeSinceYear: null,
+            DefaultGalleryRef: DefaultGalleryRef);
 
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId id, CancellationToken ct) =>
             Task.FromResult<PractitionerProfileDto?>(Profile());
@@ -280,6 +347,14 @@ public sealed class ProfileGalleryEditBodyTests : FlowOSTestContext
         public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId id, string itemRef, CancellationToken ct)
         {
             GalleryRefs = [.. GalleryRefs.Where(r => r != itemRef)];
+            // Mirrors the aggregate (#3310): removing the designated photo drops the designation with it.
+            if (DefaultGalleryRef == itemRef) DefaultGalleryRef = null;
+            return Task.FromResult(Profile());
+        }
+
+        public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(PlatformActorId id, string? itemRef, CancellationToken ct)
+        {
+            DefaultGalleryRef = itemRef;
             return Task.FromResult(Profile());
         }
 

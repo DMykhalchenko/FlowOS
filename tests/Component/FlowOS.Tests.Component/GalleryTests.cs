@@ -38,6 +38,45 @@ public sealed class GalleryTests : FlowOSTestContext
         Assert.Equal(expectedIndex, marked[0].i);
     }
 
+    // #3310 — the practitioner's designated photo, not the middle tile, is what the drum opens on. Same
+    // marker, same centring code; only which cell carries it changes.
+    [Fact]
+    public void FocusMarker_IsOnTheDesignatedTile_NotTheMiddle()
+    {
+        var cut = Render<Gallery>(p => p
+            .Add(g => g.Items, Refs(5))
+            .Add(g => g.FocusRef, "p.abc.def4")
+            .Add(g => g.Label, "Gallery"));
+
+        var marked = cut.FindAll(".gallery-cell")
+            .Select((c, i) => (c, i))
+            .Where(x => x.c.HasAttribute("data-gallery-focus"))
+            .ToList();
+
+        Assert.Single(marked);
+        Assert.Equal(4, marked[0].i);
+    }
+
+    // A designation whose photo is gone (deleted from another surface, or a stale render) must not leave the
+    // drum with NO marker — app.js would then have nothing to land on and the drum would open flush-left,
+    // which is exactly the #3303 defect this marker exists to prevent.
+    [Fact]
+    public void FocusRefNoLongerInItems_FallsBackToTheMiddleTile()
+    {
+        var cut = Render<Gallery>(p => p
+            .Add(g => g.Items, Refs(5))
+            .Add(g => g.FocusRef, "p.abc.deleted")
+            .Add(g => g.Label, "Gallery"));
+
+        var marked = cut.FindAll(".gallery-cell")
+            .Select((c, i) => (c, i))
+            .Where(x => x.c.HasAttribute("data-gallery-focus"))
+            .ToList();
+
+        Assert.Single(marked);
+        Assert.Equal(2, marked[0].i);
+    }
+
     [Fact]
     public void EmptyGallery_RendersNoCellsAndNoFocusMarker()
     {

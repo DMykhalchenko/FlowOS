@@ -14,9 +14,33 @@ h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:
 .c2{width:80px;height:110px;opacity:.4}
 .c1{width:110px;height:150px;opacity:.7}
 .c0{width:170px;height:210px;opacity:1;box-shadow:0 0 0 1px var(--take)}
+/* #3310 — editable mode: the default-photo choice is a per-cell chip that is both the state and the
+   control, kept OUT of the remove-overlay (§4 forbids a stack of full-width keys). The chipped tile is
+   the one the read-only drum above opens centred on. */
+.cell{position:relative}
+.ov{position:absolute;inset:auto 0 0 0;display:flex;justify-content:center;padding:6px}
+.ov button{font:inherit;font-size:11px;min-height:28px;padding:4px 8px;border:0;border-radius:8px;
+  background:var(--paper-1);color:var(--sumi);cursor:pointer}
+.ov .rm{color:var(--sumi-3)}
+/* The chip IS the control, not a separate badge: a compact toggle, never a second full-width key in the
+   overlay (§4 forbids a stack of those). ◆ = designated, ◇ = not; the ring repeats the state. */
+.chip{position:absolute;top:6px;left:6px;display:inline-flex;align-items:center;gap:4px;font-size:11px;
+  background:var(--paper-1);color:var(--sumi);border:0;border-radius:10px;padding:6px 9px;cursor:pointer}
+.chip--on{box-shadow:0 0 0 1px var(--take)}
+.mk{color:var(--take)}
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
 <h1>Gallery — horizontal photo drum</h1><p class="sub">Same drum, turned 90°: centre tile in focus (largest, full), neighbours recede sideways (scale + fade). No distortion. Profile / venues / public.</p>
 <div class="gal">
   <div class="cell c2"></div><div class="cell c1"></div><div class="cell c0"></div><div class="cell c1"></div><div class="cell c2"></div>
+</div>
+
+<h1 style="margin-top:34px">Editable mode — the practitioner's default photo (#3310)</h1>
+<p class="sub">The drum opens on the tile the practitioner designated. The chip is both the state and the control — ◆ designated, ◇ not; pressing the designated one un-designates it. No designation → the middle tile, unchanged.</p>
+<div class="gal">
+  <div class="cell c2"></div>
+  <div class="cell c1"><button class="chip"><span class="mk">◇</span>Головне</button><div class="ov"><button class="rm">×</button></div></div>
+  <div class="cell c0"><button class="chip chip--on"><span class="mk">◆</span>Головне</button><div class="ov"><button class="rm">×</button></div></div>
+  <div class="cell c1"><button class="chip"><span class="mk">◇</span>Головне</button><div class="ov"><button class="rm">×</button></div></div>
+  <div class="cell c2"></div>
 </div></body></html>

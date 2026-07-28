@@ -50,6 +50,17 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
              raw => raw.HasValue ? new PracticeSince(raw.Value) : (PracticeSince?)null)
          .HasColumnName("practice_since_year");
 
+        // #3310 — the practitioner's designated default gallery photo, stored as the bare media key
+        // (null = undesignated). A plain column, not part of the gallery jsonb: the gallery array is a
+        // list of refs, and folding a "which one is default" flag into it would make the invariant
+        // "at most one" something the serializer could break.
+        b.Property(x => x.DefaultGalleryItem)
+         .HasConversion(
+             item => item.HasValue ? item.Value.Key : null,
+             raw => string.IsNullOrWhiteSpace(raw) ? null : (MediaRef?)MediaRef.From(raw))
+         .HasColumnName("default_gallery_ref")
+         .HasMaxLength(200);
+
         b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
 
         b.Property(x => x.Slug)

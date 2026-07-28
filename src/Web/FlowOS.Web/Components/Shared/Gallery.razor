@@ -17,10 +17,28 @@
                 <img class="gallery-img" src="@src" alt="@(Alt ?? Label)" loading="lazy" />
                 @if (Editable)
                 {
-                    <div class="gallery-thumb-overlay" aria-hidden="true">
+                    @* #3310 — the designation's STATE and its CONTROL are the same object: a compact chip,
+                       never a full-width bar (component-canon §4 forbids a stack of those, and a second
+                       full-width key in this overlay would have made one). The chosen tile's chip stays
+                       visible without hover — which photo is the default has to be readable on touch,
+                       where there is no hover to give — while the other tiles' chips ride the overlay. *@
+                    <button type="button"
+                            class="@(itemRef == FocusRef ? "gallery-default-chip gallery-default-chip--on" : "gallery-default-chip")"
+                            aria-pressed="@(itemRef == FocusRef ? "true" : "false")"
+                            aria-label="@(itemRef == FocusRef ? DefaultBadgeLabel : SetDefaultLabel)"
+                            disabled="@IsDrumBusy"
+                            @onclick="@(() => OnSetDefault.InvokeAsync(itemRef))">
+                        @* A tile is 118px wide, so the chip carries the SHORT label and hands the full
+                           phrase to assistive tech via aria-label — the state itself is carried by the
+                           mark (◆/◇) and the ring, never by colour alone. *@
+                        <span class="gallery-default-mark" aria-hidden="true">@(itemRef == FocusRef ? "◆" : "◇")</span>
+                        @(SettingDefault == itemRef ? SettingDefaultLabel : ShortDefaultLabel)
+                    </button>
+
+                    <div class="gallery-thumb-overlay">
                         <button type="button"
                                 class="gallery-remove-btn"
-                                disabled="@(Removing == itemRef || Uploading)"
+                                disabled="@IsDrumBusy"
                                 @onclick="@(() => OnRemove.InvokeAsync(itemRef))">
                             @(Removing == itemRef ? RemovingLabel : RemoveLabel)
                         </button>
@@ -101,11 +119,29 @@
     // bool cannot be handed a field name and silently stay true (#2658).
     private bool IsAddDisabled => Uploading || Removing is not null;
     [Parameter] public bool CanAddMore { get; set; } = true;
+    // #3310 — the practitioner's designated default photo (bare item ref). It, not the middle tile, is the
+    // cell marked `data-gallery-focus`; null falls back to the middle. Read-only call sites pass it too —
+    // the whole point is that the profile drum OPENS on the chosen photo, for every viewer.
+    [Parameter] public string? FocusRef { get; set; }
+
+    // Editable only. Fires with the cell's ref; when that ref is ALREADY the default it means "unmark"
+    // (the caller clears it) — an undo that does not cost the practitioner the photo.
+    [Parameter] public EventCallback<string> OnSetDefault { get; set; }
+    [Parameter] public string? SettingDefault { get; set; }
+
     [Parameter] public string RemoveLabel { get; set; } = "Remove";
     [Parameter] public string RemovingLabel { get; set; } = "Removing…";
     [Parameter] public string UploadingLabel { get; set; } = "Uploading…";
     [Parameter] public string AddLabel { get; set; } = "Add photo";
     [Parameter] public string MaxReachedLabel { get; set; } = "Maximum reached";
+    [Parameter] public string SetDefaultLabel { get; set; } = "Make default";
+    [Parameter] public string ShortDefaultLabel { get; set; } = "Default";
+    [Parameter] public string SettingDefaultLabel { get; set; } = "Saving…";
+    [Parameter] public string DefaultBadgeLabel { get; set; } = "Default photo";
+
+    // The whole drum is mutating during an upload, a remove, or a default write — a second press mid-flight
+    // would race it, exactly as it would on the add-tile (IsAddDisabled).
+    private bool IsDrumBusy => Uploading || Removing is not null || SettingDefault is not null;
 
     // #3303 — the drum's resting FOCUS: the tile centred at load, its neighbours peeking to either side
     // (component-canon §6a), marked in markup so js/app.js can land the scroll on it — the same
@@ -114,7 +150,25 @@
     // Today it is the MIDDLE tile; the practitioner-chosen "default photo" feature will later choose
     // this index instead — the markup and the centring code stay the same. `(Count - 1) / 2` is the
     // exact middle for an odd count and the left-of-centre of the two middles for an even one.
-    private int FocusIndex => Items.Count > 0 ? (Items.Count - 1) / 2 : 0;
+    // #3310 — the practitioner's designated photo when they have one, the middle tile when they have not.
+    // A FocusRef whose photo is no longer in Items (deleted from another surface, or a stale render) falls
+    // back to the middle rather than leaving the drum with NO focus marker at all — the marker is what
+    // js/app.js centres on, so losing it would open the drum flush-left, the #3303 defect.
+    private int FocusIndex
+    {
+        get
+        {
+            if (Items.Count == 0) return 0;
+            if (FocusRef is not null)
+            {
+                for (var i = 0; i < Items.Count; i++)
+                {
+                    if (ItemRefOf(Items[i]) == FocusRef) return i;
+                }
+            }
+            return (Items.Count - 1) / 2;
+        }
+    }
 
     // Items carries resolved "/media/{ref}" src strings (see Profile.razor's GalleryImageSrcs) — strip
     // the prefix back to the bare ref for OnRemove/Removing, so callers keep handing Gallery the same
