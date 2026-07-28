@@ -46,6 +46,14 @@ public sealed class MaterialiseRecurringSlotsHandler
 
         var slots = schedule.MaterialiseSlots(command.From, command.To, zone);
 
+        // #3352 — the same availability check the ad-hoc create paths enforce: a template materialises many
+        // occurrences at once, and nothing else on this path ever queried for a hall/instructor already
+        // committed elsewhere at that time.
+        foreach (var slot in slots)
+            await SlotAvailabilityGuard.EnsureAvailableAsync(
+                _slotRepository, command.TenantId, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.HallId,
+                slot.InstructorId, excludeSlotId: null, cancellationToken).ConfigureAwait(false);
+
         foreach (var slot in slots)
             await _slotRepository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
 

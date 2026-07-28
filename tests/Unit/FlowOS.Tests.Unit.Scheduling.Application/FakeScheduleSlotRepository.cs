@@ -105,6 +105,26 @@ internal sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
             .OrderBy(s => s.TimeRange.StartUtc)
             .ToList());
 
+    // #3352 — mirrors ScheduleSlotRepository.GetOverlappingAsync exactly (interval overlap + hall/instructor
+    // scope + self-exclusion), so handler tests exercise the same semantics the real EF query provides.
+    public Task<IReadOnlyList<ScheduleSlot>> GetOverlappingAsync(
+        TenantId tenantId,
+        DateTimeOffset startUtc,
+        DateTimeOffset endUtc,
+        HallId hallId,
+        StudioInstructorId? instructorId,
+        ScheduleSlotId? excludeSlotId,
+        CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<ScheduleSlot>>(
+            _store.Where(s =>
+                s.TenantId == tenantId &&
+                s.Status != ScheduleSlotStatus.Cancelled &&
+                s.TimeRange.StartUtc < endUtc &&
+                s.TimeRange.EndUtc > startUtc &&
+                (s.HallId == hallId || (instructorId.HasValue && s.InstructorId == instructorId)) &&
+                (excludeSlotId == null || s.Id != excludeSlotId))
+            .ToList());
+
     public Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken)
     {
         _store.Add(slot);

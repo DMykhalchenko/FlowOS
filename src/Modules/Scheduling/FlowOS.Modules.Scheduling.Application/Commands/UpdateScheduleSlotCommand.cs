@@ -68,6 +68,14 @@ public sealed class UpdateScheduleSlotHandler
         var hall = await _halls.FindAsync(hallId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("schedule.hall_not_found");
 
+        // #3352 — the same availability check create enforces, re-run on every edit: a time/hall/instructor
+        // move can create the exact double-booking a create call would have been refused for. The instructor
+        // is the target one (named, or the class's current) — the same resolution AssignInstructor uses below.
+        var targetInstructorId = command.InstructorId ?? slot.InstructorId;
+        await SlotAvailabilityGuard.EnsureAvailableAsync(
+            _repository, command.TenantId, command.StartUtc, command.EndUtc, hall.Id, targetInstructorId,
+            excludeSlotId: slot.Id, cancellationToken).ConfigureAwait(false);
+
         // #3067 — the aggregate refuses a MOVE of a class that has begun; an unchanged range passes through
         // untouched, so the details below can still be corrected on a past class.
         slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc), _clock.GetUtcNow());

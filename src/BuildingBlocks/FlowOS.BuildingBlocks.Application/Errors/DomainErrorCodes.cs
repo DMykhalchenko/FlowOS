@@ -37,6 +37,8 @@ public static class DomainErrorCodes
         public const string RecurrenceCountInvalid = "schedule.recurrence_count_invalid";
         public const string RecurrenceCountExceedsMax = "schedule.recurrence_count_exceeds_max";
         public const string RecurrenceUntilBeforeStart = "schedule.recurrence_until_before_start";
+        public const string HallUnavailable = "schedule.hall_unavailable";
+        public const string InstructorUnavailable = "schedule.instructor_unavailable";
     }
 
     public static class Booking
