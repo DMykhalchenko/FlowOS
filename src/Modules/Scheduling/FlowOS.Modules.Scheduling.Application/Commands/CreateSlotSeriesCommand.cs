@@ -99,6 +99,12 @@ public sealed class CreateSlotSeriesHandler
             if (command.UntilUtc is DateTimeOffset u && start > u)
                 break;
 
+            // #3352 — each generated occurrence is checked individually: a series can span months, and an
+            // occurrence three weeks in may collide with something booked after the series was started.
+            await SlotAvailabilityGuard.EnsureAvailableAsync(
+                _repository, command.TenantId, start, start + duration, hall.Id, command.InstructorId,
+                excludeSlotId: null, cancellationToken).ConfigureAwait(false);
+
             var slot = ScheduleSlot.Create(
                 command.TenantId,
                 command.Title,

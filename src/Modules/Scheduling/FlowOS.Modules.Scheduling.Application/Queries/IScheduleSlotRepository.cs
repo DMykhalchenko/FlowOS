@@ -33,6 +33,18 @@ public interface IScheduleSlotRepository
     Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     // All non-cancelled slots for the tenant in the given range (host day-view calendar).
     Task<IReadOnlyList<ScheduleSlot>> GetActiveByTenantAndDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+    // #3352 — availability check: non-cancelled tenant slots whose TimeRange overlaps [startUtc, endUtc)
+    // AND either use the same hall or (when instructorId is given) are led by the same instructor. Used
+    // to refuse a create/edit that would double-book a hall or an instructor. excludeSlotId lets an edit
+    // ignore its own row (it would otherwise always "conflict" with itself).
+    Task<IReadOnlyList<ScheduleSlot>> GetOverlappingAsync(
+        TenantId tenantId,
+        DateTimeOffset startUtc,
+        DateTimeOffset endUtc,
+        HallId hallId,
+        StudioInstructorId? instructorId,
+        ScheduleSlotId? excludeSlotId,
+        CancellationToken cancellationToken);
     Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

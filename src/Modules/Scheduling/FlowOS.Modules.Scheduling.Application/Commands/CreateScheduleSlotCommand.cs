@@ -55,6 +55,11 @@ public sealed class CreateScheduleSlotHandler
 
         var hall = await ResolveSpaceAsync(command.TenantId, command.HallId, cancellationToken).ConfigureAwait(false);
 
+        // #3352 — refuse a hall/instructor already committed to another overlapping, non-cancelled class.
+        await SlotAvailabilityGuard.EnsureAvailableAsync(
+            _repository, command.TenantId, command.StartUtc, command.EndUtc, hall.Id, command.InstructorId,
+            excludeSlotId: null, cancellationToken).ConfigureAwait(false);
+
         var slot = ScheduleSlot.Create(
             command.TenantId,
             command.Title,

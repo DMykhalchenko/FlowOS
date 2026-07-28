@@ -31,6 +31,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.RecurrenceCountInvalid] = "Кількість занять у серії повинна бути більше нуля.",
         [DomainErrorCodes.Schedule.RecurrenceCountExceedsMax] = "Серія не може містити більше 52 занять.",
         [DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart] = "Дата завершення серії не може передувати першому заняттю.",
+        [DomainErrorCodes.Schedule.HallUnavailable] = "Цей зал вже зайнято іншим заняттям у цей час.",
+        [DomainErrorCodes.Schedule.InstructorUnavailable] = "Цей викладач вже веде інше заняття у цей час.",
 
         [DomainErrorCodes.Booking.ClassIsFull] = "На це заняття більше немає вільних місць.",
         [DomainErrorCodes.Booking.DuplicateActiveBooking] = "У вас вже є активне бронювання на це заняття.",
@@ -148,6 +150,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.RecurrenceCountInvalid] = "The series occurrence count must be greater than zero.",
         [DomainErrorCodes.Schedule.RecurrenceCountExceedsMax] = "A series cannot contain more than 52 occurrences.",
         [DomainErrorCodes.Schedule.RecurrenceUntilBeforeStart] = "The series end date cannot be before the first occurrence.",
+        [DomainErrorCodes.Schedule.HallUnavailable] = "This hall is already booked by another class at that time.",
+        [DomainErrorCodes.Schedule.InstructorUnavailable] = "This instructor already leads another class at that time.",
 
         [DomainErrorCodes.Booking.ClassIsFull] = "The class is full.",
         [DomainErrorCodes.Booking.DuplicateActiveBooking] = "You already have an active booking for this class.",

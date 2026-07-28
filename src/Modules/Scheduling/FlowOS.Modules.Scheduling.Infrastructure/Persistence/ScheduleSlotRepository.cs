@@ -139,6 +139,27 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 
+    // #3352 — classic interval overlap (existing.Start < newEnd && existing.End > newStart), scoped to the
+    // same hall OR (when named) the same instructor. excludeSlotId lets an edit skip its own row.
+    public async Task<IReadOnlyList<ScheduleSlot>> GetOverlappingAsync(
+        TenantId tenantId,
+        DateTimeOffset startUtc,
+        DateTimeOffset endUtc,
+        HallId hallId,
+        StudioInstructorId? instructorId,
+        ScheduleSlotId? excludeSlotId,
+        CancellationToken cancellationToken)
+        => await _db.ScheduleSlots
+                    .Where(s =>
+                        s.TenantId == tenantId &&
+                        s.Status != ScheduleSlotStatus.Cancelled &&
+                        s.TimeRange.StartUtc < endUtc &&
+                        s.TimeRange.EndUtc > startUtc &&
+                        (s.HallId == hallId || (instructorId.HasValue && s.InstructorId == instructorId)) &&
+                        (excludeSlotId == null || s.Id != excludeSlotId))
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
     public Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken)
     {
         _db.ScheduleSlots.Add(slot);

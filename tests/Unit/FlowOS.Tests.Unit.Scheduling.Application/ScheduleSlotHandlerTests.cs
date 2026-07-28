@@ -204,6 +204,159 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal("schedule.hall_not_found", ex.Message);
     }
 
+    // ── Availability (#3352) — hall/instructor overlap guard ─────────────
+
+    [Fact]
+    public async Task CreateSlot_OverlappingSameHall_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = await SeededHallsAsync();
+        var hall = (await halls.GetByTenantAsync(Tenant, CancellationToken.None))[0];
+        var handler = new CreateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+
+        await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, "Existing", Now, Later, 10, "Hatha", HallId: hall.Id),
+            CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateScheduleSlotCommand(Tenant, "New", Now.AddMinutes(30), Later.AddMinutes(30), 10, "Hatha", HallId: hall.Id),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.hall_unavailable", ex.Message);
+    }
+
+    [Fact]
+    public async Task CreateSlot_OverlappingSameInstructor_DifferentHall_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hallA = Hall.Create(Tenant, "Studio A", 20);
+        var hallB = Hall.Create(Tenant, "Studio B", 20);
+        await halls.AddAsync(hallA, CancellationToken.None);
+        await halls.AddAsync(hallB, CancellationToken.None);
+        var instructor = StudioInstructorId.New();
+        var handler = new CreateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+
+        await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, "Existing", Now, Later, 10, "Hatha", HallId: hallA.Id, InstructorId: instructor),
+            CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateScheduleSlotCommand(Tenant, "New", Now.AddMinutes(30), Later.AddMinutes(30), 10, "Hatha", HallId: hallB.Id, InstructorId: instructor),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.instructor_unavailable", ex.Message);
+    }
+
+    // Boundary: back-to-back classes (one ends exactly when the other starts) are NOT an overlap.
+    [Fact]
+    public async Task CreateSlot_AdjacentNotOverlapping_Succeeds()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = await SeededHallsAsync();
+        var hall = (await halls.GetByTenantAsync(Tenant, CancellationToken.None))[0];
+        var handler = new CreateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+
+        await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, "First", Now, Later, 10, "Hatha", HallId: hall.Id),
+            CancellationToken.None);
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, "Second", Later, Later.AddHours(1), 10, "Hatha", HallId: hall.Id),
+            CancellationToken.None);
+
+        Assert.NotEqual(Guid.Empty, dto.Id);
+    }
+
+    [Fact]
+    public async Task CreateSlot_OverlappingButCancelledSlot_Succeeds()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = await SeededHallsAsync();
+        var hall = (await halls.GetByTenantAsync(Tenant, CancellationToken.None))[0];
+        var handler = new CreateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+
+        var existing = ScheduleSlot.Create(Tenant, "Existing", new TimeRange(Now, Later), 10, "Hatha", hall.Id);
+        existing.Cancel("ops.cancelled", Now.AddMinutes(-1));
+        await repo.AddAsync(existing, CancellationToken.None);
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, "New", Now.AddMinutes(30), Later.AddMinutes(30), 10, "Hatha", HallId: hall.Id),
+            CancellationToken.None);
+
+        Assert.NotEqual(Guid.Empty, dto.Id);
+    }
+
+    [Fact]
+    public async Task CreateSeries_OccurrenceOverlapsAnExistingSlot_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = await SeededHallsAsync();
+        var hall = (await halls.GetByTenantAsync(Tenant, CancellationToken.None))[0];
+
+        var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
+        // Collides with the THIRD generated occurrence (Jan 19), not the first.
+        var conflicting = ScheduleSlot.Create(Tenant, "Blocker", new TimeRange(start.AddDays(14), start.AddDays(14).AddHours(1)), 10, "Hatha", hall.Id);
+        await repo.AddAsync(conflicting, CancellationToken.None);
+
+        var handler = new CreateSlotSeriesHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, start.AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 4, HallId: hall.Id),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.hall_unavailable", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_MovedIntoAnotherSlotsTime_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        await halls.AddAsync(hall, CancellationToken.None);
+
+        var occupied = ScheduleSlot.Create(Tenant, "Occupied", new TimeRange(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 10, "Hatha", hall.Id);
+        await repo.AddAsync(occupied, CancellationToken.None);
+
+        var movable = ScheduleSlot.Create(Tenant, "Movable", new TimeRange(Now.AddDays(2), Now.AddDays(2).AddHours(1)), 10, "Hatha", hall.Id);
+        await repo.AddAsync(movable, CancellationToken.None);
+
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new UpdateScheduleSlotCommand(Tenant, movable.Id, "Movable", Now.AddDays(1), Now.AddDays(1).AddHours(1), 10, "Hatha", HallId: hall.Id),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.hall_unavailable", ex.Message);
+    }
+
+    // A resubmission of a slot's OWN unchanged (or merely detail-edited) time/hall must never conflict
+    // with itself — excludeSlotId is what makes an ordinary "fix the title" edit possible at all.
+    [Fact]
+    public async Task UpdateSlot_UnchangedTimeAndHall_NeverConflictsWithItself()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        await halls.AddAsync(hall, CancellationToken.None);
+
+        var slot = ScheduleSlot.Create(Tenant, "Original", new TimeRange(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 10, "Hatha", hall.Id);
+        await repo.AddAsync(slot, CancellationToken.None);
+
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+
+        var dto = await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, "Retitled", Now.AddDays(1), Now.AddDays(1).AddHours(1), 10, "Hatha", HallId: hall.Id),
+            CancellationToken.None);
+
+        Assert.Equal("Retitled", dto.Title);
+    }
+
     // ── CreateSlotSeriesHandler (#2171) ──────────────────────────────────
 
     // #2093
