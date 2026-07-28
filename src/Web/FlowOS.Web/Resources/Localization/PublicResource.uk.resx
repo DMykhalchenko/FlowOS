@@ -250,6 +250,18 @@
   <data name="SecuritySettings.Status.FacebookUnlinked" xml:space="preserve">
     <value>Обліковий запис Facebook успішно відв'язано.</value>
   </data>
+  <data name="SecuritySettings.Status.Linked" xml:space="preserve">
+    <value>Обліковий запис Google успішно прив'язано.</value>
+  </data>
+  <data name="SecuritySettings.Status.FacebookLinked" xml:space="preserve">
+    <value>Обліковий запис Facebook успішно прив'язано.</value>
+  </data>
+  <data name="SecuritySettings.Status.LinkFailed" xml:space="preserve">
+    <value>Не вдалося прив'язати обліковий запис Google. Спробуйте ще раз.</value>
+  </data>
+  <data name="SecuritySettings.Status.FacebookLinkFailed" xml:space="preserve">
+    <value>Не вдалося прив'язати обліковий запис Facebook. Спробуйте ще раз.</value>
+  </data>
   <data name="SecuritySettings.Status.LastCredential" xml:space="preserve">
     <value>Неможливо відв'язати — це ваш єдиний спосіб входу.</value>
   </data>

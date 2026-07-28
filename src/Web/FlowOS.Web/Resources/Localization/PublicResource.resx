@@ -250,6 +250,18 @@
   <data name="SecuritySettings.Status.FacebookUnlinked" xml:space="preserve">
     <value>Facebook account unlinked successfully.</value>
   </data>
+  <data name="SecuritySettings.Status.Linked" xml:space="preserve">
+    <value>Google account linked successfully.</value>
+  </data>
+  <data name="SecuritySettings.Status.FacebookLinked" xml:space="preserve">
+    <value>Facebook account linked successfully.</value>
+  </data>
+  <data name="SecuritySettings.Status.LinkFailed" xml:space="preserve">
+    <value>Could not link your Google account. Please try again.</value>
+  </data>
+  <data name="SecuritySettings.Status.FacebookLinkFailed" xml:space="preserve">
+    <value>Could not link your Facebook account. Please try again.</value>
+  </data>
   <data name="SecuritySettings.Status.LastCredential" xml:space="preserve">
     <value>Cannot unlink — this is your only sign-in method.</value>
   </data>

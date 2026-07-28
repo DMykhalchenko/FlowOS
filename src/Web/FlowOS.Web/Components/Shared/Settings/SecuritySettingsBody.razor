@@ -130,9 +130,15 @@
     {
         "unlinked"          => Localizer["SecuritySettings.Status.Unlinked"].Value,
         "facebook_unlinked" => Localizer["SecuritySettings.Status.FacebookUnlinked"],
+        // #3349 — there was no success code for linking, because linking never completed: the callback
+        // route it returns to was mapped nowhere and the round trip ended on a 404.
+        "linked"            => Localizer["SecuritySettings.Status.Linked"].Value,
+        "facebook_linked"   => Localizer["SecuritySettings.Status.FacebookLinked"].Value,
         _ => ErrorCode switch
         {
-            "last_credential" => Localizer["SecuritySettings.Status.LastCredential"].Value,
+            "last_credential"      => Localizer["SecuritySettings.Status.LastCredential"].Value,
+            "link_failed"          => Localizer["SecuritySettings.Status.LinkFailed"].Value,
+            "facebook_link_failed" => Localizer["SecuritySettings.Status.FacebookLinkFailed"].Value,
             _ => Info switch
             {
                 "already_linked"          => Localizer["SecuritySettings.Status.AlreadyLinked"].Value,
