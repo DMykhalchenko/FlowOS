@@ -25,6 +25,7 @@ Reflects the shipped `FlowCard.razor` (#1944).
 | `Item` | `IEventFeedItem` | — *(EditorRequired)* | The projected row: instructor/studio, title, time/location, capacity, `AccentElement`, `BookingId`. |
 | `OnOpen` | `EventCallback` | — | Next-move — invoked by the trailing open-detail chevron (`fc-open`). |
 | `Depth` | `int` | `0` | Distance from the «зараз» focus (§6 perspective). `0` = focus (full size + lit take line + avatar aura); higher recedes and fades. Clamped to `[0..4]` for the CSS class. |
+| `Stream` | `bool` | `false` | The row sits in a **living stream** (the client/student feed, #3334), not a dated timeline. Suppresses the ended-class past-mark (`fc-card--past` grayscale + «Відбулося» / §6c) so a finished row reads as ordinary and ages out unmarked. Per-row time (`fc-rtime`/`fc-rwhen`) is unaffected — a stream still shows *when*. Set by the feed host on the student facet only; the operational (teacher/host) feeds leave it `false` and keep the mark. |
 
 EventCallbacks: `OnOpen`. Slots (`RenderFragment`): none — the row is fully data-driven from `Item`.
 
@@ -80,9 +81,11 @@ The meta slot shows one of three, driven by `CapacityBooked` / `CapacityTotal`:
 - **«Заповнено»** (`fc-cap-full`, `--ouchre` text on `--ouchre-lo`) when booked ≥ total.
 - **`N місць`** count (`fc-cap-count`) when only a total is known.
 
-### A class that has ended (#3081, canon §6c)
+### A class that has ended (#3081, canon §6c) — timeline facets only
 
 Once `EndUtc` has passed, the row carries `fc-card--past`: the avatar goes **grayscale** (`filter` on `.fc-avatar`, FlowCard's own wrapper — no `::deep` needed, and it desaturates the whole subtree it paints) and the **occupancy slot is replaced** by `fc-past-label` «Відбулося» (`--sumi-3`). Replaced, not joined: capacity answers *can I still get in*, which a finished class does not have, and the `Feed.Booked` label is a commitment in the wrong tense once the class is over — so a booked past row shows the past mark alone.
+
+**This mark belongs to the «зараз» drum, and lives only where the drum does (`Stream="false"`, #3334).** Its whole argument (below) is that the drum's opacity ladder cannot also carry time, so a *second* channel — grayscale + label — must. On the **client/student living stream** the drum is retired (page spec → *Living stream*), so that argument no longer holds: there is no opacity ladder to collide with, and a finished class simply reads by its own past `HH:mm`/relative day and ages out. `Stream="true"` therefore suppresses `fc-card--past` and the past-label entirely (the row renders its ordinary capacity/booked state). The per-row time is never suppressed by `Stream` — a stream still says *when*.
 
 **Three things this deliberately is not.** It is **not opacity** — `fc-depth-N` and the belt's scroll-timeline already spend opacity on distance from «зараз», so a finished class at the scrollport centre would render brighter than tomorrow's at the rim; the one channel that cannot carry time is the one already carrying position. It is **not `StartUtc`** — that is the booking gates' boundary (you cannot commit to a class already running), while the eye is asking whether the thing is *over*, so a class in progress stays present. And it is **not «Відвідано»** — that needs attendance the feed contract does not carry (`IEventFeedItem` has capacity and `BookingId`, no attendance; #3110), and deriving it from `BookingId` would tell a person they attended a class they missed.
 

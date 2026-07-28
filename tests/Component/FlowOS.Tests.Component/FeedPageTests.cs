@@ -441,6 +441,60 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("button.asr"));   // nothing left that opens a nested menu
     }
 
+    // #3334 — the client/student Актуальне reads as a flat LIVING STREAM: the drum carries .fd--stream
+    // (retiring the «зараз» foreshortening) and its finished rows drop the past-mark and age out unmarked.
+    [Fact]
+    public void StudentFeed_IsAFlatStream_AndFinishedRowsAgeOutUnmarked()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new ActualWithPastFeedStore(FeedRole.Student));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
+        // The drum is a stream, and the finished class carries no past-mark — but still says WHEN it was.
+        Assert.Single(cut.FindAll(".fd.fd--stream"));
+        Assert.Empty(cut.FindAll(".fc-card--past"));
+        Assert.Empty(cut.FindAll(".fc-past-label"));
+        Assert.NotEmpty(cut.FindAll(".fc-rtime"));
+    }
+
+    // The other side of the scoping: the host operational commitment feed reaches the SAME generic drum
+    // and keeps the timeline — no .fd--stream, and a finished class still wears «Відбулося» (§6c).
+    [Fact]
+    public void HostCommitmentFeed_KeepsTheDrum_AndMarksFinishedRows()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new ActualWithPastFeedStore(FeedRole.Host));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var facets = Services.GetRequiredService<ActiveFacetState>();
+        facets.SetFacet(AppFacet.Host);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
+        Assert.Empty(cut.FindAll(".fd--stream"));
+        Assert.Single(cut.FindAll(".fc-card--past"));
+        Assert.Single(cut.FindAll(".fc-past-label"));
+    }
+
     private sealed class EmptyCreatorFeedStore : IActiveFeedStore
     {
         private static readonly Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> Empty =
@@ -602,6 +656,34 @@ public sealed class FeedPageTests : FlowOSTestContext
                 Guid.NewGuid(), $"Yoga Flow {i}",
                 DateTimeOffset.UtcNow.AddHours(i + 1), DateTimeOffset.UtcNow.AddHours(i + 2),
                 "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null)),
+        ];
+    }
+
+    // #3334 — a populated Актуальне feed for ONE role, holding a single PAST class, so the living-stream
+    // scoping can be asserted at both levels: the drum's .fd--stream (student only) and the row's
+    // suppressed past-mark. The operational teacher/host commitment feeds reach the same generic drum and
+    // must keep both the drum and the mark.
+    private sealed class ActualWithPastFeedStore(FeedRole role) : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Items());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public Task<IReadOnlyList<FeedGroup>> GetGroupsAsync(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => Task.FromResult<IReadOnlyList<FeedGroup>>([
+                new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, role,
+                    (_, _) => Task.FromResult(Items())),
+            ]);
+
+        private static IReadOnlyList<IEventFeedItem> Items() =>
+        [
+            new TestEventItem(Guid.NewGuid(), "Finished Class",
+                DateTimeOffset.UtcNow.AddHours(-3), DateTimeOffset.UtcNow.AddHours(-2),
+                "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null),
         ];
     }
 

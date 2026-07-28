@@ -61,7 +61,7 @@
         @* #3110 — render whichever mark the projection handed us; do NOT read BookingId to decide,
            because booked is not attended. Standing is enforced upstream (the source only fills the mark
            it may show), so a viewer with no standing arrives here with Unknown/null → plain «Відбулося». *@
-        @if (_isPast)
+        @if (_showPastMark)
         {
             @if (Item.RunAttendedCount is { } attendedCount)
             {
@@ -141,6 +141,11 @@
     /// and the single «зараз» focus, so the card emits no fc-depth/fc-focus of its own (else every row,
     /// all Depth=0, reads as focus). #1943.
     [Parameter] public bool BeltManaged { get; set; }
+    /// True when the row sits in a LIVING STREAM (the client/student feed, #3334) rather than a dated
+    /// timeline: the «зараз» drum is retired for a flat list, so the ended-class past-mark (fc-card--past
+    /// grayscale + «Відбулося», §6c) has no opacity-ladder to route around and is suppressed — a finished
+    /// row reads as ordinary and ages out unmarked. Per-row time is unaffected; a stream still says WHEN.
+    [Parameter] public bool Stream { get; set; }
 
     private string _initial = "?";
     private bool _hasTeacher;
@@ -162,13 +167,18 @@
     // product, #2512) has no past to be in.
     private bool _isPast => Item.HasTime && Item.EndUtc <= DateTimeOffset.UtcNow;
 
+    // #3334 — a living-stream row never wears the past-mark (§6c is timeline-facet only): the drum whose
+    // opacity ladder the mark routes around is gone here, so a finished class reads as ordinary and ages
+    // out. Only the mark is gated; the row's own time (fc-rtime/fc-rwhen) still says when.
+    private bool _showPastMark => _isPast && !Stream;
+
     private string _cardClass =>
         (BeltManaged
             ? $"fc-card {_elementClass}" + (Item.BookingId.HasValue ? " fc-card--booked" : "")
             : $"fc-card {_elementClass} fc-depth-{Math.Min(Depth, 4)}"
               + (Depth == 0 ? " fc-focus" : "")
               + (Item.BookingId.HasValue ? " fc-card--booked" : ""))
-        + (_isPast ? " fc-card--past" : "");
+        + (_showPastMark ? " fc-card--past" : "");
 
     protected override void OnParametersSet()
     {

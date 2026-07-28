@@ -284,6 +284,17 @@
     .fd-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
 }
 
+/* #3334 — the client/student LIVING STREAM. A flat, even-weight list: no «зараз» foreshortening, no lit
+   focus row — exactly the treatment the drum already falls back to above (@supports-not / reduced-
+   motion), applied UNCONDITIONALLY for the facet so a client reads a stream, not a dated timeline. The
+   stream still opens at the present (feed-focus.js lands the scroll on the data-fd-now row), but nothing
+   lights or recedes; a finished row ages out unmarked (§6c is timeline-facet only — FlowCard Stream="true"
+   drops the past-mark). The teacher/host commitment feeds reaching this branch keep the drum (no
+   .fd--stream). The bottom lead-out fade (.fd mask) is unchanged — the stream still rolls off above the
+   dock. */
+.fd--stream .fd-item { animation: none; transform: none; opacity: 1; }
+.fd--stream .fd-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
+
 /* Empty feed → a suggested action, never a blank state */
 .fd-empty {
     display: flex;

@@ -722,13 +722,19 @@
             {
                 @* The row nearest «зараз» is marked so feed-focus.js can land the initial scroll on it —
                    the drum's focus is positional (whichever row centres), so without it the barrel opens
-                   top-anchored and reads flat (#2283). Marker only; no style hangs off it. *@
-                <div class="fd" @ref="_drum">
+                   top-anchored and reads flat (#2283). Marker only; no style hangs off it.
+                   #3334 — the CLIENT/STUDENT facet reads as a flat LIVING STREAM, not a dated timeline:
+                   .fd--stream retires the «зараз» foreshortening/lit-focus (the same flat list the drum
+                   already falls back to under @@supports-not/reduced-motion), and Stream="true" drops the
+                   ended-class past-mark so a finished row ages out unmarked. The operational teacher/host
+                   commitment feeds (the other roles reaching this branch) keep the drum and the mark. *@
+                <div class="fd @(_active?.Role == FeedRole.Student ? "fd--stream" : "")" @ref="_drum">
                     @foreach (var it in Visible)
                     {
                         var item = it;
                         <div class="fd-item" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
-                            <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" />
+                            <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true"
+                                      Stream="@(_active?.Role == FeedRole.Student)" />
                         </div>
                     }
                 </div>
