@@ -162,12 +162,11 @@
                     }
 
                     @* Role-specific assist — the last menu item(s) (§5), on the SHARED AssistRow row-law
-                       (#2906): the calendar is the grid projection of the feed, so its create-triggers use
-                       the very component the feed's CreateMenu does — one vocabulary, not a calendar-local
-                       copy. Consumer (student) jumps to discovery. Creator (teacher/host) gets the SAME
-                       three event-type choices the feed offers (Заняття · Серія · Майстер-клас, #2732) —
-                       the calendar is a creator's desktop too, so it must not offer a narrower create path.
-                       Each launches the create form pre-dated to this day (?date=) and typed (?type=). *@
+                       (#2906): the calendar is the grid projection of the feed, so its create-trigger uses
+                       the very component the feed's create affordance does — one vocabulary, not a
+                       calendar-local copy. Consumer (student) jumps to discovery. Creator (teacher/host)
+                       gets the SAME single «Додати подію» row the feed offers (#3304), launching the create
+                       form pre-dated to this day (?date=), with the event type chosen inside it. *@
                     @* #3234 — the create rows are pre-dated to THIS day (?date=), so they are offered only when
                        the day is not in the past: a calendar «Заняття/Серія/Майстер-клас» on a past date would
                        schedule a class that already happened. This is the CALENDAR AFFORDANCE only (owner
@@ -180,9 +179,7 @@
                            removes; the domain still allows it elsewhere (#2836). *@
                         @if (!PanelDayIsPast)
                         {
-                            <AssistRow Icon="schedule" Title="@Localizer["Feed.EventTypeClass"]" OnClick="@(() => OpenCreate("class"))" />
-                            <AssistRow Icon="recurring" Title="@Localizer["Feed.EventTypeSeries"]" OnClick="@(() => OpenCreate("series"))" />
-                            <AssistRow Icon="achievement" Title="@Localizer["Feed.EventTypeMasterclass"]" OnClick="@(() => OpenCreate("masterclass"))" />
+                            <AssistRow Icon="plus" Title="@Localizer["Feed.AddEvent"]" OnClick="OpenCreate" />
                         }
                     }
                     else
@@ -498,15 +495,17 @@
         if (e.Key == "Escape") ClosePanel();
     }
 
-    // #2732 — a creator picks one of the same three event types the feed's CreateMenu offers, pre-dated
-    // to the selected day (the form reads ?date=) and typed (?type=), exactly as CreateHref does in
-    // FeedPage.razor — one create vocabulary, not two.
-    private void OpenCreate(string type)
+    // #3304 — ONE create row, pre-dated to the selected day (the form reads ?date=). The event type is
+    // chosen inside the form now, so this no longer carries ?type=: the calendar's job is the DATE it
+    // uniquely knows, and picking the type out here made a wrong pick a dead end. #2732's rule that the
+    // calendar must not offer a narrower create path than the feed still holds — and holds by itself
+    // now, since both open the same form rather than each maintaining a copy of the type vocabulary.
+    private void OpenCreate()
     {
         if (_panelDay is null) return;
         var date = _panelDay.Date;
         ClosePanel();
-        Nav.NavigateTo($"/admin/schedule/new?date={date:yyyy-MM-dd}&type={type}");
+        Nav.NavigateTo($"/admin/schedule/new?date={date:yyyy-MM-dd}");
     }
 
     // A consumer jumps to discovery (/discover) to find a class to join — unchanged by #2732.

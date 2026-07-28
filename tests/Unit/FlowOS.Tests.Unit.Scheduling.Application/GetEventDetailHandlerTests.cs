@@ -195,4 +195,37 @@ public sealed class GetEventDetailHandlerTests
         var missingHallResult = await handler.HandleAsync(new GetEventDetailQuery(missingHallRow.Id), CancellationToken.None);
         Assert.Null(missingHallResult!.HallName);
     }
+
+    // #3304 — the hall's photo travels BESIDE the slot's own cover, never merged into it. The detail
+    // surface folds the two at render time (CoverImageUrl ?? HallPhotoUrl); this query must not, because
+    // the create/edit form reads "no cover chosen" from CoverImageUrl and saves whatever it finds there.
+    // A folded query would make the first edit of any class persist the room's photo onto the slot, after
+    // which re-photographing the hall would strand every earlier event on a stale copy.
+    [Fact]
+    public async Task CarriesHallPhoto_SeparatelyFromTheSlotsOwnCover()
+    {
+        var hall = Hall.Create(Studio, "Зал «Сакура»", 14, photoUrl: "/media/halls/sakura.jpg");
+
+        var noCover = ScheduleSlot.Create(Studio, "No Cover", new TimeRange(Start, End), 10, "Hatha", instructorId: null, hallId: hall.Id);
+        var ownCover = ScheduleSlot.Create(Studio, "Own Cover", new TimeRange(Start, End), 10, "Hatha", instructorId: null, hallId: hall.Id);
+        ownCover.SetCoverImage("/media/slots/own.jpg");
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(noCover, CancellationToken.None);
+        await slots.AddAsync(ownCover, CancellationToken.None);
+        var halls = new FakeHallRepository();
+        await halls.AddAsync(hall, CancellationToken.None);
+
+        var handler = new GetEventDetailHandler(slots, new FakeStudioInstructorRepository(), halls);
+
+        var without = await handler.HandleAsync(new GetEventDetailQuery(noCover.Id), CancellationToken.None);
+        Assert.Null(without!.CoverImageUrl);
+        Assert.Equal("/media/halls/sakura.jpg", without.HallPhotoUrl);
+
+        // The control: a slot WITH its own cover still reports the hall's photo, unchanged and unmerged.
+        // Without this case the assertion above would also pass on a query that overwrote CoverImageUrl.
+        var with = await handler.HandleAsync(new GetEventDetailQuery(ownCover.Id), CancellationToken.None);
+        Assert.Equal("/media/slots/own.jpg", with!.CoverImageUrl);
+        Assert.Equal("/media/halls/sakura.jpg", with.HallPhotoUrl);
+    }
 }

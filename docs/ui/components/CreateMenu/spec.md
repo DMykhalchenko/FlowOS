@@ -7,9 +7,22 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — nested create-menu (drill-in law) · §6a (assist rows) |
 | **Uses** | `AssistRow` — both the trigger and every option (its spec is pending, #2446) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | **shipped** — folded onto the §6b drill-in law by #2467 (smith ruled the code, not the canon, was wrong). |
+| **Status** | **RETIRED — component deleted (#3304, owner ruling 2026-07-28).** The event type is now chosen inside the create form; the create affordance is a plain `AssistRow` straight to it. This spec is kept as the record of why, not as a description of anything shipped. |
 
-The **nested create-menu**: an `AssistRow` trigger («Додати подію») that opens a sheet of `AssistRow` options (Заняття · Серія занять · Майстер-клас). It is the component behind the law component-canon §6b calls the "nested create-menu drill-in" — the law was written before any component existed, and until now named none, which is why this spec exists.
+## Why it was retired
+
+The component existed to make a **one-of-three** choice before the form opened. #3304 moved that choice **into** the form, where the selected type drives which controls render, and the menu had nothing left to offer: a sheet with a single option is not a drill-in, it is a link.
+
+Two concrete faults, both of which the fold removes:
+
+- **The vocabulary existed twice.** Заняття · Серія занять · Майстер-клас lived here *and* implicitly in the form the menu opened — the exact duplication component-canon otherwise forbids. #3304's DoD named it: *no two competing create vocabularies*.
+- **Choosing outside the form was a dead end.** The type could not be changed once inside, so picking wrong meant backing out and starting again. Inside the form it is revisable, and the entry point may still **preselect** via `?type=` without deciding.
+
+**What survives.** The §6b drill-in law is unchanged — this retires one *application* of it, not the law; nesting remains `FlowMasterDetail`'s job wherever a row genuinely opens rows. And the bug this component's own fold exposed survives with it: `FlowMasterDetail`'s parent→child rules use the **child combinator**, not descendant selectors, guarded by `FlowMasterDetailTests.ParentChildRules_UseTheChildCombinator_SoNestingSurvives`. That guard is not about `CreateMenu` and must not be deleted with it.
+
+---
+
+*Historical description, for the record.* The **nested create-menu**: an `AssistRow` trigger («Додати подію») that opened a sheet of `AssistRow` options (Заняття · Серія занять · Майстер-клас). It was the component behind the law component-canon §6b called the "nested create-menu drill-in" — the law was written before any component existed, and until this spec named none.
 
 The options are `ChildContent`, so the assist-row vocabulary simply **nests one level deep**: a row that opens rows. Picking an option is the row's own `OnClick`/`Href` — `CreateMenu` itself never routes.
 

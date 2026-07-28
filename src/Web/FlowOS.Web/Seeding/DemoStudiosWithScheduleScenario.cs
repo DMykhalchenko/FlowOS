@@ -151,10 +151,15 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
             .ConfigureAwait(false);
 
         // Hall photo (зал) — cycled across studios; stored tenant-scoped, null when the asset is absent.
+        // #3328 — a URL, not a bare media key. Hall.PhotoUrl is rendered RAW into an img src by its
+        // consumers (VenuesPage, and the event-detail hero since #3304), so a bare `.Key` resolves against
+        // the SPA router instead of /media/{reference} and every seeded hall showed a broken image. The
+        // upload path (HostCalendarClient.UploadHallPhotoAsync) has always returned this shape; the
+        // seeders were the ones out of contract.
         string? hallPhoto = null;
         if (SeedImages.Read(SeedImages.HallPhotos[index % SeedImages.HallPhotos.Length]) is { } hallImage)
-            hallPhoto = (await services.GetRequiredService<MediaUploadService>()
-                .UploadAsync(hallImage, MediaScope.ForTenant(tenantId), cancellationToken).ConfigureAwait(false)).Key;
+            hallPhoto = $"/media/{(await services.GetRequiredService<MediaUploadService>()
+                .UploadAsync(hallImage, MediaScope.ForTenant(tenantId), cancellationToken).ConfigureAwait(false)).Key}";
 
         // #2530 — the space declares the practices it welcomes (the studio's own), and every class it
         // hosts now happens THERE rather than nowhere.

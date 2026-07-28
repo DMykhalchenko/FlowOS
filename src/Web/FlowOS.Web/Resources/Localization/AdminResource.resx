@@ -643,6 +643,15 @@
   <data name="CreateSlot.Instructor" xml:space="preserve">
     <value>Teacher</value>
   </data>
+  <data name="CreateSlot.EventType" xml:space="preserve">
+    <value>Event type</value>
+  </data>
+  <data name="CreateSlot.DefaultTitleWithInstructor" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="CreateSlot.CoverImageFromHall" xml:space="preserve">
+    <value>No cover chosen — the space's photo will be shown</value>
+  </data>
   <data name="CreateSlot.InstructorPlaceholder" xml:space="preserve">
     <value>Choose a teacher</value>
   </data>

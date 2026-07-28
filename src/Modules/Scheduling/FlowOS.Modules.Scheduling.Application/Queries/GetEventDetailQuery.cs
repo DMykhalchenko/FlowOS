@@ -66,6 +66,8 @@ public sealed class GetEventDetailHandler
             slot.PriceKopecks,
             slot.Discipline,
             slot.Description,
-            slot.CoverImageUrl);
+            slot.CoverImageUrl,
+            // #3304 — the hall is already loaded for its name, so the fallback photo costs no extra read.
+            hall?.PhotoUrl);
     }
 }

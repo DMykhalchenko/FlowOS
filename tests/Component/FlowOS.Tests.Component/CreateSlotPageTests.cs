@@ -781,6 +781,216 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.True(_scheduleClient.CreateCalled);      // and it is NOT refused
     }
 
+    // #3337 — the facet lands AFTER this page resolved its own answer, and nothing used to re-ask.
+    //
+    // MainLayout restores the stored facet asynchronously (#2583), so `OnParametersSetAsync` routinely runs
+    // while `ActiveFacetState.Active` is still null — `_isHost` resolves FALSE for a real host and stays
+    // that way forever. On main today that silently downgraded a host's «Серія занять» to a one-off class:
+    // the old code COERCED `_type = "class"` on the spot, so by the time the facet arrived the request was
+    // already destroyed. Confirmed live before this test was written — `?type=series` rendered no
+    // recurrence controls at 1s, 2.5s, 5s and 9s after load.
+    //
+    // Rendering with the facet UNSET is therefore the whole point of this test: setting it first is what
+    // made every other test on this page unable to see the bug.
+    [Fact]
+    public void Should_Recover_The_Requested_Type_When_The_Facet_Resolves_Late()
+    {
+        UseRealAuthorization();
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/admin/schedule/new?type=series");
+
+        var facets = Services.GetRequiredService<ActiveFacetState>();
+        facets.SetFacet(AppFacet.Student);   // not yet restored to Host — the real cold-load state
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Host"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim("tenant_id", _tenantId.ToString()),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<CreateSlotPage>());
+
+        // While the facet is unresolved the page correctly shows the restricted form...
+        Assert.Empty(cut.FindAll("input[name=series-count]"));
+
+        // ...and when it lands, the ORIGINAL request is still there to honour. Before #3337 it was gone:
+        // `_type` had been overwritten, so this stayed a one-off class no matter what the facet said.
+        cut.InvokeAsync(() => facets.SetFacet(AppFacet.Host));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=series-count]")));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("select[name=slot-type]")));
+    }
+
+    // #3304 — the event type is chosen INSIDE the form now (the feed/calendar create-menu is retired),
+    // and the selected type drives the controls: a series reveals its recurrence block.
+    [Fact]
+    public void Should_Offer_The_Event_Type_Inside_The_Form_AndLetItDriveTheControls()
+    {
+        var cut = RenderPage();
+
+        var options = cut.FindAll("select[name=slot-type] option").Select(o => o.GetAttribute("value")).ToList();
+        Assert.Equal(["class", "series", "masterclass"], options);
+
+        // A one-off class has no recurrence config; picking «Серія» reveals it in place.
+        Assert.Empty(cut.FindAll("input[name=series-count]"));
+        cut.Find("select[name=slot-type]").Change("series");
+        Assert.NotEmpty(cut.FindAll("input[name=series-count]"));
+    }
+
+    // An entry point may still PRESELECT the type — a ?type= link lands on a form already set to it —
+    // but it no longer decides: the control is there and the host can change their mind without backing out.
+    [Fact]
+    public void Should_Preselect_The_Type_From_The_Query_String()
+    {
+        var cut = RenderPageAs(FlowOSRoles.Host, type: "masterclass");
+
+        Assert.Equal("masterclass", cut.Find("select[name=slot-type]").GetAttribute("value"));
+    }
+
+    // The type is NOT persisted (#3330): masterclass differs from class solely by the panel header, and
+    // series-ness lives in a RecurrenceGroupId. A control rendered on edit would show a value nothing can
+    // read back — it would say «Заняття» for a master-class every time. Omitted rather than lying.
+    [Fact]
+    public void Should_Not_Offer_The_Event_Type_In_Edit_Mode()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
+
+        var cut = RenderEditPage(id);
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("Morning Flow", cut.Find("input[name=slot-title]").GetAttribute("value")));
+        Assert.Empty(cut.FindAll("select[name=slot-type]"));
+    }
+
+    // A Teacher may create a single one-off class (#2763/#2778), so for them there is exactly one option —
+    // and a select offering one choice is not a choice. The coercion in OnParametersSetAsync stays the
+    // enforcement; hiding the control is only the affordance.
+    [Fact]
+    public void Should_Not_Offer_The_Event_Type_To_A_Teacher()
+    {
+        UseRealAuthorization();
+        var cut = RenderPageAs(FlowOSRoles.Teacher);
+
+        Assert.Empty(cut.FindAll("select[name=slot-type]"));
+    }
+
+    // #3304 — the composed default name «<дисципліна> · <викладач>», assembled from the two required
+    // fields above the title. It fills a field the host would otherwise type by hand every time.
+    [Fact]
+    public void Should_Compose_Default_Title_From_Discipline_And_Instructor()
+    {
+        var cut = RenderPage();
+
+        SelectDiscipline(cut);
+        SelectInstructor(cut);
+
+        Assert.Equal("Ashtanga Mysore · Олена Ковальчук", TitleValue(cut));
+    }
+
+    // Discipline alone is a usable class name; a teacher alone is not (a person's name is not a class),
+    // so the discipline is what gates composition and the teacher is appended once known.
+    [Fact]
+    public void Should_Compose_Default_Title_From_Discipline_Alone_Until_An_Instructor_Is_Chosen()
+    {
+        var cut = RenderPage();
+
+        SelectInstructor(cut);
+        Assert.Equal(string.Empty, TitleValue(cut));
+
+        SelectDiscipline(cut);
+        Assert.Equal("Ashtanga Mysore · Олена Ковальчук", TitleValue(cut));
+    }
+
+    // The rule that makes it a suggestion rather than an imposition: once the host names the class
+    // themselves, changing a dropdown must not rename it under them.
+    [Fact]
+    public void Should_Not_Overwrite_A_Title_The_Host_Typed_Themselves()
+    {
+        var cut = RenderPage();
+
+        SelectDiscipline(cut);
+        cut.Find("input[name=slot-title]").Change("Ранкова практика");
+        SelectInstructor(cut);
+
+        Assert.Equal("Ранкова практика", TitleValue(cut));
+    }
+
+    // ...and the other half of that rule: clearing the field hands it back to the form. An empty
+    // REQUIRED field with the composed name one keystroke away helps nobody — leaving the host stranded
+    // on a validation error they did not ask for is the failure mode this prevents.
+    [Fact]
+    public void Should_Restore_The_Composed_Title_When_The_Host_Clears_The_Field()
+    {
+        var cut = RenderPage();
+
+        SelectDiscipline(cut);
+        SelectInstructor(cut);
+        cut.Find("input[name=slot-title]").Change("Ранкова практика");
+        cut.Find("input[name=slot-title]").Change(string.Empty);
+
+        Assert.Equal("Ashtanga Mysore · Олена Ковальчук", TitleValue(cut));
+    }
+
+    // #3304 — a class with no cover of its own is not imageless: it happens in a room, and the room has a
+    // photo. The tile shows it, with a note saying where it came from, so the host sees what students will.
+    [Fact]
+    public void Should_Show_The_Halls_Photo_As_The_Cover_When_None_Is_Chosen()
+    {
+        var cut = RenderPage();
+
+        SelectSpace(cut, FakeScheduleAdminClient.PhotographedSpaceId);
+
+        Assert.Contains(FakeScheduleAdminClient.PhotographedSpacePhoto, cut.Markup);
+        Assert.Contains("the space's photo will be shown", cut.Markup);
+    }
+
+    // The control, and the reason the placeholder still exists: no cover AND no hall photo is the one
+    // case with genuinely nothing to show. Without this the test above would also pass on a page that
+    // showed the note unconditionally.
+    [Fact]
+    public void Should_Keep_The_Placeholder_When_Neither_A_Cover_Nor_A_Hall_Photo_Exists()
+    {
+        var cut = RenderPage();
+
+        SelectSpace(cut);
+
+        Assert.Contains("cs-cover-placeholder", cut.Markup);
+        Assert.DoesNotContain("the space's photo will be shown", cut.Markup);
+    }
+
+    // The trap this whole design avoids, asserted rather than trusted: the inherited photo is SHOWN, never
+    // SAVED. If it were seeded into the preview field the save reads, the first edit of any class would
+    // persist the room's photo onto the slot — and re-photographing the hall would then strand every
+    // earlier event on a stale copy, with nothing in the UI admitting a copy had been taken.
+    [Fact]
+    public void Should_Not_Save_The_Inherited_Hall_Photo_Onto_The_Slot()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
+        SelectSpace(cut, FakeScheduleAdminClient.PhotographedSpaceId);
+        SelectInstructor(cut);
+
+        // The inherited photo is on screen at the moment of saving — this is the exact state that would
+        // leak it if the preview and the save shared one field.
+        Assert.Contains(FakeScheduleAdminClient.PhotographedSpacePhoto, cut.Markup);
+
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.CreateCalled);
+        Assert.Null(_scheduleClient.LastCoverImageUrl);
+    }
+
+    private static string TitleValue(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+        => ((AngleSharp.Html.Dom.IHtmlInputElement)cut.Find("input[name=slot-title]")).Value;
+
     private static void SelectDiscipline(
         IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string discipline = "Ashtanga Mysore")
         => cut.Find("select[name=slot-discipline]").Change(discipline);
@@ -878,6 +1088,11 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         // The second space declares only Hatha, which is what the mismatch hint fires on.
         public static readonly Guid DefaultSpaceId = Guid.NewGuid();
         public static readonly Guid HathaOnlySpaceId = Guid.NewGuid();
+        // #3304 — a space WITH a photo, so the inherited-cover state has a fixture to reach. The default
+        // space deliberately keeps its null photo: it is the control for "no cover and no hall photo",
+        // the only case where the icon placeholder is still the right answer.
+        public static readonly Guid PhotographedSpaceId = Guid.NewGuid();
+        public const string PhotographedSpacePhoto = "/media/halls/sakura.jpg";
 
         public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HallDto>>(NoHalls
@@ -887,6 +1102,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             [
                 new HallDto(DefaultSpaceId, "Простір студії", 20, null, null, []),
                 new HallDto(HathaOnlySpaceId, "Хатха-зал", 20, null, null, ["Hatha"]),
+                new HallDto(PhotographedSpaceId, "Зал «Сакура»", 20, null, PhotographedSpacePhoto, []),
             ]);
 
         public string? LastDiscipline { get; private set; }
