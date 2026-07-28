@@ -22,4 +22,9 @@ public sealed record EventDetailDto(
     string? Description = null,
     // The class cover image URL (#2095), from ScheduleSlot.CoverImageUrl; null = no image, the hero
     // renders its empty state.
-    string? CoverImageUrl = null);
+    string? CoverImageUrl = null,
+    // The hall's own photo (#3304), carried BESIDE CoverImageUrl and never folded into it. A class with
+    // no cover of its own shows the room it happens in, but the two stay distinguishable: the edit form
+    // reads "no cover chosen" from CoverImageUrl, and folding the fallback here would make it save the
+    // hall's photo onto the slot the first time anyone edited it. null = the hall has no photo either.
+    string? HallPhotoUrl = null);

@@ -384,10 +384,13 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Equal(["Future", "Soon", "Past"], titles); // descending StartUtc, top→bottom
     }
 
-    // #2171 — an empty creator feed suppresses the toolbar, so it must still surface a create affordance:
-    // the «Додати подію» CreateMenu, whose three options open the CreateSlotPage variants by ?type=.
+    // #2171 — an empty creator feed suppresses the toolbar, so it must still surface a create affordance.
+    // #3304 — that affordance is now ONE row straight to the form, not a menu of three typed options: the
+    // event type is chosen inside the form, where it can still be changed. This test used to open the menu
+    // and assert three ?type= links; asserting the row navigates straight to the untyped form is the same
+    // question asked of the new shape — can a creator with an empty feed still start creating?
     [Fact]
-    public void EmptyCreatorFeed_ShowsCreateMenu_WithThreeTypedOptions()
+    public void EmptyCreatorFeed_ShowsASingleCreateRow_StraightToTheForm()
     {
         Services.AddScoped<IActiveFeedStore>(_ => new EmptyCreatorFeedStore());
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
@@ -406,15 +409,13 @@ public sealed class FeedPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
             .AddChildContent<FeedPage>());
 
-        // The «Додати подію» trigger is the only assist button on an empty feed; opening it reveals the
-        // three typed options as navigation links.
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.asr")));
-        cut.Find("button.asr").Click();
+        // «Додати подію» is the only create affordance on an empty feed, and it is a LINK now, not a
+        // trigger that opens anything. No ?type= — the feed no longer decides the type (#3304).
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.asr")));
+        var href = cut.Find("a.asr").GetAttribute("href");
 
-        var hrefs = cut.FindAll(".cm-options a.asr").Select(a => a.GetAttribute("href")).ToList();
-        Assert.Contains("/admin/schedule/new?type=class", hrefs);
-        Assert.Contains("/admin/schedule/new?type=series", hrefs);
-        Assert.Contains("/admin/schedule/new?type=masterclass", hrefs);
+        Assert.Equal("/admin/schedule/new", href);
+        Assert.Empty(cut.FindAll("button.asr"));   // nothing left that opens a nested menu
     }
 
     private sealed class EmptyCreatorFeedStore : IActiveFeedStore
@@ -481,7 +482,8 @@ public sealed class FeedPageTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
 
         // The Host creator feed shows «Додати подію», never Колаборації (a teacher-only working surface).
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.asr")));
+        // #3304 — that row is a LINK now, not a menu trigger; the claim under test is unchanged.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.asr")));
         Assert.DoesNotContain(cut.FindAll("a"), a => a.GetAttribute("href") == "/practitioner/collaborations");
     }
 

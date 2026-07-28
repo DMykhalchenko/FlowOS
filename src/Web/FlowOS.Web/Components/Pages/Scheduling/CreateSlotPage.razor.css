@@ -58,6 +58,25 @@
     color: var(--sumi-3);
 }
 
+/* #3304 — the hall's photo, standing in until a cover is chosen. It is a real preview of what students
+   will see, so it is NOT dimmed into a placeholder; the hairline and the note below it are what say
+   "inherited, not yours". Muting the image would misreport the result — the event detail shows it at
+   full strength. */
+.cs-cover-preview--inherited {
+    border: 1px solid var(--line-1);
+}
+
+/* Same remark idiom as .cs-mismatch above (page-canon §6c C): it states a fact, it is not a warning. */
+.cs-cover-inherited-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--sumi-3);
+    margin: 0 2px;
+}
+
 /* opacity:0 is load-bearing on iOS Safari — WebKit renders its own "Choose File" chrome for
    <input type="file"> raw beneath the styled «Додати зображення» trigger, doubled (#2764).
    The #2757 clip/opacity rule was correct CSS but NEVER APPLIED: InputFile renders its <input> from

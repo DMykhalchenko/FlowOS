@@ -1290,4 +1290,38 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Back");
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label is "Book" or "Cancel" or "Join the waitlist");
     }
+
+    // #3304 — the hero falls back to the HALL's photo when the class has no cover of its own. A class
+    // always happens somewhere, and the room is a truer picture of it than a grey glyph. Three states,
+    // asserted together because each is the others' control: with only the fallback case, a hero that
+    // ignored CoverImageUrl entirely would pass.
+    [Theory]
+    [InlineData("/media/slots/own.jpg", "/media/halls/sakura.jpg", "/media/slots/own.jpg")]   // own cover wins
+    [InlineData(null, "/media/halls/sakura.jpg", "/media/halls/sakura.jpg")]                  // inherits the room
+    public void Hero_PrefersTheSlotsOwnCover_AndFallsBackToTheHallPhoto(
+        string? coverImageUrl, string? hallPhotoUrl, string expectedSrc)
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
+            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null, null, coverImageUrl, hallPhotoUrl));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.Equal(expectedSrc, cut.Find(".ev-hero-photo img").GetAttribute("src"));
+    }
+
+    // The placeholder is now the honest last resort — no cover AND no hall photo — rather than the answer
+    // to "no cover", which is what it used to mean.
+    [Fact]
+    public void Hero_KeepsThePlaceholder_WhenNeitherACoverNorAHallPhotoExists()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio",
+            Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, null, null, null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.NotNull(cut.Find(".ev-hero-photo--empty"));
+        Assert.Empty(cut.FindAll(".ev-hero-photo img"));
+    }
 }

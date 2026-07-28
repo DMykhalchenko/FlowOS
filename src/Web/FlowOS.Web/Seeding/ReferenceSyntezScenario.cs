@@ -104,10 +104,12 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
             .HandleAsync(new ActivateHostFacetForEventCommand(hostActorId, Location: null), cancellationToken)
             .ConfigureAwait(false);
 
+        // #3328 — a URL, not a bare media key: Hall.PhotoUrl is rendered raw into an img src. This is the
+        // REFERENCE profile, which is what staging runs, so the broken image was visible there too.
         string? hallPhoto = null;
         if (SeedImages.Read(SeedImages.HallPhotos[0]) is { } hallImage)
-            hallPhoto = (await services.GetRequiredService<MediaUploadService>()
-                .UploadAsync(hallImage, MediaScope.ForTenant(tenantId), cancellationToken).ConfigureAwait(false)).Key;
+            hallPhoto = $"/media/{(await services.GetRequiredService<MediaUploadService>()
+                .UploadAsync(hallImage, MediaScope.ForTenant(tenantId), cancellationToken).ConfigureAwait(false)).Key}";
 
         // Головний зал — 12 місць; обладнання: килимки, чаша, дошка з цвяхами (садху), чайна церемонія.
         var hallId = await services.GetRequiredService<CreateHallHandler>()

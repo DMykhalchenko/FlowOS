@@ -102,21 +102,17 @@
                its «Record a payment» trigger must stay reachable even with zero pending payments — the
                most common state, not an edge case — so it renders its own self-contained empty message
                instead of falling into the generic assist-barrel-or-Feed.Empty path here. *@
-            @* Creator feeds (teacher/host) still need a create affordance on an empty feed — the toolbar
-               is suppressed here, so surface «Додати подію» as a CreateMenu whose options open the three
-               CreateSlotPage variants by ?type= (component-canon §6a nested assist) — #2171. *@
+            @* Creator feeds (teacher/host) still need a create affordance on an empty feed — the toolbar is
+               suppressed here, so «Додати подію» surfaces as an assist row (component-canon §6a) — #2171.
+               #3304 — ONE row straight to the form, not a menu of three event types. The type is chosen
+               inside the form now, where it can still be changed; picking it out here made a wrong choice
+               a dead end, and kept the same vocabulary in two places. *@
             @if (_active?.AllowsCreate == true)
             {
-                <CreateMenu TriggerTitle="@Localizer["Feed.AddEvent"]"
-                            TriggerIcon="plus"
-                            Hint="@(_active?.Role == FeedRole.Host ? Localizer["Feed.CreateHintHost"] : Localizer["Feed.CreateHintTeacher"])">
-                    <AssistRow Icon="schedule" Title="@Localizer["Feed.EventTypeClass"]" Href="@CreateHref("class")" />
-                    @if (_active?.Role == FeedRole.Host)
-                    {
-                        <AssistRow Icon="recurring" Title="@Localizer["Feed.EventTypeSeries"]" Href="@CreateHref("series")" />
-                        <AssistRow Icon="achievement" Title="@Localizer["Feed.EventTypeMasterclass"]" Href="@CreateHref("masterclass")" />
-                    }
-                </CreateMenu>
+                <AssistRow Icon="plus"
+                           Title="@Localizer["Feed.AddEvent"]"
+                           Detail="@(_active?.Role == FeedRole.Host ? Localizer["Feed.CreateHintHost"] : Localizer["Feed.CreateHintTeacher"])"
+                           Href="/admin/schedule/new" />
             }
             @* #2890 — the teacher «Колаборації» working link, re-homed here from the retired «Роль і студії»
                settings category as a persistent teacher-feed assist row (page-canon §1/§6a). Teacher-only
@@ -149,19 +145,13 @@
                ShowSearch gate). It stays count-gated (Smith 2026-07-07): a short feed you can take in at a
                glance shows none, and the gate is on the unfiltered count so it never vanishes mid-search. It
                no longer carries «Створити» (#2497) — that opened its own scrim+sheet inside the master, the
-               stacking trap §6b now forbids; the law-abiding CreateMenu below is the one create affordance. *@
+               stacking trap §6b now forbids; the law-abiding assist row below is the one create affordance. *@
             @if (_active?.AllowsCreate == true)
             {
-                <CreateMenu TriggerTitle="@Localizer["Feed.AddEvent"]"
-                            TriggerIcon="plus"
-                            Hint="@(_active?.Role == FeedRole.Host ? Localizer["Feed.CreateHintHost"] : Localizer["Feed.CreateHintTeacher"])">
-                    <AssistRow Icon="schedule" Title="@Localizer["Feed.EventTypeClass"]" Href="@CreateHref("class")" />
-                    @if (_active?.Role == FeedRole.Host)
-                    {
-                        <AssistRow Icon="recurring" Title="@Localizer["Feed.EventTypeSeries"]" Href="@CreateHref("series")" />
-                        <AssistRow Icon="achievement" Title="@Localizer["Feed.EventTypeMasterclass"]" Href="@CreateHref("masterclass")" />
-                    }
-                </CreateMenu>
+                <AssistRow Icon="plus"
+                           Title="@Localizer["Feed.AddEvent"]"
+                           Detail="@(_active?.Role == FeedRole.Host ? Localizer["Feed.CreateHintHost"] : Localizer["Feed.CreateHintTeacher"])"
+                           Href="/admin/schedule/new" />
             }
 
             @* #2890 — teacher «Колаборації» assist row (persistent, same as on the empty feed above). *@
@@ -1416,16 +1406,10 @@
 
     private void OnSearch(string q) => _query = q ?? string.Empty;
 
-    // The create sheet (toolbar or the empty-feed CreateMenu) picks an event type; carry it as ?type=
-    // so CreateSlotPage opens the matching variant (class · series · masterclass) — #2171.
-    private void OnCreateType(string type) => Nav.NavigateTo(CreateHref(type));
-
-    private static string CreateHref(string type) => type switch
-    {
-        "series" => "/admin/schedule/new?type=series",
-        "masterclass" => "/admin/schedule/new?type=masterclass",
-        _ => "/admin/schedule/new?type=class",
-    };
+    // #3304 — OnCreateType/CreateHref are gone with the create-menu that fed them. The feed no longer
+    // picks an event type before opening the form, so it no longer needs to encode one in a URL. The
+    // ?type= parameter still EXISTS and CreateSlotPage still honours it — it preselects the form's own
+    // type control — but nothing here produces one any more.
 
     // #2004 — opening an item drills in via FlowMasterDetail (no full-page nav); the slot id IS the
     // feed item id. Closing (dock «Закрити») or switching group/role clears the selection.

@@ -288,10 +288,12 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     // ── Role-specific day-menu assist (§5) ──────────────────────────────────────
 
-    // #2732 — a creator's day-menu offers the SAME three event-type choices the feed's CreateMenu does
-    // (Class · Class series · Masterclass), not the single "Create a class" row this used to assert.
+    // #3304 — a creator's day-menu offers ONE «Додати подію» row, pre-dated to the clicked day. It used
+    // to offer three typed rows (#2732); the type moved inside the form, so the calendar now contributes
+    // only the thing it uniquely knows — the DATE. #2732's rule that the calendar must not offer a
+    // narrower create path than the feed still holds, and holds by itself: both open the same form.
     [Fact]
-    public async Task Month_CreatorRole_DayMenu_ShowsAllThreeEventTypes_NavigatesWithDateAndType()
+    public async Task Month_CreatorRole_DayMenu_ShowsOneCreateRow_NavigatesWithTheDate()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var cut = RenderMonth([MakeItem("Class", today)], role: CalendarRole.Creator);
@@ -300,17 +302,15 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.Find(".fcal-cell--today").ClickAsync(new());
 
         var assistRows = cut.FindAll(".asr");
-        Assert.Equal(3, assistRows.Count);
-        Assert.Equal(
-            ["Class", "Class series", "Masterclass"],
-            assistRows.Select(r => r.QuerySelector(".asr-title")!.TextContent));
+        Assert.Single(assistRows);
 
         await assistRows[0].ClickAsync(new());
 
         var uri = cut.Services.GetRequiredService<NavigationManager>().Uri;
         Assert.Contains("/admin/schedule/new", uri);
         Assert.Contains($"date={today:yyyy-MM-dd}", uri);
-        Assert.Contains("type=class", uri);
+        // The date is the calendar's contribution; the type is not its business any more.
+        Assert.DoesNotContain("type=", uri);
     }
 
     [Fact]
@@ -330,8 +330,9 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Contains("/discover", cut.Services.GetRequiredService<NavigationManager>().Uri);
     }
 
-    // The assist row(s) are the LAST menu item(s) and appear even on an empty day (§5 · §6a — never a
-    // dead end). #2732 — a creator's empty day still offers all three event types, not just one.
+    // The assist row is the LAST menu item and appears even on an empty day (§5 · §6a — never a dead end).
+    // #3304 — one create row, not the three typed ones this used to assert (#2732): the type moved inside
+    // the form. What the test is really guarding is unchanged — an empty day is still not a dead end.
     [Fact]
     public async Task Month_EmptyDay_StillShowsRoleAssist()
     {
@@ -339,13 +340,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
 
         // #3234 — open TODAY (empty here), not the first grid cell (a leading PAST day): an empty day still
-        // offers all three creator types, but only for a day that is not in the past.
+        // offers the creator's create row, but only for a day that is not in the past.
         await cut.Find(".fcal-cell--today").ClickAsync(new());
 
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".asr").Count));
-        Assert.Equal(
-            ["Class", "Class series", "Masterclass"],
-            cut.FindAll(".asr").Select(r => r.QuerySelector(".asr-title")!.TextContent));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".asr")));
+        Assert.Equal("Add event", cut.Find(".asr .asr-title").TextContent);
     }
 
     // #3234 — a creator's PAST day offers NO create rows (and not the consumer «Знайти» either): a calendar

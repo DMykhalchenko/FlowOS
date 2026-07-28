@@ -1,5 +1,6 @@
 @page "/admin/schedule/new"
 @page "/admin/schedule/{SlotId:guid}/edit"
+@implements IDisposable
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Monetary
@@ -10,6 +11,7 @@
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Localization
 @using FlowOS.Web.Booking
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
@@ -28,6 +30,9 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@* #3304 — the event-type vocabulary lives in PublicResource because the feed's create-menu owned it.
+   Reused rather than copied: two spellings of «Майстер-клас» is exactly the drift this fold removes. *@
+@inject IStringLocalizer<PublicResource> Public
 @inject ILogger<CreateSlotPage> Logger
 
 <PageTitle>@Localizer["CreateSlot.PageTitle"] - FlowOS</PageTitle>
@@ -111,18 +116,48 @@
                washi selects, datetime pickers and segmented toggles self-label (no FlowField wrappers).
                Дисципліна — real washi select (#2154) over the Practitioner discipline taxonomy; the chosen
                slug is carried to Scheduling as a plain string. The selected option shows its element dot. *@
+            @* #3304 — «Що створюємо?» moved INSIDE the form (owner ruling 2026-07-28, option A). It was a
+               choice made outside, in the feed/calendar create-menu, which meant picking wrong was a
+               dead end: you backed out and started again. The selected type DRIVES the controls — a
+               series reveals its recurrence block below — so the form reshapes rather than the entry
+               point branching.
+
+               CREATE ONLY, deliberately. The type is not persisted: `masterclass` differs from `class`
+               solely by this panel's header, and series-ness lives in a RecurrenceGroupId, not a field.
+               A control shown in edit mode would therefore display a value nothing can read back — it
+               would say «Заняття» for a master-class, every time. Persisting it is #3330; until then the
+               honest surface is one that only appears where the choice is real.
+
+               Host only, matching the rule that already exists (#2763/#2778): a Teacher may create a
+               single one-off class, so for them there is exactly ONE option and a select offering one
+               choice is not a choice. `_type` is still coerced for them in OnParametersSetAsync, since
+               ?type= is a query param anyone can hand-type. *@
+            @if (!IsEdit && _isHost)
+            {
+                <FlowSelect Label="@Localizer["CreateSlot.EventType"]"
+                            Name="slot-type"
+                            Options="_typeOptions"
+                            @bind-Value="_type" />
+            }
+
             <FlowSelect Label="@Localizer["CreateSlot.Discipline"]"
                         Name="slot-discipline"
                         Options="_disciplineOptions"
                         Placeholder="@Localizer["CreateSlot.DisciplinePlaceholder"]"
-                        @bind-Value="_selectedDiscipline" />
+                        @bind-Value="_selectedDiscipline"
+                        @bind-Value:after="ApplyDefaultTitle" />
 
             <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
 
+                @* #3304 — the title auto-composes as «<дисципліна> · <викладач>» while it is still the
+                   form's suggestion, and stops the moment the host types their own. OnTitleInput is what
+                   draws that line: it marks the field theirs, so a later discipline/instructor change
+                   never overwrites a name a human chose. *@
                 <FlowLineField Label="@Localizer["CreateSlot.SlotTitle"]"
                                Name="slot-title"
-                               @bind-Value="_model.Title" />
+                               @bind-Value="_model.Title"
+                               @bind-Value:after="OnTitleInput" />
 
                 @* #2732 — arriving from the calendar (?date=) already fixed the day; a full date+time
                    picker would ask the person to re-confirm a choice they already made by clicking the
@@ -162,7 +197,8 @@
                             Name="slot-instructor"
                             Options="_instructorOptions"
                             Placeholder="@Localizer["CreateSlot.InstructorPlaceholder"]"
-                            @bind-Value="_selectedInstructorId" />
+                            @bind-Value="_selectedInstructorId"
+                            @bind-Value:after="ApplyDefaultTitle" />
 
                 @* An empty roster must not dead-end the form. Unlike the space-less Teacher (#2763), which
                    swaps the whole panel because a class with nowhere to happen cannot be authored at all, a
@@ -250,11 +286,24 @@
                               Name="slot-description"
                               @bind-Value="_description" />
 
+                @* #3304 — three states, not two. A class with no cover of its own is not imageless: it
+                   shows the photo of the hall it happens in, exactly as the event detail will. The
+                   inherited photo is rendered from a SEPARATE field and is never written back — see
+                   _inheritedHallPhoto. The icon placeholder is now the honest last resort: no cover
+                   chosen and the hall has no photo either, so there is genuinely nothing to show. *@
                 <div class="cs-cover-wrap">
                     <label class="cs-cover-label">@Localizer["CreateSlot.CoverImage"]</label>
                     @if (_coverImagePreview is not null)
                     {
                         <img src="@_coverImagePreview" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-preview" />
+                    }
+                    else if (InheritedHallPhoto is { } hallPhoto)
+                    {
+                        <img src="@hallPhoto" alt="@Localizer["CreateSlot.CoverImageAlt"]" class="cs-cover-preview cs-cover-preview--inherited" />
+                        <p class="cs-cover-inherited-note">
+                            <FlowIcon Name="info" Size="14" />
+                            @Localizer["CreateSlot.CoverImageFromHall"]
+                        </p>
                     }
                     else
                     {
@@ -372,6 +421,30 @@
     private string? _pendingCoverImageContentType;
     private string? _coverImageNotice;
 
+    // #3304 — has the host made the title their own? The form composes «<дисципліна> · <викладач>» as a
+    // SUGGESTION, and a suggestion that overwrites what someone typed is not a suggestion. Once they type
+    // a title, later discipline/instructor changes leave it alone. Emptying the field hands it back: an
+    // empty required field with the composed name one keystroke away helps nobody, so the suggestion
+    // returns rather than stranding them on a validation error they did not ask for.
+    private bool _titleIsOwnedByUser;
+
+    // #3304 — the hall's own photo, shown when no cover has been picked. Deliberately NOT _coverImagePreview:
+    // that field is what ResolveCoverImageUrlAsync saves, so seeding it here would write the hall's photo
+    // onto the slot as if the host had chosen it — and then re-photographing the hall would leave every
+    // event created before it on a stale copy. The fallback is a READ-time fold (EventDetail does the same
+    // with HeroImageUrl); this only shows the host what students will see.
+    private string? InheritedHallPhoto
+    {
+        get
+        {
+            if (!Guid.TryParse(_selectedHallId, out var hallId))
+                return null;
+
+            var photo = _halls.FirstOrDefault(h => h.Id == hallId)?.PhotoUrl;
+            return string.IsNullOrWhiteSpace(photo) ? null : photo;
+        }
+    }
+
     // Учасники (#2154) — clients picked via FlowClientPicker; each is booked into the slot on save.
     private readonly List<FlowParticipant> _participants = [];
     private bool _pickerOpen;
@@ -384,7 +457,19 @@
     // single-slot path (masterclass only relabels the header); series adds the recurrence section and
     // saves via the series client. Default = class.
     private string _type = "class";
-    private bool IsSeries => _type == "series";
+    // #3337 — the EFFECTIVE type, not the requested one. `_type` holds what was asked for (?type= or the
+    // dropdown) and is never overwritten; the Teacher restriction is applied by READING it through here.
+    // This used to be a destructive coercion in OnParametersSetAsync (`if (!_isHost) _type = "class"`),
+    // which threw the request away — so once the facet resolved late, «series» was already gone and
+    // nothing could recover it. Deriving instead of overwriting makes a late-resolving facet self-heal.
+    private string EffectiveType => _isHost ? _type : "class";
+    private bool IsSeries => EffectiveType == "series";
+
+    // #3304 — the three event types, as ONE vocabulary: these are the very PublicResource strings the
+    // feed's create-menu used to render, not a form-local copy of them. The values match the ?type=
+    // tokens ResolveType already accepts, so a link carrying ?type=series still lands on a form whose
+    // dropdown reads «Серія занять» — the entry point preselects, it no longer decides.
+    private IReadOnlyList<FlowSelectOption> _typeOptions = [];
 
     // #2763 — a Teacher (not Host) may create only a single one-off class; series/masterclass stay
     // Host-only. This page used to sit under Admin/Schedule and inherit that folder's Host-only
@@ -414,7 +499,7 @@
 
     private string PanelTitle => IsEdit
         ? Localizer["EditSlot.Title"]
-        : _type switch
+        : EffectiveType switch
         {
             "series" => Localizer["CreateSlot.SeriesTitle"],
             "masterclass" => Localizer["CreateSlot.MasterclassTitle"],
@@ -423,7 +508,7 @@
 
     private string PanelSubtitle => IsEdit
         ? EditSubtitle
-        : _type switch
+        : EffectiveType switch
         {
             "series" => Localizer["CreateSlot.SeriesSubtitle"],
             "masterclass" => Localizer["CreateSlot.MasterclassSubtitle"],
@@ -480,10 +565,36 @@
         _editContext = new EditContext(_model);
         _freqLabels = [Localizer["CreateSlot.FreqWeekly"], Localizer["CreateSlot.FreqMonthly"]];
         _endModeLabels = [Localizer["CreateSlot.EndByCount"], Localizer["CreateSlot.EndByDate"]];
+        _typeOptions =
+        [
+            new FlowSelectOption("class", Public["Feed.EventTypeClass"]),
+            new FlowSelectOption("series", Public["Feed.EventTypeSeries"]),
+            new FlowSelectOption("masterclass", Public["Feed.EventTypeMasterclass"]),
+        ];
         ResolveType();
         SetDefaultTimes();
         ApplyCalendarPrefill();
+
+        // #3337 — MainLayout restores the stored facet ASYNCHRONOUSLY (#2583), so this page's own
+        // resolution routinely runs while ActiveFacetState.Active is still null: _isHost lands false for a
+        // real host and NOTHING ever re-asks. The same subscription EventDetail/CalendarPage/
+        // PractitionerProfilePage carry, for the same reason (#3129) — the contract is written on
+        // ActiveFacetRoles itself: "a surface that resolves a facet-scoped answer MUST subscribe."
+        FacetRoles.Changed += OnFacetChanged;
     }
+
+    // Re-ask the question when the facet lands. Only _isHost is facet-derived here, and everything that
+    // depends on it (the type control's visibility, EffectiveType, the space-onboarding swap) is computed
+    // from it at render — so re-resolving it and re-rendering is the whole fix.
+    private void OnFacetChanged() => _ = InvokeAsync(async () =>
+    {
+        if (AuthenticationStateTask is null) return;
+        var state = await AuthenticationStateTask;
+        _isHost = await FacetRoles.IsActiveAsync(state.User, AppFacet.Host);
+        StateHasChanged();
+    });
+
+    public void Dispose() => FacetRoles.Changed -= OnFacetChanged;
 
     // ?type=class|series|masterclass — anything else falls back to class (§4a single-slot form).
     private void ResolveType()
@@ -585,11 +696,11 @@
         if (_tenantId is not null)
         {
             var state = await AuthenticationStateTask!;
+            // #3337 — no coercion of _type here any more; EffectiveType applies the Teacher restriction by
+            // READING, so nothing is destroyed while the facet is still unresolved. A Teacher who hand-types
+            // ?type=series still gets a one-off class, exactly as before — it is enforced on the way out
+            // (EffectiveType/IsSeries and the save path), not by editing the request on the way in.
             _isHost = await FacetRoles.IsActiveAsync(state.User, AppFacet.Host);
-            // A Teacher may only create a single one-off class — coerce a hand-typed ?type= away from
-            // series/masterclass rather than error, since the create-menu never offers them one anyway.
-            if (!_isHost && _type != "class")
-                _type = "class";
         }
 
         if (_tenantId is not null && !_disciplinesLoaded)
@@ -779,6 +890,38 @@
         var moved = new DateTimeOffset(date.Year, date.Month, date.Day,
             existing.Hour, existing.Minute, 0, TimeSpan.Zero);
         return moved.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    }
+
+    // #3304 — the host edited the title by hand. Non-empty ⇒ it is theirs and nothing recomposes it.
+    // Empty ⇒ they cleared it, so the suggestion comes back immediately rather than leaving a required
+    // field blank. Only real input reaches here (@bind-Value:after fires on user change, not on the
+    // programmatic sets ApplyDefaultTitle and LoadForEditAsync make) — the same rule as OnStartChanged.
+    private void OnTitleInput()
+    {
+        _titleIsOwnedByUser = !string.IsNullOrWhiteSpace(_model.Title);
+        if (!_titleIsOwnedByUser)
+            ApplyDefaultTitle();
+    }
+
+    // #3304 — «Хатха · Маргарита Михальченко»: what the class IS, and who is holding it. Composed from the
+    // two fields already required above it, so by the time the form is saveable the name is filled in.
+    //
+    // Never in edit mode: a saved title is a decision someone already made, and re-deriving it on load
+    // would silently rename every class whose host had typed their own name for it.
+    //
+    // Discipline alone is a usable name («Хатха»); an instructor alone is not — a person's name is not a
+    // class — so the discipline is what gates composition, and the teacher is appended when known.
+    private void ApplyDefaultTitle()
+    {
+        if (IsEdit || _titleIsOwnedByUser || string.IsNullOrWhiteSpace(_selectedDiscipline))
+            return;
+
+        var instructor = _instructorOptions
+            .FirstOrDefault(o => o.Value == _selectedInstructorId)?.Label;
+
+        _model.Title = string.IsNullOrWhiteSpace(instructor)
+            ? _selectedDiscipline
+            : Localizer["CreateSlot.DefaultTitleWithInstructor", _selectedDiscipline, instructor];
     }
 
     private void ToggleParticipantPicker() => _pickerOpen = !_pickerOpen;

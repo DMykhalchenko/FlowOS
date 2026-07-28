@@ -56,11 +56,16 @@
         <PageTitle>@_model.Title</PageTitle>
         @* Hero photo band (#2095) — ScheduleSlot.CoverImageUrl. Always rendered, never conditionally
            omitted: a slot with no cover image shows the empty-state placeholder tile rather than a
-           broken-image icon or a blank gap, so the band is a stable landmark either way. *@
-        @if (!string.IsNullOrEmpty(_model.CoverImageUrl))
+           broken-image icon or a blank gap, so the band is a stable landmark either way.
+           #3304 — HeroImageUrl, not CoverImageUrl: a class without a cover of its own falls back to the
+           photo of the HALL it happens in. The fold lives here, at the render site, and not in the query:
+           the two URLs stay distinct in the DTO so the edit form can still tell "no cover chosen" from
+           "showing the room", and never saves the hall's photo onto the slot. The empty tile below is now
+           the honest last resort — no cover AND no hall photo. *@
+        @if (!string.IsNullOrEmpty(_model.HeroImageUrl))
         {
             <div class="ev-hero-photo">
-                <img src="@_model.CoverImageUrl" alt="@Localizer["Detail.CoverImageAlt"]" />
+                <img src="@_model.HeroImageUrl" alt="@Localizer["Detail.CoverImageAlt"]" />
             </div>
         }
         else

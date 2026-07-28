@@ -33,10 +33,18 @@ public sealed record EventDetailViewModel(
     // A longer class blurb (#2247); null = no description block.
     string? Description = null,
     // The class cover image URL (#2095); null = no image, the hero renders its empty state.
-    string? CoverImageUrl = null)
+    string? CoverImageUrl = null,
+    // The photo of the hall the class is held in (#3304). Carried separately from CoverImageUrl on
+    // purpose — see EventDetailDto.HallPhotoUrl for why folding the two would be a bug, not a shortcut.
+    string? HallPhotoUrl = null)
 {
     public int Remaining => Math.Max(0, Capacity - Booked);
     public bool IsFull => Capacity > 0 && Booked >= Capacity;
+
+    // #3304 — what the hero actually shows. A class with no cover of its own is not imageless: it happens
+    // in a room, and the room has a photo. The empty-state tile is reserved for the case where neither
+    // exists, which is the only case where there is genuinely nothing to show.
+    public string? HeroImageUrl => string.IsNullOrEmpty(CoverImageUrl) ? HallPhotoUrl : CoverImageUrl;
 }
 
 // How the student chose to settle (T1b). Booking is created regardless — presence constitutes the act;
@@ -100,7 +108,7 @@ public sealed class EventDetailClient : IEventDetailClient
 
         return new EventDetailViewModel(
             detail.SlotId, detail.Title, detail.StartUtc, detail.EndUtc,
-            tenant?.Name ?? string.Empty, detail.TenantId, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status, detail.HallName, detail.PriceKopecks, detail.Description, detail.CoverImageUrl);
+            tenant?.Name ?? string.Empty, detail.TenantId, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status, detail.HallName, detail.PriceKopecks, detail.Description, detail.CoverImageUrl, detail.HallPhotoUrl);
     }
 
     public async Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken)
