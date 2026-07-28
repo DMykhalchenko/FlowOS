@@ -2267,4 +2267,43 @@
   <data name="ProfileBioEdit.PracticeSinceHint" xml:space="preserve">
     <value>Рік, коли ви почали практику — показується як «N років практики» на вашій картці у Discover.</value>
   </data>
+  <data name="Consent.RegionLabel" xml:space="preserve">
+    <value>Згода на файли cookie</value>
+  </data>
+  <data name="Consent.NoticeText" xml:space="preserve">
+    <value>Ми використовуємо файли cookie для роботи сайту та, за вашою згодою, для аналітики.</value>
+  </data>
+  <data name="Consent.AcceptAll" xml:space="preserve">
+    <value>Прийняти всі</value>
+  </data>
+  <data name="Consent.RejectNonEssential" xml:space="preserve">
+    <value>Відхилити необов'язкові</value>
+  </data>
+  <data name="Consent.Manage" xml:space="preserve">
+    <value>Керувати</value>
+  </data>
+  <data name="Consent.ManagerTitle" xml:space="preserve">
+    <value>Налаштування cookie</value>
+  </data>
+  <data name="Consent.Essential" xml:space="preserve">
+    <value>Необхідні</value>
+  </data>
+  <data name="Consent.EssentialDesc" xml:space="preserve">
+    <value>Потрібні для роботи сайту. Завжди активні.</value>
+  </data>
+  <data name="Consent.Analytics" xml:space="preserve">
+    <value>Аналітика</value>
+  </data>
+  <data name="Consent.AnalyticsDesc" xml:space="preserve">
+    <value>Допомагає зрозуміти, як користуються сайтом.</value>
+  </data>
+  <data name="Consent.Marketing" xml:space="preserve">
+    <value>Маркетинг</value>
+  </data>
+  <data name="Consent.MarketingDesc" xml:space="preserve">
+    <value>Показ релевантніших пропозицій.</value>
+  </data>
+  <data name="Consent.Save" xml:space="preserve">
+    <value>Зберегти вибір</value>
+  </data>
 </root>

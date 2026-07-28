@@ -841,4 +841,13 @@
   <data name="Subscription.Cancelled.MetaNoDate" xml:space="preserve">
     <value>Перехід на безкоштовний план наприкінці періоду.</value>
   </data>
+  <data name="PrivacySettings.CookiePreferences" xml:space="preserve">
+    <value>Файли cookie</value>
+  </data>
+  <data name="PrivacySettings.CookiePreferencesHint" xml:space="preserve">
+    <value>Оберіть, які файли cookie ми можемо використовувати.</value>
+  </data>
+  <data name="PrivacySettings.ManageCookies" xml:space="preserve">
+    <value>Керувати</value>
+  </data>
 </root>

@@ -207,3 +207,30 @@ Rules that are machine-checked live in `tests/Architecture/FlowOS.Tests.Architec
 | Auth inputs ≥ 44px / ≥ 16px; OAuth brand colours; provider deferral | `AuthMethodChooserGuardTests` |
 
 To add when the canon stabilises (flag, don't silently skip): **no solid `--take` fill on buttons** (assert no `background:var(--take)` on `.key-*`/`.adk`), **status has no pill background**, **input font-size ≥ 16px on `.lf input` / `.lf-input`** (the #1533 follow-up). A rule without a guard is a convention; note it as such.
+
+## 12. Consent notice (system surface) — `CookieConsent`
+
+A **non-blocking, bottom-anchored consent notice** shown on first visit until the visitor makes a
+choice. It is a **fourth surface kind** — not a Feed, Form or Settings, and deliberately **not** one
+of §4's modal dialogs. Full spec: [`components/CookieConsent/spec.md`](components/CookieConsent/spec.md).
+Blueprint: [`../blueprints/privacy-consent-legal-ux.md`](../blueprints/privacy-consent-legal-ux.md)
+(Cookie Consent UX). It is the prerequisite the consent-gated analytics tag layer (#2636) reads.
+
+- **Why its own section:** §4 dialogs are for **destructive/irreversible confirmations** and may trap
+  focus; §6b sheets are **drilled into** (exit «Назад») and must not open over the surface. A consent
+  notice is neither — it is a **system notice** that must **never block or trap focus** (the page stays
+  operable behind it), so forcing it into either pattern would misapply that pattern's law. Name the
+  surface kind rather than bend an existing one.
+- **Document-level, first-party JS state.** Mounted in `App.razor` so it reaches anonymous
+  **static-SSR** public pages with no circuit; state owned by `wwwroot/js/consent.js` (cookie +
+  localStorage, `window.flowosConsent`), the same first-party pattern as `attribution.js` / `theme.js`.
+  The `.razor` half renders **static localized markup only** — no `@rendermode`, no inline handlers
+  (CSP), scoped `.razor.css`.
+- **No dark patterns (blueprint law).** Accept and reject keys carry **equal visual prominence**;
+  category toggles are **never pre-checked**; the **essential** toggle is on-and-disabled
+  (strictly-necessary is never gated).
+- **Default-denied.** `analytics` and `marketing` start denied; the notice dispatches
+  `flowos:consent-changed` on decision so the tag layer upgrades Consent Mode only after an explicit
+  grant. A page that loads before a decision fires no gated tag.
+- **One re-entry contract, two callers:** `window.flowosConsent.open()` from the `Home.razor` public
+  footer and the Приватність settings row — no third bespoke surface.

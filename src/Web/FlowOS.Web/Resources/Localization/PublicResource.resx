@@ -2267,4 +2267,43 @@
   <data name="ProfileBioEdit.PracticeSinceHint" xml:space="preserve">
     <value>The year you began your practice — shown as “N years of practice” on your Discover card.</value>
   </data>
+  <data name="Consent.RegionLabel" xml:space="preserve">
+    <value>Cookie consent</value>
+  </data>
+  <data name="Consent.NoticeText" xml:space="preserve">
+    <value>We use cookies to run the site and, with your consent, for analytics.</value>
+  </data>
+  <data name="Consent.AcceptAll" xml:space="preserve">
+    <value>Accept all</value>
+  </data>
+  <data name="Consent.RejectNonEssential" xml:space="preserve">
+    <value>Reject non-essential</value>
+  </data>
+  <data name="Consent.Manage" xml:space="preserve">
+    <value>Manage</value>
+  </data>
+  <data name="Consent.ManagerTitle" xml:space="preserve">
+    <value>Cookie settings</value>
+  </data>
+  <data name="Consent.Essential" xml:space="preserve">
+    <value>Essential</value>
+  </data>
+  <data name="Consent.EssentialDesc" xml:space="preserve">
+    <value>Required for the site to work. Always on.</value>
+  </data>
+  <data name="Consent.Analytics" xml:space="preserve">
+    <value>Analytics</value>
+  </data>
+  <data name="Consent.AnalyticsDesc" xml:space="preserve">
+    <value>Helps us understand how the site is used.</value>
+  </data>
+  <data name="Consent.Marketing" xml:space="preserve">
+    <value>Marketing</value>
+  </data>
+  <data name="Consent.MarketingDesc" xml:space="preserve">
+    <value>Lets us show more relevant offers.</value>
+  </data>
+  <data name="Consent.Save" xml:space="preserve">
+    <value>Save choice</value>
+  </data>
 </root>
