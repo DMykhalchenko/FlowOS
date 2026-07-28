@@ -44,7 +44,9 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
         ]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/me/settings/disciplines", response.Headers.Location?.OriginalString);
+        // #2636 — the redirect carries a one-shot ?fos_evt=signup_complete that gtm-loader.js fires and
+        // then strips from the URL. It lands on the same disciplines gate.
+        Assert.Equal("/me/settings/disciplines?fos_evt=signup_complete", response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
