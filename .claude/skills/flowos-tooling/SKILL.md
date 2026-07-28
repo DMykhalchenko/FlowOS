@@ -156,6 +156,8 @@ Issue state is persisted under the composite key `(RepoOwner, RepoName, Number)`
 
 `flowos issue start` refuses a **closed** issue (it asks GitHub for the live state, falling back to the stored one), per the AGENTS.md hard blocker. `flowos issue create` targets FlowOS only (no `--repo`); create `flowos-ops` tooling issues with `gh` directly (standard labels, conventional-commit titles, no milestone/parent requirements).
 
+**Cross-repo companion PR** (flowos-ops#843) — a change that lives in one repo but tracks/closes an issue filed in another (e.g. a `.claude/**` hook or skill fix in FlowOS that closes a `flowos-ops` tooling issue). `flowos issue finish` has no cross-repo option — it always opens the PR in the issue's own repo. `flowos pr open --pr-repo owner/name` does: run `flowos issue start <N> --repo <issue-owner>/<issue-repo>` from the checkout where the code change actually lives (it warns that local git ops run in the cwd, not the issue's repo — that is the point here), implement, commit, `git push -u origin <branch>`, then `flowos pr open --pr-repo <code-owner>/<code-repo>`. The work context stays pointed at the issue's repo (so the daemon derives title/body from the right issue and resolves the right `Closes owner/repo#N` cross-repo reference), while `--pr-repo` says where the PR itself opens. No `FLOWOS_GUARD_OFF` needed — this is the sanctioned `flowos`-first path, not a raw `gh pr create`.
+
 ---
 
 ## Delivery and iteration planning — when to use

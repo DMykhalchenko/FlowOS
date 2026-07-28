@@ -47,6 +47,10 @@ Just commit/push normally, no bypass needed."""
 GH_PR_CREATE = """🚫 Don't run `gh pr create` for FlowOS. Open PRs the flowos-first way:
   • flowos issue finish <N>   → pushes the branch AND opens the PR
   • flowos pr open            → opens a PR for the current work-context branch
+  • flowos pr open --pr-repo owner/name  → a FlowOS PR tracking an issue in a
+    DIFFERENT repo (e.g. a FlowOS change closing a flowos-ops issue): the work
+    context stays on the issue's own repo, --pr-repo says where the PR itself
+    opens (flowos-ops#843 — no FLOWOS_GUARD_OFF needed for this case).
 flowos-ops PRs are fine with an explicit --repo Ligare-Method/flowos-ops.
 Daemon-down fallback (AGENTS.md): FLOWOS_GUARD_OFF=1 gh pr create --template …"""
 
