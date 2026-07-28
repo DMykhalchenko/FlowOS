@@ -169,14 +169,15 @@
                        form pre-dated to this day (?date=), with the event type chosen inside it. *@
                     @* #3234 — the create rows are pre-dated to THIS day (?date=), so they are offered only when
                        the day is not in the past: a calendar «Заняття/Серія/Майстер-клас» on a past date would
-                       schedule a class that already happened. This is the CALENDAR AFFORDANCE only (owner
-                       ruling 2026-07-22): backdating stays reachable through the edit/direct path and the
-                       seeders — #2836 stands — so there is deliberately no domain/command guard behind it. *@
+                       schedule a class that already happened. Originally CALENDAR AFFORDANCE only (owner ruling
+                       2026-07-22, when #2836 still allowed backdating elsewhere) — superseded 2026-07-28 (#3351):
+                       the domain itself now refuses a past start on create (schedule.slot_start_in_past), so
+                       this UI-level restriction is no longer the only thing standing between a creator and a
+                       backdated class; it now matches the domain rather than substituting for it. *@
                     @if (Role == CalendarRole.Creator)
                     {
                         @* Only when the day is not past — a creator on a past day gets NO create rows (and not
-                           the consumer's «Знайти» either): backdating via the calendar is what the ruling
-                           removes; the domain still allows it elsewhere (#2836). *@
+                           the consumer's «Знайти» either), matching the domain's own future-start guard (#3351). *@
                         @if (!PanelDayIsPast)
                         {
                             <AssistRow Icon="plus" Title="@Localizer["Feed.AddEvent"]" OnClick="OpenCreate" />

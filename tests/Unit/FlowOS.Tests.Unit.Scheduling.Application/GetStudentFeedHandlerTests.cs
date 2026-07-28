@@ -22,10 +22,10 @@ public sealed class GetStudentFeedHandlerTests
         var instructor = StudioInstructor.Create(Studio, "Yuki Tanaka");
         instructor.LinkActor(teacherActor);
 
-        var openSlot = ScheduleSlot.Create(Studio, "Morning Flow", new TimeRange(Now, Later), 10, "Hatha", Space, instructor.Id);
+        var openSlot = ScheduleSlot.CreateHistoricalFixture(Studio, "Morning Flow", new TimeRange(Now, Later), 10, "Hatha", Space, instructor.Id);
         openSlot.OpenBooking();
 
-        var draftSlot = ScheduleSlot.Create(Studio, "Evening Flow", new TimeRange(Later, Later.AddHours(1)), 10, "Hatha", Space, instructor.Id);
+        var draftSlot = ScheduleSlot.CreateHistoricalFixture(Studio, "Evening Flow", new TimeRange(Later, Later.AddHours(1)), 10, "Hatha", Space, instructor.Id);
 
         var slotRepo = new FakeScheduleSlotRepository();
         await slotRepo.AddAsync(openSlot, CancellationToken.None);
@@ -78,7 +78,7 @@ public sealed class GetStudentFeedHandlerTests
         var instructor = StudioInstructor.Create(Studio, "Kenji");
         instructor.LinkActor(teacherActor);
 
-        var slot = ScheduleSlot.Create(Studio, "Capacity Test", new TimeRange(Now, Later), 12, "Hatha", Space, instructor.Id);
+        var slot = ScheduleSlot.CreateHistoricalFixture(Studio, "Capacity Test", new TimeRange(Now, Later), 12, "Hatha", Space, instructor.Id);
         slot.OpenBooking();
 
         var slotRepo = new FakeScheduleSlotRepository();
@@ -103,7 +103,7 @@ public sealed class GetStudentFeedHandlerTests
         instructor.LinkActor(teacherActor);
 
         var futureStart = WindowEnd.AddDays(1);
-        var outOfWindowSlot = ScheduleSlot.Create(Studio, "Late Class", new TimeRange(futureStart, futureStart.AddHours(1)), 10, "Hatha", Space, instructor.Id);
+        var outOfWindowSlot = ScheduleSlot.CreateHistoricalFixture(Studio, "Late Class", new TimeRange(futureStart, futureStart.AddHours(1)), 10, "Hatha", Space, instructor.Id);
         outOfWindowSlot.OpenBooking();
 
         var slotRepo = new FakeScheduleSlotRepository();
