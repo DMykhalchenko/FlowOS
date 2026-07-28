@@ -1,3 +1,4 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 <!DOCTYPE html>
 <html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@FlowOS.Web.ThemeCookie.Resolve(HttpContext)">
 <head>
@@ -15,6 +16,13 @@
     <link rel="stylesheet" href="css/radzen-theme.css?v=@FlowOS.Web.AssetVersion.Current" />
     <link rel="stylesheet" href="css/app.css?v=@FlowOS.Web.AssetVersion.Current" />
     <link rel="stylesheet" href="FlowOS.Web.styles.css?v=@FlowOS.Web.AssetVersion.Current" />
+    @* GTM container id from config (empty in dev/base → the whole tag layer no-ops). gtm-loader.js
+       reads it here and loads GTM only after analytics consent (#2636). Not hard-coded; per-env. *@
+    @{ var gtmContainer = Configuration["Analytics:Gtm:ContainerId"]; }
+    @if (!string.IsNullOrWhiteSpace(gtmContainer))
+    {
+        <meta name="flowos-gtm-container" content="@gtmContainer" />
+    }
     <HeadOutlet @rendermode="InteractiveServer" />
 </head>
 <body>
@@ -25,6 +33,8 @@
     <script src="js/theme.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/attribution.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/consent.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    @* After consent.js — reads window.flowosConsent to gate GTM behind analytics consent (#2636). *@
+    <script src="js/gtm-loader.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #3078 — before app.js, which reads `window.flowosCropGeometry` when its IIFE runs. *@
     <script src="js/crop-geometry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/app.js?v=@FlowOS.Web.AssetVersion.Current"></script>

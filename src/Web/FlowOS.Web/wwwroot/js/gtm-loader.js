@@ -1,0 +1,133 @@
+// Consent-gated GTM/GA4 tag layer + shared conversion-event emitter (#2636,
+// docs/architecture/seo-analytics-attribution.md). Reads the consent state established by consent.js
+// (#3340) and loads GTM ONLY AFTER analytics consent — so no third-party tag fires before consent
+// (Consent Mode default-denied). CSP-safe: external file ('self'), no inline script; GTM itself is
+// injected as a src tag from googletagmanager.com, which the CSP allows only when a container is
+// configured (SecurityHeadersMiddleware).
+//
+// The container id is NOT hard-coded — it is read from a server-rendered <meta name="flowos-gtm-container">
+// (App.razor ← Analytics:Gtm:ContainerId). Empty/absent → the whole layer no-ops (dev/base), and the
+// conversion-event API stays a harmless dataLayer append that GTM picks up if/when it ever loads.
+(function () {
+    var container = (function () {
+        var m = document.querySelector('meta[name="flowos-gtm-container"]');
+        return m && m.content ? m.content.trim() : '';
+    })();
+
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+
+    // Consent Mode: denied by default, before GTM/GA4 sees anything. wait_for_update gives a returning
+    // visitor's stored grant a moment to arrive so the first pageview isn't sent denied then re-sent.
+    gtag('consent', 'default', {
+        analytics_storage: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        wait_for_update: 500
+    });
+
+    var gtmLoaded = false;
+
+    function loadGtm() {
+        if (gtmLoaded || !container) return;
+        gtmLoaded = true;
+        // Standard GTM bootstrap, but as an injected SRC tag (CSP 'self' forbids the inline snippet).
+        window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(container);
+        document.head.appendChild(s);
+    }
+
+    // Translate FlowOS consent categories → Consent Mode signals, and load GTM the first time analytics
+    // is granted. analytics → analytics_storage; marketing → the ad_* family.
+    function applyConsent(state) {
+        if (!state) return;
+        gtag('consent', 'update', {
+            analytics_storage: state.analytics ? 'granted' : 'denied',
+            ad_storage: state.marketing ? 'granted' : 'denied',
+            ad_user_data: state.marketing ? 'granted' : 'denied',
+            ad_personalization: state.marketing ? 'granted' : 'denied'
+        });
+        if (state.analytics) loadGtm();
+    }
+
+    // A returning visitor may already have granted before this script ran.
+    if (window.flowosConsent && typeof window.flowosConsent.get === 'function') {
+        applyConsent(window.flowosConsent.get());
+    }
+    // And react to a live decision (consent.js dispatches this on the banner choice or a re-open save).
+    window.addEventListener('flowos:consent-changed', function (e) { applyConsent(e.detail); });
+
+    // ── Shared conversion-event emitter ───────────────────────────────────────
+    // A stable, documented taxonomy (seo-analytics-attribution.md §Conversion Events). track() just
+    // pushes to dataLayer: harmless if GTM never loads, delivered to GA4 (via GTM) once it does.
+    window.flowosAnalytics = {
+        track: function (name, params) {
+            if (!name) return;
+            var evt = { event: name };
+            if (params) for (var k in params) if (Object.prototype.hasOwnProperty.call(params, k)) evt[k] = params[k];
+            window.dataLayer.push(evt);
+        }
+    };
+
+    // Declarative emission — a surface marks a conversion by rendering [data-track-event="<name>"]
+    // (+ optional data-track-* params). Fires once per element (marked with data-tracked) so a Blazor
+    // re-render doesn't double-count. An initial scan covers static-SSR pages; a MutationObserver covers
+    // interactive Blazor states that appear after a circuit update without a page load (e.g. booking
+    // success). Structural, not text-based — survives localization.
+    function emitFrom(el) {
+        if (!el || el.hasAttribute('data-tracked')) return;
+        el.setAttribute('data-tracked', '');
+        var params = {};
+        for (var i = 0; i < el.attributes.length; i++) {
+            var a = el.attributes[i];
+            if (a.name.indexOf('data-track-') === 0 && a.name !== 'data-track-event') {
+                params[a.name.slice('data-track-'.length)] = a.value;
+            }
+        }
+        window.flowosAnalytics.track(el.getAttribute('data-track-event'), params);
+    }
+
+    function scan(root) {
+        (root || document).querySelectorAll('[data-track-event]:not([data-tracked])').forEach(emitFrom);
+    }
+
+    // Route-agnostic one-shot for server-side redirects that can't render a marker on the landing page
+    // (e.g. registration → the disciplines gate, a shared page): ?fos_evt=<name> fires once and is
+    // stripped from the URL so a refresh never re-fires it.
+    function emitFromUrl() {
+        try {
+            var url = new URL(window.location.href);
+            var evt = url.searchParams.get('fos_evt');
+            if (!evt) return;
+            window.flowosAnalytics.track(evt);
+            url.searchParams.delete('fos_evt');
+            window.history.replaceState(window.history.state, '', url.toString());
+        } catch (e) { /* URL/history unsupported — skip */ }
+    }
+
+    function init() {
+        scan(document);
+        emitFromUrl();
+        var obs = new MutationObserver(function (mutations) {
+            for (var i = 0; i < mutations.length; i++) {
+                var added = mutations[i].addedNodes;
+                for (var j = 0; j < added.length; j++) {
+                    var node = added[j];
+                    if (node.nodeType !== 1) continue;
+                    if (node.matches && node.matches('[data-track-event]')) emitFrom(node);
+                    if (node.querySelectorAll) scan(node);
+                }
+            }
+        });
+        obs.observe(document.body, { childList: true, subtree: true });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
