@@ -83,7 +83,12 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 /* ── WIDE frame ─────────────────────────────────────────────────────────────────────── */
 .device-wide { max-width:1180px; margin:0 auto; border:1px solid var(--line-1); border-radius:var(--r-lg); overflow:hidden; background:var(--paper); position:relative; }
-.fmd { display:flex; flex-direction:row; align-items:stretch; min-height:560px; }
+/* #3299 — the ring + search are a FULL-WIDTH header ABOVE the split; opening the detail narrows only the
+   list items below them, never the ring/search. */
+.wide-header { padding:6px 10px 0; }
+.wide-header .ring { border-bottom:none; }
+.wide-search { display:flex; align-items:center; gap:8px; margin:4px 4px 8px; padding:8px 12px; border-radius:var(--r-md); background:var(--paper-1); color:var(--sumi-3); font-size:13px; border-bottom:1px solid var(--line-1); }
+.fmd { display:flex; flex-direction:row; align-items:stretch; min-height:520px; }
 .fmd-master { flex:0 0 340px; min-width:0; padding:6px 10px; }
 .fmd-detail { flex:1; min-width:0; position:relative; padding:22px 28px 90px; background:var(--paper-2); }
 .fmd-detail::before { content:''; position:absolute; left:0; top:8%; bottom:8%; width:1px; background:linear-gradient(to bottom, transparent, var(--line-1) 14% 86%, transparent); }
@@ -108,13 +113,17 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <!-- ═══ WIDE (≥880px): master-detail; actions are assist rows in the pane ═══ -->
 <div class="frame-cap">Wide ≥880px — master-detail <small>· master = flat feed list (no barrel dimming — every row full contrast), detail = expanded event on a --paper-2 tone step. FOCUS = the teacher's name; class is the eyebrow. Image band on top. Actions are assist rows inside the pane (Записатися); the persistent nav-dock stays plain global nav.</small></div>
 <div class="device-wide">
+  <!-- #3299 — ring + search span the FULL width, ABOVE the split; the split governs only list ↔ detail. -->
+  <div class="wide-header">
+    <div class="ring" role="tablist">
+      <div class="tab" aria-selected="true">Актуальне<span class="cnt">3</span></div>
+      <div class="tab" aria-selected="false">Досліджуй</div>
+      <div class="tab" aria-selected="false">Мої вчителі</div>
+    </div>
+    <div class="wide-search">🔍 Пошук у стрічці</div>
+  </div>
   <div class="fmd fmd-detail-open">
     <div class="fmd-master">
-      <div class="ring" role="tablist">
-        <div class="tab" aria-selected="true">Актуальне<span class="cnt">3</span></div>
-        <div class="tab" aria-selected="false">Досліджуй</div>
-        <div class="tab" aria-selected="false">Мої вчителі</div>
-      </div>
       <div class="fd-item"><div class="fd-av fd-av--wood">І</div><div class="fd-body"><div class="fd-who">Ігор Левченко</div><div class="fd-what">Ранкова йога · Йога-студія Ва</div></div><div class="fd-when">завтра<br>09:00</div></div>
       <div class="fd-item fd-item--sel fd-item--focus"><div class="fd-av fd-av--fire">О</div><div class="fd-body"><div class="fd-who">Олена Ковальчук</div><div class="fd-what">Вечірня йога · Йога-студія Ва</div></div><div class="fd-when">сьогодні<br>18:00</div></div>
       <div class="fd-item"><div class="fd-av fd-av--water">Д</div><div class="fd-body"><div class="fd-who">Данило Мороз</div><div class="fd-what">Пранаяма · Дихальна практика</div></div><div class="fd-when">пн<br>17:30</div></div>

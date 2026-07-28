@@ -84,6 +84,31 @@ public sealed class FeedPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fmd.fmd--sheet")));
     }
 
+    // #3299 — the ring and the count-gated search span the FULL feed width and sit ABOVE the master-detail
+    // split, so opening a detail (which collapses .fmd-master to its 340px basis) narrows ONLY the list
+    // items, never the ring or the search. They were INSIDE the master pane and got squeezed with it — the
+    // bug. Assert both render but NEITHER lives inside the master-detail (.fmd). 10 items clears the
+    // SearchItemThreshold (8) so the search is present to be checked.
+    [Fact]
+    public void RingAndSearch_RenderOutsideTheMasterDetailSplit()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new MultiItemFeedStore(10));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".ftb")));
+        Assert.NotEmpty(cut.FindAll(".fr"));         // ring rendered
+        Assert.Empty(cut.FindAll(".fmd .fr"));       // ...but NOT inside the master-detail
+        Assert.Empty(cut.FindAll(".fmd .ftb"));      // search NOT inside the master-detail either
+    }
+
     // TRC-FEED-PROJECTION-001 / #1984 — the feed drum must render its items on first load, driven only
     // by the default group auto-selection; it must NOT wait for a ring/tab click. Locks the staging
     // regression "feed appears only after clicking the ring".
