@@ -1,0 +1,110 @@
+@page "/practitioner/instructors"
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Components
+@using FlowOS.Web.Scheduling
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IStudioInstructorClient Client
+@inject NavigationManager Nav
+@inject IStringLocalizer<AdminResource> Localizer
+
+@* Instructors roster (#3335) — the durable place a practitioner sees the studio-owned teachers they create.
+   Read + add only: the StudioInstructor aggregate exposes no rename/delete command, so no per-row action is
+   offered (canon spec docs/ui/pages/practitioner/instructors/spec.md). Sibling to /practitioner/venues. *@
+
+<PageTitle>@Localizer["Instructors.Title"]</PageTitle>
+
+<div class="ins-shell">
+    <header class="ins-hero">
+        <div class="ins-hero-txt">
+            <h1 class="ins-title">@Localizer["Instructors.Title"]</h1>
+            <p class="ins-sub">@Localizer["Instructors.Subtitle"]</p>
+        </div>
+        <button type="button" class="ins-add" @onclick="GoCreate">
+            <FlowIcon Name="add" Size="16" />@Localizer["Instructors.Add"]
+        </button>
+    </header>
+
+    @if (_loading)
+    {
+        <div class="ins-skel"></div>
+        <div class="ins-skel"></div>
+    }
+    else if (_loadFailed)
+    {
+        <div class="ins-empty" role="alert">
+            <p>@Localizer["Instructors.LoadError"]</p>
+            <button type="button" class="ins-add-cta" @onclick="LoadAsync">@Localizer["Instructors.Retry"]</button>
+        </div>
+    }
+    else if (_instructors.Count == 0)
+    {
+        <div class="ins-empty">
+            <p>@Localizer["Instructors.Empty"]</p>
+            <button type="button" class="ins-add-cta" @onclick="GoCreate">@Localizer["Instructors.AddCta"]</button>
+        </div>
+    }
+    else
+    {
+        <div class="ins-list">
+            @foreach (var instructor in _instructors)
+            {
+                <div class="ins-card">
+                    <span class="ins-avatar" aria-hidden="true"><FlowIcon Name="profile" Size="20" /></span>
+                    <span class="ins-name">@instructor.DisplayName</span>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private TenantId? _tenantId;
+    private readonly List<StudioInstructorDto> _instructors = [];
+    private bool _loading = true;
+    private bool _loadFailed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ResolveTenantAsync();
+        await LoadAsync();
+    }
+
+    private async Task ResolveTenantAsync()
+    {
+        if (AuthState is null) return;
+        var user = (await AuthState).User;
+        var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+        _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? new TenantId(g) : null;
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _loadFailed = false;
+        _instructors.Clear();
+        try
+        {
+            if (_tenantId is null) return;
+            var list = await Client.GetInstructorsAsync(_tenantId.Value, CancellationToken.None);
+            _instructors.AddRange(list);
+        }
+        catch
+        {
+            // A transient load failure (e.g. the ADR-0014 circuit-scope DbContext race the sibling clients
+            // still carry) degrades to a retryable error state — never a crash banner over the whole roster.
+            _loadFailed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void GoCreate() => Nav.NavigateTo("/practitioner/instructors/new");
+}

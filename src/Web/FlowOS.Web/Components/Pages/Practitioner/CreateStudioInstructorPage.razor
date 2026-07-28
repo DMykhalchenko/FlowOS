@@ -87,7 +87,9 @@
         try
         {
             await Client.CreateAsync(_tenantId.Value, _model.DisplayName!.Trim(), CancellationToken.None);
-            Navigation.NavigateTo("/practitioner/venues");
+            // #3335 — land on the instructor roster so the just-created instructor is visible (the previous
+            // navigation to /practitioner/venues showed spaces only, making a successful create look like a no-op).
+            Navigation.NavigateTo("/practitioner/instructors");
         }
         catch (InvalidOperationException ex)
         {

@@ -2656,6 +2656,30 @@
   <data name="Venues.AddInstructor" xml:space="preserve">
     <value>Додати інструктора</value>
   </data>
+  <data name="Venues.Instructors" xml:space="preserve">
+    <value>Інструктори</value>
+  </data>
+  <data name="Instructors.Title" xml:space="preserve">
+    <value>Інструктори</value>
+  </data>
+  <data name="Instructors.Subtitle" xml:space="preserve">
+    <value>Викладачі вашої студії</value>
+  </data>
+  <data name="Instructors.Add" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="Instructors.AddCta" xml:space="preserve">
+    <value>Додати інструктора</value>
+  </data>
+  <data name="Instructors.Empty" xml:space="preserve">
+    <value>Ще немає інструкторів. Додайте викладача, щоб призначати його на заняття.</value>
+  </data>
+  <data name="Instructors.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити інструкторів. Спробуйте ще раз.</value>
+  </data>
+  <data name="Instructors.Retry" xml:space="preserve">
+    <value>Повторити</value>
+  </data>
   <data name="Collaborations.Invite" xml:space="preserve">
     <value>Запросити</value>
   </data>

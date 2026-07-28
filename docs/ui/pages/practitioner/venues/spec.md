@@ -23,6 +23,8 @@ The welcomed-discipline list **conditions** the space; it does not police it. A 
 
 **Entry point moved (#2564).** The calendar's `cal-nav-link` pill used to be the only in-app link to this route; it is retired (`docs/ui/pages/calendar/spec.md` — a category error, space authoring is not a scheduling question). The Settings ring's **«Простори»** category (`docs/ui/pages/admin/settings/spec.md`, page-canon §5a) is the new, documented entry point — the same "settings category as a link out to a dedicated management route" shape as «Роль і студії»'s Collaborations link (#2325). This page's own route, layout, and behaviour are unchanged; only who links to it changed.
 
+**Instructors key repointed (#3335).** The hero's second action was «Додати інструктора» → `/practitioner/instructors/new` (the create form). It is now **«Інструктори» → `/practitioner/instructors`** — the instructor roster (`docs/ui/pages/practitioner/instructors/spec.md`), which carries its own «Додати». This is symmetric with how halls are managed here (a management surface, then create from it), and it closes the #3335 loop where a created instructor was previously invisible because nothing listed instructors.
+
 ## Component inventory
 
 `FlowIcon` (add/settings/remove/image/save/close) · `FlowPlate` (wraps the create/edit sheet's Close/Save dock — the **only** place in this facet batch that already uses `FlowPlate`) · plain `<div class="ven-card">` cards (not `FlowFeedItem`) · native `<input type="range">` capacity slider · native `<InputFile>` photo uploader.
