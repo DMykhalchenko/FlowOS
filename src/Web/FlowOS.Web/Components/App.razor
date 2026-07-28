@@ -19,8 +19,12 @@
 </head>
 <body>
     <Routes @rendermode="InteractiveServer" />
+    @* Document-level consent notice — static markup so it reaches anonymous static-SSR public pages
+       with no circuit; behaviour lives in consent.js (component-canon §12, #3340). *@
+    <CookieConsent />
     <script src="js/theme.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/attribution.js?v=@FlowOS.Web.AssetVersion.Current"></script>
+    <script src="js/consent.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     @* #3078 — before app.js, which reads `window.flowosCropGeometry` when its IIFE runs. *@
     <script src="js/crop-geometry.js?v=@FlowOS.Web.AssetVersion.Current"></script>
     <script src="js/app.js?v=@FlowOS.Web.AssetVersion.Current"></script>

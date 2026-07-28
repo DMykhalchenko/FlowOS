@@ -841,4 +841,13 @@
   <data name="Subscription.Cancelled.MetaNoDate" xml:space="preserve">
     <value>Moves to the free plan at period end.</value>
   </data>
+  <data name="PrivacySettings.CookiePreferences" xml:space="preserve">
+    <value>Cookie preferences</value>
+  </data>
+  <data name="PrivacySettings.CookiePreferencesHint" xml:space="preserve">
+    <value>Choose which cookies we may use.</value>
+  </data>
+  <data name="PrivacySettings.ManageCookies" xml:space="preserve">
+    <value>Manage</value>
+  </data>
 </root>

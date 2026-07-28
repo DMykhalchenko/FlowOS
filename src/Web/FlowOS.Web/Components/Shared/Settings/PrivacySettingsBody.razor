@@ -16,6 +16,16 @@
 else
 {
     <div class="prv-rows">
+        @* Cookie-consent re-entry (component-canon §12, #3340) — CSP-safe: consent.js binds
+           [data-cc-open] via a delegated listener, so no @@onclick / IJSRuntime is needed here. *@
+        <div class="prv-row">
+            <div class="prv-row-body">
+                <span class="k">@Shared["PrivacySettings.CookiePreferences"]</span>
+                <span class="v">@Shared["PrivacySettings.CookiePreferencesHint"]</span>
+            </div>
+            <button class="prv-row-action" type="button" data-cc-open>@Shared["PrivacySettings.ManageCookies"]</button>
+        </div>
+
         <div class="prv-row">
             <div class="prv-row-body">
                 <span class="k">@Shared["PrivacySettings.DataExport"]</span>

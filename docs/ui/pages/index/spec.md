@@ -154,6 +154,13 @@ Required messaging:
 
 Footer must include copyright notice and current year (auto-updated).
 
+**Cookie-settings re-entry (#3340).** The footer carries a quiet «Налаштування cookie» / "Cookie
+settings" link that re-opens the consent manager (`component-canon.md` §12, `components/CookieConsent/`).
+It is a `<button data-cc-open>` styled as a footer link, not a nav href — `consent.js` binds it via a
+delegated listener (CSP-safe). Distinct from the "Cookie Policy" legal-doc link above: this changes
+the choice, that explains it. It is the public counterpart of the authenticated Приватність settings
+row; both call `window.flowosConsent.open()`.
+
 **Locale-density entry point (#2635).** The footer also carries a single, deliberately *secondary* link — «Немає нас у вашому місті?» / "Not in your city yet?" → `/bring-flowos` — to the public locale-density conversion form (`docs/ui/components/ConversionForm/`). It must stay quiet and never compete with the practitioner-first primary CTA: a person whose city already has density *uses* FlowOS (that is the real conversion, #1410); this link is only for the person whose locale has none yet. It is NOT the retired «request access» motion.
 
 > **Note — this page spec predates the practitioner-first pivot (#1410).** §4 below still describes «Request access» CTAs pointing to a single lead form; the shipped landing (`Home.razor`) leads with "Create your practice" (the free practitioner kernel) instead. Treat §4 as historical until this spec is reconciled; the footer entry point above is the current, correct placement for the conversion form.

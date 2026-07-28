@@ -1,0 +1,52 @@
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> L
+
+@* Cookie-consent notice (docs/ui/components/CookieConsent/spec.md, component-canon §12, #3340).
+   Static, localized markup ONLY — no @@rendermode, no inline handlers/styles (CSP). All behaviour
+   (show/hide, toggles, persistence, the flowos:consent-changed event) lives in wwwroot/js/consent.js.
+   Mounted document-level in App.razor so it reaches anonymous static-SSR public pages with no circuit.
+   `hidden` by default; consent.js reveals it on first visit and re-opens it via window.flowosConsent. *@
+<section class="cc" data-cookie-consent hidden role="region" aria-label="@L["Consent.RegionLabel"]">
+    <div class="cc-notice" data-cc-notice hidden>
+        <p class="cc-copy">@L["Consent.NoticeText"]</p>
+        <div class="cc-keys">
+            <button type="button" class="cc-key cc-key-primary" data-cc-accept-all>@L["Consent.AcceptAll"]</button>
+            <button type="button" class="cc-key" data-cc-reject>@L["Consent.RejectNonEssential"]</button>
+            <button type="button" class="cc-key cc-key-ghost" data-cc-manage>@L["Consent.Manage"]</button>
+        </div>
+    </div>
+
+    <div class="cc-manager" data-cc-manager hidden>
+        <p class="cc-title">@L["Consent.ManagerTitle"]</p>
+
+        <div class="cc-row">
+            <div class="cc-row-tx">
+                <span class="cc-row-name">@L["Consent.Essential"]</span>
+                <span class="cc-row-desc">@L["Consent.EssentialDesc"]</span>
+            </div>
+            <button type="button" class="cc-switch on cc-switch-locked" role="switch"
+                    aria-checked="true" aria-disabled="true" disabled
+                    aria-label="@L["Consent.Essential"]"></button>
+        </div>
+
+        <div class="cc-row">
+            <div class="cc-row-tx">
+                <span class="cc-row-name">@L["Consent.Analytics"]</span>
+                <span class="cc-row-desc">@L["Consent.AnalyticsDesc"]</span>
+            </div>
+            <button type="button" class="cc-switch" role="switch" aria-checked="false"
+                    data-cc-toggle="analytics" aria-label="@L["Consent.Analytics"]"></button>
+        </div>
+
+        <div class="cc-row">
+            <div class="cc-row-tx">
+                <span class="cc-row-name">@L["Consent.Marketing"]</span>
+                <span class="cc-row-desc">@L["Consent.MarketingDesc"]</span>
+            </div>
+            <button type="button" class="cc-switch" role="switch" aria-checked="false"
+                    data-cc-toggle="marketing" aria-label="@L["Consent.Marketing"]"></button>
+        </div>
+
+        <button type="button" class="cc-key cc-key-primary cc-save" data-cc-save>@L["Consent.Save"]</button>
+    </div>
+</section>
