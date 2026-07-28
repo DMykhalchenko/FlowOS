@@ -21,8 +21,8 @@
             <button type="button" class="ven-add" @onclick="GoCreateHall">
                 <FlowIcon Name="add" Size="16" />@Localizer["Venues.Add"]
             </button>
-            <button type="button" class="ven-add ven-add--ghost" @onclick="GoCreateInstructor">
-                <FlowIcon Name="add" Size="16" />@Localizer["Venues.AddInstructor"]
+            <button type="button" class="ven-add ven-add--ghost" @onclick="GoInstructors">
+                <FlowIcon Name="profile" Size="16" />@Localizer["Venues.Instructors"]
             </button>
         </div>
     </header>
@@ -262,7 +262,9 @@
     // Creating halls and instructors now lives on the ratified §4a create pages (#1414); VenuesPage keeps
     // the inline sheet for editing existing halls only.
     private void GoCreateHall() => Nav.NavigateTo("/practitioner/venues/new");
-    private void GoCreateInstructor() => Nav.NavigateTo("/practitioner/instructors/new");
+    // #3335 — this key now opens the instructor ROSTER (its own management surface), not the create form
+    // directly; the roster carries its own «Додати». Symmetric with how halls are managed on this page.
+    private void GoInstructors() => Nav.NavigateTo("/practitioner/instructors");
 
     private void OpenEdit(HallView h)
     {

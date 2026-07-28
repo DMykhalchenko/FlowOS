@@ -45,15 +45,17 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Navigates_To_Venues_After_Successful_Create()
+    public void Navigates_To_Instructor_Roster_After_Successful_Create()
     {
+        // #3335 — lands on the roster so the just-created instructor is visible (was /practitioner/venues,
+        // which lists spaces only, making a successful create look like a no-op).
         var cut = RenderPage(_tenantId);
 
         cut.Find("input[name=instructor-name]").Change("Ihor T.");
         cut.Find("form").Submit();
 
         var nav = Services.GetRequiredService<NavigationManager>();
-        cut.WaitForAssertion(() => Assert.EndsWith("/practitioner/venues", nav.Uri));
+        cut.WaitForAssertion(() => Assert.EndsWith("/practitioner/instructors", nav.Uri));
     }
 
     [Fact]
