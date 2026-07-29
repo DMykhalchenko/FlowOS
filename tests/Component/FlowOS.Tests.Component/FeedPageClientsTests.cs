@@ -70,6 +70,20 @@ public sealed class FeedPageClientsTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Single(cut.FindComponents<ClientDetail>()));
     }
 
+    // #3373 — RelationshipStartedAt is always in the past, so every row's EndUtc is always in the past too:
+    // without Stream="true" every single client row would carry the «Відбулося» past-mark, distinguishing
+    // nothing. The drum itself stays (unlike the student living stream, #3334) — only the mark is suppressed.
+    [Fact]
+    public void ClientRow_NeverCarriesThePastMark_ButKeepsTheDrum()
+    {
+        var cut = RenderFeed(Client("Дарія", "Коваль"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".fd .fd-item")));
+        Assert.Empty(cut.FindAll(".fc-card--past"));
+        Assert.Empty(cut.FindAll(".fc-past-label"));
+        Assert.Empty(cut.FindAll(".fd--stream"));
+    }
+
     // The bug itself: «Назад» left the sheet on screen forever, because the client selection survived it.
     [Fact]
     public async Task ClosingClientDetail_ClosesTheDetailPane()

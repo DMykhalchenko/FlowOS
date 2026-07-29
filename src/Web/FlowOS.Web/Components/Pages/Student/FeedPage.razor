@@ -703,7 +703,12 @@
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
                                 <div class="fd-item" role="listitem" data-fd-now="@(item.Client.Id == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenClient(item))" BeltManaged="true" />
+                                    @* #3373 — the window is backward-only (every relationship BEGAN, none is still
+                                       to begin), so EndUtc is always in the past on every row: the «Відбулося»
+                                       past-mark would read identically everywhere and distinguish nothing. Stream
+                                       suppresses only that mark — depth, dates and day markers are unaffected
+                                       (component-canon §6c). *@
+                                    <FlowCard Item="@item" OnOpen="@(() => OpenClient(item))" BeltManaged="true" Stream="true" />
                                 </div>
                             }
                         </div>
