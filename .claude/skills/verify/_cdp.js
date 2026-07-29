@@ -1,0 +1,192 @@
+// _cdp.js — shared raw-CDP transport for every shooter in this folder (#800).
+//
+// cdpshot.js, cropshot.js, shot-all.js, claims.js, role-persistence.js and crop-claims.js each used
+// to carry their own copy of the /json/list -> ws connect dance, the cache-disable + cookie-clear
+// pair, the login-form fill, the disciplines gate-pass, and the click-by-selector helper. A fix to
+// that shared half used to land in one file and silently miss the rest (#3013 was fixed in three
+// shooters and the doc claimed "all three" the day a fourth already existed with none of them).
+// Import from here instead of re-typing any of it — a new shooter that does not use this module
+// cannot forget the cache flag or the cookie clear, because it never had the chance to write them.
+//
+// These scripts are the repo's only working browser path (Chrome DevTools MCP has no network access
+// here; Playwright cannot launch this host's Chromium) — their reliability is not a convenience
+// question. See SKILL.md for prerequisites (the CDP container) and login credentials.
+//
+// ## DOM.setFileInputFiles — the container-path rule (#2933)
+// The file path handed to `DOM.setFileInputFiles` is resolved by the BROWSER, not by this script —
+// so it must exist INSIDE the Chrome container before the call, copied there with
+// `podman cp /path/on/host flowos-cdp:/tmp/whatever`. A path that only exists on the host fails
+// silently (no exception; the input just never receives a file, and a `FileReader` on the app side
+// never fires). This module does not wrap the call itself (cropshot.js and crop-claims.js each pick
+// the input node differently), but the rule lives here, once, where a new caller will meet it on the
+// way to writing the next one.
+
+const WS = require('ws');
+const http = require('http');
+
+function httpGet(port, path) {
+  return new Promise((res, rej) => {
+    http.get(`http://127.0.0.1:${port}${path}`, r => {
+      let d = ''; r.on('data', c => d += c); r.on('end', () => res(d));
+    }).on('error', rej);
+  });
+}
+
+function wsConnect(url) {
+  return new Promise((res, rej) => {
+    const ws = new WS(url, { perMessageDeflate: false, maxPayload: 256 * 1024 * 1024 });
+    ws.on('open', () => res(ws)); ws.on('error', rej);
+  });
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// connect(port) — find or open a page target, open the CDP socket, return { ws, send }.
+// `send()` times out a command after 15s (#2475) rather than hanging the whole run forever on a
+// dropped response (observed live: a Blazor circuit reconnect during a gate redirect orphaned an
+// in-flight Runtime.evaluate). A caller that does not need this can ignore the rejection path —
+// every existing shooter already lets an uncaught error fall through to its own top-level `.catch`.
+async function connect(port) {
+  let list = JSON.parse(await httpGet(port, '/json/list'));
+  let page = list.find(t => t.type === 'page');
+  if (!page) {
+    await httpGet(port, '/json/new');
+    list = JSON.parse(await httpGet(port, '/json/list'));
+    page = list.find(t => t.type === 'page');
+  }
+  const ws = await wsConnect(page.webSocketDebuggerUrl);
+
+  let idc = 0;
+  const pend = new Map();
+  ws.on('message', m => {
+    const msg = JSON.parse(m);
+    if (msg.id && pend.has(msg.id)) { pend.get(msg.id)(msg.result); pend.delete(msg.id); }
+  });
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = ++idc;
+    const timer = setTimeout(() => { pend.delete(id); reject(new Error(`CDP command timed out after 15s: ${method}`)); }, 15000);
+    pend.set(id, result => { clearTimeout(timer); resolve(result); });
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+
+  return { ws, send };
+}
+
+// enableDomains(send, { dom }) — the Page/Runtime/(DOM)/Network domains every shooter needs enabled
+// before it can navigate, evaluate, or pick a file.
+async function enableDomains(send, { dom = false } = {}) {
+  await send('Page.enable');
+  await send('Runtime.enable');
+  if (dom) await send('DOM.enable');
+  await send('Network.enable');
+}
+
+// neverCache(send) — #3013: THE SHOT MUST NOT COME FROM CACHE. The browser container outlives
+// dev-server rebuilds, so without this it re-serves the previous FlowOS.Web.styles.css and a
+// brand-new `.razor.css` rule appears NOT TO WORK AT ALL — while the server is serving the correct
+// bundle. That failure is convincing and cuts both ways: it looks exactly like CSS that does not
+// apply (so you rewrite working code chasing a phantom), and it equally lets you screenshot a change
+// that never applied and call it verified. Hit live on #2944.
+async function neverCache(send) {
+  await send('Network.setCacheDisabled', { cacheDisabled: true });
+}
+
+// clearCookies(send) — #176: this chromium instance/profile is typically reused across separate
+// invocations (same --user-data-dir or the same long-lived container). Without an explicit cookie
+// clear, a still-valid session from a PREVIOUS invocation's account silently wins the login redirect,
+// and every subsequent shot for a DIFFERENT account/password combo actually captures the earlier
+// account's session instead.
+async function clearCookies(send) {
+  await send('Network.clearBrowserCookies');
+}
+
+// setup(send, opts) — enableDomains + neverCache + clearCookies, the sequence every shooter runs
+// once at startup. Pass { dom: true } for a script that also needs DOM.querySelector/setFileInputFiles.
+async function setup(send, opts) {
+  await enableDomains(send, opts);
+  await neverCache(send);
+  await clearCookies(send);
+}
+
+async function nav(send, url, waitMs = 2500) {
+  await send('Page.navigate', { url });
+  await sleep(waitMs);
+}
+
+async function evaluate(send, expr, opts = {}) {
+  const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, ...opts });
+  return r?.result?.value;
+}
+
+// clickSelector(send, selector, nth) — a REAL CDP mouse event at the nth matching element's centre.
+// Blazor Server ignores a synthetic `el.click()` that carries no trusted event; a dispatched
+// mousePressed/mouseReleased pair is trusted. Filters on `offsetParent !== null` so a hidden match
+// is skipped rather than clicked at coordinates nobody can see.
+async function clickSelector(send, selector, nth = 0) {
+  const v = await evaluate(send, `(() => {
+    const els = [...document.querySelectorAll(${JSON.stringify(selector)})].filter(e => e.offsetParent !== null);
+    const el = els[${nth}];
+    if (!el) return '';
+    const b = el.getBoundingClientRect();
+    return JSON.stringify({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
+  })()`);
+  if (!v) return false;
+  const { x, y } = JSON.parse(v);
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+  return true;
+}
+
+// fillAndSubmitLogin(send, email, pass) — sets `input[name=Email]`/`input[name=Password]` (dispatching
+// input+change so Blazor's binding sees it), then clicks `button.adk-confirm` if present or submits
+// `form#af`/the input's own form otherwise. Returns 'no-form' when neither input exists (already
+// signed in), 'ok' once submitted.
+async function fillAndSubmitLogin(send, email, pass) {
+  return await evaluate(send, `(() => {
+    const e = document.querySelector('input[name="Email"]'), p = document.querySelector('input[name="Password"]');
+    if (!e || !p) return 'no-form';
+    const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+    set(e, ${JSON.stringify(email)}); set(p, ${JSON.stringify(pass)});
+    const b = document.querySelector('button.adk-confirm'), f = document.querySelector('form#af') || e.closest('form');
+    if (b) b.click(); else if (f) f.submit();
+    return 'ok';
+  })()`);
+}
+
+async function isDisciplinesGateActive(send) {
+  return (await evaluate(send, `!!document.querySelector('.disc-gate')`)) === true;
+}
+
+// passDisciplinesGate(send) — best-effort pass of the STUDENT disciplines onboarding hard-gate
+// (#176), selected by STRUCTURE (`.disc-gate .chips .chip` / `.dk-act--save`), never by
+// discipline-name text — a text match silently breaks under Ukrainian localization or any
+// discipline-list change. Returns whether `.disc-gate` is actually gone afterward, instead of
+// assuming the click worked — a caller can then warn loudly rather than silently screenshot the
+// still-gated page. NOTE: this selector is the STUDENT gate; the admin/host gate is a different
+// surface (the settings drum at /admin/settings/disciplines) and this pass is a no-op there (#3115).
+async function passDisciplinesGate(send) {
+  if (!await isDisciplinesGateActive(send)) return true;
+  await clickSelector(send, '.disc-gate .chips .chip:not(.chip--on)', 0);
+  await sleep(1200);
+  await clickSelector(send, '.disc-gate .chips .chip:not(.chip--on)', 0); // re-query: the first click re-renders the list
+  await sleep(1200);
+  await clickSelector(send, '.dk-act--save');
+  await sleep(3500);
+  return !(await isDisciplinesGateActive(send));
+}
+
+async function setDeviceMetrics(send, w, h, opts = {}) {
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: w, height: h,
+    deviceScaleFactor: opts.deviceScaleFactor ?? 2,
+    mobile: opts.mobile ?? (w < 700),
+  });
+}
+
+module.exports = {
+  httpGet, wsConnect, connect, sleep, evaluate,
+  enableDomains, neverCache, clearCookies, setup,
+  nav, clickSelector, fillAndSubmitLogin,
+  isDisciplinesGateActive, passDisciplinesGate,
+  setDeviceMetrics,
+};

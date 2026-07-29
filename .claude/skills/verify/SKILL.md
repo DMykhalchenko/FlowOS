@@ -5,6 +5,8 @@ description: How to start the FlowOS dev server, take UI screenshots, and run th
 
 # FlowOS — Runtime Verification & Screenshots
 
+**Writing a new shooter or claim?** Start from [`_cdp.js`](_cdp.js) — the shared raw-CDP transport module (#800) every script in this folder now imports: connection setup, cache-disable + cookie-clear, the login-form fill, the disciplines gate-pass, the click-by-selector helper, and the `DOM.setFileInputFiles` container-path rule. Import it instead of re-typing the CDP connection dance — a fix to the shared half then reaches every caller instead of the one file it happened to land in.
+
 ## Starting the dev server
 
 **For screenshots and UI verification, use `dotnet run` directly (below)** — fast iteration, hot rebuild, no image build, port **5000**. For a production-like container run instead (rare — only when you specifically need the packaged image), `flowos deploy web` builds/pulls the web image and recreates the container locally (admin-gated CLI command, re-added to `flowos` after a period without it — verify it's still current with `flowos deploy --help` if in doubt, since this CLI evolves fast; see `flowos-tooling`). For remote staging/prod deploys, see the `flowos-deploy` skill's `podman build`/`podman-compose` commands instead.
@@ -76,7 +78,7 @@ The check above proves the *server* is current and says nothing about the *brows
 
 This is worse than an ordinary flake because the failure is convincing and cuts both ways: it looks exactly like CSS that does not apply, so the reflex is to rewrite working code chasing a phantom; and equally it lets you screenshot a change that never applied and call it verified. It cost most of an hour on #2944 — the `::deep` rule was right the entire time.
 
-All three shooters now send `Network.setCacheDisabled` at startup, so this is handled for you. Two things still worth knowing:
+All six shooters send `Network.setCacheDisabled` at startup via the shared [`_cdp.js`](_cdp.js) transport module (#800), so this is handled for you and a new shooter cannot forget it. Two things still worth knowing:
 
 - **Diagnosing "my CSS doesn't work", in order** — don't touch the CSS first. (1) `cat src/Web/FlowOS.Web/obj/Debug/net10.0/scopedcss/**/<Component>.razor.rz.scp.css` — did the rule compile? (`::deep .x` becomes `.parent[b-scope] .x`). (2) `curl -s localhost:5000/FlowOS.Web.styles.css | grep <selector>` — is the server serving it? If both say yes, it is the browser, not your selector.
 - **The tell** — if *another* rule from the **same new file** also fails to apply, the whole file isn't reaching the page (cache). One rule failing alone is a real selector problem.

@@ -33,11 +33,10 @@
 // removing the previous one before adding the next did not fix it. Until root-caused, prefer
 // grouping claims so each account logs in at most once per run, or accept the INCONCLUSIVE spread.
 
-const WS = require('ws');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const { connect: connectCdp, sleep, fillAndSubmitLogin } = require('./_cdp');
 
 const [port, base, outDir, only] = process.argv.slice(2);
 if (!port || !base || !outDir) {
@@ -68,14 +67,6 @@ const ACCOUNTS = {
 const VIEWPORTS = { mobile: [390, 844], desktop: [1440, 900] };
 const THEMES = ['light', 'dark'];
 
-const httpGet = p => new Promise((res, rej) => {
-  http.get(`http://127.0.0.1:${port}${p}`, r => { let d = ''; r.on('data', c => d += c); r.on('end', () => res(d)); }).on('error', rej);
-});
-const connect = url => new Promise((res, rej) => {
-  const ws = new WS(url, { perMessageDeflate: false, maxPayload: 256 * 1024 * 1024 });
-  ws.on('open', () => res(ws)); ws.on('error', rej);
-});
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const slug = s => s.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'root';
 
 // ── Claim definitions ──────────────────────────────────────────────────────────────────────────
@@ -1177,23 +1168,12 @@ function preflightBuildFreshness() {
 async function main() {
   preflightBuildFreshness();
   fs.mkdirSync(outDir, { recursive: true });
-  let list = JSON.parse(await httpGet('/json/list'));
-  let page = list.find(t => t.type === 'page');
-  if (!page) { await httpGet('/json/new'); list = JSON.parse(await httpGet('/json/list')); page = list.find(t => t.type === 'page'); }
-  const ws = await connect(page.webSocketDebuggerUrl);
-
-  let idc = 0; const pend = new Map();
-  ws.on('message', m => { const msg = JSON.parse(m); if (msg.id && pend.has(msg.id)) { pend.get(msg.id)(msg.result); pend.delete(msg.id); } });
   // #2475: a lost/dropped CDP response (observed live during design — a Blazor circuit
   // reconnect during a gate redirect orphaned an in-flight Runtime.evaluate) must never hang the
   // whole run forever. A claim that cannot get an answer is exactly the INCONCLUSIVE case this
-  // harness exists to report honestly, not a silent stall.
-  const send = (method, params = {}) => new Promise((resolve, reject) => {
-    const id = ++idc;
-    const timer = setTimeout(() => { pend.delete(id); reject(new Error(`CDP command timed out after 15s: ${method}`)); }, 15000);
-    pend.set(id, result => { clearTimeout(timer); resolve(result); });
-    ws.send(JSON.stringify({ id, method, params }));
-  });
+  // harness exists to report honestly, not a silent stall. connectCdp()'s `send` already times out
+  // a command after 15s for exactly this reason (see _cdp.js).
+  const { ws, send } = await connectCdp(port);
 
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
 
@@ -1237,14 +1217,8 @@ async function main() {
     for (let attempt = 1; attempt <= 4; attempt++) {
       await send('Page.navigate', { url: base + '/me/feed' });
       await sleep(2000);
-      const filled = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
-        const e = document.querySelector('input[name="Email"]'), p = document.querySelector('input[name="Password"]');
-        if (!e || !p) return 'no-form';
-        const set = (el,v) => { el.value = v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); };
-        set(e, ${JSON.stringify(acct.email)}); set(p, ${JSON.stringify(acct.password)});
-        const b = document.querySelector('button.adk-confirm'), f = document.querySelector('form#af') || e.closest('form');
-        if (b) b.click(); else if (f) f.submit(); return 'ok'; })()` });
-      if (filled?.result?.value === 'no-form') return; // already signed in
+      const filled = await fillAndSubmitLogin(send, acct.email, acct.password);
+      if (filled === 'no-form') return; // already signed in
 
       for (let waited = 0; waited < 8000; waited += 400) {
         await sleep(400);
