@@ -79,6 +79,10 @@ non-urgent notifications during a nightly window:
 
 - An **enable** toggle (inline-save). When on, two native `<input type="time">` fields (**From** / **To**)
   reveal, each saving on change, plus a muted line naming the timezone the window is read in.
+  - The element is native — the OS picker is the right way to enter a time — but its **chrome is
+    stripped** (`appearance: none`, #3389). `.ns-qh-field input[type="time"]` draws its own bordered box,
+    and without the strip Safari draws its system box inside that one: two nested boxes on the same field.
+    The studio-wide twin of this row, `TenantNotificationDefaultsBody`, carries the identical rule.
 - **Timezone** is the browser's own IANA zone (`Intl…timeZone`, captured via JS after first render), so a
   window means the same wall-clock time to the person who set it. A never-set person defaults to *off*,
   22:00–07:00, in their browser zone.

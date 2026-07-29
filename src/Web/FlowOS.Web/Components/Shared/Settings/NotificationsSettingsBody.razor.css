@@ -81,7 +81,11 @@
     color: var(--sumi-3, #897e6c);
 }
 
+/* #3389 — strip the OS chrome. The field already draws its own box below; without this, iOS Safari
+   renders its native rounded box inside it and the row shows two nested boxes. */
 .ns-qh-field input[type="time"] {
+    appearance: none;
+    -webkit-appearance: none;
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
     font-size: var(--text-sm, 13px);
     color: inherit;

@@ -39,7 +39,11 @@
     color: var(--sumi-3, #897e6c);
 }
 
+/* #3389 — strip the OS chrome; see the identical .ns-qh-field rule (the studio-wide twin of this
+   row) for why: the field draws its own box, and the native one nests inside it. */
 .tnd-qh-field input[type="time"] {
+    appearance: none;
+    -webkit-appearance: none;
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
     font-size: var(--text-sm, 13px);
     color: inherit;

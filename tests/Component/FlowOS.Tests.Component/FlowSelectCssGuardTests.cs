@@ -2,17 +2,26 @@ using System.Text.RegularExpressions;
 
 namespace FlowOS.Tests.Component;
 
-// Guard for #898: the washi select must strip the native control chrome so iOS Safari does not
-// render its own system box/chevron. bUnit has no layout engine, so this asserts the committed CSS.
+// Reduced by #3389 to the half NativeControlChromeGuardTests cannot express.
+//
+// This guard began as the whole answer to #898 — strip the native chrome, draw a washi chevron —
+// and it was bound to the selector .flow-select, so it watched one door while the same defect was
+// filed five more times behind others (#1981, #2767, #2835, #3301, #3374). The CHROME STRIP is a
+// rule over every native control, and it now lives in NativeControlChromeGuardTests, which
+// discovers the controls instead of naming them.
+//
+// The CHEVRON is not that rule, which is why this test survives rather than being deleted: §2 asks
+// a select for «line + chevron», but FlowDateTimeField's HH:MM pair deliberately draws none — two
+// chevrons inside «12 : 30» would decorate a number. A rule with two legitimate shapes cannot be
+// enumerated without an allowlist that encodes taste, so the chevron stays asserted on the one
+// control whose canon demands it. bUnit has no layout engine, so this reads the committed CSS.
 public sealed class FlowSelectCssGuardTests
 {
     [Fact]
-    public void FlowSelect_StripsNativeChrome_AndDrawsOwnChevron()
+    public void FlowSelect_DrawsItsOwnChevron()
     {
         var rule = ExtractRuleBlock(ReadAppCss(), ".flow-select");
 
-        Assert.Contains("appearance: none", rule);
-        Assert.Contains("-webkit-appearance: none", rule);
         Assert.Contains("background-image:", rule);
     }
 
