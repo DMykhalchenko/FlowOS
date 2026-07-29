@@ -490,6 +490,9 @@
   <data name="PaymentsSettings.CredentialLabelLiqPay" xml:space="preserve">
     <value>Приватний ключ</value>
   </data>
+  <data name="PaymentsSettings.CredentialLabelLiqPayPublicKey" xml:space="preserve">
+    <value>Публічний ключ</value>
+  </data>
   <data name="PaymentsSettings.ProviderLabelPrivatBankTerminal" xml:space="preserve">
     <value>PrivatBank Термінал</value>
   </data>
@@ -540,6 +543,9 @@
   </data>
   <data name="PaymentsSettings.ErrCredentialRequired" xml:space="preserve">
     <value>Потрібен обліковий ключ.</value>
+  </data>
+  <data name="PaymentsSettings.ErrLiqPayCredentialInvalid" xml:space="preserve">
+    <value>Потрібні і приватний, і публічний ключ.</value>
   </data>
   <data name="PaymentsSettings.ErrPayoutInvalid" xml:space="preserve">
     <value>Некоректні дані виплат.</value>

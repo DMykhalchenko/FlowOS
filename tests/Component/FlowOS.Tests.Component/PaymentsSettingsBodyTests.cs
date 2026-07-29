@@ -25,8 +25,9 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         {
             Assert.NotEmpty(cut.FindAll("section.ps-grp"));
             Assert.Empty(cut.FindAll(".flow-panel"));
-            // Four credential fields: Monobank + LiqPay one each, PrivatBank Terminal two (clid + key, #2870).
-            Assert.Equal(4, cut.FindAll(".ps-grp .lf input.lf-input").Count);
+            // Five credential fields: Monobank one, LiqPay two (private + public key, #3392),
+            // PrivatBank Terminal two (clid + key, #2870).
+            Assert.Equal(5, cut.FindAll(".ps-grp .lf input.lf-input").Count);
             Assert.Empty(cut.FindAll(".ps-rows .ps-row"));
         });
     }
@@ -47,8 +48,8 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
             // Masked payout display renders; no raw IBAN/PAN or credential ever appears in markup.
             Assert.Contains("IBAN •• 4821", cut.Markup);
             Assert.DoesNotContain("CipherText", cut.Markup);
-            // The still-not-connected providers show their connect fields: LiqPay (1) + PrivatBank Terminal (2).
-            Assert.Equal(3, cut.FindAll(".ps-grp .lf input.lf-input").Count);
+            // The still-not-connected providers show their connect fields: LiqPay (2) + PrivatBank Terminal (2).
+            Assert.Equal(4, cut.FindAll(".ps-grp .lf input.lf-input").Count);
         });
     }
 
@@ -58,7 +59,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         var client = new FakePaymentProviderConnectionsClient([]);
         var cut = RenderWith(client);
 
-        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".ps-grp .lf input.lf-input").Count));
+        cut.WaitForAssertion(() => Assert.Equal(5, cut.FindAll(".ps-grp .lf input.lf-input").Count));
 
         var input = cut.FindAll(".ps-grp .lf input.lf-input")[0];
         await cut.InvokeAsync(() => input.Change("secret-token"));
@@ -80,7 +81,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         var client = new FakePaymentProviderConnectionsClient([]);
         var cut = RenderWith(client);
 
-        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".ps-grp .lf input.lf-input").Count));
+        cut.WaitForAssertion(() => Assert.Equal(5, cut.FindAll(".ps-grp .lf input.lf-input").Count));
 
         // The PrivatBank Terminal group is last (Providers order: Monobank, LiqPay, PrivatBankTerminal),
         // and has two fields. Re-find fresh after each change so no handler goes stale across re-renders.
@@ -97,6 +98,32 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         var decoded = PrivatBankTerminalCredential.Decode(client.LastCredential!);
         Assert.Equal("4444555566", decoded.Clid);
         Assert.Equal("sk_live_abc123", decoded.SigningKey);
+    }
+
+    // #3392 — LiqPay is a two-part credential too: the private key (already existed) plus the public key
+    // GenerateLiqPayCheckoutHandler needs in every checkout payload. Connect encodes the pair into the ONE
+    // opaque credential the connection stores, same trick as PrivatBank Terminal above.
+    [Fact]
+    public async Task LiqPay_RendersTwoFields_AndConnectEncodesThePair()
+    {
+        var client = new FakePaymentProviderConnectionsClient([]);
+        var cut = RenderWith(client);
+
+        cut.WaitForAssertion(() => Assert.Equal(5, cut.FindAll(".ps-grp .lf input.lf-input").Count));
+
+        // Providers order: Monobank, LiqPay, PrivatBankTerminal — LiqPay's group is index 1, two fields.
+        Assert.Equal(2, cut.FindAll("section.ps-grp")[1].QuerySelectorAll("input.lf-input").Length);
+        await cut.InvokeAsync(() => cut.FindAll("section.ps-grp")[1].QuerySelectorAll("input.lf-input")[0].Change("sandbox_private_abc"));   // private key
+        await cut.InvokeAsync(() => cut.FindAll("section.ps-grp")[1].QuerySelectorAll("input.lf-input")[1].Change("sandbox_i00000000"));    // public key
+
+        var connectButton = cut.FindAll("section.ps-grp")[1].QuerySelectorAll("button")
+            .First(b => b.TextContent.Contains("Connect", StringComparison.Ordinal));
+        await cut.InvokeAsync(() => connectButton.Click());
+
+        cut.WaitForAssertion(() => Assert.Equal(PaymentProvider.LiqPay, client.LastProvider));
+        var decoded = LiqPayCredential.Decode(client.LastCredential!);
+        Assert.Equal("sandbox_private_abc", decoded.PrivateKey);
+        Assert.Equal("sandbox_i00000000", decoded.PublicKey);
     }
 
     [Fact]
