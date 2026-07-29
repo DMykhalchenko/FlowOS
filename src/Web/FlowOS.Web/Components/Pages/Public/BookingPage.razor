@@ -287,7 +287,7 @@ else
         if (ReturnedBookingId is { } bookingId && await OwnsBookingAsync(bookingId))
         {
             _payment = await PaymentStatusQuery.HandleAsync(
-                new GetPaymentStatusByOrderIdQuery(Slot.TenantId, "booking-" + bookingId), CancellationToken.None);
+                new GetPaymentStatusByOrderIdQuery(Slot.TenantId, BookingPaymentOrderId.For(bookingId)), CancellationToken.None);
             _state = BookState.Returned;
             return;
         }
@@ -390,7 +390,7 @@ else
             // held, so a paid class is booked-and-paid; an abandoned payment leaves a booking to collect at
             // the studio (Required-policy prepay-enforcement — auto-releasing an unpaid hold — is #2951 follow-up).
             var baseUrl = Nav.BaseUri.TrimEnd('/');
-            var orderId = "booking-" + booking.Id;
+            var orderId = BookingPaymentOrderId.For(booking.Id);
             _checkout = await CheckoutHandler.HandleAsync(new GenerateLiqPayCheckoutCommand(
                 Slot.TenantId, new PaymentClientId(actorGuid), orderId,
                 Slot.PriceKopecks!.Value, Slot.Title,

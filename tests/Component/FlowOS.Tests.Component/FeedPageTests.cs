@@ -914,6 +914,11 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task<FlowOS.Web.Scheduling.CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Web.Scheduling.CancelOutcome.Cancelled);
+        public Task<FlowOS.Web.Scheduling.BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Web.Scheduling.BookingPaymentState?>(null);
+        public Task<FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
+            Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult?>(null);
     }
 
     private sealed class NullFollowClient : FlowOS.Web.Student.IFollowClient

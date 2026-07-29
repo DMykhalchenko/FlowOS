@@ -6,9 +6,14 @@ using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
@@ -55,6 +60,19 @@ public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed }
 
 public enum CancelOutcome { Cancelled, WindowClosed, Failed }
 
+// #3402 — whether an existing booking still needs an online payment, and what's already known about
+// one. Status is the SAME field GetPaymentStatusByOrderIdQuery returns: null means no payment row
+// exists yet (the booking was never taken to checkout — the #3402 defect itself), not an error.
+public sealed record BookingPaymentState(BookingPayFlow Flow, PaymentStatus? Status, long PriceKopecks)
+{
+    // Nothing to offer: no online provider, policy off, class free, or a payment row ALREADY exists for
+    // this booking (Pending/Completed/Accepted/Failed) — GenerateLiqPayCheckoutHandler refuses a second
+    // checkout under the same order id (payment.order_id_exists) regardless of that row's status, so a
+    // Failed payment is a known-limited case here, not a bug: retrying it needs a fresh order id scheme,
+    // which is out of #3402's scope (BookingPage's own flow has the same limitation today).
+    public bool NeedsPayment => Flow != BookingPayFlow.StudioOnly && Status is null;
+}
+
 public interface IEventDetailClient
 {
     Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken);
@@ -74,6 +92,17 @@ public interface IEventDetailClient
     // no discipline, the studio's trial policy is off, or the viewer already has a confirmed booking in the
     // discipline. A viewer with no linked client is a true newcomer (no bookings) and rests on policy alone.
     Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
+
+    // #3402 — whether an existing booking on this slot still needs an online payment. Returns null when
+    // there is no active booking to ask about (mirrors GetMyBookingIdAsync's null-means-nothing shape).
+    Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken);
+
+    // #3402 — generates a real LiqPay checkout for an EXISTING booking that was never taken to payment
+    // (the defect this closes: the in-app booking flow never called this at all). Returns null when the
+    // class isn't priced or a payment row already exists for this booking's order id — the caller should
+    // have checked BookingPaymentState.NeedsPayment first; this is the belt to that suspenders.
+    Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
+        Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken cancellationToken);
 }
 
 public sealed class EventDetailClient : IEventDetailClient
@@ -306,5 +335,60 @@ public sealed class EventDetailClient : IEventDetailClient
         {
             return CancelOutcome.Failed;
         }
+    }
+
+    public async Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        if (detail is null)
+            return null;
+
+        var tenantId = new TenantId(detail.TenantId);
+
+        // Same flow resolution BookingPage.razor uses (#2950/#2981) — the studio's payment-timing policy,
+        // whether the class is priced, and whether an online provider can actually charge.
+        var paymentsClient = sp.GetRequiredService<IPaymentProviderConnectionsClient>();
+        var policy = await paymentsClient.GetPaymentTimingPolicyAsync(detail.TenantId, cancellationToken).ConfigureAwait(false);
+        var connections = await paymentsClient.GetConnectionsAsync(detail.TenantId, cancellationToken).ConfigureAwait(false);
+        var liqPayConnected = connections.Any(c => c.Provider == PaymentProvider.LiqPay.ToString() && c.Status == "Connected");
+        var flow = BookingPaymentFlowResolver.Resolve(policy, detail.PriceKopecks is > 0, liqPayConnected);
+
+        var status = await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
+            .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, BookingPaymentOrderId.For(bookingId)), cancellationToken)
+            .ConfigureAwait(false);
+
+        return new BookingPaymentState(flow, status.Status, detail.PriceKopecks ?? 0);
+    }
+
+    public async Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
+        Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        if (detail is null || detail.PriceKopecks is not > 0)
+            return null;
+
+        var tenantId = new TenantId(detail.TenantId);
+        var orderId = BookingPaymentOrderId.For(bookingId);
+
+        // A payment row already exists (any status) — GenerateLiqPayCheckoutHandler would refuse with
+        // payment.order_id_exists. The caller should have checked BookingPaymentState.NeedsPayment first.
+        var existing = await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
+            .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, orderId), cancellationToken).ConfigureAwait(false);
+        if (existing.Status is not null)
+            return null;
+
+        return await sp.GetRequiredService<GenerateLiqPayCheckoutHandler>().HandleAsync(
+            new GenerateLiqPayCheckoutCommand(
+                tenantId, new PaymentClientId(actor.Value), orderId,
+                detail.PriceKopecks.Value, detail.Title, callbackUrl, returnUrl),
+            cancellationToken).ConfigureAwait(false);
     }
 }

@@ -230,6 +230,33 @@
             </div>
         }
 
+        @* #3402 — the payment step. Not a nested sheet (component-canon §6b): a scriptless native form POST
+           to LiqPay's hosted checkout, same CSP-safe pattern as BookingPage.razor's PayRedirect state. No
+           dock confirm key — the form's own submit button IS the confirm action. *@
+        @if (_step == Step.Pay)
+        {
+            <div class="ev-step" role="group" aria-label="@Localizer["Detail.PayStepAria"]">
+                @if (_payLoading)
+                {
+                    <p class="ev-step-hint">@Localizer["Detail.PayLoading"]</p>
+                }
+                else if (_checkout is not null && _paymentState is not null)
+                {
+                    var priceDisplay = Money.FromKopecks(_paymentState.PriceKopecks).ToDisplay();
+                    <p class="ev-step-hint">@Localizer["Detail.PayPrompt", priceDisplay]</p>
+                    <form method="post" action="https://www.liqpay.ua/api/3/checkout" accept-charset="utf-8">
+                        <input type="hidden" name="data" value="@_checkout.Data" />
+                        <input type="hidden" name="signature" value="@_checkout.Signature" />
+                        <button type="submit" class="ev-pay-btn">@Localizer["Detail.PayNowButton", priceDisplay]</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="ev-step-hint">@Localizer["Detail.PayUnavailable"]</p>
+                }
+            </div>
+        }
+
         @* #3111/#3298 — «Хто записався»: a READ-ONLY body region (component-canon §6b), AUTO-LOADED inline
            for the host/instructor audience — no dock key, no tap (the reveal need not cost a tap for viewers
            already entitled to it). Shown only in the default view (_step == None) so an open booking/cancel/
@@ -467,9 +494,15 @@
     private bool _ownsThisClass;
     // #2494 — the detail has STEPS in its own body, not nested sheets. The dock morphs to the step (the
     // same mechanism it already uses for item-open), so nothing is ever rendered over the detail.
-    private enum Step { None, Booking, Cancel, Conduct, Reschedule }
+    private enum Step { None, Booking, Cancel, Conduct, Reschedule, Pay }
     private Step _step = Step.None;
     private BookingPayTiming? _payTiming;
+
+    // #3402 — whether the existing booking still needs an online payment, and the checkout for it once
+    // generated. NeedsPayment drives the dock key; _checkout only exists while Step.Pay is open.
+    private BookingPaymentState? _paymentState;
+    private FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult? _checkout;
+    private bool _payLoading;
 
     // #3172 — whether the viewer holds a usable membership, resolved when the booking step opens
     // (OpenSheetFromDock). Gates whether «Оплатити з абонемента» is offered at all.
@@ -606,6 +639,11 @@
             var bookingId = model is not null && _actor is not null
                 ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
                 : null;
+            // #3402 — whether this booking still needs an online payment. Only asked when a booking
+            // actually exists; a mere viewer has nothing to pay for.
+            var paymentState = bookingId is { } bid
+                ? await Client.GetBookingPaymentStateAsync(SlotId, bid, CancellationToken.None)
+                : null;
             var trialEligible = model is not null && _actor is not null
                 && await Client.GetTrialEligibilityAsync(SlotId, _actor.Value, CancellationToken.None);
             var following = model?.InstructorActorId is { } tid && _actor is not null
@@ -617,6 +655,7 @@
 
             _model = model;
             _myBookingId = bookingId;
+            _paymentState = paymentState;
             _trialEligible = trialEligible;
             _isFollowing = following;
             _isFollowingStudio = followingStudio;
@@ -690,6 +729,12 @@
                 keys.Add(new DockKey(Localizer["Detail.RescheduleHere"].Value, "schedule", ConfirmReschedule, DockKeyKind.Primary,
                     Enabled: _selectedNewSlotId is not null && !_busy));
             }
+            else if (_step == Step.Pay)
+            {
+                // #3402 — no dock confirm key: the LiqPay checkout is a real HTML form POSTing to a
+                // third-party host, so ITS OWN submit button is the confirm action, not a C# delegate
+                // the dock could call. «Назад» is enough here.
+            }
             else
             {
                 keys.Add(new DockKey(Localizer["Detail.Confirm"].Value, "check", ConfirmCancel, DockKeyKind.Danger,
@@ -742,6 +787,16 @@
                 // class would offer an action the aggregate refuses (detail-sheet law: keys = the guards).
                 if (_model.StartUtc > DateTimeOffset.UtcNow)
                     keys.Add(new DockKey(Localizer["Detail.Reschedule"].Value, "schedule", OpenRescheduleFromDock, DockKeyKind.Primary, Enabled: !_busy));
+
+                // #3402 — the key this whole fix exists for: an in-app booking that still needs an online
+                // payment gets a real route back to it. NeedsPayment already checked the domain guard
+                // (a payment row that exists in ANY status refuses a second checkout), so this never
+                // offers an action GenerateLiqPayCheckoutHandler would reject.
+                if (_paymentState is { NeedsPayment: true } payment)
+                {
+                    var priceDisplay = Money.FromKopecks(payment.PriceKopecks).ToDisplay();
+                    keys.Add(new DockKey(Localizer["Detail.Pay", priceDisplay].Value, "check", OpenPayFromDock, DockKeyKind.Primary, Enabled: !_busy));
+                }
             }
             // #2523 — no booking key on a class the viewer RUNS. Not «Записатися» and not «Долучитись»
             // either: joining the waitlist for your own class is the same nonsense one step removed. The
@@ -875,9 +930,33 @@
         _step = Step.None;
         _payTiming = null;
         _selectedNewSlotId = null;
+        _checkout = null;
         RefreshDock();
         StateHasChanged();
         return Task.CompletedTask;
+    }
+
+    // #3402 — opens the payment step and generates a real LiqPay checkout for the existing booking, the
+    // same command BookingPage.razor's own checkout uses (GenerateLiqPayCheckoutCommand), just called
+    // later, for a booking that was already reserved without ever reaching a payment step.
+    private async Task OpenPayFromDock()
+    {
+        if (_busy || _model is null || _myBookingId is null || _actor is null) return;
+        _notice = null;
+        _checkout = null;
+        _payLoading = true;
+        _step = Step.Pay;
+        RefreshDock();
+        StateHasChanged();
+
+        var baseUrl = Nav.BaseUri.TrimEnd('/');
+        _checkout = await Client.InitiateBookingPaymentAsync(
+            SlotId, _myBookingId.Value, _actor.Value,
+            callbackUrl: $"{baseUrl}/payments/callback?tenantId={_model.TenantId}",
+            returnUrl: Nav.Uri,
+            CancellationToken.None);
+        _payLoading = false;
+        StateHasChanged();
     }
 
     private void SelectTiming(BookingPayTiming timing)
