@@ -128,7 +128,10 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
                 var wallClock = DateTime.SpecifyKind(current + StartTime, DateTimeKind.Unspecified);
                 var startUtc = new DateTimeOffset(wallClock, zone.GetUtcOffset(wallClock)).ToUniversalTime();
                 var endUtc = startUtc + Duration;
-                slots.Add(ScheduleSlot.Create(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, HallId, InstructorId, Id.Value));
+                // #3330 — every occurrence this materialises shares Id.Value as its RecurrenceGroupId, so
+                // it is always Series; ScheduleSlot's own guard would refuse any other EventType paired
+                // with a recurrence group.
+                slots.Add(ScheduleSlot.Create(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, HallId, InstructorId, Id.Value, eventType: ScheduleEventType.Series));
             }
 
             current = current.AddDays(1);

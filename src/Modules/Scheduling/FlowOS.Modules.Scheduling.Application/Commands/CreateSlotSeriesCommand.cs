@@ -117,7 +117,10 @@ public sealed class CreateSlotSeriesHandler
                 hallCapacity: hall.Capacity,
                 priceKopecks: command.PriceKopecks,
                 description: command.Description,
-                coverImageUrl: command.CoverImageUrl);
+                coverImageUrl: command.CoverImageUrl,
+                // #3330 — every occurrence this handler mints shares a RecurrenceGroupId, so it is always
+                // Series; the aggregate's own guard would refuse any other value paired with one.
+                eventType: ScheduleEventType.Series);
             slots.Add(slot);
 
             start = Advance(start, command.Frequency);

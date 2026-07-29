@@ -52,6 +52,9 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(s => s.PriceKopecks).HasColumnName("price_kopecks");
             b.Property(s => s.Description).HasColumnName("description").HasMaxLength(2000);
             b.Property(s => s.CoverImageUrl).HasColumnName("cover_image_url").HasMaxLength(2048);
+            // #3330 — persisted as a STRING, not ordinal: three values with no lifecycle ordering, so a
+            // string sidesteps the append-only-enum renumbering trap entirely (AGENTS.md, #3087).
+            b.Property(s => s.EventType).HasColumnName("event_type").HasConversion<string>().HasMaxLength(32);
 
             b.ComplexProperty(s => s.TimeRange, tr =>
             {

@@ -10,6 +10,7 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components;
@@ -850,11 +851,45 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Equal("masterclass", cut.Find("select[name=slot-type]").GetAttribute("value"));
     }
 
-    // The type is NOT persisted (#3330): masterclass differs from class solely by the panel header, and
-    // series-ness lives in a RecurrenceGroupId. A control rendered on edit would show a value nothing can
-    // read back — it would say «Заняття» for a master-class every time. Omitted rather than lying.
+    // #3330 — the type is now a real property: it renders in edit mode too, prefilled from the stored
+    // value, so a saved master-class reads back as «Майстер-клас» instead of the pre-#3330 lie («Заняття»
+    // for every saved type, because the control did not exist in edit mode at all).
     [Fact]
-    public void Should_Not_Offer_The_Event_Type_In_Edit_Mode()
+    public void Should_Offer_The_Event_Type_In_Edit_Mode_Prefilled_From_Stored_Value()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft",
+            EventType: "Masterclass");
+
+        var cut = RenderEditPage(id);
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("masterclass", cut.Find("select[name=slot-type]").GetAttribute("value")));
+    }
+
+    // A single occurrence cannot be retyped into or out of a recurrence group after the fact — that would
+    // mean generating or deleting sibling slots, which this form does not do — so a stored Series slot
+    // shows the control but never offers it as a choice.
+    [Fact]
+    public void Should_Disable_The_Event_Type_In_Edit_Mode_When_Stored_As_Series()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft",
+            EventType: "Series");
+
+        var cut = RenderEditPage(id);
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("series", cut.Find("select[name=slot-type]").GetAttribute("value")));
+        Assert.True(cut.Find("select[name=slot-type]").HasAttribute("disabled"));
+    }
+
+    // The companion to the above: Class/Masterclass stay a free relabelling in edit mode — only Series is
+    // locked, because only Series requires sibling slots this form cannot create or remove.
+    [Fact]
+    public void Should_Not_Disable_The_Event_Type_In_Edit_Mode_When_Stored_As_Class()
     {
         var id = Guid.NewGuid();
         var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
@@ -862,9 +897,31 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         var cut = RenderEditPage(id);
 
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("select[name=slot-type]")));
+        Assert.False(cut.Find("select[name=slot-type]").HasAttribute("disabled"));
+    }
+
+    // The exact round trip #3330 exists to make possible: retyping a saved class in edit mode and saving
+    // carries the NEW type into UpdateSlotAsync, not the one that was loaded.
+    [Fact]
+    public void Should_Pass_The_Retyped_EventType_To_UpdateSlot()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
+
+        var cut = RenderEditPage(id);
         cut.WaitForAssertion(() =>
             Assert.Equal("Morning Flow", cut.Find("input[name=slot-title]").GetAttribute("value")));
-        Assert.Empty(cut.FindAll("select[name=slot-type]"));
+
+        cut.Find("select[name=slot-type]").Change("masterclass");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.UpdateCalled);
+        Assert.Equal(ScheduleEventType.Masterclass, _scheduleClient.LastUpdateEventType);
     }
 
     // A Teacher may create a single one-off class (#2763/#2778), so for them there is exactly one option —
@@ -1113,6 +1170,9 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public string? LastCoverImageUrl { get; private set; }
         public bool CreateCalled { get; private set; }
         public Guid? LastSlotId { get; private set; }
+        // #3330 — the type the create/edit page carried into the save call.
+        public ScheduleEventType? LastCreateEventType { get; private set; }
+        public ScheduleEventType? LastUpdateEventType { get; private set; }
 
         // #2095 — the URL UploadSlotCoverImageAsync returns for any upload in this fake.
         public string UploadedCoverImageUrl { get; set; } = "/media/uploaded-cover";
@@ -1133,7 +1193,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
-            int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
+            int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken,
+            ScheduleEventType eventType = ScheduleEventType.Class)
         {
             if (ThrowOnCreate)
                 throw new InvalidOperationException("Unexpected error occurred.");
@@ -1145,9 +1206,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastDescription = description;
             LastCoverImageUrl = coverImageUrl;
             LastSlotId = Guid.NewGuid();
+            LastCreateEventType = eventType;
 
             return Task.FromResult(new ScheduleSlotDto(
-                LastSlotId.Value, title, startUtc, endUtc, capacity, "Draft"));
+                LastSlotId.Value, title, startUtc, endUtc, capacity, "Draft", eventType.ToString()));
         }
 
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(
@@ -1202,7 +1264,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public Task<ScheduleSlotDto> UpdateSlotAsync(
             TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
-            int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
+            int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken,
+            ScheduleEventType? eventType = null)
         {
             UpdateCalled = true;
             LastUpdateInstructorId = instructorId;
@@ -1214,7 +1277,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastUpdatePriceKopecks = priceKopecks;
             LastUpdateDescription = description;
             LastUpdateCoverImageUrl = coverImageUrl;
-            return Task.FromResult(new ScheduleSlotDto(slotId, title, startUtc, endUtc, capacity, "Draft"));
+            LastUpdateEventType = eventType;
+            return Task.FromResult(new ScheduleSlotDto(slotId, title, startUtc, endUtc, capacity, "Draft", (eventType ?? ScheduleEventType.Class).ToString()));
         }
 
         public Task<ScheduleSlotDto> CancelSlotAsync(

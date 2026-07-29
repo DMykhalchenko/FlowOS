@@ -8,7 +8,8 @@ public sealed record ScheduleSlotDto(
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     int Capacity,
-    string Status)
+    string Status,
+    string EventType = "Class")
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -16,5 +17,6 @@ public sealed record ScheduleSlotDto(
         slot.TimeRange.StartUtc,
         slot.TimeRange.EndUtc,
         slot.Capacity,
-        slot.Status.ToString());
+        slot.Status.ToString(),
+        slot.EventType.ToString());
 }

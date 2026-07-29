@@ -19,7 +19,10 @@ public sealed record SlotEditDto(
     string? CoverImageUrl = null,
     // The assigned instructor (#3261), so the edit form can prefill its required teacher select. Null
     // for a slot created before the field existed — the form then simply starts unselected.
-    Guid? InstructorId = null)
+    Guid? InstructorId = null,
+    // #3330 — the stored event type, so the edit form's type control can show it instead of displaying
+    // nothing a saved slot can read back (the #3304 create-only limitation this task removes).
+    string EventType = "Class")
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -33,5 +36,6 @@ public sealed record SlotEditDto(
         slot.Status.ToString(),
         slot.Description,
         slot.CoverImageUrl,
-        slot.InstructorId?.Value);
+        slot.InstructorId?.Value,
+        slot.EventType.ToString());
 }

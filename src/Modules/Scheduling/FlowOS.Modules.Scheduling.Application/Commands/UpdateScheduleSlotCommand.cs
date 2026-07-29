@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Scheduling.Application.Commands;
@@ -27,7 +28,10 @@ public sealed record UpdateScheduleSlotCommand(
     // #3261 — the assigned instructor. Nullable at the boundary (the domain field stays nullable, no
     // migration); the Web edit form enforces it as required. When provided and changed, the handler
     // reassigns via ScheduleSlot.AssignInstructor (DEC-031 substitution). Null = leave the current one.
-    StudioInstructorId? InstructorId = null);
+    StudioInstructorId? InstructorId = null,
+    // #3330 — Class ↔ Masterclass relabelling only; the aggregate refuses claiming or abandoning Series
+    // (SetEventType). Null = leave the current type, matching the InstructorId convention above.
+    ScheduleEventType? EventType = null);
 
 public sealed class UpdateScheduleSlotHandler
 {
@@ -87,6 +91,12 @@ public sealed class UpdateScheduleSlotHandler
         // means "leave the current assignment" (a caller that does not manage the instructor at all).
         if (command.InstructorId is { } instructorId && slot.InstructorId != instructorId)
             slot.AssignInstructor(instructorId);
+
+        // #3330 — same "only if named and changed" shape as the instructor reassignment above: an
+        // ordinary save with no type change must not re-run the aggregate's Series/RecurrenceGroupId
+        // guard for nothing.
+        if (command.EventType is { } eventType && slot.EventType != eventType)
+            slot.SetEventType(eventType);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
