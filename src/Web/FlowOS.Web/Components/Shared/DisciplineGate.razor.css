@@ -199,17 +199,7 @@
     /* Bottom clearance for the floating dock + the fade's roll-off ramp above it (--dock-fade-h,
        #3315), since the full-bleed surface drops flow-content's own safe-area padding (#1778). */
     padding: 14px 0 var(--dock-fade-h);
-    scrollbar-width: thin;
-    scrollbar-color: var(--take-lo) transparent;
-}
-
-.detail::-webkit-scrollbar {
-    width: 6px;
-}
-
-.detail::-webkit-scrollbar-thumb {
-    background: var(--take-lo);
-    border-radius: 3px;
+    /* Scrollbar styling comes from the ONE global rule in app.css (component-canon §4) — #3355. */
 }
 
 /* ── Discipline chips (component-canon §2): no per-chip подложка ── */

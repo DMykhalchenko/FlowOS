@@ -32,8 +32,8 @@
     min-height: 0;
     overflow: auto;
     padding: 14px var(--space-4) calc(var(--dock-fade-h) + var(--space-4));
-    scrollbar-width: thin;
-    scrollbar-color: var(--take-lo) transparent;
+    /* Scrollbar styling comes from the ONE global rule in app.css (component-canon §4) — #3355. It
+       also gains the WebKit half and the hover state this block never had. */
 }
 
 .settings-muted {
