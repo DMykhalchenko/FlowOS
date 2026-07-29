@@ -16,30 +16,20 @@ namespace FlowOS.Web.Seeding;
 
 // #2819 — the REFERENCE («эталон») seed profile for staging at this stage: a single, deliberately
 // authored host studio «Сінтез», run by Маргарита Михальченко (flowos-syntez@flowos.org), teaching
-// Хатха-йога on a 6-month recurring schedule. Like DemoStudiosWithScheduleScenario it provisions ONLY
-// through application command handlers / domain factories (never raw SQL, ADR-0007) and is idempotent —
-// it skips if the tenant slug already exists, so a re-run is a no-op. Unlike the demo stack this is ONE
-// curated studio with explicit, not faked, identity and data.
+// Хатха-йога. #3356 — no schedule is seeded: the owner ruling is that the reference studio's schedule
+// is added by hand on staging, not pre-baked, so this scenario stops at tenant/host/hall/instructor.
+// Like DemoStudiosWithScheduleScenario it provisions ONLY through application command handlers /
+// domain factories (never raw SQL, ADR-0007) and is idempotent — it skips if the tenant slug already
+// exists, so a re-run is a no-op. Unlike the demo stack this is ONE curated studio with explicit, not
+// faked, identity and data.
 internal sealed class ReferenceSyntezScenario : ISeedScenario
 {
-    // Six months of the recurring schedule so a reviewer sees a full season of booking-open classes.
-    private const int ScheduleHorizonDays = 183;
     private const string Password = "Syntez!Ref#2026";
     private const string HostEmail = "flowos-syntez@flowos.org";
     private const string HostName = "Маргарита Михальченко";
     private const string Slug = "sintez";
 
     public string Name => "reference-syntez";
-
-    // Хатха-йога — three classes EVERY day at 10:00, 16:00 and 19:00, each 2 hours (Smith, 2026-07-17;
-    // was 3×/week Mon/Wed/Fri per #2819). One recurring schedule per (day-of-week × daily start time).
-    private static readonly TimeSpan[] DailyStartTimes = [new(10, 0, 0), new(16, 0, 0), new(19, 0, 0)];
-
-    private static readonly ScheduleSpec[] Schedules =
-        Enum.GetValues<DayOfWeek>()
-            .SelectMany(day => DailyStartTimes.Select(start =>
-                new ScheduleSpec(day, start, new TimeSpan(2, 0, 0), "Хатха-йога", 12, "Hatha")))
-            .ToArray();
 
     public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
@@ -112,7 +102,7 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
                 .UploadAsync(hallImage, MediaScope.ForTenant(tenantId), cancellationToken).ConfigureAwait(false)).Key}";
 
         // Головний зал — 12 місць; обладнання: килимки, чаша, дошка з цвяхами (садху), чайна церемонія.
-        var hallId = await services.GetRequiredService<CreateHallHandler>()
+        await services.GetRequiredService<CreateHallHandler>()
             .HandleAsync(new CreateHallCommand(tenantId, "Головний зал", 12,
                 Equipment: "Килимки · чаша · дошка з цвяхами · чайна церемонія",
                 PhotoUrl: hallPhoto, DisciplinesWelcomed: ["Hatha"]), cancellationToken)
@@ -133,31 +123,6 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         await services.GetRequiredService<LinkInstructorActorHandler>()
             .HandleAsync(new LinkInstructorActorCommand(tenantId, instructorId, hostActorId), cancellationToken)
             .ConfigureAwait(false);
-
-        var createRecurring = services.GetRequiredService<CreateRecurringScheduleHandler>();
-        var materialise = services.GetRequiredService<MaterialiseRecurringSlotsHandler>();
-        var openBooking = services.GetRequiredService<OpenSlotForBookingHandler>();
-        var now = DateTimeOffset.UtcNow;
-        var to = now.AddDays(ScheduleHorizonDays);
-
-        foreach (var template in Schedules)
-        {
-            var scheduleResult = await createRecurring
-                .HandleAsync(new CreateRecurringScheduleCommand(
-                    tenantId, template.Title, template.Discipline, template.Capacity, instructorId,
-                    template.Day, template.StartTime, template.Duration, hallId), cancellationToken)
-                .ConfigureAwait(false);
-
-            var materialised = await materialise
-                .HandleAsync(new MaterialiseRecurringSlotsCommand(
-                    tenantId, new RecurringScheduleId(scheduleResult.ScheduleId), now, to, "Europe/Kyiv"), cancellationToken)
-                .ConfigureAwait(false);
-
-            foreach (var slotId in materialised.SlotIds)
-                await openBooking
-                    .HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotId)), cancellationToken)
-                    .ConfigureAwait(false);
-        }
     }
 
     private static void ThrowIfFailed(IdentityResult result, string label)
@@ -166,7 +131,4 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
             throw new InvalidOperationException(
                 $"Reference seed failed ({label}): {string.Join("; ", result.Errors.Select(e => e.Description))}");
     }
-
-    private sealed record ScheduleSpec(
-        DayOfWeek Day, TimeSpan StartTime, TimeSpan Duration, string Title, int Capacity, string Discipline);
 }
