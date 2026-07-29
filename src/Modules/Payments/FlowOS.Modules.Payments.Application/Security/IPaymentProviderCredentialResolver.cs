@@ -3,7 +3,7 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Security;
 
-public sealed record ResolvedProviderCredential(string PlaintextCredential, bool IsPlatformFallback);
+public sealed record ResolvedProviderCredential(string PlaintextCredential, bool IsPlatformFallback, string? PublicKey = null);
 
 /// <summary>
 /// Resolves the plaintext credential to use for a tenant+provider checkout/callback call.

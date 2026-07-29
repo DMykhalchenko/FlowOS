@@ -46,10 +46,16 @@ public sealed class GenerateLiqPayCheckoutHandler
         // Amount in LiqPay is in major currency units (hryvnias), 2 decimal places.
         var amountHryvnias = Money.FromKopecks(command.AmountKopecks).Uah;
 
+        // #3392 — resolved before the payload so the real per-tenant public key can be embedded
+        // directly; a missing one refuses here instead of shipping a placeholder LiqPay would reject.
+        var credential = await _credentialResolver.ResolveAsync(command.TenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(credential.PublicKey))
+            throw new InvalidOperationException("payment.liqpay_public_key_missing");
+
         var payload = new
         {
             version = 3,
-            public_key = "{{liqpay_public_key}}",
+            public_key = credential.PublicKey,
             // A card-on-file save requests a reusable token via action:pay + recurringbytoken:1 — this
             // is still a one-off charge, just one that also returns a token for future off-session use.
             // action:subscribe is a DIFFERENT product (a scheduled recurring-billing subscription,
@@ -71,7 +77,6 @@ public sealed class GenerateLiqPayCheckoutHandler
             result_url = command.ReturnUrl
         };
 
-        var credential = await _credentialResolver.ResolveAsync(command.TenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         var data = _signature.EncodeData(payload);
         var sig = _signature.ComputeSignature(data, credential.PlaintextCredential);
 

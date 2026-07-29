@@ -490,6 +490,9 @@
   <data name="PaymentsSettings.CredentialLabelLiqPay" xml:space="preserve">
     <value>Private key</value>
   </data>
+  <data name="PaymentsSettings.CredentialLabelLiqPayPublicKey" xml:space="preserve">
+    <value>Public key</value>
+  </data>
   <data name="PaymentsSettings.ProviderLabelPrivatBankTerminal" xml:space="preserve">
     <value>PrivatBank Terminal</value>
   </data>
@@ -540,6 +543,9 @@
   </data>
   <data name="PaymentsSettings.ErrCredentialRequired" xml:space="preserve">
     <value>A credential is required.</value>
+  </data>
+  <data name="PaymentsSettings.ErrLiqPayCredentialInvalid" xml:space="preserve">
+    <value>Both the private key and the public key are required.</value>
   </data>
   <data name="PaymentsSettings.ErrPayoutInvalid" xml:space="preserve">
     <value>The payout destination is invalid.</value>

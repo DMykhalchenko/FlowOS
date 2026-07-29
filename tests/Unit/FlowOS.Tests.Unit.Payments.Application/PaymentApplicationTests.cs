@@ -12,8 +12,9 @@ namespace FlowOS.Tests.Unit.Payments.Application;
 file sealed class FakePaymentProviderCredentialResolver : IPaymentProviderCredentialResolver
 {
     public string Credential { get; set; } = "fake-credential";
+    public string? PublicKey { get; set; } = "fake-public-key";
     public Task<ResolvedProviderCredential> ResolveAsync(TenantId tenantId, PaymentProvider provider, CancellationToken ct)
-        => Task.FromResult(new ResolvedProviderCredential(Credential, IsPlatformFallback: false));
+        => Task.FromResult(new ResolvedProviderCredential(Credential, IsPlatformFallback: false, PublicKey: PublicKey));
 }
 
 file sealed class FakePaymentRepository : IPaymentRepository
@@ -237,6 +238,31 @@ public sealed class PaymentApplicationTests
         Assert.Contains("\"paytypes\"", json);
         Assert.Contains("apay", json);
         Assert.Contains("gpay", json);
+    }
+
+    // #3392 — the payload's public_key must be the resolved credential's real key, never the
+    // never-substituted "{{liqpay_public_key}}" template literal LiqPay always rejected.
+    [Fact]
+    public async Task GenerateCheckout_Payload_UsesResolvedPublicKey()
+    {
+        var resolver = new FakePaymentProviderCredentialResolver { PublicKey = "sandbox_i00000000" };
+        var result = await new GenerateLiqPayCheckoutHandler(new FakePaymentRepository(), new FakeSignatureService(), resolver)
+            .HandleAsync(new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-pubkey", 10000, "Membership", "https://cb", "https://ret"), CancellationToken.None);
+
+        var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(result.Data));
+        Assert.Contains("\"public_key\":\"sandbox_i00000000\"", json);
+        Assert.DoesNotContain("{{liqpay_public_key}}", json);
+    }
+
+    [Fact]
+    public async Task GenerateCheckout_NoPublicKeyResolved_Throws()
+    {
+        var resolver = new FakePaymentProviderCredentialResolver { PublicKey = null };
+        var handler = new GenerateLiqPayCheckoutHandler(new FakePaymentRepository(), new FakeSignatureService(), resolver);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-nopubkey", 10000, "Membership", "https://cb", "https://ret"), CancellationToken.None));
+        Assert.Equal("payment.liqpay_public_key_missing", ex.Message);
     }
 
     [Fact]

@@ -34,6 +34,16 @@ public sealed class PaymentProviderCredentialResolver : IPaymentProviderCredenti
         if (connection is { Status: PaymentProviderConnectionStatus.Connected })
         {
             var plaintext = _encryption.Decrypt(connection.CredentialRef.CipherText, tenantId);
+
+            // #3392 — LiqPay packs private+public key into one opaque string (LiqPayCredential.Encode),
+            // the same trick PrivatBankTerminalCredential uses for its two-part secret. Every other
+            // provider's plaintext is the credential itself.
+            if (provider == PaymentProvider.LiqPay)
+            {
+                var pair = LiqPayCredential.Decode(plaintext);
+                return new ResolvedProviderCredential(pair.PrivateKey, IsPlatformFallback: false, PublicKey: pair.PublicKey);
+            }
+
             return new ResolvedProviderCredential(plaintext, IsPlatformFallback: false);
         }
 
@@ -58,6 +68,10 @@ public sealed class PaymentProviderCredentialResolver : IPaymentProviderCredenti
             PaymentProvider.PrivatBankTerminal => "PrivatBankTerminal:Credential",
             _ => throw new InvalidOperationException("payment.provider_not_supported"),
         };
+
+        if (provider == PaymentProvider.LiqPay)
+            return new ResolvedProviderCredential(_configuration[configKey] ?? string.Empty, IsPlatformFallback: true, PublicKey: _configuration["LiqPay:PublicKey"]);
+
         return new ResolvedProviderCredential(_configuration[configKey] ?? string.Empty, IsPlatformFallback: true);
     }
 }

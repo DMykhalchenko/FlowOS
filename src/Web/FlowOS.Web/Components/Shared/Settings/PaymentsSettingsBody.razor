@@ -73,11 +73,11 @@ else
                                        Type="password"
                                        Value="@row.CredentialInput"
                                        OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)" />
-                        @if (provider == PaymentProvider.PrivatBankTerminal)
+                        @if (SecondaryLabel(provider) is { } rotateSecondaryLabel)
                         {
-                            <FlowLineField Label="@Shared["PaymentsSettings.CredentialLabelPrivatBankKey"]"
+                            <FlowLineField Label="@rotateSecondaryLabel"
                                            Name="@($"rotate-{provider}-key")"
-                                           Type="password"
+                                           Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
                                            Value="@row.SecondaryInput"
                                            OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)" />
                         }
@@ -102,12 +102,13 @@ else
                                Type="password"
                                Value="@row.CredentialInput"
                                OnValueChange="@(e => row.CredentialInput = e.Value?.ToString() ?? string.Empty)" />
-                @* #2870 — PrivatBank Terminal carries a two-part secret; the second field is the signing key. *@
-                @if (provider == PaymentProvider.PrivatBankTerminal)
+                @* #2870 — PrivatBank Terminal carries a two-part secret; the second field is the signing key.
+                   #3392 — LiqPay carries a two-part credential too: the private key above, the public key here. *@
+                @if (SecondaryLabel(provider) is { } connectSecondaryLabel)
                 {
-                    <FlowLineField Label="@Shared["PaymentsSettings.CredentialLabelPrivatBankKey"]"
+                    <FlowLineField Label="@connectSecondaryLabel"
                                    Name="@($"connect-{provider}-key")"
-                                   Type="password"
+                                   Type="@(provider == PaymentProvider.LiqPay ? "text" : "password")"
                                    Value="@row.SecondaryInput"
                                    OnValueChange="@(e => row.SecondaryInput = e.Value?.ToString() ?? string.Empty)" />
                 }
@@ -431,24 +432,34 @@ else
         _ => string.Empty,
     };
 
-    // #2870 — every provider but PrivatBank Terminal is a single secret; the Terminal needs both the clid
-    // (CredentialInput) and the signing key (SecondaryInput). The pair is encoded into the one opaque
-    // credential the connect/rotate handlers persist (PrivatBankTerminalCredential), so nothing else in
-    // the settings/connection flow changes shape.
+    // #2870/#3392 — PrivatBank Terminal and LiqPay are two-part secrets: the Terminal needs the clid
+    // (CredentialInput) plus the signing key (SecondaryInput); LiqPay needs the private key
+    // (CredentialInput) plus the public key LiqPay requires in every checkout payload (SecondaryInput).
+    // Every other provider is a single secret. null means "no second field for this provider".
+    private string? SecondaryLabel(PaymentProvider provider) => provider switch
+    {
+        PaymentProvider.PrivatBankTerminal => Shared["PaymentsSettings.CredentialLabelPrivatBankKey"].Value,
+        PaymentProvider.LiqPay => Shared["PaymentsSettings.CredentialLabelLiqPayPublicKey"].Value,
+        _ => null,
+    };
+
     private static bool CredentialComplete(PaymentProvider provider, RowState row) =>
         !string.IsNullOrWhiteSpace(row.CredentialInput)
-        && (provider != PaymentProvider.PrivatBankTerminal || !string.IsNullOrWhiteSpace(row.SecondaryInput));
+        && (provider is not (PaymentProvider.PrivatBankTerminal or PaymentProvider.LiqPay) || !string.IsNullOrWhiteSpace(row.SecondaryInput));
 
-    private static string EncodeCredential(PaymentProvider provider, RowState row) =>
-        provider == PaymentProvider.PrivatBankTerminal
-            ? PrivatBankTerminalCredential.Create(row.CredentialInput, row.SecondaryInput).Encode()
-            : row.CredentialInput;
+    private static string EncodeCredential(PaymentProvider provider, RowState row) => provider switch
+    {
+        PaymentProvider.PrivatBankTerminal => PrivatBankTerminalCredential.Create(row.CredentialInput, row.SecondaryInput).Encode(),
+        PaymentProvider.LiqPay => LiqPayCredential.Create(row.CredentialInput, row.SecondaryInput).Encode(),
+        _ => row.CredentialInput,
+    };
 
     private string MapError(string? errorCode) => errorCode switch
     {
         "payment.provider_already_connected" => Shared["PaymentsSettings.ErrAlreadyConnected"],
         "payment.provider_not_connected" => Shared["PaymentsSettings.ErrNotConnected"],
         "payment.credential_required" => Shared["PaymentsSettings.ErrCredentialRequired"],
+        "payment.liqpay_credential_invalid" => Shared["PaymentsSettings.ErrLiqPayCredentialInvalid"],
         "payment.payout_destination_invalid" => Shared["PaymentsSettings.ErrPayoutInvalid"],
         "payment.provider_disconnect_blocked_pending_payments" => Shared["PaymentsSettings.ErrPendingPayments"],
         _ => Shared["PaymentsSettings.ErrGeneric"],
