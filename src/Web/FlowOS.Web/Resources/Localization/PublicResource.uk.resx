@@ -1829,6 +1829,9 @@
   <data name="Detail.RescheduleFailed" xml:space="preserve">
     <value>Не вдалося перенести бронювання — ваше початкове бронювання без змін.</value>
   </data>
+  <data name="Detail.PayProviderNotConfigured" xml:space="preserve">
+    <value>Онлайн-оплата для цієї студії ще не налаштована. Якщо ви її власник — перепідключіть платіжного провайдера в налаштуваннях оплат, потрібні обидва ключі.</value>
+  </data>
   <data name="Detail.RescheduleOriginalNotReleased" xml:space="preserve">
     <value>Нове бронювання створено, але початкове не звільнено — скасуйте його вручну.</value>
   </data>

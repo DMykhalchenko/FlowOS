@@ -277,6 +277,39 @@ public sealed class PaymentApplicationTests
         Assert.Equal("payment.liqpay_public_key_missing", ex.Message);
     }
 
+    // #3408 — the refusal used to run AFTER the Payment row was committed, so every attempt by a studio
+    // whose credential predates the public-key split stranded a Pending payment. That was not merely
+    // untidy: a Pending payment blocks RotatePaymentProviderCredential tenant-wide, so the wreckage of the
+    // failed attempt locked the owner out of the one change that would have fixed it, and the next attempt
+    // found the stranded row and offered no checkout at all.
+    [Fact]
+    public async Task GenerateCheckout_NoPublicKeyResolved_StrandsNoPaymentRow()
+    {
+        var repo = new FakePaymentRepository();
+        var handler = new GenerateLiqPayCheckoutHandler(
+            repo, new FakeSignatureService(), new FakePaymentProviderCredentialResolver { PublicKey = null });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-stranded", 10000, "Membership", "https://cb", "https://ret"), CancellationToken.None));
+
+        Assert.Null(await repo.FindByOrderIdAsync(Tenant, "order-stranded", CancellationToken.None));
+        Assert.Equal(0, await repo.CountByTenantAsync(Tenant, PaymentStatus.Pending, CancellationToken.None));
+    }
+
+    // The control: a checkout that SUCCEEDS must still leave its Pending row behind, or the reordering
+    // above would have "fixed" the strand by never recording the payment at all.
+    [Fact]
+    public async Task GenerateCheckout_WhenItSucceeds_StillRecordsThePendingPayment()
+    {
+        var repo = new FakePaymentRepository();
+        await new GenerateLiqPayCheckoutHandler(repo, new FakeSignatureService(), new FakePaymentProviderCredentialResolver())
+            .HandleAsync(new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-recorded", 10000, "Membership", "https://cb", "https://ret"), CancellationToken.None);
+
+        var payment = await repo.FindByOrderIdAsync(Tenant, "order-recorded", CancellationToken.None);
+        Assert.NotNull(payment);
+        Assert.Equal(PaymentStatus.Pending, payment.Status);
+    }
+
     [Fact]
     public async Task GenerateCheckout_DuplicateOrderId_Throws()
     {
