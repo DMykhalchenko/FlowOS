@@ -19,7 +19,14 @@ public sealed class WebClientScopeIsolationGuardTests
         // CrmAdminClient migrated (#2168): it raced the circuit's CrmDbContext and the «Клієнти» cell's own
         // SafeLoadAsync swallowed the crash — so a studio with seven clients was told "Nobody joined in this
         // period." A degraded cell is worse than a broken one: it is calm, wrong, and believable.
-        "ScheduleAdminClient", "StudioInstructorClient",
+        // ScheduleAdminClient migrated (#3396): it injected ten handlers plus IBookingRepository, so every
+        // /me/feed load queried the circuit's DbContext through it while the page's own ring/entitlement
+        // reads were in flight — 31 «A second operation was started on this context instance» in five
+        // minutes on staging, and twice the concurrent use desynchronised the Npgsql wire protocol
+        // («Internal Npgsql bug: unexpected value 215 of enum BackendMessageCode»). That last part is why
+        // it mattered more than the noise suggested: a desynced connection can also return the WRONG ROWS
+        // without throwing at all, and SafeLoadAsync was swallowing the throwing half into an empty cell.
+        "StudioInstructorClient",
         // StudentBookingClient migrated (#3138): it raced the circuit's DbContext and emptied the «Актуальне»
         // commitment feed intermittently — a booked-history half that silently vanished, found live while
         // verifying #3110's attendance mark that rides on those same rows.

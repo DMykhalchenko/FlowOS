@@ -8,6 +8,7 @@ using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -35,66 +36,64 @@ public interface IScheduleAdminClient
     Task<string> UploadSlotCoverImageAsync(TenantId tenantId, string contentType, Stream stream, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Resolves every handler and repository per operation from a fresh <see cref="IServiceScopeFactory"/>
+/// child scope (ADR-0014). Constructor-injecting them binds this client to the circuit's single Scoped
+/// DbContext, and two components querying at once then race on it — which is exactly what happened on
+/// /me/feed: 31 «A second operation was started on this context instance» in five minutes, twice
+/// desynchronising the Npgsql wire protocol (#3396). Every method must await INSIDE its scope; returning
+/// the Task would dispose the scope before the query runs.
+/// </summary>
 public sealed class ScheduleAdminClient : IScheduleAdminClient
 {
-    private readonly GetTenantScheduleQueryHandler _getSlots;
-    private readonly GetTenantSlotsInWindowQueryHandler _getSlotsInWindow;
-    private readonly GetHallsHandler _getHalls;
-    private readonly CreateScheduleSlotHandler _create;
-    private readonly CreateSlotSeriesHandler _createSeries;
-    private readonly OpenSlotForBookingHandler _open;
-    private readonly CancelSlotHandler _cancel;
-    private readonly UpdateScheduleSlotHandler _update;
-    private readonly GetSlotForEditHandler _getForEdit;
-    private readonly GetClassAvailabilityQueryHandler _availability;
-    private readonly IBookingRepository _bookingRepository;
-    private readonly MediaUploadService _uploads;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public ScheduleAdminClient(
-        GetTenantScheduleQueryHandler getSlots,
-        GetTenantSlotsInWindowQueryHandler getSlotsInWindow,
-        GetHallsHandler getHalls,
-        CreateScheduleSlotHandler create,
-        CreateSlotSeriesHandler createSeries,
-        OpenSlotForBookingHandler open,
-        CancelSlotHandler cancel,
-        UpdateScheduleSlotHandler update,
-        GetSlotForEditHandler getForEdit,
-        GetClassAvailabilityQueryHandler availability,
-        IBookingRepository bookingRepository,
-        MediaUploadService uploads)
+    public ScheduleAdminClient(IServiceScopeFactory scopeFactory)
     {
-        _getSlots = getSlots;
-        _getSlotsInWindow = getSlotsInWindow;
-        _getHalls = getHalls;
-        _create = create;
-        _createSeries = createSeries;
-        _open = open;
-        _cancel = cancel;
-        _update = update;
-        _getForEdit = getForEdit;
-        _availability = availability;
-        _bookingRepository = bookingRepository;
-        _uploads = uploads;
+        _scopeFactory = scopeFactory;
     }
 
-    public Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
-        => _getSlots.HandleAsync(new GetTenantScheduleQuery(tenantId, PageRequest.Of(page, pageSize)), cancellationToken);
+    public async Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetTenantScheduleQueryHandler>();
+        return await handler.HandleAsync(new GetTenantScheduleQuery(tenantId, PageRequest.Of(page, pageSize)), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
-        => _getHalls.HandleAsync(new GetHallsQuery(tenantId), cancellationToken);
+    public async Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetHallsHandler>();
+        return await handler.HandleAsync(new GetHallsQuery(tenantId), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class)
-        => _create.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity, discipline, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, EventType: eventType), cancellationToken);
+    public async Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType eventType = ScheduleEventType.Class)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<CreateScheduleSlotHandler>();
+        return await handler.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity, discipline, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, EventType: eventType), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
-        => _getForEdit.HandleAsync(new GetSlotForEditQuery(tenantId, new ScheduleSlotId(slotId)), cancellationToken);
+    public async Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetSlotForEditHandler>();
+        return await handler.HandleAsync(new GetSlotForEditQuery(tenantId, new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null)
-        => _update.HandleAsync(new UpdateScheduleSlotCommand(tenantId, new ScheduleSlotId(slotId), title, startUtc, endUtc, capacity, HallId: hallId is null ? null : new HallId(hallId.Value), Discipline: discipline, PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, InstructorId: ToInstructorId(instructorId), EventType: eventType), cancellationToken);
+    public async Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, ScheduleEventType? eventType = null)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<UpdateScheduleSlotHandler>();
+        return await handler.HandleAsync(new UpdateScheduleSlotCommand(tenantId, new ScheduleSlotId(slotId), title, startUtc, endUtc, capacity, HallId: hallId is null ? null : new HallId(hallId.Value), Discipline: discipline, PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl, InstructorId: ToInstructorId(instructorId), EventType: eventType), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
-        => _createSeries.HandleAsync(new CreateSlotSeriesCommand(tenantId, title, startUtc, endUtc, capacity, frequency, discipline, untilUtc, occurrenceCount, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl), cancellationToken);
+    public async Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<CreateSlotSeriesHandler>();
+        return await handler.HandleAsync(new CreateSlotSeriesCommand(tenantId, title, startUtc, endUtc, capacity, frequency, discipline, untilUtc, occurrenceCount, InstructorId: ToInstructorId(instructorId), HallId: hallId is null ? null : new HallId(hallId.Value), PriceKopecks: priceKopecks, Description: description, CoverImageUrl: coverImageUrl), cancellationToken).ConfigureAwait(false);
+    }
 
     // #3261 — the form carries the instructor as a plain Guid (the Web layer holds no Scheduling ids);
     // wrap it at the boundary. Null means "no instructor named", which the domain still allows: the
@@ -108,26 +107,49 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
     {
         using var buffer = new MemoryStream();
         await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
-        var mediaRef = await _uploads.UploadAsync(
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var uploads = scope.ServiceProvider.GetRequiredService<MediaUploadService>();
+        var mediaRef = await uploads.UploadAsync(
             new MediaContent(buffer.ToArray(), contentType),
             MediaScope.ForTenant(tenantId),
             cancellationToken).ConfigureAwait(false);
         return $"/media/{mediaRef}";
     }
 
-    public Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(
+    public async Task<IReadOnlyList<ScheduleSlotDto>> GetSlotsInWindowAsync(
         TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
-        => _getSlotsInWindow.HandleAsync(new GetTenantSlotsInWindowQuery(tenantId, from, to), cancellationToken);
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetTenantSlotsInWindowQueryHandler>();
+        return await handler.HandleAsync(new GetTenantSlotsInWindowQuery(tenantId, from, to), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
-        => _open.HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotId)), cancellationToken);
+    public async Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<OpenSlotForBookingHandler>();
+        return await handler.HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
-        => _cancel.HandleAsync(new CancelSlotCommand(tenantId, new ScheduleSlotId(slotId), reasonCode), cancellationToken);
+    public async Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<CancelSlotHandler>();
+        return await handler.HandleAsync(new CancelSlotCommand(tenantId, new ScheduleSlotId(slotId), reasonCode), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
-        => _availability.HandleAsync(
+    // The availability handler takes a callback that queries the booking repository, so BOTH must come
+    // from the SAME child scope and the handler must be awaited inside it — the callback runs during the
+    // handler's execution, and returning the Task would dispose the scope out from under it.
+    public async Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetClassAvailabilityQueryHandler>();
+        var bookings = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+        return await handler.HandleAsync(
             new GetClassAvailabilityQuery(tenantId, new ScheduleSlotId(slotId)),
-            id => _bookingRepository.CountConfirmedForSlotAsync(tenantId, new SlotId(id), cancellationToken),
-            cancellationToken);
+            id => bookings.CountConfirmedForSlotAsync(tenantId, new SlotId(id), cancellationToken),
+            cancellationToken).ConfigureAwait(false);
+    }
 }
