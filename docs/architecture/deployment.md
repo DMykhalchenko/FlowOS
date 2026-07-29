@@ -140,6 +140,12 @@ silently ignores the header. That is safe here precisely because `web` is publis
 directly must revisit it. `X-Forwarded-For` is deliberately not processed — see the note in
 `Program.cs`.
 
+The per-IP rate-limit policies (`SecurityExtensions.AddFlowOsRateLimiting`: "anonymous",
+"authenticated" fallback, "conversion") key on the tunnel-supplied `CF-Connecting-IP` header instead,
+with a fallback to `Connection.RemoteIpAddress` for local dev where the header is absent (#3347).
+Without this every visitor behind the tunnel shared one partition, so the caps applied site-wide
+rather than per visitor.
+
 ### One-time setup
 
 1. Install Podman + podman-compose; enable **rootless** Podman for the deploy user

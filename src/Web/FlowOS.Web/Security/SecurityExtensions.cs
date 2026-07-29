@@ -73,6 +73,23 @@ internal static class SecurityExtensions
         return services;
     }
 
+    // #3347 — staging/prod publish web on 127.0.0.1:8080, reachable only through the cloudflared
+    // tunnel container, so context.Connection.RemoteIpAddress is the tunnel's address for every
+    // request and every visitor lands in one partition. The tunnel supplies the real client address
+    // in CF-Connecting-IP, which is read explicitly here rather than via ForwardedHeaders/X-Forwarded-For
+    // (#3345 leaves that header unprocessed on purpose: it is caller-supplied, and with KnownProxies
+    // cleared, honouring it would let anyone mint their own partition and bypass the limiter). Falls
+    // back to RemoteIpAddress when the header is absent, which is the case for local dev (no tunnel
+    // in front) and for any deployment that isn't behind cloudflared.
+    private static string ResolveClientIp(HttpContext context)
+    {
+        var forwarded = context.Request.Headers["CF-Connecting-IP"].ToString();
+        if (!string.IsNullOrWhiteSpace(forwarded))
+            return forwarded;
+
+        return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    }
+
     private static IServiceCollection AddFlowOsRateLimiting(
         this IServiceCollection services, IConfiguration configuration)
     {
@@ -92,7 +109,7 @@ internal static class SecurityExtensions
             // Anonymous endpoints: 60 requests per minute per IP
             options.AddPolicy("anonymous", context =>
             {
-                var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                var ip = ResolveClientIp(context);
                 return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = 60,
@@ -107,8 +124,7 @@ internal static class SecurityExtensions
             {
                 var tenantId = context.User.FindFirst("tenant_id")?.Value
                     ?? context.User.FindFirst("tenantId")?.Value
-                    ?? context.Connection.RemoteIpAddress?.ToString()
-                    ?? "unknown";
+                    ?? ResolveClientIp(context);
 
                 return RateLimitPartition.GetFixedWindowLimiter(tenantId, _ => new FixedWindowRateLimiterOptions
                 {
@@ -125,7 +141,7 @@ internal static class SecurityExtensions
             // disabled. The 429 short-circuits BEFORE the handler, so a throttled burst persists no leads.
             options.AddPolicy("conversion", context =>
             {
-                var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                var ip = ResolveClientIp(context);
                 if (!conversionEnabled)
                     return RateLimitPartition.GetNoLimiter(ip);
                 return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
