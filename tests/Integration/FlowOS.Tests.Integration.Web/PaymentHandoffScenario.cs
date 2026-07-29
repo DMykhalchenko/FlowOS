@@ -145,7 +145,53 @@ public sealed class PaymentHandoffScenario
         Assert.Null(otherStudio.Status);
     }
 
+    // #3388 — LastVerifiedAt was declared, EF-mapped and DTO-projected with no writer anywhere, so it read
+    // as "confirmed working" while being incapable of ever being true. The unit tests assert on the
+    // in-memory aggregate, which cannot tell a mapped column from an unmapped one; only a real DbContext
+    // round-trip proves the value actually lands in last_verified_at.
+    [Fact]
+    public async Task LiqPayCallingBack_LeavesTheStudiosConnectionVerified_InTheDatabase()
+    {
+        var world = _world;
+        var tenant = TenantId.New();
+        var orderId = "booking-" + Guid.NewGuid();
+
+        await TheStudioHasConnectedLiqPayAsync(world, tenant);
+        await StudentIsHandedToCheckoutAsync(world, tenant, orderId);
+
+        Assert.Null(await TheStoredConnectionsVerificationAsync(world, tenant));
+
+        await LiqPayCallsBackAsync(world, tenant, orderId, status: "success");
+
+        Assert.NotNull(await TheStoredConnectionsVerificationAsync(world, tenant));
+    }
+
     // ── the handoff's steps ──────────────────────────────────────────────────────────────────────────
+
+    private static async Task TheStudioHasConnectedLiqPayAsync(ScenarioWorld world, TenantId tenant)
+    {
+        await using var db = new PaymentsDbContext(world.OptionsFor<PaymentsDbContext>());
+        var repository = new PaymentProviderConnectionRepository(db);
+
+        await repository.AddAsync(
+            PaymentProviderConnection.Connect(
+                tenant, PaymentProvider.LiqPay, new ProviderCredential("ciphertext"),
+                payoutDestination: null, Guid.NewGuid(), DateTimeOffset.UtcNow),
+            CancellationToken.None);
+        await repository.SaveChangesAsync(CancellationToken.None);
+    }
+
+    // Read through a FRESH DbContext, so a value that only ever existed in the previous context's change
+    // tracker cannot pass for a persisted one.
+    private static async Task<DateTimeOffset?> TheStoredConnectionsVerificationAsync(ScenarioWorld world, TenantId tenant)
+    {
+        await using var db = new PaymentsDbContext(world.OptionsFor<PaymentsDbContext>());
+        var connection = await new PaymentProviderConnectionRepository(db)
+            .FindAsync(tenant, PaymentProvider.LiqPay, CancellationToken.None);
+
+        return connection?.LastVerifiedAt;
+    }
+
 
     // The spot is already reserved (book-then-pay); this is the payment the checkout creates for it.
     private static async Task StudentIsHandedToCheckoutAsync(ScenarioWorld world, TenantId tenant, string orderId)
@@ -173,7 +219,10 @@ public sealed class PaymentHandoffScenario
             // The saved-card path (#2296/DEC-067) is a real collaborator of the callback handler, so it
             // is constructed rather than stubbed — this scenario simply never sends card-token fields.
             new SaveStoredPaymentMethodHandler(
-                new StoredPaymentMethodRepository(db), new HandoffEncryption(), new Sha256ProviderTokenHasher()));
+                new StoredPaymentMethodRepository(db), new HandoffEncryption(), new Sha256ProviderTokenHasher()),
+            // #3388 — also real: the callback stamps LastVerifiedAt on the tenant's connection when the
+            // signature validated against its own credential.
+            new PaymentProviderConnectionRepository(db));
 
         await handler.HandleAsync(new ProcessLiqPayCallbackCommand(
             tenant, data, Sign(data), orderId, status, failureCode, null, null, null), CancellationToken.None);

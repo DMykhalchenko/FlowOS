@@ -25,13 +25,16 @@ public sealed class CreateMonobankInvoiceHandler
     private readonly IPaymentRepository _repository;
     private readonly IMonobankApiClient _api;
     private readonly IPaymentProviderCredentialResolver _credentialResolver;
+    private readonly IPaymentProviderConnectionRepository _connections;
 
     public CreateMonobankInvoiceHandler(
-        IPaymentRepository repository, IMonobankApiClient api, IPaymentProviderCredentialResolver credentialResolver)
+        IPaymentRepository repository, IMonobankApiClient api, IPaymentProviderCredentialResolver credentialResolver,
+        IPaymentProviderConnectionRepository connections)
     {
         _repository = repository;
         _api = api;
         _credentialResolver = credentialResolver;
+        _connections = connections;
     }
 
     public async Task<MonobankInvoiceResult> HandleAsync(CreateMonobankInvoiceCommand command, CancellationToken cancellationToken)
@@ -51,6 +54,17 @@ public sealed class CreateMonobankInvoiceHandler
             command.SaveCard, command.WalletId, cancellationToken).ConfigureAwait(false);
 
         payment.AttachMonobankInvoice(new MonobankInvoiceId(invoiceId), pageUrl, DateTimeOffset.UtcNow);
+
+        // monobank accepted the tenant's own token, which is what earns LastVerifiedAt (#3388). No row
+        // means the credential came from the platform-wide dev fallback (ADR-0009), which belongs to no
+        // tenant connection — nothing to stamp.
+        var connection = await _connections
+            .FindAsync(command.TenantId, PaymentProvider.Monobank, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (connection is { Status: PaymentProviderConnectionStatus.Connected })
+            connection.MarkVerified(DateTimeOffset.UtcNow);
+
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return new MonobankInvoiceResult(pageUrl, payment.Id.Value, invoiceId);

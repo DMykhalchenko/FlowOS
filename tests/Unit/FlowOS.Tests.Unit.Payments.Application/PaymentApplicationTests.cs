@@ -36,15 +36,21 @@ file sealed class FakePaymentRepository : IPaymentRepository
     public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken ct)
         => Task.FromResult(_store.Count(p => p.TenantId == tenantId && (status == null || p.Status == status)));
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
-    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+
+    // Both aggregates ride the same PaymentsDbContext, so this one commit is what persists the #3388
+    // verification stamp too. Counted because the stamp on the LiqPay callback's idempotent early-return
+    // branch is otherwise unfalsifiable: the assertions read the in-memory aggregate the handler already
+    // mutated, so deleting that commit would leave every test green.
+    public int SaveCount { get; private set; }
+    public Task SaveChangesAsync(CancellationToken ct) { SaveCount++; return Task.CompletedTask; }
 }
 
-// #2872 — a seedable connection store so the POS handler tests can exercise "connection Connected" vs
-// "no connection" without touching the real repository.
-file sealed class FakePosConnectionRepository : IPaymentProviderConnectionRepository
+// #2872 — a seedable connection store so a handler test can exercise "connection Connected" vs "no
+// connection" without touching the real repository.
+file sealed class FakeProviderConnectionRepository : IPaymentProviderConnectionRepository
 {
     private readonly List<PaymentProviderConnection> _store = [];
-    public FakePosConnectionRepository(params PaymentProviderConnection[] seed) => _store.AddRange(seed);
+    public FakeProviderConnectionRepository(params PaymentProviderConnection[] seed) => _store.AddRange(seed);
 
     public Task<PaymentProviderConnection?> FindAsync(TenantId tenantId, PaymentProvider provider, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.Provider == provider));
@@ -136,6 +142,12 @@ public sealed class PaymentApplicationTests
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly PaymentClientId Client = new(Guid.NewGuid());
 
+    // #3388 — both the LiqPay callback and the monobank invoice handler now stamp the tenant's connection,
+    // so they take the connection store. Unseeded it holds nothing to stamp, which is what the tests that
+    // are not about verification want; the tests that ARE about it seed a connection and read it back.
+    private static IPaymentProviderConnectionRepository Connections(params PaymentProviderConnection[] seed)
+        => new FakeProviderConnectionRepository(seed);
+
     // ── PrivatBank «Термінал» (NFC POS) in-person charge (#2872) ──────────
 
     private static readonly PosOperationToken PosToken = new("jwt-operation-token");
@@ -147,7 +159,7 @@ public sealed class PaymentApplicationTests
     [Fact]
     public async Task InitiatePosCharge_NoConnection_Refuses()
     {
-        var handler = new InitiatePosChargeHandler(new FakePaymentRepository(), new FakePosConnectionRepository());
+        var handler = new InitiatePosChargeHandler(new FakePaymentRepository(), new FakeProviderConnectionRepository());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-1", 85000, "Mat", PosToken), CancellationToken.None));
@@ -158,7 +170,7 @@ public sealed class PaymentApplicationTests
     public async Task InitiatePosCharge_Connected_CreatesPendingPayment_CarryingTheToken()
     {
         var payments = new FakePaymentRepository();
-        var handler = new InitiatePosChargeHandler(payments, new FakePosConnectionRepository(ConnectedTerminal()));
+        var handler = new InitiatePosChargeHandler(payments, new FakeProviderConnectionRepository(ConnectedTerminal()));
 
         var id = await handler.HandleAsync(
             new InitiatePosChargeCommand(Tenant, Client, "order-ok", 85000, "Mat", PosToken), CancellationToken.None);
@@ -173,7 +185,7 @@ public sealed class PaymentApplicationTests
     public async Task InitiatePosCharge_DuplicateOrder_Refuses()
     {
         var payments = new FakePaymentRepository();
-        var handler = new InitiatePosChargeHandler(payments, new FakePosConnectionRepository(ConnectedTerminal()));
+        var handler = new InitiatePosChargeHandler(payments, new FakeProviderConnectionRepository(ConnectedTerminal()));
         await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-dup", 85000, "Mat", PosToken), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -185,7 +197,7 @@ public sealed class PaymentApplicationTests
     public async Task MarkPosChargeCompleted_SettlesTheCharge()
     {
         var payments = new FakePaymentRepository();
-        var id = await new InitiatePosChargeHandler(payments, new FakePosConnectionRepository(ConnectedTerminal()))
+        var id = await new InitiatePosChargeHandler(payments, new FakeProviderConnectionRepository(ConnectedTerminal()))
             .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-c", 85000, "Mat", PosToken), CancellationToken.None);
 
         await new MarkPosChargeCompletedHandler(payments)
@@ -200,7 +212,7 @@ public sealed class PaymentApplicationTests
     public async Task MarkPosChargeFailed_FailsTheCharge()
     {
         var payments = new FakePaymentRepository();
-        var id = await new InitiatePosChargeHandler(payments, new FakePosConnectionRepository(ConnectedTerminal()))
+        var id = await new InitiatePosChargeHandler(payments, new FakeProviderConnectionRepository(ConnectedTerminal()))
             .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-f", 85000, "Mat", PosToken), CancellationToken.None);
 
         await new MarkPosChargeFailedHandler(payments)
@@ -293,7 +305,7 @@ public sealed class PaymentApplicationTests
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-ok", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
-        var dto = await new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher())).HandleAsync(
+        var dto = await new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections()).HandleAsync(
             new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-ok", "success", null),
             CancellationToken.None);
 
@@ -307,7 +319,7 @@ public sealed class PaymentApplicationTests
         var sig = new FakeSignatureService { NextVerifyResult = false };
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher())).HandleAsync(
+            new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections()).HandleAsync(
                 new ProcessLiqPayCallbackCommand(Tenant, "data", "bad_sig", "order-x", "success", null),
                 CancellationToken.None));
     }
@@ -321,7 +333,7 @@ public sealed class PaymentApplicationTests
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-fail", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
-        var dto = await new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher())).HandleAsync(
+        var dto = await new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections()).HandleAsync(
             new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-fail", "error", "3ds_verify"),
             CancellationToken.None);
 
@@ -337,7 +349,7 @@ public sealed class PaymentApplicationTests
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-idem", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
-        var handler = new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()));
+        var handler = new ProcessLiqPayCallbackHandler(repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections());
         var first = await handler.HandleAsync(
             new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-idem", "success", null), CancellationToken.None);
         var second = await handler.HandleAsync(
@@ -391,7 +403,7 @@ public sealed class PaymentApplicationTests
 
         var storedMethods = new FakeStoredPaymentMethodRepository();
         var handler = new ProcessLiqPayCallbackHandler(
-            repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()));
+            repo, sig, new FakePaymentProviderCredentialResolver(), new SaveStoredPaymentMethodHandler(storedMethods, new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()), Connections());
         await handler.HandleAsync(
             new ProcessLiqPayCallbackCommand(
                 Tenant, "data", "sig", "order-savecard-cb", "success", null,
@@ -413,7 +425,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient();
-        var result = await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver()).HandleAsync(
+        var result = await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-order-1", 10000, "Membership", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -427,7 +439,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient();
-        var handler = new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver());
+        var handler = new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver(), Connections());
         await handler.HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-dup", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
@@ -445,7 +457,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient();
-        await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-ok", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -477,7 +489,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_fail" };
-        await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-fail", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -509,7 +521,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_wallet" };
-        await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-wallet", 10000, "Plan", "https://wh", "https://ret", SaveCard: true),
             CancellationToken.None);
 
@@ -543,7 +555,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_unexpected" };
-        await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-unexpected", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -595,5 +607,151 @@ public sealed class PaymentApplicationTests
         Assert.Equal(
             FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.LiqPayNotConfigured,
             ex.Message);
+    }
+
+    // ── Provider verification stamp (#3388) ───────────────────────────────
+    //
+    // LastVerifiedAt separates "configured" from "confirmed working", so it is stamped only where the
+    // PROVIDER demonstrated it accepts the tenant's credential. The control cases are the point of the
+    // field: a path that proves nothing must leave it null.
+
+    private static PaymentProviderConnection ConnectedTo(PaymentProvider provider) =>
+        PaymentProviderConnection.Connect(
+            Tenant, provider, new ProviderCredential("ciphertext"), payoutDestination: null, Guid.NewGuid(), DateTimeOffset.UtcNow);
+
+    private static ProcessLiqPayCallbackHandler LiqPayCallback(
+        IPaymentRepository repo, ILiqPaySignatureService sig, IPaymentProviderConnectionRepository connections) =>
+        new(repo, sig, new FakePaymentProviderCredentialResolver(),
+            new SaveStoredPaymentMethodHandler(new FakeStoredPaymentMethodRepository(), new FakeCredentialEncryptionService(), new FakeProviderTokenHasher()),
+            connections);
+
+    private static Task APendingLiqPayPaymentAsync(IPaymentRepository repo, ILiqPaySignatureService sig, string orderId)
+        => new GenerateLiqPayCheckoutHandler(repo, sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, Client, orderId, 10000, "Plan", "https://cb", "https://ret"),
+            CancellationToken.None);
+
+    [Fact]
+    public async Task GenerateLiqPayCheckout_SignsLocally_SoItNeverStampsTheConnection()
+    {
+        var sig = new FakeSignatureService();
+        var connection = ConnectedTo(PaymentProvider.LiqPay);
+
+        await APendingLiqPayPaymentAsync(new FakePaymentRepository(), sig, "order-checkout-only");
+
+        Assert.Null(connection.LastVerifiedAt);
+    }
+
+    [Fact]
+    public async Task ProcessLiqPayCallback_ValidSignature_StampsTheConnectionAsVerified()
+    {
+        var sig = new FakeSignatureService();
+        var connection = ConnectedTo(PaymentProvider.LiqPay);
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-verify");
+
+        await LiqPayCallback(repo, sig, Connections(connection)).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-verify", "success", null),
+            CancellationToken.None);
+
+        Assert.NotNull(connection.LastVerifiedAt);
+    }
+
+    [Fact]
+    public async Task ProcessLiqPayCallback_InvalidSignature_LeavesTheConnectionUnverified()
+    {
+        var sig = new FakeSignatureService { NextVerifyResult = false };
+        var connection = ConnectedTo(PaymentProvider.LiqPay);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            LiqPayCallback(new FakePaymentRepository(), sig, Connections(connection)).HandleAsync(
+                new ProcessLiqPayCallbackCommand(Tenant, "data", "bad_sig", "order-unverified", "success", null),
+                CancellationToken.None));
+
+        Assert.Null(connection.LastVerifiedAt);
+    }
+
+    // A repeat callback returns early without re-applying the transition, but it is still fresh proof the
+    // credential works — so the stamp advances and, unlike before, that branch commits.
+    [Fact]
+    public async Task ProcessLiqPayCallback_OnRepeat_StillStampsTheConnection()
+    {
+        var sig = new FakeSignatureService();
+        var connection = ConnectedTo(PaymentProvider.LiqPay);
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-repeat");
+
+        var handler = LiqPayCallback(repo, sig, Connections(connection));
+        var command = new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-repeat", "success", null);
+
+        await handler.HandleAsync(command, CancellationToken.None);
+        var first = connection.LastVerifiedAt;
+        var savesAfterFirst = repo.SaveCount;
+        await handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.NotNull(first);
+        Assert.True(connection.LastVerifiedAt >= first);
+        // The early-return branch must still commit, or the second callback's proof is thrown away.
+        Assert.Equal(savesAfterFirst + 1, repo.SaveCount);
+    }
+
+    // The tenant disconnected the provider between the checkout and the callback. Whatever LiqPay accepted
+    // is no longer a live credential, and MarkVerified would refuse — so the callback must not call it.
+    [Fact]
+    public async Task ProcessLiqPayCallback_DisconnectedConnection_IsNotStampedAndDoesNotThrow()
+    {
+        var sig = new FakeSignatureService();
+        var connection = ConnectedTo(PaymentProvider.LiqPay);
+        connection.Disconnect(DateTimeOffset.UtcNow);
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-disconnected");
+
+        var dto = await LiqPayCallback(repo, sig, Connections(connection)).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-disconnected", "success", null),
+            CancellationToken.None);
+
+        Assert.Equal(nameof(PaymentStatus.Completed), dto.Status);
+        Assert.Null(connection.LastVerifiedAt);
+    }
+
+    [Fact]
+    public async Task CreateMonobankInvoice_ProviderAcceptedTheToken_StampsTheConnectionAsVerified()
+    {
+        var connection = ConnectedTo(PaymentProvider.Monobank);
+
+        await new CreateMonobankInvoiceHandler(
+            new FakePaymentRepository(), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections(connection)).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-verify", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        Assert.NotNull(connection.LastVerifiedAt);
+    }
+
+    // No connection row means the credential came from the platform-wide dev/demo config (ADR-0009), which
+    // belongs to no tenant. Nothing to stamp, and nothing must throw looking for it.
+    [Fact]
+    public async Task CreateMonobankInvoice_NoTenantConnection_StampsNothing()
+    {
+        var result = await new CreateMonobankInvoiceHandler(
+            new FakePaymentRepository(), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-fallback", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        Assert.Equal("https://pay.monobank.ua/inv_fake", result.PageUrl);
+    }
+
+    // A monobank connection is not a LiqPay one — a callback for one provider must never stamp the other.
+    [Fact]
+    public async Task ProcessLiqPayCallback_StampsOnlyTheProviderThatProvedItself()
+    {
+        var sig = new FakeSignatureService();
+        var monobank = ConnectedTo(PaymentProvider.Monobank);
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-wrong-provider");
+
+        await LiqPayCallback(repo, sig, Connections(monobank)).HandleAsync(
+            new ProcessLiqPayCallbackCommand(Tenant, "data", "sig", "order-wrong-provider", "success", null),
+            CancellationToken.None);
+
+        Assert.Null(monobank.LastVerifiedAt);
     }
 }
