@@ -46,6 +46,7 @@ Header = **`‹ [Тиждень | Місяць] ›`** — the **Week/Month togg
 
 - **Flat** day-grouped list (#2938, owner ruling 2026-07-17): rows fade by **opacity alone** as they leave the scrollport centre — **no perspective / rotateX / scale**. The 3D barrel distorted real content, the same reason the Стрічка feed dropped its own in #2382; Week had kept the retired barrel. A soft top/bottom mask (edge fade) stays. Items selectable → **EventDetail** (via `OnItemSelected`). Same data as Month.
 - The **header** (period label · Тиждень/Місяць toggle · nav arrows) is **pinned** — it stays put while the week list scrolls beneath it (#2938: the whole top block used to scroll away).
+- **Fallback without scroll-driven animation (#3316).** A browser without `animation-timeline: view()` support (or `prefers-reduced-motion`) cannot run the opacity fade above — since #2382 dropped rotateX/scale, that opacity ladder is the ONLY depth cue, so disabling the animation used to disable focus entirely (every row rendered identically, contradicting the same «зараз» law this fallback exists to preserve *without motion*). The row nearest «зараз» is now marked in markup (`data-fcal-week-now`, computed the same "nearest either side of now" rule as the feed's own `data-fd-now`), and the fallback CSS uses it to keep exactly one row lit while the rest recede statically — the fallback drops the motion, not the law.
 
 ## Composition
 

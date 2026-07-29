@@ -216,7 +216,7 @@
                     @foreach (var item in d.Items)
                     {
                         var it = item;
-                        <div class="fcal-week-item">
+                        <div class="fcal-week-item" data-fcal-week-now="@(it.Id == _weekNowItemId ? "true" : null)">
                             <FlowCard Item="@it" OnOpen="@(() => SelectWeekDayAndOpen(d.Date, it))" />
                         </div>
                     }
@@ -285,6 +285,12 @@
     // Week state.
     private DateTimeOffset _weekStart;
     private List<WeekDay> _weekDays = [];
+    // #3316 — the row nearest «зараз», marked in markup (data-fcal-week-now) the same way FeedPage marks
+    // data-fd-now: the fallback CSS (@supports not (animation-timeline: view()), prefers-reduced-motion)
+    // needs a way to show WHICH row is the focus without the scroll-driven animation that normally
+    // carries it — canon §6 makes the focus a law, not a decoration, so the fallback may drop the motion
+    // but not the law.
+    private Guid? _weekNowItemId;
     // The day the user actually picked (day header or an item within it) — distinct from the
     // week-window start, which is only the fallback until a real selection is made (#2014).
     private DateOnly? _selectedWeekDay;
@@ -547,6 +553,11 @@
         // at tonight's class.
         var today = StudioTime.Today;
         var start = StudioTime.ToDisplay(_weekStart).Date;
+        // #3316 — same "nearest either side of now" rule FeedPage's NearestNow uses, so the fallback CSS
+        // has a row to mark as the focus when the drum's own animation cannot run.
+        _weekNowItemId = items.Count == 0
+            ? null
+            : items.MinBy(i => Math.Abs((i.FeedTime - DateTimeOffset.UtcNow).Ticks))!.Id;
         return Enumerable.Range(0, 7)
             .Select(d =>
             {

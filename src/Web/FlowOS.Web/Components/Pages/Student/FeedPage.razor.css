@@ -276,12 +276,20 @@
    base row hairline is still suppressed here so the list's fd-line is the sole separator. */
 .fd ::deep .fc-card::after { display: none; }
 
-/* No scroll-timeline support → the same flat list with the animation simply disabled (#2382 made the
-   base treatment flat already, so this fallback has nothing left to strip but the motion itself). */
+/* #3316 — No scroll-timeline support → a static list, NOT a flat one. #2382 removed rotateX/scale, so
+   opacity + the bottom-line width became the ONLY depth cues, and both are animation-driven — resetting
+   every row to the same opacity/line (the old `animation: none` alone) strips 100% of the focus
+   expression, not just the motion. Canon §6 makes «зараз» focus a law of the row list, not a decoration:
+   the fallback may drop the MOTION, but not the LAW. `data-fd-now` (already server-marked for
+   feed-focus.js's initial-scroll target) gives the fallback a row to mark as focus without the
+   animation: every row recedes to the same static values fd-depth/fd-line hold outside the focus range
+   (0%/100% keyframe marks), and the now-row alone gets the take-lit peak (44%/50% marks). */
 @supports not (animation-timeline: view()) {
     .fd { scroll-snap-type: none; padding-block: 0; overflow-y: visible; }
-    .fd-item { animation: none; }
-    .fd-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
+    .fd-item { animation: none; opacity: .5; }
+    .fd-item[data-fd-now] { opacity: 1; }
+    .fd-item::after { animation: none; width: 55%; background: var(--line-1); box-shadow: none; opacity: .5; }
+    .fd-item[data-fd-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
 }
 
 /* #3334 — the client/student LIVING STREAM. A flat, even-weight list: no «зараз» foreshortening, no lit
@@ -329,10 +337,14 @@
 .fd-empty-action:hover,
 .fd-empty-action:focus-visible { background: var(--take-lo); outline: none; }
 
+/* #3316 — same fix as the @supports-not fallback above, and for the same reason: dropping the motion
+   must not also drop the focus law. */
 @media (prefers-reduced-motion: reduce) {
     .fd { scroll-snap-type: none; padding-block: 0; }
-    .fd-item { animation: none; transform: none; opacity: 1; }
-    .fd-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
+    .fd-item { animation: none; transform: none; opacity: .5; }
+    .fd-item[data-fd-now] { opacity: 1; }
+    .fd-item::after { animation: none; width: 55%; background: var(--line-1); box-shadow: none; opacity: .5; }
+    .fd-item[data-fd-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
 }
 
 /* «Нові учні» relationship feed (#2417) — rows are standard FlowCard/.fd-item, same as every other
