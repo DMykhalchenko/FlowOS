@@ -77,6 +77,7 @@ public sealed class PaymentProviderConnection : ITenantOwned, IHasDomainEvents
         ConnectedAt = now;
         UpdatedAt = now;
         DisconnectedAt = null;
+        LastVerifiedAt = null;
 
         _events.Add(new PaymentProviderConnected(TenantId, Id, Provider, connectedByUserId, now));
     }
@@ -89,6 +90,7 @@ public sealed class PaymentProviderConnection : ITenantOwned, IHasDomainEvents
         CredentialRef = newCredential;
         CredentialVersion++;
         UpdatedAt = now;
+        LastVerifiedAt = null;
 
         _events.Add(new PaymentProviderCredentialRotated(TenantId, Id, Provider, CredentialVersion, now));
     }
@@ -104,6 +106,23 @@ public sealed class PaymentProviderConnection : ITenantOwned, IHasDomainEvents
         _events.Add(new PayoutDestinationUpdated(TenantId, Id, Provider, now));
     }
 
+    // Stamped only when the PROVIDER has demonstrably accepted this connection's credential — an inbound
+    // callback whose signature validates against the tenant's own key, or a provider API call that
+    // succeeded with the tenant's token. Locally signing an outbound request proves nothing and must not
+    // call this: that was the shape of #3388, a field that read as "confirmed working" while nothing could
+    // ever make it true. The stamp therefore belongs to the CREDENTIAL, not to the row — every transition
+    // that replaces or drops the credential (Reconnect, RotateCredential, Disconnect) clears it.
+    // Deliberately does NOT touch UpdatedAt: that field means "the configuration last changed", and this
+    // fires on ordinary payment traffic. Bumping it would silently redefine it as "last payment callback".
+    public void MarkVerified(DateTimeOffset now)
+    {
+        RequireConnected();
+
+        LastVerifiedAt = now;
+
+        _events.Add(new PaymentProviderVerified(TenantId, Id, Provider, now));
+    }
+
     // Idempotent — a repeat Disconnect on an already-Disconnected row is a safe no-op, mirroring
     // ExternalAccount.Disconnect's precedent (INV-PAY-014).
     public void Disconnect(DateTimeOffset now, string? reasonCode = null)
@@ -114,6 +133,7 @@ public sealed class PaymentProviderConnection : ITenantOwned, IHasDomainEvents
         CredentialRef = new ProviderCredential(string.Empty);
         DisconnectedAt = now;
         UpdatedAt = now;
+        LastVerifiedAt = null;
 
         _events.Add(new PaymentProviderDisconnected(TenantId, Id, Provider, now, reasonCode));
     }

@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
@@ -24,15 +25,18 @@ public sealed class ProcessLiqPayCallbackHandler
     private readonly ILiqPaySignatureService _signatureService;
     private readonly IPaymentProviderCredentialResolver _credentialResolver;
     private readonly SaveStoredPaymentMethodHandler _saveStoredPaymentMethod;
+    private readonly IPaymentProviderConnectionRepository _connections;
 
     public ProcessLiqPayCallbackHandler(
         IPaymentRepository repository, ILiqPaySignatureService signatureService,
-        IPaymentProviderCredentialResolver credentialResolver, SaveStoredPaymentMethodHandler saveStoredPaymentMethod)
+        IPaymentProviderCredentialResolver credentialResolver, SaveStoredPaymentMethodHandler saveStoredPaymentMethod,
+        IPaymentProviderConnectionRepository connections)
     {
         _repository = repository;
         _signatureService = signatureService;
         _credentialResolver = credentialResolver;
         _saveStoredPaymentMethod = saveStoredPaymentMethod;
+        _connections = connections;
     }
 
     public async Task<PaymentDto> HandleAsync(ProcessLiqPayCallbackCommand command, CancellationToken cancellationToken)
@@ -44,11 +48,28 @@ public sealed class ProcessLiqPayCallbackHandler
         var payment = await _repository.FindByOrderIdAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.not_found");
 
-        // Idempotency: if already processed, return current state without re-applying.
-        if (payment.Status != Domain.Aggregates.PaymentStatus.Pending)
-            return PaymentDto.From(payment);
-
         var now = DateTimeOffset.UtcNow;
+
+        // The signature above validated against the tenant's own private key, so LiqPay demonstrably holds
+        // and accepts this connection's credential — the only thing that earns LastVerifiedAt (#3388). No
+        // row means the credential came from the platform-wide dev fallback (ADR-0009), which belongs to no
+        // tenant connection. Stamped after the payment lookup so it shares that lookup's commit; a stamp
+        // that never reaches SaveChanges is proof thrown away.
+        var connection = await _connections
+            .FindAsync(command.TenantId, PaymentProvider.LiqPay, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (connection is { Status: PaymentProviderConnectionStatus.Connected })
+            connection.MarkVerified(now);
+
+        // Idempotency: if already processed, return current state without re-applying the transition. The
+        // verification stamp still commits — a repeat callback is fresh proof the credential works.
+        if (payment.Status != Domain.Aggregates.PaymentStatus.Pending)
+        {
+            await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return PaymentDto.From(payment);
+        }
+
         if (command.Status is "success" or "sandbox")
             payment.MarkCompleted(command.Data, now);
         else

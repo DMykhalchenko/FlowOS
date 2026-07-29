@@ -117,6 +117,88 @@ public sealed class PaymentProviderConnectionTests
         Assert.Throws<InvalidOperationException>(() => c.Reconnect(Credential("x"), null, UserId, Now));
     }
 
+    // #3388 — LastVerifiedAt was declared, mapped and projected with no writer anywhere, so it read as
+    // "confirmed working" while being incapable of ever being true.
+    [Fact]
+    public void Connect_LeavesLastVerifiedAtUnset()
+    {
+        Assert.Null(Connected().LastVerifiedAt);
+    }
+
+    [Fact]
+    public void MarkVerified_StampsLastVerifiedAtAndEmitsEvent()
+    {
+        var c = Connected();
+        var verifiedAt = Now.AddMinutes(5);
+        c.MarkVerified(verifiedAt);
+
+        Assert.Equal(verifiedAt, c.LastVerifiedAt);
+        Assert.Single(c.DomainEvents.OfType<PaymentProviderVerified>());
+    }
+
+    // UpdatedAt means "the configuration last changed". Verification fires on ordinary payment traffic, so
+    // bumping it would quietly redefine the field as "last payment callback".
+    [Fact]
+    public void MarkVerified_DoesNotTouchUpdatedAt()
+    {
+        var c = Connected();
+        c.MarkVerified(Now.AddHours(3));
+
+        Assert.Equal(Now, c.UpdatedAt);
+    }
+
+    [Fact]
+    public void Disconnect_ClearsVerification()
+    {
+        var c = Connected();
+        c.MarkVerified(Now);
+        c.Disconnect(Now);
+
+        Assert.Null(c.LastVerifiedAt);
+    }
+
+    [Fact]
+    public void MarkVerified_OnRepeat_AdvancesToTheLatestProof()
+    {
+        var c = Connected();
+        c.MarkVerified(Now.AddMinutes(1));
+        c.MarkVerified(Now.AddMinutes(9));
+
+        Assert.Equal(Now.AddMinutes(9), c.LastVerifiedAt);
+    }
+
+    [Fact]
+    public void MarkVerified_WhenDisconnected_Throws()
+    {
+        var c = Connected();
+        c.Disconnect(Now);
+
+        Assert.Throws<InvalidOperationException>(() => c.MarkVerified(Now));
+    }
+
+    // A disconnected connection carries no live credential, so whatever the provider once accepted says
+    // nothing about now — the stale stamp must not survive the reconnect that replaces the credential.
+    [Fact]
+    public void Reconnect_DoesNotInheritThePreviousCredentialsVerification()
+    {
+        var c = Connected();
+        c.MarkVerified(Now);
+        c.Disconnect(Now);
+        c.Reconnect(Credential("rotated-ciphertext"), null, UserId, Now);
+
+        Assert.Null(c.LastVerifiedAt);
+    }
+
+    [Fact]
+    public void RotateCredential_ClearsTheOldCredentialsVerification()
+    {
+        var c = Connected();
+        c.MarkVerified(Now);
+        c.RotateCredential(Credential("rotated-ciphertext"), Now);
+
+        Assert.Null(c.LastVerifiedAt);
+    }
+
     [Fact]
     public void CredentialRef_ToString_NeverExposesCipherText()
     {
