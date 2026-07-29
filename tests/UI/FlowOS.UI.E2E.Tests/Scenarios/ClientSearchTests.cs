@@ -27,29 +27,16 @@ public sealed class ClientSearchTests : IClassFixture<PlaywrightFixture>, IClass
         Assert.True(response.Status < 500, $"HTTP {response.Status} on /admin/crm [{profile}]");
     }
 
-    [SkippableTheory]
-    [InlineData(BrowserProfile.Desktop)]
-    [InlineData(BrowserProfile.IPhone15)]
-    public async Task ClientListPage_SearchInput_AcceptsText(BrowserProfile profile)
-    {
-        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile);
-
-        var page = await context.NewPageAsync();
-        await page.GotoAsync($"{_pw.BaseUrl}/admin/crm");
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
-        var searchInput = page.Locator("input[type=search], input[placeholder*='earch'], input[aria-label*='earch']");
-        Assert.True(
-            await searchInput.CountAsync() > 0,
-            $"/admin/crm has no search input [{profile}] — the control this test exercises is absent.");
-
-        await searchInput.First.FillAsync("alice");
-        await page.WaitForTimeoutAsync(500);
-
-        var finalResponse = await page.GotoAsync($"{_pw.BaseUrl}/admin/crm");
-        Assert.NotNull(finalResponse);
-        Assert.True(finalResponse.Status < 500);
-    }
+    // DELETED by #3423: ClientListPage_SearchInput_AcceptsText.
+    //
+    // It asserted `input[type=search]` on /admin/crm and could only ever fail: #2540/#2613 folded that
+    // screen into the «Клієнти» feed cell and DELETED the search on purpose — the retired screen showed
+    // nothing until you typed, which was the defect. So the test demanded the bug back, and its failure
+    // message — "/admin/crm has no search input — the control this test exercises is absent" — was filed
+    // verbatim as bug #3397. A test that manufactures false bug reports is worse than one that silently
+    // passes: it spends a reader's attention and produces confident, wrong writing.
+    //
+    // Nothing replaces it. Searching the roster is not a behaviour the product has any more.
 
     [SkippableFact]
     public async Task ClientPicker_ShowsSuggestions_WhenTyping()
@@ -58,24 +45,33 @@ public sealed class ClientSearchTests : IClassFixture<PlaywrightFixture>, IClass
             _pw, BrowserProfile.Desktop);
 
         var page = await context.NewPageAsync();
-        await page.GotoAsync($"{_pw.BaseUrl}/admin/bookings/create");
+        // #3423 — was /admin/bookings/create, which has never been a route. Every locator on the resulting
+        // 404 counted zero, and that read as "the client picker is absent" — the other half of #3397.
+        await page.GotoAsync($"{_pw.BaseUrl}/admin/bookings/new");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+
+        Assert.EndsWith("/admin/bookings/new", page.Url.Split('?')[0], StringComparison.Ordinal);
 
         var clientPicker = page.Locator("[data-component=client-picker] input, .flow-client-picker input");
         Assert.True(
             await clientPicker.CountAsync() > 0,
-            "/admin/bookings/create has no client picker — the control this test exercises is absent.");
+            "/admin/bookings/new has no client picker — the control this test exercises is absent.");
 
         await clientPicker.First.FillAsync("a");
         await page.WaitForTimeoutAsync(400);
     }
 
     /// <summary>
-    /// Verifies that seeded clients are visible in the CRM list.
-    /// Requires FLOWOS_E2E_DB_CONNECTION_STRING to be set — skips gracefully when absent.
+    /// A seeded client is visible in the «Клієнти» feed cell. Requires FLOWOS_E2E_DB_CONNECTION_STRING —
+    /// skips gracefully when absent.
+    ///
+    /// #3423 — this assertion is worth keeping and was worth REWRITING rather than deleting: the roster is
+    /// still readable, it just is not a searchable list any more. It used to type into a search box to make
+    /// the row appear; the cell now simply shows the roster, which is the point of the fold. Targeting the
+    /// replacement surface by name (not by the folded route) means a failure here names the cell.
     /// </summary>
     [SkippableFact]
-    public async Task ClientListPage_ShowsSeededClients_AfterBogusInsert()
+    public async Task SeededClient_IsVisible_InTheClientsFeedCell()
     {
         Skip.IfNot(_seed.Data.IsAvailable, E2ESeedFixture.UnavailableReason);
 
@@ -83,19 +79,10 @@ public sealed class ClientSearchTests : IClassFixture<PlaywrightFixture>, IClass
             _pw, BrowserProfile.Desktop);
 
         var page = await context.NewPageAsync();
-        await page.GotoAsync($"{_pw.BaseUrl}/admin/crm");
+        await page.GotoAsync($"{_pw.BaseUrl}{FoldedRoutes.ReplacementFor("/admin/crm")}");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        // Pick a seeded client and search for it; the row must appear.
         var target = _seed.Data.Clients[0];
-        var searchInput = page.Locator("input[type=search], input[aria-label*='earch']");
-        Assert.True(
-            await searchInput.CountAsync() > 0,
-            "/admin/crm has no search input — the control this test exercises is absent.");
-
-        await searchInput.First.FillAsync(target.LastName);
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
         var row = page.Locator($"text={target.LastName}");
         await Expect(row.First).ToBeVisibleAsync(new() { Timeout = 8_000 });
     }
