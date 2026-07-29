@@ -93,9 +93,17 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
         return new ScenarioWorld(postgres, connectionString, new ScenarioClock(now ?? DefaultNow));
     }
 
-    // A fixed instant rather than "now": every scenario then describes the same world on every run, and
-    // a failure reproduces instead of depending on the day it happened to run.
-    private static readonly DateTimeOffset DefaultNow = new(2026, 3, 2, 9, 0, 0, TimeSpan.Zero);
+    // A fixed instant rather than reading DateTimeOffset.UtcNow at every call site: every scenario then
+    // describes the same world for the length of one run, and a failure reproduces instead of depending
+    // on the hour/day it happened to run.
+    //
+    // #3351 — that instant must itself be captured freshly, not hardcoded to a calendar date. A hardcoded
+    // `new(2026, 3, 2, ...)` was itself "now" once, then quietly aged into the real past as the calendar
+    // moved on — and a scenario building a slot via the real, guarded CreateScheduleSlotHandler with
+    // Clock.Tomorrow(...) started failing `schedule.slot_start_in_past` for a reason with nothing to do
+    // with its own logic. `static readonly` still evaluates this exactly once for the whole test run, so
+    // the reproducibility this field exists for is unaffected — only the staleness is fixed.
+    private static readonly DateTimeOffset DefaultNow = DateTimeOffset.UtcNow;
 
     public DbContextOptions<TContext> OptionsFor<TContext>() where TContext : DbContext
         => new DbContextOptionsBuilder<TContext>().UseNpgsql(ConnectionString).Options;

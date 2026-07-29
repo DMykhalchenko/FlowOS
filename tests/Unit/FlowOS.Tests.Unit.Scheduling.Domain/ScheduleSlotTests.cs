@@ -54,6 +54,55 @@ public sealed class ScheduleSlotTests
         Assert.Equal("schedule.slot_invalid_time_range", ex.Message);
     }
 
+    // #3351 — a past-started class is unbookable everywhere else in the domain (IsBookableAt,
+    // Booking.Create, WaitlistEntry.Join), so Create refusing it too closes the one door that used to
+    // produce an object the rest of the system already refused to work with (owner ruling 2026-07-28,
+    // superseding #2836's create-side backdating).
+    [Fact]
+    public void Create_WithPastStart_ThrowsSlotStartInPast()
+    {
+        var past = new TimeRange(DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow.AddMinutes(-30));
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.Create(TenantId.New(), "Morning Yoga", past, 10, "Hatha", Space));
+
+        Assert.Equal("schedule.slot_start_in_past", ex.Message);
+    }
+
+    [Fact]
+    public void Create_WithStartExactlyNow_ThrowsSlotStartInPast()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var range = new TimeRange(now, now.AddHours(1));
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.Create(TenantId.New(), "Morning Yoga", range, 10, "Hatha", Space));
+
+        Assert.Equal("schedule.slot_start_in_past", ex.Message);
+    }
+
+    // The seed-only door (DemoTeacherRegularCycleScenario's "conducted yesterday" fixture, #2599): same
+    // validation as Create, no temporal guard — the one remaining legitimate producer of a past-started
+    // slot, and it must stay reachable or the demo profile breaks.
+    [Fact]
+    public void CreateHistoricalFixture_WithPastStart_Succeeds()
+    {
+        var past = PastRange();
+
+        var slot = ScheduleSlot.CreateHistoricalFixture(TenantId.New(), "Conducted", past, 8, "Hatha", Space);
+
+        Assert.Equal(past, slot.TimeRange);
+    }
+
+    [Fact]
+    public void CreateHistoricalFixture_StillEnforcesOtherInvariants()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.CreateHistoricalFixture(TenantId.New(), "  ", PastRange(), 8, "Hatha", Space));
+
+        Assert.Equal("schedule.slot_title_required", ex.Message);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -369,7 +418,7 @@ public sealed class ScheduleSlotTests
     public void UpdateTimeRange_MovingAClassThatAlreadyStarted_IsRefused()
     {
         var past = PastRange();
-        var slot = ScheduleSlot.Create(TenantId.New(), "Conducted", past, 8, "Hatha", Space);
+        var slot = ScheduleSlot.CreateHistoricalFixture(TenantId.New(), "Conducted", past, 8, "Hatha", Space);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             slot.UpdateTimeRange(new TimeRange(past.StartUtc.AddHours(1), past.EndUtc.AddHours(1)), DateTimeOffset.UtcNow));
@@ -386,7 +435,7 @@ public sealed class ScheduleSlotTests
     public void UpdateTimeRange_ResubmittingTheSameRangeOnAPastClass_IsAllowed()
     {
         var past = PastRange();
-        var slot = ScheduleSlot.Create(TenantId.New(), "Conducted", past, 8, "Hatha", Space);
+        var slot = ScheduleSlot.CreateHistoricalFixture(TenantId.New(), "Conducted", past, 8, "Hatha", Space);
 
         slot.UpdateTimeRange(past, DateTimeOffset.UtcNow);
 
@@ -399,7 +448,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void Cancel_OnAClassThatAlreadyStarted_IsRefused()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Conducted", PastRange(), 8, "Hatha", Space);
+        var slot = ScheduleSlot.CreateHistoricalFixture(TenantId.New(), "Conducted", PastRange(), 8, "Hatha", Space);
 
         var ex = Assert.Throws<InvalidOperationException>(() => slot.Cancel("ops.cancelled", DateTimeOffset.UtcNow));
 
@@ -421,7 +470,7 @@ public sealed class ScheduleSlotTests
     [Fact]
     public void UpdateDetails_OnAClassThatAlreadyStarted_StillCorrectsTheRecord()
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Tyop", PastRange(), 8, "Hatha", Space);
+        var slot = ScheduleSlot.CreateHistoricalFixture(TenantId.New(), "Tyop", PastRange(), 8, "Hatha", Space);
 
         slot.UpdateDetails("Typo fixed", "Hatha", Space, 8, null, null);
 
@@ -571,7 +620,9 @@ public sealed class ScheduleSlotTests
     // time guard and accepted a booking for a class that had already started.
     private static ScheduleSlot OpenSlotWith(TimeRange range)
     {
-        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", range, 10, "Hatha", Space);
+        // CreateHistoricalFixture, not Create: this helper is also used with an already-started range
+        // (IsBookableAt_OpenButAlreadyStarted_IsNotBookable), which Create refuses since #3351.
+        var slot = ScheduleSlot.CreateHistoricalFixture(TenantId.New(), "Flow", range, 10, "Hatha", Space);
         slot.OpenBooking();
         return slot;
     }

@@ -19,6 +19,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Place.DisciplineUnknown] = "Один із напрямів більше не існує. Зніміть його й збережіть ще раз.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "Часовий діапазон слота недійсний.",
+        [DomainErrorCodes.Schedule.SlotStartInPast] = "Не можна створити заняття, яке вже почалося в минулому.",
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Місткість заняття повинна бути більше нуля.",
         [DomainErrorCodes.Schedule.SlotCapacityExceedsHall] = "Місткість заняття перевищує місткість залу.",
         [DomainErrorCodes.Schedule.PriceNegative] = "Ціна заняття не може бути від'ємною.",
@@ -138,6 +139,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Place.DisciplineUnknown] = "One of these disciplines no longer exists. Remove it and save again.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "The slot time range is invalid.",
+        [DomainErrorCodes.Schedule.SlotStartInPast] = "Can't create a class whose start is already in the past.",
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Slot capacity must be greater than zero.",
         [DomainErrorCodes.Schedule.SlotCapacityExceedsHall] = "Slot capacity exceeds the hall capacity.",
         [DomainErrorCodes.Schedule.PriceNegative] = "Class price cannot be negative.",

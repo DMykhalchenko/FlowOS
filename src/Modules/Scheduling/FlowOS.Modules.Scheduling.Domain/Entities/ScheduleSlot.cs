@@ -82,6 +82,13 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     // #2534 — the class also has a PLACE, and it is required for the same reason the discipline is: a
     // class nobody can find their way to is not a class. Every studio has a space by default (the studio
     // IS a space until its owner says otherwise), so the rule never locks out a first-run host.
+    // #3351 — a live create must never mint a slot that has already "happened": every other door onto
+    // this aggregate (IsBookableAt, Booking.Create, WaitlistEntry.Join) refuses an already-started class,
+    // and Create was the one place that did not, so it produced objects the rest of the system then
+    // refused to work with. Owner ruling 2026-07-28: this supersedes #2836's create-side backdating —
+    // a past-started class cannot take registrations, so creating one AS A CLASS is meaningless. Recording
+    // a class that already happened is a different, attendance-side concern and does not go through here
+    // (see CreateHistoricalFixture for the one remaining legitimate producer of a past-started slot).
     public static ScheduleSlot Create(
         TenantId tenantId,
         string title,
@@ -95,6 +102,46 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         long? priceKopecks = null,
         string? description = null,
         string? coverImageUrl = null)
+    {
+        if (timeRange.StartUtc <= DateTimeOffset.UtcNow)
+            throw new InvalidOperationException("schedule.slot_start_in_past");
+
+        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl);
+    }
+
+    // #3351 — the one door deliberately left open for a past start: NOT a live user-facing create, and
+    // never reachable from the admin form. Its only legitimate callers are infrastructure that must
+    // reconstruct or seed a slot representing a class that already happened (demo/attendance fixtures,
+    // e.g. DemoTeacherRegularCycleScenario's "conducted yesterday" seed) — named for exactly that, so it
+    // is never mistaken for a second live-create path the way the pre-#2836 gap was.
+    public static ScheduleSlot CreateHistoricalFixture(
+        TenantId tenantId,
+        string title,
+        TimeRange timeRange,
+        int capacity,
+        string discipline,
+        HallId hallId,
+        StudioInstructorId? instructorId = null,
+        Guid? recurrenceGroupId = null,
+        int? hallCapacity = null,
+        long? priceKopecks = null,
+        string? description = null,
+        string? coverImageUrl = null)
+        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl);
+
+    private static ScheduleSlot CreateCore(
+        TenantId tenantId,
+        string title,
+        TimeRange timeRange,
+        int capacity,
+        string discipline,
+        HallId hallId,
+        StudioInstructorId? instructorId,
+        Guid? recurrenceGroupId,
+        int? hallCapacity,
+        long? priceKopecks,
+        string? description,
+        string? coverImageUrl)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");

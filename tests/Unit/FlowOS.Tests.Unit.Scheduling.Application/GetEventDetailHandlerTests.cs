@@ -18,7 +18,7 @@ public sealed class GetEventDetailHandlerTests
     public async Task ReturnsDetail_WithInstructorName_ResolvedCrossTenant()
     {
         var instructor = StudioInstructor.Create(Studio, "Olena");
-        var slot = ScheduleSlot.Create(Studio, "Morning Hatha", new TimeRange(Start, End), 8, "Hatha", Space, instructor.Id);
+        var slot = ScheduleSlot.CreateHistoricalFixture(Studio, "Morning Hatha", new TimeRange(Start, End), 8, "Hatha", Space, instructor.Id);
         slot.OpenBooking();
 
         var slots = new FakeScheduleSlotRepository();
@@ -52,7 +52,7 @@ public sealed class GetEventDetailHandlerTests
         var instructor = StudioInstructor.Create(Studio, "Olena");
         instructor.LinkActor(actorId);
 
-        var slot = ScheduleSlot.Create(Studio, "Morning Hatha", new TimeRange(Start, End), 8, "Hatha", Space, instructor.Id);
+        var slot = ScheduleSlot.CreateHistoricalFixture(Studio, "Morning Hatha", new TimeRange(Start, End), 8, "Hatha", Space, instructor.Id);
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(slot, CancellationToken.None);
         var instructors = new FakeStudioInstructorRepository();
@@ -71,7 +71,7 @@ public sealed class GetEventDetailHandlerTests
     public async Task InstructorActorId_IsNull_WhenInstructorNotLinked()
     {
         var instructor = StudioInstructor.Create(Studio, "Staff");
-        var slot = ScheduleSlot.Create(Studio, "Open Mat", new TimeRange(Start, End), 8, "Hatha", Space, instructor.Id);
+        var slot = ScheduleSlot.CreateHistoricalFixture(Studio, "Open Mat", new TimeRange(Start, End), 8, "Hatha", Space, instructor.Id);
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(slot, CancellationToken.None);
         var instructors = new FakeStudioInstructorRepository();
@@ -88,8 +88,8 @@ public sealed class GetEventDetailHandlerTests
     [Fact]
     public async Task SurfacesPriceKopecks_FromSlot()
     {
-        var priced = ScheduleSlot.Create(Studio, "Paid Class", new TimeRange(Start, End), 10, "Hatha", Space, instructorId: null, priceKopecks: 25000);
-        var free = ScheduleSlot.Create(Studio, "No Price", new TimeRange(Start, End), 10, "Hatha", Space);
+        var priced = ScheduleSlot.CreateHistoricalFixture(Studio, "Paid Class", new TimeRange(Start, End), 10, "Hatha", Space, instructorId: null, priceKopecks: 25000);
+        var free = ScheduleSlot.CreateHistoricalFixture(Studio, "No Price", new TimeRange(Start, End), 10, "Hatha", Space);
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(priced, CancellationToken.None);
@@ -108,8 +108,8 @@ public sealed class GetEventDetailHandlerTests
     [Fact]
     public async Task SurfacesDescription_FromSlot()
     {
-        var described = ScheduleSlot.Create(Studio, "Blurbed Class", new TimeRange(Start, End), 10, "Hatha", Space, instructorId: null, description: "A gentle morning practice.");
-        var undescribed = ScheduleSlot.Create(Studio, "No Blurb", new TimeRange(Start, End), 10, "Hatha", Space);
+        var described = ScheduleSlot.CreateHistoricalFixture(Studio, "Blurbed Class", new TimeRange(Start, End), 10, "Hatha", Space, instructorId: null, description: "A gentle morning practice.");
+        var undescribed = ScheduleSlot.CreateHistoricalFixture(Studio, "No Blurb", new TimeRange(Start, End), 10, "Hatha", Space);
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(described, CancellationToken.None);
@@ -129,8 +129,8 @@ public sealed class GetEventDetailHandlerTests
     [Fact]
     public async Task SurfacesCoverImageUrl_FromSlot()
     {
-        var covered = ScheduleSlot.Create(Studio, "Cover Class", new TimeRange(Start, End), 10, "Hatha", Space, instructorId: null, coverImageUrl: "/media/cover.jpg");
-        var uncovered = ScheduleSlot.Create(Studio, "No Cover", new TimeRange(Start, End), 10, "Hatha", Space);
+        var covered = ScheduleSlot.CreateHistoricalFixture(Studio, "Cover Class", new TimeRange(Start, End), 10, "Hatha", Space, instructorId: null, coverImageUrl: "/media/cover.jpg");
+        var uncovered = ScheduleSlot.CreateHistoricalFixture(Studio, "No Cover", new TimeRange(Start, End), 10, "Hatha", Space);
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(covered, CancellationToken.None);
@@ -157,7 +157,7 @@ public sealed class GetEventDetailHandlerTests
     [Fact]
     public async Task ReturnsEmptyInstructor_WhenSlotHasNone()
     {
-        var slot = ScheduleSlot.Create(Studio, "Open Practice", new TimeRange(Start, End), 10, "Hatha", Space);
+        var slot = ScheduleSlot.CreateHistoricalFixture(Studio, "Open Practice", new TimeRange(Start, End), 10, "Hatha", Space);
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(slot, CancellationToken.None);
@@ -178,8 +178,8 @@ public sealed class GetEventDetailHandlerTests
     public async Task ResolvesHallName_FromSlotHallId()
     {
         var hall = Hall.Create(Studio, "Зал «Сакура»", 14);
-        var withHall = ScheduleSlot.Create(Studio, "In a Hall", new TimeRange(Start, End), 10, "Hatha", instructorId: null, hallId: hall.Id);
-        var missingHallRow = ScheduleSlot.Create(Studio, "Hall Row Gone", new TimeRange(Start, End), 10, "Hatha", HallId.New());
+        var withHall = ScheduleSlot.CreateHistoricalFixture(Studio, "In a Hall", new TimeRange(Start, End), 10, "Hatha", instructorId: null, hallId: hall.Id);
+        var missingHallRow = ScheduleSlot.CreateHistoricalFixture(Studio, "Hall Row Gone", new TimeRange(Start, End), 10, "Hatha", HallId.New());
 
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(withHall, CancellationToken.None);
@@ -206,8 +206,8 @@ public sealed class GetEventDetailHandlerTests
     {
         var hall = Hall.Create(Studio, "Зал «Сакура»", 14, photoUrl: "/media/halls/sakura.jpg");
 
-        var noCover = ScheduleSlot.Create(Studio, "No Cover", new TimeRange(Start, End), 10, "Hatha", instructorId: null, hallId: hall.Id);
-        var ownCover = ScheduleSlot.Create(Studio, "Own Cover", new TimeRange(Start, End), 10, "Hatha", instructorId: null, hallId: hall.Id);
+        var noCover = ScheduleSlot.CreateHistoricalFixture(Studio, "No Cover", new TimeRange(Start, End), 10, "Hatha", instructorId: null, hallId: hall.Id);
+        var ownCover = ScheduleSlot.CreateHistoricalFixture(Studio, "Own Cover", new TimeRange(Start, End), 10, "Hatha", instructorId: null, hallId: hall.Id);
         ownCover.SetCoverImage("/media/slots/own.jpg");
 
         var slots = new FakeScheduleSlotRepository();

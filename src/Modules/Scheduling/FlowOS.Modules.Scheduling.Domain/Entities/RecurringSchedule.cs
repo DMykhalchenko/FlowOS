@@ -128,7 +128,13 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
                 var wallClock = DateTime.SpecifyKind(current + StartTime, DateTimeKind.Unspecified);
                 var startUtc = new DateTimeOffset(wallClock, zone.GetUtcOffset(wallClock)).ToUniversalTime();
                 var endUtc = startUtc + Duration;
-                slots.Add(ScheduleSlot.Create(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, HallId, InstructorId, Id.Value));
+                // #3351 — CreateHistoricalFixture, not Create: [from, to] is caller-supplied and can
+                // legitimately include a day whose wall-clock time has already passed (backfilling a
+                // window that started earlier, or materialising later in the day than the template's own
+                // time on today's occurrence). Neither is a live user picking a past date on the create
+                // form — the guard that refuses that lives on CreateScheduleSlotCommand/
+                // CreateSlotSeriesCommand instead.
+                slots.Add(ScheduleSlot.CreateHistoricalFixture(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, HallId, InstructorId, Id.Value));
             }
 
             current = current.AddDays(1);

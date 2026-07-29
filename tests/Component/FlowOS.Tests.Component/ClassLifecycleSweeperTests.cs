@@ -95,7 +95,7 @@ public sealed class ClassLifecycleSweeperTests
     private static PlatformActorId AnActor() => PlatformActorId.New();
 
     private static ScheduleSlot SlotStartedAt(DateTimeOffset start)
-        => ScheduleSlot.Create(TenantId.New(), "Morning Vinyasa", new TimeRange(start, start.AddHours(1)), 10, "Vinyasa", HallId.New());
+        => ScheduleSlot.CreateHistoricalFixture(TenantId.New(), "Morning Vinyasa", new TimeRange(start, start.AddHours(1)), 10, "Vinyasa", HallId.New());
 
     private sealed class Harness
     {

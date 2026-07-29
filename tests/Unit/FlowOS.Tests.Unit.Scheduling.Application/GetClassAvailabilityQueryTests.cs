@@ -19,7 +19,9 @@ public sealed class GetClassAvailabilityQueryTests
         await halls.AddAsync(Hall.Create(tenant, "Простір студії", 100), CancellationToken.None);
         return halls;
     }
-    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+    // #3351 — these slots go through the real CreateScheduleSlotHandler, which now refuses a past start;
+    // a literal DateTimeOffset.UtcNow captured here is already past by the time the guard runs.
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow.AddMinutes(5);
     private static readonly DateTimeOffset Later = Now.AddHours(1);
 
     [Fact]

@@ -163,14 +163,18 @@
                    picker would ask the person to re-confirm a choice they already made by clicking the
                    day cell. Only the time is still theirs to set. *@
                 <FlowFieldRow>
-                    @* #2836 — no Min: a host can create a BACKDATED event (record a class that already
-                       happened, for attendance/history). The domain allows a past start, and booking
-                       already refuses a past slot (IsClaimable requires StartUtc > now), so a backdated
-                       event exists but is not newly bookable — recording, not scheduling. *@
+                    @* #3351 — supersedes #2836's "no Min" (owner ruling 2026-07-28): a past-started class
+                       is unbookable everywhere in the domain (IsBookableAt, Booking.Create,
+                       WaitlistEntry.Join all refuse it), so creating one is meaningless and the domain now
+                       refuses it too (schedule.slot_start_in_past). The Min here is the picker-level
+                       courtesy — day granularity, not minute — the domain guard is what actually enforces
+                       it if bypassed. Edit keeps no Min: moving/backdating an EXISTING slot is a separate,
+                       already-guarded rule (UpdateTimeRange only freezes an actual move once started). *@
                     <FlowDateTimeField Name="slot-start"
                                        Label="@Localizer["CreateSlot.Start"]"
                                        Prefilled="_prefilled"
                                        TimeOnlyMode="_prefilled"
+                                       Min="@MinStart"
                                        @bind-Value="_model.Start"
                                        @bind-Value:after="OnStartChanged" />
                     <FlowDateTimeField Name="slot-end"
@@ -355,6 +359,13 @@
     // subtitle, and the danger «Скасувати подію» dock key. Guid.Empty = create.
     [Parameter] public Guid SlotId { get; set; }
     private bool IsEdit => SlotId != Guid.Empty;
+
+    // #3351 — picker-level courtesy for the domain's future-start guard on a NEW slot; null on Edit, where
+    // backdating an existing slot is untouched by this rule. Day granularity (today 00:00 UTC), not
+    // minute: the domain guard (schedule.slot_start_in_past) is the actual enforcement if bypassed.
+    private string? MinStart => IsEdit
+        ? null
+        : new DateTimeOffset(DateTimeOffset.UtcNow.Date, TimeSpan.Zero).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
 
     // #3230 — «Скасувати подію» is offered only for a class still ahead: ScheduleSlot.Cancel refuses a
     // started/past class (schedule.slot_already_started), and an offered key the aggregate refuses is a lie.

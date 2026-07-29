@@ -57,16 +57,16 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("Title is required", cut.Markup);
     }
 
-    // #2836 — a host can create a BACKDATED event (recording a class that already happened): the Start
-    // field no longer caps past dates with a `min`. The domain allows a past start and booking still
-    // refuses a past slot (IsClaimable requires StartUtc > now), so it is recorded, not scheduled.
+    // #3351 — supersedes #2836's "no min" (owner ruling 2026-07-28): a past-started class is unbookable
+    // everywhere in the domain, so creating one is meaningless and the domain now refuses a past start
+    // on Create. The picker's `min` is the courtesy front line for that rule on a NEW slot.
     [Fact]
-    public void StartField_HasNoMin_SoBackdatingIsAllowed()
+    public void StartField_HasMin_SoBackdatingANewSlotIsDiscouraged()
     {
         var cut = RenderPage();
 
-        Assert.False(cut.Find("input[name=slot-start]").HasAttribute("min"),
-            "the create-slot Start field must not cap past dates — backdating is allowed (#2836)");
+        Assert.True(cut.Find("input[name=slot-start]").HasAttribute("min"),
+            "the create-slot Start field must cap past dates now that create refuses a past start (#3351)");
     }
 
     [Fact]
