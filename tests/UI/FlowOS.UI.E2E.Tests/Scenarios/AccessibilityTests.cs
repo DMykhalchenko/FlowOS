@@ -34,28 +34,14 @@ public sealed class AccessibilityTests : IClassFixture<PlaywrightFixture>
     [InlineData("/admin/schedule/new", Theme.Dark)]
     public async Task AuthenticatedPage_HasNo_WcagCriticalOrSeriousViolations(string path, Theme theme)
     {
-        var (email, password) = E2ECredentials.RequireOrSkip();
-
-        await using var context = await _pw.Chromium.NewContextAsync(BrowserProfiles.ForProfile(BrowserProfile.Desktop, theme));
+        await using var context = await AuthHelper.NewAuthenticatedContextAsync(
+            _pw, BrowserProfile.Desktop, theme);
         var page = await context.NewPageAsync();
 
-        await SignInAsync(page, email, password);
         await page.GotoAsync($"{_pw.BaseUrl}{path}");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
         await AxeHelper.AssertNoWcagViolationsAsync(page);
     }
 
-    private async Task SignInAsync(IPage page, string email, string password)
-    {
-        await page.GotoAsync($"{_pw.BaseUrl}/account/sign-in");
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await page.Locator("summary.auth-method").ClickAsync();
-        await page.FillAsync("input[type=email], input[name=email]", email);
-        await page.FillAsync("input[type=password], input[name=password]", password);
-        await page.Locator("button[type=submit]").ClickAsync();
-        await page.WaitForURLAsync(
-            url => url.Contains("/calendar") || url.Contains("/admin"),
-            new() { Timeout = 15_000 });
-    }
 }
