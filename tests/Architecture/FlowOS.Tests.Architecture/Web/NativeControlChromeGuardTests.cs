@@ -15,10 +15,16 @@ namespace FlowOS.Tests.Architecture.Web;
 /// door.
 ///
 /// So this guard does not name selectors. It DISCOVERS every native control in the Razor tree,
-/// resolves the CSS that can govern it (its component's own scoped sheet plus the global app.css —
-/// scoped CSS cannot reach a child component), and fails when nothing addresses the control's
-/// appearance. A control added tomorrow is covered on the day it is added rather than on the day it
-/// is reported.
+/// resolves the CSS that can govern it (its component's own scoped sheet plus the global app.css) and
+/// fails when nothing addresses the control's appearance. A control added tomorrow is covered on the
+/// day it is added rather than on the day it is reported.
+///
+/// That candidate set is a deliberate simplification, not a claim about CSS: a parent's scoped sheet
+/// CAN reach a child through `::deep`, and two places here do exactly that (FlowUpload's `.fu ::deep
+/// .fu-input`, CreateSlotPage's `.cs-cover-wrap ::deep .cs-cover-input`). Both are `InputFile`
+/// (`type=file`), which this guard excludes by canon anyway, so the gap is dormant today — but a
+/// native control whose only chrome strip arrives via a parent's `::deep` would be reported as a
+/// violation it cannot fix. Caught in review by Zenbook on PR #3422, recorded rather than papered over.
 ///
 /// Shape copied from WebClientScopeIsolationGuardTests (#2454): an explicit allowlist that shrinks,
 /// each entry carrying its reason, so the remaining debt is a ledger anyone can read instead of a
@@ -150,6 +156,16 @@ public sealed class NativeControlChromeGuardTests
     /// A rule governs the control when the RIGHTMOST compound of one of its selectors lands on it —
     /// anchoring on the right is what lets `.cf-field select` cover a select carrying no class of its
     /// own, while `.cf-field input` does not.
+    ///
+    /// KNOWN LIMIT — a functional pseudo-class holding the element is opaque to this. `.cf-field
+    /// :is(select, input[type=date])` has a rightmost compound of `:is(…)`, which starts with neither a
+    /// class the control carries nor its element name, so the rule is not credited: if the ONLY chrome
+    /// strip for a control lives in an `:is()`/`:where()` list, the guard reports a violation that the
+    /// author has in fact already fixed. Bracketed `::deep(…)` behaves the same way. No such selector
+    /// exists over a select or input in this repo today (verified), so this is a sleeping gap rather than
+    /// an active false positive — but the next person to write one should find this note instead of a
+    /// confusing failure. Fixing it means matching inside the pseudo-class argument list, which is worth
+    /// doing when the first real case appears, not on speculation. Raised by Zenbook reviewing #3422.
     /// </summary>
     private static bool Targets(CssRule rule, NativeControl control)
     {
