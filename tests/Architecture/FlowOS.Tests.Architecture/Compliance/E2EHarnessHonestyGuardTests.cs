@@ -69,6 +69,31 @@ public sealed class E2EHarnessHonestyGuardTests
     }
 
     [Fact]
+    public void E2EScenario_DoesNotReimplementSignIn_ItGoesThroughAuthHelper()
+    {
+        var violations = new List<string>();
+
+        foreach (var file in ScenarioFiles())
+        {
+            var lines = File.ReadAllLines(file);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                // Filling a password field is the tell: whatever the method is called, a scenario
+                // that types credentials is signing in by hand.
+                if (Regex.IsMatch(lines[i], @"FillAsync\(\s*""[^""]*[Pp]assword"))
+                    violations.Add($"{Path.GetRelativePath(RepoRoot, file)}:{i + 1}: {lines[i].Trim()}");
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "A scenario must authenticate through AuthHelper, never by driving the sign-in form itself. " +
+            "Three classes kept private copies of that routine; when the sign-in markup changed, #3390 " +
+            "fixed AuthHelper and the copies kept clicking a selector that no longer existed (#3398). " +
+            "One sign-in path means one place to fix:\n  " + string.Join("\n  ", violations));
+    }
+
+    [Fact]
     public void GuardItself_HasScenariosToInspect()
     {
         // Without this, both guards above pass vacuously if the directory is ever moved or renamed —
