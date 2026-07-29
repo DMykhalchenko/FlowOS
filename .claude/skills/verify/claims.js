@@ -512,7 +512,13 @@ const CLAIMS = [
         // the step legitimately never opens. That is correct behaviour, not a missing step: reporting
         // FAIL here (as this claim did, permanently, because the demo seed has 0 priced slots out of 82)
         // blames the app for obeying its own rule. The booking that just happened must still be undone.
-        if (seats !== null && await bookingLanded(ctx, seats)) {
+        //
+        // #3384 — this used to gate on `seats !== null` (the capacity meter having been readable
+        // BEFORE the press), so a run that could not read the meter fell straight through to the FAIL
+        // below and asserted «no booking was made» about a branch that never checked. bookingLanded
+        // is already null-safe for a missing meter — it falls back to the on-screen confirmation text
+        // — so the meter's presence is not a precondition for asking the only question that matters.
+        if (await bookingLanded(ctx, seats)) {
           const undo = await cancelBooking(ctx, seats);
           return {
             verdict: 'INCONCLUSIVE',
@@ -531,7 +537,8 @@ const CLAIMS = [
       if (!hit.found)
         return {
           verdict: 'FAIL',
-          evidence: 'The dock key was pressed and NOTHING came back — no step rendered and no booking was made. '
+          evidence: 'The dock key was pressed and NOTHING came back — no step rendered, and bookingLanded found no '
+            + `confirmation text${seats !== null ? ' and no capacity movement' : ' (no capacity meter was readable to check against)'}. `
             + 'The input has nowhere to live and the key did not act either.',
         };
       if (nested > 0)
@@ -1194,6 +1201,20 @@ async function main() {
   // so a screenshot can show the OLD styles while the server serves the new ones. A verification
   // shooter must never read a cache.
   await send('Network.setCacheDisabled', { cacheDisabled: true });
+
+  // #3384 — CookieConsent (component-canon §12, #3340) renders `position: fixed; bottom: …` at
+  // `z-index: 40`, explicitly ABOVE the dock's `z-index: 30` ("a first-visit consent choice
+  // precedes navigation", CookieConsent.razor.css) — and `login()` below clears cookies per
+  // account, so every claim run starts from a genuinely undecided consent state. consent.js only
+  // shows the banner while `!state.decided` (read from localStorage, cookie as fallback) — with no
+  // decision recorded, the banner sits over the dock for the WHOLE run, and a `ctx.click` dispatched
+  // at the dock's own coordinates lands on the banner instead. This is what «the dock key was pressed
+  // and NOTHING came back» and «confirm was pressed and nothing had happened 12s later» actually were:
+  // the harness never reached the app's control. Seed a decided state before the FIRST navigation —
+  // same technique as setTheme's registered script — so the banner never has anything to intercept.
+  await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `try { localStorage.setItem('flowos-consent', JSON.stringify({ essential: true, analytics: false, marketing: false, decided: true, v: 1 })); } catch (e) {}`,
+  });
 
   const currentAccount = { name: null };
 
