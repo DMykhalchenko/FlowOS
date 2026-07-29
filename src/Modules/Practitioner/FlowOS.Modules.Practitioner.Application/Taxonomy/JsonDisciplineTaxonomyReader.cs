@@ -41,7 +41,7 @@ public sealed class JsonDisciplineTaxonomyReader : IDisciplineTaxonomyReader
                 throw new InvalidOperationException(
                     $"Discipline '{raw.Name}' has unknown element '{raw.Element}'. Expected one of: Wood, Fire, Earth, Metal, Water.");
 
-            entries.Add(new DisciplineTaxonomyEntry(raw.Name.Trim(), raw.Element!));
+            entries.Add(new DisciplineTaxonomyEntry(raw.Name.Trim(), raw.Element!, raw.NameUk?.Trim()));
         }
 
         return new JsonDisciplineTaxonomyReader(entries);
@@ -53,5 +53,5 @@ public sealed class JsonDisciplineTaxonomyReader : IDisciplineTaxonomyReader
     public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => _entries;
 
     private sealed record TaxonomyDocument(string? Version, IReadOnlyList<RawEntry>? Disciplines);
-    private sealed record RawEntry(string? Name, string? Element);
+    private sealed record RawEntry(string? Name, string? Element, string? NameUk);
 }

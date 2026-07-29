@@ -1,7 +1,9 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Profile;
 
 namespace FlowOS.Web.Feed;
@@ -14,15 +16,18 @@ internal sealed class NewStudentsFeedSource
     private readonly GetNewStudentsForTeacherHandler _edges;
     private readonly GetOwnPractitionerProfileHandler _profiles;
     private readonly IPersonAvatarClient _personAvatar;
+    private readonly IDisciplineTaxonomyReader _taxonomy;
 
     public NewStudentsFeedSource(
         GetNewStudentsForTeacherHandler edges,
         GetOwnPractitionerProfileHandler profiles,
-        IPersonAvatarClient personAvatar)
+        IPersonAvatarClient personAvatar,
+        IDisciplineTaxonomyReader taxonomy)
     {
         _edges = edges;
         _profiles = profiles;
         _personAvatar = personAvatar;
+        _taxonomy = taxonomy;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -44,6 +49,7 @@ internal sealed class NewStudentsFeedSource
             .GetManyAsync([.. edges.Select(e => e.StudentId)], cancellationToken)
             .ConfigureAwait(false);
 
+        var taxonomyEntries = _taxonomy.GetAll();
         var items = new List<NewStudentFeedItem>(edges.Count);
         foreach (var edge in edges)
         {
@@ -57,7 +63,7 @@ internal sealed class NewStudentsFeedSource
             items.Add(new NewStudentFeedItem(
                 edge.StudentId.Value,
                 displayName,
-                primary?.Name,
+                primary is null ? null : DisciplineDisplayName.Resolve(primary.Name, taxonomyEntries),
                 primary?.Element,
                 faces.GetValueOrDefault(edge.StudentId.Value),
                 edge.EstablishedAt));

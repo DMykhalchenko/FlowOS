@@ -12,7 +12,9 @@
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Student
 @using FlowOS.Web.Profile
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
 @inject IPractitionerClient Practitioner
+@inject IDisciplineTaxonomyReader TaxonomyReader
 @inject IPersonAvatarClient PersonAvatar
 @inject IFollowClient FollowClient
 @inject NavigationManager Nav
@@ -81,7 +83,7 @@ else
                 @if (Profile.Disciplines.Count > 0)
                 {
                     <span class="pub-who-sep" aria-hidden="true">·</span>
-                    <span class="pub-who-disc">@string.Join(" · ", Profile.Disciplines.Select(d => d.Name))</span>
+                    <span class="pub-who-disc">@string.Join(" · ", Profile.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, TaxonomyReader.GetAll())))</span>
                 }
             </div>
             @* «Про себе» (#2773) — what a prospective student came to read. Absent (no empty box) when unset. *@

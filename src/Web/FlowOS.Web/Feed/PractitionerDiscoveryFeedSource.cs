@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
@@ -68,6 +69,7 @@ internal sealed class PractitionerDiscoveryFeedSource
         var collaborations = scope.ServiceProvider.GetRequiredService<IStudioCollaborationRepository>();
         var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
         var bookings = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+        var taxonomy = scope.ServiceProvider.GetRequiredService<IDisciplineTaxonomyReader>().GetAll();
         var conductedCounts = scope.ServiceProvider.GetRequiredService<GetConductedClassCountsQueryHandler>();
 
         var byActor = new Dictionary<Guid, PractitionerProfileDto>();
@@ -172,7 +174,7 @@ internal sealed class PractitionerDiscoveryFeedSource
                     p.ActorId,
                     p.DisplayName,
                     faces.GetValueOrDefault(p.ActorId),
-                    [.. p.Disciplines.Select(d => d.Name)],
+                    [.. p.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, taxonomy))],
                     p.Disciplines.FirstOrDefault()?.Element,
                     p.Location,
                     has ? classes! : [],

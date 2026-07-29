@@ -1,6 +1,8 @@
 namespace FlowOS.BuildingBlocks.Domain.Taxonomy;
 
-public sealed record DisciplineTaxonomyEntry(string Name, string Element);
+// Name is the persisted slug and filter/matching key — never localise it. NameUk is display-only
+// data carried alongside it (#3331); a missing translation falls back to Name at render time.
+public sealed record DisciplineTaxonomyEntry(string Name, string Element, string? NameUk = null);
 
 public interface IDisciplineTaxonomyReader
 {
