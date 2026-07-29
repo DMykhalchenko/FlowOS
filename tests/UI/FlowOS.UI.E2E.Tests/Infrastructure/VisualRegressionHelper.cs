@@ -21,12 +21,20 @@ public static class VisualRegressionHelper
         var baselinePath = Path.Combine(BaselinesDir, fileName);
         var screenshot = await page.ScreenshotAsync(new() { FullPage = false });
 
-        if (UpdateSnapshots || !File.Exists(baselinePath))
+        if (UpdateSnapshots)
         {
             Directory.CreateDirectory(BaselinesDir);
             await File.WriteAllBytesAsync(baselinePath, screenshot);
             return;
         }
+
+        // A missing baseline used to be written and reported as a PASS. With zero baselines
+        // committed, that made every visual test green without ever comparing a pixel (#3390).
+        // Capturing a baseline is an explicit act: FLOWOS_E2E_UPDATE_SNAPSHOTS=1.
+        Skip.IfNot(
+            File.Exists(baselinePath),
+            $"No baseline for {fileName} — nothing to compare against. " +
+            "Capture one with FLOWOS_E2E_UPDATE_SNAPSHOTS=1 dotnet test --filter Category=RequiresE2E.");
 
         var baselineBytes = await File.ReadAllBytesAsync(baselinePath);
         var (diffRatio, diffPath) = ComputePixelDiff(baselineBytes, screenshot, baselinePath);

@@ -4,12 +4,10 @@ namespace FlowOS.UI.E2E.Tests.Scenarios;
 public sealed class NavSmokeTests : IClassFixture<PlaywrightFixture>
 {
     private readonly PlaywrightFixture _pw;
-    private static readonly string? Email = Environment.GetEnvironmentVariable("FLOWOS_E2E_EMAIL");
-    private static readonly string? Password = Environment.GetEnvironmentVariable("FLOWOS_E2E_PASSWORD");
 
     public NavSmokeTests(PlaywrightFixture pw) => _pw = pw;
 
-    [Theory]
+    [SkippableTheory]
     [InlineData("/", BrowserProfile.Desktop)]
     [InlineData("/", BrowserProfile.IPhone15)]
     [InlineData("/account/sign-in", BrowserProfile.Desktop)]
@@ -27,7 +25,7 @@ public sealed class NavSmokeTests : IClassFixture<PlaywrightFixture>
         Assert.True(response.Status < 500, $"HTTP {response.Status} on {path} [{profile}]");
     }
 
-    [Theory]
+    [SkippableTheory]
     [InlineData("/admin/crm", BrowserProfile.Desktop)]
     [InlineData("/admin/crm", BrowserProfile.IPhone15)]
     [InlineData("/admin/bookings", BrowserProfile.Desktop)]
@@ -52,7 +50,7 @@ public sealed class NavSmokeTests : IClassFixture<PlaywrightFixture>
             $"Unexpected error page when navigating to {path} [{profile}]: {finalUrl}");
     }
 
-    [Theory]
+    [SkippableTheory]
     [InlineData("/admin/crm", BrowserProfile.Desktop)]
     [InlineData("/admin/crm", BrowserProfile.IPhone15)]
     [InlineData("/admin/bookings", BrowserProfile.Desktop)]
@@ -65,9 +63,7 @@ public sealed class NavSmokeTests : IClassFixture<PlaywrightFixture>
     [InlineData("/admin/content", BrowserProfile.IPhone15)]
     public async Task AuthenticatedPage_AfterSignIn_Loads(string path, BrowserProfile profile)
     {
-        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, Email, Password);
-        if (context is null) return;
-        await using var _ = context;
+        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile);
 
         await TraceHelper.RunAsync(context, $"nav-smoke{path.Replace('/', '-')}", profile, async () =>
         {

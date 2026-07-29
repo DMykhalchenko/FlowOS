@@ -7,7 +7,7 @@ public sealed class TouchTargetTests : IClassFixture<PlaywrightFixture>
 
     public TouchTargetTests(PlaywrightFixture pw) => _pw = pw;
 
-    [Theory]
+    [SkippableTheory]
     [InlineData("/")]
     [InlineData("/account/sign-in")]
     [InlineData("/account/register")]
@@ -22,15 +22,12 @@ public sealed class TouchTargetTests : IClassFixture<PlaywrightFixture>
         await TouchTargetHelper.AssertAllTargetsMeetMinimumAsync(page);
     }
 
-    [Theory]
+    [SkippableTheory]
     [InlineData("/admin/crm")]
     [InlineData("/admin/schedule/new")]
     public async Task AuthenticatedPage_AllInteractiveElements_Meet44pxTouchTarget(string path)
     {
-        var email = Environment.GetEnvironmentVariable("FLOWOS_E2E_EMAIL");
-        var password = Environment.GetEnvironmentVariable("FLOWOS_E2E_PASSWORD");
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-            return;
+        var (email, password) = E2ECredentials.RequireOrSkip();
 
         await using var context = await _pw.WebKit.NewContextAsync(BrowserProfiles.ForProfile(BrowserProfile.IPhone15));
         var page = await context.NewPageAsync();

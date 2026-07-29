@@ -4,13 +4,11 @@ namespace FlowOS.UI.E2E.Tests.Scenarios;
 public sealed class VisualRegressionTests : IClassFixture<PlaywrightFixture>
 {
     private readonly PlaywrightFixture _pw;
-    private static readonly string? Email = Environment.GetEnvironmentVariable("FLOWOS_E2E_EMAIL");
-    private static readonly string? Password = Environment.GetEnvironmentVariable("FLOWOS_E2E_PASSWORD");
 
     public VisualRegressionTests(PlaywrightFixture pw) => _pw = pw;
 
     // Public pages — 2 pages × 5 profiles × 2 themes = 20 baselines
-    [Theory]
+    [SkippableTheory]
     [InlineData("/", "landing", BrowserProfile.Desktop, Theme.Light)]
     [InlineData("/", "landing", BrowserProfile.Desktop, Theme.Dark)]
     [InlineData("/", "landing", BrowserProfile.DesktopWide, Theme.Light)]
@@ -44,7 +42,7 @@ public sealed class VisualRegressionTests : IClassFixture<PlaywrightFixture>
     }
 
     // Authenticated pages — 3 pages × 5 profiles × 2 themes = 30 baselines
-    [Theory]
+    [SkippableTheory]
     [InlineData("/admin/crm", "client-list", BrowserProfile.Desktop, Theme.Light)]
     [InlineData("/admin/crm", "client-list", BrowserProfile.Desktop, Theme.Dark)]
     [InlineData("/admin/crm", "client-list", BrowserProfile.DesktopWide, Theme.Light)]
@@ -77,9 +75,7 @@ public sealed class VisualRegressionTests : IClassFixture<PlaywrightFixture>
     [InlineData("/practitioner/calendar", "host-cal", BrowserProfile.IPad, Theme.Dark)]
     public async Task AuthenticatedPage_MatchesBaseline(string path, string name, BrowserProfile profile, Theme theme)
     {
-        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, Email, Password, theme);
-        if (context is null) return;
-        await using var _ = context;
+        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, theme);
 
         await TraceHelper.RunAsync(context, name, profile, async () =>
         {
