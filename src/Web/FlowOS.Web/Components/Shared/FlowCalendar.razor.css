@@ -578,16 +578,25 @@
 /* The wheel draws its own converging line; suppress FlowCard's static row line inside the drum. */
 .fcal-week ::deep .fc-card::after { display: none; }
 
-/* No scroll-timeline support → a flat readable list with a static quiet separator. */
+/* #3316 — No scroll-timeline support → a static list, NOT a flat one: same defect and fix as the feed's
+   .fd-item (FeedPage.razor.css). Opacity + the bottom-line width are the only depth cues since #2382, and
+   both are animation-driven, so resetting every row to identical values strips the focus expression, not
+   just the motion — canon §6 makes the focus a law, not a decoration. `data-fcal-week-now` (server-marked
+   the same way FeedPage marks data-fd-now) gives the fallback a row to mark as focus. */
 @supports not (animation-timeline: view()) {
     .fcal-week { perspective: none; padding-block: 0; -webkit-mask: none; mask: none; }
-    .fcal-week-item { animation: none; transform: none; opacity: 1; }
-    .fcal-week-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
+    .fcal-week-item { animation: none; transform: none; opacity: .5; }
+    .fcal-week-item[data-fcal-week-now] { opacity: 1; }
+    .fcal-week-item::after { animation: none; width: 55%; background: var(--line-1); box-shadow: none; opacity: .5; }
+    .fcal-week-item[data-fcal-week-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
 }
 
-/* Reduced motion → static fade, no wheel/recede (as the feed does). */
+/* Reduced motion → same static focus/recede split as the @supports-not fallback above (#3316), not a
+   flat, undifferentiated list. */
 @media (prefers-reduced-motion: reduce) {
     .fcal-week { perspective: none; padding-block: 0; }
-    .fcal-week-item { animation: none; transform: none; opacity: 1; }
-    .fcal-week-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
+    .fcal-week-item { animation: none; transform: none; opacity: .5; }
+    .fcal-week-item[data-fcal-week-now] { opacity: 1; }
+    .fcal-week-item::after { animation: none; width: 55%; background: var(--line-1); box-shadow: none; opacity: .5; }
+    .fcal-week-item[data-fcal-week-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
 }
