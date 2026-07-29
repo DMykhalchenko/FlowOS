@@ -35,17 +35,7 @@
     min-height: 0;
     overflow: auto;
     padding: 14px var(--space-4) calc(var(--dock-fade-h) + var(--space-4));
-    scrollbar-width: thin;
-    scrollbar-color: var(--take-lo) transparent;
-}
-
-.settings-surface ::deep .ss-body::-webkit-scrollbar {
-    width: 6px;
-}
-
-.settings-surface ::deep .ss-body::-webkit-scrollbar-thumb {
-    background: var(--take-lo);
-    border-radius: 3px;
+    /* Scrollbar styling comes from the ONE global rule in app.css (component-canon §4) — #3355. */
 }
 
 /* ── Guide panel — toggled by the dock Guide key (copied from DisciplineGate) ── */

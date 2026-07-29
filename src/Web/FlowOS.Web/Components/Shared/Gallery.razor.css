@@ -13,13 +13,10 @@
     perspective: 820px;
     perspective-origin: center center;
     scroll-snap-type: x mandatory;
-    scrollbar-width: none;
+    /* No scroll chrome: the drum's edge mask would be cut by a scrollbar. Opted out by name with
+       .scroll-chrome-none on the element, not by out-specifying app.css's global rule (#3355). */
     -webkit-mask: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent);
     mask: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent);
-}
-
-.gallery::-webkit-scrollbar {
-    display: none;
 }
 
 .gallery-cell {

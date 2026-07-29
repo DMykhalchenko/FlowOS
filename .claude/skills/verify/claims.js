@@ -1010,6 +1010,87 @@ const CLAIMS = [
         : { verdict: 'PASS', evidence: 'The badge is correctly withheld from a returning student in the discipline, on the same class where the newcomer is offered it.' };
     },
   })),
+
+  // #3355 — the canon's Scrollbar rule (component-canon §4) was WRITTEN AND INERT: honoured by four
+  // hand-copied blocks and nowhere else, with the hover half in none of the four. Hoisting it onto the
+  // universal selector fixes that once; this claim is what stops it decaying back, because the failure
+  // mode is silent — a surface drifts by simply not re-typing four lines, and nothing goes red.
+  //
+  // Asserted on a container the claim CREATES rather than on whatever happens to overflow today: the
+  // rule's subject is "any scrolling surface", so a fixture-dependent probe would report INCONCLUSIVE
+  // on a quiet page and tell us nothing about the rule. The control is in the same measurement — a
+  // plain container against a .scroll-chrome-none one — so "the opt-out works" cannot pass for the
+  // reason "nothing is styled at all" (an absence assertion needs a control).
+  //
+  // On the 6-vs-10px gutter, and why this claim does not assert a pixel width: where the standard
+  // properties are supported they WIN and ::-webkit-scrollbar is ignored, so Chromium paints its own
+  // `thin` (10px) while older WebKit paints our 6px. Both are correct; pinning either number would make
+  // this claim fail on a browser that is honouring the rule.
+  {
+    id: 'scrollbar-canon-is-one-global-rule',
+    kind: 'component',
+    description: 'Any scrolling surface gets the canon scrollbar by existing — thin, --take-lo thumb, transparent track, --take on hover — and .scroll-chrome-none opts out (#3355)',
+    route: '/me/settings',
+    account: 'student',
+    type: 'single',
+    viewports: ['desktop'],
+    async run(ctx) {
+      const probe = `(() => {
+        const mk = cls => {
+          const d = document.createElement('div');
+          d.className = cls; d.id = cls || 'probe-plain';
+          d.style.cssText = 'position:fixed;left:40px;top:300px;width:240px;height:160px;overflow:auto;z-index:99999';
+          d.innerHTML = '<div style="height:1200px"></div>';
+          document.body.appendChild(d); return d;
+        };
+        const read = el => ({
+          scrollbarWidth: getComputedStyle(el).scrollbarWidth,
+          thumb: getComputedStyle(el).scrollbarColor.split(') ')[0] + ')',
+          track: getComputedStyle(el).scrollbarColor.split(') ')[1],
+          webkitThumb: getComputedStyle(el, '::-webkit-scrollbar-thumb').backgroundColor,
+          gutter: el.offsetWidth - el.clientWidth,
+        });
+        const plain = mk(''), optOut = mk('scroll-chrome-none');
+        const r = { plain: read(plain), optOut: read(optOut) };
+        plain.remove(); optOut.remove();
+        return JSON.stringify(r);
+      })()`;
+      const raw = await ctx.evaluate(probe);
+      if (!raw) return { verdict: 'INCONCLUSIVE', evidence: 'The probe container could not be created — the page never rendered a body to attach it to.' };
+      const { plain, optOut } = JSON.parse(raw);
+
+      // The token itself must resolve — an unresolved var() leaves the property at its initial value,
+      // which reads as "not styled" rather than erroring.
+      if (plain.scrollbarWidth !== 'thin')
+        return { verdict: 'FAIL', evidence: `A plain scrolling container computes scrollbar-width: ${plain.scrollbarWidth}, not thin — the global rule in app.css is not reaching arbitrary surfaces (#3355).` };
+      if (!/^rgba?\(/.test(plain.thumb) || /rgba\(0, 0, 0, 0\)/.test(plain.thumb))
+        return { verdict: 'FAIL', evidence: `The thumb colour resolves to ${plain.thumb} — the --take-lo token is not resolving on an arbitrary surface.` };
+      if (!/rgba\(0, 0, 0, 0\)/.test(String(plain.track)))
+        return { verdict: 'FAIL', evidence: `The track is ${plain.track}, not transparent — canon §4 calls for a --take-lo thumb on a TRANSPARENT track.` };
+
+      // The opt-out, measured against the control above: same page, same moment.
+      if (optOut.scrollbarWidth !== 'none' || optOut.gutter !== 0)
+        return { verdict: 'FAIL', evidence: `.scroll-chrome-none computes scrollbar-width: ${optOut.scrollbarWidth} with a ${optOut.gutter}px gutter — the named opt-out the feed and the Gallery drum depend on is not hiding the scroll chrome (#3355).` };
+
+      // The hover half — the one that was in the canon and in NO css file before #3355. Move a real
+      // pointer onto a real container and read the colour back; a rule nobody can trigger is the same
+      // written-and-inert failure this whole claim exists to catch.
+      await ctx.evaluate(`(() => { const d = document.createElement('div'); d.id = 'probe-hov';
+        d.style.cssText = 'position:fixed;left:40px;top:300px;width:240px;height:160px;overflow:auto;z-index:99999';
+        d.innerHTML = '<div style="height:1200px"></div>'; document.body.appendChild(d); })()`);
+      const readHov = () => ctx.evaluate(`(() => { const e = document.getElementById('probe-hov');
+        return getComputedStyle(e).scrollbarColor.split(') ')[0] + ')'; })()`);
+      await ctx.mouseMove(1200, 800);
+      const resting = await readHov();
+      await ctx.mouseMove(160, 380);
+      const hovered = await readHov();
+      await ctx.evaluate(`(() => { const e = document.getElementById('probe-hov'); if (e) e.remove(); })()`);
+
+      if (!hovered || hovered === resting)
+        return { verdict: 'FAIL', evidence: `The thumb colour does not change on hover (resting ${resting}, hovered ${hovered}) — canon §4 asks for --take on hover, and before #3355 that half was implemented in zero CSS files. It is inert again.`, };
+      return { verdict: 'PASS', evidence: `An arbitrary scrolling container is canon-compliant by existing (scrollbar-width thin, thumb ${resting} on a transparent track, ${hovered} on hover, ${plain.gutter}px gutter), and .scroll-chrome-none hides the chrome entirely.` };
+    },
+  },
 ];
 
 // ── Preflight: is the server ALIVE, and is it THIS build? ──────────────────────────────────────
@@ -1199,6 +1280,16 @@ async function main() {
     return true;
   }
 
+  // A hover state cannot be asserted without a real pointer: :hover is not settable from script, and a
+  // dispatched mouseover event does not change the computed style. So the runner needs to be able to
+  // MOVE the mouse and leave it somewhere, separately from clicking (#3355 — the canon's "--take on
+  // hover" had lived in zero CSS files, precisely the kind of rule nothing could check).
+  async function mouseMove(x, y) {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none' });
+    await sleep(250);
+    return true;
+  }
+
   // #2494 — PRESENT is not REACHABLE. A surface buried under another (e.g. a sheet nested inside
   // FlowMasterDetail's detail pane, whose z-index is re-based by that pane's stacking context, landing
   // under the nav-dock) still renders in the DOM, still passes a `querySelector` assertion, and still
@@ -1272,7 +1363,7 @@ async function main() {
             await setTheme(theme);
             await setViewport(vp);
             await nav(claim.route);
-            const { verdict, evidence } = await claim.run({ evaluate, exists, click, waitFor, reachable });
+            const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, waitFor, reachable });
             await record(claim, vp, theme, verdict, evidence, claim.route);
           } catch (e) {
             await record(claim, vp, theme, 'INCONCLUSIVE', `Harness error: ${e.message}`, claim.route);
@@ -1289,7 +1380,7 @@ async function main() {
               await setTheme(theme);
               await setViewport(vp);
               await nav(route);
-              const { verdict, evidence } = await claim.run({ evaluate, exists, click, waitFor, reachable, route });
+              const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, waitFor, reachable, route });
               await record(claim, vp, theme, verdict, evidence, route);
             } catch (e) {
               await record(claim, vp, theme, 'INCONCLUSIVE', `Harness error: ${e.message}`, route);
@@ -1306,7 +1397,7 @@ async function main() {
           for (const theme of THEMES) {
             await setTheme(theme);
             await nav(claim.route);
-            measured[theme] = await claim.measure({ evaluate, exists, click, waitFor, reachable });
+            measured[theme] = await claim.measure({ evaluate, exists, click, mouseMove, waitFor, reachable });
           }
           const { verdict, evidence } = claim.compare(measured.light, measured.dark);
           await record(claim, vp, 'light-vs-dark', verdict, evidence, claim.route);

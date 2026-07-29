@@ -124,8 +124,23 @@ public sealed class DockBottomReserveGuardTests
     [Fact]
     public void Feed_ReservesThePillOnly_SoItsRowsStillDissolveUnderTheDock()
     {
-        var rule = Regex.Match(AppCss, @"\.flow-content:has\(\.me-feed\)\s*\{(?<body>[^}]*)\}")
-            .Groups["body"].Value;
+        // A selector can legitimately appear in MORE THAN ONE rule — the feed is also named in the global
+        // scrollbar opt-out (#3355), which sets no padding at all. Matching only the FIRST occurrence made
+        // this guard report "the feed reserves the wrong thing" about a rule that reserves nothing and was
+        // never meant to, i.e. a failure about the wrong rule entirely. Pick the rule that actually owns the
+        // bottom reserve, and require that exactly one does — two rules setting padding-bottom for the same
+        // surface is itself the ambiguity this guard exists to prevent.
+        var reserveRules = Regex.Matches(AppCss, @"\.flow-content:has\(\.me-feed\)\s*\{(?<body>[^}]*)\}")
+            .Select(m => m.Groups["body"].Value)
+            .Where(body => body.Contains("padding-bottom"))
+            .ToList();
+
+        Assert.True(reserveRules.Count == 1,
+            $"Expected exactly ONE .flow-content:has(.me-feed) rule in app.css to set padding-bottom; found "
+            + $"{reserveRules.Count}. The feed's bottom reserve must have a single home, or which value wins "
+            + "depends on source order.");
+
+        var rule = reserveRules[0];
 
         Assert.False(string.IsNullOrWhiteSpace(rule), ".flow-content:has(.me-feed) rule not found in app.css.");
         Assert.True(

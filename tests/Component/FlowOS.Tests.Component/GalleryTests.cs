@@ -38,6 +38,23 @@ public sealed class GalleryTests : FlowOSTestContext
         Assert.Equal(expectedIndex, marked[0].i);
     }
 
+    // #3355 — the drum hides its scroll chrome, and since the scrollbar rule was hoisted into ONE global
+    // rule in app.css that hiding is no longer the component's own CSS: it is the named .scroll-chrome-none
+    // opt-out, which must be ON THE ROOT to take effect. Lose the class and the drum silently grows a
+    // scrollbar across its edge mask — a change no bUnit assertion about cells would notice, and one the
+    // live claim (scrollbar-canon-is-one-global-rule) cannot see either, since that claim tests the opt-out
+    // class itself, not who wears it. This guards the link between them.
+    [Fact]
+    public void Root_CarriesTheScrollChromeOptOut()
+    {
+        var cut = Render<Gallery>(p => p
+            .Add(g => g.Items, Refs(3))
+            .Add(g => g.Label, "Gallery"));
+
+        var root = cut.Find(".gallery");
+        Assert.Contains("scroll-chrome-none", root.GetAttribute("class"));
+    }
+
     // #3310 — the practitioner's designated photo, not the middle tile, is what the drum opens on. Same
     // marker, same centring code; only which cell carries it changes.
     [Fact]

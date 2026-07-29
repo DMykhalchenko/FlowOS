@@ -3,6 +3,70 @@
     box-sizing: border-box !important;
 }
 
+/* ── Scrollbar — the ONE global rule (component-canon §4 "Scrollbar") ─────────────────────────────
+   Thin and brand-tinted: --take-lo thumb on a transparent track, --take on hover. It sits on the
+   universal selector so a scrolling surface is compliant BY EXISTING. Before #3355 the canon was
+   honoured by four hand-copied blocks and nowhere else — every other scrolling surface in the app
+   showed the raw browser scrollbar — and the hover half was implemented in none of the four, so even
+   the "compliant" surfaces were half compliant. That is the written-and-inert failure mode: a rule
+   each new surface either re-types or silently drifts from.
+   Do NOT re-declare these in a .razor.css. A surface whose design is "no visible scroll chrome"
+   opts out by name with .scroll-chrome-none below — never by out-specifying this block.
+   :hover propagating up the ancestor chain is intended, not a leak: the pointer being inside a
+   nested scroller is also inside its scroll parent, and both are legitimately being scrolled over.
+
+   BOTH branches are required and only ONE of them paints, per browser — do not delete either as
+   dead code. Where the standard properties are supported (Chromium ≥121, Firefox) they WIN and the
+   ::-webkit-scrollbar block is ignored; the WebKit block is what older WebKit/Safari renders. The
+   visible consequence, measured live on Chrome 151: the gutter is 6px when only the WebKit rule
+   applies and 10px under `scrollbar-width: thin`, because `thin` is the engine's own width, not
+   ours. So a gutter that measures 10 is this rule WORKING — it is not the `width: 6px` below
+   failing, and re-tuning that number cannot change it. */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--take-lo) transparent;
+}
+
+*:hover {
+    scrollbar-color: var(--take) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: var(--take-lo);
+    border-radius: 3px;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+    background: var(--take);
+}
+
+/* The named opt-out — two surfaces are DESIGNED to scroll with no chrome at all: the feed (Smith
+   2026-07-07) and the Gallery drum, whose edge mask would be cut by a scrollbar. A class beats the
+   universal selector on its own, so the opt-out holds wherever it is written, in any order. */
+.scroll-chrome-none,
+/* The feed cannot carry the class in its own markup — .flow-content is MainLayout's element and the
+   .me-feed marker lives inside @Body — so the shell names that surface with :has() instead. Still an
+   opt-out by name; the hiding is stated here, not inherited from some component's specificity. */
+.flow-content:has(.me-feed) {
+    scrollbar-width: none;
+}
+
+.scroll-chrome-none::-webkit-scrollbar,
+.flow-content:has(.me-feed)::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+}
+
 /* Accessible visually-hidden utility (screen-reader only) */
 .sr-only {
     position: absolute;
@@ -1683,13 +1747,9 @@ a {
        dissolve under the dock as they recede — that roll-off is what the ramp is for. It clears the
        pill's own footprint and nothing more. */
     padding-bottom: calc(var(--space-4) + var(--dock-h));
-    /* The feed scrolls but hides its scrollbar (Smith 2026-07-07) — no visible scroll chrome. */
-    scrollbar-width: none;
-}
-
-.flow-content:has(.me-feed)::-webkit-scrollbar {
-    width: 0;
-    height: 0;
+    /* The feed scrolls but hides its scrollbar (Smith 2026-07-07) — no visible scroll chrome. It is a
+       named opt-out from the global scrollbar rule; the declarations live with that rule, at the top
+       of this file, so both halves of the decision are read in one place. */
 }
 
 /* The settings ring is the same edge-to-edge surface as the feed ring above (#2263, page-canon §5a:
