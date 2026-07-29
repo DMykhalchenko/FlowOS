@@ -25,6 +25,7 @@ public static class DomainErrorCodes
     public static class Schedule
     {
         public const string SlotInvalidTimeRange = "schedule.slot_invalid_time_range";
+        public const string SlotStartInPast = "schedule.slot_start_in_past";
         public const string CapacityInvalid = "schedule.capacity_invalid";
         public const string ClassCancelled = "schedule.class_cancelled";
         public const string SlotNotFound = "schedule.slot_not_found";

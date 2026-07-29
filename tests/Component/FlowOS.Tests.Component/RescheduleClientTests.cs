@@ -158,7 +158,9 @@ public sealed class RescheduleClientTests
     private static ScheduleSlot SeedSlot(TenantId tenantId, ScheduleSlotId slotId, int capacity = 10, TimeSpan? startOffset = null)
     {
         var start = DateTimeOffset.UtcNow + (startOffset ?? TimeSpan.FromDays(1));
-        var slot = ScheduleSlot.Create(tenantId, "Vinyasa Flow", new TimeRange(start, start.AddHours(1)), capacity, "Vinyasa", HallId.New());
+        // CreateHistoricalFixture, not Create: some callers pass a negative startOffset to seed an
+        // already-started slot (Reschedule_OriginalAlreadyStarted_...), which Create refuses since #3351.
+        var slot = ScheduleSlot.CreateHistoricalFixture(tenantId, "Vinyasa Flow", new TimeRange(start, start.AddHours(1)), capacity, "Vinyasa", HallId.New());
         typeof(ScheduleSlot).GetProperty(nameof(ScheduleSlot.Id))!.SetValue(slot, slotId);
         return slot;
     }

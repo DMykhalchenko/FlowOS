@@ -22,7 +22,9 @@ public sealed class GetPractitionerCalendarHandlerTests
     }
     // Anchor to noon UTC so slots placed at +1h and +3h always fall on the same calendar day.
     // Fixed to noon UTC to prevent midnight-boundary flakiness when UtcNow crosses into the next day.
-    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow.Date.AddHours(12);
+    // Tomorrow, not today (#3351): these slots go through the real CreateScheduleSlotHandler, which now
+    // refuses a past start — "today at noon" is already past for any test run after ~noon UTC.
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow.Date.AddDays(1).AddHours(12);
 
     [Fact]
     public async Task GetPractitionerCalendar_NoTenants_ReturnsEmpty()

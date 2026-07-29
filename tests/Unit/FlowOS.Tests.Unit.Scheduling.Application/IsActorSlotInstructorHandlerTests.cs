@@ -59,7 +59,7 @@ public sealed class IsActorSlotInstructorHandlerTests
     [Fact]
     public async Task False_WhenTheSlotHasNoInstructorAtAll()
     {
-        var slot = ScheduleSlot.Create(Studio, "Morning Hatha", new TimeRange(Start, Start.AddHours(1)), 8, "Hatha", Space);
+        var slot = ScheduleSlot.CreateHistoricalFixture(Studio, "Morning Hatha", new TimeRange(Start, Start.AddHours(1)), 8, "Hatha", Space);
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(slot, CancellationToken.None);
 
@@ -83,7 +83,7 @@ public sealed class IsActorSlotInstructorHandlerTests
 
     private static async Task<bool> AskAsync(StudioInstructor instructor, PlatformActorId asking)
     {
-        var slot = ScheduleSlot.Create(
+        var slot = ScheduleSlot.CreateHistoricalFixture(
             Studio, "Morning Hatha", new TimeRange(Start, Start.AddHours(1)), 8, "Hatha", Space, instructor.Id);
 
         var slots = new FakeScheduleSlotRepository();

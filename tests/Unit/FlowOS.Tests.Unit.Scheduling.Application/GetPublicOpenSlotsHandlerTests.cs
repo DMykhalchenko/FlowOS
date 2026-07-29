@@ -23,7 +23,7 @@ public sealed class GetPublicOpenSlotsHandlerTests
         var instructor = StudioInstructor.Create(Tenant, "Олена");
         instructor.LinkActor(actorId);
 
-        var slot = ScheduleSlot.Create(Tenant, "Ранкова Хатха", new TimeRange(Now, Later), 10, "Hatha", Space, instructor.Id);
+        var slot = ScheduleSlot.CreateHistoricalFixture(Tenant, "Ранкова Хатха", new TimeRange(Now, Later), 10, "Hatha", Space, instructor.Id);
         slot.OpenBooking();
 
         var result = await Handle(instructors: [instructor], slots: [slot]);
@@ -37,7 +37,7 @@ public sealed class GetPublicOpenSlotsHandlerTests
     public async Task InstructorActorId_IsNull_WhenInstructorNotLinked()
     {
         var instructor = StudioInstructor.Create(Tenant, "Staff");
-        var slot = ScheduleSlot.Create(Tenant, "Open Mat", new TimeRange(Now, Later), 10, "Hatha", Space, instructor.Id);
+        var slot = ScheduleSlot.CreateHistoricalFixture(Tenant, "Open Mat", new TimeRange(Now, Later), 10, "Hatha", Space, instructor.Id);
         slot.OpenBooking();
 
         var result = await Handle(instructors: [instructor], slots: [slot]);
@@ -85,7 +85,7 @@ public sealed class GetPublicOpenSlotsHandlerTests
 
     private static ScheduleSlot OpenSlot(string title, string discipline)
     {
-        var slot = ScheduleSlot.Create(Tenant, title, new TimeRange(Now, Later), 10, discipline: discipline, hallId: Space);
+        var slot = ScheduleSlot.CreateHistoricalFixture(Tenant, title, new TimeRange(Now, Later), 10, discipline: discipline, hallId: Space);
         slot.OpenBooking();
         return slot;
     }

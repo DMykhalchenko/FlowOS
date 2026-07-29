@@ -18,7 +18,7 @@ public sealed class GetCommitmentFeedHandlersTests
     private static readonly HallId Space = HallId.New();
 
     private static ScheduleSlot Slot(string title, DateTimeOffset start, StudioInstructorId instructorId)
-        => ScheduleSlot.Create(Studio, title, new TimeRange(start, start.AddHours(1)), 10, "Hatha", Space, instructorId);
+        => ScheduleSlot.CreateHistoricalFixture(Studio, title, new TimeRange(start, start.AddHours(1)), 10, "Hatha", Space, instructorId);
 
     [Fact]
     public async Task TeacherCommitments_IncludeNonCancelledPastAndFuture_ExcludeCancelled()

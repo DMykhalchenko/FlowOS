@@ -240,8 +240,10 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var conductedSlot = await services.GetRequiredService<CreateScheduleSlotHandler>()
-            .HandleAsync(new CreateScheduleSlotCommand(
+        // #3351 — a live create refuses a past start; this seed needs one anyway (a class that already
+        // happened, to hang attendance/reflection on), so it goes through the seed-only historical route.
+        var conductedSlot = await services.GetRequiredService<CreateHistoricalScheduleSlotHandler>()
+            .HandleAsync(new CreateHistoricalScheduleSlotCommand(
                 tenantId,
                 faker.Lorem.Sentence(3),
                 now.AddHours(-2),
