@@ -4,6 +4,7 @@ using FlowOS.Web.Components.Pages.Practitioner;
 using FlowOS.Web.Practitioner;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
@@ -16,6 +17,13 @@ public sealed class CreateHallPageTests : FlowOSTestContext
     public CreateHallPageTests()
     {
         Services.AddSingleton<IHostCalendarClient>(_client);
+
+        // #3336 — the photo field is now a FlowUpload; the canvas crop is the browser's job and a
+        // bUnit DOM has none, so the crop's browser half is stubbed (same pattern as
+        // PractitionerProfilePageAvatarUploadTests). What is under test is what the PAGE does with
+        // what the crop returns.
+        JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
+        JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult("Y3JvcHBlZA==");
     }
 
     [Fact]
@@ -26,7 +34,7 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("input[name=hall-name]"));
         Assert.NotEmpty(cut.FindAll("input[name=hall-capacity]"));
         Assert.NotEmpty(cut.FindAll("input[name=hall-equipment]"));
-        Assert.NotEmpty(cut.FindAll("input[name=hall-photo]"));
+        Assert.NotEmpty(cut.FindAll("input[type=file]"));
     }
 
     [Fact]
@@ -37,7 +45,7 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         cut.Find("input[name=hall-name]").Change("Main Hall");
         cut.Find("input[name=hall-capacity]").Change("24");
         cut.Find("input[name=hall-equipment]").Change("Mirrors, mats");
-        cut.Find("input[name=hall-photo]").Change("https://cdn/x.jpg");
+        PickAndConfirmPhoto(cut);
         cut.Find("form").Submit();
 
         cut.WaitForAssertion(() =>
@@ -47,8 +55,17 @@ public sealed class CreateHallPageTests : FlowOSTestContext
             Assert.Equal("Main Hall", _client.LastName);
             Assert.Equal(24, _client.LastCapacity);
             Assert.Equal("Mirrors, mats", _client.LastEquipment);
-            Assert.Equal("https://cdn/x.jpg", _client.LastPhotoUrl);
+            Assert.Equal("/media/fake-photo", _client.LastPhotoUrl);
         });
+    }
+
+    private static void PickAndConfirmPhoto(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[type=file]")));
+        cut.FindComponent<InputFile>().UploadFiles(
+            InputFileContent.CreateFromText("the original picked bytes", "photo.jpg", contentType: "image/jpeg"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fu-sheet")));
+        cut.Find(".fu-crop-acts .fu-trigger").Click();
     }
 
     [Fact]
@@ -143,6 +160,6 @@ public sealed class CreateHallPageTests : FlowOSTestContext
         public Task DeleteHallAsync(Guid tenantId, Guid hallId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<string> UploadHallPhotoAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+            => Task.FromResult("/media/fake-photo");
     }
 }

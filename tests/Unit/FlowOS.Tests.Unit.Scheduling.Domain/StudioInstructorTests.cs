@@ -42,6 +42,24 @@ public sealed class StudioInstructorTests
     }
 
     [Fact]
+    public void Create_WithoutAvatarUrl_LeavesItNull()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Erin");
+
+        Assert.Null(instructor.AvatarUrl);
+    }
+
+    // #3336 — set-once-at-creation: there is no update command, so this is the only path that can ever
+    // set it. AvatarUrl is trimmed the same way DisplayName is (Hall.PhotoUrl's convention).
+    [Fact]
+    public void Create_WithAvatarUrl_TrimsAndStoresIt()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Frank", "  /media/abc123  ");
+
+        Assert.Equal("/media/abc123", instructor.AvatarUrl);
+    }
+
+    [Fact]
     public void LinkActor_WhenNotLinked_SetsLinkedActorIdAndEmitsEvent()
     {
         var tenantId = TenantId.New();

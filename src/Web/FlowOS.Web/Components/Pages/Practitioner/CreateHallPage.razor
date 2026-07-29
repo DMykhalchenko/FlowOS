@@ -14,9 +14,10 @@
 <PageTitle>@Localizer["CreateHall.PageTitle"] - FlowOS</PageTitle>
 
 @* Ratified §4a create surface (#1414) wrapping the existing CreateHallCommand — flat line-fields
-   (Назва · Місткість · Обладнання · Фото URL) under the header, Save on the FlowCreatePanel dock. The
-   rich inline photo-upload/tag sheet still lives on VenuesPage for editing; this is the canonical create
-   page the «Додати зал» affordance routes to. *@
+   (Назва · Місткість · Обладнання) plus a photo upload under the header, Save on the FlowCreatePanel
+   dock. #3336 — the photo field used to be a raw URL text input; it now uses the same FlowUpload +
+   CropShape.Wide pattern VenuesPage's edit sheet already uses, uploading via the existing
+   Client.UploadHallPhotoAsync and carrying the returned /media/{ref} the same way UpdateHallAsync does. *@
 
 <FlowCreatePanel Title="@Localizer["CreateHall.Title"]"
                  Subtitle="@Localizer["CreateHall.Subtitle"]"
@@ -53,9 +54,22 @@
                 <FlowLineField Label="@Localizer["CreateHall.Equipment"]"
                                Name="hall-equipment"
                                @bind-Value="_model.Equipment" />
-                <FlowLineField Label="@Localizer["CreateHall.PhotoUrl"]"
-                               Name="hall-photo"
-                               @bind-Value="_model.PhotoUrl" />
+
+                <div class="ch-photo">
+                    @if (_photoPreview is not null)
+                    {
+                        <img src="@_photoPreview" alt="@Localizer["CreateHall.PhotoAlt"]" class="ch-photo-preview" />
+                    }
+                    <FlowUpload Label="@Localizer["CreateHall.AddPhoto"].Value"
+                                CropShape="CropShape.Wide"
+                                OnCropped="HandleCroppedPhoto"
+                                OnTooLarge="@(_ => _photoError = Localizer["CreateHall.FileTooLarge"])"
+                                OnUnsupported="@(() => _photoError = Localizer["CreateHall.PhotoUploadError"])" />
+                    @if (!string.IsNullOrWhiteSpace(_photoError))
+                    {
+                        <p class="ch-photo-error" role="alert">@_photoError</p>
+                    }
+                </div>
             </EditForm>
         </section>
     }
@@ -79,6 +93,21 @@
 
     private readonly CreateHallModel _model = new();
     private EditContext _editContext = default!;
+
+    // #3336 — pending crop output, uploaded on submit (mirrors VenuesPage's edit-sheet flow). No file
+    // picked = no upload = the hall is created with a null photo, exactly like today.
+    private byte[]? _pendingPhotoBytes;
+    private string? _pendingPhotoContentType;
+    private string? _photoPreview;
+    private string? _photoError;
+
+    private void HandleCroppedPhoto(CroppedImage image)
+    {
+        _photoError = null;
+        _pendingPhotoBytes = image.Bytes;
+        _pendingPhotoContentType = image.ContentType;
+        _photoPreview = $"data:{image.ContentType};base64,{Convert.ToBase64String(image.Bytes)}";
+    }
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -110,12 +139,19 @@
         }
 
         var equipment = string.IsNullOrWhiteSpace(_model.Equipment) ? null : _model.Equipment!.Trim();
-        var photoUrl = string.IsNullOrWhiteSpace(_model.PhotoUrl) ? null : _model.PhotoUrl!.Trim();
 
         _isLoading = true;
         _message = null;
         try
         {
+            string? photoUrl = null;
+            if (_pendingPhotoBytes is not null && _pendingPhotoContentType is not null)
+            {
+                using var ms = new MemoryStream(_pendingPhotoBytes);
+                photoUrl = await Client.UploadHallPhotoAsync(
+                    _tenantId.Value, _pendingPhotoContentType, ms, CancellationToken.None);
+            }
+
             await Client.CreateHallAsync(_tenantId.Value, _model.Name!.Trim(), capacity, equipment, photoUrl, CancellationToken.None);
             Navigation.NavigateTo(string.IsNullOrWhiteSpace(ReturnUrl) ? "/practitioner/venues" : ReturnUrl);
         }
@@ -153,7 +189,5 @@
         public string? Capacity { get; set; }
 
         public string? Equipment { get; set; }
-
-        public string? PhotoUrl { get; set; }
     }
 }

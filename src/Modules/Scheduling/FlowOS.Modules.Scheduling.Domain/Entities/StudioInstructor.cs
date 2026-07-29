@@ -15,6 +15,10 @@ public sealed class StudioInstructor : ITenantOwned, IHasDomainEvents
     public string DisplayName { get; private set; } = string.Empty;
     // DEC-032: opt-in consent binding — null until the practitioner accepts a StudioCollaboration.
     public PlatformActorId? LinkedActorId { get; private set; }
+    // #3336 — set only at Create; the roster canon (docs/ui/pages/practitioner/instructors/spec.md)
+    // deliberately exposes no rename/delete/update command for this aggregate, so there is no edit path
+    // to change it later. A /media/{ref}, same convention as Hall.PhotoUrl.
+    public string? AvatarUrl { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -23,14 +27,15 @@ public sealed class StudioInstructor : ITenantOwned, IHasDomainEvents
 
     private StudioInstructor() { }
 
-    private StudioInstructor(StudioInstructorId id, TenantId tenantId, string displayName)
+    private StudioInstructor(StudioInstructorId id, TenantId tenantId, string displayName, string? avatarUrl)
     {
         Id = id;
         TenantId = tenantId;
         DisplayName = displayName;
+        AvatarUrl = avatarUrl;
     }
 
-    public static StudioInstructor Create(TenantId tenantId, string displayName)
+    public static StudioInstructor Create(TenantId tenantId, string displayName, string? avatarUrl = null)
     {
         if (string.IsNullOrWhiteSpace(displayName))
             throw new InvalidOperationException("scheduling.instructor_display_name_required");
@@ -38,7 +43,8 @@ public sealed class StudioInstructor : ITenantOwned, IHasDomainEvents
         if (displayName.Length > 120)
             throw new InvalidOperationException("scheduling.instructor_display_name_too_long");
 
-        var instructor = new StudioInstructor(StudioInstructorId.New(), tenantId, displayName.Trim());
+        var instructor = new StudioInstructor(
+            StudioInstructorId.New(), tenantId, displayName.Trim(), avatarUrl?.Trim());
         instructor.AddDomainEvent(new StudioInstructorCreated(tenantId, instructor.Id, DateTimeOffset.UtcNow));
 
         return instructor;

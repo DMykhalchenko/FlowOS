@@ -83,6 +83,7 @@ public sealed class SchedulingDbContext : DbContext
                  id => id.HasValue ? id.Value.Value : (Guid?)null,
                  raw => raw.HasValue ? new PlatformActorId(raw.Value) : (PlatformActorId?)null)
              .HasColumnName("linked_actor_id");
+            b.Property(i => i.AvatarUrl).HasColumnName("avatar_url").HasMaxLength(2048);
 
             b.Ignore(i => i.DomainEvents);
 
