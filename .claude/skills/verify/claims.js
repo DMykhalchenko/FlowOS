@@ -39,9 +39,9 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-const [port, base, outDir] = process.argv.slice(2);
+const [port, base, outDir, only] = process.argv.slice(2);
 if (!port || !base || !outDir) {
-  console.error('usage: node claims.js <port> <baseUrl> <outDir>');
+  console.error('usage: node claims.js <port> <baseUrl> <outDir> [idSubstring]');
   process.exit(2);
 }
 
@@ -314,10 +314,24 @@ const CLAIMS = [
   // compared a studio-instructor ROW id with the person's actor id and so could never be true. The spec
   // (EventDetail, "You cannot attend the thing you are running", #2523) forbids exactly this. No screenshot
   // could catch it: the key looked perfectly normal, and it worked.
+  //
+  // This claim USED to also require the sheet to say WHY, matching «Ви проводите це заняття». #3353
+  // RETIRED that banner on the owner's ruling (staging walkthrough 2026-07-28): the pane a host or
+  // instructor sees is already their own run-context — the edit and conduct dock keys, the auto-loaded
+  // sign-up list — so a line restating "you run this" was noise on a fact the surface already carries.
+  // EventDetail/spec.md §"the key is withheld silently" records it. Do NOT re-add the assertion: the
+  // explanation surface is gone by design, and a claim that demands it is permanently red about an app
+  // behaving as ruled (#3370).
+  //
+  // What replaces it is a CONTROL, not nothing. "No booking key" is an absence, and an absence passes for
+  // every reason it could hold — a dock that never rendered, a contextual dock that fell back to the
+  // primary nav, a detail pane that opened empty. So the claim now requires the contextual dock to be
+  // present with visible keys FIRST; only then is a missing booking key evidence of a withheld key
+  // rather than of a missing dock.
   {
     id: 'teacher-cannot-book-their-own-class',
     kind: 'component',
-    description: 'A teacher opening a class they teach is offered no booking key — and is told why',
+    description: 'A teacher opening a class they teach is offered no booking key, on a dock that is otherwise live',
     route: '/me/feed?group=schedule',
     account: 's5teacher',
     type: 'single',
@@ -325,19 +339,28 @@ const CLAIMS = [
     async run(ctx) {
       if (!await ctx.waitFor(`document.querySelectorAll('.fc-card--clickable').length > 0`, 8000))
         return { verdict: 'INCONCLUSIVE', evidence: 'This teacher has no class in their own Розклад — nothing to open (seed the demo profile).' };
-      if (!await ctx.click('.fc-card--clickable', 0))
-        return { verdict: 'INCONCLUSIVE', evidence: 'A class row could not be brought into view to tap.' };
-      if (!await ctx.waitFor(`!!document.querySelector('.ev-shell')`, 8000))
-        return { verdict: 'FAIL', evidence: 'A class row in the teacher own schedule was tapped and no event detail opened.' };
+      // The first tap after login can land before the circuit has wired the row's handler — observed
+      // once as a light-theme-only FAIL that the very next run did not reproduce (#3370). One retry,
+      // because a claim that fails at random teaches the same "skip the FAIL lines" habit as one that
+      // fails always. It is a retry of the PRECONDITION (open the sheet), never of the assertion.
+      let opened = await ctx.waitFor(`!!document.querySelector('.ev-shell')`, 8000);
+      if (!opened) {
+        await ctx.click('.fc-card--clickable', 0);
+        opened = await ctx.waitFor(`!!document.querySelector('.ev-shell')`, 8000);
+      }
+      if (!opened)
+        return { verdict: 'FAIL', evidence: 'A class row in the teacher own schedule was tapped twice and no event detail opened.' };
+
+      const labels = await ctx.evaluate(`(() => JSON.stringify([...document.querySelectorAll('.dk-act')].filter(e => e.offsetParent).map(e => e.textContent.trim())))()`);
+      const keys = JSON.parse(labels || '[]');
+      if (keys.length === 0)
+        return { verdict: 'INCONCLUSIVE', evidence: 'The event detail opened but the contextual dock shows no visible key at all — a missing booking key cannot be told apart from a missing dock.' };
 
       const booking = await ctx.evaluate(`(() => [...document.querySelectorAll('.dk-act')].filter(e => e.offsetParent && /записатися|book|долучитись|join/i.test(e.textContent)).length)()`);
       if (Number(booking) > 0)
         return { verdict: 'FAIL', evidence: 'The teacher is offered a BOOKING key on the class they are teaching — you cannot attend the thing you are running (#2523/#2719).' };
 
-      const saysWhy = await ctx.evaluate(`(() => /ви проводите це заняття|you.re running this class|you are running this class/i.test(document.body.innerText))()`);
-      return saysWhy
-        ? { verdict: 'PASS', evidence: 'No booking key on the class this teacher runs, and the sheet says why.' }
-        : { verdict: 'FAIL', evidence: 'No booking key — but the sheet never says WHY, so a missing key reads as a bug (#2523).' };
+      return { verdict: 'PASS', evidence: `No booking key on the class this teacher runs, on a live contextual dock offering ${JSON.stringify(keys)}. The «Ви проводите це заняття» explanation was deliberately retired in #3353 and is no longer asserted (#3370).` };
     },
   },
 
@@ -1348,7 +1371,20 @@ async function main() {
     console.log(`[${mark}] ${claim.id} (${route || claim.route}, ${vp}, ${theme}) — ${evidence}`);
   }
 
-  for (const claim of CLAIMS) {
+  // Optional 4th arg narrows the sweep to the claims whose id contains it — a full run is minutes,
+  // and re-proving ONE claim green in both themes is the normal loop while fixing a claim (#3370).
+  // It never widens the set, and the summary below still counts only what actually ran, so a filtered
+  // run cannot be mistaken for a clean full one.
+  const selected = only ? CLAIMS.filter(c => c.id.includes(only)) : CLAIMS;
+  if (only) {
+    if (selected.length === 0) {
+      console.error(`no claim id contains "${only}" — nothing to run`);
+      process.exit(2);
+    }
+    console.log(`filter "${only}" → ${selected.length} of ${CLAIMS.length} claims; this is NOT a full sweep`);
+  }
+
+  for (const claim of selected) {
     const viewports = claim.viewports || Object.keys(VIEWPORTS);
     const themes = claim.themes || THEMES;
 
