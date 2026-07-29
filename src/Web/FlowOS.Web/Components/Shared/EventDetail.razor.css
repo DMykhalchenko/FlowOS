@@ -51,7 +51,8 @@
     background: linear-gradient(90deg, var(--line-1) 0 70%, transparent);
 }
 
-/* #2939 — studio name (eyebrow) on the left, EXACTLY ONE action (edit/follow) opposite it. */
+/* studio name (eyebrow) on the left, the studio-follow toggle opposite it for a non-owner (#2939).
+   #3353 — the owner's «Редагувати» moved off this row onto the contextual nav-dock. */
 .ev-hero-ctx {
     display: flex;
     align-items: center;
@@ -88,7 +89,7 @@
     margin-left: 8px;
 }
 
-/* #2939 — the single studio action: icon + label ghost, ≥44px hit area, right-aligned opposite
+/* #2939 — the studio-follow toggle: icon + label ghost, ≥44px hit area, right-aligned opposite
    the studio name. Ghost by design — the class content is the focus, not this control. */
 .ev-hero-act {
     display: inline-flex;

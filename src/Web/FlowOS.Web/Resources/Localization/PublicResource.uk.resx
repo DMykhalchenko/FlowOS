@@ -1934,9 +1934,6 @@
   <data name="Detail.YouAreBooked" xml:space="preserve">
     <value>Ви записані</value>
   </data>
-  <data name="Detail.YouAreRunningThisClass" xml:space="preserve">
-    <value>Ви проводите це заняття</value>
-  </data>
   <data name="Detail.ClassInProgress" xml:space="preserve">
     <value>Заняття триває</value>
   </data>
