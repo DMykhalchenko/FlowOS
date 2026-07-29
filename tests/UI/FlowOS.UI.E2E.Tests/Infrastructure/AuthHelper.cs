@@ -14,17 +14,17 @@ public static class AuthHelper
     /// <summary>
     /// Returns an authenticated <see cref="IBrowserContext"/> for the given profile.
     /// Creates and caches a storage-state file on the first call for a given email.
-    /// Returns <c>null</c> when credentials are absent (test should skip gracefully).
+    /// SKIPS the calling test when credentials are absent — the caller must therefore be a
+    /// <c>[SkippableFact]</c> / <c>[SkippableTheory]</c>. It never returns null: the previous
+    /// null-on-missing-credentials contract turned every call site into `if (context is null)
+    /// return;`, which xUnit reports as a PASS (#3390).
     /// </summary>
-    public static async Task<IBrowserContext?> NewAuthenticatedContextAsync(
+    public static async Task<IBrowserContext> NewAuthenticatedContextAsync(
         PlaywrightFixture fixture,
         BrowserProfile profile,
-        string? email,
-        string? password,
         Theme theme = Theme.Light)
     {
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-            return null;
+        var (email, password) = E2ECredentials.RequireOrSkip();
 
         var statePath = await GetOrCreateStorageStateAsync(fixture, profile, email, password);
 
@@ -56,14 +56,15 @@ public static class AuthHelper
             await page.GotoAsync($"{fixture.BaseUrl}/account/sign-in");
             await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-            // Expand the email/password form (details/summary disclosure pattern).
-            var disclosure = page.Locator("summary.auth-method");
-            if (await disclosure.CountAsync() > 0)
-                await disclosure.ClickAsync();
+            await DismissCookieConsentAsync(page);
 
-            await page.FillAsync("input[type=email], input[name=email]", email);
-            await page.FillAsync("input[type=password], input[name=password]", password);
-            await page.Locator("button[type=submit]").ClickAsync();
+            // Selectors track the current sign-in surface (SignInPage.razor): the auth form is
+            // `#af`, submitted by the nav-dock confirm key, which lives OUTSIDE the form and is
+            // bound to it by `form="af"`. A bare `button[type=submit]` matches three dock keys and
+            // fails Playwright strict mode — which is how this helper could never sign anyone in.
+            await page.FillAsync("#af input[name=Email]", email);
+            await page.FillAsync("#af input[name=Password]", password);
+            await page.Locator("button.adk-confirm[form=af]").ClickAsync();
 
             await page.WaitForURLAsync(
                 url => !url.Contains("/account/sign-in"),
@@ -81,6 +82,23 @@ public static class AuthHelper
         {
             _lock.Release();
         }
+    }
+
+    /// <summary>
+    /// Accepts the cookie-consent banner if it is showing. On a fresh browser context the banner
+    /// overlays the auth dock and intercepts pointer events on the confirm key, so sign-in times
+    /// out before it is ever attempted — every authenticated scenario is unreachable until this
+    /// runs. A real user dismisses it the same way; nothing here bypasses the consent gate.
+    /// </summary>
+    private static async Task DismissCookieConsentAsync(IPage page)
+    {
+        var acceptAll = page.Locator("[data-cookie-consent] [data-cc-accept-all]");
+        if (await acceptAll.CountAsync() == 0 || !await acceptAll.First.IsVisibleAsync())
+            return;
+
+        await acceptAll.First.ClickAsync();
+        await page.Locator("[data-cookie-consent]").WaitForAsync(
+            new() { State = WaitForSelectorState.Hidden, Timeout = 5_000 });
     }
 
     /// <summary>Clears all cached storage-state files. Call between test runs if needed.</summary>

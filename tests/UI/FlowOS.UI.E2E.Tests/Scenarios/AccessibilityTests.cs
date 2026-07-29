@@ -9,7 +9,7 @@ public sealed class AccessibilityTests : IClassFixture<PlaywrightFixture>
 
     public AccessibilityTests(PlaywrightFixture pw) => _pw = pw;
 
-    [Theory]
+    [SkippableTheory]
     [InlineData("/", Theme.Light)]
     [InlineData("/", Theme.Dark)]
     [InlineData("/account/sign-in", Theme.Light)]
@@ -27,17 +27,14 @@ public sealed class AccessibilityTests : IClassFixture<PlaywrightFixture>
         await AxeHelper.AssertNoWcagViolationsAsync(page);
     }
 
-    [Theory]
+    [SkippableTheory]
     [InlineData("/admin/crm", Theme.Light)]
     [InlineData("/admin/crm", Theme.Dark)]
     [InlineData("/admin/schedule/new", Theme.Light)]
     [InlineData("/admin/schedule/new", Theme.Dark)]
     public async Task AuthenticatedPage_HasNo_WcagCriticalOrSeriousViolations(string path, Theme theme)
     {
-        var email = Environment.GetEnvironmentVariable("FLOWOS_E2E_EMAIL");
-        var password = Environment.GetEnvironmentVariable("FLOWOS_E2E_PASSWORD");
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-            return;
+        var (email, password) = E2ECredentials.RequireOrSkip();
 
         await using var context = await _pw.Chromium.NewContextAsync(BrowserProfiles.ForProfile(BrowserProfile.Desktop, theme));
         var page = await context.NewPageAsync();

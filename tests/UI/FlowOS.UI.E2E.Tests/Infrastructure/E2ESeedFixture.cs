@@ -7,8 +7,9 @@ namespace FlowOS.UI.E2E.Tests.Infrastructure;
 /// xUnit class fixture that seeds deterministic test data into the running app's database.
 ///
 /// Requires <c>FLOWOS_E2E_DB_CONNECTION_STRING</c> — when absent the fixture is a no-op and
-/// <see cref="Data"/> returns <see cref="E2ESeedData.Empty"/>. Tests should guard with
-/// <c>if (!SeedFixture.Data.IsAvailable) return;</c>.
+/// <see cref="Data"/> returns <see cref="E2ESeedData.Empty"/>. Tests must guard with
+/// <c>Skip.IfNot(SeedFixture.Data.IsAvailable, E2ESeedFixture.UnavailableReason)</c> — never
+/// with a bare early return, which xUnit reports as a PASS (#3390).
 ///
 /// Requires <c>FLOWOS_E2E_EMAIL</c> to locate the tenant owned by the E2E admin account.
 /// All generated data is scoped to that tenant and cleaned up in <see cref="DisposeAsync"/>.
@@ -18,6 +19,10 @@ namespace FlowOS.UI.E2E.Tests.Infrastructure;
 public sealed class E2ESeedFixture : IAsyncLifetime
 {
     private const int BogusFixedSeed = 1337;
+
+    public const string UnavailableReason =
+        "Seeded data is unavailable — set FLOWOS_E2E_DB_CONNECTION_STRING (and FLOWOS_E2E_EMAIL, " +
+        "whose tenant the seed is scoped to) so this test has the rows it asserts on.";
 
     private static readonly string? ConnectionString =
         Environment.GetEnvironmentVariable("FLOWOS_E2E_DB_CONNECTION_STRING");

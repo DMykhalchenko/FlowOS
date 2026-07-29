@@ -18,8 +18,6 @@ public sealed class SeededPageBaselineTests
 {
     private readonly PlaywrightFixture _pw;
     private readonly E2ESeedFixture _seed;
-    private static readonly string? Email = Environment.GetEnvironmentVariable("FLOWOS_E2E_EMAIL");
-    private static readonly string? Password = Environment.GetEnvironmentVariable("FLOWOS_E2E_PASSWORD");
 
     public SeededPageBaselineTests(PlaywrightFixture pw, E2ESeedFixture seed)
     {
@@ -28,7 +26,7 @@ public sealed class SeededPageBaselineTests
     }
 
     // /admin/crm — client list with seeded CRM data
-    [Theory]
+    [SkippableTheory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
     [InlineData(BrowserProfile.Desktop, Theme.Dark)]
     [InlineData(BrowserProfile.DesktopWide, Theme.Light)]
@@ -41,9 +39,7 @@ public sealed class SeededPageBaselineTests
     [InlineData(BrowserProfile.IPad, Theme.Dark)]
     public async Task CrmClientList_MatchesBaseline(BrowserProfile profile, Theme theme)
     {
-        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, Email, Password, theme);
-        if (context is null) return;
-        await using var _ = context;
+        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, theme);
 
         await TraceHelper.RunAsync(context, "seeded-crm-client-list", profile, async () =>
         {
@@ -56,7 +52,7 @@ public sealed class SeededPageBaselineTests
     }
 
     // /admin/schedule — schedule list with seeded slots
-    [Theory]
+    [SkippableTheory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
     [InlineData(BrowserProfile.Desktop, Theme.Dark)]
     [InlineData(BrowserProfile.DesktopWide, Theme.Light)]
@@ -69,9 +65,7 @@ public sealed class SeededPageBaselineTests
     [InlineData(BrowserProfile.IPad, Theme.Dark)]
     public async Task AdminScheduleList_MatchesBaseline(BrowserProfile profile, Theme theme)
     {
-        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, Email, Password, theme);
-        if (context is null) return;
-        await using var _ = context;
+        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, theme);
 
         await TraceHelper.RunAsync(context, "seeded-admin-schedule", profile, async () =>
         {
@@ -84,7 +78,7 @@ public sealed class SeededPageBaselineTests
     }
 
     // /practitioner/calendar — host calendar with seeded slots
-    [Theory]
+    [SkippableTheory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
     [InlineData(BrowserProfile.Desktop, Theme.Dark)]
     [InlineData(BrowserProfile.DesktopWide, Theme.Light)]
@@ -97,9 +91,7 @@ public sealed class SeededPageBaselineTests
     [InlineData(BrowserProfile.IPad, Theme.Dark)]
     public async Task PractitionerCalendar_MatchesBaseline(BrowserProfile profile, Theme theme)
     {
-        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, Email, Password, theme);
-        if (context is null) return;
-        await using var _ = context;
+        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, theme);
 
         await TraceHelper.RunAsync(context, "seeded-practitioner-calendar", profile, async () =>
         {
@@ -112,7 +104,7 @@ public sealed class SeededPageBaselineTests
     }
 
     // /practitioner/venues — practitioner spaces page
-    [Theory]
+    [SkippableTheory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
     [InlineData(BrowserProfile.Desktop, Theme.Dark)]
     [InlineData(BrowserProfile.DesktopWide, Theme.Light)]
@@ -125,9 +117,7 @@ public sealed class SeededPageBaselineTests
     [InlineData(BrowserProfile.IPad, Theme.Dark)]
     public async Task PractitionerVenues_MatchesBaseline(BrowserProfile profile, Theme theme)
     {
-        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, Email, Password, theme);
-        if (context is null) return;
-        await using var _ = context;
+        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, theme);
 
         await TraceHelper.RunAsync(context, "seeded-practitioner-venues", profile, async () =>
         {
@@ -140,7 +130,7 @@ public sealed class SeededPageBaselineTests
     }
 
     // /me/feed — student activity feed
-    [Theory]
+    [SkippableTheory]
     [InlineData(BrowserProfile.Desktop, Theme.Light)]
     [InlineData(BrowserProfile.Desktop, Theme.Dark)]
     [InlineData(BrowserProfile.DesktopWide, Theme.Light)]
@@ -153,9 +143,7 @@ public sealed class SeededPageBaselineTests
     [InlineData(BrowserProfile.IPad, Theme.Dark)]
     public async Task StudentFeed_MatchesBaseline(BrowserProfile profile, Theme theme)
     {
-        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, Email, Password, theme);
-        if (context is null) return;
-        await using var _ = context;
+        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, theme);
 
         await TraceHelper.RunAsync(context, "seeded-me-feed", profile, async () =>
         {

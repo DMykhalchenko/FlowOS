@@ -14,7 +14,7 @@ public sealed class CanonComputedStyleTests : IClassFixture<PlaywrightFixture>
 
     // ── Input size (#1533) ────────────────────────────────────────────────────
 
-    [Fact]
+    [SkippableFact]
     public async Task SignInPage_LfInput_ComputedFontSize_IsAtLeast16px()
     {
         await using var context = await _pw.WebKit.NewContextAsync(
@@ -34,7 +34,7 @@ public sealed class CanonComputedStyleTests : IClassFixture<PlaywrightFixture>
 
     // ── Frosted zone: no box-shadow (TRC-UI-LIGHTNESS-001) ───────────────────
 
-    [Fact]
+    [SkippableFact]
     public async Task SignInPage_FlowPlate_HasNoBoxShadow()
     {
         await using var context = await _pw.WebKit.NewContextAsync(
@@ -60,7 +60,7 @@ public sealed class CanonComputedStyleTests : IClassFixture<PlaywrightFixture>
 
     // ── Frosted disc: backdrop-filter present (TRC-UI-CONTROLS-001) ──────────
 
-    [Fact]
+    [SkippableFact]
     public async Task SignInPage_FlowPlate_HasBackdropFilter()
     {
         await using var context = await _pw.WebKit.NewContextAsync(
@@ -83,13 +83,10 @@ public sealed class CanonComputedStyleTests : IClassFixture<PlaywrightFixture>
 
     // ── Dock: no box-shadow, backdrop-filter present (auth-gated) ────────────
 
-    [Fact]
+    [SkippableFact]
     public async Task AuthenticatedFeedPage_Dock_HasNoBoxShadow()
     {
-        var email = Environment.GetEnvironmentVariable("FLOWOS_E2E_EMAIL");
-        var password = Environment.GetEnvironmentVariable("FLOWOS_E2E_PASSWORD");
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-            return;
+        var (email, password) = E2ECredentials.RequireOrSkip();
 
         await using var context = await _pw.WebKit.NewContextAsync(
             BrowserProfiles.ForProfile(BrowserProfile.IPhone15));
@@ -106,13 +103,10 @@ public sealed class CanonComputedStyleTests : IClassFixture<PlaywrightFixture>
             $".dock must have no box-shadow (lightness principle). Found: {shadow}");
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task AuthenticatedFeedPage_Dock_HasBackdropFilter()
     {
-        var email = Environment.GetEnvironmentVariable("FLOWOS_E2E_EMAIL");
-        var password = Environment.GetEnvironmentVariable("FLOWOS_E2E_PASSWORD");
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-            return;
+        var (email, password) = E2ECredentials.RequireOrSkip();
 
         await using var context = await _pw.WebKit.NewContextAsync(
             BrowserProfiles.ForProfile(BrowserProfile.IPhone15));

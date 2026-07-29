@@ -4,12 +4,10 @@ namespace FlowOS.UI.E2E.Tests.Scenarios;
 public sealed class SignInTests : IClassFixture<PlaywrightFixture>
 {
     private readonly PlaywrightFixture _pw;
-    private static readonly string? Email = Environment.GetEnvironmentVariable("FLOWOS_E2E_EMAIL");
-    private static readonly string? Password = Environment.GetEnvironmentVariable("FLOWOS_E2E_PASSWORD");
 
     public SignInTests(PlaywrightFixture pw) => _pw = pw;
 
-    [Theory]
+    [SkippableTheory]
     [InlineData(BrowserProfile.Desktop)]
     [InlineData(BrowserProfile.IPhone15)]
     public async Task SignInPage_Renders_AndShowsEmailForm(BrowserProfile profile)
@@ -20,21 +18,26 @@ public sealed class SignInTests : IClassFixture<PlaywrightFixture>
         await page.GotoAsync($"{_pw.BaseUrl}/account/sign-in");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        await Expect(page.Locator(".signin-title")).ToBeVisibleAsync();
-        await Expect(page.Locator("summary.auth-method")).ToBeVisibleAsync();
+        await Expect(page.Locator("#af input[name=Email]")).ToBeVisibleAsync();
+        await Expect(page.Locator("#af input[name=Password]")).ToBeVisibleAsync();
+        await Expect(page.Locator("button.adk-confirm[form=af]")).ToBeVisibleAsync();
     }
 
-    [Theory]
+    [SkippableTheory]
     [InlineData(BrowserProfile.Desktop)]
     [InlineData(BrowserProfile.IPhone15)]
     public async Task SignIn_WithValidCredentials_RedirectsAwayFromSignIn(BrowserProfile profile)
     {
-        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, Email, Password);
-        if (context is null) return;
-        await using var _ = context;
+        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile);
 
         var page = await context.NewPageAsync();
-        Assert.False(page.Url.Contains("/account/sign-in"),
-            $"Expected redirect away from sign-in page on {profile}");
+
+        // A freshly created page sits on about:blank, which contains no URL at all — asserting
+        // on it passed for every session, signed in or not. Navigate to a gated page first:
+        // the redirect only stays away from sign-in if the stored session is genuinely valid.
+        await page.GotoAsync($"{_pw.BaseUrl}/me/feed");
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+
+        Assert.DoesNotContain("/account/sign-in", page.Url);
     }
 }
