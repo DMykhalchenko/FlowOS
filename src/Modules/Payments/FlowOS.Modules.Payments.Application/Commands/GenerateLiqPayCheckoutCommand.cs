@@ -39,18 +39,23 @@ public sealed class GenerateLiqPayCheckoutHandler
         if (existing is not null)
             throw new InvalidOperationException("payment.order_id_exists");
 
+        // #3392 — resolved before the payload so the real per-tenant public key can be embedded directly;
+        // a missing one refuses instead of shipping a placeholder LiqPay would reject.
+        //
+        // #3408 — and refuses BEFORE the Payment row is created. Committing the row first meant every
+        // refusal stranded a Pending payment, and the next attempt then found that row and returned no
+        // checkout at all: one misconfigured studio turned a loud, fixable error into a booking that
+        // silently could not be paid, and reconnecting the provider did not clear it.
+        var credential = await _credentialResolver.ResolveAsync(command.TenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(credential.PublicKey))
+            throw new InvalidOperationException("payment.liqpay_public_key_missing");
+
         var payment = Payment.Create(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         // Amount in LiqPay is in major currency units (hryvnias), 2 decimal places.
         var amountHryvnias = Money.FromKopecks(command.AmountKopecks).Uah;
-
-        // #3392 — resolved before the payload so the real per-tenant public key can be embedded
-        // directly; a missing one refuses here instead of shipping a placeholder LiqPay would reject.
-        var credential = await _credentialResolver.ResolveAsync(command.TenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(credential.PublicKey))
-            throw new InvalidOperationException("payment.liqpay_public_key_missing");
 
         var payload = new
         {

@@ -950,14 +950,37 @@
         StateHasChanged();
 
         var baseUrl = Nav.BaseUri.TrimEnd('/');
-        _checkout = await Client.InitiateBookingPaymentAsync(
-            SlotId, _myBookingId.Value, _actor.Value,
-            callbackUrl: $"{baseUrl}/payments/callback?tenantId={_model.TenantId}",
-            returnUrl: Nav.Uri,
-            CancellationToken.None);
+        try
+        {
+            _checkout = await Client.InitiateBookingPaymentAsync(
+                SlotId, _myBookingId.Value, _actor.Value,
+                callbackUrl: $"{baseUrl}/payments/callback?tenantId={_model.TenantId}",
+                returnUrl: Nav.Uri,
+                CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // #3408 — generating the checkout is the one dock action that depends on a THIRD PARTY's
+            // configuration, so it can refuse for a reason no dock-key gate could have predicted from the
+            // aggregate. Uncaught, it took the whole circuit down and told the one person who could fix it
+            // nothing at all.
+            _step = Step.None;
+            _notice = PayFailureNotice(ex.Message);
+        }
         _payLoading = false;
+        RefreshDock();
         StateHasChanged();
     }
+
+    // The studio's provider credential is missing or incomplete — name the remedy, because the studio owner
+    // is a plausible reader of their own class page and is the only person who can act. Everything else is
+    // reported as "not available right now": a student can act on neither, and must not be shown an error key.
+    private string PayFailureNotice(string errorKey) => errorKey switch
+    {
+        "payment.liqpay_public_key_missing" or "payment.provider_not_connected"
+            => Localizer["Detail.PayProviderNotConfigured"],
+        _ => Localizer["Detail.PayUnavailable"],
+    };
 
     private void SelectTiming(BookingPayTiming timing)
     {

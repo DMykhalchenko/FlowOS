@@ -1829,6 +1829,9 @@
   <data name="Detail.RescheduleFailed" xml:space="preserve">
     <value>Couldn't move the booking — your original is unchanged.</value>
   </data>
+  <data name="Detail.PayProviderNotConfigured" xml:space="preserve">
+    <value>Online payment isn't set up for this studio yet. If you run it, reconnect your payment provider in payment settings — both keys are required.</value>
+  </data>
   <data name="Detail.RescheduleOriginalNotReleased" xml:space="preserve">
     <value>New booking made, but the original couldn't be released — please cancel it manually.</value>
   </data>

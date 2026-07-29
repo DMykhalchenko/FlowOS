@@ -900,6 +900,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public BookingPaymentState? PaymentState { get; set; }
         public LiqPayCheckoutResult? Checkout { get; set; }
         public bool PaymentInitiated { get; private set; }
+        // #3408 — the studio's provider credential can refuse at the moment the key is pressed, which no
+        // dock-key gate can predict from the aggregate.
+        public string? CheckoutRefusal { get; set; }
         public FakeEventDetailClient(EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false)
         { _model = model; _myBooking = myBooking; _hasMembership = hasMembership; _trialEligible = trialEligible; }
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => Task.FromResult(_model);
@@ -923,6 +926,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken ct)
         {
             PaymentInitiated = true;
+            if (CheckoutRefusal is not null)
+                throw new InvalidOperationException(CheckoutRefusal);
             return Task.FromResult(Checkout);
         }
     }
@@ -1328,6 +1333,41 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
         Assert.Contains("encoded-data", cut.Markup);
         Assert.Contains("https://www.liqpay.ua/api/3/checkout", cut.Markup);
+    }
+
+    // #3408 — the studio's LiqPay credential predates the public-key split, so pressing the key refuses.
+    // Uncaught, that took the whole circuit down: the student saw a crashed page, and the studio owner —
+    // the only person who could fix it — was told nothing. The refusal must arrive as a notice naming the
+    // remedy, with the booking untouched.
+    [Fact]
+    public async Task PayKey_WhenTheStudiosProviderRefuses_ShowsANotice_AndDoesNotCrash()
+    {
+        var id = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: bookingId)
+        {
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, null, 25000),
+            CheckoutRefusal = "payment.liqpay_public_key_missing",
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Pay 250.00 UAH").OnClick());
+
+        cut.WaitForAssertion(() => Assert.Contains("ev-notice", cut.Markup));
+        // The remedy is named, and no LiqPay form was rendered for a checkout that never existed.
+        Assert.Contains("payment settings", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://www.liqpay.ua/api/3/checkout", cut.Markup);
     }
 
     [Fact]
