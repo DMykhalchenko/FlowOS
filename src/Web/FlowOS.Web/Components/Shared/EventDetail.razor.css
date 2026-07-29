@@ -412,6 +412,25 @@
 .ev-roster-btn--absent { color: var(--ouchre); background: var(--ouchre-lo); }
 .ev-roster-btn:disabled { opacity: .5; cursor: default; }
 
+/* #3402 — the payment step's own submit button. Not a dock key: it POSTs a real HTML form to LiqPay's
+   hosted checkout (an external host), so it needs its own affordance rather than a DockKey delegate.
+   Mirrors BookingPage.razor's .bk-confirm-btn (same outlined take-colored shape, same public flow). */
+.ev-pay-btn {
+    align-self: flex-start;
+    min-width: 200px;
+    padding: 13px 32px;
+    border-radius: 100px;
+    border: 1.5px solid var(--take);
+    background: transparent;
+    color: var(--take);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 150ms, box-shadow 150ms;
+}
+.ev-pay-btn:hover { background: var(--take-lo); box-shadow: 0 0 12px var(--take-glow, rgba(94,122,63,.22)); }
+
 @media (prefers-reduced-motion: reduce) {
     .ev-cap-fill { transition: none; }
     .ev-skel { animation: none; }

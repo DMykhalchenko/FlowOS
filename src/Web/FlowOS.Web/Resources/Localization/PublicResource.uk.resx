@@ -1868,6 +1868,24 @@
   <data name="Detail.PayAfter" xml:space="preserve">
     <value>Оплатити після</value>
   </data>
+  <data name="Detail.Pay" xml:space="preserve">
+    <value>Оплатити {0}</value>
+  </data>
+  <data name="Detail.PayStepAria" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="Detail.PayLoading" xml:space="preserve">
+    <value>Готуємо оплату…</value>
+  </data>
+  <data name="Detail.PayPrompt" xml:space="preserve">
+    <value>Сплатіть {0}, щоб завершити бронювання.</value>
+  </data>
+  <data name="Detail.PayNowButton" xml:space="preserve">
+    <value>Сплатити {0}</value>
+  </data>
+  <data name="Detail.PayUnavailable" xml:space="preserve">
+    <value>Оплата зараз недоступна. Спробуйте трохи згодом.</value>
+  </data>
   <data name="Detail.LoginRequired" xml:space="preserve">
     <value>Потрібен вхід.</value>
   </data>

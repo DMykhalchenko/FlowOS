@@ -1868,6 +1868,24 @@
   <data name="Detail.PayAfter" xml:space="preserve">
     <value>Pay after</value>
   </data>
+  <data name="Detail.Pay" xml:space="preserve">
+    <value>Pay {0}</value>
+  </data>
+  <data name="Detail.PayStepAria" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="Detail.PayLoading" xml:space="preserve">
+    <value>Preparing checkout…</value>
+  </data>
+  <data name="Detail.PayPrompt" xml:space="preserve">
+    <value>Pay {0} to complete this booking.</value>
+  </data>
+  <data name="Detail.PayNowButton" xml:space="preserve">
+    <value>Pay {0}</value>
+  </data>
+  <data name="Detail.PayUnavailable" xml:space="preserve">
+    <value>Payment isn't available right now. Try again shortly.</value>
+  </data>
   <data name="Detail.LoginRequired" xml:space="preserve">
     <value>Sign-in required.</value>
   </data>

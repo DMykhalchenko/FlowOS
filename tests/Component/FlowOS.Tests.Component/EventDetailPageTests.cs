@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
@@ -870,6 +871,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(CancelOutcome.Cancelled);
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(false);
+        public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken ct)
+            => Task.FromResult<BookingPaymentState?>(null);
+        public Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
+            Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken ct)
+            => Task.FromResult<LiqPayCheckoutResult?>(null);
     }
 
     private sealed class NullFollowClient : FlowOS.Web.Student.IFollowClient
@@ -890,6 +896,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         private readonly bool _hasMembership;
         private readonly bool _trialEligible;
         public bool Registered { get; private set; }
+        // #3402
+        public BookingPaymentState? PaymentState { get; set; }
+        public LiqPayCheckoutResult? Checkout { get; set; }
+        public bool PaymentInitiated { get; private set; }
         public FakeEventDetailClient(EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false)
         { _model = model; _myBooking = myBooking; _hasMembership = hasMembership; _trialEligible = trialEligible; }
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => Task.FromResult(_model);
@@ -907,6 +917,14 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(CancelOutcome.Cancelled);
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(_hasMembership);
+        public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken ct)
+            => Task.FromResult(PaymentState);
+        public Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
+            Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken ct)
+        {
+            PaymentInitiated = true;
+            return Task.FromResult(Checkout);
+        }
     }
 
     // #2276
@@ -1275,6 +1293,41 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Cancel" && k.IconName == "cancel");
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Back" && k.IconName == "back-arrow");   // always a way back to the feed
+    }
+
+    // #3402 — a booking that still needs an online payment gets a real «Оплатити» dock key, and clicking
+    // it generates an actual LiqPay checkout (not the transient, page-local state the defect was named
+    // for). Guards both halves: the key appears, and clicking it produces the real form the student pays
+    // through — a screenshot of the key existing would not prove it works (component-canon note).
+    [Fact]
+    public async Task UnpaidBooking_OffersPayKey_AndGeneratesARealCheckout()
+    {
+        var id = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: bookingId)
+        {
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, null, 25000),
+            Checkout = new FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult("encoded-data", "sig", bookingId),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Pay 250.00 UAH");
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Pay 250.00 UAH").OnClick());
+
+        cut.WaitForAssertion(() => Assert.True(client.PaymentInitiated));
+        Assert.Contains("encoded-data", cut.Markup);
+        Assert.Contains("https://www.liqpay.ua/api/3/checkout", cut.Markup);
     }
 
     [Fact]
