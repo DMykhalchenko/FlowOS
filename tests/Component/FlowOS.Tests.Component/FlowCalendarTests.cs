@@ -399,6 +399,27 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll(".fcal-week-day"));
     }
 
+    // #3316 — the fallback CSS (@supports not (animation-timeline: view()), prefers-reduced-motion) has
+    // no scroll position to derive the focus row from, so the row nearest «зараз» must be marked in
+    // markup — exactly as FeedPage marks data-fd-now (component-canon §6: focus is a law of the row
+    // list, not a decoration the animation alone may carry).
+    [Fact]
+    public async Task Week_MarksTheItemNearestNow_ForTheAnimationFallback()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var past = new TestCalItem(Guid.NewGuid(), "Past", now.AddHours(-2), now.AddHours(-1), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);
+        var future = new TestCalItem(Guid.NewGuid(), "Future", now.AddHours(3), now.AddHours(4), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);
+        var nearest = new TestCalItem(Guid.NewGuid(), "Nearest", now.AddMinutes(10), now.AddMinutes(70), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);
+
+        var cut = RenderWeek([past, future, nearest]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-item").Count == 3);
+
+        var marked = cut.FindAll(".fcal-week-item[data-fcal-week-now]");
+        Assert.Single(marked);
+        Assert.Contains("Nearest", marked[0].TextContent);
+    }
+
     [Fact]
     public async Task Week_WhenEmpty_StillRendersBarrelWithQuietNote()
     {

@@ -10,7 +10,10 @@ namespace FlowOS.Tests.Unit.Scheduling.Application;
 public sealed class ScheduleSlotHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
-    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+    // #3351 — many of these slots go through the real CreateScheduleSlotHandler/CreateSlotSeriesHandler,
+    // which now refuse a past start; a literal DateTimeOffset.UtcNow captured here is already past by the
+    // time the guard runs.
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow.AddMinutes(5);
     private static readonly DateTimeOffset Later = Now.AddHours(1);
     private const string DefaultTitle = "Morning Flow";
     // Shared placeholder space for tests that exercise a handler with no IHallRepository dependency
@@ -296,8 +299,8 @@ public sealed class ScheduleSlotHandlerTests
         var halls = await SeededHallsAsync();
         var hall = (await halls.GetByTenantAsync(Tenant, CancellationToken.None))[0];
 
-        var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
-        // Collides with the THIRD generated occurrence (Jan 19), not the first.
+        var start = Now.AddDays(30);
+        // Collides with the THIRD generated occurrence (start+14), not the first.
         var conflicting = ScheduleSlot.Create(Tenant, "Blocker", new TimeRange(start.AddDays(14), start.AddDays(14).AddHours(1)), 10, "Hatha", hall.Id);
         await repo.AddAsync(conflicting, CancellationToken.None);
 
@@ -366,7 +369,7 @@ public sealed class ScheduleSlotHandlerTests
         var repo = new FakeScheduleSlotRepository();
         var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new RejectingDisciplineTaxonomyReader());
 
-        var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
+        var start = Now.AddDays(30);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
                 new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, start.AddHours(1), 10, RecurrenceFrequency.Weekly,
@@ -382,7 +385,7 @@ public sealed class ScheduleSlotHandlerTests
         var repo = new FakeScheduleSlotRepository();
         var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
-        var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
+        var start = Now.AddDays(30);
         var end = start.AddHours(1);
         var result = await handler.HandleAsync(
             new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, end, 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 4),
@@ -412,7 +415,7 @@ public sealed class ScheduleSlotHandlerTests
         var repo = new FakeScheduleSlotRepository();
         var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
-        var start = new DateTimeOffset(2026, 1, 15, 18, 0, 0, TimeSpan.Zero);
+        var start = Now.AddDays(30);
         var result = await handler.HandleAsync(
             new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, start.AddHours(2), 10, RecurrenceFrequency.Monthly, Discipline: "Hatha", OccurrenceCount: 3),
             CancellationToken.None);
@@ -430,9 +433,10 @@ public sealed class ScheduleSlotHandlerTests
         var repo = new FakeScheduleSlotRepository();
         var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
-        var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
-        // Weekly occurrences on Jan 5, 12, 19, 26; until Jan 20 → keeps 5, 12, 19 (26 is past the bound).
-        var until = new DateTimeOffset(2026, 1, 20, 23, 59, 59, TimeSpan.Zero);
+        var start = Now.AddDays(30);
+        // Weekly occurrences at start, +7, +14, +21; until start+15 → keeps the first three (start+21 is
+        // past the bound).
+        var until = start.AddDays(15);
         var result = await handler.HandleAsync(
             new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, start.AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", UntilUtc: until),
             CancellationToken.None);
@@ -475,7 +479,7 @@ public sealed class ScheduleSlotHandlerTests
         var repo = new FakeScheduleSlotRepository();
         var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository(), new FakeDisciplineTaxonomyReader());
 
-        var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
+        var start = Now.AddDays(30);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
                 new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, start.AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", UntilUtc: start.AddDays(-1)),
@@ -518,7 +522,7 @@ public sealed class ScheduleSlotHandlerTests
         var repo = new FakeScheduleSlotRepository();
         var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
-        var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
+        var start = Now.AddDays(30);
         // A weekly series over 5 years would be ~260 occurrences — the hard cap keeps it to 52.
         var result = await handler.HandleAsync(
             new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, start.AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", UntilUtc: start.AddYears(5)),
@@ -741,9 +745,8 @@ public sealed class ScheduleSlotHandlerTests
         var repo = new FakeScheduleSlotRepository();
         var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
 
-        var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
         var result = await handler.HandleAsync(
-            new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, start.AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 3),
+            new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now, Later, 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 3),
             CancellationToken.None);
 
         Assert.All(result, dto => Assert.Equal("Series", dto.EventType));

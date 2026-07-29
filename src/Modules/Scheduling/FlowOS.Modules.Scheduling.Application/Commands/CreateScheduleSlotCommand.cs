@@ -98,3 +98,78 @@ public sealed class CreateScheduleSlotHandler
             : throw new InvalidOperationException("schedule.studio_has_no_space");
     }
 }
+
+// #3351 — the seed-only counterpart of CreateScheduleSlotCommand. #2836's create-side backdating was
+// superseded (owner ruling 2026-07-28): a live user create now refuses a past start, because a
+// past-started class is unbookable everywhere else anyway. But demo seeding still legitimately needs to
+// produce a slot representing a class that already happened (DemoTeacherRegularCycleScenario's
+// "conducted yesterday" fixture, #2599) — this is that route, named for exactly what it does so it is
+// never mistaken for a second live-create path. Same shape and validation as CreateScheduleSlotCommand;
+// the only difference is calling ScheduleSlot.CreateHistoricalFixture instead of ScheduleSlot.Create.
+public sealed record CreateHistoricalScheduleSlotCommand(
+    TenantId TenantId,
+    string Title,
+    DateTimeOffset StartUtc,
+    DateTimeOffset EndUtc,
+    int Capacity,
+    string Discipline,
+    HallId? HallId = null,
+    StudioInstructorId? InstructorId = null,
+    long? PriceKopecks = null,
+    string? Description = null,
+    string? CoverImageUrl = null);
+
+public sealed class CreateHistoricalScheduleSlotHandler
+{
+    private readonly IScheduleSlotRepository _repository;
+    private readonly IHallRepository _halls;
+    private readonly IDisciplineTaxonomyReader _taxonomy;
+
+    public CreateHistoricalScheduleSlotHandler(IScheduleSlotRepository repository, IHallRepository halls, IDisciplineTaxonomyReader taxonomy)
+    {
+        _repository = repository;
+        _halls = halls;
+        _taxonomy = taxonomy;
+    }
+
+    public async Task<ScheduleSlotDto> HandleAsync(
+        CreateHistoricalScheduleSlotCommand command,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(command.Discipline))
+            throw new InvalidOperationException("schedule.discipline_required");
+
+        if (!_taxonomy.TryGetElement(command.Discipline, out _))
+            throw new InvalidOperationException("schedule.discipline_unknown");
+
+        Domain.Entities.Hall hall;
+        if (command.HallId is { } id)
+        {
+            hall = await _halls.FindAsync(id, command.TenantId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("schedule.hall_not_found");
+        }
+        else
+        {
+            var spaces = await _halls.GetByTenantAsync(command.TenantId, cancellationToken).ConfigureAwait(false);
+            hall = spaces.Count > 0 ? spaces[0] : throw new InvalidOperationException("schedule.studio_has_no_space");
+        }
+
+        var slot = ScheduleSlot.CreateHistoricalFixture(
+            command.TenantId,
+            command.Title,
+            new TimeRange(command.StartUtc, command.EndUtc),
+            command.Capacity,
+            command.Discipline,
+            hall.Id,
+            command.InstructorId,
+            hallCapacity: hall.Capacity,
+            priceKopecks: command.PriceKopecks,
+            description: command.Description,
+            coverImageUrl: command.CoverImageUrl);
+
+        await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return ScheduleSlotDto.From(slot);
+    }
+}
