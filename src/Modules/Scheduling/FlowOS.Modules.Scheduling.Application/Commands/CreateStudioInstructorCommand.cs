@@ -4,7 +4,7 @@ using FlowOS.Modules.Scheduling.Domain.Entities;
 
 namespace FlowOS.Modules.Scheduling.Application.Commands;
 
-public sealed record CreateStudioInstructorCommand(TenantId TenantId, string DisplayName);
+public sealed record CreateStudioInstructorCommand(TenantId TenantId, string DisplayName, string? AvatarUrl = null);
 
 public sealed class CreateStudioInstructorHandler
 {
@@ -17,7 +17,7 @@ public sealed class CreateStudioInstructorHandler
         CreateStudioInstructorCommand command,
         CancellationToken cancellationToken)
     {
-        var instructor = StudioInstructor.Create(command.TenantId, command.DisplayName);
+        var instructor = StudioInstructor.Create(command.TenantId, command.DisplayName, command.AvatarUrl);
 
         await _repository.AddAsync(instructor, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

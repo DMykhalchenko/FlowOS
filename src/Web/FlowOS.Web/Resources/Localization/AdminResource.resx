@@ -2731,11 +2731,17 @@
   <data name="CreateHall.EquipmentPlaceholder" xml:space="preserve">
     <value>Mirrors, mats…</value>
   </data>
-  <data name="CreateHall.PhotoUrl" xml:space="preserve">
-    <value>Photo URL</value>
+  <data name="CreateHall.AddPhoto" xml:space="preserve">
+    <value>Add photo</value>
   </data>
-  <data name="CreateHall.PhotoUrlPlaceholder" xml:space="preserve">
-    <value>https://…</value>
+  <data name="CreateHall.PhotoAlt" xml:space="preserve">
+    <value>Venue photo</value>
+  </data>
+  <data name="CreateHall.FileTooLarge" xml:space="preserve">
+    <value>File too large (max. 5 MB).</value>
+  </data>
+  <data name="CreateHall.PhotoUploadError" xml:space="preserve">
+    <value>Failed to upload photo. Try another file.</value>
   </data>
   <data name="CreateHall.InvalidCapacity" xml:space="preserve">
     <value>Capacity must be a positive number.</value>
@@ -2763,6 +2769,18 @@
   </data>
   <data name="CreateInstructor.NamePlaceholder" xml:space="preserve">
     <value>e.g. Olena K.</value>
+  </data>
+  <data name="CreateInstructor.AddAvatar" xml:space="preserve">
+    <value>Add photo</value>
+  </data>
+  <data name="CreateInstructor.AvatarAlt" xml:space="preserve">
+    <value>Instructor photo</value>
+  </data>
+  <data name="CreateInstructor.FileTooLarge" xml:space="preserve">
+    <value>File too large (max. 5 MB).</value>
+  </data>
+  <data name="CreateInstructor.PhotoUploadError" xml:space="preserve">
+    <value>Failed to upload photo. Try another file.</value>
   </data>
   <data name="InviteCollaboration.PageTitle" xml:space="preserve">
     <value>Invite to collaborate</value>

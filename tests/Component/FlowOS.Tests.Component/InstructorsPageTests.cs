@@ -43,6 +43,29 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         Assert.Equal(_tenantId, _client.LastListTenantId.Value);
     }
 
+    // #3336 — an instructor with an uploaded avatar renders the image, not the placeholder glyph; one
+    // with none still gets the pre-#3336 placeholder — the roster must not force a face on nobody.
+    [Fact]
+    public void Instructor_With_AvatarUrl_Renders_Image_Not_Placeholder()
+    {
+        _client.Roster =
+        [
+            new StudioInstructorDto(Guid.NewGuid(), "Olena Koval", null, "/media/olena-avatar"),
+            new StudioInstructorDto(Guid.NewGuid(), "Ihor Tkachenko", null, null),
+        ];
+
+        var cut = RenderPage(_tenantId);
+
+        cut.WaitForAssertion(() =>
+        {
+            var images = cut.FindAll("img.ins-avatar-img");
+            Assert.Single(images);
+            Assert.Equal("/media/olena-avatar", images[0].GetAttribute("src"));
+            // Ihor has no avatar — one placeholder glyph remains for him.
+            Assert.Single(cut.FindAll("span.ins-avatar"));
+        });
+    }
+
     [Fact]
     public void Empty_Roster_Shows_Empty_State_With_Add_Cta()
     {
@@ -116,8 +139,8 @@ public sealed class InstructorsPageTests : FlowOSTestContext
         public bool ThrowOnList { get; set; }
         public TenantId LastListTenantId { get; private set; }
 
-        public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, CancellationToken cancellationToken)
-            => Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null));
+        public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken)
+            => Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null, avatarUrl));
 
         public Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
         {
@@ -126,5 +149,8 @@ public sealed class InstructorsPageTests : FlowOSTestContext
                 throw new InvalidOperationException("A second operation was started on this context instance");
             return Task.FromResult(Roster);
         }
+
+        public Task<string> UploadInstructorAvatarAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
+            => Task.FromResult("/media/fake-avatar");
     }
 }

@@ -6,6 +6,7 @@ using FlowOS.Web.Components.Pages.Practitioner;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
@@ -18,6 +19,11 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
     public CreateStudioInstructorPageTests()
     {
         Services.AddSingleton<IStudioInstructorClient>(_client);
+
+        // #3336 — the avatar field is a FlowUpload; the canvas crop is the browser's job and a bUnit
+        // DOM has none, so it is stubbed (same pattern as PractitionerProfilePageAvatarUploadTests).
+        JSInterop.Setup<bool>("flowosCrop.begin", _ => true).SetResult(true);
+        JSInterop.Setup<string>("flowosCrop.apply", _ => true).SetResult("Y3JvcHBlZA==");
     }
 
     [Fact]
@@ -26,6 +32,14 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
         var cut = RenderPage(_tenantId);
 
         Assert.NotEmpty(cut.FindAll("input[name=instructor-name]"));
+    }
+
+    [Fact]
+    public void Renders_Avatar_Upload_Field()
+    {
+        var cut = RenderPage(_tenantId);
+
+        Assert.NotEmpty(cut.FindAll("input[type=file]"));
     }
 
     [Fact]
@@ -41,6 +55,30 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
             Assert.True(_client.CreateCalled);
             Assert.Equal(_tenantId, _client.LastTenantId.Value);
             Assert.Equal("Olena Koval", _client.LastDisplayName);
+            Assert.Null(_client.LastAvatarUrl);
+        });
+    }
+
+    // #3336 — the acceptance criterion: an uploaded avatar is cropped, uploaded via
+    // IStudioInstructorClient.UploadInstructorAvatarAsync, and the returned /media/{ref} is the value
+    // CreateAsync actually persists.
+    [Fact]
+    public void Save_WithAvatarPicked_UploadsAndCreatesWithReturnedMediaRef()
+    {
+        var cut = RenderPage(_tenantId);
+
+        cut.Find("input[name=instructor-name]").Change("Petro S.");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[type=file]")));
+        cut.FindComponent<InputFile>().UploadFiles(
+            InputFileContent.CreateFromText("the original picked bytes", "avatar.jpg", contentType: "image/jpeg"));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fu-sheet")));
+        cut.Find(".fu-crop-acts .fu-trigger").Click();
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.CreateCalled);
+            Assert.Equal("/media/fake-avatar", _client.LastAvatarUrl);
         });
     }
 
@@ -96,16 +134,21 @@ public sealed class CreateStudioInstructorPageTests : FlowOSTestContext
         public bool CreateCalled { get; private set; }
         public TenantId LastTenantId { get; private set; }
         public string LastDisplayName { get; private set; } = string.Empty;
+        public string? LastAvatarUrl { get; private set; }
 
-        public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, CancellationToken cancellationToken)
+        public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken)
         {
             CreateCalled = true;
             LastTenantId = tenantId;
             LastDisplayName = displayName;
-            return Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null));
+            LastAvatarUrl = avatarUrl;
+            return Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null, avatarUrl));
         }
 
         public Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<StudioInstructorDto>>([]);
+
+        public Task<string> UploadInstructorAvatarAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
+            => Task.FromResult("/media/fake-avatar");
     }
 }

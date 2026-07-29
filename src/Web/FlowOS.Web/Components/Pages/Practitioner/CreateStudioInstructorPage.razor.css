@@ -1,0 +1,24 @@
+/* #3336 — the optional avatar section, same shape as CreateHallPage.razor.css's photo section but
+   square (the instructor is a person, not a space). */
+
+.ci-avatar {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: var(--space-3) 0;
+}
+
+.ci-avatar-preview {
+    width: 96px;
+    height: 96px;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+}
+
+.ci-avatar-error {
+    color: var(--fire);
+    font-size: 13px;
+    margin: 0;
+}

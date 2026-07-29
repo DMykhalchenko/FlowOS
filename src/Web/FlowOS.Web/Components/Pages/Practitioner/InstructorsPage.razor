@@ -52,7 +52,14 @@
             @foreach (var instructor in _instructors)
             {
                 <div class="ins-card">
-                    <span class="ins-avatar" aria-hidden="true"><FlowIcon Name="profile" Size="20" /></span>
+                    @if (!string.IsNullOrWhiteSpace(instructor.AvatarUrl))
+                    {
+                        <img src="@instructor.AvatarUrl" alt="" class="ins-avatar-img" />
+                    }
+                    else
+                    {
+                        <span class="ins-avatar" aria-hidden="true"><FlowIcon Name="profile" Size="20" /></span>
+                    }
                     <span class="ins-name">@instructor.DisplayName</span>
                 </div>
             }

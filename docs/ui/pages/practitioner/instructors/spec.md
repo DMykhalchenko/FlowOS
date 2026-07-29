@@ -27,13 +27,23 @@ Owner decision 2026-07-28 (#3335): dedicated `/practitioner/instructors` page (n
 
 - **Hero** — serif title «Інструктори» + one-line subtitle, with a single primary «Додати» pill (top-right on
   desktop, thumb-reachable on mobile) → `/practitioner/instructors/new`.
-- **List** — one hairline-free plate row per instructor: the display name, a leading person glyph. Read-only.
-  There is intentionally **no per-row edit/delete**: the `StudioInstructor` aggregate exposes only `Create` and
+- **List** — one hairline-free plate row per instructor: the display name, and a leading avatar image when
+  `AvatarUrl` is set (#3336) or the same person glyph as before when it is not. Read-only. There is
+  intentionally **no per-row edit/delete**: the `StudioInstructor` aggregate exposes only `Create` and
   `LinkActor` — no rename or delete command exists, so offering either would be a dead affordance (see the
   behaviour half of the diagram-remind gate — a class diagram shows a type *has* a method, never that a screen may
   *offer* an action the aggregate refuses).
 - **Empty state** — message + an «Додати інструктора» CTA.
 - **Loading** — two skeleton rows matching final row height (zero layout shift).
+
+## Create form (`/practitioner/instructors/new`)
+
+Single line-field (Name, required) plus, since #3336, an optional **avatar** upload: `FlowUpload`
+(`CropShape.Square`), same control and crop step Venues' hall photo uses. **Set-once-at-creation only** —
+the aggregate exposes no update command (see above), so there is deliberately no edit affordance for it
+either; a person is created with or without a face and that is final until a rename/update command exists
+to change it. No avatar picked = the instructor is created with `AvatarUrl: null`, rendering the roster's
+person-glyph placeholder — unchanged from before #3336.
 
 ## Behaviour
 

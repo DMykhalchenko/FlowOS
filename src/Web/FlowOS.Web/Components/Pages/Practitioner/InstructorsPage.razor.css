@@ -49,6 +49,13 @@
     flex-shrink: 0;
 }
 
+/* #3336 — the uploaded-avatar counterpart to .ins-avatar's placeholder; same box, a real photo. */
+.ins-avatar-img {
+    width: 36px; height: 36px; border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
 .ins-name { font: 600 15px/1.2 var(--sans); color: var(--sumi); min-width: 0; overflow-wrap: anywhere; }
 
 /* ── Empty / skeleton ────────────────────────────────────────── */

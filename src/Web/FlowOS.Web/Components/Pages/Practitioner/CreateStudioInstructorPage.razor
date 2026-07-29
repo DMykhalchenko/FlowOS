@@ -3,6 +3,7 @@
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Scheduling
 @inject IStudioInstructorClient Client
 @inject NavigationManager Navigation
@@ -13,8 +14,10 @@
 <PageTitle>@Localizer["CreateInstructor.PageTitle"] - FlowOS</PageTitle>
 
 @* Ratified §4a create surface (#1414) wrapping CreateStudioInstructorCommand. An «інструктор» is a
-   teacher without a platform account — the command persists only a display name, so the form is a
-   single line-field. Save lives on the FlowCreatePanel dock. *@
+   teacher without a platform account — the command persists a display name and, since #3336, an
+   optional avatar (FlowUpload, CropShape.Square) uploaded via IStudioInstructorClient.UploadInstructorAvatarAsync.
+   Set-once-at-creation: the aggregate has no update command, so there is no edit form for it (canon:
+   docs/ui/pages/practitioner/instructors/spec.md § Create form). Save lives on the FlowCreatePanel dock. *@
 
 <FlowCreatePanel Title="@Localizer["CreateInstructor.Title"]"
                  Subtitle="@Localizer["CreateInstructor.Subtitle"]"
@@ -44,6 +47,22 @@
                 <FlowLineField Label="@Localizer["CreateInstructor.Name"]"
                                Name="instructor-name"
                                @bind-Value="_model.DisplayName" />
+
+                <div class="ci-avatar">
+                    @if (_avatarPreview is not null)
+                    {
+                        <img src="@_avatarPreview" alt="@Localizer["CreateInstructor.AvatarAlt"]" class="ci-avatar-preview" />
+                    }
+                    <FlowUpload Label="@Localizer["CreateInstructor.AddAvatar"].Value"
+                                CropShape="CropShape.Square"
+                                OnCropped="HandleCroppedAvatar"
+                                OnTooLarge="@(_ => _avatarError = Localizer["CreateInstructor.FileTooLarge"])"
+                                OnUnsupported="@(() => _avatarError = Localizer["CreateInstructor.PhotoUploadError"])" />
+                    @if (!string.IsNullOrWhiteSpace(_avatarError))
+                    {
+                        <p class="ci-avatar-error" role="alert">@_avatarError</p>
+                    }
+                </div>
             </EditForm>
         </section>
     }
@@ -60,6 +79,21 @@
 
     private readonly CreateInstructorModel _model = new();
     private EditContext _editContext = default!;
+
+    // #3336 — pending crop output, uploaded on submit. No file picked = created with AvatarUrl: null,
+    // exactly like today.
+    private byte[]? _pendingAvatarBytes;
+    private string? _pendingAvatarContentType;
+    private string? _avatarPreview;
+    private string? _avatarError;
+
+    private void HandleCroppedAvatar(CroppedImage image)
+    {
+        _avatarError = null;
+        _pendingAvatarBytes = image.Bytes;
+        _pendingAvatarContentType = image.ContentType;
+        _avatarPreview = $"data:{image.ContentType};base64,{Convert.ToBase64String(image.Bytes)}";
+    }
 
     private string MessageClass => "flow-inline-message flow-inline-message-error";
 
@@ -86,7 +120,15 @@
         _message = null;
         try
         {
-            await Client.CreateAsync(_tenantId.Value, _model.DisplayName!.Trim(), CancellationToken.None);
+            string? avatarUrl = null;
+            if (_pendingAvatarBytes is not null && _pendingAvatarContentType is not null)
+            {
+                using var ms = new MemoryStream(_pendingAvatarBytes);
+                avatarUrl = await Client.UploadInstructorAvatarAsync(
+                    _tenantId.Value.Value, _pendingAvatarContentType, ms, CancellationToken.None);
+            }
+
+            await Client.CreateAsync(_tenantId.Value, _model.DisplayName!.Trim(), avatarUrl, CancellationToken.None);
             // #3335 — land on the instructor roster so the just-created instructor is visible (the previous
             // navigation to /practitioner/venues showed spaces only, making a successful create look like a no-op).
             Navigation.NavigateTo("/practitioner/instructors");

@@ -2731,11 +2731,17 @@
   <data name="CreateHall.EquipmentPlaceholder" xml:space="preserve">
     <value>Дзеркала, килимки…</value>
   </data>
-  <data name="CreateHall.PhotoUrl" xml:space="preserve">
-    <value>Посилання на фото</value>
+  <data name="CreateHall.AddPhoto" xml:space="preserve">
+    <value>Додати фото</value>
   </data>
-  <data name="CreateHall.PhotoUrlPlaceholder" xml:space="preserve">
-    <value>https://…</value>
+  <data name="CreateHall.PhotoAlt" xml:space="preserve">
+    <value>Фото залу</value>
+  </data>
+  <data name="CreateHall.FileTooLarge" xml:space="preserve">
+    <value>Файл надто великий (макс. 5 МБ).</value>
+  </data>
+  <data name="CreateHall.PhotoUploadError" xml:space="preserve">
+    <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
   </data>
   <data name="CreateHall.InvalidCapacity" xml:space="preserve">
     <value>Місткість має бути додатним числом.</value>
@@ -2763,6 +2769,18 @@
   </data>
   <data name="CreateInstructor.NamePlaceholder" xml:space="preserve">
     <value>напр. Олена К.</value>
+  </data>
+  <data name="CreateInstructor.AddAvatar" xml:space="preserve">
+    <value>Додати фото</value>
+  </data>
+  <data name="CreateInstructor.AvatarAlt" xml:space="preserve">
+    <value>Фото інструктора</value>
+  </data>
+  <data name="CreateInstructor.FileTooLarge" xml:space="preserve">
+    <value>Файл надто великий (макс. 5 МБ).</value>
+  </data>
+  <data name="CreateInstructor.PhotoUploadError" xml:space="preserve">
+    <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
   </data>
   <data name="InviteCollaboration.PageTitle" xml:space="preserve">
     <value>Запросити до співпраці</value>

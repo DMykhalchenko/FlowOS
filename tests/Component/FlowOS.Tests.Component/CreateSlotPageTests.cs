@@ -1117,13 +1117,16 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         // than leave a required field permanently un-fillable.
         public bool NoInstructors { get; set; }
 
-        public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, CancellationToken cancellationToken)
-            => Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null));
+        public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken)
+            => Task.FromResult(new StudioInstructorDto(Guid.NewGuid(), displayName, null, avatarUrl));
 
         public Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<StudioInstructorDto>>(NoInstructors
                 ? []
                 : [new StudioInstructorDto(DefaultInstructorId, "Олена Ковальчук", null)]);
+
+        public Task<string> UploadInstructorAvatarAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
+            => Task.FromResult("/media/fake-avatar");
     }
 
     private sealed class FakeScheduleAdminClient : IScheduleAdminClient
