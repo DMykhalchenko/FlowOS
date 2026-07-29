@@ -7,6 +7,7 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Modules.Scheduling.Domain.Entities
 @using FlowOS.Modules.Scheduling.Domain.ValueObjects
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
@@ -122,21 +123,23 @@
                series reveals its recurrence block below — so the form reshapes rather than the entry
                point branching.
 
-               CREATE ONLY, deliberately. The type is not persisted: `masterclass` differs from `class`
-               solely by this panel's header, and series-ness lives in a RecurrenceGroupId, not a field.
-               A control shown in edit mode would therefore display a value nothing can read back — it
-               would say «Заняття» for a master-class, every time. Persisting it is #3330; until then the
-               honest surface is one that only appears where the choice is real.
+               #3330 — now renders in EDIT mode too, prefilled from the stored ScheduleSlot.EventType
+               (LoadForEditAsync). Disabled when the loaded type is Series: a single occurrence cannot be
+               retyped into or out of a recurrence group after the fact — that would require generating or
+               deleting sibling slots, which this form does not do — so Series is shown, never offered as a
+               choice. Class ↔ Masterclass stays a free relabelling either way (ScheduleSlot.SetEventType
+               enforces the same rule server-side, so a bypassed disabled attribute still refuses cleanly).
 
                Host only, matching the rule that already exists (#2763/#2778): a Teacher may create a
                single one-off class, so for them there is exactly ONE option and a select offering one
                choice is not a choice. `_type` is still coerced for them in OnParametersSetAsync, since
                ?type= is a query param anyone can hand-type. *@
-            @if (!IsEdit && _isHost)
+            @if (_isHost)
             {
                 <FlowSelect Label="@Localizer["CreateSlot.EventType"]"
                             Name="slot-type"
                             Options="_typeOptions"
+                            Disabled="@(IsEdit && IsSeries)"
                             @bind-Value="_type" />
             }
 
@@ -476,6 +479,16 @@
     private string EffectiveType => _isHost ? _type : "class";
     private bool IsSeries => EffectiveType == "series";
 
+    // #3330 — maps the form's lowercase token to the persisted domain enum. "series" only ever reaches
+    // here on an edit save of an already-series slot (the create path returns earlier, via CreateSlotSeriesAsync);
+    // ScheduleSlot.SetEventType is a no-op there since the value is unchanged.
+    private static ScheduleEventType ToEventType(string type) => type switch
+    {
+        "series" => ScheduleEventType.Series,
+        "masterclass" => ScheduleEventType.Masterclass,
+        _ => ScheduleEventType.Class,
+    };
+
     // #3304 — the three event types, as ONE vocabulary: these are the very PublicResource strings the
     // feed's create-menu used to render, not a form-local copy of them. The values match the ?type=
     // tokens ResolveType already accepts, so a link carrying ?type=series still lands on a form whose
@@ -750,6 +763,10 @@
         }
 
         _model.Title = slot.Title;
+        // #3330 — seed the type control from the stored value (SlotEditDto.EventType is "Class" |
+        // "Series" | "Masterclass"; `_type` is the form's lowercase token, same vocabulary the ?type=
+        // query param already uses). Disabled by the Series branch above when it lands here as a series.
+        _type = slot.EventType.ToLowerInvariant();
         // #3230 — the class's REAL start (not the editable form field): «Скасувати подію» is hidden once the
         // class has begun, because ScheduleSlot.Cancel refuses a started class. Gating on the loaded value,
         // not _model.Start, so typing a future time into the form cannot re-offer an action the domain refuses.
@@ -1064,7 +1081,8 @@
             if (IsEdit)
             {
                 await ScheduleClient.UpdateSlotAsync(
-                    _tenantId.Value, SlotId, _model.Title!.Trim(), start, end, capacity, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None);
+                    _tenantId.Value, SlotId, _model.Title!.Trim(), start, end, capacity, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
+                    eventType: ToEventType(EffectiveType));
                 Navigation.NavigateTo("/admin/schedule");
                 return;
             }
@@ -1108,7 +1126,8 @@
             }
 
             var slot = await ScheduleClient.CreateSlotAsync(
-                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None);
+                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
+                eventType: ToEventType(EffectiveType));
 
             // Web-host orchestration: book each picked participant into the new slot. Bookings are
             // independent — a failure (duplicate / class full) never rolls back the created slot; we

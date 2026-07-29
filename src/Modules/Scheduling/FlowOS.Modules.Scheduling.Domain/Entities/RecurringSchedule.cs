@@ -134,7 +134,10 @@ public sealed class RecurringSchedule : ITenantOwned, IHasDomainEvents
                 // time on today's occurrence). Neither is a live user picking a past date on the create
                 // form — the guard that refuses that lives on CreateScheduleSlotCommand/
                 // CreateSlotSeriesCommand instead.
-                slots.Add(ScheduleSlot.CreateHistoricalFixture(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, HallId, InstructorId, Id.Value));
+                // #3330 — every occurrence this materialises shares Id.Value as its RecurrenceGroupId, so
+                // it is always Series; ScheduleSlot's own guard would refuse any other EventType paired
+                // with a recurrence group.
+                slots.Add(ScheduleSlot.CreateHistoricalFixture(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, Discipline, HallId, InstructorId, Id.Value, eventType: ScheduleEventType.Series));
             }
 
             current = current.AddDays(1);

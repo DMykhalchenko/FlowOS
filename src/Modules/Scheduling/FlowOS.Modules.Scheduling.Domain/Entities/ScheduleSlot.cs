@@ -34,6 +34,10 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
     // #2095 — the class cover image, a media URL returned by FlowOS.Media.MediaUploadService (same
     // upload-then-store-URL shape as Hall.PhotoUrl); null = no image, rendered as the hero's empty state.
     public string? CoverImageUrl { get; private set; }
+    // #3330 — the vocabulary the #3304 create form already offered but never stored. Class/Masterclass
+    // differ only by presentation; Series must always agree with RecurrenceGroupId (see the guard in
+    // Create/SetEventType) — the two are not independent facts about the same slot.
+    public ScheduleEventType EventType { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -55,7 +59,8 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         string? discipline,
         long? priceKopecks,
         string? description,
-        string? coverImageUrl)
+        string? coverImageUrl,
+        ScheduleEventType eventType)
     {
         Id = id;
         TenantId = tenantId;
@@ -70,6 +75,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         PriceKopecks = priceKopecks;
         Description = description;
         CoverImageUrl = coverImageUrl;
+        EventType = eventType;
     }
 
     // #2507 — the discipline is REQUIRED, and it is a domain rule, not form validation: a class without
@@ -101,12 +107,13 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         int? hallCapacity = null,
         long? priceKopecks = null,
         string? description = null,
-        string? coverImageUrl = null)
+        string? coverImageUrl = null,
+        ScheduleEventType eventType = ScheduleEventType.Class)
     {
         if (timeRange.StartUtc <= DateTimeOffset.UtcNow)
             throw new InvalidOperationException("schedule.slot_start_in_past");
 
-        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl);
+        return CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType);
     }
 
     // #3351 — the one door deliberately left open for a past start: NOT a live user-facing create, and
@@ -126,8 +133,9 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         int? hallCapacity = null,
         long? priceKopecks = null,
         string? description = null,
-        string? coverImageUrl = null)
-        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl);
+        string? coverImageUrl = null,
+        ScheduleEventType eventType = ScheduleEventType.Class)
+        => CreateCore(tenantId, title, timeRange, capacity, discipline, hallId, instructorId, recurrenceGroupId, hallCapacity, priceKopecks, description, coverImageUrl, eventType);
 
     private static ScheduleSlot CreateCore(
         TenantId tenantId,
@@ -141,7 +149,8 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         int? hallCapacity,
         long? priceKopecks,
         string? description,
-        string? coverImageUrl)
+        string? coverImageUrl,
+        ScheduleEventType eventType)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -164,6 +173,10 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         if (priceKopecks < 0)
             throw new InvalidOperationException("schedule.price_negative");
 
+        // #3330 — Series must always agree with RecurrenceGroupId; the two are not independent facts
+        // about the same slot, so a caller cannot claim one without the other.
+        EnsureEventTypeAgreesWithRecurrence(eventType, recurrenceGroupId);
+
         var normalizedDiscipline = discipline.Trim();
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
 
@@ -172,7 +185,7 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
 
         var normalizedCoverImageUrl = string.IsNullOrWhiteSpace(coverImageUrl) ? null : coverImageUrl.Trim();
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl);
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription, normalizedCoverImageUrl, eventType);
         slot.AddDomainEvent(new ScheduleCreated(tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title));
 
         if (instructorId.HasValue)
@@ -303,6 +316,26 @@ public sealed class ScheduleSlot : ITenantOwned, IHasDomainEvents
         Capacity = capacity;
         PriceKopecks = priceKopecks;
         Description = normalizedDescription;
+    }
+
+    // #3330 — edit-mode retype: Class ↔ Masterclass is a relabelling (both are single-occurrence slots),
+    // but Series is not a choice this method can grant or revoke — it requires N sibling slots sharing a
+    // RecurrenceGroupId, which only CreateSlotSeriesHandler ever mints. The guard below refuses both
+    // directions: claiming Series without one, and abandoning Series while one is still assigned.
+    public void SetEventType(ScheduleEventType eventType)
+    {
+        EnsureNotCancelled();
+        EnsureEventTypeAgreesWithRecurrence(eventType, RecurrenceGroupId);
+        EventType = eventType;
+    }
+
+    private static void EnsureEventTypeAgreesWithRecurrence(ScheduleEventType eventType, Guid? recurrenceGroupId)
+    {
+        if (eventType == ScheduleEventType.Series && recurrenceGroupId is null)
+            throw new InvalidOperationException("schedule.event_type_series_requires_recurrence");
+
+        if (eventType != ScheduleEventType.Series && recurrenceGroupId is not null)
+            throw new InvalidOperationException("schedule.event_type_series_locked");
     }
 
     // #2095 — sets the class cover image (a media URL from FlowOS.Media.MediaUploadService), independent

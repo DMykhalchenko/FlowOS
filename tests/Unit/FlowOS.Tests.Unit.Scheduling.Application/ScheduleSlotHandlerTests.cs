@@ -710,6 +710,111 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal("schedule.hall_not_found", ex.Message);
     }
 
+    // ── EventType (#3330) ────────────────────────────────────────────────
+
+    [Fact]
+    public async Task CreateSlot_WithoutEventType_DefaultsToClass()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, "Hatha"), CancellationToken.None);
+
+        Assert.Equal("Class", dto.EventType);
+    }
+
+    [Fact]
+    public async Task CreateSlot_WithMasterclassEventType_PersistsIt()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, "Hatha", EventType: ScheduleEventType.Masterclass),
+            CancellationToken.None);
+
+        Assert.Equal("Masterclass", dto.EventType);
+    }
+
+    // Every occurrence CreateSlotSeriesHandler mints shares a RecurrenceGroupId, so it is always Series —
+    // there is no caller-supplied EventType on CreateSlotSeriesCommand at all.
+    [Fact]
+    public async Task CreateSeries_GeneratedOccurrences_AreAllEventTypeSeries()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+
+        var result = await handler.HandleAsync(
+            new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now, Later, 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 3),
+            CancellationToken.None);
+
+        Assert.All(result, dto => Assert.Equal("Series", dto.EventType));
+    }
+
+    [Fact]
+    public async Task UpdateSlot_ChangingEventType_PersistsIt()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        await halls.AddAsync(hall, CancellationToken.None);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Hatha", hall.Id);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+
+        await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, "Hatha", HallId: hall.Id, EventType: ScheduleEventType.Masterclass),
+            CancellationToken.None);
+
+        var stored = await repo.FindAsync(slot.Id, Tenant, CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Equal(ScheduleEventType.Masterclass, stored.EventType);
+    }
+
+    // Null EventType (the default) means "leave the current type" — matching the InstructorId
+    // convention, so an ordinary edit that doesn't touch the type field never resets it to Class.
+    [Fact]
+    public async Task UpdateSlot_WithoutEventType_LeavesStoredTypeUnchanged()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        await halls.AddAsync(hall, CancellationToken.None);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddDays(1), Now.AddDays(1).AddHours(1)), 5, "Hatha", hall.Id,
+            eventType: ScheduleEventType.Masterclass);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, halls, new FakeDisciplineTaxonomyReader());
+
+        await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, "Retitled", Now.AddDays(1), Now.AddDays(1).AddHours(1), 5, "Hatha", HallId: hall.Id),
+            CancellationToken.None);
+
+        var stored = await repo.FindAsync(slot.Id, Tenant, CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Equal(ScheduleEventType.Masterclass, stored.EventType);
+    }
+
+    // The exact thing #3330 exists to fix: a type chosen at create time must survive a
+    // create → reopen-for-edit round trip, which the old CREATE-ONLY control could never prove.
+    [Fact]
+    public async Task EventType_SurvivesCreateThenReopenForEditRoundTrip()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var createHandler = new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+        var editHandler = new GetSlotForEditHandler(repo);
+
+        var created = await createHandler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, "Hatha", EventType: ScheduleEventType.Masterclass),
+            CancellationToken.None);
+
+        var reopened = await editHandler.HandleAsync(
+            new GetSlotForEditQuery(Tenant, new ScheduleSlotId(created.Id)), CancellationToken.None);
+
+        Assert.NotNull(reopened);
+        Assert.Equal("Masterclass", reopened.EventType);
+    }
+
     // ── GetSlotForEditHandler (#2173) ────────────────────────────────────
 
     [Fact]

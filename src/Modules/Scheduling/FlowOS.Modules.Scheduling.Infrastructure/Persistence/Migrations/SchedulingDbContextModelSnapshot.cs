@@ -206,6 +206,12 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("discipline");
 
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("event_type");
+
                     b.Property<Guid>("HallId")
                         .HasColumnType("uuid")
                         .HasColumnName("hall_id");

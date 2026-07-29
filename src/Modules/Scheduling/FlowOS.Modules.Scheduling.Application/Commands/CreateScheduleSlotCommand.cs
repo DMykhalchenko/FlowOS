@@ -24,7 +24,10 @@ public sealed record CreateScheduleSlotCommand(
     string? Description = null,
     // The class cover image URL (#2095): the Web host uploads the file via MediaUploadService first
     // (same shape as Hall.PhotoUrl) and carries only the resulting URL here.
-    string? CoverImageUrl = null);
+    string? CoverImageUrl = null,
+    // #3330 — Class or Masterclass only; Series always goes through CreateSlotSeriesCommand, which is
+    // the only path allowed to pair EventType.Series with a RecurrenceGroupId.
+    ScheduleEventType EventType = ScheduleEventType.Class);
 
 public sealed class CreateScheduleSlotHandler
 {
@@ -71,7 +74,8 @@ public sealed class CreateScheduleSlotHandler
             hallCapacity: hall.Capacity,
             priceKopecks: command.PriceKopecks,
             description: command.Description,
-            coverImageUrl: command.CoverImageUrl);
+            coverImageUrl: command.CoverImageUrl,
+            eventType: command.EventType);
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

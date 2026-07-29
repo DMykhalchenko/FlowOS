@@ -615,6 +615,105 @@ public sealed class ScheduleSlotTests
         Assert.Equal("schedule.class_cancelled", ex.Message);
     }
 
+    // ── #3330 — EventType ──────────────────────────────────────────────────
+
+    [Fact]
+    public void Create_WithoutEventType_DefaultsToClass()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
+
+        Assert.Equal(ScheduleEventType.Class, slot.EventType);
+    }
+
+    [Fact]
+    public void Create_WithMasterclassEventType_PersistsIt()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space,
+            eventType: ScheduleEventType.Masterclass);
+
+        Assert.Equal(ScheduleEventType.Masterclass, slot.EventType);
+    }
+
+    // A single Create call cannot claim Series without also supplying the RecurrenceGroupId that makes
+    // it one — the two facts are not independent (only CreateSlotSeriesHandler is meant to pair them).
+    [Fact]
+    public void Create_WithSeriesEventTypeButNoRecurrenceGroup_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space,
+                eventType: ScheduleEventType.Series));
+
+        Assert.Equal("schedule.event_type_series_requires_recurrence", ex.Message);
+    }
+
+    [Fact]
+    public void Create_WithSeriesEventTypeAndRecurrenceGroup_Succeeds()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space,
+            recurrenceGroupId: Guid.NewGuid(), eventType: ScheduleEventType.Series);
+
+        Assert.Equal(ScheduleEventType.Series, slot.EventType);
+    }
+
+    [Fact]
+    public void SetEventType_ClassToMasterclass_Succeeds()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
+
+        slot.SetEventType(ScheduleEventType.Masterclass);
+
+        Assert.Equal(ScheduleEventType.Masterclass, slot.EventType);
+    }
+
+    // The exact round trip the create form now relies on (#3330's DoD): a saved type is read back
+    // unchanged, and a saved type can be RE-saved (an edit form resubmits every field, this one included).
+    [Fact]
+    public void SetEventType_ResavingTheSameValue_IsANoOp()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space,
+            eventType: ScheduleEventType.Masterclass);
+
+        slot.SetEventType(ScheduleEventType.Masterclass);
+
+        Assert.Equal(ScheduleEventType.Masterclass, slot.EventType);
+    }
+
+    // Series is not a choice this method can grant: it requires N sibling slots sharing a
+    // RecurrenceGroupId, which only CreateSlotSeriesHandler ever mints.
+    [Fact]
+    public void SetEventType_ToSeriesWithoutRecurrenceGroup_Throws()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.SetEventType(ScheduleEventType.Series));
+
+        Assert.Equal("schedule.event_type_series_requires_recurrence", ex.Message);
+    }
+
+    // Nor can it be revoked: a slot already grouped into a recurrence cannot be relabelled away from
+    // Series through this method — that would misdescribe a slot other occurrences still point at.
+    [Fact]
+    public void SetEventType_AbandoningSeriesWhileStillGrouped_Throws()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space,
+            recurrenceGroupId: Guid.NewGuid(), eventType: ScheduleEventType.Series);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.SetEventType(ScheduleEventType.Class));
+
+        Assert.Equal("schedule.event_type_series_locked", ex.Message);
+    }
+
+    [Fact]
+    public void SetEventType_WhenCancelled_ThrowsCancelledError()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, "Hatha", Space);
+        slot.Cancel("ops.cancelled", DateTimeOffset.UtcNow);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.SetEventType(ScheduleEventType.Masterclass));
+
+        Assert.Equal("schedule.class_cancelled", ex.Message);
+    }
+
     // #2805 — a slot is bookable only while it is open AND has not yet begun. ScheduleSlotStatus has no
     // terminal state, so a past class stays BookingOpen forever; the public/Telegram booking paths had no
     // time guard and accepted a booking for a class that had already started.
