@@ -7,11 +7,17 @@ using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
 using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
@@ -98,6 +104,54 @@ public sealed class RescheduleClientTests
     }
 
     [Fact]
+    public async Task Reschedule_OriginalWasPaid_CarriesPaymentForward_NewBookingDoesNotNeedPayment()
+    {
+        // DEC-070 step 1 (#3414) — a paid original must never leave the new booking reading as unpaid.
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
+        var payments = new FakePayments();
+        payments.Seed(tenantId, BookingPaymentOrderId.For(originalBookingId.Value), PaymentStatus.Completed, amountKopecks: 10_000);
+        var client = BuildClient(slots, bookings, new FakeClients(), payments);
+
+        var outcome = await client.RescheduleAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+        var newBookingId = Assert.Single(bookings.Added).Id;
+        var carried = payments.Added.Single();
+        Assert.Equal(BookingPaymentOrderId.For(newBookingId.Value), carried.OrderId);
+        Assert.Equal(PaymentStatus.Accepted, carried.Status);
+        Assert.Equal(10_000, carried.AmountKopecks);
+    }
+
+    [Fact]
+    public async Task Reschedule_OriginalWasNeverPaid_NoPaymentCarried()
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
+        var payments = new FakePayments(); // no payment row for the original at all
+        var client = BuildClient(slots, bookings, new FakeClients(), payments);
+
+        var outcome = await client.RescheduleAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+        Assert.Empty(payments.Added);
+    }
+
+    [Fact]
     public async Task Reschedule_OriginalAlreadyStarted_BooksNewButReportsOriginalNotReleased()
     {
         var tenantId = TenantId.New();
@@ -121,14 +175,17 @@ public sealed class RescheduleClientTests
         Assert.Equal(BookingStatus.Confirmed, bookings.Seeded[originalBookingId].Status);
     }
 
-    private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients)
+    private static RescheduleClient BuildClient(FakeSlots slots, FakeBookings bookings, FakeClients clients, FakePayments? payments = null)
     {
+        payments ??= new FakePayments();
+
         var services = new ServiceCollection();
         services.AddSingleton<IScheduleSlotRepository>(slots);
         services.AddSingleton<IStudioInstructorRepository>(new ThrowingInstructors());
         services.AddSingleton<IHallRepository>(new NullHalls());
         services.AddSingleton<IBookingRepository>(bookings);
         services.AddSingleton<IClientRepository>(clients);
+        services.AddSingleton<IPaymentRepository>(payments);
         // Explicit factories so the optional IMembershipValidationPort ctor arg stays null without DI trying
         // to resolve it, and each handler is scope-resolvable exactly as production registers it.
         services.AddScoped(sp => new GetEventDetailHandler(
@@ -136,6 +193,8 @@ public sealed class RescheduleClientTests
         services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
         services.AddScoped(sp => new CreateBookingHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new CancelBookingHandler(sp.GetRequiredService<IBookingRepository>()));
+        services.AddScoped(sp => new GetPaymentStatusByOrderIdQueryHandler(sp.GetRequiredService<IPaymentRepository>()));
+        services.AddScoped(sp => new RecordOfflinePaymentHandler(sp.GetRequiredService<IPaymentRepository>()));
 
         // #3096 — the reschedulers here hold no memberships, so the lookup answers null: pay-per-class.
         var memberships = NSubstitute.Substitute.For<FlowOS.Modules.Memberships.Application.Queries.IMembershipRepository>();
@@ -152,7 +211,7 @@ public sealed class RescheduleClientTests
             new FlowOS.Web.Scheduling.StudioTime(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())));
 
         var provider = services.BuildServiceProvider();
-        return new RescheduleClient(provider.GetRequiredService<IServiceScopeFactory>());
+        return new RescheduleClient(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<RescheduleClient>.Instance);
     }
 
     private static ScheduleSlot SeedSlot(TenantId tenantId, ScheduleSlotId slotId, int capacity = 10, TimeSpan? startOffset = null)
@@ -254,6 +313,45 @@ public sealed class RescheduleClientTests
         public Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Client>> GetJoinedInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => Task.FromResult<IReadOnlyList<Client>>([]);
         public Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken ct) => Task.FromResult<IReadOnlyList<Client>>([]);
+    }
+
+    private sealed class FakePayments : IPaymentRepository
+    {
+        private readonly Dictionary<(TenantId, string), Payment> _byOrderId = [];
+        public List<Payment> Added { get; } = [];
+
+        public void Seed(TenantId tenantId, string orderId, PaymentStatus status, long amountKopecks)
+        {
+            var payment = Payment.Create(tenantId, new PaymentClientId(Guid.NewGuid()), orderId, amountKopecks, "seed");
+            if (status is PaymentStatus.Completed)
+                payment.MarkCompleted("seed-callback", DateTimeOffset.UtcNow);
+            else if (status is PaymentStatus.Accepted)
+                payment.Accept("cash", DateTimeOffset.UtcNow);
+            _byOrderId[(tenantId, orderId)] = payment;
+        }
+
+        public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<Payment?> FindByOrderIdAsync(TenantId tenantId, string orderId, CancellationToken ct)
+        {
+            _byOrderId.TryGetValue((tenantId, orderId), out var payment);
+            if (payment is null)
+                payment = Added.FirstOrDefault(p => p.TenantId == tenantId && p.OrderId == orderId);
+            return Task.FromResult(payment);
+        }
+
+        public Task<Payment?> FindByMonobankInvoiceIdAsync(MonobankInvoiceId invoiceId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
+        public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task AddAsync(Payment payment, CancellationToken ct)
+        {
+            Added.Add(payment);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
     private sealed class ThrowingInstructors : IStudioInstructorRepository
