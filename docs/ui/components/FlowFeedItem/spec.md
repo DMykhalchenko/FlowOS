@@ -77,9 +77,25 @@ Perspective applies to **every object in the row together** — line, text, avat
 
 The meta slot shows one of three, driven by `CapacityBooked` / `CapacityTotal`:
 
-- **6 lantern dots** (`fc-dot`, filled `fc-dot--on` in `--take`) — filled count = `round(6 · booked / total)`.
+- **6 lantern dots AND the ratio** (`fc-dot`, filled `fc-dot--on` in `--take`; the ratio in `fc-cap-count` as `booked/total`, e.g. `1/16`) when both numbers are known and the class is not full.
 - **«Заповнено»** (`fc-cap-full`, `--ouchre` text on `--ouchre-lo`) when booked ≥ total.
 - **`N місць`** count (`fc-cap-count`) when only a total is known.
+
+`fc-cap-count` is `--sumi-2`, one step darker than the `--sumi-3` the row's other secondary lines use, because it is the block's **informative** channel and `--sumi-3` at 11px measures 2.96:1 (light) / 3.78:1 (dark) — under AA. The right column already reads as a contrast hierarchy: `--sumi` for the time, this for the occupancy, `--sumi-3` for the relative day.
+
+### The two channels are joined, not alternatives (#3342)
+
+The dots and the number are **one block**, not a choice between them — the Accessibility rule below («capacity has dots **and** text») is a requirement on the *same* row, and this section used to defeat it by listing them as separate cases: dot markup was emitted only when `CapacityBooked` had a value, and the text only when it did **not**, so the two channels were mutually exclusive in every row that had them both. The dots are the glanceable channel (how full, at a glance, without reading); the ratio is the exact one (how full, precisely, and for anyone the dots' tone does not reach).
+
+### The meter must never read empty while someone is already in (#3342)
+
+Filled count = `clamp(ceil(6 · booked / total), 1, 5)` when `booked > 0`, and exactly `0` when `booked == 0`.
+
+Three properties, each load-bearing:
+
+- **`ceil`, not `round`.** `round(6 · 1/16) = 0`: a class with one person in it rendered **six identical grey dots** — pixel-identical to a class nobody has booked. A meter whose lowest twelfth of its range is indistinguishable from empty is not measuring; the first booking must light the first dot.
+- **Floor of 1 for `booked > 0`** — the same statement from the other side, and the one that survives a future change of dot count: *someone is in* is never drawn as *nobody is in*.
+- **Ceiling of 5 while not full.** Six lit dots is what **full** would look like, and full has its own mark («Заповнено»); `ceil` would otherwise light all six at 15/16. The last dot is reserved for a state this branch never renders, so it must stay dark.
 
 ### A class that has ended (#3081, canon §6c) — timeline facets only
 

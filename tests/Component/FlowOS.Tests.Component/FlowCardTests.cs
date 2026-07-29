@@ -82,6 +82,83 @@ public sealed class FlowCardTests : FlowOSTestContext
             ".fc-card--wood, .fc-card--fire, .fc-card--water, .fc-card--earth, .fc-card--metal"));
     }
 
+    // ── Capacity meter (#3342) ───────────────────────────────────────────────
+
+    // The defect this file could not see: every test above asserts `.fc-dot` is NOT empty, and six dots
+    // always render — so a meter with ZERO of them lit passed every one. The count that carries the
+    // meaning is `.fc-dot--on`, and that is what these assert.
+    [Theory]
+    [InlineData(0, 16, 0)]   // nobody in — the only case that may read empty
+    [InlineData(1, 16, 1)]   // the reported defect: round(6·1/16) = 0 drew this identically to 0/16
+    [InlineData(2, 16, 1)]
+    [InlineData(3, 16, 2)]
+    [InlineData(8, 16, 3)]
+    [InlineData(15, 16, 5)]  // nearly full is not full: the sixth dot belongs to «Заповнено»
+    [InlineData(1, 100, 1)]  // one place of a hundred still lights one
+    public void FlowCard_CapacityDots_LightOneAsSoonAsAnyoneIsIn_AndNeverAllSixBelowFull(
+        int booked, int total, int expectedLit)
+    {
+        var item = MakeItem(capacityTotal: total, capacityBooked: booked);
+
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, item)
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Equal(6, cut.FindAll(".fc-dot").Count);
+        Assert.Equal(expectedLit, cut.FindAll(".fc-dot--on").Count);
+    }
+
+    [Fact]
+    public void FlowCard_LowOccupancy_DoesNotRenderIdenticallyToAnEmptyClass()
+    {
+        // The bug stated as the reader sees it, not as the formula: these two rows MUST differ.
+        var lit = Render<FlowCard>(p => p
+            .Add(c => c.Item, MakeItem(capacityTotal: 16, capacityBooked: 1))
+            .Add(c => c.OnOpen, EventCallback.Empty)).Find(".fc-cap").InnerHtml;
+        var empty = Render<FlowCard>(p => p
+            .Add(c => c.Item, MakeItem(capacityTotal: 16, capacityBooked: 0))
+            .Add(c => c.OnOpen, EventCallback.Empty)).Find(".fc-cap").InnerHtml;
+
+        Assert.NotEqual(empty, lit);
+    }
+
+    [Fact]
+    public void FlowCard_CapacityBlock_CarriesBothChannels_DotsAndVisibleText()
+    {
+        // Canon Accessibility: colour is never the only signal — capacity has dots AND text. The count
+        // used to exist only in the aria-label, which a sighted reader never hears.
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, MakeItem(capacityTotal: 16, capacityBooked: 1))
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.NotEmpty(cut.FindAll(".fc-dot"));
+        Assert.Equal("1/16", cut.Find(".fc-cap .fc-cap-count").TextContent.Trim());
+        Assert.Contains("1", cut.Find(".fc-cap").GetAttribute("aria-label")!);
+    }
+
+    [Fact]
+    public void FlowCard_FullClass_ShowsTheFullMark_WithNoDotsOrRatio()
+    {
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, MakeItem(capacityTotal: 16, capacityBooked: 16))
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Single(cut.FindAll(".fc-cap-full"));
+        Assert.Empty(cut.FindAll(".fc-dot"));
+        Assert.Empty(cut.FindAll(".fc-cap-count"));
+    }
+
+    [Fact]
+    public void FlowCard_TotalOnly_ShowsTheSpotsCount_WithNoDots()
+    {
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, MakeItem(capacityTotal: 16, capacityBooked: null))
+            .Add(c => c.OnOpen, EventCallback.Empty));
+
+        Assert.Empty(cut.FindAll(".fc-dot"));
+        Assert.Single(cut.FindAll(".fc-cap-count"));
+    }
+
     // ── A class that has ended (#3081, canon §6c) ────────────────────────────
 
     [Fact]
@@ -446,9 +523,11 @@ public sealed class FlowCardTests : FlowOSTestContext
 
     private static TestEventItem MakeItem(
         string? element = null, Guid? bookingId = null, string? photoRef = null, DateTimeOffset? startUtc = null,
-        ViewerAttendanceMark viewerMark = ViewerAttendanceMark.Unknown, int? runCount = null) =>
+        ViewerAttendanceMark viewerMark = ViewerAttendanceMark.Unknown, int? runCount = null,
+        int capacityTotal = 6, int? capacityBooked = 2) =>
         new(Guid.NewGuid(), "Yoga Flow", startUtc ?? DateTimeOffset.UtcNow.AddHours(1),
-            (startUtc ?? DateTimeOffset.UtcNow.AddHours(1)).AddHours(1), "My Studio", element, 6, 2, bookingId, "Олена", photoRef,
+            (startUtc ?? DateTimeOffset.UtcNow.AddHours(1)).AddHours(1), "My Studio", element,
+            capacityTotal, capacityBooked, bookingId, "Олена", photoRef,
             viewerMark, runCount);
 
     private sealed record TestEventItem(

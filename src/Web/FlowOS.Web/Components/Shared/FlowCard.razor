@@ -96,6 +96,11 @@
                         var dot = d;
                         <span class="fc-dot @(dot < _filledDots ? "fc-dot--on" : "")"></span>
                     }
+                    @* #3342 — the dots and the ratio are ONE block, not alternatives. Six dots resolve a
+                       16-place class to twelfths, so the dots alone cannot say 1 from 2; and the a11y rule
+                       (capacity has dots AND text) was satisfied only by the aria-label, which a sighted
+                       reader never hears. The number is the exact channel beside the glanceable one. *@
+                    <span class="fc-cap-count">@_capRatio</span>
                 }
             }
             else if (Item.CapacityTotal > 0)
@@ -158,6 +163,7 @@
     private string _startTime = string.Empty;
     private string _relativeDay = string.Empty;
     private string _capAriaLabel = string.Empty;
+    private string _capRatio = string.Empty;
     private int _filledDots;
 
     private bool _clickable => OnOpen.HasDelegate;
@@ -218,15 +224,24 @@
 
         if (Item.CapacityBooked.HasValue && Item.CapacityTotal > 0)
         {
-            _filledDots   = (int)Math.Round(6.0 * Item.CapacityBooked.Value / Item.CapacityTotal);
+            _filledDots   = FilledDots(Item.CapacityBooked.Value, Item.CapacityTotal);
+            _capRatio     = $"{Item.CapacityBooked.Value}/{Item.CapacityTotal}";
             _capAriaLabel = $"{Item.CapacityBooked.Value} {Localizer["Feed.Of"]} {Item.CapacityTotal} {Localizer["Feed.Spots"]}";
         }
         else
         {
             _filledDots   = 0;
+            _capRatio     = string.Empty;
             _capAriaLabel = string.Empty;
         }
     }
+
+    // #3342 — ceil, not round: round(6 · 1/16) = 0 drew a class with someone already in it as six identical
+    // grey dots, pixel-identical to one nobody has booked. The first booking lights the first dot; the sixth
+    // stays dark until the class is full, because six lit dots is what «Заповнено» looks like and that state
+    // is rendered by its own branch, never here.
+    private static int FilledDots(int booked, int total) =>
+        booked <= 0 ? 0 : Math.Clamp((int)Math.Ceiling(6.0 * booked / total), 1, 5);
 
     // Stable class-name → element fallback (the five mastery elements) for items with no AccentElement.
     private static readonly string[] Elements = ["wood", "fire", "water", "earth", "metal"];

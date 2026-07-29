@@ -181,10 +181,19 @@
     border-radius: 4px;
 }
 
+/* #3342 — --sumi-2, not the --sumi-3 the row's other secondary lines use: this number is the capacity
+   block's INFORMATIVE channel (the dots only approximate it), and --sumi-3 at 11px measures 2.96:1 in
+   light / 3.78:1 in dark — under AA. The right column already carries a contrast hierarchy (--sumi for
+   the time, --sumi-3 for the relative day); the occupancy reading sits between them. */
 .fc-cap-count {
     font: var(--text-xs)/1 var(--num);
-    color: var(--sumi-3);
+    color: var(--sumi-2);
+    white-space: nowrap;
 }
+
+/* #3342 — the ratio rides beside the dots as the exact channel to their glanceable one; a hair more
+   separation than the inter-dot gap so it reads as a second thing, not a seventh dot. */
+.fc-cap .fc-cap-count { margin-left: 3px; }
 
 /* ── Right column (z2 time display) ─────────────────────────────────────── */
 
