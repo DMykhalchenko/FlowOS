@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Bunit;
 using FlowOS.Web.Components.Shared;
@@ -473,12 +474,28 @@ public sealed class FlowCardTests : FlowOSTestContext
     [Fact]
     public void FlowCard_AnOldRow_StillSaysWhen_RatherThanShowingATimeWithNoDay()
     {
-        var lastMonth = DateTimeOffset.UtcNow.AddDays(-30);
-        var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem(startUtc: lastMonth)));
+        // #3426 — pin the culture rather than asserting against whatever the process happens to
+        // start with (matches AccountMenuActivationRowTests/DockGuideKeyLocalizationTests/
+        // FlowLanguageSwitcherTests in this file's own project): the assertion formats the expected
+        // string with CurrentUICulture too, so it is only tautological when both sides observe the
+        // SAME ambient culture — which does not hold on a CI node whose OS locale differs from this
+        // dev host's, and produced a real cross-host failure (different month-name alphabet).
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo("en");
 
-        var when = cut.Find(".fc-rwhen").TextContent.Trim();
-        Assert.NotEmpty(when);
-        Assert.Equal(lastMonth.ToLocalTime().DateTime.ToString("d MMM", System.Globalization.CultureInfo.CurrentUICulture), when);
+            var lastMonth = DateTimeOffset.UtcNow.AddDays(-30);
+            var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem(startUtc: lastMonth)));
+
+            var when = cut.Find(".fc-rwhen").TextContent.Trim();
+            Assert.NotEmpty(when);
+            Assert.Equal(lastMonth.ToLocalTime().DateTime.ToString("d MMM", CultureInfo.CurrentUICulture), when);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
     }
 
     // #2512 — an item may legitimately have NO time (a product carries no timestamp anywhere), and the row
