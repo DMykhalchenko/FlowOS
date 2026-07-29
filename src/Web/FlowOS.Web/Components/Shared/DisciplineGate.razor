@@ -65,7 +65,7 @@
                         class="chip @(isOn ? $"chip--on chip--{element}" : "")"
                         @onclick="() => OnToggle.InvokeAsync(name)"
                         aria-pressed="@isOn.ToString().ToLowerInvariant()">
-                    @name
+                    @DisciplineDisplayName.Resolve(entry)
                 </button>
             }
         </div>

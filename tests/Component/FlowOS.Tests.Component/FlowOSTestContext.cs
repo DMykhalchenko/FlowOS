@@ -96,6 +96,12 @@ public abstract class FlowOSTestContext : BunitContext
         // uses FlowIcon (directly or transitively) can render without injection errors.
         Services.AddSingleton<IIconRegistry, IconRegistry>();
 
+        // #3331 — PractitionerPublicProfilePage (and other discipline-display surfaces) inject
+        // IDisciplineTaxonomyReader to resolve the localised display name; register a fake so those
+        // components render without the real Practitioner.Infrastructure JSON-file singleton.
+        Services.AddSingleton<FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader>(
+            new FakeDisciplineTaxonomyReader());
+
         // DiscoverPage and FlowFeed inject IActiveFeedStore; register a no-op stub so
         // components render without requiring the real StudentFeedSource → IStudentClient chain.
         Services.AddScoped<IActiveFeedStore, NullActiveFeedStore>();
@@ -301,6 +307,25 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<FlowOS.Web.Scheduling.SignUpListView?> GetAsync(
             Guid slotId, System.Security.Claims.ClaimsPrincipal viewer, CancellationToken cancellationToken)
             => Task.FromResult<FlowOS.Web.Scheduling.SignUpListView?>(null);
+    }
+
+    private sealed class FakeDisciplineTaxonomyReader : FlowOS.BuildingBlocks.Domain.Taxonomy.IDisciplineTaxonomyReader
+    {
+        private static readonly IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> Entries =
+        [
+            new("Hatha", "Earth", "Хатха"),
+            new("Vinyasa", "Wood", "Віньяса"),
+            new("Yin", "Metal", "Інь-йога"),
+        ];
+
+        public bool TryGetElement(string disciplineName, out string element)
+        {
+            var entry = Entries.FirstOrDefault(e => string.Equals(e.Name, disciplineName, StringComparison.OrdinalIgnoreCase));
+            element = entry?.Element!;
+            return entry is not null;
+        }
+
+        public IReadOnlyList<FlowOS.BuildingBlocks.Domain.Taxonomy.DisciplineTaxonomyEntry> GetAll() => Entries;
     }
 
     private sealed class NullActiveFeedStore : IActiveFeedStore

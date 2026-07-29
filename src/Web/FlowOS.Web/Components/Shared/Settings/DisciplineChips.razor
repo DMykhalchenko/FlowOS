@@ -3,6 +3,7 @@
    DisciplineGate so the multi-category settings surface can host it inline. *@
 
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Web.Localization
 @inject IStringLocalizer<SharedResource> Shared
 
 <div class="toolbar">
@@ -26,7 +27,7 @@
                 class="chip @(isOn ? $"chip--on chip--{element}" : "")"
                 @onclick="() => OnToggle.InvokeAsync(name)"
                 aria-pressed="@isOn.ToString().ToLowerInvariant()">
-            @name
+            @DisciplineDisplayName.Resolve(entry)
         </button>
     }
 </div>

@@ -4,6 +4,7 @@
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Components
+@using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Authorization
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject NavigationManager Navigation
@@ -103,7 +104,7 @@ else if (_step == 3)
                             class="ob-disc-row el-@element @(isChecked ? "on" : null)"
                             aria-pressed="@isChecked.ToString().ToLowerInvariant()"
                             @onclick="@(() => ToggleDiscipline(name))">
-                        <span class="ob-disc-name">@name</span>
+                        <span class="ob-disc-name">@DisciplineDisplayName.Resolve(entry)</span>
                         <span class="ob-disc-check" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg>
                         </span>

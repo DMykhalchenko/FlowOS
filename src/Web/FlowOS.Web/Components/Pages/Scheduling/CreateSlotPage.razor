@@ -397,9 +397,13 @@
                 return null;
 
             var space = _halls.FirstOrDefault(h => h.Id == id);
-            return space is null || space.Welcomes(_selectedDiscipline)
-                ? null
-                : (_selectedDiscipline, space.Name);
+            if (space is null || space.Welcomes(_selectedDiscipline))
+                return null;
+
+            // #3331 — the hint is display-only; Welcomes() above already matched on the slug.
+            var disciplineLabel = _disciplineOptions
+                .FirstOrDefault(o => o.Value == _selectedDiscipline)?.Label ?? _selectedDiscipline;
+            return (disciplineLabel, space.Name);
         }
     }
     private IReadOnlyList<HallDto> _halls = [];
@@ -642,18 +646,20 @@
     // never un-fillable. Same Name/Element shape either way, so the element colour dot is unchanged.
     private async Task LoadDisciplinesAsync()
     {
+        var taxonomy = PractitionerClient.GetDisciplineTaxonomy();
+
         var actorId = await GetActorIdAsync();
         if (actorId is not null
             && await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None) is { Disciplines.Count: > 0 } profile)
         {
             _disciplineOptions = profile.Disciplines
-                .Select(d => new FlowSelectOption(d.Name, d.Name, d.Element))
+                .Select(d => new FlowSelectOption(d.Name, DisciplineDisplayName.Resolve(d.Name, taxonomy), d.Element))
                 .ToList();
             return;
         }
 
-        _disciplineOptions = PractitionerClient.GetDisciplineTaxonomy()
-            .Select(d => new FlowSelectOption(d.Name, d.Name, d.Element))
+        _disciplineOptions = taxonomy
+            .Select(d => new FlowSelectOption(d.Name, DisciplineDisplayName.Resolve(d), d.Element))
             .ToList();
     }
 
@@ -946,10 +952,14 @@
 
         var instructor = _instructorOptions
             .FirstOrDefault(o => o.Value == _selectedInstructorId)?.Label;
+        // #3331 — Label is the LOCALISED discipline name; _selectedDiscipline stays the slug carried to
+        // Scheduling. The composed title must read fully in the UI language, so it uses the Label.
+        var disciplineLabel = _disciplineOptions
+            .FirstOrDefault(o => o.Value == _selectedDiscipline)?.Label ?? _selectedDiscipline;
 
         _model.Title = string.IsNullOrWhiteSpace(instructor)
-            ? _selectedDiscipline
-            : Localizer["CreateSlot.DefaultTitleWithInstructor", _selectedDiscipline, instructor];
+            ? disciplineLabel
+            : Localizer["CreateSlot.DefaultTitleWithInstructor", disciplineLabel, instructor];
     }
 
     private void ToggleParticipantPicker() => _pickerOpen = !_pickerOpen;

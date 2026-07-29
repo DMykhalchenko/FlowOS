@@ -6,6 +6,7 @@ using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Localization;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
 using Microsoft.Extensions.DependencyInjection;
@@ -63,7 +64,10 @@ public sealed class ProfileHeroClient : IProfileHeroClient
                 .Select(h => new HallSummary(h.Id, h.Name, h.Capacity)).ToList()
             : (IReadOnlyList<HallSummary>)[];
 
-        var disciplineNames = profile.Disciplines.Select(d => d.Name).ToList();
+        var taxonomyEntries = taxonomy.GetAll();
+        var disciplineNames = profile.Disciplines
+            .Select(d => DisciplineDisplayName.Resolve(d.Name, taxonomyEntries))
+            .ToList();
         // Aura HUE (#2063), weighted by actual practice volume where it exists (#2093): proportional to
         // Sealed+Present conducted occurrences per discipline, falling back to equal-weight across
         // declared disciplines when there's no occurrence data yet (every practitioner today, until
@@ -155,7 +159,9 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             ShowGallery: false,
             GalleryRefs: [],
             AvatarRef: avatarRef,
-            profile.DisciplinePreferences,
+            profile.DisciplinePreferences
+                .Select(name => DisciplineDisplayName.Resolve(name, taxonomy.GetAll()))
+                .ToList(),
             primaryElement,
             auraWeights,
             IsHost: false,

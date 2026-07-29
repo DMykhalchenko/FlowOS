@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -59,6 +60,7 @@ internal sealed class FollowedPeopleFeedSource
         var tenants = sp.GetRequiredService<ITenantRepository>();
         var bookings = sp.GetRequiredService<IBookingRepository>();
         var personAvatar = sp.GetRequiredService<IPersonAvatarClient>();
+        var taxonomy = sp.GetRequiredService<IDisciplineTaxonomyReader>().GetAll();
 
         var followed = await edges.GetFollowedActorsAsync(followerId, cancellationToken).ConfigureAwait(false);
         if (followed.Count == 0) return [];
@@ -123,7 +125,7 @@ internal sealed class FollowedPeopleFeedSource
                     p.ActorId,
                     p.DisplayName,
                     faces.GetValueOrDefault(p.ActorId),
-                    [.. p.Disciplines.Select(d => d.Name)],
+                    [.. p.Disciplines.Select(d => DisciplineDisplayName.Resolve(d.Name, taxonomy))],
                     p.Disciplines.FirstOrDefault()?.Element,
                     p.Location,
                     has ? classes! : [],
