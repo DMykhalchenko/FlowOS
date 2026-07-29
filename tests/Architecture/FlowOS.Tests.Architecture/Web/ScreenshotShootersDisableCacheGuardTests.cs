@@ -25,28 +25,61 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </summary>
 public sealed class ScreenshotShootersDisableCacheGuardTests
 {
+    // #800: the six shooters now share one raw-CDP transport module (_cdp.js) instead of each
+    // re-typing the CDP connection dance, so the cache-disable call itself moved there
+    // (neverCache/setup). A shooter satisfies this guard either by carrying the literal call
+    // directly (the pre-#800 shape) or by importing _cdp.js and invoking `setup(` or
+    // `neverCache(` — either path reaches Network.setCacheDisabled before the first navigation.
     [Theory]
     [InlineData("cdpshot.js")]
+    [InlineData("cropshot.js")]
     [InlineData("shot-all.js")]
     [InlineData("claims.js")]
+    [InlineData("crop-claims.js")]
     public void Shooter_DisablesTheBrowserCache(string shooter)
     {
         var path = Path.Combine(FindRepoRoot(), ".claude", "skills", "verify", shooter);
         Assert.True(File.Exists(path), $"{shooter} is missing — the verify skill's shooters moved without this guard following.");
 
         var source = File.ReadAllText(path);
+        var callsDirectly = source.Contains("Network.setCacheDisabled", StringComparison.Ordinal);
+        var usesSharedTransport = source.Contains("require('./_cdp')", StringComparison.Ordinal)
+            && (source.Contains("setup(", StringComparison.Ordinal) || source.Contains("neverCache(", StringComparison.Ordinal));
 
         Assert.True(
-            source.Contains("Network.setCacheDisabled", StringComparison.Ordinal),
-            $"{shooter} no longer disables the browser cache, so it can photograph a STALE stylesheet " +
-            $"after a rebuild — a screenshot that certifies the wrong bytes (#3013, hit live on #2944).");
+            callsDirectly || usesSharedTransport,
+            $"{shooter} no longer disables the browser cache (directly, or via _cdp.js's setup/neverCache), " +
+            $"so it can photograph a STALE stylesheet after a rebuild — a screenshot that certifies the " +
+            $"wrong bytes (#3013, hit live on #2944).");
 
         // setCacheDisabled is a Network-domain command and is silently ignored unless the domain is
-        // enabled — which would leave the guard above passing while the cache stayed on.
+        // enabled — which would leave the guard above passing while the cache stayed on. The shared
+        // module enables it itself (enableDomains/setup); a shooter calling it directly must too.
+        if (callsDirectly)
+        {
+            Assert.True(
+                source.Contains("Network.enable", StringComparison.Ordinal),
+                $"{shooter} calls Network.setCacheDisabled without enabling the Network domain, so the " +
+                $"command does nothing and the cache stays on.");
+        }
+    }
+
+    // The shared module is where the guarantee actually lives now — if IT stops disabling the
+    // cache, every shooter that trusts it silently loses this protection at once.
+    [Fact]
+    public void SharedTransportModule_DisablesTheBrowserCache()
+    {
+        var path = Path.Combine(FindRepoRoot(), ".claude", "skills", "verify", "_cdp.js");
+        Assert.True(File.Exists(path), "_cdp.js is missing — the shared raw-CDP transport module (#800) moved or was deleted.");
+
+        var source = File.ReadAllText(path);
+        Assert.True(
+            source.Contains("Network.setCacheDisabled", StringComparison.Ordinal),
+            "_cdp.js no longer disables the browser cache — every shooter that imports it for setup/neverCache " +
+            "loses this protection at once (#3013, hit live on #2944).");
         Assert.True(
             source.Contains("Network.enable", StringComparison.Ordinal),
-            $"{shooter} calls Network.setCacheDisabled without enabling the Network domain, so the " +
-            $"command does nothing and the cache stays on.");
+            "_cdp.js calls Network.setCacheDisabled without enabling the Network domain, so the command does nothing.");
     }
 
     private static string FindRepoRoot()

@@ -7,76 +7,32 @@
 // browser itself would. #2933 shipped its first half with the crop editor NEVER SCREENSHOTTED for
 // exactly this reason, so the gap is closed here rather than noted again.
 //
-// The path is resolved by the BROWSER, so it must exist inside the Chrome container:
+// The path is resolved by the BROWSER — see _cdp.js's header for the container-path rule:
 //   podman cp /tmp/shot.jpg flowos-cdp:/tmp/shot.jpg
 //
 // Usage: node cropshot.js <wsPort> <baseUrl> <email> <password> <outDir> <W>x<H> <light|dark> <route> <filePathInBrowser>
-const WS = require('ws');
-const http = require('http');
 const fs = require('fs');
+const { connect, setup, nav, sleep, fillAndSubmitLogin, setDeviceMetrics } = require('./_cdp');
 
 const [port, base, email, pass, outDir, vp, theme, route, filePath] = process.argv.slice(2);
 const [W, H] = vp.split('x').map(Number);
 
-function httpGet(path) {
-  return new Promise((res, rej) => {
-    http.get(`http://127.0.0.1:${port}${path}`, r => {
-      let d = ''; r.on('data', c => d += c); r.on('end', () => res(d));
-    }).on('error', rej);
-  });
-}
-
-function connect(url) {
-  return new Promise((res, rej) => {
-    const ws = new WS(url, { perMessageDeflate: false, maxPayload: 256 * 1024 * 1024 });
-    ws.on('open', () => res(ws)); ws.on('error', rej);
-  });
-}
-
 async function main() {
-  let list = JSON.parse(await httpGet('/json/list'));
-  let page = list.find(t => t.type === 'page');
-  if (!page) { await httpGet('/json/new'); list = JSON.parse(await httpGet('/json/list')); page = list.find(t => t.type === 'page'); }
-  const ws = await connect(page.webSocketDebuggerUrl);
+  const { ws, send } = await connect(port);
+  await setup(send, { dom: true });
 
-  let idc = 0; const pend = new Map();
-  ws.on('message', m => {
-    const msg = JSON.parse(m);
-    if (msg.id && pend.has(msg.id)) { pend.get(msg.id)(msg.result); pend.delete(msg.id); }
-  });
-  const send = (method, params = {}) => new Promise(r => { const id = ++idc; pend.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  await setDeviceMetrics(send, W, H, { mobile: W < 700 });
 
-  await send('Page.enable');
-  await send('Runtime.enable');
-  await send('DOM.enable');
-  await send('Network.enable');
-  // #3013 — never shoot from cache; the container outlives dev-server rebuilds.
-  await send('Network.setCacheDisabled', { cacheDisabled: true });
-  await send('Network.clearBrowserCookies');
-
-  const nav = async url => { await send('Page.navigate', { url }); await sleep(2500); };
-
-  await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 2, mobile: W < 700 });
-
-  await nav(base + '/me/feed');
+  await nav(send, base + '/me/feed');
   await sleep(1500);
-  await send('Runtime.evaluate', { expression: `(() => {
-    const e = document.querySelector('input[name="Email"]'); const p = document.querySelector('input[name="Password"]');
-    if (!e || !p) return 'no-login-form';
-    function set(el, v){ el.value = v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }
-    set(e, ${JSON.stringify(email)}); set(p, ${JSON.stringify(pass)});
-    const btn = document.querySelector('button.adk-confirm');
-    if (btn) btn.click(); else (document.querySelector('form#af') || e.closest('form')).submit();
-    return 'submitted';
-  })()`, returnByValue: true });
+  await fillAndSubmitLogin(send, email, pass);
   await sleep(4000);
 
   await send('Runtime.evaluate', {
     expression: `window.flowosTheme && window.flowosTheme.set(${JSON.stringify(theme)})`, returnByValue: true });
   await sleep(600);
 
-  await nav(base + route);
+  await nav(send, base + route);
   await sleep(2500);
 
   const tag = `${route.replace(/\//g, '-').replace(/^-/, '') || 'root'}-${W}-${theme}`;

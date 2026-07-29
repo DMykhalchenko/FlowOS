@@ -11,27 +11,20 @@
 // you drew became the whole image.
 //
 // Usage: node crop-claims.js <wsPort> <baseUrl> <email> <password> <outDir> [sourcePng]
-const WS = require('ws');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { connect: connectCdp, sleep, evaluate, fillAndSubmitLogin, setDeviceMetrics } = require('./_cdp');
 
 const [port, base, email, pass, outDir, srcArg, vpArg, themeArg] = process.argv.slice(2);
 // The sheet becomes a centred dialog at >=768px and the whole surface restyles per theme, so the
 // viewport/theme are arguments: one 390-light run does not speak for the desktop or the dark case.
 const [VW, VH] = (vpArg || '390x844').split('x').map(Number);
 const THEME = themeArg || 'light';
+// See _cdp.js's header — DOM.setFileInputFiles resolves this path INSIDE the Chrome container, so
+// SRC must already exist there (podman cp), not merely on the host.
 const SRC = path.resolve(srcArg || '.tmp/crop-source.png');
 const ROUTE = '/me/profile';
 const SRC_W = 1200, SRC_H = 800;   // asserted against the browser's own naturalWidth/Height below
-
-const httpGet = p => new Promise((res, rej) => {
-  http.get(`http://127.0.0.1:${port}${p}`, r => { let d = ''; r.on('data', c => d += c); r.on('end', () => res(d)); }).on('error', rej);
-});
-const connect = url => new Promise((res, rej) => {
-  const ws = new WS(url, { perMessageDeflate: false, maxPayload: 256 * 1024 * 1024 });
-  ws.on('open', () => res(ws)); ws.on('error', rej);
-});
 
 const results = [];
 function claim(name, verdict, detail) {
@@ -40,34 +33,16 @@ function claim(name, verdict, detail) {
 }
 
 async function main() {
-  let list = JSON.parse(await httpGet('/json/list'));
-  let page = list.find(t => t.type === 'page');
-  if (!page) { await httpGet('/json/new'); list = JSON.parse(await httpGet('/json/list')); page = list.find(t => t.type === 'page'); }
-  const ws = await connect(page.webSocketDebuggerUrl);
-
-  let idc = 0; const pend = new Map();
-  ws.on('message', m => {
-    const msg = JSON.parse(m);
-    if (msg.id && pend.has(msg.id)) { pend.get(msg.id)(msg.result); pend.delete(msg.id); }
-  });
-  const send = (method, params = {}) => new Promise(r => { const id = ++idc; pend.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const evalJs = async expr => (await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }))?.result?.value;
+  const { ws, send } = await connectCdp(port);
+  const evalJs = expr => evaluate(send, expr, { awaitPromise: true });
 
   await send('Page.enable'); await send('Runtime.enable'); await send('DOM.enable'); await send('Network.enable');
   await send('Network.setCacheDisabled', { cacheDisabled: true });   // #3013
   await send('Network.clearBrowserCookies');
-  await send('Emulation.setDeviceMetricsOverride', { width: VW, height: VH, deviceScaleFactor: 1, mobile: VW < 768 });
+  await setDeviceMetrics(send, VW, VH, { deviceScaleFactor: 1, mobile: VW < 768 });
 
   await send('Page.navigate', { url: base + ROUTE }); await sleep(3000);
-  await evalJs(`(() => {
-    const e = document.querySelector('input[name="Email"]'), p = document.querySelector('input[name="Password"]');
-    if (!e || !p) return 'no-form';
-    const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
-    set(e, ${JSON.stringify(email)}); set(p, ${JSON.stringify(pass)});
-    const b = document.querySelector('button.adk-confirm'); if (b) b.click(); else e.closest('form').submit();
-    return 'ok';
-  })()`);
+  await fillAndSubmitLogin(send, email, pass);
   await sleep(4000);
   await send('Page.navigate', { url: base + ROUTE }); await sleep(3500);
   await evalJs(`(() => { if (window.flowosTheme) window.flowosTheme.set(${JSON.stringify(THEME)}); return 'ok'; })()`);
