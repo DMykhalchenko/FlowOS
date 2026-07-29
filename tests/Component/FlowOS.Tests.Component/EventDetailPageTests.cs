@@ -100,9 +100,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book");
         // …and not the waitlist either: queueing for your own class is the same nonsense one step removed.
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Join the waitlist");
-        // The absence is stated, not silent — an unexplained missing action reads as a bug.
-        // #2557 — this banner is localized now; under the invariant/EN test culture it renders in English.
-        Assert.Contains("You're running this class", cut.Markup);
     }
 
     [Fact]
@@ -143,11 +140,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Book");
     }
 
-    // ── #2939 — exactly one studio action beside the name: the owner edits, everyone else may follow.
-    // Following your own studio is nonsense (the same shape as booking your own class), so the
-    // studio-follow is hidden for the host exactly as «Редагувати» is hidden for everyone else.
+    // ── #3353 — «Редагувати» lives on the contextual nav-dock now, beside «Назад», not in the hero. The
+    // hero ctx keeps only the studio-follow, and it stays hidden for the owner (following your own studio
+    // is nonsense, the same shape as booking your own class, #2939).
     [Fact]
-    public void HostOfThisTenant_SeesEditAction_AndNotStudioFollow()
+    public void HostOfThisTenant_SeesEditKeyOnDock_AndNoHeroFollow()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -159,18 +156,20 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
-        // The owner edits — an <a> to the admin edit form…
-        cut.WaitForAssertion(() => Assert.Contains($"/admin/schedule/{id}/edit", cut.Find(".ev-hero-ctx").InnerHtml));
-        // …and is never offered «follow your own studio»: the follow is the only <button> in the ctx.
+        // The owner edits — a dock key beside «Назад»…
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Edit");
+        // …and is never offered «follow your own studio»: the hero ctx carries no button at all.
         Assert.Empty(cut.Find(".ev-hero-ctx").QuerySelectorAll("button"));
     }
 
     // ── #3297 — «Редагувати» is withheld once the class has begun: the domain refuses editing a started
     // slot (ScheduleSlot.UpdateTimeRange/UpdateDetails → schedule.slot_already_started), so the affordance
-    // must not offer an action the aggregate rejects. A host of a BEGUN class shows NO studio action beside
-    // the name — not the edit link (domain-refused) and not the studio-follow (own studio is nonsense).
+    // must not offer an action the aggregate rejects. A host of a BEGUN class gets neither the edit dock
+    // key (domain-refused) nor the studio-follow (own studio is nonsense).
     [Fact]
-    public void HostOfThisTenant_OnBegunClass_SeesNeitherEditNorStudioFollow()
+    public void HostOfThisTenant_OnBegunClass_SeesNeitherEditKeyNorStudioFollow()
     {
         var id = Guid.NewGuid();
         var tenantId = Guid.NewGuid();
@@ -183,17 +182,19 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
         // Wait for the loaded hero (the studio name is present once resolved), then assert the affordance
-        // is gone rather than racing an as-yet-unrendered link.
+        // is gone rather than racing an as-yet-unresolved dock.
         cut.WaitForAssertion(() => Assert.Contains("My Studio", cut.Find(".ev-hero-ctx").InnerHtml));
-        // No edit link — the domain refuses editing a started slot.
-        Assert.DoesNotContain("/admin/schedule", cut.Find(".ev-hero-ctx").InnerHtml);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        // No edit key — the domain refuses editing a started slot.
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Edit");
         // …and no studio-follow either: _canEdit stays the outer ownership gate, so a host never falls
         // through to «follow your own studio».
         Assert.Empty(cut.Find(".ev-hero-ctx").QuerySelectorAll("button.ev-hero-act"));
     }
 
     [Fact]
-    public void NonOwnerSignedIn_SeesStudioFollow_AndNotTheEditLink()
+    public void NonOwnerSignedIn_SeesStudioFollow_AndNoEditKeyOnDock()
     {
         var id = Guid.NewGuid();
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", Guid.NewGuid(), 8, 4, "BookingOpen", null, null));
@@ -207,8 +208,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         // May follow the studio — the follow toggle is a <button> in the ctx…
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.Find(".ev-hero-ctx").QuerySelectorAll("button.ev-hero-act")));
-        // …and never sees the host edit link.
-        Assert.DoesNotContain("/admin/schedule", cut.Find(".ev-hero-ctx").InnerHtml);
+        // …and never sees the host edit key.
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Edit");
     }
 
     [Fact]
@@ -479,7 +482,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             .Add(p => p.Value, Task.FromResult(new AuthenticationState(HostUser(Guid.NewGuid(), tenantId))))
             .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
 
-        Assert.Contains("You're running this class", cut.Markup);
         Assert.Contains("Class has finished", cut.Markup);
     }
 
@@ -758,8 +760,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         // Zenbook's review of #3130. The first fix recomputed _canEdit and _canSeeSignUps on the facet
         // restore and left _ownsThisClass stale — so after the restore the host got «Провести заняття»
-        // as intended AND was still offered «Записатися» on their own class, with no banner explaining
-        // the absence. That is #2523 itself, reachable from a shared URL.
+        // as intended AND was still offered «Записатися» on their own class. That is #2523 itself,
+        // reachable from a shared URL.
         //
         // This asserts an ABSENCE, deliberately. #2523 is a rule about a key that must NOT be there, and
         // the assertion that survives a late-arriving facet is the negative one — a test that only checks
@@ -786,7 +788,6 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // share a fixture.
         cut.WaitForAssertion(() => Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Book"));
         Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Join the waitlist");
-        cut.WaitForAssertion(() => Assert.Contains("You're running this class", cut.Markup));
     }
 
     [Fact]

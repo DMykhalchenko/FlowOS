@@ -77,27 +77,12 @@
         <header class="ev-hero">
             <div class="ev-hero-ctx">
                 <span class="ev-hero-studio">@_model.StudioName</span>
-                @* #2939 — EXACTLY ONE studio action beside the name: the owner edits, everyone else may
-                   follow. Following your own studio is nonsense — the same shape as booking your own class
-                   (#2523) — so the studio-follow is hidden for the host exactly as «Редагувати» is hidden
-                   for everyone else. Before this, the follow (gated only on «signed in») showed for the
-                   host too, offering «follow your own studio» right next to «Редагувати». *@
-                @if (_canEdit)
-                {
-                    @* Host/owner edit affordance (#2173): host of THIS event's tenant only. Withheld once the
-                       class has begun (#3297) — the domain refuses editing a started slot
-                       (ScheduleSlot.UpdateTimeRange/UpdateDetails → schedule.slot_already_started, boundary
-                       nowUtc >= StartUtc), so the link must not offer an action the aggregate rejects. _canEdit
-                       stays the OUTER ownership gate so a host of a begun class shows no studio action at all —
-                       not this link, and not the studio-follow below (following your own studio is nonsense). *@
-                    @if (_model.StartUtc > DateTimeOffset.UtcNow)
-                    {
-                        <a class="ev-hero-act" href="@($"/admin/schedule/{SlotId}/edit")">
-                            <FlowIcon Name="edit" Size="15" /><span>@Localizer["Detail.Edit"]</span>
-                        </a>
-                    }
-                }
-                else if (_actor is not null)
+                @* #3353 — «Редагувати» moved off the hero onto the contextual nav-dock, beside «Назад»
+                   (RefreshDock): the run-context pane already tells the owner this is their class, so a
+                   second affordance beside the studio name was redundant. The owner-vs-everyone-else split
+                   stays here for the follow toggle alone — following your own studio is still nonsense
+                   (the same shape as booking your own class, #2523), so it is hidden for the host. *@
+                @if (!_canEdit && _actor is not null)
                 {
                     @* Follow the studio → feeds «Мої студії» (#2061b2). Silent toggle. *@
                     <button type="button" class="ev-hero-act" @onclick="ToggleStudioFollowAsync" aria-pressed="@_isFollowingStudio">
@@ -180,18 +165,11 @@
                 <span>@Localizer["Detail.YouAreBooked"]</span>
             </div>
         }
-        else if (_ownsThisClass)
-        {
-            @* #2523/#2939 — the booking key is absent because you RUN this class. Say so: an unexplained
-               missing action reads as a bug. This is a passive STATUS, not an action, so it is muted
-               (--ev-banner--own: no --take fill, no pill) — distinct from the «Ви записані» booked pill,
-               which reports a commitment the viewer actually made. (Name was "teach" — not in the icon
-               registry, so it rendered blank; "role-teacher" is the real key.) *@
-            <div class="ev-banner ev-banner--own" role="status">
-                <FlowIcon Name="role-teacher" Size="15" />
-                <span>@Localizer["Detail.YouAreRunningThisClass"]</span>
-            </div>
-        }
+        @* #2523/#2939/#3353 — the booking key is withheld because you RUN this class (see RefreshDock),
+           but the pane no longer says so with its own banner: the pane is already the viewer's own
+           run-context (the edit/conduct dock keys, the sign-up list), so a separate «Ви проводите це
+           заняття» status line was noise on top of a fact the surface already establishes. Owner
+           walkthrough, 2026-07-28 (#3353). *@
 
         @* #3081 — the time-state line. NOT part of the chain above: «this already happened» is the same
            fact for a host, a booked student and a passer-by, so it is not conditioned on the viewer
@@ -728,6 +706,15 @@
         // is close-only (no booking key that would act on stale/unknown slot state).
         if (_state == ViewState.Loaded && _model is not null)
         {
+            // #3353 — «Редагувати» moved off the hero and onto the dock, beside «Назад» (component-canon
+            // §6b's contextual-key pattern — the same shape «Провести заняття» below already uses). Same
+            // ownership gate as before (_canEdit) and the same time gate (#3297 — the domain refuses
+            // editing a started slot, so the key must not offer an action the aggregate rejects).
+            if (_canEdit && _model.StartUtc > DateTimeOffset.UtcNow)
+            {
+                keys.Add(new DockKey(Localizer["Detail.Edit"].Value, "edit", OpenEditAsync, Enabled: !_busy));
+            }
+
             // #2278/#2488 — the host's roster. Host-only, never on a cancelled class, and NEVER BEFORE THE
             // CLASS HAS BEGUN: there is nothing to record about a class that has not happened, and asking
             // beforehand is the ceremony this issue removes. It stays available while the class RUNS (the
@@ -809,6 +796,16 @@
         EnterStep(Step.Booking);
     }
     private Task OpenCancelFromDock() { if (_busy) return Task.CompletedTask; EnterStep(Step.Cancel); return Task.CompletedTask; }
+
+    // #3353 — the dock's «Редагувати» key: a plain navigation to the admin edit form, same destination the
+    // retired hero link used. Not a step (nothing here is a body input the dock would confirm) — it leaves
+    // the detail entirely, the same shape as the deep-link page it navigates to.
+    private Task OpenEditAsync()
+    {
+        if (_busy) return Task.CompletedTask;
+        Nav.NavigateTo($"/admin/schedule/{SlotId}/edit");
+        return Task.CompletedTask;
+    }
 
     // #2847 — opens the reschedule step and loads the tenant's candidate slots (its own async load, unlike
     // the synchronous Booking/Cancel steps). The original slot is excluded; only bookable future slots come

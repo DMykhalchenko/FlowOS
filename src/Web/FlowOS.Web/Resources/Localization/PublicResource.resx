@@ -1934,9 +1934,6 @@
   <data name="Detail.YouAreBooked" xml:space="preserve">
     <value>You're booked</value>
   </data>
-  <data name="Detail.YouAreRunningThisClass" xml:space="preserve">
-    <value>You're running this class</value>
-  </data>
   <data name="Detail.ClassInProgress" xml:space="preserve">
     <value>Class in progress</value>
   </data>
