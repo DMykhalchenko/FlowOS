@@ -1908,6 +1908,144 @@ code-anchor) and are removed from that file as they are formalized.
 
 ---
 
+## DEC-069
+- Title: Cancelling a paid booking records a refund-owed obligation — no automatic provider refund
+- Status: Decided
+- Priority: P1
+- Owner: Domain Lead (Booking + Payments)
+- Decision Deadline: before #3415 is implemented
+- Context: `Booking.Cancel()` (Booking.cs:159-178) touches only `Status`/`CancelledAtUtc`/`CancellationReasonCode`
+  and never looks at the payment row linked by `BookingPaymentOrderId` ("booking-" + bookingId, string
+  convention, no FK — BookingPaymentOrderId.cs:10). `RefundPaymentHandler` has exactly one caller
+  (`HostPaymentClient.RefundAsync`), and that caller has zero production callers — no screen, endpoint, or
+  dock key reaches it. Even if it were reached, `Payment.MarkRefunded` (Payment.cs:200-211) only flips
+  `Status`/`RefundReason`/`RefundedAt` and raises `PaymentRefunded`; it makes no LiqPay/monobank provider
+  call, and `PaymentRefunded` has no subscriber. So today, cancelling a paid booking leaves the money kept
+  with nothing anywhere recording that it should not be (#3415).
+- Options:
+  - A: Automatic provider refund on cancel.
+  - B: Record a refund-owed obligation for a human to settle; no automatic provider call. (Selected.)
+  - C: Nothing automatic — studio settles informally (status quo / the defect).
+  - D: Refund amount varies by cancellation window (full outside window, reduced or none inside it).
+- Decision (variant B): cancelling a paid booking transitions its payment to a **refund-owed** state (new
+  `PaymentStatus` value or an orthogonal `RefundOwed` marker — implementation's choice) and surfaces it on a
+  host-facing money view for manual settlement. No automatic provider-side refund call is made. Reasoning:
+  "refund automatically" is not a smaller change than this — there is no provider-side refund integration
+  anywhere in the codebase today (`RefundAsync` is unreachable, `MarkRefunded` is a status flip only), so
+  deciding "automatic" here would silently commit the codebase to a whole new integration (refund APIs,
+  partial amounts, failure handling, reconciliation) inside what is meant to be a bookkeeping fix. Recording
+  the obligation removes the actual defect — money kept with no record it is owed — and leaves automated
+  provider refund as an explicit, separately-scoped follow-up (split out, see Impacted Docs).
+  On variant D (cancellation-window-dependent amount): **all-or-nothing to start** — the full amount is
+  recorded as owed regardless of which side of the (currently hard-coded 24h, three call sites) cancellation
+  window the cancellation falls on. A percentage-based fee needs a policy type, per-tenant configuration, and
+  a UI that nobody has asked for yet; add it only if a real studio requests it. This does not preclude DEC-060's
+  `CancellationPolicy` VO (platform/studio/practitioner window authority) from later gaining a fee dimension —
+  DEC-060 governs *when* cancellation is allowed, this decision governs *what happens to the money* once it
+  is, and the two are additive, not overlapping.
+- Constitutional alignment: no automatic money movement without an explicit, auditable human action; the
+  obligation is visible to the studio, not hidden.
+- Coupling: `Booking` aggregate gains no new field for this (the refund-owed state lives on `Payment`, not
+  `Booking`); `CancelBookingCommand` / cancellation flow must trigger the payment-side transition via an
+  `IOutboxEventHandler` on `BookingCancelled` (the outbox is live, ADR-0015 — this is a missing consumer, not
+  a missing dispatcher) or an explicit call from the cancellation handler. Ties to DEC-070's settlement
+  reference only insofar as both read "is this booking linked to a payment" — no shared field required.
+- Impacted Docs: `docs/domain/decision-log.md` (this entry); acceptance criteria added to #3415; provider-side
+  automatic refund (LiqPay/monobank refund API, partial amounts, failure handling, reconciliation) split out
+  as its own Feature issue — **not** assumed by this decision, since MarkRefunded/RefundAsync being
+  unreachable today means that capability does not exist yet at any layer.
+- Risks if Delayed: #3415 cannot be implemented without an authoritative answer; the current behaviour
+  (money silently kept, no record) continues to ship as the default.
+- Next Action: implement the refund-owed payment-status transition and host money-view surfacing for #3415;
+  file the provider-side-refund Feature issue under #3411 (see Impacted Docs).
+
+## DEC-070
+- Title: Rescheduling a paid booking — withhold the pay key immediately; carry the payment via a settlement reference as a follow-up
+- Status: Decided
+- Priority: P1
+- Owner: Domain Lead (Booking + Payments)
+- Decision Deadline: before #3414 is implemented
+- Context: `RescheduleClient.CreateOnNewSlotAsync` (RescheduleClient.cs:106-152) implements reschedule as
+  cancel-then-rebook: a brand-new `Booking`/`BookingId` is minted with no reference to the original's
+  payment or order id. Because `BookingPaymentOrderId` is "booking-" + bookingId (BookingPaymentOrderId.cs:10),
+  the new booking reads as unpaid, and `EventDetailClient`'s pay-key offer is driven purely by presence/absence
+  of a payment row for that order id (EventDetailClient.cs:73, :383-385) — so a student who already paid can
+  be charged the full price a second time (#3414). `Payment.OrderId` has `private set`, assigned once in the
+  constructor, with no mutator anywhere in `Payment.cs` — rewriting it post-hoc is not a small change, and
+  doing so after a provider callback may already be in flight is a race this decision deliberately avoids
+  introducing.
+- Options:
+  - A: Re-point the existing payment's order id to the new booking.
+  - B: Forbid rescheduling a paid booking until payment-carrying exists.
+  - C: Two-step — withhold the pay key immediately (fail safe), carry the payment via a new settlement
+    reference as a following, separately-shippable change. (Selected.)
+  - D: Status quo — offer the pay key unconditionally (the defect).
+- Decision (variant C, two steps):
+  - **Step 1 (immediate, small, ships with #3414):** when a new booking is created by rescheduling a paid
+    original, do NOT offer the pay key on the new booking. This turns the worst case from "charged twice" into
+    "cannot pay online for a class already paid for" (which a host can settle by hand) — fail safe rather than
+    fail open. This requires the reschedule flow to know the original was paid at the moment it creates the
+    new booking (a payment-row lookup keyed on the original's order id is sufficient; no new field required
+    for this step alone).
+  - **Step 2 (follow-up, may ship separately):** give `Booking` a nullable settlement reference that a
+    reschedule copies from the original booking to the new one, replacing the string-order-id-only convention
+    for this case. This is the same field DEC-071 needs for host-added participants — decide and design them
+    together, implement in either order.
+  - Rejected A (re-point order id): no mutator exists by design — the order id is the provider-facing
+    identifier a callback matches on; introducing one risks a race against an in-flight callback.
+  - Rejected B (forbid reschedule of a paid booking): punishes the student for a gap that is ours; reschedule
+    exists specifically as the gentle alternative to cancelling, and blocking it here defeats that purpose.
+- Constitutional alignment: never charge a student twice for one class; the fail-safe direction (withhold
+  key) is chosen precisely because it protects the student's money over convenience.
+- Coupling: Step 2's settlement reference lives on the `Booking` aggregate (new field, EF migration required —
+  today `Booking` has no payment-adjacent field beyond `MembershipId`/`IsTrial`); shared with DEC-071. Step 1
+  needs no aggregate change, only a payment-row lookup in the reschedule flow.
+- Impacted Docs: `docs/domain/decision-log.md` (this entry); acceptance criteria added to #3414.
+- Risks if Delayed: #3414 (a live double-charge defect, S1) cannot be implemented without this ruling.
+- Next Action: implement Step 1 (withhold pay key) as part of #3414; design the shared settlement-reference
+  field together with DEC-071 before or alongside Step 2.
+
+## DEC-071
+- Title: Host-added participant settlement marker — the host chooses at add time, defaulting to tenant policy
+- Status: Decided
+- Priority: P2
+- Owner: Domain Lead (Booking + Payments)
+- Decision Deadline: before #3416 is implemented
+- Context: `BookingAdminClient.CreateBookingAsync`/`BookParticipantsAsync` (BookingAdminClient.cs:78-101,
+  `CreateSlotPage.razor:975-1000`) create plain confirmed bookings with zero payment rows; `PaymentTimingPolicy`
+  has zero references anywhere in `BookingAdminClient.cs` and is never consulted on this path. `Booking` has
+  no comped/paid/invited marker field, so a host-added participant is indistinguishable from someone who
+  abandoned checkout — every downstream surface (`EventDetailClient.NeedsPayment`, EventDetailClient.cs:73)
+  infers "unpaid" purely from the absence of a payment row, offering a full online charge to a student who may
+  already be handled another way (#3416). Note: `BookingPayTiming` (EventDetailClient.cs:57 — FromMembership /
+  PayNow / PayAfter) is a UI-transient choice for a self-service booking flow and is not persisted on
+  `Booking`; it does not cover this case and is not being reused for it.
+- Options:
+  - A: Host-added always means comped.
+  - B: Host-added always means paid-at-desk/cash.
+  - C: Host chooses at add time — will-pay-online / paid-at-desk / free — defaulting to the tenant payment
+    policy; the choice is stored on `Booking`. (Selected.)
+  - D: Enforce `PaymentTimingPolicy.Required` and refuse to add a participant without payment.
+- Decision (variant C): adding a participant asks the host to pick a settlement marker (will pay online / paid
+  at the desk / free), defaulting to whatever the tenant's `PaymentTimingPolicy` implies, and the choice is
+  stored on the `Booking` aggregate (new nullable field, EF migration required). This is the same settlement
+  field DEC-070 needs for reschedule — design and implement together (either order).
+  Rejected A/B (always-comped or always-cash): both presume an answer that is wrong often enough that the
+  host — standing right there at the moment of adding — would have no way to correct it.
+  Rejected D (enforce `PaymentTimingPolicy.Required`): a host adding someone at the desk is exactly the
+  legitimate case the online-payment policy is not about; enforcing it here blocks a legitimate flow instead
+  of fixing the actual gap (the missing marker).
+- Constitutional alignment: a comped or cash-settled student must not be silently offered a duplicate online
+  charge; the host — not an inferred default — states the settlement at the moment they act.
+- Coupling: shared settlement field on `Booking` with DEC-070's reschedule carry-over; `EventDetailClient.NeedsPayment`
+  (EventDetailClient.cs:73) must read the marker before falling back to payment-row-absence inference.
+- Impacted Docs: `docs/domain/decision-log.md` (this entry); acceptance criteria added to #3416.
+- Risks if Delayed: #3416 continues to offer host-added/comped/cash students a duplicate online charge.
+- Next Action: design the shared `Booking` settlement-reference field together with DEC-070; implement
+  host-choice UI in `CreateSlotPage.razor` / `BookingAdminClient.cs` for #3416.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
