@@ -28,3 +28,4 @@ No parameters — self-contained (reads `CultureInfo.CurrentUICulture`, posts th
 ## Discrepancies / backlog
 
 - Two-culture cycle (`en`/`uk`); if more languages are added, a cycle button becomes unwieldy → consider a picker (`FlowSelect` custom listbox) beyond ~3. (#1884)
+- **WCAG AA contrast fix (#3393)** — `.flow-lang-opt` (the `--sep` variant's off-state option, e.g. sign-in's `EN | UA`) used `--sumi-4` — 1.78:1 light / 2.04:1 dark, far under 4.5:1. Re-pointed to `--sumi-2`; hover moved from plain `--take` to `--take-ink` for the same reason.

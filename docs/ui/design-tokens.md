@@ -54,6 +54,7 @@ Supersedes the token sections of `design-policy.md` and `docs/product/design-con
 | `--take-lo` | `rgba(94,122,63,.13)` | Selection tonal plane, chip selected |
 | `--take-glow` | `rgba(94,122,63,.22)` | Text-shadow glow on primary key |
 | `--take-rgb` | `94,122,63` | For `rgba(var(--take-rgb), α)` composition |
+| `--take-ink` | `#4b6132` | Take-coloured **text** on a paper-family background (links, eyebrows, `.asr-title`). `--take` itself is only 3.6:1 on `--paper` in light theme — fails WCAG AA 4.5:1 (#3393). Never use for fills/borders/underlines, where `--take` is correct. |
 
 ### 水 wave — water blue (brand motif)
 
@@ -189,6 +190,7 @@ Only tokens that change in dark mode are listed. Typography and spacing do not c
 | `--take-hi` | `#6e8c4a` | `#9bb872` |
 | `--take-lo` | `rgba(94,122,63,.13)` | `rgba(136,165,95,.14)` |
 | `--take-glow` | `rgba(94,122,63,.22)` | `rgba(136,165,95,.20)` |
+| `--take-ink` | `#4b6132` | `#88a55f` (= `--take` — already ≥4.5:1 on dark paper, no darkening needed) |
 
 ### Ouchre
 
@@ -270,6 +272,6 @@ A live scan found 33 custom properties used in component CSS but defined nowhere
 - Radii: `--r-sm` 8 · `--r-md` 11 · `--r-lg` 14 · `--r-xl` 18 · `--r-pill` 100px.
 - `--rose` / `--rose-lo` / `--rose-line` — destructive/alert accent (`#a8472f` light, `#c25a40` dark).
 - `--paper-3` — tone above `--paper-2`. `--space-7` 28px.
-- `--take-line` / `--take-dark` / `--ouchre-line` — accent hairlines (theme-aware via `color-mix`).
+- `--take-line` / `--take-dark` / `--ouchre-line` — accent hairlines (theme-aware via `color-mix`). `--take-dark` (`= var(--take-hi)`) is also the correct background for a filled take button carrying `--ink-on-take` text: plain `--take` behind that text is only 3.7:1 in light theme, fails WCAG AA; `--take-dark` clears 4.5:1 in both themes (#3393).
 
 > Migrated bridges (do not reintroduce): `--sp-*`→`--space-*`, `--radius-1/2`→`--r-sm/md`, `--color-text`→`--sumi`, `--color-surface`→`--paper-1`, `--color-border`→`--line`, `--text-1/2/3`→`--sumi/-2/-3`, `--border`→`--line-1`, `--zone-sunk`→`--paper-deep`, `--sel`→`--take-lo`, `--font-mono`→`--font-family-mono`, etc.

@@ -61,3 +61,4 @@ The wrapper is chosen from the parameters, and the choice is a correctness quest
 ## Discrepancies
 
 - **No `disabled` shape exists.** §1 asks every interactive element to implement `disabled`; this one does not, and that is arguably right (an unavailable next-move should be absent, not greyed), but the § does not say so. Recorded rather than resolved: it is a canon question, not a component bug.
+- **WCAG AA contrast fix (#3393)** — `.asr-ctx` (`--sumi-3`, 2.96:1) and the take-coloured `.asr-title` (plain `--take`, 3.6:1) were both under the 4.5:1 floor on `--paper`. Re-pointed to `--sumi-2`/`--take-ink` (`docs/ui/design-tokens.md`) — same washi palette, darker tier; the "take-coloured title marks an action" rule (§ above) is unchanged, just legible now.

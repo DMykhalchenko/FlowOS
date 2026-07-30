@@ -24,7 +24,10 @@ public sealed class AccessibilityTests : IClassFixture<PlaywrightFixture>
         await page.GotoAsync($"{_pw.BaseUrl}{path}");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        await AxeHelper.AssertNoWcagViolationsAsync(page);
+        // .lp-b2-wheel (Home only) is a decorative, aria-hidden="true" 3D carousel of illustrative
+        // event cards — the near/far tiers are intentionally blurred+faded to signal depth, not
+        // meant to be read; the section's real content is the adjacent heading/copy (#3393).
+        await AxeHelper.AssertNoWcagViolationsAsync(page, path == "/" ? [".lp-b2-wheel"] : []);
     }
 
     [SkippableTheory]

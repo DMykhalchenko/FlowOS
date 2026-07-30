@@ -46,12 +46,12 @@
     font: inherit;
     font-weight: 600;
     letter-spacing: .02em;
-    color: var(--sumi-4);
+    color: var(--sumi-2);
     cursor: pointer;
     transition: color .1s ease;
 }
 
-.flow-lang-opt:hover:not(:disabled) { color: var(--take); }
+.flow-lang-opt:hover:not(:disabled) { color: var(--take-ink); }
 
 .flow-lang-opt.is-on {
     color: var(--sumi);

@@ -50,7 +50,7 @@
     top: 24px; /* resting position — vertically centred in the input area */
     font-family: var(--sans);
     font-size: var(--text-md, 15px);
-    color: var(--sumi-4);
+    color: var(--sumi-2);
     pointer-events: none;
     transform-origin: left top;
     transition: top .25s ease, font-size .25s ease, color .25s ease;
@@ -62,7 +62,7 @@
 .lf-input:not(:placeholder-shown) ~ .lf-label {
     top: 2px;
     font-size: var(--text-xs, 11px);
-    color: var(--sumi-3);
+    color: var(--sumi-2);
 }
 
 .lf-input:focus ~ .lf-label {
