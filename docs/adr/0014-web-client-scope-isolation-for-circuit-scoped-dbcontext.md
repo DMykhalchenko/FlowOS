@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-07-11
 - Trace ID: TRC-ADR-0014
-- Related: FlowOS#2453 (instance fix), FlowOS#2454 (this decision + rollout), FlowOS#2015 (prior, narrower instance of the same hazard class — `EntityPickerLoadGate`), ADR-0001 (modular monolith)
+- Related: FlowOS#2453 (instance fix), FlowOS#2454 (this decision; closed), FlowOS#3406 (the open rollout tracker — 17 clients remain), FlowOS#2015 (prior, narrower instance of the same hazard class — `EntityPickerLoadGate`), ADR-0001 (modular monolith)
 
 ## Context
 
@@ -58,6 +58,16 @@ asserts that every *migrated* client's constructor takes no circuit-lifetime Sco
 (no `*Repository`, `*Handler`, or `*DbContext` parameter) — checked against an explicit
 allowlist of not-yet-migrated client names that shrinks as each is migrated. The guard goes
 live immediately rather than blocking on full migration.
+
+A staged rollout only works while someone can see what is left, so the allowlist is the ledger and
+it has to be honest about two things (both corrected in #3406, which now owns the rollout — #2454
+closed while 17 clients were still on the list). First, **the tracker the file names must be open**,
+or the next reader lands on a finished issue and reads the remainder as done. Second, **the check
+must recognise the hazard however it is packaged**: matching the `*Repository`/`*Handler`/`*DbContext`
+suffix misses an unmigrated *client*, which is a Scoped object holding exactly those handlers behind
+a name ending in `Client` — `PaymentsFeedSource` and `SpacesFeedSource` were reported clean on that
+technicality while carrying the race onto the `/me/feed` ring. The detector therefore also treats an
+`I<Name>` whose `<Name>` is on the allowlist as circuit-lifetime.
 
 ## Considered Options
 
