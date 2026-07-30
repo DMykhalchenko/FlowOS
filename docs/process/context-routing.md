@@ -2,11 +2,21 @@
 
 Trace ID: TRC-KNOWLEDGE-ROUTING
 
+**What:** which doc owns which knowledge area, and what to load per command/role/team.
+**Answer:** see the Knowledge Ownership Model table below; `flowos context` is the exhaustive per-file index, this file is the ownership layer on top of it.
+**Status:** as-built.
+
 ## Purpose
 
 Define one authoritative source of truth for each knowledge category, and route AI/contributor context loading by command, role, and team — without creating competing sources of truth.
 
 Finding a doc goes through two surfaces: `flowos context` (the generated, always-fresh per-file index — `flowos context rebuild` → `.tmp/flowos/context-index/flowos-context-guide.md`, ranked and grouped by workflow) for the exhaustive list, and `docs/README.md` (the stable top-level areas map) to pick an area. This document is the third surface: it defines *which source of truth owns* each knowledge area and *when* to consult which documentation.
+
+**A doc not in the generated index is a smell.** The index walks all of `docs/**/*.md` on every commit, so a doc that never surfaces there is either misplaced, orphaned, or should not exist as a standalone file — check `flowos-context-guide.md` before assuming a new doc is discoverable.
+
+### Answer-at-top convention
+
+When a doc exists specifically to solve a discoverability problem (a router, an ownership table, a "where do I find X" doc), put a 3-line header directly under the title: **What** this doc is, the **Answer** (the fact or pointer itself, not a promise to read further), and **Status** (`aspiration` — describes intended/target state, not yet true of the running system — or `as-built` — describes what the code does today). This is a targeted convention for high-traffic router docs, not a retrofit mandate for all of `docs/` — apply it where a reader's first question is "where do I look," not to every doc.
 
 ---
 
@@ -49,6 +59,9 @@ Finding a doc goes through two surfaces: `flowos context` (the generated, always
 | UX and information architecture | `docs/product/ux-ia.md` |
 | UI design system | `docs/ui/design-policy.md` |
 | MVP scope | `docs/product/mvp-scope.md` |
+| Platform billing (studio→platform subscription) | `docs/ui/blueprints/billing-subscription-ux.md` (UX/lifecycle), `docs/adr/0017-order-and-settlement-ledger-in-payments.md` (ledger architecture) |
+| Client↔studio payments (bookings, memberships, shop) | `docs/patterns/payment-patterns.md` |
+| Platform/client payment separation rule | `docs/architecture/saas-readiness.md` → *Payments and Billing Separation Checklist* |
 
 No knowledge category has multiple authoritative locations. Cross-references are allowed; duplicated definitions are not.
 
