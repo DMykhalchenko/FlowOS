@@ -559,6 +559,9 @@
   <data name="StudioClasses.Cancelled" xml:space="preserve">
     <value>Скасовано</value>
   </data>
+  <data name="StudioClasses.Free" xml:space="preserve">
+    <value>Безкоштовно</value>
+  </data>
   <data name="StudioClasses.Book" xml:space="preserve">
     <value>Записатися</value>
   </data>
