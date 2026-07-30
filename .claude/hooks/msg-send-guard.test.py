@@ -21,17 +21,20 @@ _spec.loader.exec_module(guard)
 
 def blocks(command):
     """Mirror main()'s decision at the function level: a recognised prose-carrying command with
-    substitution inside double quotes blocks; anything else allows."""
+    substitution inside double quotes, OR an apostrophe closing a single-quoted argument early,
+    blocks; anything else allows."""
     import shlex
     if command.lstrip().startswith("FLOWOS_GUARD_OFF=1") or "flowos-guard:allow" in command:
         return False
     try:
         tokens = shlex.split(command)
     except ValueError:
-        return False
+        tokens = guard.leading_words(command)
     if guard.guarded_command(tokens) is None:
         return False
-    return guard.has_substitution_in_double_quotes(command)
+    if guard.has_substitution_in_double_quotes(command):
+        return True
+    return guard.has_unsafe_single_quote_concat(command)
 
 
 # (command, should_block)
@@ -75,6 +78,16 @@ CASES = [
     ("flowos msg watch", False),                                         # msg but not send-with-text
     ("flowos issue get 42", False),                                      # not msg at all
     ('flowos msg send "unbalanced quote', False),                        # unbalanced → fail open
+
+    # --- flowos-ops#861: an apostrophe INSIDE a single-quoted argument closes it early ---
+    ("flowos msg send 'Пам'ятай про契約'", True),                          # apostrophe mid-word, live case
+    ("flowos msg send 'don'tforget'", True),                              # ASCII apostrophe, English
+    ("flowos issue create 'fix: it'sbroken' --priority P2 --type bug", True),
+    ("gh issue create --repo o/r --body 'it'sbroken'", True),
+    ("flowos msg send 'plain text'", False),                              # closed cleanly, no tail
+    ("flowos msg send 'a'\"'\"'b'", False),                               # deliberate safe concatenation
+    ("flowos msg send 'first' 'second'", False),                          # two clean single-quoted args
+    ("flowos msg send 'trailing space ' --priority high", False),         # close followed by whitespace
 ]
 
 
@@ -105,6 +118,9 @@ def run():
         ("flowos msg send --file m.md", 0),
         ('flowos issue create "x `y`"', 2),
         ('gh pr create --body "x $(y)"', 2),
+        ("flowos msg send 'Пам'ятай'", 2),
+        ("flowos msg send 'plain text'", 0),
+        ("flowos msg send 'a'\"'\"'b'", 0),
     ]
     for command, expected_code in sub_cases:
         code = _run_subprocess(command)
