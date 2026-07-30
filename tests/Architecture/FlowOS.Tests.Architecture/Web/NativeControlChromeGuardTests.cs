@@ -55,13 +55,15 @@ public sealed class NativeControlChromeGuardTests
             + "`.dtf-trigger` + popup take over.",
         ["FlowDateTimeField.razor → input[type=\"datetime-local\"].flow-input.dtf-native"] =
             "Same control, date+time branch — see the type=\"time\" entry above.",
-        ["FlowUpload.razor → input[type=\"range\"].fu-zoom-range"] =
-            "#3418 — a genuine unfiled instance this enumeration found: the crop-zoom slider is a native "
-            + "range tinted with `accent-color`, where canon §2 asks for «line track (--line-1) + take fill + "
-            + "take handle» (the shape `.ven-slider` implements). Not fixed here because the crop overlay it "
-            + "lives in cannot be reached by this host's screenshot harness, and #2933 records that the crop "
-            + "path is separately broken — restyling a slider nobody can look at is how the previous five "
-            + "instances were made.",
+        // `.fu-zoom-range` was allowlisted here by #3389 and is now FIXED (#3418), so the entry is gone.
+        // Its stated reason was wrong and worth recording once: it claimed the crop overlay "cannot be
+        // reached by this host's screenshot harness", citing #2933. The harness has two scripts dedicated
+        // to that overlay — `cropshot.js` and `crop-claims.js`, both of which already name
+        // `fu-zoom-range` — and #2933 is the issue that DOCUMENTED how to reach it (the
+        // `DOM.setFileInputFiles` container-path rule in `_cdp.js`). An instruction was cited as a
+        // blocker. A false "cannot be verified" note inside an allowlist is self-perpetuating: the next
+        // reader believes it and leaves the entry alone. If an entry here ever says something cannot be
+        // checked, check it before trusting it.
     };
 
     private static readonly string RepoRoot = FindRepoRoot();
