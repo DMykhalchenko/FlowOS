@@ -16,7 +16,8 @@ public sealed record HostPaymentView(
     DateTimeOffset? AcceptedAt,
     string? AcceptedMethod,
     DateTimeOffset? RefundedAt,
-    string? RefundReason);
+    string? RefundReason,
+    DateTimeOffset? RefundOwedAt);
 
 public interface IHostPaymentClient
 {
@@ -102,5 +103,5 @@ public sealed class HostPaymentClient : IHostPaymentClient
     private static HostPaymentView ToView(PaymentDto dto) => new(
         dto.Id, dto.OrderId, dto.AmountKopecks, dto.Description, dto.Status,
         dto.ClientDisplayName, dto.CreatedAt, dto.AcceptedAt, dto.AcceptedMethod,
-        dto.RefundedAt, dto.RefundReason);
+        dto.RefundedAt, dto.RefundReason, dto.RefundOwedAt);
 }

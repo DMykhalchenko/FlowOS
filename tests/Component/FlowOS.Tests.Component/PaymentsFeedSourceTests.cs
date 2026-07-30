@@ -77,7 +77,7 @@ public sealed class PaymentsFeedSourceTests
 
     private static HostPaymentView View(string description, long amountKopecks, string clientDisplayName, string status) => new(
         Guid.NewGuid(), $"order-{Guid.NewGuid():N}", amountKopecks, description, status,
-        clientDisplayName, DateTimeOffset.UtcNow, null, null, null, null);
+        clientDisplayName, DateTimeOffset.UtcNow, null, null, null, null, null);
 
     private sealed class FakePaymentClient(IReadOnlyList<HostPaymentView> payments) : IHostPaymentClient
     {

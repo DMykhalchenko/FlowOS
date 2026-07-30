@@ -72,6 +72,45 @@ public sealed class PaymentTests
     }
 
     [Fact]
+    public void MarkRefundOwed_FromCompleted_EmitsPaymentRefundOwed()
+    {
+        var p = Pending();
+        p.MarkCompleted("data", Now);
+        p.MarkRefundOwed("booking.cancelled", Now);
+        Assert.Equal(PaymentStatus.RefundOwed, p.Status);
+        Assert.Equal(Now, p.RefundOwedAt);
+        Assert.Single(p.DomainEvents.OfType<PaymentRefundOwed>());
+    }
+
+    [Fact]
+    public void MarkRefundOwed_FromAccepted_EmitsPaymentRefundOwed()
+    {
+        var p = Pending();
+        p.Accept("cash", Now);
+        p.MarkRefundOwed("booking.cancelled", Now);
+        Assert.Equal(PaymentStatus.RefundOwed, p.Status);
+        Assert.Single(p.DomainEvents.OfType<PaymentRefundOwed>());
+    }
+
+    [Fact]
+    public void MarkRefundOwed_FromPending_Throws()
+    {
+        var p = Pending();
+        Assert.Throws<InvalidOperationException>(() => p.MarkRefundOwed("booking.cancelled", Now));
+    }
+
+    [Fact]
+    public void MarkRefundOwed_CalledTwice_IsIdempotent()
+    {
+        var p = Pending();
+        p.MarkCompleted("data", Now);
+        p.MarkRefundOwed("booking.cancelled", Now);
+        p.MarkRefundOwed("booking.cancelled", Now); // replay of the same at-least-once delivery
+        Assert.Equal(PaymentStatus.RefundOwed, p.Status);
+        Assert.Single(p.DomainEvents.OfType<PaymentRefundOwed>());
+    }
+
+    [Fact]
     public void AttachMonobankInvoice_FromPending_EmitsMonobankInvoiceCreated()
     {
         var p = Pending();

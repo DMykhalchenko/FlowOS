@@ -8,4 +8,7 @@ public enum PaymentStatus
     Refunded = 4,
     // Host recorded offline receipt (cash / POS / manual online).
     Accepted = 5,
+    // DEC-069 — the booking this payment funded was cancelled: money is owed back, but no provider
+    // refund call has been made (that is #3419's scope). A human settles it manually today.
+    RefundOwed = 6,
 }

@@ -294,6 +294,9 @@ builder.Services.AddScoped<IOutboxEventHandler, WaitlistPromotedNotificationHand
 // #3250 — audit trail for trial-policy create/change (money-adjacent governance), the first consumer of
 // TrialClassPolicySet.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.TrialClassPolicyAuditHandler>();
+// DEC-069 (#3415) — cancelling a paid booking now records a refund-owed obligation instead of leaving
+// the money silently kept. Second subscriber to BookingCancelled, alongside the waitlist promotion.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnBookingCancellationHandler>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();

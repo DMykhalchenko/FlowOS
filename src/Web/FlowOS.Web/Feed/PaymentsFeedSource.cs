@@ -43,5 +43,5 @@ internal sealed class PaymentsFeedSource
         view.Description, view.Status, view.CreatedAt,
         CompletedAt: null, FailedAt: null, FailureCode: null,
         view.ClientDisplayName, view.AcceptedAt, view.AcceptedMethod,
-        view.RefundedAt, view.RefundReason);
+        view.RefundedAt, view.RefundReason, view.RefundOwedAt);
 }

@@ -2539,6 +2539,9 @@
   <data name="Payments.RefundedOn" xml:space="preserve">
     <value>Повернено</value>
   </data>
+  <data name="Payments.RefundOwedOn" xml:space="preserve">
+    <value>Потрібно повернути з</value>
+  </data>
   <data name="Payments.Confirm" xml:space="preserve">
     <value>Підтвердити</value>
   </data>

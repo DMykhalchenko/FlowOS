@@ -106,7 +106,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         new PaymentDto(
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 15000,
             "Vinyasa drop-in", "Pending", DateTimeOffset.UtcNow,
-            null, null, null, "Daria Koval", null, null, null, null));
+            null, null, null, "Daria Koval", null, null, null, null, null));
 
     private sealed class FakePaymentClient(Exception? acceptException = null) : IHostPaymentClient
     {
