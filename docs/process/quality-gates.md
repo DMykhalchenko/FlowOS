@@ -202,6 +202,29 @@ A guard that pattern-matches text tends to count a **mention** of a thing as an 
 
 **Prefer failing loudly over skipping.** When a positional parser cannot read its target, it must report that, not continue. Silence in a guard reads as a pass, so a reformatted file would otherwise switch the check off with nothing to show for it.
 
+## A registration is proven by BUILDING the container, not by finding its text
+
+Trace: `#3450`. Guard: `ProductionServiceGraphTests` (`tests/Integration/FlowOS.Tests.Integration.Web/`).
+
+Until this gate existed, nothing in the repo ever built the container `Program.cs` authors. Three mechanisms looked like they did and none does:
+
+| Mechanism | What it actually proves |
+|---|---|
+| `OrphanedHandlerGuardTests` | Textual: some source file names the handler. A caller exists — never that the container can build it. |
+| Component tests (e.g. `RescheduleClientTests`) | The call site works against a `ServiceCollection` **the test authored**, not the one `Program.cs` authors. |
+| `WebApplicationFactory<Program>` tests | They do build the real graph, but every one calls `UseEnvironment("Test")`, and `WebApplicationBuilder` enables `ValidateOnBuild`/`ValidateScopes` **only in Development**. The collection is built and never validated. |
+
+So a missing `AddScoped` or a typo shipped green through every gate and surfaced at first use — a 500 in front of whoever reached the feature first. `Program.cs` states this consequence in prose for a different port; nothing enforced it.
+
+**The gate is two checks, and neither subsumes the other:**
+
+1. `ValidateOnBuild` on the real collection — every descriptor's constructor parameters are registered. It resolves nothing and runs no constructor or factory delegate.
+2. Resolution of every FlowOS-owned service type inside a scope — constructors and factory delegates actually run, and `GetServices` builds **every** implementation of a multiply-registered type (`ISeedScenario`, `IOutboxEventHandler`, `IHostedService`), not just the last one.
+
+Measured, not assumed: a service whose constructor throws passes (1) and fails (2); deleting one `AddScoped` line fails both, naming the missing port and each handler that needs it.
+
+**Excluded by construction, and say so rather than implying coverage:** open-generic and keyed registrations are skipped — neither is resolvable by service type alone. Both remain unproven by this gate.
+
 ## Relationship to M0 Quality Issues
 
 - `#38`: local CI entrypoint (`dev.ps1`) foundation.
