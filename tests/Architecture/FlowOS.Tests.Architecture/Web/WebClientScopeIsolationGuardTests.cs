@@ -51,9 +51,14 @@ public sealed class WebClientScopeIsolationGuardTests
         // query handlers + ITenantRepository (and the profile hero backs /me/profile) — both methods now
         // open their own IServiceScopeFactory child scope, and the shared BuildEvents/ExpandDistribution
         // helpers take the scope-resolved deps as parameters.
-        "PractitionerClient", "HostPaymentClient", "HostCalendarClient",
+        "PractitionerClient", "HostCalendarClient",
         // TrustLedgerClient migrated (#2489): it raced the circuit's DbContext and crashed the ONLY place a
         // practitioner can see their own trust — found by looking at the surface, not by a test.
+        // HostPaymentClient migrated (#3453): it constructor-injected five Payments handlers plus
+        // IPaymentRepository and was the highest-blast-radius entry in the #3406 triage — reached both
+        // from PaymentsFeedSource on the /me/feed ring (guard-blind until #3440's detector fix) and
+        // directly from FeedPage/PaymentDetail/RecordPaymentSheet on the same circuit. Every method now
+        // opens its own IServiceScopeFactory child scope.
         "DiscoverClient", "CollaborationClient", "PractitionerScheduleClient",
         // PersonalNotificationsClient migrated (#2673): the header bell polls the unread count every 30s for
         // the life of the circuit, while NotificationsPage reads through the same client on that same
@@ -162,14 +167,15 @@ public sealed class WebClientScopeIsolationGuardTests
         "HostFeedSource",
         "TeacherFeedSource",
         "NewStudentsFeedSource",
-        // #3406 — these two were never migrated; they were INVISIBLE. Both inject an unmigrated client
-        // rather than a bare handler, and until this commit the check read the type-name suffix, so
+        // #3406 — these were never migrated; they were INVISIBLE. Both inject an unmigrated client
+        // rather than a bare handler, and until #3440 the check read the type-name suffix, so
         // "Client" slipped past a list of Repository/Handler/DbContext and the guard reported them clean.
         // Both are on the ring that DefaultActiveFeedStore fans out — the /me/feed surface where the same
         // race produced 31 «A second operation was started on this context instance» in five minutes
         // (#3396). They come off this list when their client comes off NotYetMigrated, not before: the
         // entry exists only because the client does.
-        "PaymentsFeedSource",       // IHostPaymentClient
+        // PaymentsFeedSource migrated (#3453): its only dependency, IHostPaymentClient, is migrated —
+        // the source now resolves through an already scope-isolated client, so it carries no hazard.
         "SpacesFeedSource",         // ICollaborationClient, IPractitionerScheduleClient
     };
 

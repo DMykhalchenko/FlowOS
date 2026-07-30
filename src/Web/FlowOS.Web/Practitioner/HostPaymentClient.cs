@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Practitioner;
 
@@ -32,34 +33,23 @@ public interface IHostPaymentClient
     Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken);
 }
 
+// Each operation resolves its handlers/repository from a fresh DI child scope instead of
+// constructor-injecting them, so overlapping calls from a page and its children never share
+// (and race on) the one circuit-scoped DbContext — the hazard behind #2453/#3396. See ADR-0014, #3453.
 public sealed class HostPaymentClient : IHostPaymentClient
 {
-    private readonly GetPendingPaymentsForHostQueryHandler _pending;
-    private readonly GetTenantPaymentsInWindowQueryHandler _window;
-    private readonly AcceptPaymentHandler _accept;
-    private readonly RefundPaymentHandler _refund;
-    private readonly RecordOfflinePaymentHandler _recordOffline;
-    private readonly IPaymentRepository _repository;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public HostPaymentClient(
-        GetPendingPaymentsForHostQueryHandler pending,
-        GetTenantPaymentsInWindowQueryHandler window,
-        AcceptPaymentHandler accept,
-        RefundPaymentHandler refund,
-        RecordOfflinePaymentHandler recordOffline,
-        IPaymentRepository repository)
+    public HostPaymentClient(IServiceScopeFactory scopeFactory)
     {
-        _pending = pending;
-        _window = window;
-        _accept = accept;
-        _refund = refund;
-        _recordOffline = recordOffline;
-        _repository = repository;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
     {
-        var dtos = await _pending.HandleAsync(
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetPendingPaymentsForHostQueryHandler>();
+        var dtos = await handler.HandleAsync(
             new GetPendingPaymentsForHostQuery(new TenantId(tenantId)), cancellationToken).ConfigureAwait(false);
         return dtos.Select(ToView).ToList();
     }
@@ -67,21 +57,27 @@ public sealed class HostPaymentClient : IHostPaymentClient
     public async Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(
         Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        var dtos = await _window.HandleAsync(
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetTenantPaymentsInWindowQueryHandler>();
+        var dtos = await handler.HandleAsync(
             new GetTenantPaymentsInWindowQuery(new TenantId(tenantId), from, to), cancellationToken).ConfigureAwait(false);
         return dtos.Select(ToView).ToList();
     }
 
     public async Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
     {
-        var payment = await _repository
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
+        var payment = await repository
             .FindAsync(new PaymentId(paymentId), new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
         return payment is null ? null : ToView(PaymentDto.From(payment));
     }
 
     public async Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)
     {
-        var id = await _recordOffline.HandleAsync(
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RecordOfflinePaymentHandler>();
+        var id = await handler.HandleAsync(
             new RecordOfflinePaymentCommand(
                 new TenantId(tenantId),
                 new PaymentClientId(clientId),
@@ -94,11 +90,19 @@ public sealed class HostPaymentClient : IHostPaymentClient
         return id.Value;
     }
 
-    public Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
-        => _accept.HandleAsync(new AcceptPaymentCommand(new TenantId(tenantId), new PaymentId(paymentId), method), cancellationToken);
+    public async Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<AcceptPaymentHandler>();
+        await handler.HandleAsync(new AcceptPaymentCommand(new TenantId(tenantId), new PaymentId(paymentId), method), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken)
-        => _refund.HandleAsync(new RefundPaymentCommand(new TenantId(tenantId), new PaymentId(paymentId), reason), cancellationToken);
+    public async Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RefundPaymentHandler>();
+        await handler.HandleAsync(new RefundPaymentCommand(new TenantId(tenantId), new PaymentId(paymentId), reason), cancellationToken).ConfigureAwait(false);
+    }
 
     private static HostPaymentView ToView(PaymentDto dto) => new(
         dto.Id, dto.OrderId, dto.AmountKopecks, dto.Description, dto.Status,
