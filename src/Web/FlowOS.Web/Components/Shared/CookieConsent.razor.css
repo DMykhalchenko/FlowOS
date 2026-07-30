@@ -60,7 +60,7 @@
 .cc-key-primary {
     min-height: 48px;
     color: var(--ink-on-take);
-    background: var(--take);
+    background: var(--take-dark);
     border-color: transparent;
 }
 .cc-key-primary:hover { background: var(--take-hi); }

@@ -271,6 +271,10 @@
     --take-hi:   #6e8c4a;
     --take-lo:   rgba(94,122,63,.13);
     --take-glow: rgba(94,122,63,.22);
+    /* Text-safe take: --take itself is only 3.6:1 on --paper (fails WCAG AA 4.5:1 for normal text,
+       #3393) — this is --take darkened for use as TEXT/link colour on a paper-family background.
+       Do not use for button fills/borders/underlines, where plain --take is correct. */
+    --take-ink:  #4b6132;
 
     /* 水 wave — water blue — brand flow motif */
     --wave:    #4a6075;
@@ -428,6 +432,8 @@
     --take-hi:   #9bb872;
     --take-lo:   rgba(136,165,95,.14);
     --take-glow: rgba(136,165,95,.20);
+    /* --take itself already clears 4.5:1 on dark paper — --take-ink only needs to differ in light. */
+    --take-ink:  #88a55f;
 
     --ouchre:    #c98843;
     --ouchre-hi: #d89a52;

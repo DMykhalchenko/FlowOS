@@ -6,7 +6,7 @@
     position: absolute;
     left: -999px;
     top: 8px;
-    background: var(--take);
+    background: var(--take-dark);
     color: var(--ink-on-take);
     padding: 8px 14px;
     border-radius: 6px;
@@ -72,9 +72,9 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
     transition: background-color .15s ease, box-shadow .15s ease, border-color .15s ease;
 }
 .lp-btn-lg { padding: 13px 26px; font-size: var(--text-lg); }
-.lp-btn-primary { background: var(--take); color: var(--ink-on-take); }
+.lp-btn-primary { background: var(--take-dark); color: var(--ink-on-take); }
 .lp-btn-primary:hover { background: var(--take-hi); box-shadow: 0 2px 12px var(--take-glow); }
-.lp-btn-ghost { background: transparent; color: var(--take); border-color: var(--take); }
+.lp-btn-ghost { background: transparent; color: var(--take-ink); border-color: var(--take); }
 .lp-btn-ghost:hover { background: var(--take-lo); }
 
 :where(a, .lp-btn):focus-visible {
@@ -104,7 +104,7 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--take);
+    color: var(--take-ink);
     margin-bottom: 16px;
 }
 .lp-hero h1 {
@@ -127,7 +127,7 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
     color: var(--sumi-2);
 }
 .lp-hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
-.lp-hero-note { margin-top: 12px; font-size: var(--text-sm); color: var(--sumi-3); }
+.lp-hero-note { margin-top: 12px; font-size: var(--text-sm); color: var(--sumi-2); }
 
 /* ── B2 — event-wheel section ── */
 .lp-b2 { padding: 40px 0 48px; }
@@ -189,7 +189,7 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: 0.03em;
-    color: var(--sumi-3);
+    color: var(--sumi-2);
     white-space: nowrap;
 }
 .lp-ec-ess  {

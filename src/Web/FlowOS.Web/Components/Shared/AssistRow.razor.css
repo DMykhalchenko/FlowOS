@@ -69,7 +69,7 @@
 .asr-ctx {
     display: block;
     font-size: 11px;
-    color: var(--sumi-3);
+    color: var(--sumi-2);
     letter-spacing: .02em;
 }
 
@@ -78,7 +78,7 @@
     display: block;
     margin: 1px 0;
     font-size: 16px;
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .asr-detail {

@@ -235,7 +235,7 @@ a {
     font-family: var(--sans);
     text-decoration: none;
     cursor: pointer;
-    color: var(--sumi-3);
+    color: var(--sumi-2);
     transition: background .15s ease, color .15s ease, transform .08s ease;
     border-radius: 14px;
 }
@@ -285,7 +285,7 @@ a {
 
 /* Confirm — take tone + the same glow the nav-dock's lit (Save) key carries. */
 .auth-dock .adk-confirm {
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .auth-dock .adk-confirm svg { stroke: var(--take); filter: drop-shadow(0 0 5px var(--take-glow)); }
@@ -2005,7 +2005,7 @@ a {
 .flow-create-sub {
     margin: 4px 0 0;
     font-size: 12.5px;
-    color: var(--sumi-3, #6f6450);
+    color: var(--sumi-2, #574f43);
 }
 
 /* Flat body: fields flow directly, hairline-separated, full column — never a centred bordered card. */
