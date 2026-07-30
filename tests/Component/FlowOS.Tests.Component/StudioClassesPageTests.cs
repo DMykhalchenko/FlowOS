@@ -22,9 +22,10 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         return Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
     }
 
-    private static PublicClassSlot Slot(Guid id, int capacity, int booked, PublicClassStatus status) =>
+    private static PublicClassSlot Slot(
+        Guid id, int capacity, int booked, PublicClassStatus status, long? priceKopecks = 50_000) =>
         new(id, $"Class {id.ToString()[..4]}", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-            capacity, booked, status);
+            capacity, booked, status, priceKopecks);
 
     [Fact]
     public void SpotsLeft_ShowsAvailableCount_AndBookLink()
@@ -66,6 +67,62 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.cls-book-btn"));                            // inert — no book affordance
     }
 
+    // ── #3391: the price the visitor needs BEFORE opening the booking flow ──
+
+    [Fact]
+    public void PricedSlot_ShowsTheAmountOnTheCard()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-price")));
+        Assert.Contains("888 ₴", cut.Markup);
+        Assert.Empty(cut.FindAll(".cls-price--free"));
+    }
+
+    [Fact]
+    public void ZeroPrice_ReadsAsFree()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 0));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-price--free")));
+        Assert.DoesNotContain("₴", cut.Markup);
+    }
+
+    // An UNPRICED slot is booked with no payment at all (BookingPaymentFlowResolver keys off `> 0`, #2981),
+    // so it is free — and must SAY so. A blank here would read as "cost unknown", the ambiguity the card
+    // exists to settle (canon § Price).
+    [Fact]
+    public void NoPriceAtAll_ReadsAsFree_NotAsABlank()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: null));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-price--free")));
+    }
+
+    [Fact]
+    public void CancelledSlot_ShowsNoPrice_ThereIsNothingToBuy()
+    {
+        var cut = RenderPage(Slot(CancelledId, capacity: 10, booked: 2, PublicClassStatus.Cancelled, priceKopecks: 88_800));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card--cancelled")));
+        Assert.Empty(cut.FindAll(".cls-price"));
+    }
+
+    // The canon fixes the reading order: price decides whether the visitor reads on, capacity qualifies it,
+    // the affordance concludes it (spec § Price → Placement).
+    [Fact]
+    public void CardFooter_ReadsPriceThenCapacityThenBookAffordance()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open, priceKopecks: 88_800));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card-footer")));
+        var classes = cut.Find(".cls-card-footer").Children.Select(c => c.GetAttribute("class") ?? "").ToArray();
+        Assert.Equal(3, classes.Length);
+        Assert.Contains("cls-price", classes[0]);
+        Assert.Contains("cls-spots", classes[1]);
+        Assert.Contains("cls-book-btn", classes[2]);
+    }
+
     [Fact]
     public void EmptyWindow_ShowsMessageWithAction_NotABlankList()
     {
@@ -88,10 +145,11 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     // ── S3: week + month views + switcher. A slot at noon today is deterministically inside both the
     //    current week (Monday-first) and the current month grid, whatever the run date/timezone. ──
 
-    private static PublicClassSlot SlotToday(Guid id, int capacity, int booked, PublicClassStatus status)
+    private static PublicClassSlot SlotToday(
+        Guid id, int capacity, int booked, PublicClassStatus status, long? priceKopecks = 50_000)
     {
         var start = new DateTimeOffset(DateTime.UtcNow.Date.AddHours(12), TimeSpan.Zero);
-        return new(id, $"Class {id.ToString()[..4]}", start, start.AddHours(1), capacity, booked, status);
+        return new(id, $"Class {id.ToString()[..4]}", start, start.AddHours(1), capacity, booked, status, priceKopecks);
     }
 
     // Clicks a switcher segment (0 = Week, 1 = Month, 2 = List) and waits for the view to render.
@@ -153,6 +211,18 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.cls-book-btn"));
     }
 
+    // #3391 — the price is shown identically in every view, the week row included.
+    [Fact]
+    public void WeekRow_ShowsTheSamePrice_AsTheAgendaCard()
+    {
+        var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open, priceKopecks: 88_800));
+
+        SwitchTo(cut, 0); // Week
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-row .cls-price")));
+        Assert.Contains("888 ₴", cut.Markup);
+    }
+
     [Fact]
     public void MonthView_ShowsDayDensity_AndTappingADayOpensItsAgenda()
     {
@@ -168,6 +238,9 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-panel .cls-card")));
         Assert.Contains(cut.FindAll(".cls-month-panel a.cls-book-btn"), a => a.GetAttribute("href") == $"/s/demo-studio/book/{OpenId}");
+        // The tap-day panel renders the agenda card, so it carries the price too (#3391) — the month CELLS
+        // show density only, which is why this is the month view's one price assertion.
+        Assert.Single(cut.FindAll(".cls-month-panel .cls-price"));
     }
 
     private sealed class FakePublicScheduleClient(PublicClassSlot[] slots, bool resolves = true) : IPublicScheduleClient

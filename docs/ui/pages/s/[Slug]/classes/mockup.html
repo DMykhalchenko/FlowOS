@@ -27,6 +27,10 @@ body { margin:0; font-family: var(--sans); }
 .cls-time { color:var(--sumi-3); font-size:12px; }
 .cls-spots { font-size:var(--text-xs); color:var(--sumi-3); display:block; margin-bottom:4px; }
 .cls-spots--urgent { color:var(--rose); }
+/* #3391 — the price the visitor needs BEFORE opening the booking flow. Priced = the money amount;
+   0 or no price at all = «Free» (never a blank, see spec.md → Price). Cancelled cards show none. */
+.cls-price { font-size:var(--text-xs); color:var(--sumi); display:block; margin-bottom:2px; }
+.cls-price--free { color:var(--sumi-2); }   /* NOT --sumi-3: sub-AA on this surface, see spec.md → Price */
 .cls-book-link { color:var(--take); font-size:13px; text-decoration:none; }
 .loading-text, .notfound-text, .empty-text { color:var(--sumi-3); font-size:var(--text-sm); }
 .flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; }
@@ -40,7 +44,7 @@ body { margin:0; font-family: var(--sans); }
 .wk-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
 .wk-col-h { text-align:center; font-size:10px; color:var(--sumi-3); text-transform:uppercase; padding-bottom:6px; border-bottom:1px solid var(--line); }
 .wk-slot { margin-top:6px; padding:6px; border:1px solid var(--line-1); border-radius:8px; font-size:11px; }
-.wk-slot .cls-spots { font-size:9px; }
+.wk-slot .cls-spots, .wk-slot .cls-price { font-size:9px; }
 .mo-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
 .mo-cell { aspect-ratio:1; border:1px solid var(--line-1); border-radius:12px; padding:8px; display:flex; flex-direction:column; }
 .mo-cell.muted { opacity:.4; }
@@ -69,18 +73,22 @@ body { margin:0; font-family: var(--sans); }
         <div class="cls-day-label">Today</div>
         <div class="cls-card">
           <div class="cls-card-main"><strong>Vinyasa Flow</strong><span class="cls-time">6:00 – 7:00 PM</span></div>
-          <div style="text-align:right;"><span class="cls-spots cls-spots--urgent">Only 2 spots left</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+          <div style="text-align:right;"><span class="cls-price">888 ₴</span><span class="cls-spots cls-spots--urgent">Only 2 spots left</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
         </div>
         <div class="cls-card">
           <div class="cls-card-main"><strong>Restorative</strong><span class="cls-time">7:30 – 8:15 PM</span></div>
-          <div style="text-align:right;"><span class="cls-spots">6 of 10 available</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+          <div style="text-align:right;"><span class="cls-price cls-price--free">Free</span><span class="cls-spots">6 of 10 available</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+        </div>
+        <div class="cls-card" style="opacity:.6;">
+          <div class="cls-card-main"><strong style="text-decoration:line-through;">Hatha (evening)</strong><span class="cls-time">8:30 – 9:30 PM</span></div>
+          <div style="text-align:right;"><span class="cls-spots">Cancelled</span></div>
         </div>
       </div>
       <div class="cls-day-group">
         <div class="cls-day-label">Tomorrow</div>
         <div class="cls-card">
           <div class="cls-card-main"><strong>Pilates Basics</strong><span class="cls-time">9:00 – 10:00 AM</span></div>
-          <div style="text-align:right;"><span class="cls-spots">8 of 12 available</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+          <div style="text-align:right;"><span class="cls-price">450 ₴</span><span class="cls-spots">8 of 12 available</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
         </div>
       </div>
     </div>
@@ -112,9 +120,9 @@ body { margin:0; font-family: var(--sans); }
       </div>
       <div class="wk-grid">
         <div><div class="wk-col-h">Mon<br>2</div></div>
-        <div><div class="wk-col-h">Tue<br>3</div><div class="wk-slot"><strong>Vinyasa</strong> 18:00<br><span class="cls-spots cls-spots--urgent">Only 2</span></div></div>
+        <div><div class="wk-col-h">Tue<br>3</div><div class="wk-slot"><strong>Vinyasa</strong> 18:00<br><span class="cls-price">888 ₴</span><span class="cls-spots cls-spots--urgent">Only 2</span></div></div>
         <div><div class="wk-col-h">Wed<br>4</div></div>
-        <div><div class="wk-col-h">Thu<br>5</div><div class="wk-slot"><strong>Pilates</strong> 09:00<br><span class="cls-spots">8 of 12</span></div></div>
+        <div><div class="wk-col-h">Thu<br>5</div><div class="wk-slot"><strong>Pilates</strong> 09:00<br><span class="cls-price">450 ₴</span><span class="cls-spots">8 of 12</span></div></div>
         <div><div class="wk-col-h">Fri<br>6</div></div>
         <div><div class="wk-col-h">Sat<br>7</div><div class="wk-slot" style="opacity:.6;"><strong style="text-decoration:line-through;">Restorative</strong> 10:00<br><span class="cls-spots">Cancelled</span></div></div>
         <div><div class="wk-col-h">Sun<br>8</div></div>

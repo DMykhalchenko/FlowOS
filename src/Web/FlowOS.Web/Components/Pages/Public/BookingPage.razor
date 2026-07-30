@@ -213,7 +213,7 @@ else
 
     private bool IsPriced => Slot?.PriceKopecks is > 0;
     private string PriceDisplay => Slot?.PriceKopecks is { } k
-        ? Money.FromKopecks(k).Uah.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " ₴"
+        ? PublicPriceDisplay.Format(k)
         : string.Empty;
 
     private BookingPayFlow PayFlow => BookingPaymentFlowResolver.Resolve(_policy, IsPriced, _liqPayConnected);
@@ -221,7 +221,7 @@ else
     // #2982 — what the payment record says was charged, for the receipt line. Deliberately distinct from
     // PriceDisplay (the slot's current price): the two can differ, and only one of them is a fact.
     private string PaidDisplay => _payment is { AmountKopecks: > 0 } p
-        ? Money.FromKopecks(p.AmountKopecks).Uah.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " ₴"
+        ? PublicPriceDisplay.Format(p.AmountKopecks)
         : PriceDisplay;
 
     // Confirm is gated only where a choice is genuinely required: the Optional flow must not let Confirm

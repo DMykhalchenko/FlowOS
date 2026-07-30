@@ -55,6 +55,37 @@ public sealed class GetPublicClassCalendarHandlerTests
         Assert.Equal(PublicClassStatus.Cancelled, cancelledResult.Status);
     }
 
+    // #3391 — the page cannot show what the read does not return: the price is carried through as the raw
+    // nullable, priced and unpriced alike (the view decides that null and 0 both read as free).
+    [Fact]
+    public async Task CarriesThePriceThrough_PricedAndUnpricedAlike()
+    {
+        var priced = ScheduleSlot.Create(Tenant, "Iyengar", new TimeRange(Now.AddHours(1), Now.AddHours(2)),
+            10, "Iyengar", Space, priceKopecks: 88_800);
+        priced.OpenBooking();
+
+        var unpriced = NewSlot("Open practice");                            // no price ever set
+        unpriced.OpenBooking();
+
+        var free = ScheduleSlot.Create(Tenant, "Intro evening", new TimeRange(Now.AddHours(1), Now.AddHours(2)),
+            10, "Hatha", Space, priceKopecks: 0);
+        free.OpenBooking();
+
+        var repo = new FakeScheduleSlotRepository();
+        await repo.AddAsync(priced, default);
+        await repo.AddAsync(unpriced, default);
+        await repo.AddAsync(free, default);
+
+        var handler = new GetPublicClassCalendarHandler(repo);
+        var result = await handler.HandleAsync(
+            new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
+            _ => Task.FromResult(0), default);
+
+        Assert.Equal(88_800, result.Single(s => s.Id == priced.Id.Value).PriceKopecks);
+        Assert.Null(result.Single(s => s.Id == unpriced.Id.Value).PriceKopecks);
+        Assert.Equal(0, result.Single(s => s.Id == free.Id.Value).PriceKopecks);
+    }
+
     [Fact]
     public async Task WindowScoped_TenantScoped()
     {

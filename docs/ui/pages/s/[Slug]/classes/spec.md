@@ -32,7 +32,7 @@ The current read is an **in-process** client call (this is server-rendered Blazo
 The required capacity states include **Full · join waitlist** and **Cancelled**, which the current `available > 0`-only read **structurally cannot express**. #2846 therefore adds a windowed, all-status public read:
 
 - **New** `IPublicScheduleClient.GetPublicCalendarAsync(string slug, DateTimeOffset from, DateTimeOffset to, CancellationToken)` → `(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)`.
-- **New** projection DTO `PublicClassSlot(Guid Id, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity, int BookedCount, PublicClassStatus Status)` where **`Status` is DOMAIN-only `{ Open, Cancelled }`** (mapped from `ScheduleSlot.Status`: `BookingOpen → Open`, `Cancelled → Cancelled`; `Draft` is never public). The backend hands over **facts** (capacity, booked count, cancelled-or-not); the **view derives** the display states — «Full» and «Filling up» are `Open` + `Available == 0` / `Available ≤ threshold`, never a backend status (confirmed with owner 2026-07-17).
+- **New** projection DTO `PublicClassSlot(Guid Id, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity, int BookedCount, PublicClassStatus Status, long? PriceKopecks)` (the price field added by #3391 — see *Price* below) where **`Status` is DOMAIN-only `{ Open, Cancelled }`** (mapped from `ScheduleSlot.Status`: `BookingOpen → Open`, `Cancelled → Cancelled`; `Draft` is never public). The backend hands over **facts** (capacity, booked count, cancelled-or-not); the **view derives** the display states — «Full» and «Filling up» are `Open` + `Available == 0` / `Available ≤ threshold`, never a backend status (confirmed with owner 2026-07-17).
 - Backed by a **dedicated `GetPublicClassCalendarQuery(TenantId, from, to)`** (NOT a reuse of `GetCalendarProjectionQuery`, to avoid leaking tenant-internal fields) projecting only the public-safe fields over the tenant's **BookingOpen + Cancelled** slots in `[from,to)`; `BookedCount` = confirmed-booking count (the same mechanism `GetAvailableSlotsHandler` uses). Tenant-resolved by slug, cross-tenant access forbidden (blueprint §7). Read-only; no new domain events or invariants. No HTTP endpoint (the page is server-rendered Blazor) — defer that until an external consumer needs it.
 - `Available = Capacity − BookedCount` is derived in the view, not stored; the legacy `available > 0` list (`GetPublicClassesAsync`) survives as the `/slots` list fallback for a non-calendar consumer.
 
@@ -49,9 +49,24 @@ One derivation, shown identically in every view (agenda row, week row, month day
 
 The `threshold` (currently the hardcoded `Available <= 2` magic number, flagged in the pre-#2846 Discrepancies and duplicated on the booking page) becomes a single named constant used by both views.
 
+## Price (#3391 — added 2026-07-30)
+
+A card states its price, in the same place in every view, before the visitor commits to opening the booking flow. Until #3391 the price existed **only** on the child route `/s/{slug}/book/{id}` (`PublicSlotDetail.PriceKopecks`), so an 888 ₴ class and a free class rendered as the same card with the same «Записатися» — the visitor discovered the cost one navigation later. `PublicClassSlot` now carries `long? PriceKopecks`, projected straight from `ScheduleSlot.PriceKopecks`.
+
+| State | Condition | Copy (key) | Tone |
+|---|---|---|---|
+| **Priced** | `PriceKopecks > 0` | «888 ₴» — `PublicPriceDisplay.Format(k)`, the one public-surface money format (no resource key; trailing zeros dropped, hryvnia sign). NOT `Money.ToDisplay()` («888.00 UAH»), which is the internal/admin form. The same formatter now serves the booking page it links to, where the shape was written twice inline. | neutral `--sumi`, 13px semibold — deliberately one notch above the capacity line beside it (12px regular): the price is what decides whether the visitor reads on |
+| **Free** | `PriceKopecks == 0` **or** `null` | «Безкоштовно» (`StudioClasses.Free`) | quiet `--sumi-2` — one step down the ink scale, not two: `--sumi-3` measures **3.75:1** on the public dark paper (`--paper` #181712), under AA for body text |
+
+**`null` and `0` are ONE state here, deliberately.** `BookingPaymentFlowResolver` keys off `PriceKopecks is > 0`, so a slot the host never priced is booked with no payment at all — it *is* free (#2981), and the studio's own unpriced-class nudge on `CreateSlotPage` says as much. The member-facing `EventDetail` (§ price row) hides the row when the value is `null`; a **public discovery** card must not, because on this surface the absence of a price reads as «I don't know yet whether this costs money», which is the one thing the card exists to settle. Absence-of-a-value used as a meaning is the same trap that produced #3416 — do not reintroduce it here.
+
+Placement: on the card's footer line with the capacity state — price first (it decides whether the visitor reads on), capacity second, the book affordance last. A **Cancelled** card shows no price: it is inert, and there is nothing to buy.
+
+The month day-cell aggregate shows density only, not price; the price appears in the tap-day agenda panel, which renders the same agenda card.
+
 ## Views (component inventory)
 
-- **Agenda** (default; the **only** view on mobile, and the fallback if week/month can't render) — the existing flat, day-grouped chronological list, upgraded to the four capacity states above and a real loading skeleton. Studio header (avatar-initials + name + subtitle + optional GBP link) unchanged. Each slot is a `cls-card`: time range · title · capacity state · book/waitlist affordance (or inert when cancelled).
+- **Agenda** (default; the **only** view on mobile, and the fallback if week/month can't render) — the existing flat, day-grouped chronological list, upgraded to the four capacity states above and a real loading skeleton. Studio header (avatar-initials + name + subtitle + optional GBP link) unchanged. Each slot is a `cls-card`: time range · title · price · capacity state · book/waitlist affordance (or inert when cancelled).
 - **Week** (desktop default, ≥ the tablet breakpoint) — seven day-columns across the current week, each listing its slots as compact rows carrying the same capacity state; prev/next week paging. Collapses to **agenda** below the breakpoint (CSS, never `if(IsMobile)`).
 - **Month** — a day-cell grid (same §5 month-grid law as `FlowCalendar`: rounded cells, fixed day number, up to N stacked event lines + `+N` overflow) showing per-day **density**; **tapping a day → that day's agenda** (in-place panel, the same drill the admin calendar uses). Collapses to agenda on mobile.
 - **View switcher** — a `FlowSegmented` (Тиждень · Місяць · Список/Agenda), desktop only; mobile is agenda-locked. No dock (public surface).
@@ -67,7 +82,7 @@ So S3 builds bespoke public `week`/`month` grids that reuse the **S2 agenda card
 
 1. Resolve studio by `Slug`; `null` name → not-found branch (unchanged).
 2. Load the window via the new `GetPublicCalendarAsync` (default window: the current week for week-view, the current month for month-view, next ~30 days for agenda). Group agenda by local day, ascending; "Today"/"Tomorrow" special-casing, else weekday + date.
-3. Each slot shows time range · title · capacity state (above). Bookable states link to `/s/{Slug}/book/{slotId}`; cancelled is inert.
+3. Each slot shows time range · title · price · capacity state (above). Bookable states link to `/s/{Slug}/book/{slotId}`; cancelled is inert and priceless.
 4. Rich SEO head unchanged (meta/OG/Twitter/canonical + JSON-LD `LocalBusiness`, `BreadcrumbList`, `ServiceList`), sourced from the visible slots.
 
 ## Required states (page-canon §8)
@@ -85,6 +100,7 @@ No mutation states — booking happens on the child route.
 
 - Agenda/week/month render from the public calendar projection (fed a fake `IPublicScheduleClient`).
 - Each capacity state (Spots left / Filling up / Full · join waitlist / Cancelled) renders as text + colour; cancelled card is inert (no book link).
+- Price (#3391): a priced slot renders its formatted amount on the agenda card AND the week row; `PriceKopecks == 0` and `PriceKopecks == null` both render «Безкоштовно»; a cancelled slot renders no price. The projection carries the price through from `ScheduleSlot.PriceKopecks` (a query-level test, since the page cannot show what the read does not return).
 - Mobile width collapses week/month to agenda (CSS-driven; assert the agenda list renders and the switcher is hidden).
 - A bookable slot card's affordance deep-links to `/s/{slug}/book/{slotId}`; a cancelled card has none.
 - Not-found + empty-with-action + loading-skeleton states.
@@ -99,3 +115,7 @@ No mutation states — booking happens on the child route.
 
 - The blueprint's "Implemented today → Public read endpoints" table is stale (the calendar/slots HTTP endpoints don't exist); reconciling that doc is epic #2845 AC 1 (sibling task), noted here so the read contract above is understood as **to be built**, not merely wired.
 - Waitlist join UX (the "Full" state's affordance) is owned by the booking flow doc (`booking-flow-waitlist-availability.md`); this page only routes into it.
+- **The mockup's card is not the shipped card's shape** (pre-#3391 drift, recorded here rather than silently extended). `mockup.html` draws `.cls-card` as two columns — title left, right-aligned stacked meta — while the shipped card is time/title/footer stacked with a **horizontal** footer, which is the "footer line" the *Price* section above describes. #3391's price was authored into the mockup's older shape, so the mockup is locally consistent and globally stale. A drifted mockup is trusted and therefore misleads (the same rule AGENTS.md states for stale diagrams) — reconcile it in the next change that touches this card's layout.
+- **`--sumi-3` fails AA on this surface, and three of this card's own meta lines still use it.** Measured live 2026-07-30 during #3391: `--sumi-3` is **3.78:1** on the public dark paper and **≈3.4:1** on light `--paper-2`. `.cls-spots` (12px), `.cls-card-time` (11px) and `.cls-day-label` (11px) are all on it, and none is large enough for the large-text exemption. Same class as #3393, which the public **dark** theme most likely escaped: this surface takes its theme from a cookie onto `.lp-root`, not `<html>`, so an axe scan driving `<html>` never sees the dark state at all. Tracked as **#3438**, which is about the scan as much as the three rules.
+- **The JSON-LD `ServiceList` omits the price it now has.** The head's structured data is still built from `s.Title` only (`StudioClassesPage.razor:33`); `schema.org/Offer.price` is the canonical field and the projection carries it as of #3391, so the page now tells a human the price and a crawler nothing. Out of scope for an S3 fix; noted at the moment it became possible.
+- **`IPublicScheduleClient.GetPublicClassesAsync` has no production caller.** This spec calls it "the `/slots` list fallback for a non-calendar consumer"; grep finds only its declaration and its implementation. It is the only other public slot read, so anyone asking "does another public list still hide the price?" gets a misleading yes. Either delete it or keep this line current.

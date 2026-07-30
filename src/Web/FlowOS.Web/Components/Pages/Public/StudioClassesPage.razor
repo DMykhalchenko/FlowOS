@@ -2,6 +2,7 @@
 @layout LandingLayout
 @attribute [AllowAnonymous]
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Payments
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.SEO
@@ -334,7 +335,7 @@ else
         <div class="cls-card @(cancelled ? "cls-card--cancelled" : urgent ? "cls-card--urgent" : "")">
             <div class="cls-card-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(slot.EndUtc).ToString("HH:mm")</div>
             <div class="cls-card-title">@slot.Title</div>
-            <div class="cls-card-footer">@Capacity(slot)</div>
+            <div class="cls-card-footer">@Price(slot)@Capacity(slot)</div>
         </div>
     </text>;
 
@@ -343,8 +344,29 @@ else
         <div class="cls-week-row @(wCancelled ? "cls-week-row--cancelled" : "")">
             <span class="cls-week-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm")</span>
             <span class="cls-week-title">@slot.Title</span>
+            @Price(slot)
             @Capacity(slot)
         </div>
+    </text>;
+
+    // The price, shown in the same place in every view (#3391 — before #3391 it existed only one navigation
+    // later, on /s/{slug}/book/{id}, so a 888 ₴ class and a free one rendered as the same card). A price of 0
+    // and NO price at all are one state — BookingPaymentFlowResolver keys off `PriceKopecks is > 0`, so an
+    // unpriced slot is booked with no payment (#2981) — and both say «Безкоштовно» rather than showing a
+    // blank, because on a discovery surface an absent price reads as "I don't know if this costs money", the
+    // exact ambiguity this card exists to settle (canon § Price). A cancelled slot has nothing to buy.
+    private RenderFragment Price(PublicClassSlot slot) => @<text>
+        @if (slot.Status != PublicClassStatus.Cancelled)
+        {
+            @if (slot.PriceKopecks is { } kopecks && kopecks > 0)
+            {
+                <span class="cls-price">@PublicPriceDisplay.Format(kopecks)</span>
+            }
+            else
+            {
+                <span class="cls-price cls-price--free">@Localizer["StudioClasses.Free"]</span>
+            }
+        }
     </text>;
 
     // The one capacity affordance reused by every view: cancelled is inert (no book link); full still links

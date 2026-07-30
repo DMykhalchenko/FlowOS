@@ -39,7 +39,7 @@ public sealed class GetPublicClassCalendarHandler
                 : PublicClassStatus.Open;
             result.Add(new PublicClassSlot(
                 slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc,
-                slot.Capacity, booked, status));
+                slot.Capacity, booked, status, slot.PriceKopecks));
         }
 
         return result;
@@ -54,6 +54,10 @@ public enum PublicClassStatus
     Cancelled,
 }
 
+// PriceKopecks (#3391) — null and 0 both mean "no money is required to attend": BookingPaymentFlowResolver
+// keys off `PriceKopecks is > 0`, so a slot the host never priced is booked with no payment at all. The view
+// therefore renders BOTH as «Безкоштовно» and never as a blank; the read hands the raw nullable through so
+// the distinction stays available to a consumer that has a reason to care.
 public sealed record PublicClassSlot(
     Guid Id,
     string Title,
@@ -61,4 +65,5 @@ public sealed record PublicClassSlot(
     DateTimeOffset EndUtc,
     int Capacity,
     int BookedCount,
-    PublicClassStatus Status);
+    PublicClassStatus Status,
+    long? PriceKopecks);
