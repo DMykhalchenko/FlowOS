@@ -182,4 +182,80 @@ public sealed class GetPaymentStatusByOrderIdQueryTests
 
         Assert.Null(view.Status);
     }
+
+    // #3443 — the two fields a pay-key decision is allowed to rest on. They are asked separately because a
+    // rescheduled booking answers them in OPPOSITE directions, which is the whole reason "is there a row
+    // under my key?" was the wrong question.
+
+    [Fact]
+    public async Task NoOrder_ReportsUnknownOutstanding_NotZero()
+    {
+        // Null must not read as "nothing owed": a booking that never reached checkout owes its full price,
+        // and only the caller knows what that is. Reporting 0 here would withhold the pay key from every
+        // unpaid booking in the product.
+        var handler = new GetPaymentStatusByOrderIdQueryHandler(new SeedablePaymentRepository(), new SeedableOrderRepository());
+
+        var view = await handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-never-charged"), CancellationToken.None);
+
+        Assert.Null(view.OutstandingKopecks);
+        Assert.False(view.HasAttemptUnderThisRef);
+    }
+
+    [Fact]
+    public async Task SettledOrder_ReportsNothingOutstanding()
+    {
+        var fixture = Booking("booking-abc", amountKopecks: 30000, withSettlement: false);
+        Settlement(fixture, 30000, "booking-abc").MarkCompleted("{}", DateTimeOffset.UtcNow);
+
+        var view = await fixture.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-abc"), CancellationToken.None);
+
+        Assert.Equal(0, view.OutstandingKopecks);
+        Assert.True(view.HasAttemptUnderThisRef);
+    }
+
+    [Fact]
+    public async Task PendingAttempt_SettlesNothing_SoTheBalanceStillStands()
+    {
+        var fixture = Booking("booking-abc", amountKopecks: 30000);
+
+        var view = await fixture.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-abc"), CancellationToken.None);
+
+        // An attempt in flight is not a payment. The money is still owed — and the reason the key is
+        // nonetheless withheld is the OTHER field, not this one.
+        Assert.Equal(30000, view.OutstandingKopecks);
+        Assert.True(view.HasAttemptUnderThisRef);
+    }
+
+    [Fact]
+    public async Task RescheduledOrder_AskedByTheNewBooking_IsSettledAndHasNoAttemptOfItsOwn()
+    {
+        // The exact post-reschedule shape (#3443): one order, its settled row keyed to the OLD booking,
+        // now standing for the new one. Settled ⇒ the pay key is withheld; no attempt under the new key
+        // ⇒ it is withheld for the right reason, and a checkout would be free to be created if it weren't.
+        var fixture = Booking("booking-old", amountKopecks: 30000, withSettlement: false);
+        Settlement(fixture, 30000, "booking-old").MarkCompleted("{}", DateTimeOffset.UtcNow);
+        fixture.Order.RepointSubject("booking-new", DateTimeOffset.UtcNow);
+
+        var view = await fixture.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-new"), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, view.Status);
+        Assert.Equal(0, view.OutstandingKopecks);
+        Assert.False(view.HasAttemptUnderThisRef);
+    }
+
+    [Fact]
+    public async Task RescheduledUnpaidOrder_AskedByTheNewBooking_StillOwesAndCanBeCharged()
+    {
+        // The case the repoint would otherwise have broken. The student abandoned checkout on the old
+        // booking, then moved the class. The order travels with them carrying a Pending row under the OLD
+        // key: the money is still owed, and nothing blocks a fresh checkout under the NEW one. Reading
+        // "the order has a row ⇒ withhold" here would leave them unable to pay at all.
+        var fixture = Booking("booking-old", amountKopecks: 30000);
+        fixture.Order.RepointSubject("booking-new", DateTimeOffset.UtcNow);
+
+        var view = await fixture.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-new"), CancellationToken.None);
+
+        Assert.Equal(30000, view.OutstandingKopecks);
+        Assert.False(view.HasAttemptUnderThisRef);
+    }
 }

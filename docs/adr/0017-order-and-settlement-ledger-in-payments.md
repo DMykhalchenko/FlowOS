@@ -115,6 +115,11 @@ which called for a nullable settlement field on `Booking`. It does **not** distu
 - The rows already written by the step-1 carry-forward are double-counted today; #3443 must
   either reconcile them in the migration or list them for manual settlement — and say which.
   Leaving them silently double-counted is not an option.
+  **#3443 chose listing, not migrating.** A carry-forward row carries no reference to the original
+  booking it duplicates, so an automatic reconciliation would have to guess by amount-and-timestamp
+  which cancelled booking's payment it stands for — a heuristic on money. The query is in DEC-070's
+  step-2 note; staging (the only deployed environment) held zero such rows on 2026-07-30. The path
+  that produced them is deleted, so the set cannot grow.
 - `EventDetailClient.NeedsPayment` stops inferring "unpaid" from a missing row and reads the
   balance. This is what makes a host-added participant distinguishable again (#3416): a comp is a
   recorded row, so absence of a row means one thing only.

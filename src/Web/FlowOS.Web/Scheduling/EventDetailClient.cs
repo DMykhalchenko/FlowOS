@@ -60,17 +60,19 @@ public enum RegisterOutcome { Booked, Waitlisted, NotFound, Failed }
 
 public enum CancelOutcome { Cancelled, WindowClosed, Failed }
 
-// #3402 — whether an existing booking still needs an online payment, and what's already known about
-// one. Status is the SAME field GetPaymentStatusByOrderIdQuery returns: null means no payment row
-// exists yet (the booking was never taken to checkout — the #3402 defect itself), not an error.
-public sealed record BookingPaymentState(BookingPayFlow Flow, PaymentStatus? Status, long PriceKopecks)
+// #3402 — whether an existing booking still needs an online payment.
+//
+// ADR-0017 / #3443 — the money half of this decision is `PaymentStatusView.CanOpenCheckout`, deliberately
+// not restated here: it is what stops the #3414 double charge (a rescheduled booking has no settlement row
+// of its own, and reading "no row under my key ⇒ unpaid" is precisely what offered a second full charge),
+// and the belt to this in InitiateBookingPaymentAsync must ask it in the same words. What belongs to the
+// Web layer is only `Flow` — tenant policy and provider connectivity, which are not money state.
+// `Status` used to ride along here as the thing NeedsPayment read; it is gone because nothing reads it
+// now, and a field that only looks load-bearing is worse than none. PaymentStatusView still carries it for
+// the surface that genuinely displays a payment's state (BookingPage's post-checkout return).
+public sealed record BookingPaymentState(BookingPayFlow Flow, long PriceKopecks, bool CanOpenCheckout)
 {
-    // Nothing to offer: no online provider, policy off, class free, or a payment row ALREADY exists for
-    // this booking (Pending/Completed/Accepted/Failed) — GenerateLiqPayCheckoutHandler refuses a second
-    // checkout under the same order id (payment.order_id_exists) regardless of that row's status, so a
-    // Failed payment is a known-limited case here, not a bug: retrying it needs a fresh order id scheme,
-    // which is out of #3402's scope (BookingPage's own flow has the same limitation today).
-    public bool NeedsPayment => Flow != BookingPayFlow.StudioOnly && Status is null;
+    public bool NeedsPayment => Flow != BookingPayFlow.StudioOnly && CanOpenCheckout;
 }
 
 public interface IEventDetailClient
@@ -99,8 +101,9 @@ public interface IEventDetailClient
 
     // #3402 — generates a real LiqPay checkout for an EXISTING booking that was never taken to payment
     // (the defect this closes: the in-app booking flow never called this at all). Returns null when the
-    // class isn't priced or a payment row already exists for this booking's order id — the caller should
-    // have checked BookingPaymentState.NeedsPayment first; this is the belt to that suspenders.
+    // class isn't priced or the order behind it cannot be charged (settled already, or a checkout already
+    // opened under this booking's reference) — the caller should have checked
+    // BookingPaymentState.NeedsPayment first; this is the belt to that suspenders.
     Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
         Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken cancellationToken);
 }
@@ -361,7 +364,7 @@ public sealed class EventDetailClient : IEventDetailClient
             .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, BookingPaymentOrderId.For(bookingId)), cancellationToken)
             .ConfigureAwait(false);
 
-        return new BookingPaymentState(flow, status.Status, detail.PriceKopecks ?? 0);
+        return new BookingPaymentState(flow, detail.PriceKopecks ?? 0, status.CanOpenCheckout);
     }
 
     public async Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
@@ -378,11 +381,13 @@ public sealed class EventDetailClient : IEventDetailClient
         var tenantId = new TenantId(detail.TenantId);
         var orderId = BookingPaymentOrderId.For(bookingId);
 
-        // A payment row already exists (any status) — GenerateLiqPayCheckoutHandler would refuse with
-        // payment.order_id_exists. The caller should have checked BookingPaymentState.NeedsPayment first.
+        // The belt to NeedsPayment's suspenders, asking the same member so the two cannot drift: a key that
+        // is offered and then refuses is worse than one that was never offered. What it must NOT do is
+        // refuse because the ORDER carries settlement rows — after a reschedule it always does, and every
+        // one of them belongs to the previous booking's key (#3443).
         var existing = await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
             .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, orderId), cancellationToken).ConfigureAwait(false);
-        if (existing.Status is not null)
+        if (!existing.CanOpenCheckout)
             return null;
 
         return await sp.GetRequiredService<GenerateLiqPayCheckoutHandler>().HandleAsync(

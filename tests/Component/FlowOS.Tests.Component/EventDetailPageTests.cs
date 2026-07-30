@@ -1313,7 +1313,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
             myBooking: bookingId)
         {
-            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, null, 25000),
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, 25000, CanOpenCheckout: true),
             Checkout = new FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult("encoded-data", "sig", bookingId),
         };
         Services.AddScoped<IEventDetailClient>(_ => client);
@@ -1348,7 +1348,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
             myBooking: bookingId)
         {
-            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, null, 25000),
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, 25000, CanOpenCheckout: true),
             CheckoutRefusal = "payment.liqpay_public_key_missing",
         };
         Services.AddScoped<IEventDetailClient>(_ => client);

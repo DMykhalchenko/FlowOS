@@ -105,9 +105,11 @@ public sealed class RescheduleClientTests
     }
 
     [Fact]
-    public async Task Reschedule_OriginalWasPaid_CarriesPaymentForward_NewBookingDoesNotNeedPayment()
+    public async Task Reschedule_OriginalWasPaid_MovesTheOrder_AndWritesNoSecondSettlementRow()
     {
-        // DEC-070 step 1 (#3414) — a paid original must never leave the new booking reading as unpaid.
+        // DEC-070 step 2 / ADR-0017 (#3443) — a paid original must never leave the new booking reading as
+        // unpaid, AND must never produce a second settled row. Step 1 (#3414) got the first half right by
+        // doing exactly what breaks the second: the money view showed one student payment twice.
         var tenantId = TenantId.New();
         var actor = new PlatformActorId(Guid.NewGuid());
         var originalSlot = ScheduleSlotId.New();
@@ -125,15 +127,34 @@ public sealed class RescheduleClientTests
 
         Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
         var newBookingId = Assert.Single(bookings.Added).Id;
-        var carried = payments.Added.Single();
-        Assert.Equal(BookingPaymentOrderId.For(newBookingId.Value), carried.ProviderOrderRef);
-        Assert.Equal(PaymentStatus.Accepted, carried.Status);
-        Assert.Equal(10_000, carried.AmountKopecks);
+
+        // Nothing was minted. This is the assertion step 1 could not have made.
+        Assert.Empty(payments.Added);
+
+        // The one order moved: it still carries the original's reference (the trail back to the money is
+        // the point of an append-only list) and now STANDS FOR the new booking.
+        var order = Assert.Single(payments.Orders.Store);
+        Assert.Equal(
+            [BookingPaymentOrderId.For(originalBookingId.Value), BookingPaymentOrderId.For(newBookingId.Value)],
+            order.SubjectRefs);
+        Assert.Equal(BookingPaymentOrderId.For(newBookingId.Value), order.CurrentSubjectRef);
+
+        // The effect the student actually sees: asking the new booking about money reads the same settled
+        // ledger, so the pay key is withheld — because the order is settled, not because a row was copied
+        // under a booking-derived key.
+        var status = await new GetPaymentStatusByOrderIdQueryHandler(payments, payments.Orders).HandleAsync(
+            new GetPaymentStatusByOrderIdQuery(tenantId, BookingPaymentOrderId.For(newBookingId.Value)),
+            CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, status.Status);
+        Assert.Equal(10_000, status.AmountKopecks);
     }
 
     [Fact]
-    public async Task Reschedule_OriginalWasNeverPaid_NoPaymentCarried()
+    public async Task Reschedule_OriginalWasNeverPaid_CreatesNoOrderAndNoSettlementRow()
     {
+        // A booking that never reached checkout has no order at all, so there is nothing to repoint. The
+        // reschedule must not INVENT one — an order states what is owed, and creating it here would put a
+        // debt on a student the studio never charged.
         var tenantId = TenantId.New();
         var actor = new PlatformActorId(Guid.NewGuid());
         var originalSlot = ScheduleSlotId.New();
@@ -150,6 +171,7 @@ public sealed class RescheduleClientTests
 
         Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
         Assert.Empty(payments.Added);
+        Assert.Empty(payments.Orders.Store);
     }
 
     [Fact]
@@ -196,7 +218,7 @@ public sealed class RescheduleClientTests
         services.AddScoped(sp => new CreateBookingHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new CancelBookingHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new GetPaymentStatusByOrderIdQueryHandler(sp.GetRequiredService<IPaymentRepository>(), sp.GetRequiredService<IOrderRepository>()));
-        services.AddScoped(sp => new RecordOfflinePaymentHandler(sp.GetRequiredService<IPaymentRepository>(), new OrderProvisioner(sp.GetRequiredService<IOrderRepository>())));
+        services.AddScoped(sp => new RepointOrderSubjectHandler(sp.GetRequiredService<IOrderRepository>()));
 
         // #3096 — the reschedulers here hold no memberships, so the lookup answers null: pay-per-class.
         var memberships = NSubstitute.Substitute.For<FlowOS.Modules.Memberships.Application.Queries.IMembershipRepository>();

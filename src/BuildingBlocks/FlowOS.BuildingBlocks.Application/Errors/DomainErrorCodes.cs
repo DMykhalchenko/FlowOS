@@ -98,6 +98,9 @@ public static class DomainErrorCodes
         public const string AmountInvalid = "payment.amount_invalid";
         public const string InvalidSignature = "payment.invalid_signature";
         public const string OrderIdExists = "payment.order_id_exists";
+        // #3443 — the ORDER's balance is already covered, whatever this particular reference has on it.
+        // Distinct from OrderIdExists, which is about a duplicate provider-facing key, not about money.
+        public const string OrderAlreadySettled = "payment.order_already_settled";
         public const string NotFound = "payment.not_found";
         public const string InvalidTransition = "payment.invalid_transition";
         public const string RefundRequiresCompleted = "payment.refund_requires_completed";

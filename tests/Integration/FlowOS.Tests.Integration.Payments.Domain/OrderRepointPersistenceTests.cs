@@ -1,0 +1,97 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Testcontainers.PostgreSql;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Payments.Domain;
+
+// #3443 — the repoint against a REAL database, because a fake repository cannot tell you whether the
+// append was ever WRITTEN. A fake's SaveChanges is a no-op over an object the test already mutated in
+// memory, so the reschedule's whole point — that the new booking reads as paid on a later request, from
+// another context — is exactly what it cannot observe. Measured, not assumed: deleting the handler's
+// `SaveChangesAsync` leaves all eight reschedule component tests green and turns only this one red.
+//
+// (The private `List<string>` behind `PrimitiveCollection` is snapshotted by EF's own default comparer;
+// removing the explicit one in PaymentsDbContext.cs:148-154 does NOT break this. It is documentation of
+// intent there, not the thing keeping this test green.)
+[Trait("Category", "RequiresContainer")]
+public sealed class OrderRepointPersistenceTests : IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
+        .WithImage("postgres:16-alpine")
+        .WithDatabase("flowos_order_repoint_test")
+        .WithUsername("test")
+        .WithPassword("test")
+        .Build();
+
+    public Task InitializeAsync() => _postgres.StartAsync();
+    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+
+    private DbContextOptions<PaymentsDbContext> Options() =>
+        new DbContextOptionsBuilder<PaymentsDbContext>()
+            .UseNpgsql(_postgres.GetConnectionString())
+            .Options;
+
+    [Fact]
+    public async Task RepointingASettledOrder_Persists_AndTheNewBookingReadsAsPaid()
+    {
+        await using (var ctx = new PaymentsDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var tenant = TenantId.New();
+        var client = new PaymentClientId(Guid.NewGuid());
+        const string oldRef = "booking-11111111-1111-1111-1111-111111111111";
+        const string newRef = "booking-22222222-2222-2222-2222-222222222222";
+
+        // A paid booking, written the way the checkout + callback path writes it.
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            var order = Order.Create(tenant, client, oldRef, 30000, "Хатха-йога", DateTimeOffset.UtcNow);
+            ctx.Orders.Add(order);
+            var payment = Payment.Create(tenant, order.Id, client, oldRef, 30000, "Хатха-йога");
+            payment.MarkCompleted("{}", DateTimeOffset.UtcNow);
+            ctx.Payments.Add(payment);
+            await ctx.SaveChangesAsync();
+        }
+
+        // The reschedule, through the same handler RescheduleClient resolves.
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            await new RepointOrderSubjectHandler(new OrderRepository(ctx))
+                .HandleAsync(new RepointOrderSubjectCommand(tenant, oldRef, newRef), CancellationToken.None);
+        }
+
+        // A FRESH context: nothing below can be served by a tracked in-memory instance.
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            var orders = new OrderRepository(ctx);
+
+            var byNewRef = await orders.FindBySubjectRefAsync(tenant, newRef, CancellationToken.None);
+            Assert.NotNull(byNewRef);
+            Assert.Equal([oldRef, newRef], byNewRef!.SubjectRefs);
+            Assert.Equal(newRef, byNewRef.CurrentSubjectRef);
+
+            // The trail survives the round trip: #3444 reaches this money from the CANCELLED booking's key.
+            var byOldRef = await orders.FindBySubjectRefAsync(tenant, oldRef, CancellationToken.None);
+            Assert.Equal(byNewRef.Id, byOldRef!.Id);
+
+            // Exactly one settlement row for one student payment — the assertion the carry-forward failed.
+            var settlements = await new PaymentRepository(ctx).GetByOrderAsync(byNewRef.Id, tenant, CancellationToken.None);
+            Assert.Single(settlements);
+            Assert.Equal(oldRef, settlements[0].ProviderOrderRef);
+
+            // And the effect: asked by the NEW booking, the money reads as settled with no attempt of its
+            // own — which is what withholds the pay key.
+            var view = await new GetPaymentStatusByOrderIdQueryHandler(new PaymentRepository(ctx), orders)
+                .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenant, newRef), CancellationToken.None);
+            Assert.Equal(PaymentStatus.Completed, view.Status);
+            Assert.Equal(0, view.OutstandingKopecks);
+            Assert.False(view.HasAttemptUnderThisRef);
+        }
+    }
+}

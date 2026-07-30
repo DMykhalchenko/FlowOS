@@ -45,6 +45,15 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         if (order is null)
             return;
 
+        // #3443 — the subject list is APPEND-ONLY, so a rescheduled order is still found by the booking it
+        // no longer covers. That trail is deliberate (#3444 reaches this money from the cancelled key), but
+        // it makes "an order exists for this booking" the wrong question here: a reschedule cancels the
+        // original booking a moment after moving its order to the successor, so answering that question
+        // would stamp a refund obligation on money the studio is legitimately holding for a class the
+        // student is still coming to. What the order stands for NOW is the one that decides.
+        if (order.CurrentSubjectRef != subjectRef)
+            return;
+
         var settlements = await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
 
         // Only a Completed/Accepted row has money to owe back. This also makes the handler safe under

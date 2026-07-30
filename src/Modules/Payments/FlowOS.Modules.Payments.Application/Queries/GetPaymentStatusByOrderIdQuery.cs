@@ -19,7 +19,28 @@ public sealed record GetPaymentStatusByOrderIdQuery(TenantId TenantId, string Or
 // Null status = no settlement row for this order. That is a real, expected answer, not an error: the
 // checkout may have been abandoned before the provider ever created one — or the order may exist with
 // nothing settled against it yet.
-public sealed record PaymentStatusView(PaymentStatus? Status, long AmountKopecks, string? FailureCode);
+//
+// ADR-0017 — "is this paid?" is the BALANCE, and a caller deciding whether to offer a pay key must read
+// that rather than infer "unpaid" from a missing row. Two fields carry it, and they answer two different
+// questions that used to be conflated in `Status is null`:
+//
+//   OutstandingKopecks    — what is still owed. Null means there is no order for this subject at all, which
+//                           is not the same as "nothing owed": the price is knowable only to the caller
+//                           then, so null must not read as settled.
+//   HasAttemptUnderThisRef — a settlement row already carries THIS subject as its provider-facing
+//                           reference, so a fresh checkout under it would be refused
+//                           (`payment.order_id_exists`, GenerateLiqPayCheckoutCommand.cs:42-44). This is
+//                           per-reference, not per-order: after a reschedule the order's ledger is full of
+//                           rows keyed to the OLD booking, and none of them blocks a checkout on the new one.
+public sealed record PaymentStatusView(
+    PaymentStatus? Status, long AmountKopecks, string? FailureCode, long? OutstandingKopecks, bool HasAttemptUnderThisRef)
+{
+    // Money is owed AND a checkout could actually be created for it. One member because it is a money rule
+    // and both Web call sites — the one that offers the key and the one that acts on it — must ask it
+    // identically or the key becomes an affordance that refuses. `null or > 0` reads the unknown balance as
+    // owed; it cannot collapse to `!= 0`, since an over-settled order is deliberately negative (Order.cs:88).
+    public bool CanOpenCheckout => !HasAttemptUnderThisRef && OutstandingKopecks is null or > 0;
+}
 
 public sealed class GetPaymentStatusByOrderIdQueryHandler
 {
@@ -36,9 +57,11 @@ public sealed class GetPaymentStatusByOrderIdQueryHandler
     {
         var order = await _orders.FindBySubjectRefAsync(query.TenantId, query.OrderId, cancellationToken).ConfigureAwait(false);
         if (order is null)
-            return new PaymentStatusView(null, 0, null);
+            return new PaymentStatusView(null, 0, null, null, false);
 
         var settlements = await _payments.GetByOrderAsync(order.Id, query.TenantId, cancellationToken).ConfigureAwait(false);
+        var outstanding = order.OutstandingKopecks(settlements.Select(SettlementLine.From));
+        var attemptUnderThisRef = settlements.Any(p => p.ProviderOrderRef == query.OrderId);
 
         // A settled row outranks a later unsettled one: an order that was paid and then had a second
         // attempt opened against it is paid, and a caller asking "did this go through?" must not be told
@@ -50,7 +73,7 @@ public sealed class GetPaymentStatusByOrderIdQueryHandler
         // An order with no settlement row at all still answers "nothing settled", but it can state what is
         // owed — the caller asked about money, and the amount due is the knowable part.
         return reported is null
-            ? new PaymentStatusView(null, order.AmountDueKopecks, null)
-            : new PaymentStatusView(reported.Status, reported.AmountKopecks, reported.FailureCode);
+            ? new PaymentStatusView(null, order.AmountDueKopecks, null, outstanding, attemptUnderThisRef)
+            : new PaymentStatusView(reported.Status, reported.AmountKopecks, reported.FailureCode, outstanding, attemptUnderThisRef);
     }
 }
