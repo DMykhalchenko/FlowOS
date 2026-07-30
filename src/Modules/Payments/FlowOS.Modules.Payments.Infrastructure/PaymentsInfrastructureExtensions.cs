@@ -1,5 +1,6 @@
 using FlowOS.Modules.Payments.Application.Audit;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Registry;
 using FlowOS.Modules.Payments.Application.Security;
@@ -38,6 +39,8 @@ public static class PaymentsInfrastructureExtensions
         services.AddSingleton<IPaymentProviderRegistry, PaymentProviderRegistry>();
 
         services.AddScoped<IPaymentRepository, PaymentRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<OrderProvisioner>();
         services.AddScoped<GenerateLiqPayCheckoutHandler>();
         services.AddScoped<ProcessLiqPayCallbackHandler>();
         services.AddScoped<GetTenantPaymentsQueryHandler>();

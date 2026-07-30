@@ -6,6 +6,7 @@ using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -167,8 +168,12 @@ public sealed class CrossRoleConvergenceScenario
     private static async Task StudentPaysAsync(ScenarioWorld world, TenantId tenant, Guid crmClientId)
     {
         await using var db = new PaymentsDbContext(world.OptionsFor<PaymentsDbContext>());
-        var payment = Payment.Create(
-            tenant, new PaymentClientId(crmClientId), "booking-" + Guid.NewGuid(), PriceKopecks, "Хатха-йога");
+        var subjectRef = "booking-" + Guid.NewGuid();
+        var clientId = new PaymentClientId(crmClientId);
+        var order = await new OrderProvisioner(new OrderRepository(db))
+            .EnsureAsync(tenant, clientId, subjectRef, PriceKopecks, "Хатха-йога", CancellationToken.None);
+
+        var payment = Payment.Create(tenant, order.Id, clientId, subjectRef, PriceKopecks, "Хатха-йога");
         payment.MarkCompleted("{}", world.Clock.Now);
 
         var repository = new PaymentRepository(db);

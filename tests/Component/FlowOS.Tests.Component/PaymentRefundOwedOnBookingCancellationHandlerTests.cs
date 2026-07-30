@@ -12,64 +12,105 @@ namespace FlowOS.Tests.Component;
 // DEC-069 (#3415) — cancelling a paid booking used to leave the money kept with nothing recording it
 // was owed back. The assertion that matters is the same shape as the waitlist handler's: not "the
 // handler ran", but that a REAL Payment aggregate transitioned through its own guard.
+//
+// ADR-0017 — the handler now reaches the money the way the ledger is addressed: the booking key resolves
+// an Order by SUBJECT reference, and every settlement row against that order is what carries the
+// obligation. It is the one call site that starts from a booking rather than from a provider's key.
 public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
 {
     private readonly TenantId _tenant = TenantId.New();
     private static readonly Guid CancelledBookingId = Guid.NewGuid();
-    private static readonly string OrderId = BookingPaymentOrderId.For(CancelledBookingId);
+    private static readonly string SubjectRef = BookingPaymentOrderId.For(CancelledBookingId);
+
+    private readonly PaymentClientId _client = new(Guid.NewGuid());
+    private readonly Order _order;
+
+    public PaymentRefundOwedOnBookingCancellationHandlerTests()
+        => _order = Order.Create(_tenant, _client, SubjectRef, 10000, "Class", DateTimeOffset.UtcNow);
 
     [Fact]
     public async Task CompletedPayment_TransitionsToRefundOwed()
     {
         var payment = CompletedPayment();
-        var repository = RepositoryReturning(payment);
+        var (payments, orders) = RepositoriesReturning(payment);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(repository)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
-        await repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await payments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task AcceptedPayment_TransitionsToRefundOwed()
     {
-        var payment = Payment.Create(_tenant, new PaymentClientId(Guid.NewGuid()), OrderId, 10000, "Class");
+        var payment = NewPayment();
         payment.Accept("cash", DateTimeOffset.UtcNow);
-        var repository = RepositoryReturning(payment);
+        var (payments, orders) = RepositoriesReturning(payment);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(repository)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
     }
 
-    // No payment ever existed for this booking (unpaid, or a trial) — nothing to owe back, and no save.
+    // No order ever existed for this booking (unpaid, or a trial) — nothing to owe back, and no save.
     [Fact]
-    public async Task NoLinkedPayment_DoesNothing()
+    public async Task NoLinkedOrder_DoesNothing()
     {
-        var repository = Substitute.For<IPaymentRepository>();
-        repository.FindByOrderIdAsync(_tenant, OrderId, Arg.Any<CancellationToken>())
-            .Returns((Payment?)null);
+        var payments = Substitute.For<IPaymentRepository>();
+        var orders = Substitute.For<IOrderRepository>();
+        orders.FindBySubjectRefAsync(_tenant, SubjectRef, Arg.Any<CancellationToken>()).Returns((Order?)null);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(repository)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
-        await repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await payments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // An order with no settlement row against it — a host-added participant nobody has recorded a payment
+    // for yet. There is an order, but no money to owe back.
+    [Fact]
+    public async Task OrderWithNoSettlement_DoesNothing()
+    {
+        var (payments, orders) = RepositoriesReturning();
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
+            .HandleAsync(CancellationMessage(), CancellationToken.None);
+
+        await payments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     // A Pending payment (never completed) has no money to owe back.
     [Fact]
     public async Task PendingPayment_DoesNothing()
     {
-        var payment = Payment.Create(_tenant, new PaymentClientId(Guid.NewGuid()), OrderId, 10000, "Class");
-        var repository = RepositoryReturning(payment);
+        var payment = NewPayment();
+        var (payments, orders) = RepositoriesReturning(payment);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(repository)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Pending, payment.Status);
-        await repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await payments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // ADR-0017 — an order can carry more than one settled row (a part-payment, a carried-forward receipt),
+    // and cancelling the booking owes back every one of them. Under the old one-row shape this case could
+    // not be expressed, so nothing tested it.
+    [Fact]
+    public async Task EverySettledRowOnTheOrder_TransitionsToRefundOwed()
+    {
+        var first = CompletedPayment();
+        var second = NewPayment("booking-abc-second");
+        second.Accept("cash", DateTimeOffset.UtcNow);
+        var (payments, orders) = RepositoriesReturning(first, second);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
+            .HandleAsync(CancellationMessage(), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.RefundOwed, first.Status);
+        Assert.Equal(PaymentStatus.RefundOwed, second.Status);
     }
 
     // Delivery is at-least-once: a replay of the same cancellation must not throw on an already
@@ -79,26 +120,32 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
     {
         var payment = CompletedPayment();
         payment.MarkRefundOwed("booking.cancelled", DateTimeOffset.UtcNow);
-        var repository = RepositoryReturning(payment);
+        var (payments, orders) = RepositoriesReturning(payment);
 
-        await new PaymentRefundOwedOnBookingCancellationHandler(repository)
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
     }
 
+    private Payment NewPayment(string? providerOrderRef = null)
+        => Payment.Create(_tenant, _order.Id, _client, providerOrderRef ?? SubjectRef, 10000, "Class");
+
     private Payment CompletedPayment()
     {
-        var payment = Payment.Create(_tenant, new PaymentClientId(Guid.NewGuid()), OrderId, 10000, "Class");
+        var payment = NewPayment();
         payment.MarkCompleted("callback", DateTimeOffset.UtcNow);
         return payment;
     }
 
-    private IPaymentRepository RepositoryReturning(Payment payment)
+    private (IPaymentRepository Payments, IOrderRepository Orders) RepositoriesReturning(params Payment[] settlements)
     {
-        var repository = Substitute.For<IPaymentRepository>();
-        repository.FindByOrderIdAsync(_tenant, OrderId, Arg.Any<CancellationToken>()).Returns(payment);
-        return repository;
+        var payments = Substitute.For<IPaymentRepository>();
+        var orders = Substitute.For<IOrderRepository>();
+        orders.FindBySubjectRefAsync(_tenant, SubjectRef, Arg.Any<CancellationToken>()).Returns(_order);
+        payments.GetByOrderAsync(_order.Id, _tenant, Arg.Any<CancellationToken>())
+            .Returns<IReadOnlyList<Payment>>(settlements.ToList());
+        return (payments, orders);
     }
 
     private OutboxMessage CancellationMessage() =>

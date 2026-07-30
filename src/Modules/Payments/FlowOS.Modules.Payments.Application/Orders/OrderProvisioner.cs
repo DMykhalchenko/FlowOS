@@ -1,0 +1,36 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Payments.Application.Orders;
+
+// ADR-0017 — every path that records a settlement needs the order it settles, and every one of them
+// reaches that order the same way: by the opaque subject reference the caller already holds. Four command
+// handlers do this (LiqPay checkout, monobank invoice, POS charge, offline receipt), and a copy each is
+// four chances for them to disagree about when an order is created.
+//
+// It does NOT save: the order and the settlement row that follows it must land in one transaction, so the
+// caller's own SaveChanges is what commits both.
+public sealed class OrderProvisioner
+{
+    private readonly IOrderRepository _orders;
+
+    public OrderProvisioner(IOrderRepository orders) => _orders = orders;
+
+    public async Task<Order> EnsureAsync(
+        TenantId tenantId, PaymentClientId clientId, string subjectRef,
+        long amountDueKopecks, string description, CancellationToken cancellationToken)
+    {
+        // An existing order is returned AS IT STANDS — the amount due is fixed when the order is created
+        // and a later settlement attempt does not restate it. Changing what is owed is a decision, not a
+        // side effect of opening a second attempt against it.
+        var existing = await _orders.FindBySubjectRefAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false);
+        if (existing is not null)
+            return existing;
+
+        var order = Order.Create(tenantId, clientId, subjectRef, amountDueKopecks, description, DateTimeOffset.UtcNow);
+        await _orders.AddAsync(order, cancellationToken).ConfigureAwait(false);
+        return order;
+    }
+}

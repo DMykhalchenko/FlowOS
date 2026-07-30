@@ -45,7 +45,7 @@ public sealed class ProcessLiqPayCallbackHandler
         if (!_signatureService.VerifySignature(command.Data, command.Signature, credential.PlaintextCredential))
             throw new InvalidOperationException("payment.invalid_signature");
 
-        var payment = await _repository.FindByOrderIdAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false)
+        var payment = await _repository.FindByProviderOrderRefAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("payment.not_found");
 
         var now = DateTimeOffset.UtcNow;

@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -17,13 +18,33 @@ file sealed class FakePaymentProviderCredentialResolver : IPaymentProviderCreden
         => Task.FromResult(new ResolvedProviderCredential(Credential, IsPlatformFallback: false, PublicKey: PublicKey));
 }
 
+// ADR-0017 — the order store every settlement path now provisions against. In-memory and per-handler,
+// which is enough here: these tests exercise the settlement rows, and the order is what they hang on.
+file sealed class FakeOrderRepository : IOrderRepository
+{
+    private readonly List<Order> _store = [];
+    public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantId == tenantId));
+    public Task<Order?> FindBySubjectRefAsync(TenantId tenantId, string subjectRef, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(o => o.TenantId == tenantId && o.SubjectRefs.Contains(subjectRef)));
+    public Task AddAsync(Order order, CancellationToken ct) { _store.Add(order); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+file static class Fakes
+{
+    public static OrderProvisioner Orders() => new(new FakeOrderRepository());
+}
+
 file sealed class FakePaymentRepository : IPaymentRepository
 {
     private readonly List<Payment> _store = [];
     public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
-    public Task<Payment?> FindByOrderIdAsync(TenantId tenantId, string orderId, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.OrderId == orderId));
+    public Task<Payment?> FindByProviderOrderRefAsync(TenantId tenantId, string providerOrderRef, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.ProviderOrderRef == providerOrderRef));
+    public Task<IReadOnlyList<Payment>> GetByOrderAsync(OrderId orderId, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store.Where(p => p.TenantId == tenantId && p.OrderId == orderId).ToList());
     public Task<Payment?> FindByMonobankInvoiceIdAsync(MonobankInvoiceId invoiceId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(p => p.MonobankInvoiceId == invoiceId));
     // #2479 — the «Оплати» cell's window; this fake holds no payments, so an empty span is the honest answer.
@@ -165,7 +186,7 @@ public sealed class PaymentApplicationTests
     [Fact]
     public async Task InitiatePosCharge_NoConnection_Refuses()
     {
-        var handler = new InitiatePosChargeHandler(new FakePaymentRepository(), new FakeProviderConnectionRepository());
+        var handler = new InitiatePosChargeHandler(new FakePaymentRepository(), Fakes.Orders(), new FakeProviderConnectionRepository());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-1", 85000, "Mat", PosToken), CancellationToken.None));
@@ -176,7 +197,7 @@ public sealed class PaymentApplicationTests
     public async Task InitiatePosCharge_Connected_CreatesPendingPayment_CarryingTheToken()
     {
         var payments = new FakePaymentRepository();
-        var handler = new InitiatePosChargeHandler(payments, new FakeProviderConnectionRepository(ConnectedTerminal()));
+        var handler = new InitiatePosChargeHandler(payments, Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()));
 
         var id = await handler.HandleAsync(
             new InitiatePosChargeCommand(Tenant, Client, "order-ok", 85000, "Mat", PosToken), CancellationToken.None);
@@ -191,7 +212,7 @@ public sealed class PaymentApplicationTests
     public async Task InitiatePosCharge_DuplicateOrder_Refuses()
     {
         var payments = new FakePaymentRepository();
-        var handler = new InitiatePosChargeHandler(payments, new FakeProviderConnectionRepository(ConnectedTerminal()));
+        var handler = new InitiatePosChargeHandler(payments, Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()));
         await handler.HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-dup", 85000, "Mat", PosToken), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -203,7 +224,7 @@ public sealed class PaymentApplicationTests
     public async Task MarkPosChargeCompleted_SettlesTheCharge()
     {
         var payments = new FakePaymentRepository();
-        var id = await new InitiatePosChargeHandler(payments, new FakeProviderConnectionRepository(ConnectedTerminal()))
+        var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()))
             .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-c", 85000, "Mat", PosToken), CancellationToken.None);
 
         await new MarkPosChargeCompletedHandler(payments)
@@ -218,7 +239,7 @@ public sealed class PaymentApplicationTests
     public async Task MarkPosChargeFailed_FailsTheCharge()
     {
         var payments = new FakePaymentRepository();
-        var id = await new InitiatePosChargeHandler(payments, new FakeProviderConnectionRepository(ConnectedTerminal()))
+        var id = await new InitiatePosChargeHandler(payments, Fakes.Orders(), new FakeProviderConnectionRepository(ConnectedTerminal()))
             .HandleAsync(new InitiatePosChargeCommand(Tenant, Client, "order-f", 85000, "Mat", PosToken), CancellationToken.None);
 
         await new MarkPosChargeFailedHandler(payments)
@@ -235,7 +256,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var sig = new FakeSignatureService();
-        var result = await new GenerateLiqPayCheckoutHandler(repo, sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
+        var result = await new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-1", 10000, "Membership", "https://cb", "https://ret"),
             CancellationToken.None);
 
@@ -249,7 +270,7 @@ public sealed class PaymentApplicationTests
     [Fact]
     public async Task GenerateCheckout_Payload_OffersAppleAndGooglePay()
     {
-        var result = await new GenerateLiqPayCheckoutHandler(new FakePaymentRepository(), new FakeSignatureService(), new FakePaymentProviderCredentialResolver())
+        var result = await new GenerateLiqPayCheckoutHandler(new FakePaymentRepository(), Fakes.Orders(), new FakeSignatureService(), new FakePaymentProviderCredentialResolver())
             .HandleAsync(new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-wallets", 10000, "Membership", "https://cb", "https://ret"), CancellationToken.None);
 
         var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(result.Data));
@@ -264,7 +285,7 @@ public sealed class PaymentApplicationTests
     public async Task GenerateCheckout_Payload_UsesResolvedPublicKey()
     {
         var resolver = new FakePaymentProviderCredentialResolver { PublicKey = "sandbox_i00000000" };
-        var result = await new GenerateLiqPayCheckoutHandler(new FakePaymentRepository(), new FakeSignatureService(), resolver)
+        var result = await new GenerateLiqPayCheckoutHandler(new FakePaymentRepository(), Fakes.Orders(), new FakeSignatureService(), resolver)
             .HandleAsync(new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-pubkey", 10000, "Membership", "https://cb", "https://ret"), CancellationToken.None);
 
         var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(result.Data));
@@ -276,7 +297,7 @@ public sealed class PaymentApplicationTests
     public async Task GenerateCheckout_NoPublicKeyResolved_Throws()
     {
         var resolver = new FakePaymentProviderCredentialResolver { PublicKey = null };
-        var handler = new GenerateLiqPayCheckoutHandler(new FakePaymentRepository(), new FakeSignatureService(), resolver);
+        var handler = new GenerateLiqPayCheckoutHandler(new FakePaymentRepository(), Fakes.Orders(), new FakeSignatureService(), resolver);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-nopubkey", 10000, "Membership", "https://cb", "https://ret"), CancellationToken.None));
@@ -293,12 +314,12 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var handler = new GenerateLiqPayCheckoutHandler(
-            repo, new FakeSignatureService(), new FakePaymentProviderCredentialResolver { PublicKey = null });
+            repo, Fakes.Orders(), new FakeSignatureService(), new FakePaymentProviderCredentialResolver { PublicKey = null });
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-stranded", 10000, "Membership", "https://cb", "https://ret"), CancellationToken.None));
 
-        Assert.Null(await repo.FindByOrderIdAsync(Tenant, "order-stranded", CancellationToken.None));
+        Assert.Null(await repo.FindByProviderOrderRefAsync(Tenant, "order-stranded", CancellationToken.None));
         Assert.Equal(0, await repo.CountByTenantAsync(Tenant, PaymentStatus.Pending, CancellationToken.None));
     }
 
@@ -308,10 +329,10 @@ public sealed class PaymentApplicationTests
     public async Task GenerateCheckout_WhenItSucceeds_StillRecordsThePendingPayment()
     {
         var repo = new FakePaymentRepository();
-        await new GenerateLiqPayCheckoutHandler(repo, new FakeSignatureService(), new FakePaymentProviderCredentialResolver())
+        await new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), new FakeSignatureService(), new FakePaymentProviderCredentialResolver())
             .HandleAsync(new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-recorded", 10000, "Membership", "https://cb", "https://ret"), CancellationToken.None);
 
-        var payment = await repo.FindByOrderIdAsync(Tenant, "order-recorded", CancellationToken.None);
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-recorded", CancellationToken.None);
         Assert.NotNull(payment);
         Assert.Equal(PaymentStatus.Pending, payment.Status);
     }
@@ -321,7 +342,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var sig = new FakeSignatureService();
-        var handler = new GenerateLiqPayCheckoutHandler(repo, sig, new FakePaymentProviderCredentialResolver());
+        var handler = new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), sig, new FakePaymentProviderCredentialResolver());
         await handler.HandleAsync(
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-dup", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
@@ -340,7 +361,7 @@ public sealed class PaymentApplicationTests
         var repo = new FakePaymentRepository();
         var sig = new FakeSignatureService();
 
-        var checkout = await new GenerateLiqPayCheckoutHandler(repo, sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
+        var checkout = await new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-ok", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
@@ -368,7 +389,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var sig = new FakeSignatureService();
-        await new GenerateLiqPayCheckoutHandler(repo, sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
+        await new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-fail", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
@@ -384,7 +405,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var sig = new FakeSignatureService();
-        await new GenerateLiqPayCheckoutHandler(repo, sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
+        await new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-idem", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
@@ -406,7 +427,7 @@ public sealed class PaymentApplicationTests
         // billing product and would silently enroll the payer in auto-charges they never agreed to.
         var repo = new FakePaymentRepository();
         var sig = new FakeSignatureService();
-        var result = await new GenerateLiqPayCheckoutHandler(repo, sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
+        var result = await new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-savecard", 10000, "Plan", "https://cb", "https://ret", SaveCard: true),
             CancellationToken.None);
 
@@ -421,7 +442,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var sig = new FakeSignatureService();
-        var result = await new GenerateLiqPayCheckoutHandler(repo, sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
+        var result = await new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-nosave", 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
@@ -436,7 +457,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var sig = new FakeSignatureService();
-        await new GenerateLiqPayCheckoutHandler(repo, sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
+        await new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
             new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-savecard-cb", 10000, "Plan", "https://cb", "https://ret", SaveCard: true),
             CancellationToken.None);
 
@@ -464,7 +485,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient();
-        var result = await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        var result = await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-order-1", 10000, "Membership", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -478,7 +499,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient();
-        var handler = new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver(), Connections());
+        var handler = new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections());
         await handler.HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-dup", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
@@ -496,7 +517,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient();
-        await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-ok", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -528,7 +549,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_fail" };
-        await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-fail", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -560,7 +581,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_wallet" };
-        await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-wallet", 10000, "Plan", "https://wh", "https://ret", SaveCard: true),
             CancellationToken.None);
 
@@ -594,7 +615,7 @@ public sealed class PaymentApplicationTests
     {
         var repo = new FakePaymentRepository();
         var api = new FakeMonobankApiClient { InvoiceId = "inv_unexpected" };
-        await new CreateMonobankInvoiceHandler(repo, api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+        await new CreateMonobankInvoiceHandler(repo, Fakes.Orders(), api, new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "cb-unexpected", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -665,7 +686,7 @@ public sealed class PaymentApplicationTests
             connections);
 
     private static Task APendingLiqPayPaymentAsync(IPaymentRepository repo, ILiqPaySignatureService sig, string orderId)
-        => new GenerateLiqPayCheckoutHandler(repo, sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
+        => new GenerateLiqPayCheckoutHandler(repo, Fakes.Orders(), sig, new FakePaymentProviderCredentialResolver()).HandleAsync(
             new GenerateLiqPayCheckoutCommand(Tenant, Client, orderId, 10000, "Plan", "https://cb", "https://ret"),
             CancellationToken.None);
 
@@ -758,7 +779,7 @@ public sealed class PaymentApplicationTests
         var connection = ConnectedTo(PaymentProvider.Monobank);
 
         await new CreateMonobankInvoiceHandler(
-            new FakePaymentRepository(), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections(connection)).HandleAsync(
+            new FakePaymentRepository(), Fakes.Orders(), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections(connection)).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-verify", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -771,7 +792,7 @@ public sealed class PaymentApplicationTests
     public async Task CreateMonobankInvoice_NoTenantConnection_StampsNothing()
     {
         var result = await new CreateMonobankInvoiceHandler(
-            new FakePaymentRepository(), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
+            new FakePaymentRepository(), Fakes.Orders(), new FakeMonobankApiClient(), new FakePaymentProviderCredentialResolver(), Connections()).HandleAsync(
             new CreateMonobankInvoiceCommand(Tenant, Client, "mono-fallback", 10000, "Plan", "https://wh", "https://ret"),
             CancellationToken.None);
 
@@ -881,7 +902,7 @@ public sealed class PaymentApplicationTests
                 new ProcessLiqPayCallbackCommand(Tenant, "data", "signature", "order-late-callback", "success", null),
                 CancellationToken.None);
 
-        var payment = await repo.FindByOrderIdAsync(Tenant, "order-late-callback", CancellationToken.None);
+        var payment = await repo.FindByProviderOrderRefAsync(Tenant, "order-late-callback", CancellationToken.None);
         Assert.Equal(PaymentStatus.Completed, payment!.Status);
     }
 }

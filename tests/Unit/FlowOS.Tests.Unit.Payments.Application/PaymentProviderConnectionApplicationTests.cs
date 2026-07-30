@@ -29,7 +29,8 @@ file sealed class FakePaymentRepository : IPaymentRepository
 {
     public int PendingCount { get; set; }
     public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken ct) => Task.FromResult<Payment?>(null);
-    public Task<Payment?> FindByOrderIdAsync(TenantId tenantId, string orderId, CancellationToken ct) => Task.FromResult<Payment?>(null);
+    public Task<Payment?> FindByProviderOrderRefAsync(TenantId tenantId, string providerOrderRef, CancellationToken ct) => Task.FromResult<Payment?>(null);
+    public Task<IReadOnlyList<Payment>> GetByOrderAsync(OrderId orderId, TenantId tenantId, CancellationToken ct) => Task.FromResult<IReadOnlyList<Payment>>([]);
     public Task<Payment?> FindByMonobankInvoiceIdAsync(MonobankInvoiceId invoiceId, CancellationToken ct) => Task.FromResult<Payment?>(null);
     // #2479 — the «Оплати» cell's window; this fake holds no payments, so an empty span is the honest answer.
     public Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)

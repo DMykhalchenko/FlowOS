@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -22,20 +23,23 @@ public sealed record LiqPayCheckoutResult(string Data, string Signature, Guid Pa
 public sealed class GenerateLiqPayCheckoutHandler
 {
     private readonly IPaymentRepository _repository;
+    private readonly OrderProvisioner _orders;
     private readonly ILiqPaySignatureService _signature;
     private readonly IPaymentProviderCredentialResolver _credentialResolver;
 
     public GenerateLiqPayCheckoutHandler(
-        IPaymentRepository repository, ILiqPaySignatureService signature, IPaymentProviderCredentialResolver credentialResolver)
+        IPaymentRepository repository, OrderProvisioner orders, ILiqPaySignatureService signature,
+        IPaymentProviderCredentialResolver credentialResolver)
     {
         _repository = repository;
+        _orders = orders;
         _signature = signature;
         _credentialResolver = credentialResolver;
     }
 
     public async Task<LiqPayCheckoutResult> HandleAsync(GenerateLiqPayCheckoutCommand command, CancellationToken cancellationToken)
     {
-        var existing = await _repository.FindByOrderIdAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
+        var existing = await _repository.FindByProviderOrderRefAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
         if (existing is not null)
             throw new InvalidOperationException("payment.order_id_exists");
 
@@ -50,7 +54,14 @@ public sealed class GenerateLiqPayCheckoutHandler
         if (string.IsNullOrWhiteSpace(credential.PublicKey))
             throw new InvalidOperationException("payment.liqpay_public_key_missing");
 
-        var payment = Payment.Create(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description);
+        // The order is provisioned only after the credential check above has passed, for the same reason
+        // the payment row is (#3408): a refusal must leave nothing behind for the next attempt to trip on.
+        var order = await _orders
+            .EnsureAsync(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
+            .ConfigureAwait(false);
+
+        var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, command.OrderId,
+            command.AmountKopecks, command.Description);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

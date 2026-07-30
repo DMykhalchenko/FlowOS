@@ -1,0 +1,205 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.Events;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Payments.Domain;
+
+// ADR-0017 / #3442 — an order owns what is owed; a settlement is a row against it; paid-state is the
+// balance of those rows and is stored nowhere. These tests are that arithmetic and that append-only list,
+// which is all the aggregate is.
+public sealed class OrderTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly PaymentClientId Client = new(Guid.NewGuid());
+    private static readonly DateTimeOffset Now = new(2026, 7, 30, 12, 0, 0, TimeSpan.Zero);
+
+    private static Order NewOrder(long amountDueKopecks = 30000, string subjectRef = "booking-1")
+        => Order.Create(Tenant, Client, subjectRef, amountDueKopecks, "Хатха-йога", Now);
+
+    private static SettlementLine Line(SettlementKind kind, long kopecks, PaymentStatus status)
+        => new(kind, kopecks, status);
+
+    [Fact]
+    public void Create_RaisesOrderCreated_AndStandsForItsFirstSubject()
+    {
+        var order = NewOrder();
+
+        Assert.Equal("booking-1", order.CurrentSubjectRef);
+        Assert.Equal(["booking-1"], order.SubjectRefs);
+        Assert.Single(order.DomainEvents.OfType<OrderCreated>());
+    }
+
+    // A free class is an order that owes nothing, and it must exist so a comp against it can be recorded.
+    // Only a negative amount is meaningless.
+    [Fact]
+    public void Create_AllowsZeroAmountDue()
+    {
+        var order = NewOrder(amountDueKopecks: 0);
+
+        Assert.Equal(0, order.AmountDueKopecks);
+        Assert.True(order.IsSettled([]));
+    }
+
+    [Fact]
+    public void Create_RefusesANegativeAmountDue()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => NewOrder(amountDueKopecks: -1));
+
+        Assert.Equal("payment.amount_invalid", error.Message);
+    }
+
+    [Fact]
+    public void AnOrderWithNoSettlements_OwesItsFullAmount()
+    {
+        var order = NewOrder();
+
+        Assert.Equal(30000, order.OutstandingKopecks([]));
+        Assert.False(order.IsSettled([]));
+    }
+
+    // The four kinds that settle, each carrying the full amount. A comp and a write-off move no money and
+    // still close the balance — that is the point of recording them as rows instead of as an absent one.
+    [Theory]
+    [InlineData(SettlementKind.Charge)]
+    [InlineData(SettlementKind.Cash)]
+    [InlineData(SettlementKind.Comp)]
+    [InlineData(SettlementKind.WriteOff)]
+    public void ASettledRowOfTheFullAmount_ClearsTheBalance(SettlementKind kind)
+    {
+        var order = NewOrder();
+
+        Assert.True(order.IsSettled([Line(kind, 30000, PaymentStatus.Completed)]));
+    }
+
+    [Fact]
+    public void ARefundRow_SubtractsFromWhatWasSettled()
+    {
+        var order = NewOrder();
+
+        var afterRefund = order.OutstandingKopecks([
+            Line(SettlementKind.Charge, 30000, PaymentStatus.Completed),
+            Line(SettlementKind.Refund, 30000, PaymentStatus.Completed),
+        ]);
+
+        Assert.Equal(30000, afterRefund);
+    }
+
+    [Fact]
+    public void PartSettlements_AddUp()
+    {
+        var order = NewOrder();
+
+        var outstanding = order.OutstandingKopecks([
+            Line(SettlementKind.Cash, 10000, PaymentStatus.Accepted),
+            Line(SettlementKind.Charge, 15000, PaymentStatus.Completed),
+        ]);
+
+        Assert.Equal(5000, outstanding);
+    }
+
+    // An attempt in flight is not money. Expired is the same claim one step further on: the sweep only
+    // PRESUMED an abandoned checkout (#3417), and a late callback can still settle that row — so neither
+    // may count until it actually does.
+    [Theory]
+    [InlineData(PaymentStatus.Pending)]
+    [InlineData(PaymentStatus.Failed)]
+    [InlineData(PaymentStatus.Expired)]
+    public void AnUnsettledRow_SettlesNothing(PaymentStatus status)
+    {
+        var order = NewOrder();
+
+        Assert.Equal(30000, order.OutstandingKopecks([Line(SettlementKind.Charge, 30000, status)]));
+    }
+
+    // A refunded row's money came back, so it nets to zero — without needing a second row to say so.
+    [Fact]
+    public void ARefundedRow_SettlesNothing()
+    {
+        var order = NewOrder();
+
+        Assert.Equal(30000, order.OutstandingKopecks([Line(SettlementKind.Charge, 30000, PaymentStatus.Refunded)]));
+    }
+
+    // DEC-069 — an obligation to refund is not a reversal: the studio is still holding the money, so the
+    // order stays settled until something actually gives it back.
+    [Fact]
+    public void ARefundOwedRow_StillCountsAsReceived()
+    {
+        var order = NewOrder();
+
+        Assert.True(order.IsSettled([Line(SettlementKind.Charge, 30000, PaymentStatus.RefundOwed)]));
+    }
+
+    // Over-settled reads as settled, not as a debt owed back to the studio: a comp recorded on top of a
+    // charge that then landed must not make the order look unpaid by 30000.
+    [Fact]
+    public void AnOverSettledOrder_IsSettled()
+    {
+        var order = NewOrder();
+
+        Assert.True(order.IsSettled([
+            Line(SettlementKind.Charge, 30000, PaymentStatus.Completed),
+            Line(SettlementKind.Comp, 30000, PaymentStatus.Accepted),
+        ]));
+    }
+
+    [Fact]
+    public void RepointSubject_AppendsAndKeepsTheTrail()
+    {
+        var order = NewOrder();
+        order.ClearDomainEvents();
+
+        order.RepointSubject("booking-2", Now);
+
+        Assert.Equal(["booking-1", "booking-2"], order.SubjectRefs);
+        Assert.Equal("booking-2", order.CurrentSubjectRef);
+
+        var repointed = Assert.Single(order.DomainEvents.OfType<OrderSubjectRepointed>());
+        Assert.Equal("booking-1", repointed.PreviousSubjectRef);
+        Assert.Equal("booking-2", repointed.SubjectRef);
+    }
+
+    // At-least-once delivery of whatever triggers a repoint must not grow the list without bound.
+    [Fact]
+    public void RepointSubject_IsIdempotentOnRepeat()
+    {
+        var order = NewOrder();
+        order.RepointSubject("booking-2", Now);
+        order.ClearDomainEvents();
+
+        order.RepointSubject("booking-2", Now);
+
+        Assert.Equal(["booking-1", "booking-2"], order.SubjectRefs);
+        Assert.Empty(order.DomainEvents.OfType<OrderSubjectRepointed>());
+    }
+
+    // A booking the order once stood for is still resolvable — losing it is what forced the reschedule
+    // carry-forward to invent a second settled row under a second order id (DEC-070 step 1).
+    [Fact]
+    public void APreviousSubject_StaysResolvable()
+    {
+        var order = NewOrder();
+        order.RepointSubject("booking-2", Now);
+
+        Assert.Contains("booking-1", order.SubjectRefs);
+    }
+
+    // The ledger's own line, read off a real Payment rather than hand-built — so a change to how a
+    // settlement row reports itself cannot pass this suite while breaking the balance.
+    [Fact]
+    public void SettlementLine_ReadsARealPaymentsKindAmountAndStatus()
+    {
+        var order = NewOrder();
+        var payment = Payment.Create(Tenant, order.Id, Client, "booking-1", 30000, "Хатха-йога", SettlementKind.Cash);
+        payment.Accept("cash", Now);
+
+        var line = SettlementLine.From(payment);
+
+        Assert.Equal(SettlementKind.Cash, line.Kind);
+        Assert.Equal(30000, line.AmountKopecks);
+        Assert.Equal(PaymentStatus.Accepted, line.Status);
+        Assert.True(order.IsSettled([line]));
+    }
+}
