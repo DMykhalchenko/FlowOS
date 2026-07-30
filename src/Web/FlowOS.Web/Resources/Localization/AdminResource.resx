@@ -2545,6 +2545,9 @@
   <data name="Payments.Confirm" xml:space="preserve">
     <value>Confirm</value>
   </data>
+  <data name="Payments.Settle" xml:space="preserve">
+    <value>Settle</value>
+  </data>
   <data name="Payments.ClientPlaceholder" xml:space="preserve">
     <value>Client (name / ID)</value>
   </data>

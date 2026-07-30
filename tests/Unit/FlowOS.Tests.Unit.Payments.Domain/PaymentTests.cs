@@ -71,6 +71,20 @@ public sealed class PaymentTests
         Assert.Throws<InvalidOperationException>(() => p.MarkRefunded("test", Now));
     }
 
+    // #3444 — the host's settle action reaches a row after the cancellation handler has already moved it
+    // to RefundOwed; without this transition RefundPaymentHandler could never actually be called on it,
+    // which is exactly why it had zero production callers before this issue.
+    [Fact]
+    public void MarkRefunded_FromRefundOwed_EmitsPaymentRefunded()
+    {
+        var p = Pending();
+        p.MarkCompleted("data", Now);
+        p.MarkRefundOwed("booking.cancelled", Now);
+        p.MarkRefunded("host settled", Now);
+        Assert.Equal(PaymentStatus.Refunded, p.Status);
+        Assert.Single(p.DomainEvents.OfType<PaymentRefunded>());
+    }
+
     [Fact]
     public void MarkRefundOwed_FromCompleted_EmitsPaymentRefundOwed()
     {

@@ -130,5 +130,29 @@
   <p class="note">A refused accept renders in the sheet and re-enables the key; the row stays pending in the drum. «Записати» stays a group-level trigger above the drum — it is not an item next-move.</p>
 </div>
 
+<div class="frame">
+  <p class="cap">PaymentDetail · refund-owed (#3444) · settle key «Повернути»</p>
+  <div class="shell">
+    <div class="drum">
+      <div class="row"><span class="av"></span><span class="row-b"><span class="row-ctx">ПОТРІБНО ПОВЕРНУТИ</span><div class="row-name">Хатха-йога, вт 19:00</div><span class="row-amt">400.00 UAH</span></span></div>
+    </div>
+    <div class="sheet">
+      <div class="hero">
+        <div class="hero-ctx">Ірина Левченко</div>
+        <h1 class="hero-title">400.00 UAH</h1>
+        <div class="hero-sub">Хатха-йога, вт 19:00</div>
+      </div>
+      <div class="opts" style="margin-top:0">
+        <div class="opt" style="pointer-events:none"><span class="opt-b"><span class="opt-l">Потрібно повернути</span><span class="opt-s">30 лип, 18:40 — бронювання скасовано</span></span></div>
+      </div>
+    </div>
+    <div class="dock">
+      <span class="key"><i>←</i>Назад</span>
+      <span class="key pri"><i>✓</i>Повернути</span>
+    </div>
+  </div>
+  <p class="note">Cancelling the booking recorded the obligation (booking.cancelled) on this settlement row; a Comp/WriteOff row is never flagged this way, since it moved no money to owe back. «Повернути» settles it (<code>RefundAsync</code> → <code>Payment.MarkRefunded</code>) — no automatic provider-side call, an explicit human action (DEC-069). On success the row updates in place to a refunded record and the dock returns to «Назад» only.</p>
+</div>
+
 </body>
 </html>

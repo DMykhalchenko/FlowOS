@@ -2545,6 +2545,9 @@
   <data name="Payments.Confirm" xml:space="preserve">
     <value>Підтвердити</value>
   </data>
+  <data name="Payments.Settle" xml:space="preserve">
+    <value>Повернути</value>
+  </data>
   <data name="Payments.ClientPlaceholder" xml:space="preserve">
     <value>Клієнт (ім'я / ID)</value>
   </data>

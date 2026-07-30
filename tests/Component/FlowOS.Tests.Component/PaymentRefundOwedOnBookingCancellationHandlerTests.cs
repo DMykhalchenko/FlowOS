@@ -148,6 +148,37 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         Assert.Equal(PaymentStatus.RefundOwed, second.Status);
     }
 
+    // ADR-0017 / #3444 — a Comp (or WriteOff) row settled the order with no money changing hands. Flagging
+    // it RefundOwed would tell the host to hand back money nobody ever collected — assuming the full order
+    // price rather than what was actually received.
+    [Fact]
+    public async Task CompRow_IsNotFlaggedRefundOwed()
+    {
+        var charge = CompletedPayment();
+        var comp = CompPayment("booking-comp-second");
+        var (payments, orders) = RepositoriesReturning(charge, comp);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
+            .HandleAsync(CancellationMessage(), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.RefundOwed, charge.Status);
+        Assert.Equal(PaymentStatus.Accepted, comp.Status);
+    }
+
+    // A settlement made up ENTIRELY of comp/write-off rows owed nothing back in the first place.
+    [Fact]
+    public async Task OnlyCompRows_DoesNothing()
+    {
+        var comp = CompPayment();
+        var (payments, orders) = RepositoriesReturning(comp);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
+            .HandleAsync(CancellationMessage(), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Accepted, comp.Status);
+        await payments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
     // Delivery is at-least-once: a replay of the same cancellation must not throw on an already
     // RefundOwed payment.
     [Fact]
@@ -165,6 +196,16 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
 
     private Payment NewPayment(string? providerOrderRef = null)
         => Payment.Create(_tenant, _order.Id, _client, providerOrderRef ?? SubjectRef, 10000, "Class");
+
+    // A comp settles the order with no money changing hands (ADR-0017) — accepted, but never a candidate
+    // to owe back.
+    private Payment CompPayment(string? providerOrderRef = null)
+    {
+        var payment = Payment.Create(_tenant, _order.Id, _client, providerOrderRef ?? SubjectRef, 10000, "Class",
+            SettlementKind.Comp);
+        payment.Accept("comp", DateTimeOffset.UtcNow);
+        return payment;
+    }
 
     private Payment CompletedPayment()
     {

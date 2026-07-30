@@ -16,14 +16,16 @@ public sealed class PaymentDetailTests : FlowOSTestContext
     private static readonly Guid TenantGuid = Guid.NewGuid();
 
     private IRenderedComponent<PaymentDetail> RenderDetail(
-        FakePaymentClient paymentClient, Action? onAccepted = null, Action? onClose = null)
+        FakePaymentClient paymentClient, Action? onAccepted = null, Action? onClose = null,
+        PaymentFeedItem? item = null, Action? onSettled = null)
     {
         Services.AddScoped<IHostPaymentClient>(_ => paymentClient);
 
         return Render<PaymentDetail>(p => p
-            .Add(c => c.Payment, Item())
+            .Add(c => c.Payment, item ?? Item())
             .Add(c => c.TenantId, TenantGuid)
             .Add(c => c.OnAccepted, () => onAccepted?.Invoke())
+            .Add(c => c.OnSettled, () => onSettled?.Invoke())
             .Add(c => c.OnClose, () => onClose?.Invoke()));
     }
 
@@ -90,6 +92,51 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
     }
 
+    // #3444 — the settle action reaches RefundPaymentHandler from a real screen for the first time; before
+    // this, RefundPaymentHandler had zero production callers.
+    [Fact]
+    public void RefundOwedRow_ShowsSettleKey_EnabledImmediately()
+    {
+        var cut = RenderDetail(new FakePaymentClient(), item: RefundOwedItem());
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Kind == DockKeyKind.Primary && k.Enabled);
+        Assert.NotEmpty(cut.FindAll(".pd-row")); // the refund-owed-on record row
+    }
+
+    [Fact]
+    public async Task SettleKey_OnSuccess_CallsRefundAsync_ThenRaisesOnSettled()
+    {
+        var settled = false;
+        var paymentClient = new FakePaymentClient();
+        var cut = RenderDetail(paymentClient, item: RefundOwedItem(), onSettled: () => settled = true);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => settleKey.OnClick());
+
+        Assert.True(paymentClient.RefundCalled);
+        Assert.Equal(TenantGuid, paymentClient.LastTenantId);
+        Assert.True(settled);
+    }
+
+    [Fact]
+    public async Task SettleKey_WhenClientThrows_ShowsLocalizedError_AndDoesNotRaiseOnSettled()
+    {
+        var settled = false;
+        var paymentClient = new FakePaymentClient(
+            refundException: new InvalidOperationException("payment.refund_requires_completed"));
+        var cut = RenderDetail(paymentClient, item: RefundOwedItem(), onSettled: () => settled = true);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => settleKey.OnClick());
+
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.False(settled);
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
+    }
+
     [Fact]
     public void Dispose_ExitsTheDock()
     {
@@ -108,11 +155,21 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             "Vinyasa drop-in", "Pending", DateTimeOffset.UtcNow,
             null, null, null, "Daria Koval", null, null, null, null, null));
 
-    private sealed class FakePaymentClient(Exception? acceptException = null) : IHostPaymentClient
+    // #3444 — the one settled state with a next move: the obligation still needs a human to settle it.
+    private static PaymentFeedItem RefundOwedItem() => new(
+        new PaymentDto(
+            Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, 15000,
+            "Vinyasa drop-in", "RefundOwed", DateTimeOffset.UtcNow,
+            null, null, null, "Daria Koval", null, null, null, "booking.cancelled", DateTimeOffset.UtcNow));
+
+    private sealed class FakePaymentClient(Exception? acceptException = null, Exception? refundException = null)
+        : IHostPaymentClient
     {
         public bool AcceptCalled { get; private set; }
         public Guid LastTenantId { get; private set; }
         public string? LastMethod { get; private set; }
+        public bool RefundCalled { get; private set; }
+        public string? LastRefundReason { get; private set; }
 
         public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<HostPaymentView>>([]);
@@ -140,6 +197,12 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             => Task.FromResult(Guid.NewGuid());
 
         public Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken)
-            => Task.CompletedTask;
+        {
+            RefundCalled = true;
+            LastTenantId = tenantId;
+            LastRefundReason = reason;
+            if (refundException is not null) throw refundException;
+            return Task.CompletedTask;
+        }
     }
 }

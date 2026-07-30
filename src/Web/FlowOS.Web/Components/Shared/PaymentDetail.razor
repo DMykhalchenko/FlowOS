@@ -90,12 +90,21 @@
     // its selection.
     [Parameter] public EventCallback OnAccepted { get; set; }
 
+    // #3444 — raised after a successful settle (RefundOwed -> Refunded). Unlike accept, the row does not
+    // leave the feed: it stays visible in the settled history, now carrying the refunded record.
+    [Parameter] public EventCallback OnSettled { get; set; }
+
     // Invoked by the dock's «Закрити» key. Defaults to a no-op so a bare PaymentDetail still renders.
     [Parameter] public EventCallback OnClose { get; set; }
 
     // Only a PENDING payment has a next move (#2479). A settled one is history: read-only sheet, no
     // method chooser, close-only dock.
     private bool IsPending => string.Equals(Payment.Payment.Status, "Pending", StringComparison.OrdinalIgnoreCase);
+
+    // #3444 — the one settled state that is NOT read-only: the obligation still needs a human to act on
+    // it. Superseding DEC-069/#3415's read-only shape, now that RefundPaymentHandler has somewhere to be
+    // called from.
+    private bool IsRefundOwed => string.Equals(Payment.Payment.Status, "RefundOwed", StringComparison.OrdinalIgnoreCase);
 
     private string? _method;
     private bool _busy;
@@ -136,6 +145,14 @@
             keys.Add(new DockKey(AdminLocalizer["Payments.Confirm"].Value, "check", AcceptAsync, DockKeyKind.Primary,
                 Enabled: _method is not null && !_busy));
         }
+        else if (IsRefundOwed)
+        {
+            // #3444 — the only settled state with a next move: the obligation still needs a human to
+            // settle it. No input to gate on (unlike accept's method choice), so the key is enabled the
+            // moment the sheet opens and only disables while the call is in flight.
+            keys.Add(new DockKey(AdminLocalizer["Payments.Settle"].Value, "check", SettleAsync, DockKeyKind.Primary,
+                Enabled: !_busy));
+        }
 
         Dock.Enter(new DockContext(
             OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
@@ -175,6 +192,43 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Accepting payment {PaymentId} failed", Payment.Payment.Id);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    // #3444 — no automatic provider-side call is made here (DEC-069 unchanged): this only records that a
+    // human has now paid the obligation back. RefundPaymentHandler had zero production callers before this
+    // reached it from a real screen.
+    private const string SettleReason = "host_settled";
+
+    private async Task SettleAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            await PaymentClient.RefundAsync(TenantId, Payment.Payment.Id, SettleReason, CancellationToken.None);
+            _busy = false;
+            await OnSettled.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Settling refund for payment {PaymentId} failed", Payment.Payment.Id);
             _notice = Shared["Common.UnexpectedError"];
         }
 

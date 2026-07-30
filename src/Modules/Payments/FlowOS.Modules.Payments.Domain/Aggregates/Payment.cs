@@ -259,11 +259,15 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         _events.Add(new PosChargeFailed(TenantId, Id, ProviderOrderRef, failureCode, now));
     }
 
+    // #3444 — the host's settle action reaches a row AFTER MarkRefundOwed has already moved it to
+    // RefundOwed, so that status must be an accepted starting point here too — a settlement that could
+    // only ever be refunded before the obligation was recorded is a dock key wired to nothing (it was:
+    // RefundPaymentHandler had zero production callers, and this guard is why it could never have had one).
     public void MarkRefunded(string reason, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
 
-        if (Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
+        if (Status is not (PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed))
             throw new InvalidOperationException("payment.refund_requires_completed");
 
         Status = PaymentStatus.Refunded;
