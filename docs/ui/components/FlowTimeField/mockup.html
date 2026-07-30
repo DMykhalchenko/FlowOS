@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowTimeField — 24h HH:MM select-pair</title>
+<!-- §2 Time field. Two native <select>s (hours 00-23, minutes per MinuteStep) joined by a static colon.
+     Each half = line + chevron, no box, OS chrome stripped and the washi chevron drawn in its place
+     (the strip removes the box AND the native arrow together — #3374). 24h is guaranteed because the
+     OPTION TEXT is ours; a native <input type="time"> follows the browser UI locale and cannot be set
+     by the app (#3301, #3421). Tokens mirrored from radzen-theme.css. -->
+<style>
+:root{--sans:'Inter',system-ui,sans-serif;--num:'Inter',system-ui,sans-serif;--paper:#e8ddc8;--paper-1:#eee5d3;--sumi:#2a2620;--sumi-2:#6f6a5f;--sumi-3:#897e6c;--sumi-4:#a9a08d;--line:rgba(42,38,32,.16);--take:#5e7a3f}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--sumi:#ebe2cf;--sumi-2:#b8ad97;--sumi-3:#7b7261;--sumi-4:#5d564a;--line:rgba(235,226,207,.16);--take:#8fb15f}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--sumi);font-family:var(--sans);padding:28px 22px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 22px;max-width:600px;line-height:1.5}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.wrap{max-width:340px}.cap{font-size:11px;color:var(--sumi-3);margin:6px 0 24px;line-height:1.45}
+.tf{padding-top:16px;position:relative}
+.tf-lbl{font-size:11.5px;color:var(--sumi-3);position:absolute;top:0;left:0}
+.tf-row{display:flex;align-items:baseline;gap:4px}
+/* each half: line + chevron, no box; 44px hit area (§1) */
+.tf-sel{position:relative}
+.tf-sel select{appearance:none;-webkit-appearance:none;border:0;outline:none;background:none;
+  font:500 16px/1 var(--num);color:var(--sumi);min-height:44px;padding:0 18px 0 2px;
+  border-bottom:1px solid var(--line);cursor:pointer}
+.tf-sel::after{content:"";position:absolute;right:4px;top:50%;margin-top:-5px;width:7px;height:7px;
+  border-right:1.5px solid var(--sumi-3);border-bottom:1.5px solid var(--sumi-3);transform:rotate(45deg);pointer-events:none}
+.tf-colon{color:var(--sumi-3);font:500 16px/1 var(--num)}
+.tf-sel.on select{border-bottom-color:var(--take)}
+.tf.dis{opacity:.45}.tf.dis select{cursor:default}
+.tf-empty select{color:var(--sumi-4)}
+.tz{font-size:12px;color:var(--sumi-3);margin:8px 0 0}
+.two{display:flex;gap:20px}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowTimeField</h1>
+<p class="sub">A time-only field: hours 00–23 + minutes, two native selects joined by a colon. Each half is §2 line&nbsp;+&nbsp;chevron, no box, 44px hit area (§1). 24h is guaranteed because the option text is ours — a native <code>input type="time"</code> takes its 12h/24h form from the browser locale, which the app cannot set.</p>
+
+<div class="wrap">
+  <div class="tf"><span class="tf-lbl">Від</span>
+    <div class="tf-row">
+      <span class="tf-sel"><select><option>22</option><option>21</option><option>23</option></select></span>
+      <span class="tf-colon">:</span>
+      <span class="tf-sel"><select><option>00</option><option>05</option><option>30</option></select></span>
+    </div>
+  </div>
+  <div class="cap">resting — 22:00, always 24-hour whatever the browser locale</div>
+
+  <div class="tf"><span class="tf-lbl">До</span>
+    <div class="tf-row">
+      <span class="tf-sel on"><select><option>07</option><option>06</option><option>08</option></select></span>
+      <span class="tf-colon">:</span>
+      <span class="tf-sel"><select><option>00</option><option>15</option><option>30</option></select></span>
+    </div>
+  </div>
+  <div class="cap">focus — only the focused half's underline tones to take</div>
+
+  <div class="tf tf-empty"><span class="tf-lbl">Від</span>
+    <div class="tf-row">
+      <span class="tf-sel"><select><option>—</option><option>00</option><option>01</option></select></span>
+      <span class="tf-colon">:</span>
+      <span class="tf-sel"><select><option>—</option><option>00</option><option>05</option></select></span>
+    </div>
+  </div>
+  <div class="cap">empty — a dash, not 00:00, so “not set” is distinguishable from midnight</div>
+
+  <div class="tf dis"><span class="tf-lbl">До</span>
+    <div class="tf-row">
+      <span class="tf-sel"><select disabled><option>07</option></select></span>
+      <span class="tf-colon">:</span>
+      <span class="tf-sel"><select disabled><option>00</option></select></span>
+    </div>
+  </div>
+  <div class="cap">disabled — reduced opacity, no interaction</div>
+
+  <div class="two">
+    <div class="tf"><span class="tf-lbl">Від</span>
+      <div class="tf-row">
+        <span class="tf-sel"><select><option>22</option></select></span><span class="tf-colon">:</span>
+        <span class="tf-sel"><select><option>00</option></select></span>
+      </div>
+    </div>
+    <div class="tf"><span class="tf-lbl">До</span>
+      <div class="tf-row">
+        <span class="tf-sel"><select><option>07</option></select></span><span class="tf-colon">:</span>
+        <span class="tf-sel"><select><option>00</option></select></span>
+      </div>
+    </div>
+  </div>
+  <p class="tz">Час у поясі Europe/Kyiv</p>
+  <div class="cap">in situ — the quiet-hours row (#2861), two fields side by side above the timezone line</div>
+</div></body></html>
