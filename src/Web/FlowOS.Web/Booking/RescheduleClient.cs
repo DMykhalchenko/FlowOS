@@ -6,9 +6,6 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Payments.Application.Commands;
-using FlowOS.Modules.Payments.Application.Queries;
-using FlowOS.Modules.Payments.Domain.Aggregates;
-using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Payments;
@@ -161,64 +158,52 @@ public sealed class RescheduleClient : IRescheduleClient
             return RescheduleOutcome.NewBookingFailed;
         }
 
-        // DEC-070 step 1 — a class already paid for must never be offered a second charge. The new
-        // booking has a brand-new id (a fresh order id, BookingPaymentOrderId.cs:10), so nothing links
-        // it to the original's settled payment on its own. If the original was actually paid, carry that
-        // payment forward onto the new order id so EventDetailClient.NeedsPayment reads it as settled
-        // instead of unpaid (#3414). This is best-effort: it must never turn an otherwise-successful
-        // reschedule into a failure, so a carry-forward failure is logged and swallowed rather than
-        // propagated — fail safe means the worst case stays "pay key wrongly offered", never "reschedule
-        // silently didn't happen".
-        await CarryPaymentForwardIfPaidAsync(sp, tenantId, originalBookingId, created.Id, actor, detail.Title, cancellationToken)
+        // DEC-070 step 2 / ADR-0017 — a class already paid for must never be offered a second charge. The
+        // new booking has a brand-new id, so its subject reference ("booking-<guid>", BookingPaymentOrderId
+        // .cs:10) links it to nothing on its own. The order that already holds this student's money is
+        // repointed onto that new reference; no money moves and no settlement row is written, because none
+        // is needed — the new booking reads as paid for the same reason the original did, off the same
+        // ledger. Best-effort by the same reasoning as before: a repoint failure must never turn an
+        // otherwise-successful reschedule into a failure, so the worst case stays "pay key wrongly
+        // offered", never "reschedule silently didn't happen".
+        await RepointOrderToNewBookingAsync(sp, tenantId, originalBookingId, created.Id, cancellationToken)
             .ConfigureAwait(false);
 
         return RescheduleOutcome.Rescheduled;
     }
 
-    // DEC-070 step 1 (docs/domain/decision-log.md) — until Booking gains a real settlement reference
-    // (step 2), the new booking's payment is "carried" by recording a settled Payment row directly under
-    // its own order id, reusing the same Create+Accept path a host uses to record any offline receipt.
-    // No new online charge is generated and no money moves; this only stops the new booking from reading
-    // as unpaid. The distinct AcceptedMethod value is what a host reviewing the money view (DEC-069) reads
-    // to tell a genuine cash/POS receipt apart from a reschedule carry-over awaiting reconciliation with
-    // the original (now cancelled) booking's payment.
-    private async Task CarryPaymentForwardIfPaidAsync(
+    // Step 1 (#3414) carried the payment forward by RECORDING A SECOND SETTLED ROW under the new booking's
+    // order id, leaving one student payment visible twice in the tenant money view. With the Order
+    // aggregate landed (#3442) there is nothing to carry: the order is what the money is owed against, and
+    // a reschedule only changes which booking it stands for. The provider-facing reference on each
+    // settlement row is untouched — DEC-070's rejection of re-pointing THAT identifier still holds; the
+    // subject list is a different field, internal to Payments and never sent to a provider.
+    //
+    // The repoint is unconditional on paid-state: an order that is settled, partly settled or owes
+    // everything is equally the order for this class, and moving it is what keeps the balance — not the
+    // presence of a row under a booking-derived key — the thing that decides the pay key on the new
+    // booking.
+    private async Task RepointOrderToNewBookingAsync(
         IServiceProvider sp, TenantId tenantId, Guid originalBookingId, Guid newBookingId,
-        PlatformActorId actor, string classTitle, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
-        var originalOrderId = BookingPaymentOrderId.For(originalBookingId);
-        var originalPayment = await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
-            .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, originalOrderId), cancellationToken)
-            .ConfigureAwait(false);
-
-        if (originalPayment.Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
-            return;
-
         try
         {
-            await sp.GetRequiredService<RecordOfflinePaymentHandler>().HandleAsync(
-                new RecordOfflinePaymentCommand(
+            await sp.GetRequiredService<RepointOrderSubjectHandler>().HandleAsync(
+                new RepointOrderSubjectCommand(
                     tenantId,
-                    new PaymentClientId(actor.Value),
-                    BookingPaymentOrderId.For(newBookingId),
-                    originalPayment.AmountKopecks,
-                    $"{classTitle} — перенесено з попереднього бронювання",
-                    CarriedForwardMethod),
+                    BookingPaymentOrderId.For(originalBookingId),
+                    BookingPaymentOrderId.For(newBookingId)),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex)
         {
             _logger.LogWarning(ex,
-                "Reschedule carry-forward payment failed for new booking {NewBookingId} (original {OriginalBookingId}); " +
-                "the new booking may incorrectly offer a second charge until reconciled by hand.",
-                newBookingId, originalBookingId);
+                "Repointing the order from booking {OriginalBookingId} to {NewBookingId} failed; " +
+                "the new booking may incorrectly offer a second charge until repointed by hand.",
+                originalBookingId, newBookingId);
         }
     }
-
-    // Distinguishes a reschedule carry-over from a genuine host-recorded cash/POS/manual-online receipt
-    // (those use "cash"/"pos"/"online" — see PaymentDetail.razor's PaymentMethods) in AcceptedMethod, the
-    // one place a host reviewing settled payments can tell the two apart.
-    private const string CarriedForwardMethod = "reschedule_carry_forward";
 
     private async Task<RescheduleOutcome> CancelOriginalAsync(
         Guid originalSlotId, Guid originalBookingId, CancellationToken cancellationToken)

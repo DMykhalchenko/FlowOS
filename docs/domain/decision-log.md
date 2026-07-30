@@ -2009,6 +2009,39 @@ code-anchor) and are removed from that file as they are formalized.
   carrying forward — and the step-1 carry-forward row (`RescheduleClient.cs:199-207`), which duplicates a
   settled payment in the money view, is retired by #3443. Step 1 itself and the rejection of option A
   (re-pointing the provider-facing order id) stand.
+- **Step 2 shipped as #3443**: `RescheduleClient` now calls `RepointOrderSubjectHandler`, which appends the
+  new booking's subject reference to the order that already holds the money. No settlement row is written on
+  a reschedule at all — the new booking reads as paid off the same ledger the original did, and the pay key
+  is withheld because the order's balance is settled rather than because a row exists under a booking-derived
+  key. `CarryPaymentForwardIfPaidAsync` and the `reschedule_carry_forward` method string are deleted.
+  The repoint is unconditional on paid-state: a settled, partly settled and wholly unsettled order are
+  equally *this class's* order, and the balance travels with it either way.
+  **Rows already written by the step-1 carry-forward are NOT migrated — they are listed for manual
+  settlement**, deliberately. A carry-forward row records the amount, client and a description, but nothing
+  that identifies the original booking it duplicates (`RescheduleClient.cs:199-207` never stored one), so
+  reconciling one automatically would mean guessing which cancelled booking's payment it stands for by
+  amount-and-timestamp — a heuristic on money. To list them:
+  `SELECT id, tenant_id, client_id, provider_order_ref, amount_kopecks, created_at FROM payments.payments WHERE accepted_method = 'reschedule_carry_forward';`
+  Verified 2026-07-30 against staging (the only deployed environment): **zero rows**, so the retirement
+  strands nothing in practice.
+  Two consequences of the repoint that #3443 deliberately did NOT decide, named here so they are gaps of
+  record rather than gaps of omission:
+  - **A move to a differently-priced class is not reconciled.** `GetCandidateSlotsAsync` offers any
+    available slot, `AmountDueKopecks` is fixed at order creation, and `RepointSubject` takes no amount —
+    so moving a ₴250 class onto a ₴400 one leaves the order reading settled and the studio silently
+    absorbing the difference (or keeping it, moving down). Step 1's carry-forward had the same hole, by
+    copying the original amount; the repoint neither introduces nor fixes it. Whether the difference is
+    charged, waived, or refused is the studio's decision, and it must be MADE — filed as FlowOS#3447.
+  - **The repoint is a best-effort direct call from the Web orchestrator**, not an outbox consumer: it
+    commits in a different transaction from the booking that caused it and a failure is logged, not
+    retried. That is the #1904 direct-call debt the outbox exists to retire, and `Order.RepointSubject`
+    is already idempotent, so a `BookingRescheduled` consumer would cost nothing extra. Out of scope here
+    because reschedule raises no such event today.
+  One consequence it DID have to decide: the append-only trail means `PaymentRefundOwedOnBookingCancellation
+  Handler` still finds the order by the cancelled booking's key, and a reschedule cancels the original
+  moments after moving its order. Guarded on `Order.CurrentSubjectRef` — only the booking an order stands
+  for NOW can owe its money back — or every move would have stamped a phantom refund obligation on money
+  the studio is legitimately holding.
 
 ## DEC-071
 - Title: Host-added participant settlement marker — the host chooses at add time, defaulting to tenant policy

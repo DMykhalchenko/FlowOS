@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Orders;
@@ -59,6 +60,16 @@ public sealed class GenerateLiqPayCheckoutHandler
         var order = await _orders
             .EnsureAsync(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
             .ConfigureAwait(false);
+
+        // #3443 — the order may already be settled while THIS subject reference is untouched: that is
+        // exactly what a rescheduled booking looks like, since the money sits on rows keyed to the booking
+        // it replaced and the duplicate-reference guard above sees nothing. Until now the only thing
+        // standing between that and a second full charge was a Web-layer boolean deciding whether to show
+        // the key (#3414 was that boolean being wrong). A studio's constitutional promise — never charge a
+        // student twice for one class — cannot rest on a UI affordance, so the balance refuses here too.
+        var settlements = await _repository.GetByOrderAsync(order.Id, command.TenantId, cancellationToken).ConfigureAwait(false);
+        if (order.IsSettled(settlements.Select(SettlementLine.From)))
+            throw new InvalidOperationException(DomainErrorCodes.Payment.OrderAlreadySettled);
 
         var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, command.OrderId,
             command.AmountKopecks, command.Description);

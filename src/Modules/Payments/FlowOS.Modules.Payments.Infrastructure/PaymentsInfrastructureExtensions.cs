@@ -49,6 +49,9 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<AcceptPaymentHandler>();
         services.AddScoped<RefundPaymentHandler>();
         services.AddScoped<RecordOfflinePaymentHandler>();
+        // #3443 — resolved by RescheduleClient, which moves the order onto the new booking instead of
+        // recording a second settled row against it.
+        services.AddScoped<RepointOrderSubjectHandler>();
         // #3417 — the handler and the only thing that resolves it, registered together (see the note below
         // on orphaned handlers).
         services.AddScoped<ExpireStalePaymentsHandler>();

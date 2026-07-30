@@ -54,6 +54,41 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
     }
 
+    // #3443 — the reschedule shape, and the reason "an order exists for this booking" is the wrong
+    // question. RescheduleClient moves the order onto the successor booking and THEN cancels the original,
+    // so this handler runs against an order that still lists the cancelled key (append-only trail) but no
+    // longer stands for it. Owing the money back here would put a phantom refund on the host's money view
+    // for every move — of money the studio is legitimately holding for a class the student is attending.
+    [Fact]
+    public async Task OrderAlreadyRepointedToASuccessorBooking_OwesNothing()
+    {
+        var payment = CompletedPayment();
+        var (payments, orders) = RepositoriesReturning(payment);
+        _order.RepointSubject(BookingPaymentOrderId.For(Guid.NewGuid()), DateTimeOffset.UtcNow);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
+            .HandleAsync(CancellationMessage(), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, payment.Status);
+        await payments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // ...and the control: the very same order, cancelled while it still stands for this booking, DOES owe.
+    // Without this pair the guard above would pass just as well if the handler had stopped working at all.
+    [Fact]
+    public async Task OrderRepointedAndThenBackToThisBooking_StillOwes()
+    {
+        var payment = CompletedPayment();
+        var (payments, orders) = RepositoriesReturning(payment);
+        _order.RepointSubject(BookingPaymentOrderId.For(Guid.NewGuid()), DateTimeOffset.UtcNow);
+        _order.RepointSubject(SubjectRef, DateTimeOffset.UtcNow);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
+            .HandleAsync(CancellationMessage(), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
+    }
+
     // No order ever existed for this booking (unpaid, or a trial) — nothing to owe back, and no save.
     [Fact]
     public async Task NoLinkedOrder_DoesNothing()

@@ -337,6 +337,60 @@ public sealed class PaymentApplicationTests
         Assert.Equal(PaymentStatus.Pending, payment.Status);
     }
 
+    // #3443 — the rescheduled-booking shape, which the duplicate-reference guard cannot see: the order is
+    // settled, but every row on it is keyed to the booking this one replaced, so `order-new` is free and
+    // `payment.order_id_exists` never fires. Before this guard the only thing standing between that and a
+    // second full charge was a Web-layer decision about whether to draw the key — and #3414 was that
+    // decision being wrong. A promise not to charge a student twice cannot live in an affordance.
+    [Fact]
+    public async Task GenerateCheckout_OrderAlreadySettledUnderAnotherReference_Refuses()
+    {
+        var payments = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+
+        var order = Order.Create(Tenant, Client, "order-old", 10000, "Membership", DateTimeOffset.UtcNow);
+        await orders.AddAsync(order, CancellationToken.None);
+        var settled = Payment.Create(Tenant, order.Id, Client, "order-old", 10000, "Membership");
+        settled.MarkCompleted("{}", DateTimeOffset.UtcNow);
+        await payments.AddAsync(settled, CancellationToken.None);
+        order.RepointSubject("order-new", DateTimeOffset.UtcNow);
+
+        var handler = new GenerateLiqPayCheckoutHandler(
+            payments, new OrderProvisioner(orders), new FakeSignatureService(), new FakePaymentProviderCredentialResolver());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-new", 10000, "Membership", "https://cb", "https://ret"),
+            CancellationToken.None));
+
+        Assert.Equal("payment.order_already_settled", ex.Message);
+        Assert.Null(await payments.FindByProviderOrderRefAsync(Tenant, "order-new", CancellationToken.None));
+    }
+
+    // The control the refusal above is worthless without: the same repointed order, still OWING, must
+    // charge normally under its new reference. A guard that refused both would read as "safe" and would
+    // have left a student unable to pay for the class they moved to.
+    [Fact]
+    public async Task GenerateCheckout_OrderRepointedButStillUnpaid_ChargesUnderTheNewReference()
+    {
+        var payments = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+
+        var order = Order.Create(Tenant, Client, "order-old", 10000, "Membership", DateTimeOffset.UtcNow);
+        await orders.AddAsync(order, CancellationToken.None);
+        // An abandoned checkout on the original booking: Pending settles nothing.
+        await payments.AddAsync(Payment.Create(Tenant, order.Id, Client, "order-old", 10000, "Membership"), CancellationToken.None);
+        order.RepointSubject("order-new", DateTimeOffset.UtcNow);
+
+        var result = await new GenerateLiqPayCheckoutHandler(
+                payments, new OrderProvisioner(orders), new FakeSignatureService(), new FakePaymentProviderCredentialResolver())
+            .HandleAsync(
+                new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-new", 10000, "Membership", "https://cb", "https://ret"),
+                CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.NotNull(await payments.FindByProviderOrderRefAsync(Tenant, "order-new", CancellationToken.None));
+    }
+
     [Fact]
     public async Task GenerateCheckout_DuplicateOrderId_Throws()
     {
