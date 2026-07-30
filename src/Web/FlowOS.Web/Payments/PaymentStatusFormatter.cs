@@ -12,6 +12,10 @@ internal static class PaymentStatusFormatter
         "Refunded" => "Повернено",
         "Accepted" => "Прийнято",
         "RefundOwed" => "Потрібно повернути",
+        // #3417 — «Не завершено», not «Прострочено»: the host is being told the checkout was abandoned,
+        // which is a fact about the attempt. «Прострочено» would read as a debt that fell overdue, and
+        // there is no debt — no money moved.
+        "Expired" => "Не завершено",
         _ => status,
     };
 }

@@ -64,7 +64,13 @@ public sealed class ProcessLiqPayCallbackHandler
 
         // Idempotency: if already processed, return current state without re-applying the transition. The
         // verification stamp still commits — a repeat callback is fresh proof the credential works.
-        if (payment.Status != Domain.Aggregates.PaymentStatus.Pending)
+        //
+        // #3417 — asks the aggregate rather than testing for Pending itself. An Expired payment has NOT
+        // been processed: the sweep only presumed the checkout was abandoned, and this callback is the
+        // provider saying otherwise. Comparing against Pending here would have swallowed the settlement
+        // one layer above the domain guard that was widened to accept it, and the studio would have taken
+        // money FlowOS never recorded.
+        if (!payment.IsSettleable)
         {
             await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return PaymentDto.From(payment);

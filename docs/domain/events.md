@@ -332,6 +332,15 @@ Event rules:
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by PaymentId — refund is allowed only once
 
+### PaymentExpired
+- Classification: Domain Event
+- Description: A payment stayed Pending past the expiry TTL with no callback, and is presumed abandoned (#3417, INV-PAY-016). Not a statement that the charge failed — the provider was never heard from. A late callback still settles the row, so a consumer must not treat this as final.
+- Producer Context: Payments
+- Consumer Contexts: none yet (Analytics is the likely first — abandoned-checkout rate)
+- Required Data: TenantId, PaymentId, OrderId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by PaymentId — `Expire` is idempotent and keeps the first expiry's timestamp, so a repeat sweep raises no second event
+
 ### StoredPaymentMethodSaved
 - Status: **Target — not yet raised in code.** Design ratified in DEC-067; implementation tracked under #2296.
 - Classification: Domain Event

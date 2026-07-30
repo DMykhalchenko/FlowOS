@@ -16,6 +16,13 @@ public interface IPaymentRepository
     // table. Every status; the caller decides what each one means.
     Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken cancellationToken);
+
+    // #3417 — every tenant's stale Pending rows, for the expiry sweep. Cross-tenant BY DESIGN and the only
+    // write path here that is: the sweep is a platform job with no tenant in context, the same shape as
+    // FindByMonobankInvoiceIdAsync (a callback arrives naming an invoice, not a tenant). Every row it
+    // returns still carries its own TenantId, and Payment.Expire touches nothing but that row's own state,
+    // so no data crosses a tenant boundary — only the QUERY does.
+    Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken cancellationToken);
     Task AddAsync(Payment payment, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
