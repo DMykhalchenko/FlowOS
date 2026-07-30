@@ -35,6 +35,18 @@ Known limitation (under-blocks, never false-blocks): a guarded command that is n
 in a chain (`echo x && flowos msg send "…$(y)…"`) is not inspected. And `$VAR` / `${VAR}` variable
 expansion is out of scope: the issue targets command substitution (backtick / `$(`), and a bare `$`
 in prose is common enough that blocking it would cost more trust than it saves.
+
+A second, related hazard (flowos-ops#861): an ASCII apostrophe INSIDE a single-quoted argument is not
+a quote character in the author's intent — it is a letter in Ukrainian, Russian, English (`don't`),
+French — but bash treats it as the closing quote regardless of intent. Everything after it is
+re-parsed as shell code: worse than the double-quote case above, because the tail is *executed*, not
+merely expanded. Prose flags are exactly where apostrophes occur, so this is checked for the same
+guarded commands, with its own quote-state walk (`has_unsafe_single_quote_concat`): a single-quoted
+region that closes and is immediately followed by more non-whitespace, non-quote text is flagged. The
+deliberate escape idiom `'a'"'"'b'` (quote, then an adjacent quote character) is not flagged. Because
+this exact bug can itself make the whole command unbalance-quote (an odd number of `'` once the stray
+apostrophe is counted), command identification falls back to the words before the first quote
+character when `shlex.split` fails — the failure this guard exists to catch must not also blind it.
 """
 import json
 import re
@@ -77,6 +89,23 @@ def _block_message(label):
     return "\n".join(lines)
 
 
+def _apostrophe_block_message(label):
+    """A command-aware block message for the apostrophe-inside-single-quotes case (flowos-ops#861)."""
+    lines = [
+        f"🚫 `{label}` has an apostrophe INSIDE A SINGLE-QUOTED ARGUMENT.",
+        "Bash treats that apostrophe as the closing quote, whatever you meant it as — the text",
+        "loses its ending, and the remainder is re-parsed as shell code and can EXECUTE",
+        "(flowos-ops#799, flowos-ops#834, flowos-ops#861).",
+        "",
+        "Keep the text intact — pick one:",
+        '  • escape the apostrophe:  \'it\'"\'"\'s fine\'   (close, quote one \', reopen)',
+    ]
+    lines.extend(_FILE_REMEDY.get(label, []))
+    lines.append("")
+    lines.append(f"Genuinely need the literal apostrophe unescaped? FLOWOS_GUARD_OFF=1 {label} …")
+    return "\n".join(lines)
+
+
 def _strip_leading(tokens):
     """Drop leading `VAR=val` env assignments and wrapper words (sudo/env/…) so the real command
     surfaces — the same shape flowos-first-guard normalises before matching."""
@@ -105,6 +134,52 @@ def guarded_command(tokens):
     if rest[0] == "gh" and len(rest) >= 3 and rest[1] in ("issue", "pr") and rest[2] == "create":
         return f"gh {rest[1]} create"
     return None
+
+
+def leading_words(command):
+    """Word-split the command up to its first quote character. Used only when `shlex.split` fails
+    on the whole command — which the apostrophe-in-single-quotes bug itself causes (a stray `'`
+    inside prose makes the total quote count odd) — so command identification survives the exact
+    failure this guard exists to catch."""
+    prefix = re.match(r"^[^'\"]*", command).group(0)
+    return prefix.split()
+
+
+def has_unsafe_single_quote_concat(command):
+    """Walk the raw command tracking quote state; return True when a single-quoted region closes
+    and is immediately followed by more non-whitespace text that is not a legitimate continuation
+    (whitespace, end of string, an operator, or another quote character starting a new segment —
+    the `'a'"'"'b'` escape idiom). That shape means the closing `'` was not a delimiter the author
+    intended — an apostrophe in prose — and bash re-parses everything after it as shell code."""
+    i, n = 0, len(command)
+    in_single = in_double = False
+    while i < n:
+        c = command[i]
+        if in_double:
+            if c == "\\" and i + 1 < n and command[i + 1] in "`$\"\\":
+                i += 2
+                continue
+            if c == '"':
+                in_double = False
+            i += 1
+            continue
+        if in_single:
+            if c == "'":
+                in_single = False
+                nxt = command[i + 1] if i + 1 < n else ""
+                if nxt and nxt not in " \t\n'\"" and nxt not in _OPERATORS:
+                    return True
+            i += 1
+            continue
+        # unquoted
+        if c == "'":
+            in_single = True
+        elif c == '"':
+            in_double = True
+        elif c in _OPERATORS:
+            break
+        i += 1
+    return False
 
 
 def has_substitution_in_double_quotes(command):
@@ -161,7 +236,9 @@ def main():
     try:
         tokens = shlex.split(command)
     except ValueError:
-        return 0  # unbalanced quotes — never block on ambiguity
+        # Unbalanced quotes — often caused by the apostrophe bug this guard checks for below, so
+        # fall back to the words before the first quote instead of blanket fail-open.
+        tokens = leading_words(command)
 
     label = guarded_command(tokens)
     if label is None:
@@ -170,6 +247,11 @@ def main():
     if has_substitution_in_double_quotes(command):
         sys.stderr.write(_block_message(label).strip() + "\n")
         return 2
+
+    if has_unsafe_single_quote_concat(command):
+        sys.stderr.write(_apostrophe_block_message(label).strip() + "\n")
+        return 2
+
     return 0
 
 
