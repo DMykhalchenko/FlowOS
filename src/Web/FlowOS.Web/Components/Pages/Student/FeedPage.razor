@@ -783,7 +783,8 @@
             else if (_selectedPayment is { } payment)
             {
                 <PaymentDetail Payment="payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
-                               OnAccepted="@(() => PaymentAccepted(payment))" OnClose="ClearSelection" />
+                               OnAccepted="@(() => PaymentAccepted(payment))"
+                               OnSettled="@(() => PaymentSettled(payment))" OnClose="ClearSelection" />
             }
             else if (_selectedWaitlist is { } waitlistEntry)
             {
@@ -1714,6 +1715,21 @@
     private void PaymentAccepted(PaymentFeedItem item)
     {
         _items.RemoveAll(i => i.Id == item.Payment.Id);
+        ClearSelection();
+    }
+
+    // #3444 — unlike Accept, a settled refund-owed row does not leave the feed: it stays visible in the
+    // settled history (#2479), now carrying the refunded record instead of the open obligation.
+    private void PaymentSettled(PaymentFeedItem item)
+    {
+        var i = _items.FindIndex(x => x.Id == item.Payment.Id);
+        if (i >= 0)
+        {
+            _items[i] = item with
+            {
+                Payment = item.Payment with { Status = "Refunded", RefundedAt = DateTimeOffset.UtcNow },
+            };
+        }
         ClearSelection();
     }
 

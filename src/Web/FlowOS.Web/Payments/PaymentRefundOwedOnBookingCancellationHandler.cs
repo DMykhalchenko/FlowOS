@@ -56,11 +56,15 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
 
         var settlements = await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
 
-        // Only a Completed/Accepted row has money to owe back. This also makes the handler safe under
-        // at-least-once delivery: a replay finds each row already RefundOwed (or since moved on to
-        // Refunded/Failed by a later action) and the guard skips it.
+        // Only a Completed/Accepted row has money to owe back — and only a Charge/Cash one moved actual
+        // money. A Comp or WriteOff row settles the order with no money changing hands (ADR-0017); flagging
+        // it RefundOwed would tell the host to hand back money that was never collected in the first place,
+        // assuming the full order price instead of what was actually received (#3444).
+        // This also makes the handler safe under at-least-once delivery: a replay finds each row already
+        // RefundOwed (or since moved on to Refunded/Failed by a later action) and the guard skips it.
         var owed = settlements
-            .Where(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted)
+            .Where(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted
+                     && p.Kind is SettlementKind.Charge or SettlementKind.Cash)
             .ToList();
 
         if (owed.Count == 0)
