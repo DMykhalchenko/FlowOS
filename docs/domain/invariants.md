@@ -304,6 +304,14 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `payment.payout_destination_invalid`
 
+### INV-PAY-016
+- Context: Payments
+- Aggregate: Payment (domain implemented — `Payment.Expire` + `PaymentExpiryWorker`, #3417)
+- Rule: `Pending` is a transient state, never an absorbing one — a payment whose callback never arrives is presumed abandoned once it has been `Pending` longer than the expiry TTL, and moves to `Expired`. Expiry is a **presumption about the checkout, not a fact about the money**: the provider remains the sole authority, so every authoritative settlement path (`MarkCompleted`/`MarkFailed`, the Monobank and POS variants, and the host's manual `Accept`) must still act on an `Expired` payment — see `Payment.IsSettleable`, which the application layer must ask rather than testing for `Pending` itself. Starting a *new* charge on an expired row (`AttachMonobankInvoice`, `InitiatePosCharge`) stays forbidden.
+- Severity: High
+- Error Code: `payment.invalid_transition` (on an attempt to expire an already-settled payment)
+- Note: This exists because INV-PAY-012 (correct, and unchanged) blocks credential rotation while any `Pending` payment exists tenant-wide. With no expiry, one stranded row — an abandoned checkout, a provider outage, a swallowed webhook — blocked that rotation forever, and in #3408 the rotation was the only thing that would ever have let the payment complete. The guard could not tell an in-flight charge from one that would never resolve; INV-PAY-016 makes the second kind resolve rather than weakening the guard.
+
 ---
 
 ## Notifications

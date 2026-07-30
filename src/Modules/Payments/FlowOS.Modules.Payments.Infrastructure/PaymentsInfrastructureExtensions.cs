@@ -46,6 +46,10 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<AcceptPaymentHandler>();
         services.AddScoped<RefundPaymentHandler>();
         services.AddScoped<RecordOfflinePaymentHandler>();
+        // #3417 — the handler and the only thing that resolves it, registered together (see the note below
+        // on orphaned handlers).
+        services.AddScoped<ExpireStalePaymentsHandler>();
+        services.AddHostedService<PaymentExpiryWorker>();
         // #2872 — the PrivatBank «Термінал» (NFC POS) charge handlers (InitiatePosCharge /
         // MarkPosChargeCompleted / MarkPosChargeFailed) are intentionally NOT registered here yet: their
         // production caller is the Web-layer NFC POS client (#2871). Registering them now would make them

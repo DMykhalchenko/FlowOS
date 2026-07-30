@@ -247,6 +247,12 @@ else
         PaymentStatus.Failed => Localizer["Booking.Pay.Failed"],
         PaymentStatus.Refunded => Localizer["Booking.Pay.Refunded"],
         PaymentStatus.Pending => Localizer["Booking.Pay.Pending"],
+        // #3417 — Expired collapses into NotPaid DELIBERATELY, which #2982 otherwise forbids. The rule
+        // there is that branches saying different things to the student must stay apart; "you never
+        // paid" and "your checkout lapsed" say the same thing to the person reading it — no money left
+        // your account, book again — and differ only in FlowOS's internal bookkeeping. Named here rather
+        // than left to the fallback so the collapse is a decision on the page, not an oversight.
+        PaymentStatus.Expired => Localizer["Booking.Pay.NotPaid"],
         _ => Localizer["Booking.Pay.NotPaid"],
     };
 

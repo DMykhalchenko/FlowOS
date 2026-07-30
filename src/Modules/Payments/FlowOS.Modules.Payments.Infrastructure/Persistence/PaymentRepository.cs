@@ -44,6 +44,16 @@ public sealed class PaymentRepository : IPaymentRepository
         return query.CountAsync(cancellationToken);
     }
 
+    // Oldest first, and bounded: a backlog that has built up over an outage drains across several ticks
+    // instead of loading every stale row of every tenant into one transaction.
+    public async Task<IReadOnlyList<Payment>> GetStalePendingAsync(
+        DateTimeOffset createdBefore, int take, CancellationToken cancellationToken)
+        => await _db.Payments
+            .Where(p => p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
+            .OrderBy(p => p.CreatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
     public Task AddAsync(Payment payment, CancellationToken cancellationToken)
     {
         _db.Payments.Add(payment);

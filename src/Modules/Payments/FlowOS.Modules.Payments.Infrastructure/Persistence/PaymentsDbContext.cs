@@ -99,9 +99,15 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.FailedAt).HasColumnName("failed_at");
             b.Property(p => p.RefundedAt).HasColumnName("refunded_at");
             b.Property(p => p.RefundOwedAt).HasColumnName("refund_owed_at");
+            b.Property(p => p.ExpiredAt).HasColumnName("expired_at");
             b.Ignore(p => p.DomainEvents);
 
             b.HasIndex(nameof(Payment.TenantId)).HasDatabaseName("ix_payments_tenant_id");
+            // #3417 — the expiry sweep's query, and the only one that reads across tenants: status first
+            // (it is the selective term — Pending is a small minority of a mature table), created_at second
+            // so the age cut and the oldest-first ordering are both served by the same index.
+            b.HasIndex(nameof(Payment.Status), nameof(Payment.CreatedAt))
+             .HasDatabaseName("ix_payments_status_created_at");
             b.HasIndex(nameof(Payment.TenantId), nameof(Payment.OrderId))
              .IsUnique()
              .HasDatabaseName("uq_payments_tenant_order_id");

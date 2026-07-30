@@ -28,6 +28,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public DateTimeOffset? RefundedAt { get; private set; }
     public string? RefundReason { get; private set; }
     public DateTimeOffset? RefundOwedAt { get; private set; }
+    public DateTimeOffset? ExpiredAt { get; private set; }
 
     // #2872 — the PrivatBank «Термінал» (NFC POS) operation token, recorded when the in-person charge is
     // handed to the terminal app and kept so the check.php/reverse.php calls can correlate the operation
@@ -66,11 +67,50 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         return payment;
     }
 
+    // #3417 — the states an AUTHORITATIVE settlement may still act on.
+    //
+    // Expired is here on purpose, and it is the load-bearing half of the fix. The reaper marks a payment
+    // Expired because no callback arrived in time — that is a presumption about an abandoned checkout,
+    // never a fact about the money, and the provider is the only authority on whether the charge went
+    // through. If expiry closed the row for good, a charge that SUCCEEDED at the bank and whose callback
+    // landed late would be rejected forever, and the studio would have taken money FlowOS denies having.
+    // Expiry must be cheap to undo, or it is worse than the deadlock it replaces.
+    //
+    // Deliberately NOT extended to AttachMonobankInvoice / InitiatePosCharge: those START a charge, and a
+    // lapsed row is not somewhere to start one. Settling an expired attempt is recovery; opening a new
+    // attempt on it would resurrect a checkout the student walked away from.
+    //
+    // Public because the application layer needs the same question answered: ProcessLiqPayCallbackHandler
+    // short-circuits repeat callbacks BEFORE reaching the aggregate, and if it decided settleability from
+    // its own copy of this list the two would drift — silently, in the direction of dropping a real
+    // payment. One predicate, asked in both places.
+    public bool IsSettleable => Status is PaymentStatus.Pending or PaymentStatus.Expired;
+
+    // #3417 — the in-flight window ran out with no callback. Pending is transient, not absorbing
+    // (INV-PAY-016): until this existed, an abandoned checkout, a provider outage or a swallowed webhook
+    // left a row Pending forever, and RotatePaymentProviderCredentialHandler's tenant-wide Pending count
+    // (INV-PAY-012, correct and unchanged) turned that row into a permanent block on the credential
+    // change that was often the only thing that would have let the payment complete (#3408).
+    //
+    // Idempotent: at-least-once sweeping must be able to see the same stale row twice.
+    public void Expire(DateTimeOffset now)
+    {
+        if (Status is PaymentStatus.Expired)
+            return;
+
+        if (Status != PaymentStatus.Pending)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        Status = PaymentStatus.Expired;
+        ExpiredAt = now;
+        _events.Add(new PaymentExpired(TenantId, Id, OrderId, now));
+    }
+
     public void Accept(string method, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(method);
 
-        if (Status != PaymentStatus.Pending)
+        if (!IsSettleable)
             throw new InvalidOperationException("payment.invalid_transition");
 
         Status = PaymentStatus.Accepted;
@@ -83,7 +123,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
 
-        if (Status != PaymentStatus.Pending)
+        if (!IsSettleable)
             throw new InvalidOperationException("payment.invalid_transition");
 
         Status = PaymentStatus.Completed;
@@ -96,7 +136,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
 
-        if (Status != PaymentStatus.Pending)
+        if (!IsSettleable)
             throw new InvalidOperationException("payment.invalid_transition");
 
         Status = PaymentStatus.Failed;
@@ -119,7 +159,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
 
-        if (Status != PaymentStatus.Pending)
+        if (!IsSettleable)
             return; // idempotent — same invoiceId, already processed
 
         if (MonobankInvoiceId is null)
@@ -135,7 +175,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
 
-        if (Status != PaymentStatus.Pending)
+        if (!IsSettleable)
             return; // idempotent
 
         if (MonobankInvoiceId is null)
@@ -169,8 +209,8 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         ArgumentException.ThrowIfNullOrWhiteSpace(bankReference);
 
         // Idempotent: check.php can be polled more than once, and a terminal state is sticky — a late
-        // result never flips an already-settled charge.
-        if (Status != PaymentStatus.Pending)
+        // result never flips an already-settled charge. Expired is not settled, only presumed (#3417).
+        if (!IsSettleable)
             return;
 
         if (PosOperationToken is null)
@@ -186,7 +226,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
 
-        if (Status != PaymentStatus.Pending)
+        if (!IsSettleable)
             return; // idempotent, same as completion
 
         if (PosOperationToken is null)

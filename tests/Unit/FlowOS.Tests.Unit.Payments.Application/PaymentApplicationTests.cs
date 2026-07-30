@@ -35,6 +35,12 @@ file sealed class FakePaymentRepository : IPaymentRepository
             && (status == null || p.Status == status)).Skip(skip).Take(take).ToList());
     public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken ct)
         => Task.FromResult(_store.Count(p => p.TenantId == tenantId && (status == null || p.Status == status)));
+    // #3417 — cross-tenant on purpose (the sweep has no tenant in context), so this fake does NOT filter
+    // by tenant either: a fake that quietly narrowed it would hide the very property under test.
+    public Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store
+            .Where(p => p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
+            .OrderBy(p => p.CreatedAt).Take(take).ToList());
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
 
     // Both aggregates ride the same PaymentsDbContext, so this one commit is what persists the #3388
@@ -786,5 +792,96 @@ public sealed class PaymentApplicationTests
             CancellationToken.None);
 
         Assert.Null(monobank.LastVerifiedAt);
+    }
+
+    // ── Stale-payment expiry (#3417) ──────────────────────────────────────
+    //
+    // These close the #3408 deadlock end to end, so they are written as the DEADLOCK, not as three
+    // unrelated unit assertions: a stranded Pending row blocked the credential rotation that was the only
+    // thing that could ever have let that payment settle. Asserting only "Expire() sets Expired" would
+    // pass while the studio stayed locked out — the state change is not the fix, the unblocking is.
+
+    // The clock is moved by the COMMAND, not by backdating a row: Payment.Create stamps CreatedAt from
+    // UtcNow and nothing may overwrite it, so a sweep run two days from now is how a fresh row becomes
+    // stale in a test. That also keeps the test honest about what the TTL is measured against.
+    private static ExpireStalePaymentsCommand SweepTwoDaysFromNow() =>
+        new(DateTimeOffset.UtcNow.AddDays(2), TimeSpan.FromHours(24));
+
+    private static RotatePaymentProviderCredentialHandler Rotate(
+        IPaymentRepository payments, IPaymentProviderConnectionRepository connections) =>
+        new(connections, new FakeCredentialEncryptionService(), payments);
+
+    [Fact]
+    public async Task StrandedPendingPayment_BlocksCredentialRotation_UntilItIsExpired()
+    {
+        var repo = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedTo(PaymentProvider.LiqPay));
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-stranded");
+
+        // The deadlock as #3408 found it.
+        var blocked = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Rotate(repo, connections).HandleAsync(
+                new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.LiqPay, "new-key"), CancellationToken.None));
+        Assert.Equal("payment.provider_disconnect_blocked_pending_payments", blocked.Message);
+
+        var expired = await new ExpireStalePaymentsHandler(repo).HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None);
+        Assert.Equal(1, expired);
+
+        // The guard is untouched (INV-PAY-012 still counts Pending tenant-wide) — the row simply stopped
+        // being Pending, which is the whole shape of the fix.
+        await Rotate(repo, connections).HandleAsync(
+            new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.LiqPay, "new-key"), CancellationToken.None);
+    }
+
+    // The control, and the one that would catch a TTL applied to the wrong field or a sweep that expires
+    // everything it finds: a payment still inside its window must survive, and must still block.
+    [Fact]
+    public async Task PaymentInsideItsWindow_IsNotExpired_AndStillBlocksRotation()
+    {
+        var repo = new FakePaymentRepository();
+        var connections = new FakeProviderConnectionRepository(ConnectedTo(PaymentProvider.LiqPay));
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-in-flight");
+
+        var expired = await new ExpireStalePaymentsHandler(repo).HandleAsync(
+            new ExpireStalePaymentsCommand(DateTimeOffset.UtcNow, TimeSpan.FromHours(24)), CancellationToken.None);
+
+        Assert.Equal(0, expired);
+        Assert.Equal(1, await repo.CountByTenantAsync(Tenant, PaymentStatus.Pending, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Rotate(repo, connections).HandleAsync(
+                new RotatePaymentProviderCredentialCommand(Tenant, PaymentProvider.LiqPay, "new-key"), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Sweep_WithNothingStale_SavesNothing()
+    {
+        var repo = new FakePaymentRepository();
+        await APendingLiqPayPaymentAsync(repo, new FakeSignatureService(), "order-in-flight");
+        var before = repo.SaveCount;
+
+        await new ExpireStalePaymentsHandler(repo).HandleAsync(
+            new ExpireStalePaymentsCommand(DateTimeOffset.UtcNow, TimeSpan.FromHours(24)), CancellationToken.None);
+
+        Assert.Equal(before, repo.SaveCount);
+    }
+
+    // A late callback still settles the row the sweep gave up on. The domain guard is covered in
+    // PaymentExpiryTests; this asserts the CALLBACK HANDLER reaches it rather than refusing first — the
+    // money moved at the bank, and FlowOS not recording it is the worst outcome in this whole issue.
+    [Fact]
+    public async Task LiqPayCallback_ArrivingAfterExpiry_StillCompletesThePayment()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeSignatureService();
+        await APendingLiqPayPaymentAsync(repo, sig, "order-late-callback");
+        await new ExpireStalePaymentsHandler(repo).HandleAsync(SweepTwoDaysFromNow(), CancellationToken.None);
+
+        await LiqPayCallback(repo, sig, new FakeProviderConnectionRepository(ConnectedTo(PaymentProvider.LiqPay)))
+            .HandleAsync(
+                new ProcessLiqPayCallbackCommand(Tenant, "data", "signature", "order-late-callback", "success", null),
+                CancellationToken.None);
+
+        var payment = await repo.FindByOrderIdAsync(Tenant, "order-late-callback", CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
     }
 }
