@@ -1,5 +1,9 @@
 # FlowOS Documentation Map
 
+**What:** the stable top-level map of `docs/` — pick an area, then go.
+**Answer:** use `flowos context` for the exhaustive per-file index; use this file only to pick an *area* when you don't yet know the doc.
+**Status:** as-built.
+
 ## Purpose
 
 This file is the **stable top-level map** of `docs/` — one entry per area, so you can pick the right area and go. It is deliberately **not** an exhaustive per-file index: that list drifts the moment a doc is added, and this file had drifted (it listed ~120 of 479 files, ADRs 0001–0006 of 17). The exhaustive, always-fresh index is **generated**.

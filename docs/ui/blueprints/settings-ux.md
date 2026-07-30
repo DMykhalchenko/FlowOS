@@ -11,7 +11,7 @@ Define the settings information architecture and configuration experience for Fl
 
 - Settings UI reads and writes application/API contracts; visibility never exceeds authorization (a hidden control is not a security boundary — the server still enforces the policy). See `docs/architecture/authorization-model.md`.
 - Tenant-owned settings are scoped to the active tenant; switching tenant reloads tenant settings.
-- Platform billing settings are separate from studio↔client payment settings (a hard project rule).
+- Platform billing settings are separate from studio↔client payment settings — a hard project rule (`AGENTS.md` → Development Rules), enforced at the domain level per `docs/architecture/saas-readiness.md` → *Payments and Billing Separation Checklist*.
 
 ## Two Settings Domains
 
