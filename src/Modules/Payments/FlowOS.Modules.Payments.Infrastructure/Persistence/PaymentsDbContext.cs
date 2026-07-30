@@ -98,6 +98,7 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.CompletedAt).HasColumnName("completed_at");
             b.Property(p => p.FailedAt).HasColumnName("failed_at");
             b.Property(p => p.RefundedAt).HasColumnName("refunded_at");
+            b.Property(p => p.RefundOwedAt).HasColumnName("refund_owed_at");
             b.Ignore(p => p.DomainEvents);
 
             b.HasIndex(nameof(Payment.TenantId)).HasDatabaseName("ix_payments_tenant_id");

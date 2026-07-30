@@ -321,7 +321,7 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
         new FlowOS.Modules.Payments.Application.Queries.PaymentDto(
             Guid.NewGuid(), $"order-{Guid.NewGuid():N}", Guid.Empty, amountKopecks,
             description, status, createdAt,
-            null, null, null, "Daria Koval", null, null, null, null));
+            null, null, null, "Daria Koval", null, null, null, null, null));
 
     private sealed class PaymentsOnlyFeedStore(IReadOnlyList<PaymentFeedItem> items) : IActiveFeedStore
     {

@@ -27,6 +27,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public string? AcceptedMethod { get; private set; }
     public DateTimeOffset? RefundedAt { get; private set; }
     public string? RefundReason { get; private set; }
+    public DateTimeOffset? RefundOwedAt { get; private set; }
 
     // #2872 — the PrivatBank «Термінал» (NFC POS) operation token, recorded when the in-person charge is
     // handed to the terminal app and kept so the check.php/reverse.php calls can correlate the operation
@@ -208,5 +209,24 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         RefundReason = reason;
         RefundedAt = now;
         _events.Add(new PaymentRefunded(TenantId, Id, OrderId, reason, now));
+    }
+
+    // DEC-069 — cancelling the booking this payment funded records the obligation; it makes no
+    // provider-side call (#3419's scope). Idempotent: at-least-once outbox delivery must be able to
+    // see the same cancellation twice without erroring on the second one.
+    public void MarkRefundOwed(string reason, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+
+        if (Status is PaymentStatus.RefundOwed)
+            return;
+
+        if (Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
+            throw new InvalidOperationException("payment.refund_owed_requires_completed");
+
+        Status = PaymentStatus.RefundOwed;
+        RefundReason = reason;
+        RefundOwedAt = now;
+        _events.Add(new PaymentRefundOwed(TenantId, Id, OrderId, reason, now));
     }
 }

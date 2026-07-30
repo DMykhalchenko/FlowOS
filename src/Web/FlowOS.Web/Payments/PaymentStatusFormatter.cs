@@ -11,6 +11,7 @@ internal static class PaymentStatusFormatter
         "Failed" => "Не вдалося",
         "Refunded" => "Повернено",
         "Accepted" => "Прийнято",
+        "RefundOwed" => "Потрібно повернути",
         _ => status,
     };
 }

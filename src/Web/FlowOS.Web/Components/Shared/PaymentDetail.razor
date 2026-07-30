@@ -64,6 +64,13 @@
                     <span class="pd-row-rt">@refundedAt.ToLocalTime().ToString("d MMM, HH:mm")</span>
                 </div>
             }
+            @if (Payment.Payment.RefundOwedAt is { } refundOwedAt)
+            {
+                <div class="pd-row">
+                    <span class="pd-row-tx">@AdminLocalizer["Payments.RefundOwedOn"]</span>
+                    <span class="pd-row-rt">@refundOwedAt.ToLocalTime().ToString("d MMM, HH:mm")</span>
+                </div>
+            }
         </div>
     }
 

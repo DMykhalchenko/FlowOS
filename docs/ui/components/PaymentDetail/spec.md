@@ -38,7 +38,7 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState`.
 | The payment is… | The sheet shows | The dock offers |
 |---|---|---|
 | **pending** | amount hero + the three payment-method rows (the accept's input) | «Назад» + **«Прийняти»** (primary, gated on a method being chosen) |
-| **settled** (accepted · failed · refunded) | amount hero + a **record** of what happened (accepted-on / refunded-on line-rows) — no method chooser, because there is nothing to accept | **«Назад» only** |
+| **settled** (accepted · failed · refunded · **refund-owed**) | amount hero + a **record** of what happened (accepted-on / refunded-on / **refund-owed-on** line-rows) — no method chooser, because there is nothing to accept | **«Назад» only** |
 
 A key that acts on state which no longer applies is exactly what the family law forbids (component-canon §6b) — the same reason `StudentDetail` drops «Привітати» once a student is greeted.
 
@@ -57,6 +57,7 @@ There is no loading or error *load* state — the item is fully known from the f
 ## Behaviour notes
 
 - **Refund is not here, by design.** The group's source (`GetPendingPaymentsForHost`) filters to `PaymentStatus.Pending`, so a row is never an accepted/completed payment and Refund — which needs one — can never apply. The retired `PaymentsPage`'s Refund sheet was unreachable dead code for the same reason and was not carried over (#2326).
+- **`RefundOwed` is a read-only record, not an action (DEC-069, #3415).** Cancelling a booking whose payment was `Completed`/`Accepted` transitions it to `RefundOwed` (`Payment.MarkRefundOwed`); this sheet only shows *when* the obligation was recorded («Потрібно повернути» + refund-owed-on line-row), the same shape as the refunded-on row. There is no in-sheet settle action — provider-side refund is out of scope here and tracked separately (#3419).
 - **«Записати» (Record) is _not_ this component.** It is a group-level trigger above the drum with its own `.pay-*` sheet: no payment exists to open until the form is submitted, so it is not an item next-move. See `pages/me/feed/spec.md`.
 - **The accept next-move is threaded through a concrete type** (`PaymentFeedItem.Payment`), not a formal `IFeedItem` next-move member — the same contract gap `SpaceDetail` names; pending ADR-level work.
 

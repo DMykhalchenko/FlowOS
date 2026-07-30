@@ -7,12 +7,12 @@ public sealed record PaymentDto(
     string Description, string Status, DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt, DateTimeOffset? FailedAt, string? FailureCode,
     string? ClientDisplayName, DateTimeOffset? AcceptedAt, string? AcceptedMethod,
-    DateTimeOffset? RefundedAt, string? RefundReason)
+    DateTimeOffset? RefundedAt, string? RefundReason, DateTimeOffset? RefundOwedAt)
 {
     public static PaymentDto From(Payment p) => new(
         p.Id.Value, p.OrderId, p.ClientId.Value, p.AmountKopecks,
         p.Description, p.Status.ToString(), p.CreatedAt,
         p.CompletedAt, p.FailedAt, p.FailureCode,
         p.ClientDisplayName, p.AcceptedAt, p.AcceptedMethod,
-        p.RefundedAt, p.RefundReason);
+        p.RefundedAt, p.RefundReason, p.RefundOwedAt);
 }

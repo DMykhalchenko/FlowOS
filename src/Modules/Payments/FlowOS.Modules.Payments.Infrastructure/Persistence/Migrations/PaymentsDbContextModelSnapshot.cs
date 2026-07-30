@@ -153,6 +153,10 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("pos_operation_token");
 
+                    b.Property<DateTimeOffset?>("RefundOwedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refund_owed_at");
+
                     b.Property<string>("RefundReason")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)")
