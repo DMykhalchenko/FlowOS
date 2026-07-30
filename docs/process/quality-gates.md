@@ -103,6 +103,41 @@ Coverage workflow baseline:
   - per-test-project cobertura files retained as artifacts;
   - architecture and tenant-isolation test visibility included via their test projects.
 
+## E2E Suite Gate (`Category=RequiresE2E`)
+
+`RequiresE2E` is excluded from every local/CI gate above (`./dev.ps1 fast`, `ci`, `integration`) and
+from the `flowos/ci` daemon pipeline — live-browser, two-actor flows are structurally unsuited to a
+per-push gate (flaky against a shared staging DB, slow, needs a signed-in HOST account). #3390 fixed
+the suite to report honestly (skip what it cannot run, fail on real defects) instead of silently
+passing; #3394 closes the remaining gap — a suite that is correct and unobserved is the same outcome
+as one that is green and wrong.
+
+- **Trigger**: a daily scheduled run (`E2EStagingScheduler` in the `flowos-ops` daemon,
+  [flowos-ops#869](https://github.com/DMykhalchenko/flowos-ops/pull/869)), gated behind
+  `E2E:ScheduleEnabled` (default off until the environment below is provisioned) — not a PR-gating
+  run. Rationale: the cheap option (scheduled + reported) closes the observability gap without
+  blocking every PR on a live-browser suite; see #3394 for the full decision. It runs a plain
+  `ssh <host> "bash -s"` round-trip (credentials piped over stdin, never argv) rather than going
+  through the `deploy-staging` job-dispatch/`PipelineRunner` path — that reporter assumes every job
+  has an owning commit/PR to post a GitHub status against, which a nightly probe doesn't have.
+- **Environment**: staging (`E2E:BaseUrl`), executed via SSH (`E2E:SshHost`) on a host with the
+  product checkout (`E2E:WorkingDir`) and Playwright browsers — the daemon's own runtime host (the
+  VPS) does not have those.
+- **Visibility**: pass/fail/skip summary (parsed from `dotnet test`'s summary line) posted to the
+  team Telegram chat (`flowos msg watch`), the same channel every deploy/CI alert already uses — no
+  dashboard, no separate polling.
+- **Required credentials/host deps** (provisioned by an operator, not by the daemon):
+  - `E2E:Email` / `E2E:Password` (secrets `E2E_STAGING_EMAIL` / `E2E_STAGING_PASSWORD` in
+    `secrets/ops.sops.env`) — any signed-in account works (`AuthHelper` only signs in, it has no role
+    requirement itself), but the `/admin/*` scenarios need a **HOST-role** account specifically, so
+    the provisioned account should be HOST. See `flowos-ops/docs/runbooks/deploy-and-secrets.md`.
+  - The account must exist on whatever environment `E2E:BaseUrl` points at — staging runs the
+    reference profile, not the `demo` seed profile, so this is a real provisioned account, not one of
+    the `demo-s1`…`demo-s8` scenario logins.
+  - WebKit cannot launch on the current dev host (missing `libavif16`) — this surfaces as an honest
+    per-browser skip (#3390), not a suite failure; installing the missing system library on the host
+    that runs the scheduled job is optional, not blocking, for this gate to be useful.
+
 ## Local vs CI
 
 - Local gate is fast feedback and pre-push safety.
