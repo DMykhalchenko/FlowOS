@@ -24,6 +24,15 @@
 > workspace dashboard (`/dashboard`); the sidebar "Dashboard" item points there.
 > See TRC-LANDING-UI-001 (#599).
 
+> **WCAG AA contrast fix (#3393)** — `.lp-eyebrow`, `.lp-btn-ghost`'s label, and `.lp-hero-note` used
+> plain `--take`/`--sumi-3` at 3.6:1/2.96:1 on `--paper`, below the 4.5:1 floor this spec's own
+> §Colour contrast row requires; `.lp-btn-primary`'s `--ink-on-take` on plain `--take` was 3.7:1.
+> Re-pointed to `--take-ink`/`--sumi-2`/`--take-dark` (see `docs/ui/design-tokens.md`) — same washi
+> palette, darker tier. The decorative `.lp-b2-wheel` (`aria-hidden="true"`, blurred/faded near/far
+> event cards) stays as-is: its blur/opacity make the near/far text illegible by design, and the
+> section's real content is the adjacent, non-hidden heading — `AccessibilityTests.cs` excludes it
+> from the automated scan rather than force a contrast value that would defeat the depth effect.
+
 ---
 
 ## 1. Product Positioning and Value Proposition

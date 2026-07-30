@@ -105,3 +105,7 @@ rest (respects `prefers-reduced-motion`).
 - Re-entry on public non-landing surfaces (storefront/booking) currently relies on the settings row
   (auth) or the landing footer; a universal public footer does not exist in FlowOS (page-canon §1 —
   the app shell is footer-less). If a universal public footer lands later, add the link there too.
+- **WCAG AA contrast fix (#3393)** — `.cc-key-primary` (**Прийняти всі**) carried `--ink-on-take` on
+  plain `--take`, 3.7:1, below the 4.5:1 floor this spec's own "AA contrast both themes" line
+  requires. Background moved to `--take-dark` (`= --take-hi`, already used for its hover state) —
+  4.71:1 light / 8.11:1 dark. No new colour, no visual-language change.
