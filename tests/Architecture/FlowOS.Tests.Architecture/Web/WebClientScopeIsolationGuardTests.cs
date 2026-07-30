@@ -9,8 +9,8 @@ namespace FlowOS.Tests.Architecture.Web;
 /// Web-layer I*Client implementation isolates each operation in its own DI child scope
 /// (IServiceScopeFactory, see StudioSettingsClient) instead of constructor-injecting a
 /// circuit-lifetime Scoped repository/handler/DbContext. This allowlist tracks clients not yet
-/// migrated (#2454 tracks the rollout) — remove a name only once its class stops
-/// constructor-injecting a circuit-lifetime dependency; do not add new names to it.
+/// migrated (#3406 tracks the rollout; #2454 opened it and is closed) — remove a name only once
+/// its class stops constructor-injecting a circuit-lifetime dependency; do not add new names to it.
 /// </summary>
 public sealed class WebClientScopeIsolationGuardTests
 {
@@ -100,7 +100,7 @@ public sealed class WebClientScopeIsolationGuardTests
             offenders.Count == 0,
             "These migrated Web clients still constructor-inject a circuit-lifetime Scoped dependency " +
             "(repository/handler/DbContext) instead of resolving it per-operation via IServiceScopeFactory " +
-            $"(#2454, ADR-0014): {string.Join("; ", offenders)}");
+            $"(#3406, ADR-0014): {string.Join("; ", offenders)}");
     }
 
     [Fact]
@@ -115,9 +115,20 @@ public sealed class WebClientScopeIsolationGuardTests
             $"drop them from NotYetMigrated): {string.Join(", ", stale)}");
     }
 
+    // #3406 — the hazard also travels wrapped. An UNMIGRATED client is a Scoped object holding
+    // circuit-lifetime handlers, so injecting it is injecting them; but its type name ends in
+    // "Client", which the suffix list above does not recognise. That blind spot was not theoretical:
+    // PaymentsFeedSource (IHostPaymentClient) and SpacesFeedSource (ICollaborationClient,
+    // IPractitionerScheduleClient) PASSED this guard while carrying the whole race onto the /me/feed
+    // ring — the same surface and the same shape as #3396. A guard that reads the suffix rather than
+    // the lifetime blesses whatever renames itself.
+    private static bool IsUnmigratedClientInterface(Type type) =>
+        type.Name.StartsWith('I') && NotYetMigrated.Contains(type.Name[1..]);
+
     private static bool IsCircuitLifetimeDependency(Type type) =>
         CircuitLifetimeSuffixes.Any(suffix => type.Name.EndsWith(suffix, StringComparison.Ordinal))
-        || type.Name.Contains("DbContext", StringComparison.Ordinal);
+        || type.Name.Contains("DbContext", StringComparison.Ordinal)
+        || IsUnmigratedClientInterface(type);
 
     private static IEnumerable<Type> WebClientTypes() =>
         typeof(FlowOS.Web.Admin.IStudioSettingsClient).Assembly.GetTypes()
@@ -151,6 +162,15 @@ public sealed class WebClientScopeIsolationGuardTests
         "HostFeedSource",
         "TeacherFeedSource",
         "NewStudentsFeedSource",
+        // #3406 — these two were never migrated; they were INVISIBLE. Both inject an unmigrated client
+        // rather than a bare handler, and until this commit the check read the type-name suffix, so
+        // "Client" slipped past a list of Repository/Handler/DbContext and the guard reported them clean.
+        // Both are on the ring that DefaultActiveFeedStore fans out — the /me/feed surface where the same
+        // race produced 31 «A second operation was started on this context instance» in five minutes
+        // (#3396). They come off this list when their client comes off NotYetMigrated, not before: the
+        // entry exists only because the client does.
+        "PaymentsFeedSource",       // IHostPaymentClient
+        "SpacesFeedSource",         // ICollaborationClient, IPractitionerScheduleClient
     };
 
     [Fact]
