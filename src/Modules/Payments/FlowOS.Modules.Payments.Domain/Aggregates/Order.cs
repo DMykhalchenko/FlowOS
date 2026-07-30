@@ -1,0 +1,89 @@
+using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Domain.Events;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Payments.Domain.Aggregates;
+
+// ADR-0017 — what is OWED. A Payment is one settlement row against it; paid-state is the balance of
+// those rows and is stored nowhere.
+//
+// The subject list is what keeps Booking free of money state: it holds opaque strings ("booking-<guid>")
+// that Payments never interprets, so the module boundary of ADR-0004 is unchanged — Payments still knows
+// nothing about bookings, and Booking still references nothing here. It is append-only because the trail
+// from a rescheduled booking back to the money that paid for it is the whole point; losing it is how the
+// carry-forward ended up writing a second settled row (#3443).
+public sealed class Order : ITenantOwned, IHasDomainEvents
+{
+    private readonly List<object> _events = [];
+    private readonly List<string> _subjectRefs = [];
+
+    public OrderId Id { get; private set; }
+    public TenantId TenantId { get; private set; }
+    public PaymentClientId ClientId { get; private set; }
+    public long AmountDueKopecks { get; private set; }
+    public string Description { get; private set; } = string.Empty;
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public IReadOnlyList<string> SubjectRefs => _subjectRefs;
+
+    // The one the order stands for NOW. Reads of "which booking is this order about?" must use this and
+    // not SubjectRefs[0], or a rescheduled order answers with the booking it no longer covers.
+    public string CurrentSubjectRef => _subjectRefs[^1];
+
+    public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+    public void ClearDomainEvents() => _events.Clear();
+
+    // Required by EF Core for materialization.
+    private Order() { }
+
+    private Order(OrderId id, TenantId tenantId, PaymentClientId clientId, string subjectRef,
+        long amountDueKopecks, string description, DateTimeOffset createdAt)
+    {
+        Id = id; TenantId = tenantId; ClientId = clientId;
+        AmountDueKopecks = amountDueKopecks; Description = description; CreatedAt = createdAt;
+        _subjectRefs.Add(subjectRef);
+    }
+
+    public static Order Create(TenantId tenantId, PaymentClientId clientId, string subjectRef,
+        long amountDueKopecks, string description, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(subjectRef);
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+
+        // Zero is legitimate — a free class is an order that owes nothing, and it still needs to exist so
+        // a comp against it can be recorded. Negative is not.
+        if (amountDueKopecks < 0)
+            throw new InvalidOperationException("payment.amount_invalid");
+
+        var order = new Order(OrderId.New(), tenantId, clientId, subjectRef, amountDueKopecks, description, now);
+        order._events.Add(new OrderCreated(tenantId, order.Id, clientId, subjectRef, amountDueKopecks, description, now));
+        return order;
+    }
+
+    // Idempotent: appending the subject the order already stands for is a no-op, so at-least-once
+    // delivery of whatever triggers a repoint cannot grow the list without bound.
+    public void RepointSubject(string subjectRef, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(subjectRef);
+
+        if (CurrentSubjectRef == subjectRef)
+            return;
+
+        var previous = CurrentSubjectRef;
+        _subjectRefs.Add(subjectRef);
+        _events.Add(new OrderSubjectRepointed(TenantId, Id, previous, subjectRef, now));
+    }
+
+    // The balance, computed from the settlement rows the caller loaded for this order. Deliberately a
+    // parameter and not a navigation: a Payment is its own aggregate, so the order does not own the rows
+    // and must not be able to load them.
+    public long OutstandingKopecks(IEnumerable<SettlementLine> settlements)
+        => AmountDueKopecks - settlements.Sum(s => s.SettledKopecks);
+
+    // "Is this paid?" — the derived answer, stored on neither side. Less-or-equal rather than equal so an
+    // over-settled order (a comp recorded on top of a charge that then landed) still reads as settled
+    // instead of as a debt.
+    public bool IsSettled(IEnumerable<SettlementLine> settlements) => OutstandingKopecks(settlements) <= 0;
+}

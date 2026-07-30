@@ -14,7 +14,7 @@ public sealed class PaymentExpiryTests
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
 
     private static Payment Pending() =>
-        Payment.Create(Tenant, Client, $"order-{Guid.NewGuid():N}", 10000, "Test payment");
+        Payment.Create(Tenant, OrderId.New(), Client, $"order-{Guid.NewGuid():N}", 10000, "Test payment");
 
     private static Payment Expired()
     {

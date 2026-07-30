@@ -7,7 +7,14 @@ namespace FlowOS.Modules.Payments.Application.Queries;
 public interface IPaymentRepository
 {
     Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken cancellationToken);
-    Task<Payment?> FindByOrderIdAsync(TenantId tenantId, string orderId, CancellationToken cancellationToken);
+    // ADR-0017 — the provider's own matching key, unique per tenant: a callback names this string and must
+    // resolve exactly one settlement row. NOT the way to find "the payment for booking X" — that goes
+    // through IOrderRepository.FindBySubjectRefAsync and then GetByOrderAsync, because an order may carry
+    // several settlements and several subjects over its life.
+    Task<Payment?> FindByProviderOrderRefAsync(TenantId tenantId, string providerOrderRef, CancellationToken cancellationToken);
+
+    // Every settlement row against one order — the ledger the balance is derived from.
+    Task<IReadOnlyList<Payment>> GetByOrderAsync(OrderId orderId, TenantId tenantId, CancellationToken cancellationToken);
     Task<Payment?> FindByMonobankInvoiceIdAsync(MonobankInvoiceId invoiceId, CancellationToken cancellationToken);
     Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, int skip, int take, CancellationToken cancellationToken);
 

@@ -11,7 +11,17 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
     public PaymentId Id { get; private set; }
     public TenantId TenantId { get; private set; }
-    public string OrderId { get; private set; } = string.Empty;
+
+    // ADR-0017 — the order this row settles. What used to be a string derived from the booking is now two
+    // separate things: this identity, and the provider-facing reference below.
+    public OrderId OrderId { get; private set; }
+
+    // The string a provider hands back on its callback, unique per tenant (uq_payments_tenant_order_id).
+    // It is the ONLY identifier in this aggregate that ever leaves FlowOS, and it is never rewritten once
+    // assigned — DEC-070 rejected re-pointing it precisely because an in-flight callback is matched on it.
+    public string ProviderOrderRef { get; private set; } = string.Empty;
+
+    public SettlementKind Kind { get; private set; }
     public PaymentClientId ClientId { get; private set; }
     public long AmountKopecks { get; private set; }
     public string Description { get; private set; } = string.Empty;
@@ -43,27 +53,38 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     // Required by EF Core for materialization.
     private Payment() { }
 
-    private Payment(PaymentId id, TenantId tenantId, string orderId, PaymentClientId clientId,
-        long amountKopecks, string description, string? clientDisplayName, DateTimeOffset createdAt)
+    private Payment(PaymentId id, TenantId tenantId, OrderId orderId, string providerOrderRef,
+        SettlementKind kind, PaymentClientId clientId, long amountKopecks, string description,
+        string? clientDisplayName, DateTimeOffset createdAt)
     {
-        Id = id; TenantId = tenantId; OrderId = orderId; ClientId = clientId;
+        Id = id; TenantId = tenantId; OrderId = orderId; ProviderOrderRef = providerOrderRef;
+        Kind = kind; ClientId = clientId;
         AmountKopecks = amountKopecks; Description = description;
         ClientDisplayName = clientDisplayName;
         Status = PaymentStatus.Pending; CreatedAt = createdAt;
     }
 
-    public static Payment Create(TenantId tenantId, PaymentClientId clientId, string orderId,
-        long amountKopecks, string description, string? clientDisplayName = null)
+    public static Payment Create(TenantId tenantId, OrderId orderId, PaymentClientId clientId,
+        string providerOrderRef, long amountKopecks, string description,
+        SettlementKind kind = SettlementKind.Charge, string? clientDisplayName = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(orderId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerOrderRef);
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
 
-        if (amountKopecks <= 0)
+        // ADR-0017 — a zero-amount row is a legitimate settlement for every kind that moves NO money: a
+        // comp of a free class is exactly that, and the old blanket `<= 0` guard is what made it
+        // impossible to record one, leaving a host-added participant indistinguishable from an abandoned
+        // checkout (#3416). A charge of nothing is still meaningless, so that case keeps its guard.
+        if (amountKopecks < 0)
+            throw new InvalidOperationException("payment.amount_invalid");
+
+        if (amountKopecks == 0 && kind is SettlementKind.Charge or SettlementKind.Cash)
             throw new InvalidOperationException("payment.amount_invalid");
 
         var now = DateTimeOffset.UtcNow;
-        var payment = new Payment(PaymentId.New(), tenantId, orderId, clientId, amountKopecks, description, clientDisplayName, now);
-        payment._events.Add(new PaymentCreated(tenantId, payment.Id, orderId, clientId, amountKopecks, description, now));
+        var payment = new Payment(PaymentId.New(), tenantId, orderId, providerOrderRef, kind, clientId,
+            amountKopecks, description, clientDisplayName, now);
+        payment._events.Add(new PaymentCreated(tenantId, payment.Id, providerOrderRef, clientId, amountKopecks, description, now));
         return payment;
     }
 
@@ -103,7 +124,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
         Status = PaymentStatus.Expired;
         ExpiredAt = now;
-        _events.Add(new PaymentExpired(TenantId, Id, OrderId, now));
+        _events.Add(new PaymentExpired(TenantId, Id, ProviderOrderRef, now));
     }
 
     public void Accept(string method, DateTimeOffset now)
@@ -116,7 +137,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.Accepted;
         AcceptedAt = now;
         AcceptedMethod = method;
-        _events.Add(new PaymentAccepted(TenantId, Id, OrderId, method, now));
+        _events.Add(new PaymentAccepted(TenantId, Id, ProviderOrderRef, method, now));
     }
 
     public void MarkCompleted(string callbackData, DateTimeOffset now)
@@ -129,7 +150,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.Completed;
         CallbackData = callbackData;
         CompletedAt = now;
-        _events.Add(new PaymentCompleted(TenantId, Id, OrderId, now));
+        _events.Add(new PaymentCompleted(TenantId, Id, ProviderOrderRef, now));
     }
 
     public void MarkFailed(string failureCode, string callbackData, DateTimeOffset now)
@@ -143,7 +164,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         FailureCode = failureCode;
         CallbackData = callbackData;
         FailedAt = now;
-        _events.Add(new PaymentFailed(TenantId, Id, OrderId, failureCode, now));
+        _events.Add(new PaymentFailed(TenantId, Id, ProviderOrderRef, failureCode, now));
     }
 
     public void AttachMonobankInvoice(MonobankInvoiceId invoiceId, string pageUrl, DateTimeOffset now)
@@ -152,7 +173,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("payment.invalid_transition");
 
         MonobankInvoiceId = invoiceId;
-        _events.Add(new MonobankInvoiceCreated(TenantId, Id, OrderId, invoiceId, pageUrl, now));
+        _events.Add(new MonobankInvoiceCreated(TenantId, Id, ProviderOrderRef, invoiceId, pageUrl, now));
     }
 
     public void MarkCompletedByMonobank(string callbackData, DateTimeOffset now)
@@ -168,7 +189,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.Completed;
         CallbackData = callbackData;
         CompletedAt = now;
-        _events.Add(new MonobankPaymentCompleted(TenantId, Id, OrderId, MonobankInvoiceId.Value, now));
+        _events.Add(new MonobankPaymentCompleted(TenantId, Id, ProviderOrderRef, MonobankInvoiceId.Value, now));
     }
 
     public void MarkFailedByMonobank(string failureCode, string callbackData, DateTimeOffset now)
@@ -185,7 +206,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         FailureCode = failureCode;
         CallbackData = callbackData;
         FailedAt = now;
-        _events.Add(new MonobankPaymentFailed(TenantId, Id, OrderId, MonobankInvoiceId.Value, failureCode, now));
+        _events.Add(new MonobankPaymentFailed(TenantId, Id, ProviderOrderRef, MonobankInvoiceId.Value, failureCode, now));
     }
 
     // #2872 — the in-person PrivatBank «Термінал» (NFC POS) charge is realtime and BANK-CONFIRMED, so it
@@ -201,7 +222,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("payment.pos_charge_already_initiated");
 
         PosOperationToken = token;
-        _events.Add(new PosChargeInitiated(TenantId, Id, OrderId, now));
+        _events.Add(new PosChargeInitiated(TenantId, Id, ProviderOrderRef, now));
     }
 
     public void MarkPosChargeCompleted(string bankReference, DateTimeOffset now)
@@ -219,7 +240,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.Completed;
         CallbackData = bankReference;
         CompletedAt = now;
-        _events.Add(new PosChargeCompleted(TenantId, Id, OrderId, now));
+        _events.Add(new PosChargeCompleted(TenantId, Id, ProviderOrderRef, now));
     }
 
     public void MarkPosChargeFailed(string failureCode, DateTimeOffset now)
@@ -235,7 +256,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.Failed;
         FailureCode = failureCode;
         FailedAt = now;
-        _events.Add(new PosChargeFailed(TenantId, Id, OrderId, failureCode, now));
+        _events.Add(new PosChargeFailed(TenantId, Id, ProviderOrderRef, failureCode, now));
     }
 
     public void MarkRefunded(string reason, DateTimeOffset now)
@@ -248,7 +269,7 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.Refunded;
         RefundReason = reason;
         RefundedAt = now;
-        _events.Add(new PaymentRefunded(TenantId, Id, OrderId, reason, now));
+        _events.Add(new PaymentRefunded(TenantId, Id, ProviderOrderRef, reason, now));
     }
 
     // DEC-069 — cancelling the booking this payment funded records the obligation; it makes no
@@ -267,6 +288,6 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.RefundOwed;
         RefundReason = reason;
         RefundOwedAt = now;
-        _events.Add(new PaymentRefundOwed(TenantId, Id, OrderId, reason, now));
+        _events.Add(new PaymentRefundOwed(TenantId, Id, ProviderOrderRef, reason, now));
     }
 }

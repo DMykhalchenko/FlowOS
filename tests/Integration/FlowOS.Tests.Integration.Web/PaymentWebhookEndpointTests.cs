@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -221,7 +222,9 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
-        var payment = Payment.Create(tenant, clientId, orderId, amountKopecks: 15000, description: "Test order");
+        var order = await scope.ServiceProvider.GetRequiredService<OrderProvisioner>()
+            .EnsureAsync(tenant, clientId, orderId, 15000, "Test order", CancellationToken.None);
+        var payment = Payment.Create(tenant, order.Id, clientId, orderId, amountKopecks: 15000, description: "Test order");
         payment.AttachMonobankInvoice(new MonobankInvoiceId(invoiceId), "https://pay.mono/test", DateTimeOffset.UtcNow);
         await repo.AddAsync(payment, CancellationToken.None);
         await repo.SaveChangesAsync(CancellationToken.None);
@@ -231,7 +234,9 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
-        var payment = Payment.Create(tenant, clientId, orderId, amountKopecks: 15000, description: "Test order");
+        var order = await scope.ServiceProvider.GetRequiredService<OrderProvisioner>()
+            .EnsureAsync(tenant, clientId, orderId, 15000, "Test order", CancellationToken.None);
+        var payment = Payment.Create(tenant, order.Id, clientId, orderId, amountKopecks: 15000, description: "Test order");
         await repo.AddAsync(payment, CancellationToken.None);
         await repo.SaveChangesAsync(CancellationToken.None);
     }
@@ -248,7 +253,7 @@ public sealed class PaymentWebhookEndpointTests : IAsyncLifetime
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<IPaymentRepository>();
-        return await repo.FindByOrderIdAsync(tenant, orderId, CancellationToken.None)
+        return await repo.FindByProviderOrderRefAsync(tenant, orderId, CancellationToken.None)
             ?? throw new InvalidOperationException($"seeded payment for order {orderId} not found");
     }
 

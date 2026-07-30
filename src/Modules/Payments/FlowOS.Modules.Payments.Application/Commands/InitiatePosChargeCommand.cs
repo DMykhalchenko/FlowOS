@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -23,11 +24,14 @@ public sealed record InitiatePosChargeCommand(
 public sealed class InitiatePosChargeHandler
 {
     private readonly IPaymentRepository _payments;
+    private readonly OrderProvisioner _orders;
     private readonly IPaymentProviderConnectionRepository _connections;
 
-    public InitiatePosChargeHandler(IPaymentRepository payments, IPaymentProviderConnectionRepository connections)
+    public InitiatePosChargeHandler(
+        IPaymentRepository payments, OrderProvisioner orders, IPaymentProviderConnectionRepository connections)
     {
         _payments = payments;
+        _orders = orders;
         _connections = connections;
     }
 
@@ -41,18 +45,26 @@ public sealed class InitiatePosChargeHandler
             throw new InvalidOperationException("payment.pos_provider_not_connected");
 
         var existing = await _payments
-            .FindByOrderIdAsync(command.TenantId, command.OrderId, cancellationToken)
+            .FindByProviderOrderRefAsync(command.TenantId, command.OrderId, cancellationToken)
             .ConfigureAwait(false);
 
         if (existing is not null)
             throw new InvalidOperationException("payment.order_already_recorded");
 
+        var order = await _orders
+            .EnsureAsync(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
+            .ConfigureAwait(false);
+
+        // A Charge, not Cash: the terminal is a bank-confirmed collection, settled by check.php and not by
+        // a human saying the money arrived.
         var payment = Payment.Create(
             command.TenantId,
+            order.Id,
             command.ClientId,
             command.OrderId,
             command.AmountKopecks,
             command.Description,
+            SettlementKind.Charge,
             command.ClientDisplayName);
 
         payment.InitiatePosCharge(command.Token, DateTimeOffset.UtcNow);

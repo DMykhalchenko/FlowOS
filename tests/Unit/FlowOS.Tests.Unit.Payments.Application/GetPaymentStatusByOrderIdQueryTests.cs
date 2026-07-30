@@ -6,14 +6,18 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Payments.Application;
 
-file sealed class SeedablePaymentRepository : IPaymentRepository
+internal sealed class SeedablePaymentRepository : IPaymentRepository
 {
     private readonly List<Payment> _store = [];
 
     public void Seed(Payment payment) => _store.Add(payment);
 
-    public Task<Payment?> FindByOrderIdAsync(TenantId tenantId, string orderId, CancellationToken ct)
-        => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.OrderId == orderId));
+    public Task<Payment?> FindByProviderOrderRefAsync(TenantId tenantId, string providerOrderRef, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.ProviderOrderRef == providerOrderRef));
+
+    public Task<IReadOnlyList<Payment>> GetByOrderAsync(OrderId orderId, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(
+            _store.Where(p => p.TenantId == tenantId && p.OrderId == orderId).OrderBy(p => p.CreatedAt).ToList());
 
     public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
@@ -31,26 +35,66 @@ file sealed class SeedablePaymentRepository : IPaymentRepository
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
+internal sealed class SeedableOrderRepository : IOrderRepository
+{
+    private readonly List<Order> _store = [];
+
+    public void Seed(Order order) => _store.Add(order);
+
+    public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantId == tenantId));
+    public Task<Order?> FindBySubjectRefAsync(TenantId tenantId, string subjectRef, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(o => o.TenantId == tenantId && o.SubjectRefs.Contains(subjectRef)));
+    public Task AddAsync(Order order, CancellationToken ct) { _store.Add(order); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+internal sealed record StatusLedgerFixture(SeedablePaymentRepository Payments, SeedableOrderRepository Orders, Order Order)
+{
+    public GetPaymentStatusByOrderIdQueryHandler Handler => new(Payments, Orders);
+}
+
 // #2982 — the read behind the return-from-hosted-checkout surface. It exists because that redirect
 // proves nothing: the payer's browser performs it whether they paid, abandoned, or pressed back, and
 // the settling callback arrives separately server-to-server. So the surface must ASK, and this query
 // must be able to answer every state honestly — including "there is no payment at all".
+//
+// ADR-0017 — the address it is asked by is the order's SUBJECT reference ("booking-<guid>"), and what it
+// reads is that order's settlement ledger.
 public sealed class GetPaymentStatusByOrderIdQueryTests
 {
     private static readonly TenantId Tenant = new(Guid.NewGuid());
     private static readonly TenantId OtherTenant = new(Guid.NewGuid());
 
-    private static Payment Booking(string orderId, long amountKopecks = 30000)
-        => Payment.Create(Tenant, new PaymentClientId(Guid.NewGuid()), orderId, amountKopecks, "Хатха-йога");
+    // An order for one booking, seeded the way the checkout handler writes it: the order first, the
+    // settlement row against it.
+    private static StatusLedgerFixture Booking(string subjectRef, long amountKopecks = 30000, bool withSettlement = true)
+    {
+        var payments = new SeedablePaymentRepository();
+        var orders = new SeedableOrderRepository();
+        var clientId = new PaymentClientId(Guid.NewGuid());
+        var order = Order.Create(Tenant, clientId, subjectRef, amountKopecks, "Хатха-йога", DateTimeOffset.UtcNow);
+        orders.Seed(order);
+
+        if (withSettlement)
+            payments.Seed(Payment.Create(Tenant, order.Id, clientId, subjectRef, amountKopecks, "Хатха-йога"));
+
+        return new StatusLedgerFixture(payments, orders, order);
+    }
+
+    private static Payment Settlement(StatusLedgerFixture fixture, long amountKopecks, string providerOrderRef)
+    {
+        var payment = Payment.Create(Tenant, fixture.Order.Id, fixture.Order.ClientId, providerOrderRef, amountKopecks, "Хатха-йога");
+        fixture.Payments.Seed(payment);
+        return payment;
+    }
 
     [Fact]
     public async Task ReturnsPending_WhileTheCallbackHasNotLandedYet()
     {
-        var repo = new SeedablePaymentRepository();
-        var handler = new GetPaymentStatusByOrderIdQueryHandler(repo);
-        repo.Seed(Booking("booking-abc"));
+        var fixture = Booking("booking-abc");
 
-        var view = await handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-abc"), CancellationToken.None);
+        var view = await fixture.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-abc"), CancellationToken.None);
 
         // Pending is the NORMAL state for a payer who has just been redirected home — the surface must
         // be able to distinguish it from failure, so it must arrive here as Pending and nothing else.
@@ -62,13 +106,10 @@ public sealed class GetPaymentStatusByOrderIdQueryTests
     [Fact]
     public async Task ReturnsCompleted_OnceSettled()
     {
-        var repo = new SeedablePaymentRepository();
-        var handler = new GetPaymentStatusByOrderIdQueryHandler(repo);
-        var payment = Booking("booking-abc");
-        payment.MarkCompleted("{}", DateTimeOffset.UtcNow);
-        repo.Seed(payment);
+        var fixture = Booking("booking-abc", withSettlement: false);
+        Settlement(fixture, 30000, "booking-abc").MarkCompleted("{}", DateTimeOffset.UtcNow);
 
-        var view = await handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-abc"), CancellationToken.None);
+        var view = await fixture.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-abc"), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Completed, view.Status);
     }
@@ -76,16 +117,29 @@ public sealed class GetPaymentStatusByOrderIdQueryTests
     [Fact]
     public async Task ReturnsFailed_WithItsCode()
     {
-        var repo = new SeedablePaymentRepository();
-        var handler = new GetPaymentStatusByOrderIdQueryHandler(repo);
-        var payment = Booking("booking-abc");
-        payment.MarkFailed("card_declined", "{}", DateTimeOffset.UtcNow);
-        repo.Seed(payment);
+        var fixture = Booking("booking-abc", withSettlement: false);
+        Settlement(fixture, 30000, "booking-abc").MarkFailed("card_declined", "{}", DateTimeOffset.UtcNow);
 
-        var view = await handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-abc"), CancellationToken.None);
+        var view = await fixture.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-abc"), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Failed, view.Status);
         Assert.Equal("card_declined", view.FailureCode);
+    }
+
+    // ADR-0017 — the case the ledger exists for. A second attempt opened after the first one settled must
+    // not make the order read as unpaid again: a caller asking "did this go through?" is asking about the
+    // money, and the money went through. Under the old one-row shape this state could not be represented
+    // at all, which is why a reschedule had to invent a second row under a second order id.
+    [Fact]
+    public async Task ReturnsSettled_WhenALaterAttemptIsStillPending()
+    {
+        var fixture = Booking("booking-abc", withSettlement: false);
+        Settlement(fixture, 30000, "booking-abc").MarkCompleted("{}", DateTimeOffset.UtcNow);
+        Settlement(fixture, 30000, "booking-abc-retry");
+
+        var view = await fixture.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-abc"), CancellationToken.None);
+
+        Assert.Equal(PaymentStatus.Completed, view.Status);
     }
 
     // A checkout the payer abandoned before the provider created anything. This must NOT be reported as
@@ -95,11 +149,26 @@ public sealed class GetPaymentStatusByOrderIdQueryTests
     [Fact]
     public async Task ReturnsNullStatus_WhenNoPaymentExistsForTheOrder()
     {
-        var handler = new GetPaymentStatusByOrderIdQueryHandler(new SeedablePaymentRepository());
+        var handler = new GetPaymentStatusByOrderIdQueryHandler(new SeedablePaymentRepository(), new SeedableOrderRepository());
 
         var view = await handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-never-charged"), CancellationToken.None);
 
         Assert.Null(view.Status);
+    }
+
+    // An order that exists with nothing settled against it — what a host-added participant looks like
+    // before anyone has recorded how they paid (#3416). Still "nothing settled", but the amount owed is
+    // knowable and is stated.
+    [Fact]
+    public async Task ReturnsNullStatusWithTheAmountDue_WhenTheOrderHasNoSettlementYet()
+    {
+        var fixture = Booking("booking-added-by-host", amountKopecks: 25000, withSettlement: false);
+
+        var view = await fixture.Handler.HandleAsync(
+            new GetPaymentStatusByOrderIdQuery(Tenant, "booking-added-by-host"), CancellationToken.None);
+
+        Assert.Null(view.Status);
+        Assert.Equal(25000, view.AmountKopecks);
     }
 
     // Tenant isolation: order ids are per-studio strings, so the same one can legitimately exist in two
@@ -107,11 +176,9 @@ public sealed class GetPaymentStatusByOrderIdQueryTests
     [Fact]
     public async Task DoesNotAnswerAcrossTenants()
     {
-        var repo = new SeedablePaymentRepository();
-        var handler = new GetPaymentStatusByOrderIdQueryHandler(repo);
-        repo.Seed(Booking("booking-abc"));
+        var fixture = Booking("booking-abc");
 
-        var view = await handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(OtherTenant, "booking-abc"), CancellationToken.None);
+        var view = await fixture.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(OtherTenant, "booking-abc"), CancellationToken.None);
 
         Assert.Null(view.Status);
     }

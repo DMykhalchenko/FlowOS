@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -20,24 +21,35 @@ public sealed record RecordOfflinePaymentCommand(
 public sealed class RecordOfflinePaymentHandler
 {
     private readonly IPaymentRepository _repository;
+    private readonly OrderProvisioner _orders;
 
-    public RecordOfflinePaymentHandler(IPaymentRepository repository) => _repository = repository;
+    public RecordOfflinePaymentHandler(IPaymentRepository repository, OrderProvisioner orders)
+    {
+        _repository = repository;
+        _orders = orders;
+    }
 
     public async Task<PaymentId> HandleAsync(RecordOfflinePaymentCommand command, CancellationToken cancellationToken)
     {
         var existing = await _repository
-            .FindByOrderIdAsync(command.TenantId, command.OrderId, cancellationToken)
+            .FindByProviderOrderRefAsync(command.TenantId, command.OrderId, cancellationToken)
             .ConfigureAwait(false);
 
         if (existing is not null)
             throw new InvalidOperationException("payment.order_already_recorded");
 
+        var order = await _orders
+            .EnsureAsync(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
+            .ConfigureAwait(false);
+
         var payment = Payment.Create(
             command.TenantId,
+            order.Id,
             command.ClientId,
             command.OrderId,
             command.AmountKopecks,
             command.Description,
+            SettlementKind.Cash,
             command.ClientDisplayName);
 
         payment.Accept(command.Method, DateTimeOffset.UtcNow);

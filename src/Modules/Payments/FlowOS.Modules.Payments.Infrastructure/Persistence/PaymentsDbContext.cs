@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 
 namespace FlowOS.Modules.Payments.Infrastructure.Persistence;
@@ -10,6 +11,7 @@ public sealed class PaymentsDbContext : DbContext
 {
     public PaymentsDbContext(DbContextOptions<PaymentsDbContext> options) : base(options) { }
 
+    public DbSet<Order> Orders => Set<Order>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<PaymentProviderConnection> PaymentProviderConnections => Set<PaymentProviderConnection>();
     public DbSet<StoredPaymentMethod> StoredPaymentMethods => Set<StoredPaymentMethod>();
@@ -70,7 +72,14 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.ClientId)
              .HasConversion(id => id.Value, raw => new PaymentClientId(raw))
              .HasColumnName("client_id");
-            b.Property(p => p.OrderId).HasColumnName("order_id").HasMaxLength(128);
+            // ADR-0017 — the order this row settles, and separately the string a provider matches its
+            // callback on. One column until #3442, and the reason a ledger could not exist: the ledger
+            // needs the order key non-unique, the callback needs its own key to resolve exactly one row.
+            b.Property(p => p.OrderId)
+             .HasConversion(id => id.Value, raw => new OrderId(raw))
+             .HasColumnName("order_id");
+            b.Property(p => p.ProviderOrderRef).HasColumnName("provider_order_ref").HasMaxLength(128);
+            b.Property(p => p.Kind).HasColumnName("kind");
             b.Property(p => p.AmountKopecks).HasColumnName("amount_kopecks");
             b.Property(p => p.Description).HasColumnName("description").HasMaxLength(512);
             b.Property(p => p.Status).HasColumnName("status");
@@ -108,9 +117,48 @@ public sealed class PaymentsDbContext : DbContext
             // so the age cut and the oldest-first ordering are both served by the same index.
             b.HasIndex(nameof(Payment.Status), nameof(Payment.CreatedAt))
              .HasDatabaseName("ix_payments_status_created_at");
-            b.HasIndex(nameof(Payment.TenantId), nameof(Payment.OrderId))
+            // Still unique per tenant, and still the callback's matching key — only its column is named
+            // for what it is now. Several settlement rows may share an OrderId; no two may share this.
+            b.HasIndex(nameof(Payment.TenantId), nameof(Payment.ProviderOrderRef))
              .IsUnique()
              .HasDatabaseName("uq_payments_tenant_order_id");
+            b.HasIndex(nameof(Payment.TenantId), nameof(Payment.OrderId))
+             .HasDatabaseName("ix_payments_tenant_order_id");
+        });
+
+        builder.Entity<Order>(b =>
+        {
+            b.ToTable("orders", "payments");
+            b.HasKey(o => o.Id);
+            b.Property(o => o.Id)
+             .HasConversion(id => id.Value, raw => new OrderId(raw))
+             .HasColumnName("id");
+            b.Property(o => o.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(o => o.ClientId)
+             .HasConversion(id => id.Value, raw => new PaymentClientId(raw))
+             .HasColumnName("client_id");
+            b.Property(o => o.AmountDueKopecks).HasColumnName("amount_due_kopecks");
+            b.Property(o => o.Description).HasColumnName("description").HasMaxLength(512);
+            b.Property(o => o.CreatedAt).HasColumnName("created_at");
+
+            // The append-only subject list, stored as a PostgreSQL text[] from the aggregate's private
+            // backing field. The aggregate exposes it read-only, so the mapping addresses the field.
+            b.PrimitiveCollection<List<string>>("_subjectRefs")
+             .HasColumnName("subject_refs")
+             .HasColumnType("text[]")
+             .Metadata.SetValueComparer(new ValueComparer<List<string>>(
+                 (a, b) => a != null && b != null && a.SequenceEqual(b),
+                 v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode(StringComparison.Ordinal))),
+                 v => new List<string>(v)));
+            b.Ignore(o => o.SubjectRefs);
+            b.Ignore(o => o.CurrentSubjectRef);
+            b.Ignore(o => o.DomainEvents);
+
+            b.HasIndex(nameof(Order.TenantId)).HasDatabaseName("ix_orders_tenant_id");
+            // FindBySubjectRefAsync is `<ref> = ANY(subject_refs)`, which a GIN index on the array serves.
+            b.HasIndex("_subjectRefs").HasMethod("gin").HasDatabaseName("ix_orders_subject_refs");
         });
 
         builder.Entity<StoredPaymentMethod>(b =>

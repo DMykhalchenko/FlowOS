@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -23,15 +24,18 @@ public sealed record MonobankInvoiceResult(string PageUrl, Guid PaymentId, strin
 public sealed class CreateMonobankInvoiceHandler
 {
     private readonly IPaymentRepository _repository;
+    private readonly OrderProvisioner _orders;
     private readonly IMonobankApiClient _api;
     private readonly IPaymentProviderCredentialResolver _credentialResolver;
     private readonly IPaymentProviderConnectionRepository _connections;
 
     public CreateMonobankInvoiceHandler(
-        IPaymentRepository repository, IMonobankApiClient api, IPaymentProviderCredentialResolver credentialResolver,
+        IPaymentRepository repository, OrderProvisioner orders, IMonobankApiClient api,
+        IPaymentProviderCredentialResolver credentialResolver,
         IPaymentProviderConnectionRepository connections)
     {
         _repository = repository;
+        _orders = orders;
         _api = api;
         _credentialResolver = credentialResolver;
         _connections = connections;
@@ -39,11 +43,16 @@ public sealed class CreateMonobankInvoiceHandler
 
     public async Task<MonobankInvoiceResult> HandleAsync(CreateMonobankInvoiceCommand command, CancellationToken cancellationToken)
     {
-        var existing = await _repository.FindByOrderIdAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
+        var existing = await _repository.FindByProviderOrderRefAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
         if (existing is not null)
             throw new InvalidOperationException(DomainErrorCodes.Payment.OrderIdExists);
 
-        var payment = Payment.Create(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description);
+        var order = await _orders
+            .EnsureAsync(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
+            .ConfigureAwait(false);
+
+        var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, command.OrderId,
+            command.AmountKopecks, command.Description);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

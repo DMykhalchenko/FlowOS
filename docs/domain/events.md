@@ -341,6 +341,25 @@ Event rules:
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by PaymentId — `Expire` is idempotent and keeps the first expiry's timestamp, so a repeat sweep raises no second event
 
+### OrderCreated
+- Classification: Domain Event
+- Note: the **Payments** order (ADR-0017). Commerce raises a same-named event for its own aggregate below; the two are different concepts and are dispatched by full type name, so they never collide at runtime.
+- Description: An order exists — what is owed, for whom, and the opaque subject reference it stands for ("booking-<guid>") (#3442, ADR-0017). Raised before any settlement row against it; an order with no settlement yet is a real state, not an error.
+- Producer Context: Payments
+- Consumer Contexts: none yet
+- Required Data: TenantId, OrderId, ClientId, SubjectRef, AmountDueKopecks, Description, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by OrderId — an order is created once, and a repeat provisioning of the same subject reference returns the existing order instead of creating a second one
+
+### OrderSubjectRepointed
+- Classification: Domain Event
+- Description: The order now stands for a different subject — a rescheduled booking is the case that motivates it (#3443). The previous reference stays on the order, so the trail back to the money is not lost; the order itself does not move, and the provider-facing reference on its settlement rows is never rewritten (DEC-070).
+- Producer Context: Payments
+- Consumer Contexts: none yet
+- Required Data: TenantId, OrderId, PreviousSubjectRef, SubjectRef, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: repointing to the subject the order already stands for is a no-op and raises nothing, so at-least-once delivery of whatever triggers it cannot grow the list
+
 ### StoredPaymentMethodSaved
 - Status: **Target — not yet raised in code.** Design ratified in DEC-067; implementation tracked under #2296.
 - Classification: Domain Event

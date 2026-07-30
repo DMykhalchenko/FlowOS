@@ -1,0 +1,22 @@
+namespace FlowOS.Modules.Payments.Domain.Aggregates;
+
+// One settlement row's contribution to its order's balance — the shape the aggregate needs, without a
+// reference to the Payment aggregate that produced it.
+public readonly record struct SettlementLine(SettlementKind Kind, long AmountKopecks, PaymentStatus Status)
+{
+    public static SettlementLine From(Payment payment)
+        => new(payment.Kind, payment.AmountKopecks, payment.Status);
+
+    // Money — or a waiver — that has actually landed. Pending/Failed/Expired settle nothing: an attempt
+    // in flight is not a payment, and expiry is a presumption about an abandoned checkout rather than a
+    // statement about the money (#3417). Refunded is a row whose money came back, so it nets to zero.
+    public long SettledKopecks => Status switch
+    {
+        PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed => Signed,
+        _ => 0,
+    };
+
+    // A refund row subtracts; every other kind adds. RefundOwed on a charge row still counts as received:
+    // the studio is holding the money and owes it back, which is an obligation, not a reversal (DEC-069).
+    private long Signed => Kind is SettlementKind.Refund ? -AmountKopecks : AmountKopecks;
+}

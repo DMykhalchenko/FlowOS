@@ -8,6 +8,7 @@ using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -125,7 +126,7 @@ public sealed class RescheduleClientTests
         Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
         var newBookingId = Assert.Single(bookings.Added).Id;
         var carried = payments.Added.Single();
-        Assert.Equal(BookingPaymentOrderId.For(newBookingId.Value), carried.OrderId);
+        Assert.Equal(BookingPaymentOrderId.For(newBookingId.Value), carried.ProviderOrderRef);
         Assert.Equal(PaymentStatus.Accepted, carried.Status);
         Assert.Equal(10_000, carried.AmountKopecks);
     }
@@ -186,6 +187,7 @@ public sealed class RescheduleClientTests
         services.AddSingleton<IBookingRepository>(bookings);
         services.AddSingleton<IClientRepository>(clients);
         services.AddSingleton<IPaymentRepository>(payments);
+        services.AddSingleton<IOrderRepository>(payments.Orders);
         // Explicit factories so the optional IMembershipValidationPort ctor arg stays null without DI trying
         // to resolve it, and each handler is scope-resolvable exactly as production registers it.
         services.AddScoped(sp => new GetEventDetailHandler(
@@ -193,8 +195,8 @@ public sealed class RescheduleClientTests
         services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
         services.AddScoped(sp => new CreateBookingHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new CancelBookingHandler(sp.GetRequiredService<IBookingRepository>()));
-        services.AddScoped(sp => new GetPaymentStatusByOrderIdQueryHandler(sp.GetRequiredService<IPaymentRepository>()));
-        services.AddScoped(sp => new RecordOfflinePaymentHandler(sp.GetRequiredService<IPaymentRepository>()));
+        services.AddScoped(sp => new GetPaymentStatusByOrderIdQueryHandler(sp.GetRequiredService<IPaymentRepository>(), sp.GetRequiredService<IOrderRepository>()));
+        services.AddScoped(sp => new RecordOfflinePaymentHandler(sp.GetRequiredService<IPaymentRepository>(), new OrderProvisioner(sp.GetRequiredService<IOrderRepository>())));
 
         // #3096 — the reschedulers here hold no memberships, so the lookup answers null: pay-per-class.
         var memberships = NSubstitute.Substitute.For<FlowOS.Modules.Memberships.Application.Queries.IMembershipRepository>();
@@ -315,14 +317,32 @@ public sealed class RescheduleClientTests
         public Task<IReadOnlyList<Client>> GetByLinkedActorAcrossTenantsAsync(PlatformActorId actorId, CancellationToken ct) => Task.FromResult<IReadOnlyList<Client>>([]);
     }
 
+    // ADR-0017 — an order store beside the payment store, because a settlement row is now reached
+    // through its order and the reschedule read (GetPaymentStatusByOrderIdQuery) resolves by subject.
+    private sealed class FakeOrders : IOrderRepository
+    {
+        public List<Order> Store { get; } = [];
+
+        public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken ct)
+            => Task.FromResult(Store.FirstOrDefault(o => o.Id == id && o.TenantId == tenantId));
+        public Task<Order?> FindBySubjectRefAsync(TenantId tenantId, string subjectRef, CancellationToken ct)
+            => Task.FromResult(Store.FirstOrDefault(o => o.TenantId == tenantId && o.SubjectRefs.Contains(subjectRef)));
+        public Task AddAsync(Order order, CancellationToken ct) { Store.Add(order); return Task.CompletedTask; }
+        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
     private sealed class FakePayments : IPaymentRepository
     {
         private readonly Dictionary<(TenantId, string), Payment> _byOrderId = [];
         public List<Payment> Added { get; } = [];
+        public FakeOrders Orders { get; } = new();
 
         public void Seed(TenantId tenantId, string orderId, PaymentStatus status, long amountKopecks)
         {
-            var payment = Payment.Create(tenantId, new PaymentClientId(Guid.NewGuid()), orderId, amountKopecks, "seed");
+            var clientId = new PaymentClientId(Guid.NewGuid());
+            var order = Order.Create(tenantId, clientId, orderId, amountKopecks, "seed", DateTimeOffset.UtcNow);
+            Orders.Store.Add(order);
+            var payment = Payment.Create(tenantId, order.Id, clientId, orderId, amountKopecks, "seed");
             if (status is PaymentStatus.Completed)
                 payment.MarkCompleted("seed-callback", DateTimeOffset.UtcNow);
             else if (status is PaymentStatus.Accepted)
@@ -332,13 +352,17 @@ public sealed class RescheduleClientTests
 
         public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task<Payment?> FindByOrderIdAsync(TenantId tenantId, string orderId, CancellationToken ct)
+        public Task<Payment?> FindByProviderOrderRefAsync(TenantId tenantId, string providerOrderRef, CancellationToken ct)
         {
-            _byOrderId.TryGetValue((tenantId, orderId), out var payment);
+            _byOrderId.TryGetValue((tenantId, providerOrderRef), out var payment);
             if (payment is null)
-                payment = Added.FirstOrDefault(p => p.TenantId == tenantId && p.OrderId == orderId);
+                payment = Added.FirstOrDefault(p => p.TenantId == tenantId && p.ProviderOrderRef == providerOrderRef);
             return Task.FromResult(payment);
         }
+
+        public Task<IReadOnlyList<Payment>> GetByOrderAsync(OrderId orderId, TenantId tenantId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<Payment>>(
+                _byOrderId.Values.Concat(Added).Where(p => p.TenantId == tenantId && p.OrderId == orderId).ToList());
 
         public Task<Payment?> FindByMonobankInvoiceIdAsync(MonobankInvoiceId invoiceId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, int skip, int take, CancellationToken ct) => throw new NotSupportedException();

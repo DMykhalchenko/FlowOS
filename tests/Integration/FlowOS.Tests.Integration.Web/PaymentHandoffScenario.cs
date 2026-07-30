@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -197,7 +198,13 @@ public sealed class PaymentHandoffScenario
     private static async Task StudentIsHandedToCheckoutAsync(ScenarioWorld world, TenantId tenant, string orderId)
     {
         await using var db = new PaymentsDbContext(world.OptionsFor<PaymentsDbContext>());
-        var payment = Payment.Create(tenant, new PaymentClientId(Guid.NewGuid()), orderId, PriceKopecks, "Хатха-йога");
+        // ADR-0017 — the order comes first and the settlement row hangs off it, exactly as the checkout
+        // handler does it; the booking key is the order's subject reference.
+        var clientId = new PaymentClientId(Guid.NewGuid());
+        var order = await new OrderProvisioner(new OrderRepository(db))
+            .EnsureAsync(tenant, clientId, orderId, PriceKopecks, "Хатха-йога", CancellationToken.None);
+
+        var payment = Payment.Create(tenant, order.Id, clientId, orderId, PriceKopecks, "Хатха-йога");
 
         var repository = new PaymentRepository(db);
         await repository.AddAsync(payment, CancellationToken.None);
@@ -233,7 +240,7 @@ public sealed class PaymentHandoffScenario
         ScenarioWorld world, TenantId tenant, string orderId)
     {
         await using var db = new PaymentsDbContext(world.OptionsFor<PaymentsDbContext>());
-        return await new GetPaymentStatusByOrderIdQueryHandler(new PaymentRepository(db))
+        return await new GetPaymentStatusByOrderIdQueryHandler(new PaymentRepository(db), new OrderRepository(db))
             .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenant, orderId), CancellationToken.None);
     }
 

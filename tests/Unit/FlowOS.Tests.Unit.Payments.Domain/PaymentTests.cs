@@ -13,7 +13,7 @@ public sealed class PaymentTests
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
 
     private static Payment Pending(long kopecks = 10000) =>
-        Payment.Create(Tenant, Client, $"order-{Guid.NewGuid():N}", kopecks, "Test payment");
+        Payment.Create(Tenant, OrderId.New(), Client, $"order-{Guid.NewGuid():N}", kopecks, "Test payment");
 
     [Fact]
     public void Create_ValidInput_EmitsPaymentCreated()

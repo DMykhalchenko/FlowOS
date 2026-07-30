@@ -18,8 +18,13 @@ namespace FlowOS.Web.Payments;
 public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEventHandler
 {
     private readonly IPaymentRepository _payments;
+    private readonly IOrderRepository _orders;
 
-    public PaymentRefundOwedOnBookingCancellationHandler(IPaymentRepository payments) => _payments = payments;
+    public PaymentRefundOwedOnBookingCancellationHandler(IPaymentRepository payments, IOrderRepository orders)
+    {
+        _payments = payments;
+        _orders = orders;
+    }
 
     public string EventType => "FlowOS.Modules.Booking.Domain.Events.BookingCancelled";
 
@@ -29,21 +34,33 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
             ?? throw new InvalidOperationException("outbox.booking_cancelled_unreadable");
 
         var tenantId = new TenantId(payload.TenantId.Value);
-        var orderId = BookingPaymentOrderId.For(payload.BookingId.Value);
+        var subjectRef = BookingPaymentOrderId.For(payload.BookingId.Value);
 
-        var payment = await _payments.FindByOrderIdAsync(tenantId, orderId, cancellationToken).ConfigureAwait(false);
+        // ADR-0017 — the booking key is the order's SUBJECT reference, not a payment's provider-facing one:
+        // this handler is the single call site that reaches the money through the booking convention rather
+        // than through an identifier a provider gave us.
+        var order = await _orders.FindBySubjectRefAsync(tenantId, subjectRef, cancellationToken).ConfigureAwait(false);
 
-        // No payment ever existed for this booking (unpaid, or a trial) — nothing to owe back.
-        if (payment is null)
+        // No order ever existed for this booking (unpaid, or a trial) — nothing to owe back.
+        if (order is null)
             return;
 
-        // Only a Completed/Accepted payment has money to owe back. This also makes the handler safe
-        // under at-least-once delivery: a replay finds the payment already RefundOwed (or since moved
-        // on to Refunded/Failed by a later action) and MarkRefundOwed no-ops or the guard below skips it.
-        if (payment.Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
+        var settlements = await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
+
+        // Only a Completed/Accepted row has money to owe back. This also makes the handler safe under
+        // at-least-once delivery: a replay finds each row already RefundOwed (or since moved on to
+        // Refunded/Failed by a later action) and the guard skips it.
+        var owed = settlements
+            .Where(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted)
+            .ToList();
+
+        if (owed.Count == 0)
             return;
 
-        payment.MarkRefundOwed("booking.cancelled", DateTimeOffset.UtcNow);
+        var now = DateTimeOffset.UtcNow;
+        foreach (var payment in owed)
+            payment.MarkRefundOwed("booking.cancelled", now);
+
         await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 

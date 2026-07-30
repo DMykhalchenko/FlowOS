@@ -82,6 +82,52 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Payments.Domain.Aggregates.Order", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AmountDueKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount_due_kopecks");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("description");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.PrimitiveCollection<List<string>>("_subjectRefs")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("subject_refs");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_orders_tenant_id");
+
+                    b.HasIndex("_subjectRefs")
+                        .HasDatabaseName("ix_orders_subject_refs");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("_subjectRefs"), "gin");
+
+                    b.ToTable("orders", "payments");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Payments.Domain.Aggregates.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -141,21 +187,29 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("failure_code");
 
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
                     b.Property<string>("MonobankInvoiceId")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("monobank_invoice_id");
 
-                    b.Property<string>("OrderId")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
                         .HasColumnName("order_id");
 
                     b.Property<string>("PosOperationToken")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("pos_operation_token");
+
+                    b.Property<string>("ProviderOrderRef")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("provider_order_ref");
 
                     b.Property<DateTimeOffset?>("RefundOwedAt")
                         .HasColumnType("timestamp with time zone")
@@ -192,6 +246,9 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_payments_status_created_at");
 
                     b.HasIndex("TenantId", "OrderId")
+                        .HasDatabaseName("ix_payments_tenant_order_id");
+
+                    b.HasIndex("TenantId", "ProviderOrderRef")
                         .IsUnique()
                         .HasDatabaseName("uq_payments_tenant_order_id");
 

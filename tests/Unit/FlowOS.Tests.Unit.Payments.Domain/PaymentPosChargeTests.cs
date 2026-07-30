@@ -18,7 +18,7 @@ public sealed class PaymentPosChargeTests
     private static readonly PosOperationToken Token = new("jwt-operation-token");
 
     private static Payment Pending() =>
-        Payment.Create(Tenant, Client, $"order-{Guid.NewGuid():N}", 85000, "Килимок для йоги");
+        Payment.Create(Tenant, OrderId.New(), Client, $"order-{Guid.NewGuid():N}", 85000, "Килимок для йоги");
 
     [Fact]
     public void InitiatePosCharge_FromPending_RecordsToken_StaysPending_EmitsInitiated()

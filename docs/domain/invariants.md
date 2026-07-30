@@ -282,6 +282,7 @@ This is a source of truth for:
 - Rule: Disconnecting or rotating a provider's credential must be blocked while any `Pending` `Payment` exists for that tenant — clearing/replacing the credential mid-flight risks stranding an in-flight checkout unresolvable (most acute for LiqPay, whose callback signature depends on the same private key used at checkout time). Scoped conservatively to *any* Pending payment for the tenant rather than strictly per-provider, since `Payment` carries no explicit `Provider` field (only an optional `MonobankInvoiceId`) — the wider block only ever over-blocks, never under-blocks.
 - Severity: Critical
 - Error Code: `payment.provider_disconnect_blocked_pending_payments`
+- Note (ADR-0017, #3442): since `Payment` became one **settlement row** against an `Order`, "any `Pending` `Payment` for the tenant" reads as "any pending settlement row". The rule is unchanged and deliberately so — an in-flight attempt is exactly what must not lose its credential, and an order is never itself `Pending` (it has no status at all; its state is the balance of its rows).
 
 ### INV-PAY-013
 - Context: Payments
@@ -310,7 +311,23 @@ This is a source of truth for:
 - Rule: `Pending` is a transient state, never an absorbing one — a payment whose callback never arrives is presumed abandoned once it has been `Pending` longer than the expiry TTL, and moves to `Expired`. Expiry is a **presumption about the checkout, not a fact about the money**: the provider remains the sole authority, so every authoritative settlement path (`MarkCompleted`/`MarkFailed`, the Monobank and POS variants, and the host's manual `Accept`) must still act on an `Expired` payment — see `Payment.IsSettleable`, which the application layer must ask rather than testing for `Pending` itself. Starting a *new* charge on an expired row (`AttachMonobankInvoice`, `InitiatePosCharge`) stays forbidden.
 - Severity: High
 - Error Code: `payment.invalid_transition` (on an attempt to expire an already-settled payment)
+- Note (ADR-0017, #3442): stated against a **settlement row**, which is what a `Payment` now is. Expiry is a property of one attempt, never of the order it settles: an expired row leaves the order's balance untouched (an unsettled row contributes nothing), so a second attempt against the same order is the normal recovery and needs no state change on the order.
 - Note: This exists because INV-PAY-012 (correct, and unchanged) blocks credential rotation while any `Pending` payment exists tenant-wide. With no expiry, one stranded row — an abandoned checkout, a provider outage, a swallowed webhook — blocked that rotation forever, and in #3408 the rotation was the only thing that would ever have let the payment complete. The guard could not tell an in-flight charge from one that would never resolve; INV-PAY-016 makes the second kind resolve rather than weakening the guard.
+
+### INV-PAY-017
+- Context: Payments
+- Aggregate: Order (domain implemented — `Order.OutstandingKopecks` / `Order.IsSettled`, #3442)
+- Rule: Paid-state is **derived** from an order's balance — the amount due minus the settled contribution of its settlement rows — and is stored on neither side. No field on `Order`, `Payment` or `Booking` records "this is paid". A row settles only once it is `Completed`/`Accepted`/`RefundOwed`; `Pending`/`Failed`/`Expired` settle nothing, a `Refunded` row nets to zero, and a `Refund`-kind row subtracts. `Comp` and `WriteOff` settle without money, which is what makes an absent row mean one thing only (#3416).
+- Severity: Critical
+- Error Code: n/a (a derivation, not a guard)
+- Note: The alternative — a settlement marker on `Booking` reconciled against the presence of a payment row — was considered and rejected in ADR-0017 option A: it is a second source of truth about money, and therefore needs a reconciliation to detect when the two disagree.
+
+### INV-PAY-018
+- Context: Payments
+- Aggregate: Order (domain implemented — `Order.RepointSubject`, #3442)
+- Rule: An order's subject-reference list is **append-only**. A reschedule appends the new booking's opaque key; the previous one stays resolvable, and the order itself does not move. The provider-facing reference on a settlement row (`Payment.ProviderOrderRef`) is a different field and is **never** rewritten — DEC-070 rejected re-pointing it because an in-flight callback is matched on it.
+- Severity: High
+- Error Code: n/a (append is idempotent; repointing to the current subject is a no-op)
 
 ---
 
