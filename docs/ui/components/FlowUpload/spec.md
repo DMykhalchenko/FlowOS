@@ -88,6 +88,14 @@ A fifth copy would have re-derived them again. **One control, so the traps are s
      `wwwroot/js/app.js`; the chrome is a scoped `.razor.css`.
    - **On a phone the editor is a bottom sheet, not a dialog** (§1), with the confirm key in the thumb
      zone — cropping is a two-handed gesture and the decision that follows it must not be at the top.
+   - **The zoom control is a canon §2 slider, not a tinted native range (#3418).** Line track
+     (`--line-1`) + take fill + take handle, the shape `.ven-slider` already implements — with a 4px rail
+     inside a 44px touch target (§1/§6), so the WebKit thumb carries an explicit `margin-top` to sit
+     centred on the rail. It previously set only `accent-color`, which leaves the **OS control wearing our
+     colour**: iOS drew its own thick rail and bubble thumb, Android its material thumb, so the two
+     sliders in the product did not look like the same product. This spec was silent on the control's
+     appearance, which is how that survived — the defect was found by the enumerating guard in #3389,
+     not by anyone reporting it.
 
 ## Parameters
 
