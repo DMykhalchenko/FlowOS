@@ -2004,6 +2004,11 @@ code-anchor) and are removed from that file as they are formalized.
 - Risks if Delayed: #3414 (a live double-charge defect, S1) cannot be implemented without this ruling.
 - Next Action: implement Step 1 (withhold pay key) as part of #3414; design the shared settlement-reference
   field together with DEC-071 before or alongside Step 2.
+- **Step 2 superseded by DEC-072**: no settlement reference is added to `Booking`. The order outlives the
+  booking and a reschedule appends the new booking's key to the order's subject list, so nothing needs
+  carrying forward — and the step-1 carry-forward row (`RescheduleClient.cs:199-207`), which duplicates a
+  settled payment in the money view, is retired by #3443. Step 1 itself and the rejection of option A
+  (re-pointing the provider-facing order id) stand.
 
 ## DEC-071
 - Title: Host-added participant settlement marker — the host chooses at add time, defaulting to tenant policy
@@ -2043,6 +2048,67 @@ code-anchor) and are removed from that file as they are formalized.
 - Risks if Delayed: #3416 continues to offer host-added/comped/cash students a duplicate online charge.
 - Next Action: design the shared `Booking` settlement-reference field together with DEC-070; implement
   host-choice UI in `CreateSlotPage.razor` / `BookingAdminClient.cs` for #3416.
+- **Superseded in part by DEC-072**: the settlement marker is recorded as a settlement row against the
+  participant's order, not as a field on `Booking`. The product ruling above — host chooses at add time,
+  defaults to the tenant `PaymentTimingPolicy`, rejections of always-comped / always-cash /
+  enforce-`Required` — stands unchanged.
+
+## DEC-072
+- Title: An order carries a ledger of settlements; the `Booking` aggregate holds no money state
+- Status: Decided
+- Priority: P1
+- Owner: Domain Lead (Payments)
+- Decision Deadline: before #3442 is implemented
+- Context: DEC-069/070/071 each patched one symptom of one modelling fault. `Payment` is a single row
+  playing three parts at once — what is owed (the order), what the provider is settling (the attempt),
+  and what was received (the settlement) — filed under an `OrderId` **string** derived from a fourth
+  thing, the booking (`BookingPaymentOrderId.For` = `"booking-" + bookingId`, BookingPaymentOrderId.cs:10).
+  Two facts about that column decide this, and neither is visible from the aggregate: it is **unique per
+  tenant** (`uq_payments_tenant_order_id`, PaymentsDbContext.cs:111-113, hence `FindByOrderIdAsync`
+  returning a single `Payment?`), and it is the **provider's matching key** — an incoming LiqPay callback
+  is resolved by it (`ProcessLiqPayCallbackCommand.cs:48`). A ledger needs that key non-unique; a callback
+  needs it to resolve exactly one row. It is the same column.
+- Options:
+  - A: A `Settlement` enum on `Booking` (PaidOnline / PaidAtDesk / Comped / Invited / PendingOnline)
+    reconciled against the presence of a payment row.
+  - B: One `Payment` carrying more statuses (Cash / Comped / PendingOnline); drop the unique index.
+  - C: An `Order` aggregate separate from `Payment`; a settlement is a row against the order. (Selected.)
+  - D: Status quo — keep patching each defect at its own site.
+- Decision (variant C): an **`Order`** owns the amount due and an **append-only list of opaque subject
+  references** (`"booking-<guid>"` today), with its own identity derived from nothing in Booking. A
+  **`Payment`** becomes one **settlement row** against an order — online charge, cash/desk receipt, comp,
+  refund, write-off — keeping its own unique provider-facing reference, so callback matching is unchanged.
+  **Paid-state is derived from the order balance and is never stored**, on either side. The `Booking`
+  aggregate gains no payment-adjacent field: the link stays an opaque subject reference held on the
+  Payments side, the same string coupling that exists today rather than a new one.
+  Rejected A (`Settlement` on `Booking`): a second source of truth about money, which then needs a
+  reconciliation to detect disagreement. It is also the non-standard shape — booking and POS systems
+  record settlements as ledger lines against an order and derive paid-state from the balance; a comp is an
+  adjustment line, deliberately recorded, not an absent row. Owner steer (Danylo, 2026-07-30): this
+  behaviour is meant to be typical, not bespoke.
+  Rejected B (one `Payment`, more statuses): the column that would have to become non-unique is the one a
+  provider callback matches on — several rows sharing it leaves the callback picking `FirstOrDefault`.
+  This option is also already in the tree and already double-counting: DEC-070 step 1's carry-forward
+  writes a **second settled row** under the new booking's order id (`RescheduleClient.cs:199-207`,
+  `AcceptedMethod = "reschedule_carry_forward"`) while the original stays `Completed` and, on cancellation,
+  becomes `RefundOwed` — one student payment, two rows in the money view, told apart by a magic string.
+  And a comp cannot be expressed at all: `Payment.Create` throws `payment.amount_invalid` on a
+  non-positive amount (Payment.cs:61-62).
+- Constitutional alignment: never charge a student twice for one class; money that is kept, comped or owed
+  is always a recorded, auditable line rather than an inference from an absent row.
+- Coupling: supersedes the shared-settlement-field clause of **DEC-070 step 2** and **DEC-071**. Leaves
+  intact **DEC-069** (refund obligation recorded, no automatic provider call — only its representation
+  changes, from a status on the conflated row to a ledger row), **DEC-070's rejection of re-pointing the
+  provider-facing order id** (that identifier is still never rewritten; the subject reference is a
+  different field, internal to Payments and never sent to a provider, so appending to it races no in-flight
+  callback), and **DEC-071's product ruling** on who chooses and what the default is.
+- Impacted Docs: `docs/adr/0017-order-and-settlement-ledger-in-payments.md` (this decision as an ADR);
+  `docs/domain/decision-log.md` (this entry + the supersession notes on DEC-070/DEC-071);
+  `docs/domain/ubiquitous-language.md` (Order, Settlement, subject reference).
+- Risks if Delayed: #3442/#3443/#3444/#3416 have no shared model to build on and will each invent one; the
+  carry-forward rows keep double-counting in every tenant money view meanwhile.
+- Next Action: #3442 introduces the `Order` aggregate (behaviour-neutral, migration backfills one order per
+  existing payment row); #3443 reschedule, #3444 cancellation, #3416 host-added follow it.
 
 ---
 
