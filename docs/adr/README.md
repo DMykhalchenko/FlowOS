@@ -42,3 +42,12 @@ Each ADR must include:
 | [0006](0006-scenario-and-blueprint-visualization-strategy.md) | Scenario and Blueprint Visualization Strategy | Accepted |
 | [0008](0008-cloud-hosting-and-cloudflare-edge.md) | Cloud Hosting and Cloudflare Edge | Accepted |
 | [0007](0007-test-data-and-environment-strategy.md) | Test Data and Environment Strategy | Accepted |
+| [0009](0009-hosting-region-and-ua-bank-integration.md) | Hosting Region & Ukrainian Bank Integration (Privat / Mono) | Proposed |
+| [0010](0010-relationships-platform-context.md) | Relationships Platform Context (Teacher↔Student Graph) | Accepted |
+| [0011](0011-media-storage-and-serving.md) | Media Storage and Serving | Accepted |
+| [0012](0012-act-and-presence-proof.md) | Act & Proof-of-Participation | Accepted |
+| [0013](0013-contenthub-v2-platform-scope.md) | ContentHub v2 — Dual-Scope Content Architecture | Accepted |
+| [0014](0014-web-client-scope-isolation-for-circuit-scoped-dbcontext.md) | Web-Client Scope Isolation for the Circuit-Scoped DbContext Hazard | Accepted |
+| [0015](0015-domain-events-as-the-feed-backbone.md) | Domain Events Are the Feed's Backbone — Transactional Outbox | Accepted |
+| [0016](0016-what-can-be-followed.md) | What Can Be Followed — the Studio-Follow Leg | Accepted |
+| [0017](0017-order-and-settlement-ledger-in-payments.md) | An Order Carries a Ledger of Settlements | Accepted |

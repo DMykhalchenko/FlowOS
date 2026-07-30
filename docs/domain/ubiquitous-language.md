@@ -183,11 +183,43 @@ Purpose: define shared terminology for FlowOS and avoid semantic drift between m
 - Example: "Visit Package with 10 visits purchased."
 
 ## Payment
-- Meaning: financial transaction state and lifecycle event.
+- Meaning: financial transaction state and lifecycle event. Under DEC-072 a Payment is one **Settlement**
+  row against an **Order**, not the order itself.
 - Context: Payments.
-- Related terms: Invoice, Order, Membership.
-- Must not be confused with: Membership entitlement or Order domain state.
+- Related terms: Order, Settlement, Invoice, Membership.
+- Must not be confused with: Membership entitlement, or the Order it settles.
 - Example: "Payment status changed to Succeeded."
+
+## Order
+- Meaning: what is owed for one thing — the amount due, the client it is owed by, and the list of
+  **subject references** naming what it is owed for. It has its own identity and outlives the booking it
+  started with, so rescheduling appends a new subject rather than minting a new order (DEC-072, ADR-0017).
+- Context: Payments.
+- Related terms: Settlement, Payment, Subject Reference.
+- Must not be confused with: a Payment (one settlement against the order) or the provider-facing order
+  identifier a callback matches on, which belongs to a single settlement attempt and stays unique.
+- Example: "The order is settled: a cash receipt of 40000 kopecks against 40000 due."
+
+## Settlement
+- Meaning: one recorded line closing money against an Order — online charge, cash/desk receipt, comp,
+  refund or write-off. Whether an order is paid is **derived** from the balance of its settlements and is
+  never stored as a flag (DEC-072).
+- Context: Payments.
+- Related terms: Order, Payment.
+- Must not be confused with: a settlement *marker on a booking* — no such field exists; DEC-072 supersedes
+  the DEC-070/DEC-071 clauses that proposed one. A comp is a recorded line, not an absent one.
+- Example: "Host added the student for free — a comp settlement of the full amount."
+
+## Subject Reference
+- Meaning: the opaque string by which an Order names what it is owed for (`"booking-<guid>"` today). It is
+  the only link between a Booking and its money — there is no foreign key, by module-boundary design — and
+  the list is append-only, so a reschedule points the order at the new booking without rewriting anything a
+  payment provider has seen.
+- Context: Payments.
+- Related terms: Order, Booking.
+- Must not be confused with: the provider-facing order identifier, which is a different field, unique per
+  settlement attempt, and never rewritten.
+- Example: "The order carries two subjects: the original booking and the one it was moved to."
 
 ## Invoice
 - Meaning: billable financial document/record associated with chargeable action.
