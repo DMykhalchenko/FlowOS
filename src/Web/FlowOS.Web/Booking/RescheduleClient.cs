@@ -5,9 +5,15 @@ using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Payments;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Booking;
 
@@ -59,8 +65,13 @@ public interface IRescheduleClient
 public sealed class RescheduleClient : IRescheduleClient
 {
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ILogger<RescheduleClient> _logger;
 
-    public RescheduleClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+    public RescheduleClient(IServiceScopeFactory scopeFactory, ILogger<RescheduleClient> logger)
+    {
+        _scopeFactory = scopeFactory;
+        _logger = logger;
+    }
 
     public async Task<IReadOnlyList<AvailableSlotDto>> GetCandidateSlotsAsync(
         Guid tenantId, Guid excludeSlotId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
@@ -92,7 +103,7 @@ public sealed class RescheduleClient : IRescheduleClient
     {
         // 1. New booking first — its own scope. A full new slot leaves the original untouched (waitlist),
         //    any other failure leaves the original intact (recovery).
-        var created = await CreateOnNewSlotAsync(newSlotId, actor, email, cancellationToken).ConfigureAwait(false);
+        var created = await CreateOnNewSlotAsync(originalBookingId, newSlotId, actor, email, cancellationToken).ConfigureAwait(false);
         if (created != RescheduleOutcome.Rescheduled)
             return created;
 
@@ -104,7 +115,7 @@ public sealed class RescheduleClient : IRescheduleClient
     }
 
     private async Task<RescheduleOutcome> CreateOnNewSlotAsync(
-        Guid newSlotId, PlatformActorId actor, string email, CancellationToken cancellationToken)
+        Guid originalBookingId, Guid newSlotId, PlatformActorId actor, string email, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -125,9 +136,10 @@ public sealed class RescheduleClient : IRescheduleClient
             .FindForAsync(tenantId, crmClientId.Value, cancellationToken)
             .ConfigureAwait(false);
 
+        BookingDto created;
         try
         {
-            await sp.GetRequiredService<CreateBookingHandler>()
+            created = await sp.GetRequiredService<CreateBookingHandler>()
                 .HandleAsync(
                     // #3006 — a move onto a class you teach is the same seat as booking it outright.
                     // #3067 — the target slot's own start. Previously bounded only indirectly, by the
@@ -139,7 +151,6 @@ public sealed class RescheduleClient : IRescheduleClient
                         MembershipId: membershipId),
                     cancellationToken)
                 .ConfigureAwait(false);
-            return RescheduleOutcome.Rescheduled;
         }
         catch (InvalidOperationException ex) when (ex.Message.Contains(DomainErrorCodes.Booking.ClassIsFull, StringComparison.Ordinal))
         {
@@ -149,7 +160,65 @@ public sealed class RescheduleClient : IRescheduleClient
         {
             return RescheduleOutcome.NewBookingFailed;
         }
+
+        // DEC-070 step 1 — a class already paid for must never be offered a second charge. The new
+        // booking has a brand-new id (a fresh order id, BookingPaymentOrderId.cs:10), so nothing links
+        // it to the original's settled payment on its own. If the original was actually paid, carry that
+        // payment forward onto the new order id so EventDetailClient.NeedsPayment reads it as settled
+        // instead of unpaid (#3414). This is best-effort: it must never turn an otherwise-successful
+        // reschedule into a failure, so a carry-forward failure is logged and swallowed rather than
+        // propagated — fail safe means the worst case stays "pay key wrongly offered", never "reschedule
+        // silently didn't happen".
+        await CarryPaymentForwardIfPaidAsync(sp, tenantId, originalBookingId, created.Id, actor, detail.Title, cancellationToken)
+            .ConfigureAwait(false);
+
+        return RescheduleOutcome.Rescheduled;
     }
+
+    // DEC-070 step 1 (docs/domain/decision-log.md) — until Booking gains a real settlement reference
+    // (step 2), the new booking's payment is "carried" by recording a settled Payment row directly under
+    // its own order id, reusing the same Create+Accept path a host uses to record any offline receipt.
+    // No new online charge is generated and no money moves; this only stops the new booking from reading
+    // as unpaid. The distinct AcceptedMethod value is what a host reviewing the money view (DEC-069) reads
+    // to tell a genuine cash/POS receipt apart from a reschedule carry-over awaiting reconciliation with
+    // the original (now cancelled) booking's payment.
+    private async Task CarryPaymentForwardIfPaidAsync(
+        IServiceProvider sp, TenantId tenantId, Guid originalBookingId, Guid newBookingId,
+        PlatformActorId actor, string classTitle, CancellationToken cancellationToken)
+    {
+        var originalOrderId = BookingPaymentOrderId.For(originalBookingId);
+        var originalPayment = await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
+            .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, originalOrderId), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (originalPayment.Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
+            return;
+
+        try
+        {
+            await sp.GetRequiredService<RecordOfflinePaymentHandler>().HandleAsync(
+                new RecordOfflinePaymentCommand(
+                    tenantId,
+                    new PaymentClientId(actor.Value),
+                    BookingPaymentOrderId.For(newBookingId),
+                    originalPayment.AmountKopecks,
+                    $"{classTitle} — перенесено з попереднього бронювання",
+                    CarriedForwardMethod),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex,
+                "Reschedule carry-forward payment failed for new booking {NewBookingId} (original {OriginalBookingId}); " +
+                "the new booking may incorrectly offer a second charge until reconciled by hand.",
+                newBookingId, originalBookingId);
+        }
+    }
+
+    // Distinguishes a reschedule carry-over from a genuine host-recorded cash/POS/manual-online receipt
+    // (those use "cash"/"pos"/"online" — see PaymentDetail.razor's PaymentMethods) in AcceptedMethod, the
+    // one place a host reviewing settled payments can tell the two apart.
+    private const string CarriedForwardMethod = "reschedule_carry_forward";
 
     private async Task<RescheduleOutcome> CancelOriginalAsync(
         Guid originalSlotId, Guid originalBookingId, CancellationToken cancellationToken)
