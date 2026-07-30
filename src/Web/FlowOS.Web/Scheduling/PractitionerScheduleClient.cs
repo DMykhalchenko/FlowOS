@@ -6,6 +6,7 @@ using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -30,41 +31,39 @@ public interface IPractitionerScheduleClient
         CancellationToken cancellationToken);
 }
 
+// Each operation resolves its handlers from a fresh DI child scope instead of constructor-injecting
+// them, so overlapping calls from a page and its children never share (and race on) the one
+// circuit-scoped DbContext — the hazard behind #2453/#3396. See ADR-0014, #3454.
 public sealed class PractitionerScheduleClient : IPractitionerScheduleClient
 {
-    private readonly GetPractitionerCalendarHandler _calendarHandler;
-    private readonly GetUnclaimedOpenSlotsHandler _unclaimedSlotsHandler;
-    private readonly ClaimSlotHandler _claimHandler;
-    private readonly GetCollaborationsByActorHandler _collaborationsHandler;
-    private readonly GetPractitionerProfileHandler _profileHandler;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public PractitionerScheduleClient(
-        GetPractitionerCalendarHandler calendarHandler,
-        GetUnclaimedOpenSlotsHandler unclaimedSlotsHandler,
-        ClaimSlotHandler claimHandler,
-        GetCollaborationsByActorHandler collaborationsHandler,
-        GetPractitionerProfileHandler profileHandler)
+    public PractitionerScheduleClient(IServiceScopeFactory scopeFactory)
     {
-        _calendarHandler = calendarHandler;
-        _unclaimedSlotsHandler = unclaimedSlotsHandler;
-        _claimHandler = claimHandler;
-        _collaborationsHandler = collaborationsHandler;
-        _profileHandler = profileHandler;
+        _scopeFactory = scopeFactory;
     }
 
-    public Task<IReadOnlyList<PractitionerCalendarDayDto>> GetCalendarAsync(
+    public async Task<IReadOnlyList<PractitionerCalendarDayDto>> GetCalendarAsync(
         IReadOnlyList<TenantId> tenantIds,
         DateTimeOffset from,
         DateTimeOffset to,
         CancellationToken cancellationToken)
-        => _calendarHandler.HandleAsync(new GetPractitionerCalendarQuery(tenantIds, from, to), cancellationToken);
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetPractitionerCalendarHandler>();
+        return await handler.HandleAsync(new GetPractitionerCalendarQuery(tenantIds, from, to), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<IReadOnlyList<ScheduleSlotDto>> GetUnclaimedOpenSlotsAsync(
+    public async Task<IReadOnlyList<ScheduleSlotDto>> GetUnclaimedOpenSlotsAsync(
         TenantId tenantId,
         DateTimeOffset from,
         DateTimeOffset to,
         CancellationToken cancellationToken)
-        => _unclaimedSlotsHandler.HandleAsync(new GetUnclaimedOpenSlotsQuery(tenantId, from, to), cancellationToken);
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetUnclaimedOpenSlotsHandler>();
+        return await handler.HandleAsync(new GetUnclaimedOpenSlotsQuery(tenantId, from, to), cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task<ScheduleSlotDto> ClaimSlotAsync(
         TenantId tenantId,
@@ -72,22 +71,27 @@ public sealed class PractitionerScheduleClient : IPractitionerScheduleClient
         PlatformActorId practitionerActorId,
         CancellationToken cancellationToken)
     {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
         // Cross-module eligibility check — Scheduling has no reference to Practitioner's StudioCollaboration,
         // so this composition happens at the Web layer, same pattern as PractitionerScheduleClient.GetCalendarAsync's
         // callers (SpacesPage.razor/SchedulePage.razor already resolve Active TenantIds this way before calling in).
-        var collaborations = await _collaborationsHandler
+        var collaborationsHandler = scope.ServiceProvider.GetRequiredService<GetCollaborationsByActorHandler>();
+        var collaborations = await collaborationsHandler
             .HandleAsync(new GetCollaborationsByActorQuery(practitionerActorId), cancellationToken)
             .ConfigureAwait(false);
 
         var collaboration = collaborations.FirstOrDefault(c => c.TenantId == tenantId.Value && c.Status == "Active")
             ?? throw new InvalidOperationException(DomainErrorCodes.StudioCollaboration.NotActive);
 
-        var profile = await _profileHandler
+        var profileHandler = scope.ServiceProvider.GetRequiredService<GetPractitionerProfileHandler>();
+        var profile = await profileHandler
             .HandleAsync(new GetPractitionerProfileQuery(new PractitionerProfileId(collaboration.ProfileId)), cancellationToken)
             .ConfigureAwait(false)
             ?? throw new InvalidOperationException(DomainErrorCodes.Practitioner.ProfileNotFound);
 
-        return await _claimHandler.HandleAsync(
+        var claimHandler = scope.ServiceProvider.GetRequiredService<ClaimSlotHandler>();
+        return await claimHandler.HandleAsync(
             new ClaimSlotCommand(tenantId, new ScheduleSlotId(slotId), practitionerActorId, profile.DisplayName),
             cancellationToken).ConfigureAwait(false);
     }

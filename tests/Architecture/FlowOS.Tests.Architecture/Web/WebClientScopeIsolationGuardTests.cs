@@ -59,10 +59,14 @@ public sealed class WebClientScopeIsolationGuardTests
         // from PaymentsFeedSource on the /me/feed ring (guard-blind until #3440's detector fix) and
         // directly from FeedPage/PaymentDetail/RecordPaymentSheet on the same circuit. Every method now
         // opens its own IServiceScopeFactory child scope.
-        "DiscoverClient", "CollaborationClient", "PractitionerScheduleClient",
+        "DiscoverClient", "CollaborationClient",
         // PersonalNotificationsClient migrated (#2673): the header bell polls the unread count every 30s for
         // the life of the circuit, while NotificationsPage reads through the same client on that same
         // circuit — a timer aimed at the page, sharing one DbContext with it.
+        // PractitionerScheduleClient migrated (#3454): it constructor-injected five Practitioner/Scheduling
+        // handlers and was reached from SpacesFeedSource (guard-blind until #3440), FeedPage's direct
+        // @inject, and SpaceDetail — same /me/feed ring shape as #3396. SpacesFeedSource stays on
+        // FeedSourcesNotYetMigrated: it also holds ICollaborationClient (#3457), still unmigrated.
         "AttendanceAdminClient",
         "PublicContentClient", "PlatformContentAdminClient",
         "PublicPlatformContentClient",
