@@ -112,6 +112,47 @@ public sealed class BookingTests
         Assert.Equal("booking.cancellation_window_expired", ex.Message);
     }
 
+    // #3485 — BookingConfirmed carries ClientId, SlotId and MembershipId so a consumer never has to load
+    // the aggregate back to understand its own event. Asserted HERE, in Booking's own suite, because that
+    // is where the fields' agreement with the aggregate belongs: a component test can only see them
+    // AFTER they have travelled, and would report a field silently filled from the wrong place as a pass.
+    // Raised by Tesseract's review of PR #3486.
+    [Fact]
+    public void BookingConfirmed_CarriesTheBookingsOwnFacts()
+    {
+        var tenantId = TenantId.New();
+        var clientId = ClientId.New();
+        var slotId = SlotId.New();
+        var membershipId = Guid.NewGuid();
+
+        var booking = BookingAggregate.Create(
+            tenantId, clientId, slotId, tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
+            membershipId: membershipId);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+
+        var confirmed = booking.DomainEvents.OfType<BookingConfirmed>().Single();
+        Assert.Equal(tenantId, confirmed.TenantId);
+        Assert.Equal(booking.Id, confirmed.BookingId);
+        Assert.Equal(clientId, confirmed.ClientId);
+        Assert.Equal(slotId, confirmed.SlotId);
+        Assert.Equal(membershipId, confirmed.MembershipId);
+    }
+
+    // The membership-covered case is what the order consumer branches on, so the ABSENCE has to be
+    // carried just as faithfully as the presence: a null that arrived as an empty Guid would provision a
+    // debt for a visit a membership already paid for.
+    [Fact]
+    public void BookingConfirmed_CarriesNoMembership_WhenNoneCoversIt()
+    {
+        var booking = BookingAggregate.Create(
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+
+        Assert.Null(booking.DomainEvents.OfType<BookingConfirmed>().Single().MembershipId);
+    }
+
     [Fact]
     public void Lifecycle_EmitsCreatedConfirmedCancelledEvents()
     {
