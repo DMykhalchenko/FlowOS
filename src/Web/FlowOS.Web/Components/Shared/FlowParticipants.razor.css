@@ -164,7 +164,9 @@
         position: fixed;
         inset: 0;
         background: rgba(0, 0, 0, .32);
-        z-index: 40;
+        /* Above the dock (30), BELOW the cookie consent (40): a first-visit consent choice precedes
+           navigation by design (CookieConsent.razor.css), so it must stay reachable over this sheet. */
+        z-index: 31;
     }
 
     .fp-settle {
@@ -172,7 +174,7 @@
         left: 0;
         right: 0;
         bottom: 0;
-        z-index: 41;
+        z-index: 32;
         margin: 0;
         border-radius: 16px 16px 0 0;
         padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
