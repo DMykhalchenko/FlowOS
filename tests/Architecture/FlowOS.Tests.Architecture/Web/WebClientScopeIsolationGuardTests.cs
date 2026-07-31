@@ -59,14 +59,17 @@ public sealed class WebClientScopeIsolationGuardTests
         // from PaymentsFeedSource on the /me/feed ring (guard-blind until #3440's detector fix) and
         // directly from FeedPage/PaymentDetail/RecordPaymentSheet on the same circuit. Every method now
         // opens its own IServiceScopeFactory child scope.
-        "DiscoverClient", "CollaborationClient",
+        "DiscoverClient",
         // PersonalNotificationsClient migrated (#2673): the header bell polls the unread count every 30s for
         // the life of the circuit, while NotificationsPage reads through the same client on that same
         // circuit — a timer aimed at the page, sharing one DbContext with it.
         // PractitionerScheduleClient migrated (#3454): it constructor-injected five Practitioner/Scheduling
         // handlers and was reached from SpacesFeedSource (guard-blind until #3440), FeedPage's direct
-        // @inject, and SpaceDetail — same /me/feed ring shape as #3396. SpacesFeedSource stays on
-        // FeedSourcesNotYetMigrated: it also holds ICollaborationClient (#3457), still unmigrated.
+        // @inject, and SpaceDetail — same /me/feed ring shape as #3396.
+        // CollaborationClient migrated (#3457): it constructor-injected ten Practitioner/Notifications
+        // handlers plus ITenantRepository — the largest Tier 1 surface in the #3406 triage. It was
+        // SpacesFeedSource's last unmigrated dependency, so SpacesFeedSource comes off
+        // FeedSourcesNotYetMigrated in this same change.
         "AttendanceAdminClient",
         "PublicContentClient", "PlatformContentAdminClient",
         "PublicPlatformContentClient",
@@ -180,7 +183,9 @@ public sealed class WebClientScopeIsolationGuardTests
         // entry exists only because the client does.
         // PaymentsFeedSource migrated (#3453): its only dependency, IHostPaymentClient, is migrated —
         // the source now resolves through an already scope-isolated client, so it carries no hazard.
-        "SpacesFeedSource",         // ICollaborationClient, IPractitionerScheduleClient
+        // SpacesFeedSource migrated (#3457): both its dependencies (ICollaborationClient,
+        // IPractitionerScheduleClient) are now migrated, so it resolves through already
+        // scope-isolated clients and carries no hazard.
     };
 
     [Fact]
