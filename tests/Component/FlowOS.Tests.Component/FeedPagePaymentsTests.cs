@@ -52,6 +52,39 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             .AddChildContent<FeedPage>());
     }
 
+    // #3478 — the cell carries TWO kinds now, and the render loop is where a debt row can vanish without
+    // a trace: it used to be `_items.OfType<PaymentFeedItem>()`, which would have dropped every debt the
+    // feed source merged in and left the whole change invisible while every other test stayed green.
+    // This asserts the row REACHES THE LIST, not merely that the source returned it.
+    [Fact]
+    public void PaymentsGroup_RendersDebtRows_AlongsidePayments()
+    {
+        var store = new PaymentsOnlyFeedStore([Item("Vinyasa drop-in", 15000), Debt("Хатха-йога", 25000)]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Contains("Хатха-йога", cut.Markup);
+        Assert.Contains("Vinyasa drop-in", cut.Markup);
+        Assert.Equal(2, cut.FindAll(".fd-item").Count);
+    }
+
+    // The row must read as MONEY OWED, never as a payment: the amount shown is the outstanding balance
+    // and the state word says «Не оплачено». A debt that looks like a receipt is the defect itself.
+    [Fact]
+    public void ADebtRow_NamesWhatIsOwed_NotAReceipt()
+    {
+        var store = new PaymentsOnlyFeedStore([Debt("Хатха-йога", 25000)]);
+
+        var cut = RenderFeed(store, new FakePaymentClient());
+
+        Assert.Contains("Не оплачено", cut.Markup);
+    }
+
+    private static DebtFeedItem Debt(string description, long outstandingKopecks) =>
+        new(new HostDebtView(
+            Guid.NewGuid(), $"booking-{Guid.NewGuid()}", Guid.NewGuid(), description,
+            outstandingKopecks, 0, outstandingKopecks, DateTimeOffset.UtcNow, "Марта Дорошенко"));
+
     [Fact]
     public void PaymentsGroup_RendersPendingPayments_ViaFlowCard()
     {
@@ -323,7 +356,10 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             description, status, createdAt,
             null, null, null, "Daria Koval", null, null, null, null, null));
 
-    private sealed class PaymentsOnlyFeedStore(IReadOnlyList<PaymentFeedItem> items) : IActiveFeedStore
+    // #3478 — the cell's two kinds (payments + debts) both arrive as IEventFeedItem, so the fake store
+    // must carry the interface rather than the payment type: typing it to PaymentFeedItem would make a debt
+    // row unrepresentable in a test of the very list that has to show one.
+    private sealed class PaymentsOnlyFeedStore(IReadOnlyList<IEventFeedItem> items) : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
             => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([.. items]);
@@ -360,6 +396,9 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             => Task.FromResult<HostPaymentView?>(null);
         public Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HostDebtView>>([]);
+
 
 
         public Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)

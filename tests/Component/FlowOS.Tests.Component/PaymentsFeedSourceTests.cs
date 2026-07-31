@@ -101,6 +101,9 @@ public sealed class PaymentsFeedSourceTests
             => Task.FromResult<HostPaymentView?>(null);
         public Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HostDebtView>>([]);
+
 
 
         public Task<Guid> RecordOfflineAsync(

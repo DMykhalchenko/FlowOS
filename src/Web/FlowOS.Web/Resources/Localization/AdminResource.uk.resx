@@ -2575,6 +2575,15 @@
   <data name="Payments.RefundAction" xml:space="preserve">
     <value>Повернути</value>
   </data>
+  <data name="Payments.AlreadySettled" xml:space="preserve">
+    <value>Уже сплачено</value>
+  </data>
+  <data name="Payments.SettledOfTotal" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Payments.PartialRemainderNotSupported" xml:space="preserve">
+    <value>Решту цього ордера поки не можна записати звідси.</value>
+  </data>
   <data name="Payments.MethodCash" xml:space="preserve">
     <value>Готівка</value>
   </data>

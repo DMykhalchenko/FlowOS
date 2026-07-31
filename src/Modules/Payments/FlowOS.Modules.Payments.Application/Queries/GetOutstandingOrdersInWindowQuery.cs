@@ -1,0 +1,81 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+
+namespace FlowOS.Modules.Payments.Application.Queries;
+
+/// <summary>
+/// #3478 — what the studio is OWED inside the «Оплати» window, as opposed to what it received.
+/// </summary>
+/// <remarks>
+/// Outstanding-ness is <b>derived</b>, never stored (ADR-0017 / DEC-072: paid-state comes from the
+/// order's balance). So this cannot be a WHERE clause on the orders table: the orders in the window are
+/// read whole, their settlement rows fetched, and the balance computed by the aggregate's own
+/// <c>OutstandingKopecks</c> — the same member the pay key asks. Asking a different question here is how
+/// a money view and a pay key come to disagree.
+/// </remarks>
+public sealed record GetOutstandingOrdersInWindowQuery(TenantId TenantId, DateTimeOffset From, DateTimeOffset To);
+
+public sealed record OutstandingOrderDto(
+    Guid OrderId,
+    string SubjectRef,
+    Guid ClientId,
+    string Description,
+    long AmountDueKopecks,
+    long SettledKopecks,
+    long OutstandingKopecks,
+    DateTimeOffset CreatedAt,
+    string? ClientDisplayName);
+
+public sealed class GetOutstandingOrdersInWindowQueryHandler
+{
+    private readonly IOrderRepository _orders;
+    private readonly IPaymentRepository _payments;
+
+    public GetOutstandingOrdersInWindowQueryHandler(IOrderRepository orders, IPaymentRepository payments)
+    {
+        _orders = orders;
+        _payments = payments;
+    }
+
+    public async Task<IReadOnlyList<OutstandingOrderDto>> HandleAsync(
+        GetOutstandingOrdersInWindowQuery query, CancellationToken cancellationToken)
+    {
+        var orders = await _orders
+            .GetByTenantInWindowAsync(query.TenantId, query.From, query.To, cancellationToken)
+            .ConfigureAwait(false);
+
+        var outstanding = new List<OutstandingOrderDto>();
+
+        foreach (var order in orders)
+        {
+            var settlements = await _payments
+                .GetByOrderAsync(order.Id, query.TenantId, cancellationToken)
+                .ConfigureAwait(false);
+
+            var lines = settlements.Select(SettlementLine.From).ToList();
+            var remaining = order.OutstandingKopecks(lines);
+            if (remaining <= 0)
+                continue;
+
+            // The display name is carried on the settlement rows, not on the order — an order opened by
+            // the booking path (#3485) has no name of its own. A wholly unsettled order therefore has
+            // none here, and the surface names the client from its own row rather than inventing one.
+            var displayName = settlements
+                .Select(s => s.ClientDisplayName)
+                .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+
+            outstanding.Add(new OutstandingOrderDto(
+                order.Id.Value,
+                order.CurrentSubjectRef,
+                order.ClientId.Value,
+                order.Description,
+                order.AmountDueKopecks,
+                order.AmountDueKopecks - remaining,
+                remaining,
+                order.CreatedAt,
+                displayName));
+        }
+
+        return outstanding;
+    }
+}

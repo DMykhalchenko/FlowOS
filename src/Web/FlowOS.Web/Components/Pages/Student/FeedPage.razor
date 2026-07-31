@@ -63,7 +63,7 @@
     @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail (or, for
        NewStudents rows as of #2417, StudentDetail; for Простори rows as of #2429, SpaceDetail; for Оплати
        rows as of #2434, PaymentDetail) in the detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
-    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _sendOpen || _wlJoinOpen)">
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null || _selectedNewStudent is not null || _selectedSpace is not null || _selectedPayment is not null || _selectedDebt is not null || _selectedWaitlist is not null || _selectedOrder is not null || _selectedMembership is not null || _selectedSlotItem is not null || _selectedBooking is not null || _selectedPractitioner is not null || _selectedClient is not null || _recordOpen || _sendOpen || _wlJoinOpen)">
         <Master>
     @if (_actorId is null && _initialized)
     {
@@ -331,17 +331,31 @@
                     }
                     else
                     {
+                        @* #3478 — the cell now carries TWO kinds: payments (money received) and debts
+                           (money owed, an order with an unsettled balance). They share one list on
+                           purpose — two competing places to look is how a debt goes unnoticed — so the
+                           loop iterates every row and routes each to ITS OWN detail. The previous
+                           OfType<PaymentFeedItem>() would have silently dropped every debt row here,
+                           leaving the feed source's merge invisible. *@
                         <div class="fd" role="list" aria-label="@Localizer["Feed.GroupPayments"]" @ref="_drum">
-                            @{ var rows = _items.OfType<PaymentFeedItem>().Cast<IEventFeedItem>().ToList(); }
+                            @{ var rows = _items.Where(i => i is PaymentFeedItem or DebtFeedItem).ToList(); }
                             @for (var i = 0; i < rows.Count; i++)
                             {
-                                var item = (PaymentFeedItem)rows[i];
+                                var item = rows[i];
                                 @if (DayLabel(rows, i) is { } day)
                                 {
                                     <div class="fd-day" role="separator" aria-label="@day">@day</div>
                                 }
-                                <div class="fd-item" role="listitem" data-fd-now="@(item.Payment.Id == _nowItemId ? "true" : null)">
-                                    <FlowCard Item="@item" OnOpen="@(() => OpenPayment(item))" BeltManaged="true" />
+                                <div class="fd-item" role="listitem" data-fd-now="@(item.Id == _nowItemId ? "true" : null)">
+                                    @if (item is DebtFeedItem debt)
+                                    {
+                                        <FlowCard Item="@debt" OnOpen="@(() => OpenDebt(debt))" BeltManaged="true" />
+                                    }
+                                    else
+                                    {
+                                        var payment = (PaymentFeedItem)item;
+                                        <FlowCard Item="@payment" OnOpen="@(() => OpenPayment(payment))" BeltManaged="true" />
+                                    }
                                 </div>
                             }
                         </div>
@@ -780,6 +794,14 @@
             {
                 <SpaceDetail Slot="space" OnClaimed="@(() => SlotClaimed(space))" OnClose="ClearSelection" />
             }
+            else if (_selectedDebt is { } debt)
+            {
+                @* #3478 — a debt is its own kind, so it gets its own sheet rather than PaymentDetail
+                   rendering a payment that does not exist. *@
+                <DebtDetail Debt="debt" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
+                            OnRecorded="@(() => DebtRecorded(debt))"
+                            OnClose="ClearSelection" />
+            }
             else if (_selectedPayment is { } payment)
             {
                 <PaymentDetail Payment="payment" TenantId="@(_tenantId?.Value ?? Guid.Empty)"
@@ -920,6 +942,10 @@
     // #2434 — «Оплати» rows likewise carry the full item; PaymentDetail shows only what the loaded row
     // already has, and the accept call needs nothing the row doesn't carry.
     private PaymentFeedItem? _selectedPayment;
+
+    // #3478 — the debt half of the «Оплати» cell's selection. Separate from _selectedPayment because the
+    // two are different kinds with different sheets, not one selection with a flag.
+    private DebtFeedItem? _selectedDebt;
     private string _query = string.Empty;
 
     // The drum's «зараз» focus (#2283): the item nearest now, marked in markup so feed-focus.js can
@@ -1460,6 +1486,19 @@
     // #2434 — Оплати rows open PaymentDetail (accept).
     private void OpenPayment(PaymentFeedItem item) => _selectedPayment = item;
 
+    // #3478 — a debt row opens DebtDetail. The row stands for an ORDER, so the sheet acts on the order's
+    // balance rather than on any payment row.
+    private void OpenDebt(DebtFeedItem item) => _selectedDebt = item;
+
+    // The balance is settled, so the debt is no longer owed: the row leaves the list, the way an accepted
+    // payment does. The settlement it produced belongs to the next window load, not to a row invented here
+    // — inventing one would put a payment on screen that this page never read back from the ledger.
+    private void DebtRecorded(DebtFeedItem item)
+    {
+        _items.RemoveAll(i => i.Id == item.Debt.OrderId);
+        ClearSelection();
+    }
+
     // The deep link, honoured once: /admin/crm/{id} redirects here with ?client={id}, and the card opens
     // as if the row had been tapped. A client outside the window simply does not open — the link names a
     // row the cell is not showing, and inventing one would be a lie about what is in the span.
@@ -1592,6 +1631,7 @@
         _selectedSpace = null;
         _selectedPractitioner = null;
         _selectedPayment = null;
+        _selectedDebt = null;
         // #2973 — this line was missing, and its absence did not close ONE sheet badly: DetailOpen is a
         // disjunction over every selection field, so a client left set here pins the whole detail pane open
         // for the rest of the circuit. A field added to the OR must be added here in the same change.

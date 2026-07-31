@@ -2575,6 +2575,15 @@
   <data name="Payments.RefundAction" xml:space="preserve">
     <value>Refund</value>
   </data>
+  <data name="Payments.AlreadySettled" xml:space="preserve">
+    <value>Уже сплачено</value>
+  </data>
+  <data name="Payments.SettledOfTotal" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
+  <data name="Payments.PartialRemainderNotSupported" xml:space="preserve">
+    <value>The remainder of this order cannot be recorded here yet.</value>
+  </data>
   <data name="Payments.MethodCash" xml:space="preserve">
     <value>Cash</value>
   </data>
