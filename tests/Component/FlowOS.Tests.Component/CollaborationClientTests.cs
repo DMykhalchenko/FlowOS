@@ -13,6 +13,8 @@ using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Practitioner;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -145,30 +147,43 @@ public sealed class CollaborationClientTests
         Assert.NotNull(await collaborationRepository.FindAsync(CollaborationId.From(collaboration.Id), CancellationToken.None));
     }
 
+    // The client resolves its handlers/repository per-operation from a child scope now (ADR-0014,
+    // #3457) — so the test hands it a real container rather than the handlers themselves, and thereby
+    // exercises the very resolution path production uses.
     private static CollaborationClient BuildClient(
         FakeStudioCollaborationRepository repository,
         FakeTenantRepository tenants,
         IPractitionerProfileRepository? profiles = null,
-        INotificationRepository? notifications = null) => new(
-        new GetCollaborationsByActorHandler(repository),
-        new GetIsIndependentPractitionerHandler(repository),
-        new InviteCollaborationHandler(repository, profiles ?? new ThrowingPractitionerProfileRepository()),
-        new AcceptCollaborationHandler(repository),
-        new DeclineCollaborationHandler(repository),
-        new WithdrawCollaborationHandler(repository),
-        new PauseCollaborationHandler(repository),
-        new ResumeCollaborationHandler(repository),
-        new EndCollaborationHandler(repository),
-        new GrantPorukaHandler(repository),
-        tenants,
-        new RequestNotificationHandler(
-            notifications ?? new FakeNotificationRepository(),
-            new FakeNotificationPreferenceRepository(),
-            new FakePlatformNotificationPreferenceRepository(),
-            new FakeQuietHoursRepository(),
-            new FakeDigestPreferenceRepository(),
-            new FakeTenantNotificationDefaultsRepository()),
-        NullLogger<CollaborationClient>.Instance);
+        INotificationRepository? notifications = null)
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IStudioCollaborationRepository>(_ => repository);
+        services.AddScoped<ITenantRepository>(_ => tenants);
+        services.AddScoped<IPractitionerProfileRepository>(_ => profiles ?? new ThrowingPractitionerProfileRepository());
+        services.AddScoped<INotificationRepository>(_ => notifications ?? new FakeNotificationRepository());
+        services.AddScoped<INotificationPreferenceRepository>(_ => new FakeNotificationPreferenceRepository());
+        services.AddScoped<IPlatformNotificationPreferenceRepository>(_ => new FakePlatformNotificationPreferenceRepository());
+        services.AddScoped<IQuietHoursRepository>(_ => new FakeQuietHoursRepository());
+        services.AddScoped<IDigestPreferenceRepository>(_ => new FakeDigestPreferenceRepository());
+        services.AddScoped<ITenantNotificationDefaultsRepository>(_ => new FakeTenantNotificationDefaultsRepository());
+        services.AddScoped<GetCollaborationsByActorHandler>();
+        services.AddScoped<GetIsIndependentPractitionerHandler>();
+        services.AddScoped<InviteCollaborationHandler>();
+        services.AddScoped<AcceptCollaborationHandler>();
+        services.AddScoped<DeclineCollaborationHandler>();
+        services.AddScoped<WithdrawCollaborationHandler>();
+        services.AddScoped<PauseCollaborationHandler>();
+        services.AddScoped<ResumeCollaborationHandler>();
+        services.AddScoped<EndCollaborationHandler>();
+        services.AddScoped<GrantPorukaHandler>();
+        services.AddScoped<RequestNotificationHandler>();
+        services.AddSingleton<ILogger<CollaborationClient>>(NullLogger<CollaborationClient>.Instance);
+
+        var provider = services.BuildServiceProvider();
+        return new CollaborationClient(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            provider.GetRequiredService<ILogger<CollaborationClient>>());
+    }
 
     private sealed class FakeStudioCollaborationRepository : IStudioCollaborationRepository
     {
