@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Scheduling;
 
@@ -22,30 +23,40 @@ public interface IStudioInstructorClient
     Task<string> UploadInstructorAvatarAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken);
 }
 
+// Each operation resolves its handler/service from a fresh DI child scope instead of
+// constructor-injecting them, so overlapping calls from a page and its children never share
+// (and race on) the one circuit-scoped DbContext — the hazard behind #2453. See ADR-0014,
+// StudioSettingsClient.
 public sealed class StudioInstructorClient : IStudioInstructorClient
 {
-    private readonly CreateStudioInstructorHandler _create;
-    private readonly GetStudioInstructorsHandler _list;
-    private readonly MediaUploadService _uploads;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public StudioInstructorClient(CreateStudioInstructorHandler create, GetStudioInstructorsHandler list, MediaUploadService uploads)
+    public StudioInstructorClient(IServiceScopeFactory scopeFactory)
     {
-        _create = create;
-        _list = list;
-        _uploads = uploads;
+        _scopeFactory = scopeFactory;
     }
 
-    public Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken)
-        => _create.HandleAsync(new CreateStudioInstructorCommand(tenantId, displayName, avatarUrl), cancellationToken);
+    public async Task<StudioInstructorDto> CreateAsync(TenantId tenantId, string displayName, string? avatarUrl, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<CreateStudioInstructorHandler>();
+        return await handler.HandleAsync(new CreateStudioInstructorCommand(tenantId, displayName, avatarUrl), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
-        => _list.HandleAsync(new GetStudioInstructorsQuery(tenantId), cancellationToken);
+    public async Task<IReadOnlyList<StudioInstructorDto>> GetInstructorsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetStudioInstructorsHandler>();
+        return await handler.HandleAsync(new GetStudioInstructorsQuery(tenantId), cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task<string> UploadInstructorAvatarAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
     {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var uploads = scope.ServiceProvider.GetRequiredService<MediaUploadService>();
         using var buffer = new MemoryStream();
         await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
-        var mediaRef = await _uploads.UploadAsync(
+        var mediaRef = await uploads.UploadAsync(
             new MediaContent(buffer.ToArray(), contentType),
             MediaScope.ForTenant(new TenantId(tenantId)),
             cancellationToken).ConfigureAwait(false);
