@@ -4,6 +4,7 @@ using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Infrastructure.Security;
@@ -13,17 +14,20 @@ public sealed class PaymentProviderCredentialResolver : IPaymentProviderCredenti
     private readonly IPaymentProviderConnectionRepository _connections;
     private readonly ICredentialEncryptionService _encryption;
     private readonly IConfiguration _configuration;
+    private readonly IHostEnvironment _environment;
     private readonly ILogger<PaymentProviderCredentialResolver> _logger;
 
     public PaymentProviderCredentialResolver(
         IPaymentProviderConnectionRepository connections,
         ICredentialEncryptionService encryption,
         IConfiguration configuration,
+        IHostEnvironment environment,
         ILogger<PaymentProviderCredentialResolver> logger)
     {
         _connections = connections;
         _encryption = encryption;
         _configuration = configuration;
+        _environment = environment;
         _logger = logger;
     }
 
@@ -52,11 +56,19 @@ public sealed class PaymentProviderCredentialResolver : IPaymentProviderCredenti
         if (connection is { Status: PaymentProviderConnectionStatus.Disconnected })
             throw new InvalidOperationException("payment.provider_not_connected");
 
-        // No per-tenant connection row at all — dev/demo fallback only (ADR-0009: merchant eligibility
-        // binds to a UA-registered legal entity, so the platform-wide config value is never a real
-        // studio's revenue path). Logged distinctly so it is never mistaken for a real merchant.
+        // No per-tenant connection row at all — non-merchant environments only (ADR-0009: merchant
+        // eligibility binds to a UA-registered legal entity, so the platform-wide config value is never
+        // a real studio's revenue path). #3430 — the "not a real merchant" claim was previously only a
+        // log line and a comment; enforced by code here instead, because it is true only as long as the
+        // platform config holds non-merchant keys, and nothing stopped that pair from being completed.
+        // Refuse in the environments that actually reach real money (Staging, Production) rather than
+        // trust the caller to keep the config non-merchant — Development, Demo, and synthetic test-host
+        // environment names all legitimately rely on this fallback and stay allowed.
+        if (_environment.IsStaging() || _environment.IsProduction())
+            throw new InvalidOperationException("payment.provider_not_connected");
+
         _logger.LogWarning(
-            "Payments: tenant {TenantId} has no {Provider} connection — using platform-wide fallback credential (dev/demo only, not a real merchant per ADR-0009)",
+            "Payments: tenant {TenantId} has no {Provider} connection — using platform-wide fallback credential (not a real merchant per ADR-0009)",
             tenantId.Value, provider);
 
         var configKey = provider switch
