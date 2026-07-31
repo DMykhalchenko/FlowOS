@@ -153,7 +153,7 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
 
         Status = BookingStatus.Confirmed;
         ConfirmedAtUtc = DateTimeOffset.UtcNow;
-        AddEvent(new BookingConfirmed(TenantId, Id, DateTimeOffset.UtcNow));
+        AddEvent(new BookingConfirmed(TenantId, Id, ClientId, SlotId, MembershipId, DateTimeOffset.UtcNow));
     }
 
     public void Cancel(DateTimeOffset nowUtc, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode)
