@@ -2085,6 +2085,20 @@ code-anchor) and are removed from that file as they are formalized.
   participant's order, not as a field on `Booking`. The product ruling above — host chooses at add time,
   defaults to the tenant `PaymentTimingPolicy`, rejections of always-comped / always-cash /
   enforce-`Required` — stands unchanged.
+- **Default refined 2026-07-31 (agreed Zenbook ↔ Tesseract under delegated ruling, recorded on #3416):**
+  the row's default is **«не оплачено» under every policy value**, not one derived from
+  `PaymentTimingPolicy`. Read the literal text and one of two things happens, both wrong: with
+  `PaymentTimingPolicy.Off` there is no online path, so «заплатить онлайн» denotes nothing; and the only
+  other candidate — «оплачено в студії» — **asserts that money was received**, i.e. writes a receipt no
+  human confirmed. That is the same presumption this entry rejected in options A and B, hiding inside the
+  word "default", and it contradicts this entry's own constitutional line: *the host — not an inferred
+  default — states the settlement*. `PaymentTimingPolicy` therefore governs only whether the **student** is
+  later offered a pay key; the two settlements that assert a fact (`RecordOfflinePayment`, `RecordComp`) are
+  each chosen by a person. Stated here and not only on the issue, because the next reader of the literal
+  text would derive «оплачено в студії» again.
+  Second refinement: **an unpriced class shows no marker at all.** No price means no order and nothing to
+  settle, and rendering «безкоштовно» there would claim a waiver was granted where no charge existed —
+  the same fabricated fact one step down. Canon: `docs/ui/components/FlowParticipants/`, component-canon §4a.
 
 ## DEC-072
 - Title: An order carries a ledger of settlements; the `Booking` aggregate holds no money state
