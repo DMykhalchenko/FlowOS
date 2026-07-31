@@ -38,7 +38,7 @@ Status legend: ✅ authoritative · ⚠️ partially superseded (awaiting surger
 | Kind | Gets a `components/<Name>/spec.md`? | Governed by |
 |---|---|---|
 | **Reusable component with its own behaviour, states or API** (`FlowCard`, `FlowRing`, `EventDetail`, `CreateMenu`, `SettingsShell`…) | **Yes** — spec always; `mockup.html` only when the visual is not already pinned by the § it obeys (a form primitive that just follows §4a's line-field law needs no redundant mockup). | its own spec + the cited § |
-| **A member of a component family** (the item-open detail sheets: `EventDetail` · `StudentDetail` · `SpaceDetail` · `PaymentDetail`) | **Yes** — each member, and the family law lives in the § (component-canon §6b), not copied into each spec. | component-canon §6b |
+| **A member of a component family** (the item-open detail sheets: `EventDetail` · `StudentDetail` · `SpaceDetail` · `PaymentDetail` · `DebtDetail`) | **Yes** — each member, and the family law lives in the § (component-canon §6b), not copied into each spec. | component-canon §6b |
 | **Layout** (`MainLayout`, `StudentMeLayout`, `AccountLayout`, `LandingLayout`, the gate layouts) | **No.** A layout renders the shell, and the shell **is** the law. | page-canon §1 (top-bar + nav-dock) / §2 (layout law) |
 | **Settings category body** (`Settings/*Body`) | **No.** A body is a list of line-rows inside `SettingsShell`; it has no display law of its own. Its *content* belongs to the settings page spec. | page-canon §5a + [`components/SettingsShell`](components/SettingsShell/spec.md) |
 | **Page** (`Components/Pages/**`) | **No** — pages live in [`pages/<route>/`](pages/), not `components/`. | its page spec |

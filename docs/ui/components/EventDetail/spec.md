@@ -5,7 +5,7 @@
 | **Type** | `EventDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/EventDetail.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) · TRC-CALENDAR-001 |
-| **Family** | **EventDetail** · [`StudentDetail`](../StudentDetail/spec.md) · [`SpaceDetail`](../SpaceDetail/spec.md) · [`PaymentDetail`](../PaymentDetail/spec.md) — one detail per feed-item kind, one grammar (§6b) |
+| **Family** | **EventDetail** · [`StudentDetail`](../StudentDetail/spec.md) · [`SpaceDetail`](../SpaceDetail/spec.md) · [`PaymentDetail`](../PaymentDetail/spec.md) · [`DebtDetail`](../DebtDetail/spec.md) — one detail per feed-item kind, one grammar (§6b) |
 | **Vocabulary** | FeedItem (expanded) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done — shipped (#2004, extracted from `EventDetailPage`); price row added #2245; description block added #2247; host class-conduct roster added #2278; **the roster became a body step and the «start the class» ceremony was removed in #2488** — no surface in this component is a sheet inside a sheet any more; the roster's unlinked participants became **named rows** rather than a count in #3126; the «Хто записався» step gained its «У черзі» waitlist section in #3121; **the «Хто записався» dock key was retired and its list auto-loads inline for the host/instructor audience in #3298**; **«Редагувати» moved off the hero onto the dock beside «Назад», and the «Ви проводите це заняття» status banner was retired, in #3353**; **a «Оплатити N₴» dock key + pay-step was added for a booked-but-unpaid class in #3402** — the in-app booking flow never generated a checkout for `PayNow` before this |

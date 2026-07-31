@@ -5,7 +5,7 @@
 | **Type** | `PaymentDetail` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/PaymentDetail.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
-| **Family** | [`EventDetail`](../EventDetail/spec.md) · [`StudentDetail`](../StudentDetail/spec.md) · [`SpaceDetail`](../SpaceDetail/spec.md) · **PaymentDetail** |
+| **Family** | [`EventDetail`](../EventDetail/spec.md) · [`StudentDetail`](../StudentDetail/spec.md) · [`SpaceDetail`](../SpaceDetail/spec.md) · **PaymentDetail** · [`DebtDetail`](../DebtDetail/spec.md) |
 | **Vocabulary** | FeedItem (expanded) — payment kind |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done — shipped (#2434, the third and final slice of #2416; canon written #2441); settle action added #3444 |

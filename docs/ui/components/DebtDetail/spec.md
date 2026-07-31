@@ -1,0 +1,64 @@
+# DebtDetail — spec
+
+| field | value |
+|---|---|
+| **Type** | `DebtDetail` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/DebtDetail.razor` (planned — #3478) |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) + **detail-sheet family** · §6 (feed-item row law) |
+| **Family** | [`EventDetail`](../EventDetail/spec.md) · [`StudentDetail`](../StudentDetail/spec.md) · [`SpaceDetail`](../SpaceDetail/spec.md) · [`PaymentDetail`](../PaymentDetail/spec.md) · **DebtDetail** |
+| **Vocabulary** | FeedItem (expanded) — **debt** kind |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Status** | spec-first, not yet implemented (#3478; design ruled by Tesseract in the team chat 2026-07-31 under the delegated ruling, parent epic #3411) |
+
+The **expanded view of one unsettled order** — the drill-in of a debt row in Стрічка's «Оплати» cell (`pages/me/feed`, teacher/host facet).
+
+FOCUS = **the amount still owed** — not the class price. What the host decides here is what to do about the outstanding balance, so the balance is what the sheet is about.
+
+## Why this is not `PaymentDetail`
+
+A debt is **the absence of a settlement**, and `PaymentDetail` renders a `Payment` row. Reusing it would mean synthesizing a `PaymentDto` for a payment that does not exist — fabricating exactly the record whose absence is the defect (#3478, and the same class of fault as #3416's missing settlement marker). A row that stands for a debt must be its own kind, or every count of "payments" silently includes things nobody paid.
+
+The two are siblings, not one component with a flag: they answer different questions («is this receipt accepted?» vs «is this balance settled?»), and §6b's family law is that a group whose rows carry a **different kind** of next-move gets its own detail.
+
+## What a debt row is
+
+An **order with an outstanding balance** — `Order.OutstandingKopecks(settlements) > 0` (ADR-0017 / DEC-072: paid-state is derived from the order's balance and never stored). Orders exist from the moment the obligation arises (#3485), so an unpaid booking has one.
+
+Debt rows are **merged into the same list** as pending payment rows, above «зараз» — not a separate section. A host's money view is one list of what needs attention; splitting it into «payments» and «debts» would make the two competing places to look, and the whole point of #3478 is that money the studio has **not** received belongs in the same view as money it has.
+
+## API
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `Debt` | `DebtFeedItem` | — | **EditorRequired.** The full feed row (order id, subject, client display name, amount due, outstanding); no fetch. |
+| `TenantId` | `Guid` | — | **EditorRequired.** The tenant the order belongs to. |
+| `OnRecorded` | `EventCallback` | no-op | Raised after a **successful** record; the feed drops the row (the balance is settled) and clears its selection. |
+| `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. |
+
+Actions are **not** parameters — they morph the nav-dock via `ShellDockState`, like every other member.
+
+## Content
+
+- **Hero** — the client's display name as the ctx eyebrow; the **outstanding amount as the focus** (`Money.ToDisplay()`, numeral face); what the debt is for (the order description) as the sub-line.
+- **Partial-settlement line-row** — shown **only** when something has already been settled against this order: «сплачено N ₴ з M ₴». Absent when nothing has been paid, because a row saying «сплачено 0 ₴» reads as an event that happened.
+- **Method rows** — the same `role="radiogroup"` (готівка · термінал · онлайн) `PaymentDetail` uses, and for the same reason: it is the record action's **input**, so it lives in the body and the dock key waits on it. No second sheet opens to ask (§6b — a detail sheet must not open another sheet).
+- **Error** — a localized domain error under the methods (`flow-inline-message-error`) when a record is refused.
+
+## Dock
+
+| State | The dock offers |
+|---|---|
+| outstanding balance, no method chosen yet | «Назад» + **«Записати»** (primary, **disabled** until a method is picked) |
+| record in flight | «Назад» + «Записати» (disabled, busy) |
+| record failed | «Назад» + «Записати» (re-enabled — a transient failure must be retryable; the error renders in the sheet, not on the row) |
+
+«Записати» calls the **existing** `IHostPaymentClient.RecordOfflineAsync` scoped to **this order's** subject reference — no new command. That matters: the settlement lands against the same order the pay key reads, so recording here withholds the student's «Оплатити» key by settling the balance, not by writing a row that merely looks settled.
+
+## What this sheet deliberately does not offer
+
+- **No «списати» (comp) key.** Waiving a charge is a decision with its own record (`RecordComp`, #3416) and its own place — the moment the host adds the participant. Offering it here as a second waiver path would make the same act reachable from two surfaces with different context, and a waiver made from a money list has no participant in front of it to justify it.
+- **No editing of the amount.** The order's amount was fixed when the obligation arose (#3485); changing what is owed is a decision, not a side effect of looking at it. Re-pricing belongs to #3447's reconciliation, not here.
+
+## Open
+
+- **A debt row for a client with no platform identity** carries a CRM display name and no actor. Nothing in this sheet needs the actor, but the recorded settlement's payer follows the #3416/#3485 rule (linked actor, else CRM id) — stated here so the two paths cannot drift apart.

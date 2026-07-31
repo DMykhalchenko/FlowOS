@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DebtDetail — mockup (#3478, parent #3411)</title>
+<!--
+  The expanded view of ONE UNSETTLED ORDER — the fifth member of the §6b detail family
+  (EventDetail · StudentDetail · SpaceDetail · PaymentDetail · DebtDetail).
+
+  It is deliberately NOT PaymentDetail with a flag. A debt is the ABSENCE of a settlement, and
+  PaymentDetail renders a Payment row — reusing it would mean synthesizing a payment that does not
+  exist, i.e. fabricating exactly the record whose absence is the defect (#3478).
+
+  Shares PaymentDetail's method radiogroup on purpose: the same input, the same law (the body may own
+  an input, never a trigger), the same dock that waits on it.
+-->
+<style>
+  :root{
+    --paper:#e8ddc8; --paper-1:#eee5d3; --paper-2:#f3ecdd; --paper-deep:#dccdb2;
+    --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+    --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
+    --take:#5e7a3f; --take-glow:rgba(94,122,63,.22); --fire:#a5482f;
+    --ouchre:#a8873e;
+    --serif:"Iowan Old Style",Georgia,serif; --num:"Iowan Old Style",Georgia,serif;
+  }
+  .dark{
+    --paper:#181712; --paper-1:#201d17; --paper-2:#28241d; --paper-deep:#12100c;
+    --sumi:#ebe2cf; --sumi-2:#aea48c; --sumi-3:#7b7261; --sumi-4:#504a3e;
+    --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16);
+    --take:#8fae63; --take-glow:rgba(143,174,99,.25); --fire:#cf6a4b;
+    --ouchre:#c9a552;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#cfc4ad;color:#2a2620;
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:32px 16px}
+  .frame{width:390px;max-width:100%}
+  .cap{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5a5346;margin:0 0 8px}
+
+  .shell{background:var(--paper);border-radius:16px;overflow:hidden;border:1px solid var(--line-1);
+    height:640px;position:relative}
+  .record{margin:14px 16px 0;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;
+    border:1px solid var(--line-1);border-radius:999px;font-size:13px;color:var(--sumi-2);opacity:.45}
+  .drum{padding:12px 16px;display:flex;flex-direction:column;gap:16px}
+  .drum.dim{opacity:.45}
+  .row{display:flex;align-items:center;gap:12px}
+  .av{width:38px;height:38px;border-radius:50%;border:1px solid var(--sumi-4);
+    background:radial-gradient(circle,rgba(165,72,47,.25),transparent 70%);flex:none}
+  .av.debt{border-color:var(--ouchre);background:radial-gradient(circle,rgba(168,135,62,.25),transparent 70%)}
+  .row-b{flex:1;min-width:0}
+  .row-ctx{font-size:11px;font-weight:600;color:var(--sumi-3)}
+  .row-ctx.owed{color:var(--ouchre)}
+  .row-name{font-family:var(--serif);font-size:16px;color:var(--sumi)}
+  .row-amt{font-size:12px;color:var(--sumi-3)}
+  .nowline{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--sumi-3)}
+  .nowline::before,.nowline::after{content:'';flex:1;height:1px;background:var(--line-1)}
+
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper-1);
+    border-radius:18px 18px 0 0;box-shadow:0 -10px 28px -16px rgba(42,38,32,.28);
+    padding:26px 18px 92px;min-height:60%}
+  .hero{display:flex;flex-direction:column;gap:4px;padding-bottom:14px;position:relative}
+  .hero::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;
+    background:linear-gradient(90deg,var(--line-1) 0 70%,transparent)}
+  .hero-ctx{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3)}
+  .hero-title{font-family:var(--num);font-size:32px;font-weight:700;line-height:1.1;margin:0;color:var(--sumi)}
+  .hero-sub{font-size:13px;color:var(--sumi-2)}
+
+  .partial{display:flex;justify-content:space-between;align-items:baseline;padding:11px 4px;
+    font-size:12.5px;color:var(--sumi-2);position:relative}
+  .partial::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:1px;background:var(--line)}
+  .partial b{font-family:var(--num);font-weight:700;color:var(--sumi)}
+
+  .opts{margin-top:14px}
+  .opt{display:flex;align-items:center;gap:12px;padding:13px 4px;position:relative}
+  .opt::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:1px;background:var(--line)}
+  .opt:last-child::after{display:none}
+  .opt-b{flex:1}
+  .opt-l{display:block;font-size:14px;font-weight:600;color:var(--sumi)}
+  .opt-s{display:block;font-size:11.5px;color:var(--sumi-3)}
+  .rd{width:18px;height:18px;border-radius:50%;border:1.6px solid var(--sumi-4);position:relative;flex:none}
+  .opt.on .rd{border-color:var(--take)}
+  .opt.on .rd::after{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--take);
+    box-shadow:0 0 5px var(--take-glow)}
+  .err{margin-top:12px;font-size:12.5px;color:var(--fire)}
+
+  .dock{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;align-items:center;
+    background:var(--paper-deep);border-radius:16px;padding:10px 6px}
+  .key{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 22px;font-size:12px;color:var(--sumi-2)}
+  .key + .key{border-left:1px solid var(--line-1)}
+  .key.pri{color:var(--take);text-shadow:0 0 8px var(--take-glow)}
+  .key.off{color:var(--sumi-4);text-shadow:none}
+  .key i{font-style:normal;font-size:15px}
+  .note{font-size:12px;color:#5a5346;margin:10px 2px 0}
+</style>
+</head>
+<body>
+
+<div class="frame">
+  <p class="cap">1 · «Оплати» — debt rows and payment rows in ONE list</p>
+  <div class="shell">
+    <span class="record">＋ Записати оплату</span>
+    <div class="drum">
+      <div class="row"><span class="av debt"></span><span class="row-b"><span class="row-ctx owed">НЕ ОПЛАЧЕНО</span><div class="row-name">Хатха-йога, чт 19:00</div><span class="row-amt">250.00 UAH</span></span></div>
+      <div class="row"><span class="av"></span><span class="row-b"><span class="row-ctx">ОЧІКУЄ</span><div class="row-name">Майстер-клас Yin</div><span class="row-amt">400.00 UAH</span></span></div>
+      <div class="row"><span class="av debt"></span><span class="row-b"><span class="row-ctx owed">НЕ ОПЛАЧЕНО · ЧАСТКОВО</span><div class="row-name">Абонемент 8 занять</div><span class="row-amt">400.00 UAH з 900.00</span></span></div>
+      <div class="nowline">зараз</div>
+      <div class="row" style="opacity:.6"><span class="av"></span><span class="row-b"><span class="row-ctx">ОПЛАЧЕНО</span><div class="row-name">Хатха-йога, вт 19:00</div><span class="row-amt">250.00 UAH</span></span></div>
+    </div>
+  </div>
+  <p class="note">Money the studio has <b>not</b> received sits in the same list as money it has — not a separate section. Two competing places to look is how a debt goes unnoticed, and this cell exists to stop that. The debt row is marked by its own eyebrow and ouchre aura, never by looking like a payment.</p>
+</div>
+
+<div class="frame">
+  <p class="cap">2 · DebtDetail · narrow (390) · no method chosen → record key disabled</p>
+  <div class="shell">
+    <div class="drum dim">
+      <div class="row"><span class="av debt"></span><span class="row-b"><span class="row-ctx owed">НЕ ОПЛАЧЕНО</span><div class="row-name">Хатха-йога, чт 19:00</div><span class="row-amt">250.00 UAH</span></span></div>
+      <div class="row"><span class="av"></span><span class="row-b"><span class="row-ctx">ОЧІКУЄ</span><div class="row-name">Майстер-клас Yin</div><span class="row-amt">400.00 UAH</span></span></div>
+    </div>
+    <div class="sheet">
+      <div class="hero">
+        <div class="hero-ctx">Марта Дорошенко</div>
+        <h1 class="hero-title">250.00 UAH</h1>
+        <div class="hero-sub">Хатха-йога, чт 19:00</div>
+      </div>
+      <div class="opts">
+        <div class="opt"><span class="opt-b"><span class="opt-l">Готівка</span><span class="opt-s">отримано в студії</span></span><span class="rd"></span></div>
+        <div class="opt"><span class="opt-b"><span class="opt-l">Термінал</span><span class="opt-s">POS / безконтактно</span></span><span class="rd"></span></div>
+        <div class="opt"><span class="opt-b"><span class="opt-l">Онлайн</span><span class="opt-s">переказ / еквайринг</span></span><span class="rd"></span></div>
+      </div>
+    </div>
+    <div class="dock">
+      <span class="key"><i>←</i>Назад</span>
+      <span class="key off"><i>✓</i>Записати</span>
+    </div>
+  </div>
+  <p class="note">FOCUS = the amount still <b>owed</b>, not the class price. Nothing has been settled here, so there is no «сплачено 0 ₴» row — a line saying zero reads as an event that happened.</p>
+</div>
+
+<div class="frame dark">
+  <p class="cap">3 · dark · partially settled · method chosen → key enabled</p>
+  <div class="shell">
+    <div class="drum dim">
+      <div class="row"><span class="av debt"></span><span class="row-b"><span class="row-ctx owed">НЕ ОПЛАЧЕНО · ЧАСТКОВО</span><div class="row-name">Абонемент 8 занять</div><span class="row-amt">400.00 UAH з 900.00</span></span></div>
+    </div>
+    <div class="sheet">
+      <div class="hero">
+        <div class="hero-ctx">Ірина Левченко</div>
+        <h1 class="hero-title">500.00 UAH</h1>
+        <div class="hero-sub">Абонемент 8 занять</div>
+      </div>
+      <div class="partial"><span>Уже сплачено</span><b>400.00 з 900.00 UAH</b></div>
+      <div class="opts">
+        <div class="opt on"><span class="opt-b"><span class="opt-l">Готівка</span><span class="opt-s">отримано в студії</span></span><span class="rd"></span></div>
+        <div class="opt"><span class="opt-b"><span class="opt-l">Термінал</span><span class="opt-s">POS / безконтактно</span></span><span class="rd"></span></div>
+        <div class="opt"><span class="opt-b"><span class="opt-l">Онлайн</span><span class="opt-s">переказ / еквайринг</span></span><span class="rd"></span></div>
+      </div>
+      <p class="err">Не вдалося записати оплату. Спробуйте ще раз.</p>
+    </div>
+    <div class="dock">
+      <span class="key"><i>←</i>Назад</span>
+      <span class="key pri"><i>✓</i>Записати</span>
+    </div>
+  </div>
+  <p class="note">The partial-settlement row appears only when something HAS been settled. A refused record renders in the sheet and re-enables the key; the row stays in the list. «Записати» calls the existing <code>RecordOfflineAsync</code> scoped to <b>this order</b> — so it settles the same balance the student's «Оплатити» key reads, rather than writing a row that merely looks settled.</p>
+</div>
+
+</body>
+</html>
