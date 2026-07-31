@@ -640,6 +640,9 @@
   <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
     <value>Для вас звільнилося місце</value>
   </data>
+  <data name="Notifications.Type.ClassClosed" xml:space="preserve">
+    <value>Заняття завершено</value>
+  </data>
   <data name="Notifications.Nudge.CompleteProfile" xml:space="preserve">
     <value>Заповніть профіль</value>
   </data>

@@ -58,6 +58,22 @@ public sealed class NotificationsFeedSourceTests
         Assert.False(string.IsNullOrWhiteSpace(title));
     }
 
+    // #3383 — attendance.class.closed (ClassClosedNotificationAdapter, Email channel, actor:<id> recipient)
+    // is a dispatched key like collaboration.invited above, but it was missing from the shared vocabulary
+    // and fell through to the generic title on every participant's inbox row. Regression-guards the mapping.
+    [Fact]
+    public async Task GetAsync_ClassClosedTemplateKey_RendersItsLabel_NeverTheRawKeyOrGenericTitle()
+    {
+        var source = Source(new TenantNotificationView(
+            Guid.NewGuid(), NotificationChannel.Email.ToString(), "attendance.class.closed",
+            "actor:1234", "Ruslan T.", "Requested", DateTimeOffset.UtcNow.AddDays(-1)));
+
+        var title = Assert.Single(await source.GetAsync(TenantId, From, To, CancellationToken.None)).Title;
+        Assert.DoesNotContain("attendance.class.closed", title);
+        Assert.NotEqual("Notification", title);
+        Assert.False(string.IsNullOrWhiteSpace(title));
+    }
+
     // #2835 — a key in NEITHER table degrades to a generic title, still never a raw dotted key.
     [Fact]
     public async Task GetAsync_AnUnknownTemplateKey_DegradesToAGenericTitle_NeverTheRawKey()
