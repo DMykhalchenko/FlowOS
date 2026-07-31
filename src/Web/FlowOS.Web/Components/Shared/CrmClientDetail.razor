@@ -180,27 +180,10 @@
         <FlowIcon Name="trust" Size="14" />
         <span>@Localizer["ClientCard.TrustPrivate"]</span>
     </div>
-
-    @* Management actions — secondary, below content *@
-    @if (!Card.IsErased && Card.Status == "Active")
-    {
-        <div class="cc-manage">
-            <FlowButton Text="@Localizer["ClientDetail.EditProfile"]"
-                        Icon="edit"
-                        Style="FlowButtonStyle.Secondary"
-                        Click="@(async _ => await OnEditClick.InvokeAsync())" />
-            <FlowButton Text="@Localizer["ClientDetail.Inactivate"]"
-                        Icon="person_off"
-                        Style="FlowButtonStyle.Destructive"
-                        Click="@(async _ => await OnInactivateClick.InvokeAsync())" />
-        </div>
-    }
 }
 
 @code {
     [Parameter, EditorRequired] public ClientCardModel? Card { get; set; }
-    [Parameter] public EventCallback OnEditClick { get; set; }
-    [Parameter] public EventCallback OnInactivateClick { get; set; }
     [Parameter] public EventCallback OnMessageClick { get; set; }
     [Parameter] public EventCallback OnMembershipClick { get; set; }
     [Parameter] public EventCallback OnBookClick { get; set; }
