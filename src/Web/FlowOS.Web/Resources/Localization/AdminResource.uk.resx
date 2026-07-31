@@ -676,6 +676,9 @@
   <data name="CreateSlot.AddParticipant" xml:space="preserve">
     <value>Додати учня / клієнта</value>
   </data>
+  <data name="CreateSlot.ParticipantsUnsettled" xml:space="preserve">
+    <value>Усіх записано, але розрахунок не вдалося зафіксувати для: {0}. Запишіть його зі «Оплати».</value>
+  </data>
   <data name="CreateSlot.TooManyParticipants" xml:space="preserve">
     <value>Забагато учасників для місткості. Скоротіть список або збільште місткість.</value>
   </data>

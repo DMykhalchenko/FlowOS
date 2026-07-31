@@ -2,7 +2,13 @@
    participant rows (34px element-tinted avatar · name bold · type/detail line · remove ×), followed by
    a «Додати учня / клієнта» add-row (take-outlined ＋ avatar + take label). Empty → «Учасники · 0» and
    only the add-row. Lines not boxes: rows are hairline-separated, the avatar tint is a soft element
-   aura (§7), never a filled disc. *@
+   aura (§7), never a filled disc.
+
+   #3416 — when the caller sets ShowSettlement (a PRICED class), the detail line carries a second
+   segment: the settlement marker. It is text with a dashed underline, never a pill (§0 forbids the box)
+   and never a trailing button (the row already has one control, the ×). Picking opens the option list,
+   which CSS renders as a bottom sheet on narrow and inline on wide — one DOM, one CSS breakpoint,
+   never a C# width branch (§9). *@
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="fp">
@@ -15,13 +21,59 @@
             <span class="fp-av @ElementClass(participant.Element)" aria-hidden="true">@Initial(participant.Name)</span>
             <span class="fp-body">
                 <span class="fp-name">@participant.Name</span>
-                <span class="fp-detail">@participant.Detail</span>
+                <span class="fp-detail">
+                    @participant.Detail
+                    @if (ShowSettlement)
+                    {
+                        @if (!string.IsNullOrWhiteSpace(participant.Detail))
+                        {
+                            <span class="fp-sep" aria-hidden="true">·</span>
+                        }
+                        <button type="button"
+                                class="fp-mk @SettlementClass(participant.Settlement)"
+                                aria-expanded="@(_openFor == participant.Id ? "true" : "false")"
+                                @onclick="@(() => ToggleSettlement(participant))">
+                            <span class="fp-mk-dot" aria-hidden="true"></span>
+                            <span>@SettlementLabel(participant.Settlement)</span>
+                        </button>
+                    }
+                </span>
             </span>
             <button type="button" class="fp-remove" aria-label="@EffectiveRemoveLabel"
                     @onclick="@(() => OnRemove.InvokeAsync(participant))">
                 <FlowIcon Name="close" Size="18" />
             </button>
         </div>
+
+        @if (ShowSettlement && _openFor == participant.Id)
+        {
+            <div class="fp-settle-scrim" @onclick="CloseSettlement"></div>
+            <div class="fp-settle" role="group" aria-label="@Localizer["Participants.Settlement.Title"]">
+                <div class="fp-settle-head">
+                    <span class="fp-settle-title">@Localizer["Participants.Settlement.Title"]</span>
+                    <span class="fp-settle-who">@participant.Name</span>
+                </div>
+
+                @foreach (var option in AllSettlements)
+                {
+                    var value = option;
+                    <button type="button"
+                            class="fp-settle-opt @(participant.Settlement == value ? "is-on" : null)"
+                            @onclick="@(() => PickSettlement(participant, value))">
+                        <span class="fp-settle-tick" aria-hidden="true">
+                            @if (participant.Settlement == value)
+                            {
+                                <FlowIcon Name="check" Size="16" />
+                            }
+                        </span>
+                        <span class="fp-settle-text">
+                            <span class="fp-settle-opt-title">@SettlementLabel(value)</span>
+                            <span class="fp-settle-opt-hint">@SettlementHint(value)</span>
+                        </span>
+                    </button>
+                }
+            </div>
+        }
     }
 
     <button type="button" class="fp-add" @onclick="@(() => OnAdd.InvokeAsync())">
@@ -31,6 +83,13 @@
 </div>
 
 @code {
+    private static readonly ParticipantSettlement[] AllSettlements =
+        [ParticipantSettlement.Unsettled, ParticipantSettlement.PaidAtDesk, ParticipantSettlement.Comped];
+
+    // Which row's options are open. Purely presentational — the settlement itself lives on the caller's
+    // list, so this component still holds no state that outlives a render of its own.
+    private string? _openFor;
+
     [Parameter] public IReadOnlyList<FlowParticipant> Participants { get; set; } = [];
 
     /// <summary>Section label, defaults to «Учасники» (localized). The count is appended.</summary>
@@ -40,6 +99,13 @@
 
     [Parameter] public string? RemoveLabel { get; set; }
 
+    /// <summary>
+    /// #3416 — render the settlement marker. The caller sets this only for a PRICED class: no price means
+    /// no order and nothing to settle, and showing «безкоштовно» there would claim a waiver that never
+    /// happened. The component cannot see the price, so it must be told rather than guess.
+    /// </summary>
+    [Parameter] public bool ShowSettlement { get; set; }
+
     [Parameter] public EventCallback OnAdd { get; set; }
 
     private string EffectiveSectionLabel => SectionLabel ?? Localizer["Participants.SectionLabel"];
@@ -47,6 +113,43 @@
     private string EffectiveRemoveLabel => RemoveLabel ?? Localizer["Participants.RemoveLabel"];
 
     [Parameter] public EventCallback<FlowParticipant> OnRemove { get; set; }
+
+    /// <summary>Fired when the host picks a settlement for a row. The caller owns the list and replaces it.</summary>
+    [Parameter] public EventCallback<ParticipantSettlementChange> OnSettlementChange { get; set; }
+
+    private void ToggleSettlement(FlowParticipant participant) =>
+        _openFor = _openFor == participant.Id ? null : participant.Id;
+
+    private void CloseSettlement() => _openFor = null;
+
+    private async Task PickSettlement(FlowParticipant participant, ParticipantSettlement settlement)
+    {
+        _openFor = null;
+        if (participant.Settlement != settlement)
+            await OnSettlementChange.InvokeAsync(new ParticipantSettlementChange(participant, settlement));
+    }
+
+    private string SettlementLabel(ParticipantSettlement settlement) => settlement switch
+    {
+        ParticipantSettlement.PaidAtDesk => Localizer["Participants.Settlement.PaidAtDesk"],
+        ParticipantSettlement.Comped => Localizer["Participants.Settlement.Comped"],
+        _ => Localizer["Participants.Settlement.Unsettled"],
+    };
+
+    private string SettlementHint(ParticipantSettlement settlement) => settlement switch
+    {
+        ParticipantSettlement.PaidAtDesk => Localizer["Participants.Settlement.PaidAtDesk.Hint"],
+        ParticipantSettlement.Comped => Localizer["Participants.Settlement.Comped.Hint"],
+        _ => Localizer["Participants.Settlement.Unsettled.Hint"],
+    };
+
+    // The word carries the state; the tint only reinforces it (never colour alone).
+    private static string SettlementClass(ParticipantSettlement settlement) => settlement switch
+    {
+        ParticipantSettlement.PaidAtDesk => "fp-mk-paid",
+        ParticipantSettlement.Comped => "fp-mk-comp",
+        _ => "fp-mk-owed",
+    };
 
     private static string Initial(string name) =>
         string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();

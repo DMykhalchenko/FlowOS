@@ -676,6 +676,9 @@
   <data name="CreateSlot.AddParticipant" xml:space="preserve">
     <value>Add a student / client</value>
   </data>
+  <data name="CreateSlot.ParticipantsUnsettled" xml:space="preserve">
+    <value>Everyone is booked, but the settlement could not be recorded for: {0}. Record it from «Payments».</value>
+  </data>
   <data name="CreateSlot.TooManyParticipants" xml:space="preserve">
     <value>Too many participants for the capacity. Reduce the list or raise the capacity.</value>
   </data>

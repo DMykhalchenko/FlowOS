@@ -358,6 +358,9 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
 
         public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
             => Task.FromResult<HostPaymentView?>(null);
+        public Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
 
         public Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)
         {

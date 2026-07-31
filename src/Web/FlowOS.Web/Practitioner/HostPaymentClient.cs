@@ -29,6 +29,11 @@ public interface IHostPaymentClient
     Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken);
     Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken);
+
+    // #3416 — the studio waives what this order owes (an invited guest, a make-good, one of their own).
+    // Distinct from RecordOffline, which records money RECEIVED: a waiver receives nothing, and the row
+    // exists precisely so «free» stops reading as «nobody has settled this yet».
+    Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken);
     Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken);
     Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken);
 }
@@ -85,6 +90,22 @@ public sealed class HostPaymentClient : IHostPaymentClient
                 amountKopecks,
                 description,
                 method,
+                clientDisplayName),
+            cancellationToken).ConfigureAwait(false);
+        return id.Value;
+    }
+
+    public async Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RecordCompHandler>();
+        var id = await handler.HandleAsync(
+            new RecordCompCommand(
+                new TenantId(tenantId),
+                new PaymentClientId(clientId),
+                orderId,
+                amountKopecks,
+                description,
                 clientDisplayName),
             cancellationToken).ConfigureAwait(false);
         return id.Value;

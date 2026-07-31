@@ -55,6 +55,148 @@
 .fp-detail {
     font-size: 11px;
     color: var(--sumi-3);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+/* ── settlement marker (#3416) ──────────────────────────────────────────────────────────────────
+   A segment of the detail line that happens to be tappable: dashed underline, no pill, no button
+   chrome (§0 — lines, not boxes). The hit area is 44px tall while the glyph stays 11px, so the row's
+   rhythm is unchanged and the touch-target guard is still satisfied. */
+.fp-sep { color: var(--sumi-4); }
+
+.fp-mk {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    margin: -14px 0;          /* the tall hit area must not stretch the row */
+    padding: 0 2px;
+    border: none;
+    border-bottom: 1px dashed var(--line-1);
+    background: transparent;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.fp-mk:hover { color: var(--sumi); }
+
+.fp-mk-dot {
+    width: 5px;
+    height: 5px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* The word already names the state; these only reinforce it (never colour alone). */
+.fp-mk-owed { color: var(--ouchre); }
+.fp-mk-paid { color: var(--take); }
+.fp-mk-comp { color: var(--sumi-2); }
+
+/* ── the settlement options ─────────────────────────────────────────────────────────────────────
+   One DOM, two layouts by breakpoint (§9 — never `if (IsMobile)`). Narrow: a bottom sheet over a
+   dimmed form. Wide: the same rows inline under the participant, no scrim, no fixed positioning. */
+.fp-settle-scrim { display: none; }
+
+.fp-settle {
+    background: var(--paper-1);
+    border-radius: 12px;
+    padding: 6px 4px;
+    margin: 2px 0 8px 46px;
+}
+
+.fp-settle-head { display: none; }
+
+.fp-settle-opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;   /* touch target (§1 / architecture touch-target guard) */
+    padding: 10px 12px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+}
+
+.fp-settle-opt + .fp-settle-opt { border-top: 1px solid var(--line); }
+
+.fp-settle-opt:hover { background: var(--take-lo); }
+
+.fp-settle-tick {
+    flex: 0 0 16px;
+    width: 16px;
+    margin-top: 1px;
+    color: var(--take);
+}
+
+.fp-settle-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.fp-settle-opt-title {
+    font-size: 13px;
+    color: var(--sumi);
+}
+
+.fp-settle-opt.is-on .fp-settle-opt-title {
+    color: var(--take);
+    font-weight: 700;
+}
+
+.fp-settle-opt-hint {
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--sumi-3);
+}
+
+@media (max-width: 719px) {
+    .fp-settle-scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, .32);
+        /* Above the dock (30), BELOW the cookie consent (40): a first-visit consent choice precedes
+           navigation by design (CookieConsent.razor.css), so it must stay reachable over this sheet. */
+        z-index: 31;
+    }
+
+    .fp-settle {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 32;
+        margin: 0;
+        border-radius: 16px 16px 0 0;
+        padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+    }
+
+    .fp-settle-head {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        padding: 0 12px 8px;
+    }
+
+    .fp-settle-title {
+        font-family: var(--serif);
+        font-size: 16px;
+        color: var(--sumi);
+    }
+
+    .fp-settle-who {
+        font-size: 11px;
+        color: var(--sumi-3);
+    }
 }
 
 .fp-remove {

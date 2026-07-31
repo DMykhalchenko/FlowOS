@@ -2060,6 +2060,27 @@
   <data name="PublicContent.Home" xml:space="preserve">
     <value>На головну</value>
   </data>
+  <data name="Participants.Settlement.Title" xml:space="preserve">
+    <value>Розрахунок</value>
+  </data>
+  <data name="Participants.Settlement.Unsettled" xml:space="preserve">
+    <value>не оплачено</value>
+  </data>
+  <data name="Participants.Settlement.Unsettled.Hint" xml:space="preserve">
+    <value>Нічого не записуємо. Борг лишається за учнем — і він побачить ключ «Оплатити», якщо студія приймає онлайн-оплату.</value>
+  </data>
+  <data name="Participants.Settlement.PaidAtDesk" xml:space="preserve">
+    <value>оплачено в студії</value>
+  </data>
+  <data name="Participants.Settlement.PaidAtDesk.Hint" xml:space="preserve">
+    <value>Гроші вже отримано — готівкою або на терміналі. Запишемо як отриманий платіж, ключ «Оплатити» не з'явиться.</value>
+  </data>
+  <data name="Participants.Settlement.Comped" xml:space="preserve">
+    <value>безкоштовно</value>
+  </data>
+  <data name="Participants.Settlement.Comped.Hint" xml:space="preserve">
+    <value>Студія списує цю суму: запрошений гість, компенсація, свій. Запишемо нульовий рядок, який прямо каже «безкоштовно».</value>
+  </data>
   <data name="Participants.SectionLabel" xml:space="preserve">
     <value>Учасники</value>
   </data>
