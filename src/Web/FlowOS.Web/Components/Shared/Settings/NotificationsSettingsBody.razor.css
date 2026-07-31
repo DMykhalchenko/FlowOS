@@ -12,6 +12,30 @@
     flex-direction: column;
 }
 
+/* #3380 — this class had no rule in this file at all: `class="ns-row-action"` fell through to the
+   browser's unstyled UA <button>/<a> default (boxed, bordered), instead of the app-wide flat-text
+   row-action treatment every sibling settings body already carries (PrivacySettingsBody's
+   `.prv-row-action`, PaymentsSettingsBody's `.ps-row-action`). Mirrors that rule exactly. */
+.ns-row-action {
+    font-size: 13px;
+    color: var(--take);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 2px;
+    flex: 0 0 auto;
+    min-height: 44px;
+}
+
+.ns-row-action.destructive {
+    color: var(--rose);
+}
+
+.ns-row-action:disabled {
+    color: var(--sumi-4);
+    cursor: not-allowed;
+}
+
 /* #2677 — `.ns-note` was used in the markup and DEFINED NOWHERE, so the sentence rendered as raw
    full-bleed body text: no gutter, no muted colour, sitting hard against both edges while every row above it
    kept a 16px inset. A class that does not exist fails silently — the browser drops the selector and renders

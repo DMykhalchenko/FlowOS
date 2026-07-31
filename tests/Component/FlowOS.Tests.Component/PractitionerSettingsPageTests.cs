@@ -104,6 +104,33 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         Assert.Contains("Error=\"@_error\"", markup);
     }
 
+    // #3379 — the same query-driven-tab-activation lifecycle bug fixed on Student/SettingsPage.razor:
+    // OnInitialized runs exactly once per component instance, but the router reuses this instance
+    // across a query-string-only navigation, so resolving `_active` from `?active=` there left a
+    // previously-clicked tab stuck active. OnParametersSet runs on every navigation, including the
+    // first, so the resolution must live there. See StudentSettingsPageTests for the full rationale and
+    // the live-CDP reproduction this guards.
+    [Fact]
+    public void ActiveTab_IsResolvedFromQueryInOnParametersSet_SoASameInstanceNavigationIsNotStuckOnAStaleTab()
+    {
+        var markup = File.ReadAllText(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Practitioner", "SettingsPage.razor"));
+
+        var onParametersSetIdx = markup.IndexOf("protected override void OnParametersSet()", StringComparison.Ordinal);
+        Assert.True(onParametersSetIdx >= 0,
+            "OnParametersSet must exist — it runs on every navigation (including the first), unlike " +
+            "OnInitialized which runs only once per component instance.");
+
+        var onInitializedIdx = markup.IndexOf("protected override void OnInitialized()", StringComparison.Ordinal);
+        Assert.True(onInitializedIdx >= 0 && onInitializedIdx < onParametersSetIdx);
+
+        var onInitializedBody = markup[onInitializedIdx..onParametersSetIdx];
+        Assert.DoesNotContain("RequestedActive", onInitializedBody);
+
+        var onParametersSetBody = markup[onParametersSetIdx..];
+        Assert.Contains("RequestedActive", onParametersSetBody[..onParametersSetBody.IndexOf("protected override async Task OnInitializedAsync()", StringComparison.Ordinal)]);
+    }
+
     [Fact]
     public void OldDisciplinesRoute_RedirectsToDrumWithActiveDisciplines()
     {
