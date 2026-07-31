@@ -50,7 +50,13 @@ public sealed class WebClientScopeIsolationGuardTests
         // /me/* page underneath that layout — the widest reach in the #3406 Tier 2 set. Every method
         // now opens its own IServiceScopeFactory child scope; SetDisciplinePreferencesAsync keeps its
         // two handlers in ONE scope, because the activation writes the profile the next step reads.
-        "TrustReflectionClient",
+        // TrustReflectionClient migrated (#3461): it constructor-injected eight Attendance/Practitioner
+        // handlers plus IActOccurrenceRepository and IClientRepository, and it backs the closing form —
+        // reached from the same circuit as the feed row that leads into it, inside a 24h window nobody
+        // gets twice. Every method now opens its own IServiceScopeFactory child scope; the private
+        // helpers (TenantOfAsync, HasConfirmedBookingAsync, AppendToTrustLedgerAsync) take the scope's
+        // resolved dependencies as parameters, so a helper cannot silently open a SECOND scope and read
+        // through a different DbContext than the caller that decided to call it.
         // ProfileHeroClient migrated (#3157): it constructor-injected nine Attendance/Scheduling/Platform
         // query handlers + ITenantRepository (and the profile hero backs /me/profile) — both methods now
         // open their own IServiceScopeFactory child scope, and the shared BuildEvents/ExpandDistribution
