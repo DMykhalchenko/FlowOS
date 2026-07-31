@@ -84,50 +84,19 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
     // forward-only weighting); real config selection is out of scope here (#1098).
     private const string WeightVersion = "neutral-v1";
 
-    private readonly IssueTrustSignalHandler _issue;
+    // Each operation resolves its handlers/repositories from a fresh DI child scope instead of
+    // constructor-injecting them, so overlapping calls from a page and its children never share (and
+    // race on) the one circuit-scoped DbContext — the hazard behind #2453/#3396. The closing form runs
+    // on the same circuit as the feed that leads into it. See ADR-0014, #3461.
+    // IEventDetailClient (#3139) stays constructor-injected: it is itself scope-isolated, so holding it
+    // carries no circuit-lifetime dependency.
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly IEventDetailClient _events;
-    private readonly IActOccurrenceRepository _occurrences;
 
-    // #3155 — the post-seal presence paths the closing form's «Так» drives.
-    private readonly SelfAttestAfterSealHandler _selfAttest;
-    private readonly JoinBySelfAttestHandler _join;
-
-    // The confirmed-booking check the Join path owes the aggregate: JoinBySelfAttest trusts that the
-    // composing (Web) layer has verified the booking before it stands up a part, so this layer verifies
-    // it. A booking's ClientId is a CRM client id, so the caller's actor is resolved to their client
-    // first (#2595/booking-clientid-is-crm-client-id).
-    private readonly IClientRepository _clients;
-    private readonly GetSlotBookingsQueryHandler _slotBookings;
-
-    // Interim direct-call wiring (AGENTS.md #1904) — the trust ledger has no event dispatcher yet
-    // (#2544), so this Web-layer composition is the sanctioned path from TrustSignalIssued's intent
-    // to AppendActEntry until the outbox lands.
-    private readonly GetTrustLedgerHandler _getLedger;
-    private readonly OpenTrustLedgerHandler _openLedger;
-    private readonly AppendActEntryHandler _appendActEntry;
-
-    public TrustReflectionClient(
-        IssueTrustSignalHandler issue,
-        IEventDetailClient events,
-        IActOccurrenceRepository occurrences,
-        SelfAttestAfterSealHandler selfAttest,
-        JoinBySelfAttestHandler join,
-        IClientRepository clients,
-        GetSlotBookingsQueryHandler slotBookings,
-        GetTrustLedgerHandler getLedger,
-        OpenTrustLedgerHandler openLedger,
-        AppendActEntryHandler appendActEntry)
+    public TrustReflectionClient(IServiceScopeFactory scopeFactory, IEventDetailClient events)
     {
-        _issue = issue;
+        _scopeFactory = scopeFactory;
         _events = events;
-        _occurrences = occurrences;
-        _selfAttest = selfAttest;
-        _join = join;
-        _clients = clients;
-        _slotBookings = slotBookings;
-        _getLedger = getLedger;
-        _openLedger = openLedger;
-        _appendActEntry = appendActEntry;
     }
 
     // THE TENANT COMES FROM THE ACT, NOT FROM THE PERSON (#2595).
@@ -141,17 +110,24 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
     //
     // Presence, not tenancy, is what authorises a reflection: the aggregate refuses an edge to anyone who
     // was not PRESENT in the act. That check is untouched.
-    private async Task<TenantId?> TenantOfAsync(Guid occurrenceId, CancellationToken cancellationToken)
-        => await _occurrences
+    // Takes the repository rather than reaching for a field: every caller has already opened its own
+    // scope, and resolving a second one here would put this read on a different DbContext from the
+    // occurrence load that immediately follows it.
+    private static async Task<TenantId?> TenantOfAsync(
+        IActOccurrenceRepository occurrences, Guid occurrenceId, CancellationToken cancellationToken)
+        => await occurrences
             .FindTenantOfAsync(new ActOccurrenceId(occurrenceId), cancellationToken)
             .ConfigureAwait(false);
 
     public async Task<TrustReflectionViewModel?> GetAsync(Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken)
     {
-        if (await TenantOfAsync(occurrenceId, cancellationToken).ConfigureAwait(false) is not { } tenant)
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var occurrences = scope.ServiceProvider.GetRequiredService<IActOccurrenceRepository>();
+
+        if (await TenantOfAsync(occurrences, occurrenceId, cancellationToken).ConfigureAwait(false) is not { } tenant)
             return null;
 
-        var occurrence = await _occurrences.FindAsync(new ActOccurrenceId(occurrenceId), tenant, cancellationToken).ConfigureAwait(false);
+        var occurrence = await occurrences.FindAsync(new ActOccurrenceId(occurrenceId), tenant, cancellationToken).ConfigureAwait(false);
         if (occurrence is null || occurrence.Status != OccurrenceStatus.Sealed)
             return null;
 
@@ -180,7 +156,7 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         }
         else
         {
-            if (!await HasConfirmedBookingAsync(tenant, occurrence.SlotId, selfActor, cancellationToken).ConfigureAwait(false))
+            if (!await HasConfirmedBookingAsync(scope.ServiceProvider, tenant, occurrence.SlotId, selfActor, cancellationToken).ConfigureAwait(false))
                 return null; // no part and no confirmed booking — not a participant of this act
             presence = ClosingPresence.Joinable;
         }
@@ -219,10 +195,14 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
 
     public async Task<ConfirmPresenceOutcome> ConfirmPresenceAsync(Guid occurrenceId, Guid selfActor, CancellationToken cancellationToken)
     {
-        if (await TenantOfAsync(occurrenceId, cancellationToken).ConfigureAwait(false) is not { } tenant)
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var occurrences = sp.GetRequiredService<IActOccurrenceRepository>();
+
+        if (await TenantOfAsync(occurrences, occurrenceId, cancellationToken).ConfigureAwait(false) is not { } tenant)
             return ConfirmPresenceOutcome.Unavailable;
 
-        var occurrence = await _occurrences.FindAsync(new ActOccurrenceId(occurrenceId), tenant, cancellationToken).ConfigureAwait(false);
+        var occurrence = await occurrences.FindAsync(new ActOccurrenceId(occurrenceId), tenant, cancellationToken).ConfigureAwait(false);
         if (occurrence is null)
             return ConfirmPresenceOutcome.Unavailable;
 
@@ -234,16 +214,16 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
         {
             if (hasPart)
             {
-                await _selfAttest.HandleAsync(
+                await sp.GetRequiredService<SelfAttestAfterSealHandler>().HandleAsync(
                     new SelfAttestAfterSealCommand(tenant, occurrenceIdValue, self), cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 // The aggregate stands up a Present part on this subject's word, trusting the composing
                 // layer verified the booking — so verify it, and refuse if it is not there.
-                if (!await HasConfirmedBookingAsync(tenant, occurrence.SlotId, selfActor, cancellationToken).ConfigureAwait(false))
+                if (!await HasConfirmedBookingAsync(sp, tenant, occurrence.SlotId, selfActor, cancellationToken).ConfigureAwait(false))
                     return ConfirmPresenceOutcome.Failed;
-                await _join.HandleAsync(
+                await sp.GetRequiredService<JoinBySelfAttestHandler>().HandleAsync(
                     new JoinBySelfAttestCommand(tenant, occurrenceIdValue, self), cancellationToken).ConfigureAwait(false);
             }
 
@@ -279,13 +259,17 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
     // Does this actor hold a CONFIRMED booking for the slot? A booking carries a CRM ClientId, so the
     // actor is resolved to their client in this tenant first — a student who booked is invisible on the
     // slot's booking rows until that hop is made (booking-clientid-is-crm-client-id).
-    private async Task<bool> HasConfirmedBookingAsync(TenantId tenant, SlotId slotId, Guid selfActor, CancellationToken cancellationToken)
+    private static async Task<bool> HasConfirmedBookingAsync(
+        IServiceProvider sp, TenantId tenant, SlotId slotId, Guid selfActor, CancellationToken cancellationToken)
     {
-        var client = await _clients.FindByLinkedActorAsync(tenant, new PlatformActorId(selfActor), cancellationToken).ConfigureAwait(false);
+        var clients = sp.GetRequiredService<IClientRepository>();
+        var slotBookings = sp.GetRequiredService<GetSlotBookingsQueryHandler>();
+
+        var client = await clients.FindByLinkedActorAsync(tenant, new PlatformActorId(selfActor), cancellationToken).ConfigureAwait(false);
         if (client is null)
             return false;
 
-        var bookings = await _slotBookings.HandleAsync(
+        var bookings = await slotBookings.HandleAsync(
             new GetSlotBookingsQuery(tenant, new BookingSlotId(slotId.Value)), cancellationToken).ConfigureAwait(false);
 
         return bookings.Any(b => b.ClientId == client.Id.Value && b.Status == BookingStatus.Confirmed.ToString());
@@ -293,10 +277,13 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
 
     public async Task IssueAsync(Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
     {
-        if (await TenantOfAsync(occurrenceId, cancellationToken).ConfigureAwait(false) is not { } tenant)
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        if (await TenantOfAsync(sp.GetRequiredService<IActOccurrenceRepository>(), occurrenceId, cancellationToken).ConfigureAwait(false) is not { } tenant)
             return;
 
-        await _issue.HandleAsync(
+        await sp.GetRequiredService<IssueTrustSignalHandler>().HandleAsync(
             new IssueTrustSignalCommand(
                 tenant,
                 new ActOccurrenceId(occurrenceId),
@@ -306,7 +293,9 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
                 sentiment),
             cancellationToken).ConfigureAwait(false);
 
-        await AppendToTrustLedgerAsync(selfActor, subject, edgeKind, sentiment, cancellationToken).ConfigureAwait(false);
+        // Same scope as the signal it mirrors: the two are one operation, and the ledger append reads
+        // state the signal above may just have written.
+        await AppendToTrustLedgerAsync(sp, selfActor, subject, edgeKind, sentiment, cancellationToken).ConfigureAwait(false);
     }
 
     // Interim direct-call wiring (AGENTS.md #1904): mirrors the attendance signal above into the
@@ -317,14 +306,14 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
     // community-governance decision not yet made (DEC-027; #2723 follow-up); the handler's own
     // governed-config guard refuses to append one, and that refusal is expected and withheld here —
     // the attendance signal itself was still recorded either way (#2723).
-    private async Task AppendToTrustLedgerAsync(
-        Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
+    private static async Task AppendToTrustLedgerAsync(
+        IServiceProvider sp, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
     {
         var actType = ResolveActType(edgeKind, sentiment);
         var subjectActorId = new PlatformActorId(subject);
 
-        if (await _getLedger.HandleAsync(new GetTrustLedgerQuery(subjectActorId), cancellationToken).ConfigureAwait(false) is null)
-            await _openLedger.HandleAsync(new OpenTrustLedgerCommand(subjectActorId), cancellationToken).ConfigureAwait(false);
+        if (await sp.GetRequiredService<GetTrustLedgerHandler>().HandleAsync(new GetTrustLedgerQuery(subjectActorId), cancellationToken).ConfigureAwait(false) is null)
+            await sp.GetRequiredService<OpenTrustLedgerHandler>().HandleAsync(new OpenTrustLedgerCommand(subjectActorId), cancellationToken).ConfigureAwait(false);
 
         var signallerRef = PractitionerTrustSubjectRef.From(new PlatformActorId(selfActor));
         var subjectRef = PractitionerTrustSubjectRef.From(subjectActorId);
@@ -333,7 +322,7 @@ public sealed class TrustReflectionClient : ITrustReflectionClient
 
         try
         {
-            await _appendActEntry.HandleAsync(
+            await sp.GetRequiredService<AppendActEntryHandler>().HandleAsync(
                 new AppendActEntryCommand(
                     subjectActorId,
                     actType,
