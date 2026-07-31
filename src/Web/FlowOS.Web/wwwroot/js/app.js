@@ -284,6 +284,56 @@ window.flowosResolvedTimeZone = function () {
 // bar one data attribute, and re-runs across Blazor Server's post-connect render and any re-render.
 (function () {
     var centred = new WeakSet();
+    var scrollBound = new WeakSet();
+
+    // #3381 — a plain desktop mouse has no horizontal wheel and no trackpad swipe, so the ONLY way it
+    // could move `.gallery`'s overflow-x:auto content was the native scrollbar thumb. #3355 hid that
+    // scrollbar by name (`.scroll-chrome-none`, so the drum's edge mask isn't cut by scrollbar chrome)
+    // without adding a replacement affordance — so a mouse-only desktop user was left with NO way to
+    // scroll the drum at all. Trackpad/touch users were unaffected (a horizontal swipe already reports
+    // deltaX directly). Two handlers restore the affordance without bringing back visible chrome:
+    // vertical-wheel-to-horizontal-scroll (the common "wheel over a horizontal carousel" convention),
+    // and click-and-drag (pointer capture, so the drag continues even if the pointer leaves the drum).
+    function bindScroll(gallery) {
+        if (scrollBound.has(gallery)) return;
+        scrollBound.add(gallery);
+
+        gallery.addEventListener('wheel', function (e) {
+            // Only take over when there is horizontal room and the gesture is vertical-dominant — a
+            // trackpad's own horizontal delta (deltaX) is left alone, since it already scrolls the
+            // element natively and redirecting it too would double the movement.
+            if (gallery.scrollWidth <= gallery.clientWidth) return;
+            if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+            gallery.scrollLeft += e.deltaY;
+            e.preventDefault();
+        }, { passive: false });
+
+        var dragging = false;
+        var startX = 0;
+        var startScrollLeft = 0;
+
+        gallery.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0 || gallery.scrollWidth <= gallery.clientWidth) return;
+            dragging = true;
+            startX = e.clientX;
+            startScrollLeft = gallery.scrollLeft;
+            gallery.setPointerCapture(e.pointerId);
+        });
+
+        gallery.addEventListener('pointermove', function (e) {
+            if (!dragging) return;
+            gallery.scrollLeft = startScrollLeft - (e.clientX - startX);
+            e.preventDefault();
+        });
+
+        function endDrag(e) {
+            if (!dragging) return;
+            dragging = false;
+            if (gallery.hasPointerCapture(e.pointerId)) gallery.releasePointerCapture(e.pointerId);
+        }
+        gallery.addEventListener('pointerup', endDrag);
+        gallery.addEventListener('pointercancel', endDrag);
+    }
 
     // Untransformed left of an element, summed up the offsetParent chain — the horizontal twin of
     // feed-focus.js's layoutTop. The DIFFERENCE of two such sums cancels whatever common ancestor the
@@ -324,9 +374,9 @@ window.flowosResolvedTimeZone = function () {
 
     function scan(root) {
         if (!root || root.nodeType !== 1) return;
-        if (root.classList && root.classList.contains('gallery')) centreOnce(root);
+        if (root.classList && root.classList.contains('gallery')) { centreOnce(root); bindScroll(root); }
         var found = root.querySelectorAll ? root.querySelectorAll('.gallery') : [];
-        for (var i = 0; i < found.length; i++) centreOnce(found[i]);
+        for (var i = 0; i < found.length; i++) { centreOnce(found[i]); bindScroll(found[i]); }
     }
 
     // The drum is rendered by Blazor AFTER this script runs (post-connect), so watch for it being added.

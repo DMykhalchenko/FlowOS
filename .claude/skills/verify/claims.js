@@ -1112,6 +1112,48 @@ const CLAIMS = [
       return { verdict: 'PASS', evidence: `An arbitrary scrolling container is canon-compliant by existing (scrollbar-width thin, thumb ${resting} on a transparent track, ${hovered} on hover, ${plain.gutter}px gutter), and .scroll-chrome-none hides the chrome entirely.` };
     },
   },
+
+  // #3381 — `.gallery` (Gallery.razor) uses overflow-x:auto with NO visible scrollbar
+  // (.scroll-chrome-none, #3355 — the drum's edge mask would be cut by scrollbar chrome). Before this
+  // fix that was the drum's ONLY mouse-reachable affordance: a plain desktop mouse has no horizontal
+  // wheel and app.js carried no wheel/drag handler, only the centring logic — so a mouse-only desktop
+  // user had no way at all to move the drum. A trackpad's own horizontal swipe (deltaX) was unaffected,
+  // which is exactly why this went unnoticed until reported against a real desktop mouse. This claim
+  // dispatches a real (untrusted-but-listener-visible) vertical wheel event — the shape a plain mouse
+  // actually produces — and asserts scrollLeft moves.
+  {
+    id: 'gallery-scrolls-on-vertical-wheel',
+    kind: 'component',
+    description: 'The practitioner gallery drum scrolls horizontally on a plain vertical mouse-wheel gesture (no trackpad, no visible scrollbar)',
+    route: '/practitioner/profile',
+    account: 'teacher',
+    type: 'single',
+    viewports: ['desktop'],
+    async run(ctx) {
+      if (!await ctx.waitFor(`!!document.querySelector('.gallery')`, 8000))
+        return { verdict: 'INCONCLUSIVE', evidence: 'No .gallery rendered for this account — s6.teacher needs at least one gallery photo in the demo seed to exercise this claim.' };
+
+      const overflowing = await ctx.evaluate(`(() => {
+        const g = document.querySelector('.gallery');
+        return g.scrollWidth > g.clientWidth;
+      })()`);
+      if (!overflowing)
+        return { verdict: 'INCONCLUSIVE', evidence: 'The gallery has too few photos to overflow its scrollport — nothing to scroll, so this claim cannot observe anything.' };
+
+      const before = await ctx.evaluate(`document.querySelector('.gallery').scrollLeft`);
+      await ctx.evaluate(`(() => {
+        const g = document.querySelector('.gallery');
+        g.dispatchEvent(new WheelEvent('wheel', { deltaX: 0, deltaY: 300, bubbles: true, cancelable: true }));
+      })()`);
+      const after = await ctx.waitFor(`document.querySelector('.gallery').scrollLeft !== ${before}`, 2000)
+        ? await ctx.evaluate(`document.querySelector('.gallery').scrollLeft`)
+        : before;
+
+      return after !== before
+        ? { verdict: 'PASS', evidence: `A vertical wheel gesture moved the gallery from scrollLeft ${before} to ${after}.` }
+        : { verdict: 'FAIL', evidence: `A vertical wheel gesture over the gallery did not move it (scrollLeft stayed ${before}) — a plain desktop mouse has no way to scroll this drum (#3381).` };
+    },
+  },
 ];
 
 // ── Preflight: is the server ALIVE, and is it THIS build? ──────────────────────────────────────
