@@ -5,6 +5,7 @@ using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Practitioner;
 
@@ -31,115 +32,132 @@ public interface IPractitionerClient
     Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 }
 
+// Each operation resolves its handlers from a fresh DI child scope instead of constructor-injecting
+// them, so overlapping calls from a page and its children never share (and race on) the one
+// circuit-scoped DbContext — the hazard behind #2453. See ADR-0014, StudioSettingsClient.
 public sealed class PractitionerClient : IPractitionerClient
 {
-    private readonly GetOwnPractitionerProfileHandler _getOwnProfile;
-    private readonly CreatePractitionerProfileHandler _create;
-    private readonly ActivatePractitionerProfileHandler _activate;
-    private readonly SetPractitionerDisciplinesHandler _setDisciplines;
-    private readonly AddDisciplineHandler _addDiscipline;
-    private readonly RemoveDisciplineHandler _removeDiscipline;
-    private readonly GetDisciplineTaxonomyHandler _getTaxonomy;
-    private readonly GetPublicProfileBySlugHandler _getPublicBySlug;
-    private readonly MediaUploadService _uploads;
-    private readonly SetPractitionerLocationHandler _setLocation;
-    private readonly SetPractitionerBioHandler _setBio;
-    private readonly SetPractitionerPracticeSinceHandler _setPracticeSince;
-    private readonly AddGalleryItemHandler _addGalleryItem;
-    private readonly RemoveGalleryItemHandler _removeGalleryItem;
-    private readonly SetDefaultGalleryItemHandler _setDefaultGalleryItem;
-    private readonly GetPracticeQualitiesHandler _getPracticeQualities;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public PractitionerClient(
-        GetOwnPractitionerProfileHandler getOwnProfile,
-        CreatePractitionerProfileHandler create,
-        ActivatePractitionerProfileHandler activate,
-        SetPractitionerDisciplinesHandler setDisciplines,
-        AddDisciplineHandler addDiscipline,
-        RemoveDisciplineHandler removeDiscipline,
-        GetDisciplineTaxonomyHandler getTaxonomy,
-        GetPublicProfileBySlugHandler getPublicBySlug,
-        MediaUploadService uploads,
-        SetPractitionerLocationHandler setLocation,
-        SetPractitionerBioHandler setBio,
-        SetPractitionerPracticeSinceHandler setPracticeSince,
-        AddGalleryItemHandler addGalleryItem,
-        RemoveGalleryItemHandler removeGalleryItem,
-        SetDefaultGalleryItemHandler setDefaultGalleryItem,
-        GetPracticeQualitiesHandler getPracticeQualities)
+    public PractitionerClient(IServiceScopeFactory scopeFactory)
     {
-        _getOwnProfile = getOwnProfile;
-        _create = create;
-        _activate = activate;
-        _setDisciplines = setDisciplines;
-        _addDiscipline = addDiscipline;
-        _removeDiscipline = removeDiscipline;
-        _getTaxonomy = getTaxonomy;
-        _getPublicBySlug = getPublicBySlug;
-        _uploads = uploads;
-        _setLocation = setLocation;
-        _setBio = setBio;
-        _setPracticeSince = setPracticeSince;
-        _addGalleryItem = addGalleryItem;
-        _removeGalleryItem = removeGalleryItem;
-        _setDefaultGalleryItem = setDefaultGalleryItem;
-        _getPracticeQualities = getPracticeQualities;
+        _scopeFactory = scopeFactory;
     }
 
-    public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-        => _getOwnProfile.HandleAsync(new GetOwnPractitionerProfileQuery(actorId), cancellationToken);
+    public async Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetOwnPractitionerProfileHandler>();
+        return await handler.HandleAsync(new GetOwnPractitionerProfileQuery(actorId), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
-        => _create.HandleAsync(new CreatePractitionerProfileCommand(actorId, displayName), cancellationToken);
+    public async Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<CreatePractitionerProfileHandler>();
+        return await handler.HandleAsync(new CreatePractitionerProfileCommand(actorId, displayName), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<PractitionerProfileDto> ActivateProfileAsync(PractitionerProfileId profileId, CancellationToken cancellationToken)
-        => _activate.HandleAsync(new ActivatePractitionerProfileCommand(profileId), cancellationToken);
+    public async Task<PractitionerProfileDto> ActivateProfileAsync(PractitionerProfileId profileId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ActivatePractitionerProfileHandler>();
+        return await handler.HandleAsync(new ActivatePractitionerProfileCommand(profileId), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<PractitionerProfileDto> SetDisciplinesAsync(PractitionerProfileId profileId, IReadOnlyList<(string Name, string Category)> disciplines, CancellationToken cancellationToken)
-        => _setDisciplines.HandleAsync(new SetPractitionerDisciplinesCommand(profileId, disciplines), cancellationToken);
+    public async Task<PractitionerProfileDto> SetDisciplinesAsync(PractitionerProfileId profileId, IReadOnlyList<(string Name, string Category)> disciplines, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetPractitionerDisciplinesHandler>();
+        return await handler.HandleAsync(new SetPractitionerDisciplinesCommand(profileId, disciplines), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken)
-        => _addDiscipline.HandleAsync(new AddDisciplineCommand(profileId, name, category), cancellationToken);
+    public async Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<AddDisciplineHandler>();
+        return await handler.HandleAsync(new AddDisciplineCommand(profileId, name, category), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<PractitionerProfileDto> RemoveDisciplineAsync(PractitionerProfileId profileId, string name, CancellationToken cancellationToken)
-        => _removeDiscipline.HandleAsync(new RemoveDisciplineCommand(profileId, name), cancellationToken);
+    public async Task<PractitionerProfileDto> RemoveDisciplineAsync(PractitionerProfileId profileId, string name, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RemoveDisciplineHandler>();
+        return await handler.HandleAsync(new RemoveDisciplineCommand(profileId, name), cancellationToken).ConfigureAwait(false);
+    }
 
     public IReadOnlyList<DisciplineTaxonomyEntry> GetDisciplineTaxonomy()
-        => _getTaxonomy.Handle();
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetDisciplineTaxonomyHandler>();
+        return handler.Handle();
+    }
 
-    public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken)
-        => _getPublicBySlug.HandleAsync(new GetPublicProfileBySlugQuery(slug), cancellationToken);
+    public async Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetPublicProfileBySlugHandler>();
+        return await handler.HandleAsync(new GetPublicProfileBySlugQuery(slug), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
-        => _setLocation.HandleAsync(new SetPractitionerLocationCommand(actorId, city), cancellationToken);
+    public async Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetPractitionerLocationHandler>();
+        return await handler.HandleAsync(new SetPractitionerLocationCommand(actorId, city), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken)
-        => _setBio.HandleAsync(new SetPractitionerBioCommand(actorId, bio), cancellationToken);
+    public async Task<PractitionerProfileDto> SetBioAsync(PlatformActorId actorId, string? bio, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetPractitionerBioHandler>();
+        return await handler.HandleAsync(new SetPractitionerBioCommand(actorId, bio), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken)
-        => _setPracticeSince.HandleAsync(new SetPractitionerPracticeSinceCommand(actorId, year), cancellationToken);
+    public async Task<PractitionerProfileDto> SetPracticeSinceAsync(PlatformActorId actorId, int? year, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetPractitionerPracticeSinceHandler>();
+        return await handler.HandleAsync(new SetPractitionerPracticeSinceCommand(actorId, year), cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task<PractitionerProfileDto> AddGalleryItemAsync(
         PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
     {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var uploads = scope.ServiceProvider.GetRequiredService<MediaUploadService>();
+        var addGalleryItem = scope.ServiceProvider.GetRequiredService<AddGalleryItemHandler>();
+
         using var buffer = new MemoryStream();
         await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
-        var mediaRef = await _uploads.UploadAsync(
+        var mediaRef = await uploads.UploadAsync(
             new MediaContent(buffer.ToArray(), contentType),
             MediaScope.ForPlatform(actorId),
             cancellationToken).ConfigureAwait(false);
-        return await _addGalleryItem.HandleAsync(
+        return await addGalleryItem.HandleAsync(
             new AddGalleryItemCommand(actorId, mediaRef), cancellationToken).ConfigureAwait(false);
     }
 
-    public Task<PractitionerProfileDto> RemoveGalleryItemAsync(
+    public async Task<PractitionerProfileDto> RemoveGalleryItemAsync(
         PlatformActorId actorId, string itemRef, CancellationToken cancellationToken)
-        => _removeGalleryItem.HandleAsync(new RemoveGalleryItemCommand(actorId, itemRef), cancellationToken);
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RemoveGalleryItemHandler>();
+        return await handler.HandleAsync(new RemoveGalleryItemCommand(actorId, itemRef), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(
+    public async Task<PractitionerProfileDto> SetDefaultGalleryItemAsync(
         PlatformActorId actorId, string? itemRef, CancellationToken cancellationToken)
-        => _setDefaultGalleryItem.HandleAsync(new SetDefaultGalleryItemCommand(actorId, itemRef), cancellationToken);
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SetDefaultGalleryItemHandler>();
+        return await handler.HandleAsync(new SetDefaultGalleryItemCommand(actorId, itemRef), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-        => _getPracticeQualities.HandleAsync(new GetPracticeQualitiesQuery(actorId), cancellationToken);
+    public async Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetPracticeQualitiesHandler>();
+        return await handler.HandleAsync(new GetPracticeQualitiesQuery(actorId), cancellationToken).ConfigureAwait(false);
+    }
 }
