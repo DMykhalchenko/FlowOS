@@ -79,8 +79,17 @@
 
     protected override void OnInitialized()
     {
-        _active = ShellGate.HardGateActive ? "disciplines" : (RequestedActive ?? "security");
         RefreshCategories();
+    }
+
+    // #3379 — OnInitialized runs exactly once per component instance, but Blazor's router reuses THIS
+    // instance across a query-string-only navigation (e.g. the user clicks «Сповіщення», then follows a
+    // link to ?active=disciplines): OnInitialized never re-runs, so resolving _active from the query
+    // there left the previously-clicked tab stuck active regardless of the new query value.
+    // OnParametersSet runs on every navigation, including the first, so it belongs here instead.
+    protected override void OnParametersSet()
+    {
+        _active = ShellGate.HardGateActive ? "disciplines" : (RequestedActive ?? "security");
     }
 
     protected override async Task OnInitializedAsync()

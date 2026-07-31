@@ -42,6 +42,40 @@ public sealed class StudentSettingsPageTests
         Assert.Contains("ids.Add((\"payments\"", markup);
     }
 
+    // #3379 — /me/settings?active=disciplines opened with a stale tab active instead of Дисципліни.
+    // Root cause: `_active` was resolved from the `?active=` query inside OnInitialized, which Blazor
+    // calls exactly ONCE per component instance. The router reuses this same instance across a
+    // query-string-only navigation (e.g. the user clicks a different tab, then follows a link to a new
+    // ?active= value) — OnInitialized never re-runs, so the previously-clicked tab stayed active
+    // regardless of the query the page was just navigated to. OnParametersSet runs on EVERY navigation,
+    // including the first, so the query-driven resolution must live there instead.
+    //
+    // A full render-based reproduction would need bUnit to re-supply [SupplyParameterFromQuery] on an
+    // already-mounted component instance the way a real `<Router>` does — bUnit 2.7.2 exposes no API for
+    // that without wiring up a full Router test harness. This guard pins the fix at the source, where the
+    // defect lives: the query-resolution line must be inside OnParametersSet, not (only) OnInitialized.
+    // The bug was confirmed live via raw-CDP against a running dev server before this fix (issue #3379).
+    [Fact]
+    public void ActiveTab_IsResolvedFromQueryInOnParametersSet_SoASameInstanceNavigationIsNotStuckOnAStaleTab()
+    {
+        var markup = File.ReadAllText(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "SettingsPage.razor"));
+
+        var onParametersSetIdx = markup.IndexOf("protected override void OnParametersSet()", StringComparison.Ordinal);
+        Assert.True(onParametersSetIdx >= 0,
+            "OnParametersSet must exist — it runs on every navigation (including the first), unlike " +
+            "OnInitialized which runs only once per component instance.");
+
+        var onInitializedIdx = markup.IndexOf("protected override void OnInitialized()", StringComparison.Ordinal);
+        Assert.True(onInitializedIdx >= 0 && onInitializedIdx < onParametersSetIdx);
+
+        var onInitializedBody = markup[onInitializedIdx..onParametersSetIdx];
+        Assert.DoesNotContain("RequestedActive", onInitializedBody);
+
+        var onParametersSetBody = markup[onParametersSetIdx..];
+        Assert.Contains("RequestedActive", onParametersSetBody[..onParametersSetBody.IndexOf("protected override async Task OnInitializedAsync()", StringComparison.Ordinal)]);
+    }
+
     private static string FindRepoRoot()
     {
         var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
