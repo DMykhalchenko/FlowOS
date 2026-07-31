@@ -6,6 +6,7 @@ using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Student;
+using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
 
@@ -44,16 +45,28 @@ public sealed class StudentClientProvisioningTests
         Assert.Equal(1, repo.Count);
     }
 
+    // #3455 — the client resolves its handlers per operation from a child scope instead of taking them
+    // in its constructor, so the test builds the container it resolves them from. The repository is a
+    // singleton on purpose: it stands in for the shared store, and registering it per-scope would make
+    // the provisioning write invisible to the preferences read that follows it.
     private static StudentClient BuildClient(IStudentProfileRepository repo)
-        => new(
-            new GetStudentProfileHandler(repo),
-            new ActivateStudentFacetHandler(repo),
-            new SetStudentDisciplinePreferencesHandler(repo),
-            new SetStudentLocationHandler(repo),
-            // Not exercised by SetDisciplinePreferencesAsync — stubbed so the client can be constructed.
-            new GetFollowedActorsHandler(Substitute.For<IEdgeRepository>()),
-            new GetStudentFeedHandler(Substitute.For<IStudioInstructorRepository>(), Substitute.For<IScheduleSlotRepository>()),
-            Substitute.For<ITenantRepository>());
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(repo);
+        services.AddScoped<GetStudentProfileHandler>();
+        services.AddScoped<ActivateStudentFacetHandler>();
+        services.AddScoped<SetStudentDisciplinePreferencesHandler>();
+        services.AddScoped<SetStudentLocationHandler>();
+        // Not exercised by SetDisciplinePreferencesAsync — stubbed so the scope can resolve them.
+        services.AddSingleton(Substitute.For<IEdgeRepository>());
+        services.AddSingleton(Substitute.For<IStudioInstructorRepository>());
+        services.AddSingleton(Substitute.For<IScheduleSlotRepository>());
+        services.AddSingleton(Substitute.For<ITenantRepository>());
+        services.AddScoped<GetFollowedActorsHandler>();
+        services.AddScoped<GetStudentFeedHandler>();
+
+        return new StudentClient(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+    }
 
     private sealed class InMemoryStudentProfileRepository : IStudentProfileRepository
     {

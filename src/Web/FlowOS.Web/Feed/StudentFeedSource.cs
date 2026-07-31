@@ -8,11 +8,12 @@ namespace FlowOS.Web.Feed;
 internal sealed class StudentFeedSource
 {
     // #3200 / ADR-0014 — this is «Актуальне»'s followed-teachers leg (DefaultActiveFeedStore's
-    // `actual:followed-teachers`). IStudentClient (StudentClient) is not yet scope-isolated, so injecting it
-    // binds its circuit DbContext here; loading this leg while the ring build reads the same context raced and
-    // SafeLoadAsync degraded it to empty — the followed teachers' slots vanished silently (#3200). Resolving
-    // the client from a fresh child scope per load gives it a fresh context, isolating this leg without
-    // waiting on the full StudentClient migration.
+    // `actual:followed-teachers`). It predates StudentClient's own migration (#3455): back then injecting
+    // the client bound its circuit DbContext here, loading this leg while the ring build read the same
+    // context raced, and SafeLoadAsync degraded it to empty — the followed teachers' slots vanished
+    // silently (#3200). The client now scopes each operation itself, so this scope is no longer what
+    // isolates the leg; it is kept because resolving per load also keeps THIS source free of any
+    // circuit-lifetime field, which is the property the guard asserts.
     private readonly IServiceScopeFactory _scopeFactory;
 
     public StudentFeedSource(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
