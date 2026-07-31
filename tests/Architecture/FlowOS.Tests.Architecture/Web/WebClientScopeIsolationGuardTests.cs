@@ -26,7 +26,6 @@ public sealed class WebClientScopeIsolationGuardTests
         // («Internal Npgsql bug: unexpected value 215 of enum BackendMessageCode»). That last part is why
         // it mattered more than the noise suggested: a desynced connection can also return the WRONG ROWS
         // without throwing at all, and SafeLoadAsync was swallowing the throwing half into an empty cell.
-        "StudioInstructorClient",
         // StudentBookingClient migrated (#3138): it raced the circuit's DbContext and emptied the «Актуальне»
         // commitment feed intermittently — a booked-history half that silently vanished, found live while
         // verifying #3110's attendance mark that rides on those same rows.
@@ -82,6 +81,10 @@ public sealed class WebClientScopeIsolationGuardTests
         // PaymentProviderConnectionsClient migrated (#3459): it constructor-injected nine Payments
         // handlers and backs PaymentsSettingsBody, CreateSlotPage, and the public BookingPage — every
         // method now opens its own IServiceScopeFactory child scope.
+        // StudioInstructorClient migrated (#3460): it constructor-injected two Scheduling handlers plus
+        // MediaUploadService and backs InstructorsPage, CreateStudioInstructorPage, and CreateSlotPage —
+        // which also holds IPaymentProviderConnectionsClient, so that one form no longer carries any
+        // unmigrated client. Every method now opens its own IServiceScopeFactory child scope.
     };
 
     private static readonly string[] CircuitLifetimeSuffixes = ["Repository", "Handler"];
