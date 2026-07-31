@@ -1,0 +1,176 @@
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Booking.Domain.Events;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+using FlowOS.Modules.CRM.Domain.ValueObjects;
+using FlowOS.Modules.Payments.Application.Orders;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Payments;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+
+namespace FlowOS.Tests.Component;
+
+// #3478 — an order is what is OWED, so it must exist from the moment the obligation arises. Before this
+// handler every EnsureAsync call came from a payment-initiating command, so a booking nobody had tried to
+// pay for had no order at all and no money view could name the debt.
+//
+// The payload is produced by SERIALIZING THE REAL BookingConfirmed EVENT, never by hand-writing the JSON
+// this handler happens to expect. A fixture shaped to its own decoder proves nothing: it would stay green
+// through a rename or a re-shaped value object that breaks the live drain.
+public sealed class OrderOnBookingConfirmedHandlerTests
+{
+    private readonly TenantId _tenant = TenantId.New();
+    private readonly Guid _bookingId = Guid.NewGuid();
+    private readonly Guid _slotId = Guid.NewGuid();
+    private readonly Guid _clientId = Guid.NewGuid();
+
+    [Fact]
+    public async Task PricedBooking_ProvisionsAnOrderForWhatTheClassCosts()
+    {
+        var orders = OrderRepository();
+        var handler = Handler(orders, PricedSlot(25000));
+
+        await handler.HandleAsync(Message(), CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Equal(25000, order.AmountDueKopecks);
+        Assert.Equal(BookingPaymentOrderId.For(_bookingId), order.CurrentSubjectRef);
+        await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // A membership already paid for this visit, once, when it was bought. An order here would invent a
+    // debt the student does not owe and file them in a money view as someone who has not paid.
+    [Fact]
+    public async Task MembershipCoveredBooking_OwesNothing()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(25000)).HandleAsync(Message(membershipId: Guid.NewGuid()), CancellationToken.None);
+
+        await orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+        await orders.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0L)]
+    public async Task UnpricedOrFreeClass_OwesNothing(long? priceKopecks)
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(priceKopecks)).HandleAsync(Message(), CancellationToken.None);
+
+        await orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+    }
+
+    // Outbox delivery is at-least-once, so this handler WILL see the same confirmation twice. A replay
+    // must not write a second debt, and must not restate the first one — the amount was fixed when the
+    // obligation arose, and a later price edit is not a correction to what someone already owes.
+    [Fact]
+    public async Task Replay_LeavesTheExistingOrderExactlyAsItStands()
+    {
+        var existing = Order.Create(
+            _tenant, new PaymentClientId(_clientId), BookingPaymentOrderId.For(_bookingId),
+            25000, "Ранкова практика", DateTimeOffset.UtcNow);
+
+        var orders = OrderRepository();
+        orders.FindBySubjectRefAsync(_tenant, BookingPaymentOrderId.For(_bookingId), Arg.Any<CancellationToken>())
+            .Returns(existing);
+
+        // The class has since been repriced — the replay must not carry the new number onto the old debt.
+        await Handler(orders, PricedSlot(40000)).HandleAsync(Message(), CancellationToken.None);
+
+        Assert.Equal(25000, existing.AmountDueKopecks);
+        await orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+    }
+
+    // The order and any settlement against it must be filed under the SAME person. The host-added
+    // settlement path (#3416) bills the claimed platform actor when the CRM client has one, so this does.
+    [Fact]
+    public async Task ClientWithAPlatformIdentity_IsBilledAsThatActor()
+    {
+        var actorId = Guid.NewGuid();
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(25000), LinkedClient(actorId)).HandleAsync(Message(), CancellationToken.None);
+
+        Assert.Equal(actorId, Captured(orders).ClientId.Value);
+    }
+
+    [Fact]
+    public async Task UnlinkedWalkIn_IsBilledUnderTheirCrmId()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(25000)).HandleAsync(Message(), CancellationToken.None);
+
+        Assert.Equal(_clientId, Captured(orders).ClientId.Value);
+    }
+
+    private OutboxMessage Message(Guid? membershipId = null) =>
+        OutboxMessage.For(
+            _tenant,
+            "FlowOS.Modules.Booking.Domain.Events.BookingConfirmed",
+            JsonSerializer.Serialize(new BookingConfirmed(
+                _tenant,
+                new BookingId(_bookingId),
+                new BookingClientId(_clientId),
+                new BookingSlotId(_slotId),
+                membershipId,
+                DateTimeOffset.UtcNow)),
+            DateTimeOffset.UtcNow);
+
+    private OrderOnBookingConfirmedHandler Handler(
+        IOrderRepository orders, ScheduleSlot? slot, Client? client = null)
+    {
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(slot);
+
+        var clients = Substitute.For<IClientRepository>();
+        clients.FindAsync(Arg.Any<ClientId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(client);
+
+        return new OrderOnBookingConfirmedHandler(
+            orders, new OrderProvisioner(orders), slots, clients,
+            NullLogger<OrderOnBookingConfirmedHandler>.Instance);
+    }
+
+    private static IOrderRepository OrderRepository()
+    {
+        var orders = Substitute.For<IOrderRepository>();
+        orders.FindBySubjectRefAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns((Order?)null);
+        return orders;
+    }
+
+    private static Order Captured(IOrderRepository orders) =>
+        (Order)orders.ReceivedCalls()
+            .First(c => c.GetMethodInfo().Name == nameof(IOrderRepository.AddAsync))
+            .GetArguments()[0]!;
+
+    private ScheduleSlot? PricedSlot(long? priceKopecks)
+    {
+        var start = DateTimeOffset.UtcNow.AddDays(1);
+        return ScheduleSlot.Create(
+            _tenant, "Ранкова практика", new TimeRange(start, start.AddHours(1)), 10, "Hatha",
+            HallId.New(), priceKopecks: priceKopecks);
+    }
+
+    private Client LinkedClient(Guid actorId)
+    {
+        var client = Client.Create(_tenant, "Marta", "Doroshenko", "m@example.com", gdprConsentGiven: true);
+        client.Link(new PlatformActorId(actorId));
+        return client;
+    }
+}
