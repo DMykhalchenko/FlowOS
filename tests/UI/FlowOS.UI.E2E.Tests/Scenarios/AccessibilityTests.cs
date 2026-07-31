@@ -19,6 +19,10 @@ public sealed class AccessibilityTests : IClassFixture<PlaywrightFixture>
     public async Task PublicPage_HasNo_WcagCriticalOrSeriousViolations(string path, Theme theme)
     {
         await using var context = await _pw.Chromium.NewContextAsync(BrowserProfiles.ForProfile(BrowserProfile.Desktop, theme));
+        // #3438 — ColorScheme alone never reaches a public page's real dark theme (.lp-root reads an
+        // explicit cookie/localStorage choice, not prefers-color-scheme); without this, every
+        // "Theme.Dark" public-page case above photographed the light theme twice.
+        await BrowserProfiles.ApplyPublicSurfaceThemeAsync(context, _pw.BaseUrl, theme);
         var page = await context.NewPageAsync();
 
         await page.GotoAsync($"{_pw.BaseUrl}{path}");
