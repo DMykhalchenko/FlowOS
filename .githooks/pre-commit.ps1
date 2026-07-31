@@ -238,6 +238,36 @@ if ($stagedHookFiles -and (Get-Command python3 -ErrorAction SilentlyContinue)) {
     }
 }
 
+# Script-test gate (#3434): the PowerShell suites under tests/Scripts/ were wired into no gate
+# either — the same #3048 shape one directory over. They cover the build script's own decisions
+# (which container endpoint the test suites get, which issue number a hook reads off the branch),
+# and those decisions are invisible when wrong: dev.ps1 kept running the container suites at an
+# endpoint Testcontainers could not open, and reported the fallout as 76 test failures.
+#
+# Scoped to staged changes in the scripts these suites cover, and NON-BLOCKING by default like
+# the gates above; hard block with FLOWOS_HOOK_SCRIPTTESTS=1. Skips silently without pwsh.
+$stagedScriptFiles = $allStagedFiles | Where-Object {
+    $_ -eq "dev.ps1" -or $_ -like "scripts/tooling/*.ps1" -or $_ -like ".githooks/*.ps1" -or $_ -like "tests/Scripts/*.ps1"
+}
+if ($stagedScriptFiles) {
+    Write-Host "FlowOS pre-commit: running PowerShell script test suites (staged build/hook script changes)"
+    $scriptTestFailures = @()
+    foreach ($suite in (Get-ChildItem "tests/Scripts/*.ps1" | Sort-Object Name)) {
+        & pwsh -NoProfile -ExecutionPolicy Bypass -File $suite.FullName *> $null
+        if ($LASTEXITCODE -ne 0) { $scriptTestFailures += $suite.Name }
+    }
+    if ($scriptTestFailures) {
+        $joined = $scriptTestFailures -join ", "
+        if ($env:FLOWOS_HOOK_SCRIPTTESTS -eq "1") {
+            throw "FlowOS pre-commit: script tests BLOCKED this commit (FLOWOS_HOOK_SCRIPTTESTS=1). Failing: $joined. Run the suite directly to see why. Do not bypass with --no-verify."
+        }
+        Write-Host "FlowOS pre-commit: script test suites failing: $joined — run 'pwsh tests/Scripts/<name>.ps1' before opening the PR. Non-blocking; set FLOWOS_HOOK_SCRIPTTESTS=1 to enforce." -ForegroundColor Yellow
+    }
+    else {
+        Write-Host "FlowOS pre-commit: script test suites pass." -ForegroundColor DarkGray
+    }
+}
+
 if (-not $hasCompilable) {
     Write-Host "FlowOS pre-commit: no compilable files staged — skipping build." -ForegroundColor DarkGray
     try { Invoke-FlowOSTool @("context", "rebuild") }

@@ -15,7 +15,13 @@ $coverageResultsDir = Join-Path "artifacts" "coverage"
 $coverageReportDir  = Join-Path "artifacts" "coverage-report"
 $repoRoot = (Resolve-Path $PSScriptRoot).Path
 $toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
+$containerRuntimeScript = Join-Path $repoRoot "scripts/tooling/container-runtime.ps1"
 $nugetConfigPath = Join-Path $repoRoot ".nuget\NuGet.Config"
+
+if (-not (Test-Path -LiteralPath $containerRuntimeScript)) {
+    throw "Container runtime helper not found: $containerRuntimeScript"
+}
+. $containerRuntimeScript
 
 function Invoke-Step {
     param(
@@ -136,42 +142,29 @@ function Invoke-Security {
     }
 }
 
-function Test-PodmanAvailable {
-    if (-not (Get-Command "podman" -ErrorAction SilentlyContinue)) { return $false }
-    # On Windows check the Docker API named pipe first (7 ms) — podman compose uses it,
-    # and it comes up before SSH on port 58667 after a machine restart.
-    if ($IsWindows) {
-        try {
-            $pipe = [System.IO.Pipes.NamedPipeClientStream]::new('.', 'docker_engine', [System.IO.Pipes.PipeDirection]::InOut)
-            $pipe.Connect(500)
-            $pipe.Dispose()
-            return $true
-        } catch {}
-    }
-    # flowos-ops#531: `podman info` succeeds via libpod without DOCKER_HOST or a reachable
-    # docker-compat socket at all — it proves the CLI works, not that Testcontainers (which needs
-    # that socket) can connect. A stale socket file (or a shell with no XDG_RUNTIME_DIR, e.g. a bare
-    # systemd unit) passed this check while every container test then failed in its fixture
-    # constructor. Assert the actual claim: the socket exists AND answers a real connection —
-    # mirroring ContainerRuntime.CanConnect on the flowos-ops side, so the two probes agree.
-    if (-not $IsWindows) {
-        $socket = $null
-        if ($env:XDG_RUNTIME_DIR) {
-            $candidate = Join-Path $env:XDG_RUNTIME_DIR "podman/podman.sock"
-            if (Test-Path $candidate) { $socket = $candidate }
-        }
-        if (-not $socket -and (Test-Path "/run/podman/podman.sock")) { $socket = "/run/podman/podman.sock" }
-        if (-not $socket) { return $false }
+$script:containerRuntimeResolution = $null
 
-        try {
-            $curl = & curl --silent --max-time 2 --unix-socket $socket "http://d/_ping" 2>$null
-            return $LASTEXITCODE -eq 0 -and $curl -match "OK"
-        } catch { return $false }
+# flowos-ops#531: `podman info` succeeds via libpod without DOCKER_HOST or a reachable
+# docker-compat socket at all — it proves the CLI works, not that Testcontainers (which needs
+# that socket) can connect. FlowOS#3434: the reverse also lies — a socket that answers _ping is
+# still invisible to Testcontainers unless DOCKER_HOST names it, so the probe passed, the suites
+# ran, and 76 fixture constructors threw "Docker is either not running or misconfigured".
+# So resolving the endpoint and EXPORTING it are one operation: whoever asks "is it available?"
+# gets an answer that is true for the process that will actually open the container.
+function Get-ContainerRuntime {
+    param([switch]$Refresh, [switch]$NoAutoStart)
+
+    if ($Refresh -or -not $script:containerRuntimeResolution) {
+        $script:containerRuntimeResolution = Resolve-ContainerEndpoint -NoAutoStart:$NoAutoStart
+        if ($script:containerRuntimeResolution.Reachable) {
+            $applied = Initialize-ContainerRuntimeEnv -Resolution $script:containerRuntimeResolution
+            if ($applied) {
+                Write-Host "  [container runtime] $($applied -join '  ')" -ForegroundColor DarkGray
+            }
+        }
     }
-    try {
-        & podman info *>$null
-        return $LASTEXITCODE -eq 0
-    } catch { return $false }
+
+    return $script:containerRuntimeResolution
 }
 
 function Invoke-Test {
@@ -195,11 +188,14 @@ function Invoke-Test {
     $noBuildArg = if ($NoBuild) { @("--no-build") } else { @() }
     $stepName = if ($CollectCoverage) { "Test+Coverage ($Configuration)" } else { "Test ($Configuration)" }
 
-    $podmanAvailable = Test-PodmanAvailable
-    $testFilter = if ($podmanAvailable) {
+    $runtime = Get-ContainerRuntime
+    $testFilter = if ($runtime.Reachable) {
+        $how = if ($runtime.AutoStarted) { "$($runtime.Source), started for this run" } else { $runtime.Source }
+        Write-Host "  [container suites INCLUDED] endpoint $($runtime.Endpoint) ($how)" -ForegroundColor DarkGray
         "Category!=RequiresDocker&Category!=RequiresE2E"
     } else {
-        Write-Host "  [test filter] Podman not running — RequiresContainer excluded. Run './dev.ps1 integration' to include." -ForegroundColor DarkGray
+        Write-Host "  [container suites SKIPPED] no container runtime endpoint — $($runtime.Detail). Start one (see below) and re-run; './dev.ps1 integration' runs them explicitly." -ForegroundColor Yellow
+        Write-Host "  [container suites SKIPPED] $(Get-ContainerRuntimeStartHint)" -ForegroundColor Yellow
         "Category!=RequiresContainer&Category!=RequiresDocker&Category!=RequiresE2E"
     }
 
@@ -216,22 +212,16 @@ function Invoke-ContainerTest {
         [switch]$CollectCoverage
     )
 
+    # './dev.ps1 integration' is an explicit request for the container suites, so an unreachable
+    # endpoint stops the stage with one sentence instead of handing the suites a socket they
+    # cannot open and calling the resulting fixture crashes test failures (FlowOS#3434).
     Invoke-Step -Name "Container runtime check" -Action {
-        $runtime = $null
-        foreach ($candidate in @("podman", "docker")) {
-            $cmd = Get-Command $candidate -ErrorAction SilentlyContinue
-            if ($cmd) { $runtime = $candidate; break }
+        $runtime = Get-ContainerRuntime
+        if (-not $runtime.Reachable) {
+            throw "No container runtime endpoint is reachable, so the container-backed suites cannot run — $($runtime.Detail). $(Get-ContainerRuntimeStartHint)"
         }
-        if (-not $runtime) {
-            throw "No container runtime found. Install Podman or Docker and ensure it is on PATH."
-        }
-        Write-Host "  Runtime: $runtime" -ForegroundColor DarkGray
-
-        # Verify daemon is reachable
-        & $runtime info *>$null
-        if ($LASTEXITCODE -ne 0) {
-            throw "$runtime daemon is not running. Start it before running container tests."
-        }
+        $how = if ($runtime.AutoStarted) { "$($runtime.Source), started for this run" } else { $runtime.Source }
+        Write-Host "  Endpoint: $($runtime.Endpoint) ($how)" -ForegroundColor DarkGray
     }
 
     $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal", "--filter", "Category=RequiresContainer")
@@ -380,7 +370,7 @@ function Wait-PodmanSocket {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 2
-        if (Test-PodmanAvailable) {
+        if ((Get-ContainerRuntime -Refresh).Reachable) {
             Write-Host "  Podman socket ready." -ForegroundColor Green
             return $true
         }
@@ -390,7 +380,7 @@ function Wait-PodmanSocket {
 
 function Assert-ContainerRuntimeReady {
     param([string]$Stage)
-    if (Test-PodmanAvailable) { return }
+    if ((Get-ContainerRuntime -Refresh).Reachable) { return }
 
     # Windows + WSL: recover from a dead or stopped Podman machine automatically.
     if ($IsWindows -and (Get-Command "podman" -ErrorAction SilentlyContinue)) {
@@ -418,8 +408,7 @@ function Assert-ContainerRuntimeReady {
         }
     }
 
-    $start = if ($IsWindows) { "podman machine start" } else { "systemctl --user start podman.socket  (or: podman machine start)" }
-    throw "Container runtime is not running, so './dev.ps1 $Stage' cannot start the database container. Start Podman first: $start"
+    throw "Container runtime is not running, so './dev.ps1 $Stage' cannot start the database container. $(Get-ContainerRuntimeStartHint)"
 }
 
 function Invoke-LocalUp {

@@ -25,7 +25,7 @@ namespace FlowOS.Tests.Integration.Memberships.Domain;
 /// (`fast`/`ci` both exclude it)". That is false</b>, and it is corrected rather than quietly deleted
 /// because a wrong premise left in a merged commit is what the next person inherits. `dev.ps1` adds
 /// `Category!=RequiresContainer` <b>only when Podman is unavailable</b> (see its test-filter selection,
-/// guarded by `Test-PodmanAvailable`); CI nodes have Podman and therefore DO run the container suite —
+/// guarded by `Get-ContainerRuntime`); CI nodes have Podman and therefore DO run the container suite —
 /// FlowOS#3109's CI run executed `FlowOS.Tests.Integration.Migrations.dll` in full. The placement is
 /// still right, but it stands on what the test NEEDS, not on a gate that does not exist.</para>
 ///
