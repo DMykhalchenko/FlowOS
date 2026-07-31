@@ -149,15 +149,6 @@
     border-top: 1px solid var(--line);
 }
 
-/* Management actions — secondary, below content */
-.cc-manage {
-    display: flex;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-5) var(--space-4);
-    flex-wrap: wrap;
-    border-top: 1px dashed var(--line-1);
-}
-
 /* Sections */
 .cc-section {
     padding: var(--space-3) var(--space-5) var(--space-4);

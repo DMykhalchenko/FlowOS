@@ -35,8 +35,6 @@
         }
 
         <CrmClientDetail Card="@_card"
-                         OnEditClick="@(EventCallback.Factory.Create(this, ToggleEdit))"
-                         OnInactivateClick="@(EventCallback.Factory.Create(this, AskInactivate))"
                          OnMembershipClick="@(EventCallback.Factory.Create(this, OpenMembership))"
                          SaveNote="@SaveNoteAsync" />
 
