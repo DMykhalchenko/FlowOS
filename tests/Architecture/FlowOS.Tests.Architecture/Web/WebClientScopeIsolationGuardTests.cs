@@ -80,7 +80,12 @@ public sealed class WebClientScopeIsolationGuardTests
         // handlers plus ITenantRepository — the largest Tier 1 surface in the #3406 triage. It was
         // SpacesFeedSource's last unmigrated dependency, so SpacesFeedSource comes off
         // FeedSourcesNotYetMigrated in this same change.
-        "AttendanceAdminClient",
+        // AttendanceAdminClient migrated (#3458): it constructor-injected ten Attendance/Scheduling
+        // handlers and backs the ClassConductSheet roster on the EventDetail pane — a pane that already
+        // @injects the migrated IEventDetailClient (#3139), so half of it was isolated and half of it
+        // still ran on the circuit's DbContext beside it. Every method now opens its own
+        // IServiceScopeFactory child scope; the multi-read operations (open / seal / roster) keep their
+        // sequential steps in ONE scope, since the hazard is sharing the CIRCUIT's context, not a scope.
         "PublicContentClient", "PlatformContentAdminClient",
         "PublicPlatformContentClient",
         "TelegramAdminClient", "PaymentProviderConnectionsClient", "PrivacyRequestClient",

@@ -9,6 +9,7 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Attendance;
@@ -39,47 +40,27 @@ public interface IAttendanceAdminClient
     Task<RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, CancellationToken cancellationToken);
 }
 
+// Each operation resolves its handlers from a fresh DI child scope instead of constructor-injecting
+// them, so overlapping calls never share (and race on) the one circuit-scoped DbContext — the hazard
+// behind #2453/#3396. EventDetail.razor already @injects the migrated IEventDetailClient (#3139)
+// alongside this client, so the pane's two halves ran against the same circuit DbContext until this
+// one was isolated too. See ADR-0014, #3458.
+// IBookingAdminClient (#3146) and ICrmAdminClient (#2168) stay constructor-injected: both are
+// themselves scope-isolated, so holding them carries no circuit-lifetime dependency.
 public sealed class AttendanceAdminClient : IAttendanceAdminClient
 {
-    private readonly GetAttendanceByBookingQueryHandler _getByBooking;
-    private readonly MarkAttendanceHandler _markAttendance;
-    private readonly OpenActOccurrenceHandler _openOccurrence;
-    private readonly GetEventDetailHandler _eventDetail;
-    private readonly FindOccurrenceBySlotQueryHandler _findBySlot;
-    private readonly SealActOccurrenceHandler _sealOccurrence;
-    private readonly GetActOccurrenceQueryHandler _getOccurrence;
-    private readonly RecordStudentPresentHandler _recordStudentPresent;
-    private readonly RecordTeacherPresentHandler _recordTeacherPresent;
-    private readonly RecordPartNotFulfilledHandler _recordNotFulfilled;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly IBookingAdminClient _bookingClient;
     private readonly ICrmAdminClient _crmClient;
     private readonly ILogger<AttendanceAdminClient> _logger;
 
     public AttendanceAdminClient(
-        GetAttendanceByBookingQueryHandler getByBooking,
-        MarkAttendanceHandler markAttendance,
-        OpenActOccurrenceHandler openOccurrence,
-        GetEventDetailHandler eventDetail,
-        FindOccurrenceBySlotQueryHandler findBySlot,
-        SealActOccurrenceHandler sealOccurrence,
-        GetActOccurrenceQueryHandler getOccurrence,
-        RecordStudentPresentHandler recordStudentPresent,
-        RecordTeacherPresentHandler recordTeacherPresent,
-        RecordPartNotFulfilledHandler recordNotFulfilled,
+        IServiceScopeFactory scopeFactory,
         IBookingAdminClient bookingClient,
         ICrmAdminClient crmClient,
         ILogger<AttendanceAdminClient> logger)
     {
-        _getByBooking = getByBooking;
-        _markAttendance = markAttendance;
-        _openOccurrence = openOccurrence;
-        _eventDetail = eventDetail;
-        _findBySlot = findBySlot;
-        _sealOccurrence = sealOccurrence;
-        _getOccurrence = getOccurrence;
-        _recordStudentPresent = recordStudentPresent;
-        _recordTeacherPresent = recordTeacherPresent;
-        _recordNotFulfilled = recordNotFulfilled;
+        _scopeFactory = scopeFactory;
         _bookingClient = bookingClient;
         _crmClient = crmClient;
         _logger = logger;
@@ -90,7 +71,10 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         Guid bookingId,
         CancellationToken cancellationToken)
     {
-        var record = await _getByBooking.HandleAsync(
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var getByBooking = scope.ServiceProvider.GetRequiredService<GetAttendanceByBookingQueryHandler>();
+
+        var record = await getByBooking.HandleAsync(
             new GetAttendanceByBookingQuery(new TenantId(tenantId), new BookingId(bookingId)),
             cancellationToken).ConfigureAwait(false);
 
@@ -105,9 +89,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         AttendanceMark mark,
         CancellationToken cancellationToken)
     {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var markAttendance = scope.ServiceProvider.GetRequiredService<MarkAttendanceHandler>();
+
         try
         {
-            var record = await _markAttendance.HandleAsync(
+            var record = await markAttendance.HandleAsync(
                 new MarkAttendanceCommand(new TenantId(tenantId), new BookingId(bookingId), mark),
                 cancellationToken).ConfigureAwait(false);
 
@@ -128,7 +115,13 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     public async Task<OpenOccurrenceResult> OpenOccurrenceForSlotAsync(
         Guid tenantId, Guid slotId, Guid hostActorId, CancellationToken cancellationToken)
     {
-        var detail = await _eventDetail
+        // One scope for the whole operation: the slot read and the Open command are sequential steps of
+        // a single host action, and nothing else on the circuit shares this DbContext.
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var eventDetail = scope.ServiceProvider.GetRequiredService<GetEventDetailHandler>();
+        var openOccurrence = scope.ServiceProvider.GetRequiredService<OpenActOccurrenceHandler>();
+
+        var detail = await eventDetail
             .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken)
             .ConfigureAwait(false);
         if (detail is null)
@@ -153,7 +146,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
 
         try
         {
-            var result = await _openOccurrence.HandleAsync(
+            var result = await openOccurrence.HandleAsync(
                 // #3087 — the slot's own end time, resolved here because Attendance may not read Scheduling's clock.
                 new OpenActOccurrenceCommand(new TenantId(tenantId), new SlotId(slotId), hostSubject, detail.EndUtc, detail.Discipline, expectedTeacher, expectedStudents),
                 cancellationToken).ConfigureAwait(false);
@@ -174,7 +167,11 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
 
     public async Task<SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken)
     {
-        var occurrenceId = await _findBySlot
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var findBySlot = scope.ServiceProvider.GetRequiredService<FindOccurrenceBySlotQueryHandler>();
+        var sealOccurrence = scope.ServiceProvider.GetRequiredService<SealActOccurrenceHandler>();
+
+        var occurrenceId = await findBySlot
             .HandleAsync(new FindOccurrenceBySlotQuery(new TenantId(tenantId), new SlotId(slotId)), cancellationToken)
             .ConfigureAwait(false);
         if (occurrenceId is null)
@@ -182,7 +179,7 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
 
         try
         {
-            await _sealOccurrence.HandleAsync(
+            await sealOccurrence.HandleAsync(
                 new SealActOccurrenceCommand(new TenantId(tenantId), new ActOccurrenceId(occurrenceId.Value)),
                 cancellationToken).ConfigureAwait(false);
 
@@ -208,15 +205,22 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     {
         var tenant = new TenantId(tenantId);
 
-        var detail = await _eventDetail.HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        // One scope for the three reads this roster is composed of — they are sequential steps of one
+        // load, and the point of the isolation is that they do not share the CIRCUIT's DbContext.
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var eventDetail = scope.ServiceProvider.GetRequiredService<GetEventDetailHandler>();
+        var findBySlot = scope.ServiceProvider.GetRequiredService<FindOccurrenceBySlotQueryHandler>();
+        var getOccurrence = scope.ServiceProvider.GetRequiredService<GetActOccurrenceQueryHandler>();
+
+        var detail = await eventDetail.HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
         if (detail is null)
             return new RosterDto(RosterStateKind.NotOpen, null, [], []);
 
-        var occurrenceId = await _findBySlot.HandleAsync(new FindOccurrenceBySlotQuery(tenant, new SlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        var occurrenceId = await findBySlot.HandleAsync(new FindOccurrenceBySlotQuery(tenant, new SlotId(slotId)), cancellationToken).ConfigureAwait(false);
         if (occurrenceId is null)
             return new RosterDto(RosterStateKind.NotOpen, null, [], []);
 
-        var occurrence = await _getOccurrence.HandleAsync(new GetActOccurrenceQuery(tenant, new ActOccurrenceId(occurrenceId.Value)), cancellationToken).ConfigureAwait(false);
+        var occurrence = await getOccurrence.HandleAsync(new GetActOccurrenceQuery(tenant, new ActOccurrenceId(occurrenceId.Value)), cancellationToken).ConfigureAwait(false);
         if (occurrence is null)
             return new RosterDto(RosterStateKind.NotOpen, null, [], []);
 
@@ -262,9 +266,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     public async Task<RosterActionResult> RecordStudentPresentAsync(
         Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken cancellationToken)
     {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var recordStudentPresent = scope.ServiceProvider.GetRequiredService<RecordStudentPresentHandler>();
+
         try
         {
-            await _recordStudentPresent.HandleAsync(
+            await recordStudentPresent.HandleAsync(
                 new RecordStudentPresentCommand(
                     new TenantId(tenantId),
                     new ActOccurrenceId(occurrenceId),
@@ -289,9 +296,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     public async Task<RosterActionResult> RecordTeacherPresentAsync(
         Guid tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken cancellationToken)
     {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var recordTeacherPresent = scope.ServiceProvider.GetRequiredService<RecordTeacherPresentHandler>();
+
         try
         {
-            await _recordTeacherPresent.HandleAsync(
+            await recordTeacherPresent.HandleAsync(
                 new RecordTeacherPresentCommand(
                     new TenantId(tenantId),
                     new ActOccurrenceId(occurrenceId),
@@ -315,9 +325,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     public async Task<RosterActionResult> RecordPartNotFulfilledAsync(
         Guid tenantId, Guid occurrenceId, ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, CancellationToken cancellationToken)
     {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var recordNotFulfilled = scope.ServiceProvider.GetRequiredService<RecordPartNotFulfilledHandler>();
+
         try
         {
-            await _recordNotFulfilled.HandleAsync(
+            await recordNotFulfilled.HandleAsync(
                 new RecordPartNotFulfilledCommand(
                     new TenantId(tenantId),
                     new ActOccurrenceId(occurrenceId),
