@@ -46,7 +46,12 @@ public sealed class WebClientScopeIsolationGuardTests
         "PaymentAdminClient",
         // StudentPaymentMethodsClient migrated (#2583): it raced the circuit's CrmDbContext and crashed
         // /me/settings into the ErrorBoundary the moment the shell's init gained one more await.
-        "StudentClient", "TrustReflectionClient",
+        // StudentClient migrated (#3455): StudentMeLayout @injects it, so its six handlers plus
+        // ITenantRepository ran on the circuit's DbContext concurrently with the own load of EVERY
+        // /me/* page underneath that layout — the widest reach in the #3406 Tier 2 set. Every method
+        // now opens its own IServiceScopeFactory child scope; SetDisciplinePreferencesAsync keeps its
+        // two handlers in ONE scope, because the activation writes the profile the next step reads.
+        "TrustReflectionClient",
         // ProfileHeroClient migrated (#3157): it constructor-injected nine Attendance/Scheduling/Platform
         // query handlers + ITenantRepository (and the profile hero backs /me/profile) — both methods now
         // open their own IServiceScopeFactory child scope, and the shared BuildEvents/ExpandDistribution
