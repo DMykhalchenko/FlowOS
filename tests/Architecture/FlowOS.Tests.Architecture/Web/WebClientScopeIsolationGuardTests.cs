@@ -56,7 +56,12 @@ public sealed class WebClientScopeIsolationGuardTests
         // query handlers + ITenantRepository (and the profile hero backs /me/profile) — both methods now
         // open their own IServiceScopeFactory child scope, and the shared BuildEvents/ExpandDistribution
         // helpers take the scope-resolved deps as parameters.
-        "PractitionerClient", "HostCalendarClient",
+        "HostCalendarClient",
+        // PractitionerClient migrated (#3456): it constructor-injected FIFTEEN handlers plus
+        // MediaUploadService — the largest surface in the allowlist. Reached from
+        // PractitionerGateLayout via PractitionerGateState on every practitioner page, plus 12
+        // further consumers including the public PractitionerPublicProfilePage and
+        // PlatformContentPublicPage. Every method now opens its own IServiceScopeFactory child scope.
         // TrustLedgerClient migrated (#2489): it raced the circuit's DbContext and crashed the ONLY place a
         // practitioner can see their own trust — found by looking at the surface, not by a test.
         // HostPaymentClient migrated (#3453): it constructor-injected five Payments handlers plus
