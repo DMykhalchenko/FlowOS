@@ -372,6 +372,9 @@ public abstract class FlowOSTestContext : BunitContext
         public Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        public Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
         public Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 

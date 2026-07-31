@@ -36,6 +36,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     private readonly FakeCrmAdminClient _crmClient = new();
     private readonly FakePractitionerClient _practitionerClient = new();
     private readonly FakeStudioInstructorClient _instructorClient = new();
+    private readonly RecordingHostPaymentClient _paymentClient = new();
 
     public CreateSlotPageTests()
     {
@@ -46,6 +47,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Services.AddSingleton<ICrmAdminClient>(_crmClient);
         Services.AddSingleton<IPractitionerClient>(_practitionerClient);
         Services.AddSingleton<IStudioInstructorClient>(_instructorClient);
+        Services.AddSingleton<IHostPaymentClient>(_paymentClient);
     }
 
     [Fact]
@@ -304,6 +306,149 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         var booking = Assert.Single(_bookingClient.Bookings);
         Assert.Equal(clientId, booking.ClientId);
         Assert.Equal(_scheduleClient.LastSlotId, booking.SlotId);
+    }
+
+    // ── #3416: the settlement marker ────────────────────────────────────────────────────────────────
+    // A host-added participant used to become a confirmed booking with NO settlement row of any kind,
+    // which reads exactly like an abandoned checkout — so a comped student was offered a full online
+    // charge. These ask the question the pay key asks (is there a settlement against THIS booking's
+    // order?), not merely what the row looks like.
+
+    [Fact]
+    public void Priced_Class_Marks_Every_Participant_Not_Paid_Until_The_Host_Says_Otherwise()
+    {
+        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(Guid.NewGuid(), "Marta", "Doroshenko")];
+
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        cut.Find("input[name=slot-price]").Change("250");
+        AddParticipantViaPicker(cut, "Marta");
+
+        var marker = cut.Find(".fp-mk");
+        Assert.Contains("fp-mk-owed", marker.ClassName);
+        Assert.Contains("not paid", marker.TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Unpriced_Class_Shows_No_Settlement_Marker_At_All()
+    {
+        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(Guid.NewGuid(), "Marta", "Doroshenko")];
+
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        AddParticipantViaPicker(cut, "Marta");
+
+        // No price → no order → nothing to settle. «Безкоштовно» must not appear as the state of a row
+        // that was never chargeable: it would claim a waiver where no charge ever existed.
+        Assert.Empty(cut.FindAll(".fp-mk"));
+    }
+
+    [Fact]
+    public void Comped_Participant_Is_Settled_Against_That_Bookings_Own_Order()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
+
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        cut.Find("input[name=slot-price]").Change("250");
+        AddParticipantViaPicker(cut, "Marta");
+        PickSettlement(cut, "free");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        var comp = Assert.Single(_paymentClient.Comps);
+        // The order id is the one the student's own pay key reads (BookingPaymentOrderId.For), taken from
+        // the booking this save actually created — not a shape this test asserts against itself.
+        Assert.Equal($"booking-{_bookingClient.BookingIdsByClient[clientId]}", comp.OrderId);
+        Assert.Equal(25000, comp.AmountKopecks);
+        Assert.Empty(_paymentClient.Offline);
+    }
+
+    [Fact]
+    public void PaidAtDesk_Participant_Is_Recorded_As_Money_Received()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
+
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        cut.Find("input[name=slot-price]").Change("250");
+        AddParticipantViaPicker(cut, "Marta");
+        PickSettlement(cut, "paid at the studio");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        var offline = Assert.Single(_paymentClient.Offline);
+        Assert.Equal($"booking-{_bookingClient.BookingIdsByClient[clientId]}", offline.OrderId);
+        Assert.Equal(25000, offline.AmountKopecks);
+        Assert.Empty(_paymentClient.Comps);
+    }
+
+    // The control the two above need: the DEFAULT must write nothing, or «settled» and «not settled»
+    // would once again be the same state — the whole defect. The booking still happens, so this is a
+    // should-succeed case, not merely an absence.
+    [Fact]
+    public void Unsettled_Participant_Is_Booked_And_No_Settlement_Row_Is_Written()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
+
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        cut.Find("input[name=slot-price]").Change("250");
+        AddParticipantViaPicker(cut, "Marta");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.Single(_bookingClient.Bookings);
+        Assert.Empty(_paymentClient.Comps);
+        Assert.Empty(_paymentClient.Offline);
+    }
+
+    [Fact]
+    public void A_Settlement_That_Fails_Names_The_Participant_Instead_Of_Navigating_Away()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
+        _paymentClient.ThrowOnRecord = new InvalidOperationException("payment.order_already_recorded");
+
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        cut.Find("input[name=slot-price]").Change("250");
+        AddParticipantViaPicker(cut, "Marta");
+        PickSettlement(cut, "free");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        // The seat is kept — reverting it would punish the student for a payments-side failure — and the
+        // host is told WHOSE settlement did not land, since only they can reconcile it.
+        Assert.Single(_bookingClient.Bookings);
+        Assert.Contains("Marta", cut.Markup);
+        Assert.Contains("could not be recorded", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void PickSettlement(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string optionText)
+    {
+        cut.Find(".fp-mk").Click();
+        cut.FindAll(".fp-settle-opt")
+            .First(o => o.TextContent.Contains(optionText, StringComparison.OrdinalIgnoreCase))
+            .Click();
     }
 
     [Fact]
@@ -1298,12 +1443,54 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             => Task.FromResult(Availability);
     }
 
+    // #3416 — records what the host's settlement choice actually wrote. Every other member throws: this
+    // page must not reach for anything else, and a silent no-op would let it.
+    private sealed class RecordingHostPaymentClient : IHostPaymentClient
+    {
+        public List<(Guid ClientId, string OrderId, long AmountKopecks, string? DisplayName)> Comps { get; } = [];
+        public List<(Guid ClientId, string OrderId, long AmountKopecks, string Method)> Offline { get; } = [];
+        public Exception? ThrowOnRecord { get; set; }
+
+        public Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
+        {
+            if (ThrowOnRecord is not null) throw ThrowOnRecord;
+            Comps.Add((clientId, orderId, amountKopecks, clientDisplayName));
+            return Task.FromResult(Guid.NewGuid());
+        }
+
+        public Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken)
+        {
+            if (ThrowOnRecord is not null) throw ThrowOnRecord;
+            Offline.Add((clientId, orderId, amountKopecks, method));
+            return Task.FromResult(Guid.NewGuid());
+        }
+
+        public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
     private sealed class FakeBookingAdminClient : IBookingAdminClient
     {
         public List<(Guid ClientId, Guid SlotId, int SlotCapacity)> Bookings { get; } = [];
 
         // ClientIds that should fail booking (e.g. duplicate / class full) — the slot must survive.
         public HashSet<Guid> FailFor { get; } = [];
+
+        // #3416 — the id of the booking each client got, so a test can ask whether the settlement was
+        // recorded against THAT booking's order rather than against some order id it made up itself.
+        public Dictionary<Guid, Guid> BookingIdsByClient { get; } = [];
 
         public Task<BookingDto> CreateBookingAsync(
             TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken)
@@ -1312,8 +1499,10 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
                 throw new InvalidOperationException("booking.duplicate_active_booking");
 
             Bookings.Add((clientId, slotId, slotCapacity));
+            var bookingId = Guid.NewGuid();
+            BookingIdsByClient[clientId] = bookingId;
             return Task.FromResult(new BookingDto(
-                Guid.NewGuid(), clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
+                bookingId, clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
         }
 
         public Task<IReadOnlyList<BookingDto>> GetSlotBookingsAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)

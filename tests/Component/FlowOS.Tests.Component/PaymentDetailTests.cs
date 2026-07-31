@@ -190,6 +190,9 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             if (acceptException is not null) throw acceptException;
             return Task.CompletedTask;
         }
+        public Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
 
         public Task<Guid> RecordOfflineAsync(
             Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description,

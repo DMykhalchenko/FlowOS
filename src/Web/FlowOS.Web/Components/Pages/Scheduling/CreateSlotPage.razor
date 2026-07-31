@@ -10,6 +10,7 @@
 @using FlowOS.Modules.Scheduling.Domain.Entities
 @using FlowOS.Modules.Scheduling.Domain.ValueObjects
 @using FlowOS.Modules.CRM.Application.Queries
+@using FlowOS.Web.Payments
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Localization
@@ -26,6 +27,7 @@
 @inject IStudioInstructorClient InstructorClient
 @inject IPaymentProviderConnectionsClient Payments
 @inject IBookingAdminClient BookingClient
+@inject FlowOS.Web.Practitioner.IHostPaymentClient PaymentClient
 @inject IPractitionerClient PractitionerClient
 @inject ActiveFacetRoles FacetRoles
 @inject NavigationManager Navigation
@@ -338,8 +340,10 @@
                 <FlowParticipants Participants="_participants"
                                   SectionLabel="@Localizer["CreateSlot.Participants"]"
                                   AddLabel="@Localizer["CreateSlot.AddParticipant"]"
+                                  ShowSettlement="IsPriced"
                                   OnAdd="ToggleParticipantPicker"
-                                  OnRemove="RemoveParticipant" />
+                                  OnRemove="RemoveParticipant"
+                                  OnSettlementChange="ChangeSettlement" />
             }
 
             @if (!IsSeries && !IsEdit && _pickerOpen && _tenantId is not null)
@@ -465,6 +469,13 @@
 
     // Учасники (#2154) — clients picked via FlowClientPicker; each is booked into the slot on save.
     private readonly List<FlowParticipant> _participants = [];
+
+    // #3416 — CRM client id → the id Payments bills (the claimed platform actor, else the CRM id itself).
+    private readonly Dictionary<string, Guid> _participantActors = [];
+
+    // #3416 — participants booked, but whose chosen settlement could not be written. Named, not counted:
+    // the host has to record those by hand, and a number tells them nothing about whom.
+    private readonly List<string> _unsettled = [];
     private bool _pickerOpen;
 
     // Context-prefill (calendar entry): highlight the Початок field + carry a «з календаря» badge.
@@ -973,14 +984,33 @@
         if (_participants.Any(p => p.Id == id)) return;
 
         var name = $"{client.FirstName} {client.LastName}".Trim();
+        // #3416 — the settlement is keyed to the person Payments will bill. A client who has claimed a
+        // platform identity is billed by that actor id (the same id their own booking flow uses in
+        // BookingPage); an unlinked walk-in has none, so their CRM id stands in. Recorded here because
+        // the picker is the only place both ids are in hand.
+        _participantActors[id] = client.LinkedActorId ?? client.Id;
         _participants.Add(new FlowParticipant(id, name, client.Email));
     }
 
-    private void RemoveParticipant(FlowParticipant participant) => _participants.Remove(participant);
+    private void RemoveParticipant(FlowParticipant participant)
+    {
+        _participants.Remove(participant);
+        _participantActors.Remove(participant.Id);
+    }
+
+    // #3416 — the host states how this participant is settled. Nothing is written here: the row is
+    // replaced in the local list and the settlement is recorded on save, with the booking it belongs to.
+    private void ChangeSettlement(ParticipantSettlementChange change)
+    {
+        var index = _participants.FindIndex(p => p.Id == change.Participant.Id);
+        if (index < 0) return;
+
+        _participants[index] = _participants[index] with { Settlement = change.Settlement };
+    }
 
     // Book each participant independently; returns the failure count. A single booking failing
     // (duplicate active booking, class full) must not abort the others or the created slot.
-    private async Task<int> BookParticipantsAsync(Guid slotId, int slotCapacity)
+    private async Task<int> BookParticipantsAsync(Guid slotId, int slotCapacity, long? priceKopecks)
     {
         var failed = 0;
         foreach (var participant in _participants)
@@ -992,8 +1022,10 @@
             }
             try
             {
-                await BookingClient.CreateBookingAsync(
+                var booking = await BookingClient.CreateBookingAsync(
                     _tenantId!.Value, clientId, slotId, slotCapacity, CancellationToken.None);
+
+                await SettleParticipantAsync(participant, booking.Id, priceKopecks);
             }
             catch (InvalidOperationException)
             {
@@ -1001,6 +1033,42 @@
             }
         }
         return failed;
+    }
+
+    // #3416 — record what the host said about this participant's settlement, against the booking's ORDER
+    // (DEC-072: Booking holds no money state). Unsettled writes nothing by design: it is the only choice
+    // that asserts nothing, so the order keeps its balance and the student is still offered the pay key.
+    //
+    // A settlement that fails does NOT count the participant as failed: the seat is already booked and
+    // reverting it would punish the student for a payments-side error. The class is created either way,
+    // and the surface says which rows could not be settled — the alternative is a silent divergence
+    // between what the host chose and what the ledger holds, which is the defect this whole issue is.
+    private async Task SettleParticipantAsync(FlowParticipant participant, Guid bookingId, long? priceKopecks)
+    {
+        if (participant.Settlement == ParticipantSettlement.Unsettled) return;
+        if (priceKopecks is not { } amount || amount <= 0) return;
+
+        var orderId = BookingPaymentOrderId.For(bookingId);
+        var payer = _participantActors.TryGetValue(participant.Id, out var actorId) ? actorId : Guid.Empty;
+        if (payer == Guid.Empty) return;
+
+        try
+        {
+            if (participant.Settlement == ParticipantSettlement.Comped)
+            {
+                await PaymentClient.RecordCompAsync(
+                    _tenantId!.Value.Value, payer, orderId, amount, _model.Title!.Trim(), participant.Name, CancellationToken.None);
+            }
+            else
+            {
+                await PaymentClient.RecordOfflineAsync(
+                    _tenantId!.Value.Value, payer, orderId, amount, _model.Title!.Trim(), "cash", participant.Name, CancellationToken.None);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            _unsettled.Add(participant.Name);
+        }
     }
 
     private async Task CreateAsync()
@@ -1142,16 +1210,22 @@
             // Web-host orchestration: book each picked participant into the new slot. Bookings are
             // independent — a failure (duplicate / class full) never rolls back the created slot; we
             // count failures and, if any, stay on the page with a summary instead of navigating away.
-            var failed = await BookParticipantsAsync(slot.Id, slot.Capacity);
-            if (failed == 0)
+            _unsettled.Clear();
+            var failed = await BookParticipantsAsync(slot.Id, slot.Capacity, priceKopecks);
+            if (failed == 0 && _unsettled.Count == 0)
             {
                 Navigation.NavigateTo("/admin/schedule");
                 return;
             }
 
             _isSuccess = true;
-            _message = Localizer["CreateSlot.ParticipantsBookedSummary",
-                _participants.Count - failed, _participants.Count, failed];
+            _message = failed > 0
+                ? Localizer["CreateSlot.ParticipantsBookedSummary",
+                    _participants.Count - failed, _participants.Count, failed]
+                // #3416 — everyone is booked, but a settlement the host chose did not land. Say whose,
+                // rather than navigating away as if it had: the ledger and the host's intent disagree and
+                // only the host can reconcile them (record the payment from the «Оплати» surface).
+                : Localizer["CreateSlot.ParticipantsUnsettled", string.Join(", ", _unsettled)];
         }
         catch (InvalidOperationException ex)
         {
