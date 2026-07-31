@@ -640,6 +640,9 @@
   <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
     <value>A seat freed up for you</value>
   </data>
+  <data name="Notifications.Type.ClassClosed" xml:space="preserve">
+    <value>Class closed</value>
+  </data>
   <data name="Notifications.Nudge.CompleteProfile" xml:space="preserve">
     <value>Complete your profile</value>
   </data>
