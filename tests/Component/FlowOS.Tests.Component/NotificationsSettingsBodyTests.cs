@@ -219,6 +219,54 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Equal(DigestCadence.Daily, _client.LastSetCadence));
     }
 
+    // #3380 — `.ns-row-action` had NO rule at all in NotificationsSettingsBody.razor.css, so
+    // «Відключити» fell through to the browser's unstyled UA <button> default (boxed/bordered) instead
+    // of the flat, no-fill/no-border row-action treatment every sibling settings body already carries
+    // (component-canon §3 "Buttons — NO fill"; mirrors PrivacySettingsBody's `.prv-row-action`,
+    // PaymentsSettingsBody's `.ps-row-action`). This pins both halves: the class renders on the button,
+    // and the stylesheet actually declares it with no fill/border.
+    [Fact]
+    public void TelegramDisconnectButton_CarriesTheRowActionClass()
+    {
+        var cut = RenderFor(teacher: false, isClient: true);
+
+        var disconnectButton = cut.FindAll("button.ns-row-action")
+            .FirstOrDefault(b => b.TextContent.Contains("Disconnect", StringComparison.OrdinalIgnoreCase));
+        Assert.NotNull(disconnectButton);
+    }
+
+    [Fact]
+    public void NsRowAction_IsDeclaredWithNoFillOrBorder()
+    {
+        var css = File.ReadAllText(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Shared", "Settings", "NotificationsSettingsBody.razor.css"));
+
+        var ruleStart = css.IndexOf(".ns-row-action {", StringComparison.Ordinal);
+        Assert.True(ruleStart >= 0, ".ns-row-action must have its own rule — it must not fall through to the unstyled UA <button> default.");
+
+        var ruleBody = css[ruleStart..css.IndexOf('}', ruleStart)];
+        Assert.Contains("background: none", ruleBody);
+        Assert.Contains("border: none", ruleBody);
+    }
+
+    private static string FindRepoRoot()
+    {
+        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
+        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
+            return envRoot;
+
+        var current = AppContext.BaseDirectory;
+        while (!string.IsNullOrWhiteSpace(current))
+        {
+            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
+                return current;
+
+            current = Directory.GetParent(current)?.FullName ?? string.Empty;
+        }
+
+        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
+    }
+
     private static readonly Guid ClientId = Guid.NewGuid();
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(
