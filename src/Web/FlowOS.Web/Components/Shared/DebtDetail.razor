@@ -1,0 +1,192 @@
+@* DebtDetail — the «Оплати» detail sheet for an UNSETTLED ORDER (#3478, canon
+   docs/ui/components/DebtDetail). The fifth member of the §6b family, and deliberately not PaymentDetail
+   with a flag: a debt is the ABSENCE of a settlement, so reusing the payment sheet would mean
+   synthesizing a payment that does not exist — fabricating the very record whose absence is the defect.
+
+   Same grammar as its siblings: no per-detail button row, «Назад»/«Записати» live on the always-present
+   contextual nav-dock, and the method choice stays in the BODY because it is the record's input, not its
+   trigger. Everything shown is already on the loaded row — no fetch. *@
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Monetary
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Payments
+@using FlowOS.Web.Practitioner
+@inject IHostPaymentClient PaymentClient
+@inject ShellDockState Dock
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<AdminResource> AdminLocalizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ILogger<DebtDetail> Logger
+@implements IDisposable
+
+<div class="pd-shell">
+    @* FOCUS = what is still OWED, not the order's total — the host is deciding about the remainder. *@
+    <header class="pd-hero">
+        <div class="pd-hero-ctx">@(Debt.Debt.ClientDisplayName ?? AdminLocalizer["Payments.ClientFallback"].Value)</div>
+        <h1 class="pd-hero-title">@Money.FromKopecks(Debt.Debt.OutstandingKopecks).ToDisplay()</h1>
+        <div class="pd-hero-sub">@Debt.Debt.Description</div>
+    </header>
+
+    @if (Debt.IsPartiallySettled)
+    {
+        @* Only when something HAS been settled. A row reading «сплачено 0 ₴» would report an event that
+           never happened — the same fabrication this whole issue is about, one line smaller. *@
+        <div class="pd-rows">
+            <div class="pd-row">
+                <span class="pd-row-tx">@AdminLocalizer["Payments.AlreadySettled"]</span>
+                <span class="pd-row-rt">@AdminLocalizer["Payments.SettledOfTotal",
+                    Money.FromKopecks(Debt.Debt.SettledKopecks).ToDisplay(),
+                    Money.FromKopecks(Debt.Debt.AmountDueKopecks).ToDisplay()]</span>
+            </div>
+        </div>
+    }
+
+    @if (CanRecord)
+    {
+    <div class="pd-methods" role="radiogroup" aria-label="@AdminLocalizer["Payments.PaymentMethod"]">
+        @foreach (var (id, label, sub) in PaymentMethods)
+        {
+            var methodId = id;
+            <button type="button" class="pd-opt @(_method == methodId ? "pd-opt--on" : "")"
+                    role="radio" aria-checked="@(_method == methodId)"
+                    @onclick="@(() => SelectMethod(methodId))">
+                <span class="pd-opt-body">
+                    <span class="pd-opt-label">@label</span>
+                    <span class="pd-opt-sub">@sub</span>
+                </span>
+                <span class="pd-opt-rd" aria-hidden="true"></span>
+            </button>
+        }
+    </div>
+    }
+    else
+    {
+        @* A partially settled order cannot be topped up from here — and the honest response is to offer
+           nothing rather than a key that refuses. RecordOfflinePayment keys the settlement by the order's
+           subject reference, which is UNIQUE per tenant (uq_payments_tenant_order_id), so a second row
+           under the same reference is refused by the domain (payment.order_already_recorded). Settling a
+           remainder needs a command that appends to a KNOWN order under a fresh provider reference; it
+           does not exist yet, and is filed rather than faked. A key that is offered and then refuses is
+           worse than one that was never offered (component-canon §6b). *@
+        <p class="pd-note">@AdminLocalizer["Payments.PartialRemainderNotSupported"]</p>
+    }
+
+    @if (_notice is not null)
+    {
+        <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DebtFeedItem Debt { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Guid TenantId { get; set; }
+
+    // Raised after a successful record — the balance is settled, so the feed drops the row and clears
+    // its selection.
+    [Parameter] public EventCallback OnRecorded { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private string? _method;
+    private bool _busy;
+    private string? _notice;
+    private Guid _loadedOrderId;
+
+    // Only a WHOLLY unsettled order can be recorded here — see the note in the body for why the domain
+    // refuses the partial case, and why this offers nothing rather than a key that fails.
+    private bool CanRecord => !Debt.IsPartiallySettled;
+
+    private (string Id, string Label, string Sub)[] PaymentMethods =>
+    [
+        ("cash",   AdminLocalizer["Payments.MethodCash"],   AdminLocalizer["Payments.MethodCashSub"]),
+        ("pos",    AdminLocalizer["Payments.MethodPos"],    AdminLocalizer["Payments.MethodPosSub"]),
+        ("online", AdminLocalizer["Payments.MethodOnline"], AdminLocalizer["Payments.MethodOnlineSub"]),
+    ];
+
+    protected override void OnParametersSet()
+    {
+        // Same guard as its siblings: the feed's own re-renders must not clear a chosen method or
+        // re-Enter the dock — only a real selection change resets the sheet.
+        if (Debt.Debt.OrderId == _loadedOrderId)
+            return;
+
+        _loadedOrderId = Debt.Debt.OrderId;
+        _method = null;
+        _notice = null;
+        _busy = false;
+        RefreshDock();
+    }
+
+    private void RefreshDock()
+    {
+        var keys = new List<DockKey> { DockKey.Exit(Localizer, CloseAsync) };
+
+        if (CanRecord)
+        {
+            keys.Add(new DockKey(AdminLocalizer["Payments.Record"].Value, "check", RecordAsync, DockKeyKind.Primary,
+                Enabled: _method is not null && !_busy));
+        }
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private void SelectMethod(string methodId)
+    {
+        _method = methodId;
+        _notice = null;
+        RefreshDock();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task RecordAsync()
+    {
+        if (_busy || _method is null || !CanRecord)
+            return;
+
+        _busy = true;
+        _notice = null;
+        RefreshDock();
+        StateHasChanged();
+
+        try
+        {
+            // The EXISTING offline-record command, scoped to THIS order's subject reference — so the
+            // settlement lands against the same balance the student's «Оплатити» key reads. Recording
+            // under a fresh key would produce a row that looks settled while the pay key stays open.
+            // The amount is the whole outstanding balance, which for this path IS the order's total —
+            // the partial case is refused above rather than half-recorded.
+            await PaymentClient.RecordOfflineAsync(
+                TenantId,
+                Debt.Debt.ClientId,
+                Debt.Debt.SubjectRef,
+                Debt.Debt.OutstandingKopecks,
+                Debt.Debt.Description,
+                _method,
+                Debt.Debt.ClientDisplayName,
+                CancellationToken.None);
+
+            _busy = false;
+            await OnRecorded.InvokeAsync();
+            return;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _notice = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Recording a settlement for order {OrderId} failed", Debt.Debt.OrderId);
+            _notice = Shared["Common.UnexpectedError"];
+        }
+
+        _busy = false;
+        RefreshDock();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Dock.Exit();
+}

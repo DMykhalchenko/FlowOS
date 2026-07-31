@@ -6,6 +6,20 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Practitioner;
 
+// #3478 — an order with an unsettled balance: what the studio is owed. Deliberately NOT a
+// HostPaymentView with a flag — a debt is the ABSENCE of a settlement, and dressing it as a payment
+// would mean every count of payments silently includes what nobody paid (canon: DebtDetail spec).
+public sealed record HostDebtView(
+    Guid OrderId,
+    string SubjectRef,
+    Guid ClientId,
+    string Description,
+    long AmountDueKopecks,
+    long SettledKopecks,
+    long OutstandingKopecks,
+    DateTimeOffset CreatedAt,
+    string? ClientDisplayName);
+
 public sealed record HostPaymentView(
     Guid PaymentId,
     string OrderId,
@@ -28,6 +42,11 @@ public interface IHostPaymentClient
     // are the operator's next move; settled ones are the history below «зараз».
     Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken);
+
+    // #3478 — what the studio is OWED in the same window the cell already shows. A separate read from
+    // GetInWindowAsync because a debt is an ORDER with an unsettled balance, not a Payment: the two are
+    // different kinds, and collapsing them would make a debt indistinguishable from a receipt.
+    Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<Guid> RecordOfflineAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string method, string? clientDisplayName, CancellationToken cancellationToken);
 
     // #3416 — the studio waives what this order owes (an invited guest, a make-good, one of their own).
@@ -67,6 +86,19 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var dtos = await handler.HandleAsync(
             new GetTenantPaymentsInWindowQuery(new TenantId(tenantId), from, to), cancellationToken).ConfigureAwait(false);
         return dtos.Select(ToView).ToList();
+    }
+
+    public async Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(
+        Guid tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetOutstandingOrdersInWindowQueryHandler>();
+        var dtos = await handler.HandleAsync(
+            new GetOutstandingOrdersInWindowQuery(new TenantId(tenantId), from, to), cancellationToken).ConfigureAwait(false);
+
+        return dtos.Select(d => new HostDebtView(
+            d.OrderId, d.SubjectRef, d.ClientId, d.Description,
+            d.AmountDueKopecks, d.SettledKopecks, d.OutstandingKopecks, d.CreatedAt, d.ClientDisplayName)).ToList();
     }
 
     public async Task<HostPaymentView?> GetAsync(Guid tenantId, Guid paymentId, CancellationToken cancellationToken)

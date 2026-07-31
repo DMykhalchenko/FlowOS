@@ -29,7 +29,19 @@ internal sealed class PaymentsFeedSource
     {
         var payments = await _payments
             .GetInWindowAsync(tenantId.Value, from, to, cancellationToken).ConfigureAwait(false);
-        return payments.Select(p => (IEventFeedItem)new PaymentFeedItem(ToDto(p))).ToList();
+
+        // #3478 — money the studio has NOT received belongs in the same list as money it has. Until now
+        // this cell read Payment rows only, so a participant who owes for a class appeared in no money
+        // view at all: the debt was an inference across three modules rather than a row. Debt rows are
+        // merged here rather than given a section of their own — two competing places to look is how a
+        // debt goes unnoticed, which is the defect (canon: components/DebtDetail/spec.md).
+        var debts = await _payments
+            .GetOutstandingInWindowAsync(tenantId.Value, from, to, cancellationToken).ConfigureAwait(false);
+
+        return payments.Select(p => (IEventFeedItem)new PaymentFeedItem(ToDto(p)))
+            .Concat(debts.Select(d => (IEventFeedItem)new DebtFeedItem(d)))
+            .OrderByDescending(i => i.FeedTime)
+            .ToList();
     }
 
     // HostPaymentView (the Web-layer client's own view) deliberately doesn't carry ClientId — the only

@@ -152,19 +152,13 @@
         <div class="hero-sub">Абонемент 8 занять</div>
       </div>
       <div class="partial"><span>Уже сплачено</span><b>400.00 з 900.00 UAH</b></div>
-      <div class="opts">
-        <div class="opt on"><span class="opt-b"><span class="opt-l">Готівка</span><span class="opt-s">отримано в студії</span></span><span class="rd"></span></div>
-        <div class="opt"><span class="opt-b"><span class="opt-l">Термінал</span><span class="opt-s">POS / безконтактно</span></span><span class="rd"></span></div>
-        <div class="opt"><span class="opt-b"><span class="opt-l">Онлайн</span><span class="opt-s">переказ / еквайринг</span></span><span class="rd"></span></div>
-      </div>
-      <p class="err">Не вдалося записати оплату. Спробуйте ще раз.</p>
+      <p class="note" style="margin:14px 4px 0">Решту цього ордера поки не можна записати звідси.</p>
     </div>
     <div class="dock">
       <span class="key"><i>←</i>Назад</span>
-      <span class="key pri"><i>✓</i>Записати</span>
     </div>
   </div>
-  <p class="note">The partial-settlement row appears only when something HAS been settled. A refused record renders in the sheet and re-enables the key; the row stays in the list. «Записати» calls the existing <code>RecordOfflineAsync</code> scoped to <b>this order</b> — so it settles the same balance the student's «Оплатити» key reads, rather than writing a row that merely looks settled.</p>
+  <p class="note"><b>The partial case offers NOTHING, and the domain is why.</b> <code>RecordOfflinePayment</code> keys the settlement by the order's subject reference, and <code>provider_order_ref</code> is <b>unique per tenant</b> (<code>uq_payments_tenant_order_id</code>) so a provider callback resolves exactly one row (ADR-0017). A second settlement under the same reference is refused with <code>payment.order_already_recorded</code> — so «Записати» here would be offered and then refuse, which §6b calls out as worse than never offering it. Settling a remainder needs a command that appends to a KNOWN order under a fresh reference; it does not exist yet and is filed, not faked. The first draft of this mockup showed the key here — the domain corrected it.</p>
 </div>
 
 </body>

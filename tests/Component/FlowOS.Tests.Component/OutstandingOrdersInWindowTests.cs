@@ -1,0 +1,109 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using NSubstitute;
+
+namespace FlowOS.Tests.Component;
+
+// #3478 — what the studio is OWED, for the money view that showed only what it received.
+//
+// Outstanding-ness is DERIVED from the order's settlements (ADR-0017: paid-state is never stored), so
+// these ask the aggregate's own question — the same member the pay key asks. A test that asserted a
+// stored flag instead would pass while the two drifted apart, which is the defect this cell exists to end.
+public sealed class OutstandingOrdersInWindowTests
+{
+    private readonly TenantId _tenant = TenantId.New();
+    private readonly PaymentClientId _client = new(Guid.NewGuid());
+    private readonly DateTimeOffset _from = DateTimeOffset.UtcNow.AddDays(-7);
+    private readonly DateTimeOffset _to = DateTimeOffset.UtcNow.AddDays(1);
+
+    [Fact]
+    public async Task AnOrderWithNoSettlements_IsOwedInFull()
+    {
+        var order = Order.Create(_tenant, _client, "booking-1", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+
+        var result = await Handler(orders: [order], settlements: []).HandleAsync(Query(), CancellationToken.None);
+
+        var debt = Assert.Single(result);
+        Assert.Equal(25000, debt.OutstandingKopecks);
+        Assert.Equal(0, debt.SettledKopecks);
+        Assert.Equal("booking-1", debt.SubjectRef);
+    }
+
+    // The whole point of the cell: a settled order is NOT a debt. Without this the list would name every
+    // order ever opened, and a money view that cries wolf is one nobody reads.
+    [Fact]
+    public async Task AFullySettledOrder_IsNotOwed()
+    {
+        var order = Order.Create(_tenant, _client, "booking-2", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var paid = Settlement(order, 25000, SettlementKind.Cash, accepted: true);
+
+        var result = await Handler(orders: [order], settlements: [paid]).HandleAsync(Query(), CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
+    // A comp settles the order with no money — and it must count, or a waived class would keep appearing
+    // as a debt forever and a host would chase money they had already decided not to take (#3416).
+    [Fact]
+    public async Task ACompedOrder_IsNotOwed()
+    {
+        var order = Order.Create(_tenant, _client, "booking-3", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var comp = Settlement(order, 25000, SettlementKind.Comp, accepted: true);
+
+        var result = await Handler(orders: [order], settlements: [comp]).HandleAsync(Query(), CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task APartiallySettledOrder_IsOwedOnlyTheRemainder()
+    {
+        var order = Order.Create(_tenant, _client, "booking-4", 90000, "Абонемент", DateTimeOffset.UtcNow);
+        var part = Settlement(order, 40000, SettlementKind.Cash, accepted: true);
+
+        var result = await Handler(orders: [order], settlements: [part]).HandleAsync(Query(), CancellationToken.None);
+
+        var debt = Assert.Single(result);
+        Assert.Equal(50000, debt.OutstandingKopecks);
+        Assert.Equal(40000, debt.SettledKopecks);
+        Assert.Equal(90000, debt.AmountDueKopecks);
+    }
+
+    // A checkout in flight has settled nothing. Counting it would hide a real debt behind an attempt that
+    // may never complete — the same presumption #3417 refused when it renamed an expired attempt.
+    [Fact]
+    public async Task APendingAttempt_SettlesNothing()
+    {
+        var order = Order.Create(_tenant, _client, "booking-5", 25000, "Хатха-йога", DateTimeOffset.UtcNow);
+        var pending = Settlement(order, 25000, SettlementKind.Charge, accepted: false);
+
+        var result = await Handler(orders: [order], settlements: [pending]).HandleAsync(Query(), CancellationToken.None);
+
+        var debt = Assert.Single(result);
+        Assert.Equal(25000, debt.OutstandingKopecks);
+    }
+
+    private GetOutstandingOrdersInWindowQuery Query() => new(_tenant, _from, _to);
+
+    private GetOutstandingOrdersInWindowQueryHandler Handler(IReadOnlyList<Order> orders, IReadOnlyList<Payment> settlements)
+    {
+        var orderRepo = Substitute.For<IOrderRepository>();
+        orderRepo.GetByTenantInWindowAsync(_tenant, _from, _to, Arg.Any<CancellationToken>()).Returns(orders);
+
+        var paymentRepo = Substitute.For<IPaymentRepository>();
+        paymentRepo.GetByOrderAsync(Arg.Any<OrderId>(), _tenant, Arg.Any<CancellationToken>()).Returns(settlements);
+
+        return new GetOutstandingOrdersInWindowQueryHandler(orderRepo, paymentRepo);
+    }
+
+    private Payment Settlement(Order order, long kopecks, SettlementKind kind, bool accepted)
+    {
+        var payment = Payment.Create(
+            _tenant, order.Id, _client, $"manual:{Guid.NewGuid():N}", kopecks, order.Description, kind, "Марта");
+        if (accepted)
+            payment.Accept("cash", DateTimeOffset.UtcNow);
+        return payment;
+    }
+}

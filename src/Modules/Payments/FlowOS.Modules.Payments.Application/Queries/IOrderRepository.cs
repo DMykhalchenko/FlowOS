@@ -12,6 +12,12 @@ public interface IOrderRepository
     // the subject reference is opaque to Payments, so this is a string match and nothing more.
     Task<Order?> FindBySubjectRefAsync(TenantId tenantId, string subjectRef, CancellationToken cancellationToken);
 
+    // #3478 — the orders opened inside a window, for the money view that must show what is OWED and not
+    // only what was received. Returned whole (settled ones included) because outstanding-ness is DERIVED
+    // from the order's settlements (ADR-0017: paid-state is never stored), so it cannot be a WHERE clause
+    // here without the ledger to compare against.
+    Task<IReadOnlyList<Order>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
     Task AddAsync(Order order, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

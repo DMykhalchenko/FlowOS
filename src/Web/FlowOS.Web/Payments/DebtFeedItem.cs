@@ -1,0 +1,43 @@
+using FlowOS.BuildingBlocks.Domain.Monetary;
+using FlowOS.Web.Components.Shared;
+using FlowOS.Web.Practitioner;
+
+namespace FlowOS.Web.Payments;
+
+/// <summary>
+/// #3478 — an unsettled order as a feed row in the «Оплати» cell: money the studio is OWED, sitting in
+/// the same list as money it received. It is its own kind, never a <see cref="PaymentFeedItem"/> built
+/// over a synthesized payment — a debt is the ABSENCE of a settlement, and dressing it as a payment is
+/// how something nobody paid gets counted as a payment (canon: components/DebtDetail/spec.md).
+/// </summary>
+/// <remarks>
+/// <c>StudioName</c> carries the state word the row reads by («не оплачено» / «не оплачено · частково»),
+/// mirroring how <c>PaymentFeedItem</c> carries the payment's localized status there; <c>Location</c>
+/// carries the amount STILL OWED, not the order's total — the row must answer the question the host is
+/// actually asking. A partially settled order says both numbers, because "400 of 900" and "400" mean
+/// different things to whoever is collecting.
+/// </remarks>
+public sealed record DebtFeedItem(HostDebtView Debt) : IEventFeedItem
+{
+    public bool IsPartiallySettled => Debt.SettledKopecks > 0;
+
+    Guid IFeedItem.Id => Debt.OrderId;
+    string IFeedItem.Title => Debt.Description;
+    DateTimeOffset IFeedItem.FeedTime => Debt.CreatedAt;
+    string? IFeedItem.AccentElement => null;
+    FeedItemKind IFeedItem.Kind => FeedItemKind.Payment;
+    DateTimeOffset IEventFeedItem.StartUtc => Debt.CreatedAt;
+    DateTimeOffset IEventFeedItem.EndUtc => Debt.CreatedAt;
+    string? IEventFeedItem.InstructorName => null;
+    string? IEventFeedItem.InstructorPhotoUrl => null;
+    string? IEventFeedItem.StudioPhotoUrl => null;
+    string IEventFeedItem.StudioName => DebtStateFormatter.Localize(IsPartiallySettled);
+
+    string? IEventFeedItem.Location => IsPartiallySettled
+        ? $"{Money.FromKopecks(Debt.OutstandingKopecks).ToDisplay()} з {Money.FromKopecks(Debt.AmountDueKopecks).ToDisplay()}"
+        : Money.FromKopecks(Debt.OutstandingKopecks).ToDisplay();
+
+    int IEventFeedItem.CapacityTotal => 0;
+    int? IEventFeedItem.CapacityBooked => null;
+    Guid? IEventFeedItem.BookingId => null;
+}

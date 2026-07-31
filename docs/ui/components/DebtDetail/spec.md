@@ -48,9 +48,16 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState`,
 
 | State | The dock offers |
 |---|---|
-| outstanding balance, no method chosen yet | «Назад» + **«Записати»** (primary, **disabled** until a method is picked) |
+| **wholly unsettled**, no method chosen yet | «Назад» + **«Записати»** (primary, **disabled** until a method is picked) |
 | record in flight | «Назад» + «Записати» (disabled, busy) |
 | record failed | «Назад» + «Записати» (re-enabled — a transient failure must be retryable; the error renders in the sheet, not on the row) |
+| **partially settled** | **«Назад» only** — see below |
+
+### The partial case offers nothing, and that is the correction the domain forced
+
+The first draft of this spec put «Записати» on a partially settled order too. **The domain refuses it.** `RecordOfflinePayment` keys the settlement row by the order's subject reference, and `provider_order_ref` is **unique per tenant** (`uq_payments_tenant_order_id`) — precisely so an incoming provider callback resolves exactly one row (ADR-0017). A second settlement under the same reference is refused with `payment.order_already_recorded`.
+
+So on a partially settled order that key would have been **offered and then refused** — the failure the family law names outright: *a key that is offered and then refuses is worse than one that was never offered* (§6b). Settling a remainder needs a command that appends a settlement to a **known order** under a **fresh** provider reference, which does not exist today. The sheet says so plainly instead of faking it, and the gap is filed rather than papered over.
 
 «Записати» calls the **existing** `IHostPaymentClient.RecordOfflineAsync` scoped to **this order's** subject reference — no new command. That matters: the settlement lands against the same order the pay key reads, so recording here withholds the student's «Оплатити» key by settling the balance, not by writing a row that merely looks settled.
 

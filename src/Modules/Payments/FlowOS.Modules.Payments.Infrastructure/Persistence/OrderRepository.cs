@@ -22,6 +22,14 @@ public sealed class OrderRepository : IOrderRepository
             o => o.TenantId == tenantId && EF.Property<List<string>>(o, "_subjectRefs").Contains(subjectRef),
             cancellationToken);
 
+    public async Task<IReadOnlyList<Order>> GetByTenantInWindowAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => await _db.Orders
+            .Where(o => o.TenantId == tenantId && o.CreatedAt >= from && o.CreatedAt <= to)
+            .OrderByDescending(o => o.CreatedAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task AddAsync(Order order, CancellationToken cancellationToken)
     {
         _db.Orders.Add(order);
