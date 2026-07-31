@@ -1987,10 +1987,19 @@ a {
 }
 
 /* Ratified §4a header: serif title (~23px) + one-line subtitle (--sumi-3) that can carry a context
-   badge. The flowos watermark + role live in the shell top-bar (MainLayout), not repeated here. */
+   badge. The flowos watermark + role live in the shell top-bar (MainLayout), not repeated here.
+   Aligned to .flow-create-form's centred column (#3382): max-width is the form's 640px PLUS the
+   same 20px side padding .flow-create-body applies before centering its own 640px form — box-sizing
+   border-box folds that padding back in, so both blocks resolve to the same 640px content edges once
+   centred. Without this the head stayed flush-left full-width while the body centred with a wide auto
+   margin, so on desktop the title read as a narrow column beside the indented form, not a header above it. */
 .flow-create-head {
     flex-shrink: 0;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
     padding: 14px 20px 8px;
+    box-sizing: border-box;
 }
 
 .flow-create-title {
