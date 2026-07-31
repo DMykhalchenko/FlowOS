@@ -55,7 +55,6 @@ public sealed class WebClientScopeIsolationGuardTests
         // query handlers + ITenantRepository (and the profile hero backs /me/profile) — both methods now
         // open their own IServiceScopeFactory child scope, and the shared BuildEvents/ExpandDistribution
         // helpers take the scope-resolved deps as parameters.
-        "HostCalendarClient",
         // PractitionerClient migrated (#3456): it constructor-injected FIFTEEN handlers plus
         // MediaUploadService — the largest surface in the allowlist. Reached from
         // PractitionerGateLayout via PractitionerGateState on every practitioner page, plus 12
@@ -98,6 +97,11 @@ public sealed class WebClientScopeIsolationGuardTests
         // MediaUploadService and backs InstructorsPage, CreateStudioInstructorPage, and CreateSlotPage —
         // which also holds IPaymentProviderConnectionsClient, so that one form no longer carries any
         // unmigrated client. Every method now opens its own IServiceScopeFactory child scope.
+        // HostCalendarClient migrated (#3462): it constructor-injected five Scheduling handlers plus
+        // MediaUploadService and backs VenuesPage/CreateHallPage. ScheduleAdminClient and
+        // StudioInstructorClient already resolved it per-operation, so those paths were already safe —
+        // this was the last direct constructor-injection of it. Every method now opens its own
+        // IServiceScopeFactory child scope.
     };
 
     private static readonly string[] CircuitLifetimeSuffixes = ["Repository", "Handler"];
