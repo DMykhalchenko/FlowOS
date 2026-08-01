@@ -2551,6 +2551,12 @@
   <data name="Payments.Settle" xml:space="preserve">
     <value>Settle</value>
   </data>
+  <data name="Payments.RefundAwaitingVerification" xml:space="preserve">
+    <value>Awaiting confirmation from the payment provider — try again shortly.</value>
+  </data>
+  <data name="Payments.RefundRejected" xml:space="preserve">
+    <value>The payment provider rejected this refund. You can retry it.</value>
+  </data>
   <data name="Payments.ClientPlaceholder" xml:space="preserve">
     <value>Client (name / ID)</value>
   </data>

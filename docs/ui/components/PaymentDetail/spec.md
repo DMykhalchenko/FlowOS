@@ -8,7 +8,7 @@
 | **Family** | [`EventDetail`](../EventDetail/spec.md) · [`StudentDetail`](../StudentDetail/spec.md) · [`SpaceDetail`](../SpaceDetail/spec.md) · **PaymentDetail** · [`DebtDetail`](../DebtDetail/spec.md) |
 | **Vocabulary** | FeedItem (expanded) — payment kind |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done — shipped (#2434, the third and final slice of #2416; canon written #2441); settle action added #3444 |
+| **Status** | spec-done — shipped (#2434, the third and final slice of #2416; canon written #2441); settle action added #3444; settle action calls the real LiqPay refund API #3419 |
 
 The **expanded view of one pending client payment** — the drill-in of Стрічка's «Оплати» cell (`pages/me/feed`, teacher/host facet). Before #2434 the row opened a bespoke `.pay-*` Accept dialog directly; folding it onto the standard row law made acceptance a **dock action on an item-open sheet**, with the payment-method choice as the sheet's own body input.
 
@@ -21,10 +21,10 @@ FOCUS = **the amount** — it is what the accept decision is about; the client a
 | `Payment` | `PaymentFeedItem` | — | **EditorRequired.** The full feed row; no fetch. |
 | `TenantId` | `Guid` | — | **EditorRequired.** The tenant the payment belongs to; the feed resolves it from the signed-in practitioner's claims. |
 | `OnAccepted` | `EventCallback` | no-op | Raised after a **successful** accept; the feed drops the payment (it is no longer pending) and clears its selection. |
-| `OnSettled` | `EventCallback` | no-op | **(#3444)** Raised after a **successful** settle (`RefundOwed` → `Refunded`); the feed updates the row in place — it stays visible in the settled history, now showing the refunded record. |
+| `OnSettled` | `EventCallback` | no-op | **(#3444)** Raised after a **successful** settle (`RefundOwed` → `Refunded`, confirmed by the provider — **#3419**); the feed updates the row in place — it stays visible in the settled history, now showing the refunded record. NOT raised when the provider outcome is ambiguous (see States) — the row stays `RefundOwed` until the reconciliation worker or a retry resolves it. |
 | `OnClose` | `EventCallback` | no-op | Raised by the dock's «Назад» key. |
 
-Actions are **not** parameters — they morph the nav-dock via `ShellDockState`. The accept call (`IHostPaymentClient.AcceptAsync`) and the settle call (`IHostPaymentClient.RefundAsync`, **#3444**) both live in this component, which owns the busy/error state their dock keys read.
+Actions are **not** parameters — they morph the nav-dock via `ShellDockState`. The accept call (`IHostPaymentClient.AcceptAsync`) and the settle call (`IHostPaymentClient.SettleRefundAsync` → `SettleRefundHandler` → the real LiqPay refund API, **#3419**, superseding the #3444 no-provider-call shape) both live in this component, which owns the busy/error state their dock keys read.
 
 ## Content
 
@@ -40,7 +40,7 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState`.
 |---|---|---|
 | **pending** | amount hero + the three payment-method rows (the accept's input) | «Назад» + **«Прийняти»** (primary, gated on a method being chosen) |
 | **settled** (accepted · failed · refunded) | amount hero + a **record** of what happened (accepted-on / refunded-on line-rows) — no method chooser, because there is nothing to accept | **«Назад» only** |
-| **refund-owed (#3444)** | amount hero + the refund-owed-on line-row — the obligation is still open | «Назад» + **«Повернути»** (the settle action) |
+| **refund-owed (#3444/#3419)** | amount hero + the refund-owed-on line-row — the obligation is still open; **+ an "awaiting verification" line-row (#3419)** when the last attempt came back ambiguous | «Назад» + **«Повернути»** (the settle action) — stays enabled on an ambiguous outcome, since the obligation is still open and a host may retry |
 
 A key that acts on state which no longer applies is exactly what the family law forbids (component-canon §6b) — the same reason `StudentDetail` drops «Привітати» once a student is greeted.
 
@@ -57,13 +57,15 @@ There is no loading or error *load* state — the item is fully known from the f
 | Accept succeeded | — the sheet closes and the payment leaves the feed in place |
 | **`RefundOwed` (#3444)** | «Назад» + **«Повернути»** (`check`, primary) — the settle action |
 | Settle in flight | «Назад» + «Повернути» disabled |
-| Settle refused | «Назад» + «Повернути» **re-enabled**; the localized error shows in the sheet |
+| Settle refused (**#3419**: the provider explicitly rejected the refund) | «Назад» + «Повернути» **re-enabled**; the localized error shows in the sheet, row stays `RefundOwed` |
+| Settle result unknown (**#3419**, ruling #6: a timeout or an ambiguous provider response) | «Назад» + «Повернути» **re-enabled**; a neutral "awaiting verification" notice shows — never phrased as success or failure, since neither is known yet — row stays `RefundOwed` |
 | Settle succeeded | — the row updates in place to **refunded**, dock returns to «Назад» only |
 
 ## Behaviour notes
 
 - **Refund of a still-pending row is not here, by design.** The «Прийняти»-only pending group (`GetPendingPaymentsForHost`) filters to `PaymentStatus.Pending`, so a *pending* row is never a candidate for Refund — which needs a completed settlement first.
-- **`RefundOwed` now has a settle action (#3444, superseding DEC-069/#3415's read-only shape).** Cancelling a booking whose payment was `Completed`/`Accepted` transitions its Charge/Cash settlement row to `RefundOwed` (`Payment.MarkRefundOwed`, via `PaymentRefundOwedOnBookingCancellationHandler`) — a Comp/WriteOff row is never flagged, since it moved no money to owe back. This sheet shows the refund-owed-on line-row **and** a «Повернути» dock key: the host settles it (`IHostPaymentClient.RefundAsync` → `RefundPaymentHandler` → `Payment.MarkRefunded`), which had **zero production callers** before this issue reached it from a real screen. No automatic provider-side call is made (DEC-069 unchanged, #3419 stays out of scope) — this only records that a human has now paid it back.
+- **`RefundOwed` now has a settle action (#3444, superseding DEC-069/#3415's read-only shape).** Cancelling a booking whose payment was `Completed`/`Accepted` transitions its Charge/Cash settlement row to `RefundOwed` (`Payment.MarkRefundOwed`, via `PaymentRefundOwedOnBookingCancellationHandler`) — a Comp/WriteOff row is never flagged, since it moved no money to owe back. This sheet shows the refund-owed-on line-row **and** a «Повернути» dock key.
+- **The settle action now calls the real LiqPay refund API (#3419, DEC-069-A).** «Повернути» invokes `IHostPaymentClient.SettleRefundAsync` → `SettleRefundHandler`, which creates a `SettlementKind.Refund` attempt row against the same order and calls `IRefundProvider.RefundAsync` (LiqPay v1 only — DEC-069-A ruling #3). The original `RefundOwed` row is **never mutated directly by this call** (ruling #1) — it flips to `Refunded` only once the ledger shows nothing outstanding. A provider outcome is one of three things (ruling #6): confirmed success (row updates to refunded, `OnSettled` fires), confirmed rejection (the existing "Settle refused" state, unchanged from the reader's point of view), or **ambiguous** (new "Settle result unknown" state above) — a timeout is never presented as either success or failure, and the obligation stays open for a retry or the background reconciliation worker. A host attesting a refund happened out of band (DEC-069-A ruling #5, `RefundPaymentCommand`/`Payment.MarkRefundedManually`) has **no UI surface in this sheet** — it is an internal typed path for support tooling, not a dock key, until a real need for one is shown.
 - **«Записати» (Record) is _not_ this component.** It is a group-level trigger above the drum with its own `.pay-*` sheet: no payment exists to open until the form is submitted, so it is not an item next-move. See `pages/me/feed/spec.md`.
 - **The accept next-move is threaded through a concrete type** (`PaymentFeedItem.Payment`), not a formal `IFeedItem` next-move member — the same contract gap `SpaceDetail` names; pending ADR-level work.
 

@@ -418,7 +418,12 @@ public sealed class FeedPagePaymentsTests : FlowOSTestContext
             return Task.CompletedTask;
         }
 
-        public Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken)
+        public Task RefundManuallyAsync(Guid tenantId, Guid paymentId, string reason, string actorId,
+            string providerTransactionReference, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<HostSettleRefundResult> SettleRefundAsync(
+            Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 

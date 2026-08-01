@@ -131,7 +131,7 @@
 </div>
 
 <div class="frame">
-  <p class="cap">PaymentDetail · refund-owed (#3444) · settle key «Повернути»</p>
+  <p class="cap">PaymentDetail · refund-owed (#3444) · settle key «Повернути» calls the real LiqPay refund API (#3419)</p>
   <div class="shell">
     <div class="drum">
       <div class="row"><span class="av"></span><span class="row-b"><span class="row-ctx">ПОТРІБНО ПОВЕРНУТИ</span><div class="row-name">Хатха-йога, вт 19:00</div><span class="row-amt">400.00 UAH</span></span></div>
@@ -151,7 +151,32 @@
       <span class="key pri"><i>✓</i>Повернути</span>
     </div>
   </div>
-  <p class="note">Cancelling the booking recorded the obligation (booking.cancelled) on this settlement row; a Comp/WriteOff row is never flagged this way, since it moved no money to owe back. «Повернути» settles it (<code>RefundAsync</code> → <code>Payment.MarkRefunded</code>) — no automatic provider-side call, an explicit human action (DEC-069). On success the row updates in place to a refunded record and the dock returns to «Назад» only.</p>
+  <p class="note">Cancelling the booking recorded the obligation (booking.cancelled) on this settlement row; a Comp/WriteOff row is never flagged this way, since it moved no money to owe back. «Повернути» calls <code>IHostPaymentClient.SettleRefundAsync</code> → <code>SettleRefundHandler</code>, which dispatches a real LiqPay refund (DEC-069-A, LiqPay-only v1). On confirmed success the row updates in place to a refunded record and the dock returns to «Назад» only.</p>
+</div>
+
+<div class="frame">
+  <p class="cap">PaymentDetail · refund-owed, provider outcome ambiguous (#3419, DEC-069-A ruling #6)</p>
+  <div class="shell">
+    <div class="drum">
+      <div class="row"><span class="av"></span><span class="row-b"><span class="row-ctx">ПОТРІБНО ПОВЕРНУТИ</span><div class="row-name">Хатха-йога, вт 19:00</div><span class="row-amt">400.00 UAH</span></span></div>
+    </div>
+    <div class="sheet">
+      <div class="hero">
+        <div class="hero-ctx">Ірина Левченко</div>
+        <h1 class="hero-title">400.00 UAH</h1>
+        <div class="hero-sub">Хатха-йога, вт 19:00</div>
+      </div>
+      <div class="opts" style="margin-top:0">
+        <div class="opt" style="pointer-events:none"><span class="opt-b"><span class="opt-l">Потрібно повернути</span><span class="opt-s">30 лип, 18:40 — бронювання скасовано</span></span></div>
+      </div>
+      <p class="note" style="margin:12px 0 0">Очікуємо підтвердження від платіжного провайдера — спробуйте ще раз пізніше.</p>
+    </div>
+    <div class="dock">
+      <span class="key"><i>←</i>Назад</span>
+      <span class="key pri"><i>✓</i>Повернути</span>
+    </div>
+  </div>
+  <p class="note">A timeout or an unparseable provider response is never shown as success OR failure — the copy is deliberately neutral. The row stays <code>RefundOwed</code>; «Повернути» re-enables so the host may retry, and the background reconciliation worker also resolves it via a status check.</p>
 </div>
 
 </body>

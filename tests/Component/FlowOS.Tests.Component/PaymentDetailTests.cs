@@ -105,7 +105,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task SettleKey_OnSuccess_CallsRefundAsync_ThenRaisesOnSettled()
+    public async Task SettleKey_OnConfirmedSuccess_CallsSettleRefundAsync_ThenRaisesOnSettled()
     {
         var settled = false;
         var paymentClient = new FakePaymentClient();
@@ -115,7 +115,7 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
         await cut.InvokeAsync(() => settleKey.OnClick());
 
-        Assert.True(paymentClient.RefundCalled);
+        Assert.True(paymentClient.SettleRefundCalled);
         Assert.Equal(TenantGuid, paymentClient.LastTenantId);
         Assert.True(settled);
     }
@@ -133,6 +133,40 @@ public sealed class PaymentDetailTests : FlowOSTestContext
         await cut.InvokeAsync(() => settleKey.OnClick());
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
+        Assert.False(settled);
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
+    }
+
+    // #3419, DEC-069-A ruling #6 — a timeout/ambiguous provider response must never render as success or
+    // failure: the key stays enabled (a host may retry) and OnSettled is NOT raised, since the row is
+    // still RefundOwed, not Refunded.
+    [Fact]
+    public async Task SettleKey_OnAwaitingVerification_ShowsNeutralNotice_AndDoesNotRaiseOnSettled()
+    {
+        var settled = false;
+        var paymentClient = new FakePaymentClient(settleResult: HostSettleRefundResult.AwaitingVerification);
+        var cut = RenderDetail(paymentClient, item: RefundOwedItem(), onSettled: () => settled = true);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => settleKey.OnClick());
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("flow-inline-message-error", cut.Markup));
+        Assert.False(settled);
+        Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
+    }
+
+    [Fact]
+    public async Task SettleKey_OnRejected_ShowsLocalizedNotice_AndDoesNotRaiseOnSettled()
+    {
+        var settled = false;
+        var paymentClient = new FakePaymentClient(settleResult: HostSettleRefundResult.Rejected);
+        var cut = RenderDetail(paymentClient, item: RefundOwedItem(), onSettled: () => settled = true);
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        var settleKey = Assert.Single(dock.Current!.Keys!, k => k.IconName == "check");
+        await cut.InvokeAsync(() => settleKey.OnClick());
+
         Assert.False(settled);
         Assert.Contains(dock.Current!.Keys!, k => k.IconName == "check" && k.Enabled);
     }
@@ -162,13 +196,15 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             "Vinyasa drop-in", "RefundOwed", DateTimeOffset.UtcNow,
             null, null, null, "Daria Koval", null, null, null, "booking.cancelled", DateTimeOffset.UtcNow));
 
-    private sealed class FakePaymentClient(Exception? acceptException = null, Exception? refundException = null)
+    private sealed class FakePaymentClient(
+        Exception? acceptException = null, Exception? refundException = null,
+        HostSettleRefundResult settleResult = HostSettleRefundResult.Confirmed)
         : IHostPaymentClient
     {
         public bool AcceptCalled { get; private set; }
         public Guid LastTenantId { get; private set; }
         public string? LastMethod { get; private set; }
-        public bool RefundCalled { get; private set; }
+        public bool SettleRefundCalled { get; private set; }
         public string? LastRefundReason { get; private set; }
 
         public Task<IReadOnlyList<HostPaymentView>> GetPendingAsync(Guid tenantId, CancellationToken cancellationToken)
@@ -202,13 +238,18 @@ public sealed class PaymentDetailTests : FlowOSTestContext
             string method, string? clientDisplayName, CancellationToken cancellationToken)
             => Task.FromResult(Guid.NewGuid());
 
-        public Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken)
+        public Task RefundManuallyAsync(Guid tenantId, Guid paymentId, string reason, string actorId,
+            string providerTransactionReference, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<HostSettleRefundResult> SettleRefundAsync(
+            Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
         {
-            RefundCalled = true;
+            SettleRefundCalled = true;
             LastTenantId = tenantId;
             LastRefundReason = reason;
             if (refundException is not null) throw refundException;
-            return Task.CompletedTask;
+            return Task.FromResult(settleResult);
         }
     }
 }

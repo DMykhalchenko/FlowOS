@@ -2551,6 +2551,12 @@
   <data name="Payments.Settle" xml:space="preserve">
     <value>Повернути</value>
   </data>
+  <data name="Payments.RefundAwaitingVerification" xml:space="preserve">
+    <value>Очікуємо підтвердження від платіжного провайдера — спробуйте ще раз пізніше.</value>
+  </data>
+  <data name="Payments.RefundRejected" xml:space="preserve">
+    <value>Платіжний провайдер відхилив повернення. Можна спробувати ще раз.</value>
+  </data>
   <data name="Payments.ClientPlaceholder" xml:space="preserve">
     <value>Клієнт (ім'я / ID)</value>
   </data>

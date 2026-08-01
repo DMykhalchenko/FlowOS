@@ -50,6 +50,13 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GetPendingPaymentsForHostQueryHandler>();
         services.AddScoped<AcceptPaymentHandler>();
         services.AddScoped<RefundPaymentHandler>();
+        // DEC-069-A (#3419) — LiqPay-only v1 behind the IRefundProvider seam (ruling #3).
+        services.AddHttpClient<IRefundProvider, LiqPayRefundProvider>();
+        services.AddScoped<SettleRefundHandler>();
+        // Ruling #6 — resolves an ambiguous provider outcome that SettleRefundHandler deliberately left
+        // Pending, the same "handler + its only caller registered together" shape as ExpireStalePaymentsHandler.
+        services.AddScoped<ReconcileStuckRefundsHandler>();
+        services.AddHostedService<RefundReconciliationWorker>();
         services.AddScoped<RecordOfflinePaymentHandler>();
         services.AddScoped<RecordCompHandler>();
         // #3443 — resolved by RescheduleClient, which moves the order onto the new booking instead of

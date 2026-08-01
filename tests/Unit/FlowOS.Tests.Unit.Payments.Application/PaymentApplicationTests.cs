@@ -65,6 +65,10 @@ file sealed class FakePaymentRepository : IPaymentRepository
         => Task.FromResult<IReadOnlyList<Payment>>(_store
             .Where(p => p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
             .OrderBy(p => p.CreatedAt).Take(take).ToList());
+    public Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Payment>>(_store
+            .Where(p => p.Kind == SettlementKind.Refund && p.Status == PaymentStatus.Pending && p.CreatedAt < createdBefore)
+            .OrderBy(p => p.CreatedAt).Take(take).ToList());
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
 
     // Both aggregates ride the same PaymentsDbContext, so this one commit is what persists the #3388

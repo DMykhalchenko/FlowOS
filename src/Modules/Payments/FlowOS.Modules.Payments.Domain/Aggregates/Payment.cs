@@ -40,6 +40,23 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
     public DateTimeOffset? RefundOwedAt { get; private set; }
     public DateTimeOffset? ExpiredAt { get; private set; }
 
+    // DEC-069-A (#3419) — which real-money provider settled this row. Nullable because Cash/Comp/WriteOff
+    // rows never touch a provider. Set at Create time for a Charge row going forward; existing rows are
+    // backfilled once, deterministically, from MonobankInvoiceId — see the migration. Once set, refund
+    // dispatch must read THIS field, never fall back to the MonobankInvoiceId-nullability heuristic.
+    public PaymentProvider? Provider { get; private set; }
+
+    // DEC-069-A (#3419) — set only on a SettlementKind.Refund row: the charge row it is reversing. A plain
+    // field, not a navigation property, matching how OrderId/ProviderOrderRef already model relationships
+    // in this aggregate (Payment is its own aggregate root; it does not load its sibling rows).
+    public PaymentId? RefundOfPaymentId { get; private set; }
+
+    // DEC-069-A (#3419) ruling #5 — how a Refunded row got there: a real provider call, or a host
+    // attesting it happened out of band. Only set once the row is Refunded.
+    public RefundSource? RefundSourceKind { get; private set; }
+    public string? RefundActorId { get; private set; }
+    public string? RefundProviderTransactionReference { get; private set; }
+
     // #2872 — the PrivatBank «Термінал» (NFC POS) operation token, recorded when the in-person charge is
     // handed to the terminal app and kept so the check.php/reverse.php calls can correlate the operation
     // across the app-to-app round-trip. Null for every non-POS payment.
@@ -55,18 +72,20 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
     private Payment(PaymentId id, TenantId tenantId, OrderId orderId, string providerOrderRef,
         SettlementKind kind, PaymentClientId clientId, long amountKopecks, string description,
-        string? clientDisplayName, DateTimeOffset createdAt)
+        string? clientDisplayName, PaymentProvider? provider, PaymentId? refundOfPaymentId, DateTimeOffset createdAt)
     {
         Id = id; TenantId = tenantId; OrderId = orderId; ProviderOrderRef = providerOrderRef;
         Kind = kind; ClientId = clientId;
         AmountKopecks = amountKopecks; Description = description;
         ClientDisplayName = clientDisplayName;
+        Provider = provider; RefundOfPaymentId = refundOfPaymentId;
         Status = PaymentStatus.Pending; CreatedAt = createdAt;
     }
 
     public static Payment Create(TenantId tenantId, OrderId orderId, PaymentClientId clientId,
         string providerOrderRef, long amountKopecks, string description,
-        SettlementKind kind = SettlementKind.Charge, string? clientDisplayName = null)
+        SettlementKind kind = SettlementKind.Charge, string? clientDisplayName = null,
+        PaymentProvider? provider = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerOrderRef);
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
@@ -83,8 +102,35 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
 
         var now = DateTimeOffset.UtcNow;
         var payment = new Payment(PaymentId.New(), tenantId, orderId, providerOrderRef, kind, clientId,
-            amountKopecks, description, clientDisplayName, now);
+            amountKopecks, description, clientDisplayName, provider, refundOfPaymentId: null, now);
         payment._events.Add(new PaymentCreated(tenantId, payment.Id, providerOrderRef, clientId, amountKopecks, description, now));
+        return payment;
+    }
+
+    // DEC-069-A (#3419) — a provider refund attempt, modelled as its own SettlementKind.Refund row against
+    // the SAME order (ADR-0017/DEC-072 ledger shape), never as a mutation of the charge row it reverses.
+    // `originalPayment` supplies the Provider to dispatch to and the RefundOfPaymentId back-reference;
+    // whether `amountKopecks` fits within the order's remaining outstanding is the caller's job (the
+    // handler, which has loaded the full ledger) — this factory only knows its own row, the same
+    // separation Order.OutstandingKopecks already keeps.
+    public static Payment CreateRefundAttempt(TenantId tenantId, OrderId orderId, Payment originalPayment,
+        long amountKopecks, string providerOrderRef, string reason, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(originalPayment);
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerOrderRef);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+
+        if (amountKopecks <= 0)
+            throw new InvalidOperationException("payment.amount_invalid");
+
+        if (originalPayment.Provider is null)
+            throw new InvalidOperationException("payment.refund_provider_unknown");
+
+        var payment = new Payment(PaymentId.New(), tenantId, orderId, providerOrderRef, SettlementKind.Refund,
+            originalPayment.ClientId, amountKopecks, reason, originalPayment.ClientDisplayName,
+            originalPayment.Provider, originalPayment.Id, now);
+        payment._events.Add(new PaymentCreated(tenantId, payment.Id, providerOrderRef, payment.ClientId,
+            amountKopecks, reason, now));
         return payment;
     }
 
@@ -273,7 +319,30 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         Status = PaymentStatus.Refunded;
         RefundReason = reason;
         RefundedAt = now;
+        RefundSourceKind = RefundSource.Provider;
         _events.Add(new PaymentRefunded(TenantId, Id, ProviderOrderRef, reason, now));
+    }
+
+    // DEC-069-A (#3419) ruling #5 — a host attesting the refund happened via the provider's own
+    // back-office dashboard, out of band from IRefundProvider. Requires actor identity and a provider
+    // transaction reference so the attestation is auditable and distinguishable from a real
+    // IRefundProvider confirmation in every report that reads RefundSourceKind.
+    public void MarkRefundedManually(string reason, string actorId, string providerTransactionReference, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerTransactionReference);
+
+        if (Status is not (PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed))
+            throw new InvalidOperationException("payment.refund_requires_completed");
+
+        Status = PaymentStatus.Refunded;
+        RefundReason = reason;
+        RefundedAt = now;
+        RefundSourceKind = RefundSource.ManualReconciliation;
+        RefundActorId = actorId;
+        RefundProviderTransactionReference = providerTransactionReference;
+        _events.Add(new PaymentRefundedManually(TenantId, Id, ProviderOrderRef, reason, actorId, providerTransactionReference, now));
     }
 
     // DEC-069 — cancelling the booking this payment funded records the obligation; it makes no
@@ -293,5 +362,41 @@ public sealed class Payment : ITenantOwned, IHasDomainEvents
         RefundReason = reason;
         RefundOwedAt = now;
         _events.Add(new PaymentRefundOwed(TenantId, Id, ProviderOrderRef, reason, now));
+    }
+
+    // DEC-069-A (#3419) — the provider confirmed THIS refund-attempt row's money moved. Called on the
+    // Refund-kind row itself, never on the charge row it reverses — the charge row stays RefundOwed
+    // (ruling #1); whether the order is now fully settled is an application-layer question over the
+    // whole ledger, not something this single row can answer.
+    public void MarkRefundConfirmed(DateTimeOffset now)
+    {
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_confirm_requires_refund_kind");
+
+        if (!IsSettleable)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        Status = PaymentStatus.Completed;
+        CompletedAt = now;
+        _events.Add(new PaymentRefundConfirmed(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, now));
+    }
+
+    // DEC-069-A (#3419) — the provider EXPLICITLY rejected this refund attempt (never for a timeout or an
+    // ambiguous response — ruling #6 keeps an ambiguous attempt Pending for the reconciliation worker).
+    // The original charge row is untouched: it stays RefundOwed so a host can retry the attempt.
+    public void MarkRefundRejected(string failureCode, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
+
+        if (Kind is not SettlementKind.Refund)
+            throw new InvalidOperationException("payment.refund_reject_requires_refund_kind");
+
+        if (!IsSettleable)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        Status = PaymentStatus.RefundFailed;
+        FailureCode = failureCode;
+        FailedAt = now;
+        _events.Add(new PaymentRefundRejected(TenantId, Id, ProviderOrderRef, RefundOfPaymentId!.Value, failureCode, now));
     }
 }

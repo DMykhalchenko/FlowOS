@@ -16,4 +16,10 @@ public enum PaymentStatus
     // the row (see Payment.IsSettleable). Its point is that Pending stops being an absorbing state, so
     // one stranded row no longer blocks credential rotation tenant-wide (INV-PAY-012 / INV-PAY-016).
     Expired = 7,
+    // DEC-069-A (#3419) — a `SettlementKind.Refund` attempt row whose provider call came back explicitly
+    // rejected. Only the refund-attempt row transitions here; the original charge row it targeted stays
+    // `RefundOwed` so a host can retry. An AMBIGUOUS outcome (timeout, no definitive response) is never
+    // mapped here — ruling #6 keeps that row `Pending` for the reconciliation worker to resolve, because
+    // guessing "rejected" on an ambiguous result risks a refund that actually landed being retried.
+    RefundFailed = 8,
 }

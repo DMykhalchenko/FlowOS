@@ -52,7 +52,7 @@ public sealed class CreateMonobankInvoiceHandler
             .ConfigureAwait(false);
 
         var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, command.OrderId,
-            command.AmountKopecks, command.Description);
+            command.AmountKopecks, command.Description, provider: PaymentProvider.Monobank);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

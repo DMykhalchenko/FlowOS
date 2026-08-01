@@ -1,0 +1,90 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Security;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Payments.Application.Commands;
+
+// DEC-069-A (#3419) — the host-facing entry point that calls the real provider refund API, distinct from
+// RefundPaymentCommand (which stays the manual/no-provider-call path, ruling #5).
+public sealed record SettleRefundCommand(
+    TenantId TenantId,
+    PaymentId OriginalPaymentId,
+    // Null = the original row's full remaining refundable amount.
+    long? AmountKopecks,
+    string Reason);
+
+public sealed class SettleRefundHandler
+{
+    private readonly IPaymentRepository _payments;
+    private readonly IRefundProvider _refundProvider;
+
+    public SettleRefundHandler(IPaymentRepository payments, IRefundProvider refundProvider)
+    {
+        _payments = payments;
+        _refundProvider = refundProvider;
+    }
+
+    public async Task<Payment> HandleAsync(SettleRefundCommand command, CancellationToken cancellationToken)
+    {
+        var original = await _payments.FindAsync(command.OriginalPaymentId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("payment.not_found");
+
+        if (original.Status is not PaymentStatus.RefundOwed)
+            throw new InvalidOperationException("payment.refund_requires_refund_owed");
+
+        var settlements = await _payments.GetByOrderAsync(original.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
+
+        // Ruling #4, application-layer half of the idempotency guard — the DB partial unique index
+        // (uq_payments_pending_refund) is the authoritative one; this is the friendly-error fast path
+        // that avoids round-tripping to the provider only to fail on insert.
+        if (settlements.Any(p => p.Kind is SettlementKind.Refund && p.Status is PaymentStatus.Pending))
+            throw new InvalidOperationException("payment.refund_already_pending");
+
+        // Ruling #1 — "remaining" is derived from the ledger, never stored (see RefundLedger).
+        var alreadyRefunded = RefundLedger.AlreadyRefunded(original, settlements);
+        var remaining = original.AmountKopecks - alreadyRefunded;
+        var amount = command.AmountKopecks ?? remaining;
+
+        if (amount <= 0 || amount > remaining)
+            throw new InvalidOperationException("payment.refund_amount_invalid");
+
+        var now = DateTimeOffset.UtcNow;
+        var providerOrderRef = $"{original.ProviderOrderRef}:refund:{Guid.NewGuid():N}";
+        var attempt = Payment.CreateRefundAttempt(command.TenantId, original.OrderId, original, amount,
+            providerOrderRef, command.Reason, now);
+
+        // Saved Pending BEFORE the provider call: a query-then-insert idempotency check has a TOCTOU
+        // window that only the DB constraint closes, so this row — and the constraint it lands on — is
+        // the authoritative guard against a concurrent second attempt (ruling #4). The provider call is
+        // dispatched with the ORIGINAL charge's provider-facing reference as the idempotency key
+        // (ruling #4's third layer) — LiqPay matches a refund to the charge it reverses by that key.
+        await _payments.AddAsync(attempt, cancellationToken).ConfigureAwait(false);
+        await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        var result = await _refundProvider.RefundAsync(command.TenantId, original.ProviderOrderRef, amount, cancellationToken)
+            .ConfigureAwait(false);
+
+        switch (result.Outcome)
+        {
+            case RefundOutcome.ConfirmedSuccess:
+                attempt.MarkRefundConfirmed(now);
+                // No PartiallyRefunded status (ruling #1): the original row stays RefundOwed until the
+                // ledger, recomputed with THIS attempt's confirmed amount included, shows nothing left.
+                if (alreadyRefunded + amount >= original.AmountKopecks)
+                    original.MarkRefunded(command.Reason, now);
+                break;
+            case RefundOutcome.ConfirmedRejected:
+                attempt.MarkRefundRejected(result.FailureCode ?? "provider_rejected", now);
+                break;
+            case RefundOutcome.Unknown:
+                // Ruling #6 — never retried inline and never guessed into a status. The row stays Pending
+                // for RefundReconciliationWorker to resolve via CheckStatusAsync.
+                break;
+        }
+
+        await _payments.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return attempt;
+    }
+}

@@ -114,7 +114,12 @@ public sealed class PaymentsFeedSourceTests
         public Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken)
             => Task.CompletedTask;
 
-        public Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken)
+        public Task RefundManuallyAsync(Guid tenantId, Guid paymentId, string reason, string actorId,
+            string providerTransactionReference, CancellationToken cancellationToken)
             => Task.CompletedTask;
+
+        public Task<HostSettleRefundResult> SettleRefundAsync(
+            Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken)
+            => Task.FromResult(HostSettleRefundResult.Confirmed);
     }
 }

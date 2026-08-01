@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -54,7 +55,23 @@ public interface IHostPaymentClient
     // exists precisely so «free» stops reading as «nobody has settled this yet».
     Task<Guid> RecordCompAsync(Guid tenantId, Guid clientId, string orderId, long amountKopecks, string description, string? clientDisplayName, CancellationToken cancellationToken);
     Task AcceptAsync(Guid tenantId, Guid paymentId, string method, CancellationToken cancellationToken);
-    Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken);
+
+    // #3419 ruling #5 — the manual-override path: a host attesting a refund happened out of band, via the
+    // provider's own back-office dashboard. No provider call. No UI surface calls this yet (PaymentDetail
+    // spec) — it exists for support tooling and is exercised directly at the application layer.
+    Task RefundManuallyAsync(Guid tenantId, Guid paymentId, string reason, string actorId, string providerTransactionReference, CancellationToken cancellationToken);
+
+    // #3419 — the host-facing "Повернути" action: calls the real IRefundProvider. Returns the outcome so
+    // the caller can distinguish confirmed-success (row is now Refunded), confirmed-rejection, and the
+    // ambiguous case (row stays RefundOwed, retry or the reconciliation worker resolves it later).
+    Task<HostSettleRefundResult> SettleRefundAsync(Guid tenantId, Guid paymentId, long? amountKopecks, string reason, CancellationToken cancellationToken);
+}
+
+public enum HostSettleRefundResult
+{
+    Confirmed,
+    Rejected,
+    AwaitingVerification,
 }
 
 // Each operation resolves its handlers/repository from a fresh DI child scope instead of
@@ -75,7 +92,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var handler = scope.ServiceProvider.GetRequiredService<GetPendingPaymentsForHostQueryHandler>();
         var dtos = await handler.HandleAsync(
             new GetPendingPaymentsForHostQuery(new TenantId(tenantId)), cancellationToken).ConfigureAwait(false);
-        return dtos.Select(ToView).ToList();
+        return dtos.Select(dto => ToView(dto)).ToList();
     }
 
     public async Task<IReadOnlyList<HostPaymentView>> GetInWindowAsync(
@@ -85,7 +102,7 @@ public sealed class HostPaymentClient : IHostPaymentClient
         var handler = scope.ServiceProvider.GetRequiredService<GetTenantPaymentsInWindowQueryHandler>();
         var dtos = await handler.HandleAsync(
             new GetTenantPaymentsInWindowQuery(new TenantId(tenantId), from, to), cancellationToken).ConfigureAwait(false);
-        return dtos.Select(ToView).ToList();
+        return dtos.Select(dto => ToView(dto)).ToList();
     }
 
     public async Task<IReadOnlyList<HostDebtView>> GetOutstandingInWindowAsync(
@@ -150,11 +167,31 @@ public sealed class HostPaymentClient : IHostPaymentClient
         await handler.HandleAsync(new AcceptPaymentCommand(new TenantId(tenantId), new PaymentId(paymentId), method), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task RefundAsync(Guid tenantId, Guid paymentId, string reason, CancellationToken cancellationToken)
+    public async Task RefundManuallyAsync(Guid tenantId, Guid paymentId, string reason, string actorId,
+        string providerTransactionReference, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<RefundPaymentHandler>();
-        await handler.HandleAsync(new RefundPaymentCommand(new TenantId(tenantId), new PaymentId(paymentId), reason), cancellationToken).ConfigureAwait(false);
+        await handler.HandleAsync(
+            new RefundPaymentCommand(new TenantId(tenantId), new PaymentId(paymentId), reason, actorId, providerTransactionReference),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<HostSettleRefundResult> SettleRefundAsync(Guid tenantId, Guid paymentId, long? amountKopecks,
+        string reason, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<SettleRefundHandler>();
+        var attempt = await handler.HandleAsync(
+            new SettleRefundCommand(new TenantId(tenantId), new PaymentId(paymentId), amountKopecks, reason),
+            cancellationToken).ConfigureAwait(false);
+
+        return attempt.Status switch
+        {
+            PaymentStatus.Completed => HostSettleRefundResult.Confirmed,
+            PaymentStatus.RefundFailed => HostSettleRefundResult.Rejected,
+            _ => HostSettleRefundResult.AwaitingVerification,
+        };
     }
 
     private static HostPaymentView ToView(PaymentDto dto) => new(
