@@ -94,7 +94,9 @@ public sealed class WebClientScopeIsolationGuardTests
         // still ran on the circuit's DbContext beside it. Every method now opens its own
         // IServiceScopeFactory child scope; the multi-read operations (open / seal / roster) keep their
         // sequential steps in ONE scope, since the hazard is sharing the CIRCUIT's context, not a scope.
-        "PublicContentClient",
+        // PublicContentClient migrated (#3468): it constructor-injected ITenantRepository plus one
+        // ContentHub handler and backs PublicContentPage — the method now opens its own
+        // IServiceScopeFactory child scope.
         // PlatformContentAdminClient migrated (#3464): it constructor-injected eight ContentHub
         // handlers and backs three content-hub admin pages — every method now opens its own
         // IServiceScopeFactory child scope.
