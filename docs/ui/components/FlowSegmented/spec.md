@@ -26,7 +26,7 @@ Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides 
 
 ## States
 
-- **Active:** label in `--take`; the **underline bar slides** to it with a spring (`transform`+`width` transition), + minimal glow. Inactive = `--sumi-3`.
+- **Active:** label in `--take`; the **underline bar slides** to it with a spring (`transform`+`width` transition), + minimal glow. Inactive = `--sumi-2` (was `--sumi-3`, under AA in both themes — 2.96:1 light / ~3.25:1 dark; fixed #3493). Hover = `--sumi`, one step darker than the resting `--sumi-2` so the hover state still reads as a change.
 - No fill, no pill. `Divided` adds a centred `--line-1` hairline; when the divider is on the semantic axis (page centre) use `grid:1fr auto 1fr`.
 - **Locked** (`LockedIndex`): the option renders at reduced opacity with a `not-allowed` cursor and a rounded `LockedHint` badge; clicks are ignored (`disabled`) so selection never moves to it. Used for a deferred option (e.g. CreateClient «Запросити як учня», gated on #2168).
 - `prefers-reduced-motion` → the bar jumps (no slide).
