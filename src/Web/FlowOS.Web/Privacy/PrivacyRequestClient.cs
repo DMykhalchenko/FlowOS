@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Privacy;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Privacy;
 
@@ -18,30 +19,29 @@ public sealed record PrivacyRequestResult(bool Success, string? ErrorCode = null
     public static PrivacyRequestResult Fail(string errorCode) => new(false, errorCode);
 }
 
+// Each operation resolves its handler from a fresh DI child scope instead of constructor-injecting
+// three of them, so an overlapping read from PrivacySettingsBody's own page never shares (and races
+// on) the one circuit-scoped DbContext (#2453). See ADR-0014, StudioSettingsClient.
 public sealed class PrivacyRequestClient : IPrivacyRequestClient
 {
-    private readonly GetMyPrivacyRequestsQueryHandler _getMyRequests;
-    private readonly RequestDataExportHandler _requestDataExport;
-    private readonly RequestAccountDeletionHandler _requestAccountDeletion;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public PrivacyRequestClient(
-        GetMyPrivacyRequestsQueryHandler getMyRequests,
-        RequestDataExportHandler requestDataExport,
-        RequestAccountDeletionHandler requestAccountDeletion)
+    public PrivacyRequestClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<IReadOnlyList<PrivacyRequestDto>> GetMyRequestsAsync(Guid actorId, CancellationToken cancellationToken)
     {
-        _getMyRequests = getMyRequests;
-        _requestDataExport = requestDataExport;
-        _requestAccountDeletion = requestAccountDeletion;
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetMyPrivacyRequestsQueryHandler>();
+        return await handler.HandleAsync(new GetMyPrivacyRequestsQuery(new PlatformActorId(actorId)), cancellationToken).ConfigureAwait(false);
     }
-
-    public Task<IReadOnlyList<PrivacyRequestDto>> GetMyRequestsAsync(Guid actorId, CancellationToken cancellationToken)
-        => _getMyRequests.HandleAsync(new GetMyPrivacyRequestsQuery(new PlatformActorId(actorId)), cancellationToken);
 
     public async Task<PrivacyRequestResult> RequestDataExportAsync(Guid actorId, CancellationToken cancellationToken)
     {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RequestDataExportHandler>();
         try
         {
-            await _requestDataExport.HandleAsync(new RequestDataExportCommand(new PlatformActorId(actorId)), cancellationToken).ConfigureAwait(false);
+            await handler.HandleAsync(new RequestDataExportCommand(new PlatformActorId(actorId)), cancellationToken).ConfigureAwait(false);
             return PrivacyRequestResult.Ok();
         }
         catch (InvalidOperationException ex)
@@ -52,9 +52,11 @@ public sealed class PrivacyRequestClient : IPrivacyRequestClient
 
     public async Task<PrivacyRequestResult> RequestAccountDeletionAsync(Guid actorId, CancellationToken cancellationToken)
     {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<RequestAccountDeletionHandler>();
         try
         {
-            await _requestAccountDeletion.HandleAsync(new RequestAccountDeletionCommand(new PlatformActorId(actorId)), cancellationToken).ConfigureAwait(false);
+            await handler.HandleAsync(new RequestAccountDeletionCommand(new PlatformActorId(actorId)), cancellationToken).ConfigureAwait(false);
             return PrivacyRequestResult.Ok();
         }
         catch (InvalidOperationException ex)
