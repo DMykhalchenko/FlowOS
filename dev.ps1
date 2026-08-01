@@ -1,10 +1,14 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "format", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "format", "security", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset", "migration")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
-    [string]$Configuration = "Debug"
+    [string]$Configuration = "Debug",
+
+    # Used only by the "migration" stage.
+    [string]$Module,
+    [string]$Name
 )
 
 $ErrorActionPreference = "Stop"
@@ -119,6 +123,52 @@ function Invoke-Format {
     $stepName = if ($VerifyOnly) { "Format Check (verify-no-changes)" } else { "Format" }
     Invoke-Step -Name $stepName -Action {
         Invoke-DotNet -Arguments $dotnetArgs
+    }
+}
+
+# dotnet ef migrations add always writes its output files with a UTF-8 BOM, which fails the repo's
+# `charset = utf-8` format gate (.editorconfig) on the plain migration file — 137 of 137 authors have
+# stripped it by hand (FlowOS#3435). This wrapper generates the migration through the module's own
+# design-time factory (every module Infrastructure project has one — no --startup-project needed) and
+# then strips the BOM from every file the command just wrote.
+function Invoke-Migration {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Module,
+        [Parameter(Mandatory = $true)]
+        [string]$MigrationName
+    )
+
+    $moduleDir = Join-Path $repoRoot "src/Modules/$Module/FlowOS.Modules.$Module.Infrastructure"
+    $csproj = Join-Path $moduleDir "FlowOS.Modules.$Module.Infrastructure.csproj"
+    if (-not (Test-Path -LiteralPath $csproj)) {
+        throw "No infrastructure project found for module '$Module' at $csproj. Pass -Module with the exact module folder name (e.g. Payments, LearningPaths)."
+    }
+
+    Invoke-Step -Name "EF migration: $MigrationName ($Module)" -Action {
+        & dotnet ef migrations add $MigrationName --project $csproj
+        if ($LASTEXITCODE -ne 0) {
+            throw "dotnet ef migrations add failed."
+        }
+    }
+
+    Invoke-Step -Name "Strip UTF-8 BOM from generated migration files" -Action {
+        $migrationsDir = Join-Path $moduleDir "Persistence/Migrations"
+        if (-not (Test-Path -LiteralPath $migrationsDir)) {
+            $migrationsDir = Join-Path $moduleDir "Migrations"
+        }
+
+        $targets = @(Get-ChildItem -Path $migrationsDir -Filter "*_$MigrationName.cs" -ErrorAction SilentlyContinue) `
+            + @(Get-ChildItem -Path $migrationsDir -Filter "*_$MigrationName.Designer.cs" -ErrorAction SilentlyContinue) `
+            + @(Get-ChildItem -Path $migrationsDir -Filter "*ModelSnapshot.cs" -ErrorAction SilentlyContinue)
+
+        foreach ($f in $targets) {
+            $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
+            if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+                [System.IO.File]::WriteAllBytes($f.FullName, $bytes[3..($bytes.Length - 1)])
+                Write-Host "  Stripped BOM: $($f.Name)" -ForegroundColor DarkGray
+            }
+        }
     }
 }
 
@@ -680,6 +730,12 @@ switch ($Stage) {
     }
     "format" {
         Invoke-Format
+    }
+    "migration" {
+        if (-not $Module -or -not $Name) {
+            throw "Usage: ./dev.ps1 migration -Module <ModuleFolderName> -Name <MigrationName>  (e.g. ./dev.ps1 migration -Module Payments -Name AddPaymentExpiry)"
+        }
+        Invoke-Migration -Module $Module -MigrationName $Name
     }
     "security" {
         Invoke-Restore

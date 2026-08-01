@@ -10,7 +10,10 @@ public readonly record struct SettlementLine(SettlementKind Kind, long AmountKop
     // Money — or a waiver — that has actually landed. Pending/Failed/Expired settle nothing: an attempt
     // in flight is not a payment, and expiry is a presumption about an abandoned checkout rather than a
     // statement about the money (#3417). Refunded is a row whose money came back, so it nets to zero.
-    public long SettledKopecks => Status switch
+    //
+    // CreditOwed never contributes, whatever its status: it documents an obligation on money that never
+    // moved (#3447), so it must not itself change the balance the way an actual Refund does.
+    public long SettledKopecks => Kind is SettlementKind.CreditOwed ? 0 : Status switch
     {
         PaymentStatus.Completed or PaymentStatus.Accepted or PaymentStatus.RefundOwed => Signed,
         _ => 0,

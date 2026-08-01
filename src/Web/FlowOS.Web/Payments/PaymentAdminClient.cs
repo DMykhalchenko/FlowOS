@@ -4,6 +4,7 @@ using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Payments;
 
@@ -13,30 +14,33 @@ public interface IPaymentAdminClient
     Task<LiqPayCheckoutResult> GenerateCheckoutAsync(TenantId tenantId, Guid clientId, string orderId, long amountKopecks, string description, string callbackUrl, string returnUrl, CancellationToken cancellationToken);
 }
 
+// Each operation resolves its handler from a fresh DI child scope instead of
+// constructor-injecting it, so overlapping calls from a page and its children never share
+// (and race on) the one circuit-scoped DbContext — the hazard behind #2453. See ADR-0014.
 public sealed class PaymentAdminClient : IPaymentAdminClient
 {
-    private readonly GetTenantPaymentsQueryHandler _getPayments;
-    private readonly GenerateLiqPayCheckoutHandler _checkout;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public PaymentAdminClient(
-        GetTenantPaymentsQueryHandler getPayments,
-        GenerateLiqPayCheckoutHandler checkout)
+    public PaymentAdminClient(IServiceScopeFactory scopeFactory)
     {
-        _getPayments = getPayments;
-        _checkout = checkout;
+        _scopeFactory = scopeFactory;
     }
 
-    public Task<PagedResult<PaymentDto>> GetPaymentsAsync(
+    public async Task<PagedResult<PaymentDto>> GetPaymentsAsync(
         TenantId tenantId,
         PaymentStatus? status,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
-        => _getPayments.HandleAsync(
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetTenantPaymentsQueryHandler>();
+        return await handler.HandleAsync(
             new GetTenantPaymentsQuery(tenantId, PageRequest.Of(page, pageSize), status),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<LiqPayCheckoutResult> GenerateCheckoutAsync(
+    public async Task<LiqPayCheckoutResult> GenerateCheckoutAsync(
         TenantId tenantId,
         Guid clientId,
         string orderId,
@@ -45,9 +49,13 @@ public sealed class PaymentAdminClient : IPaymentAdminClient
         string callbackUrl,
         string returnUrl,
         CancellationToken cancellationToken)
-        => _checkout.HandleAsync(
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GenerateLiqPayCheckoutHandler>();
+        return await handler.HandleAsync(
             new GenerateLiqPayCheckoutCommand(
                 tenantId, new PaymentClientId(clientId), orderId,
                 amountKopecks, description, callbackUrl, returnUrl),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+    }
 }

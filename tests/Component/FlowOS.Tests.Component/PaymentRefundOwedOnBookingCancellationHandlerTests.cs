@@ -64,7 +64,7 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
     {
         var payment = CompletedPayment();
         var (payments, orders) = RepositoriesReturning(payment);
-        _order.RepointSubject(BookingPaymentOrderId.For(Guid.NewGuid()), DateTimeOffset.UtcNow);
+        _order.RepointSubject(BookingPaymentOrderId.For(Guid.NewGuid()), 10000, "Class", DateTimeOffset.UtcNow);
 
         await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
@@ -80,8 +80,8 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
     {
         var payment = CompletedPayment();
         var (payments, orders) = RepositoriesReturning(payment);
-        _order.RepointSubject(BookingPaymentOrderId.For(Guid.NewGuid()), DateTimeOffset.UtcNow);
-        _order.RepointSubject(SubjectRef, DateTimeOffset.UtcNow);
+        _order.RepointSubject(BookingPaymentOrderId.For(Guid.NewGuid()), 10000, "Class", DateTimeOffset.UtcNow);
+        _order.RepointSubject(SubjectRef, 10000, "Class", DateTimeOffset.UtcNow);
 
         await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
             .HandleAsync(CancellationMessage(), CancellationToken.None);

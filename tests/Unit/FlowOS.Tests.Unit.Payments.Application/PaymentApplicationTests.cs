@@ -360,7 +360,7 @@ public sealed class PaymentApplicationTests
         var settled = Payment.Create(Tenant, order.Id, Client, "order-old", 10000, "Membership");
         settled.MarkCompleted("{}", DateTimeOffset.UtcNow);
         await payments.AddAsync(settled, CancellationToken.None);
-        order.RepointSubject("order-new", DateTimeOffset.UtcNow);
+        order.RepointSubject("order-new", 10000, "Membership", DateTimeOffset.UtcNow);
 
         var handler = new GenerateLiqPayCheckoutHandler(
             payments, new OrderProvisioner(orders), new FakeSignatureService(), new FakePaymentProviderCredentialResolver());
@@ -386,7 +386,7 @@ public sealed class PaymentApplicationTests
         await orders.AddAsync(order, CancellationToken.None);
         // An abandoned checkout on the original booking: Pending settles nothing.
         await payments.AddAsync(Payment.Create(Tenant, order.Id, Client, "order-old", 10000, "Membership"), CancellationToken.None);
-        order.RepointSubject("order-new", DateTimeOffset.UtcNow);
+        order.RepointSubject("order-new", 10000, "Membership", DateTimeOffset.UtcNow);
 
         var result = await new GenerateLiqPayCheckoutHandler(
                 payments, new OrderProvisioner(orders), new FakeSignatureService(), new FakePaymentProviderCredentialResolver())

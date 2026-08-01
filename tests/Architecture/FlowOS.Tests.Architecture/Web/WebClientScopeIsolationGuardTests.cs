@@ -42,7 +42,8 @@ public sealed class WebClientScopeIsolationGuardTests
         // StudentMembershipClient migrated (#3149): it constructor-injected GetClientMembershipsAcrossTenants-
         // QueryHandler + ITenantRepository and ran them on the /me/profile circuit's DbContext — the method
         // now opens its own IServiceScopeFactory child scope.
-        "PaymentAdminClient",
+        // PaymentAdminClient migrated (#3467): it constructor-injected two Payments handlers and backs
+        // CheckoutPage — every method now opens its own IServiceScopeFactory child scope.
         // StudentPaymentMethodsClient migrated (#2583): it raced the circuit's CrmDbContext and crashed
         // /me/settings into the ErrorBoundary the moment the shell's init gained one more await.
         // StudentClient migrated (#3455): StudentMeLayout @injects it, so its six handlers plus
@@ -73,7 +74,10 @@ public sealed class WebClientScopeIsolationGuardTests
         // from PaymentsFeedSource on the /me/feed ring (guard-blind until #3440's detector fix) and
         // directly from FeedPage/PaymentDetail/RecordPaymentSheet on the same circuit. Every method now
         // opens its own IServiceScopeFactory child scope.
-        "DiscoverClient",
+        // DiscoverClient migrated (#3463): it constructor-injected two Practitioner/Platform handlers
+        // (IDisciplineTaxonomyReader stays constructor-injected — AddSingleton, no DbContext) and backs
+        // FindSpacePage, which also injects IPractitionerClient (#3456) — every method now opens its own
+        // IServiceScopeFactory child scope.
         // PersonalNotificationsClient migrated (#2673): the header bell polls the unread count every 30s for
         // the life of the circuit, while NotificationsPage reads through the same client on that same
         // circuit — a timer aimed at the page, sharing one DbContext with it.
@@ -90,9 +94,20 @@ public sealed class WebClientScopeIsolationGuardTests
         // still ran on the circuit's DbContext beside it. Every method now opens its own
         // IServiceScopeFactory child scope; the multi-read operations (open / seal / roster) keep their
         // sequential steps in ONE scope, since the hazard is sharing the CIRCUIT's context, not a scope.
-        "PublicContentClient", "PlatformContentAdminClient",
-        "PublicPlatformContentClient",
-        "TelegramAdminClient", "PrivacyRequestClient",
+        // PublicContentClient migrated (#3468): it constructor-injected ITenantRepository plus one
+        // ContentHub handler and backs PublicContentPage — the method now opens its own
+        // IServiceScopeFactory child scope.
+        // PlatformContentAdminClient migrated (#3464): it constructor-injected eight ContentHub
+        // handlers and backs three content-hub admin pages — every method now opens its own
+        // IServiceScopeFactory child scope.
+        // PublicPlatformContentClient migrated (#3469): it constructor-injected one ContentHub
+        // handler and backs PlatformContentPublicPage, which also injects IPractitionerClient
+        // (#3456) — the method now opens its own IServiceScopeFactory child scope.
+        // TelegramAdminClient migrated (#3466): it constructor-injected three Telegram handlers and
+        // backs TelegramSettingsBody — every method now opens its own IServiceScopeFactory child scope.
+        // PrivacyRequestClient migrated (#3465): it constructor-injected three Platform privacy
+        // handlers and backs PrivacySettingsBody — every method now opens its own
+        // IServiceScopeFactory child scope.
         // FollowClient migrated (#3154): it constructor-injected five Relationships command/query handlers +
         // IEdgeRepository and backs the «Мої вчителі»/«Мої студії» follow toggles — every method now opens
         // its own IServiceScopeFactory child scope.

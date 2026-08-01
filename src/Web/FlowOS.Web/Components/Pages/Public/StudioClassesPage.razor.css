@@ -30,7 +30,10 @@
         width: 56px;
         height: 56px;
         border-radius: 50%;
-        background: var(--take, #5e7a3f);
+        /* --take-dark, not --take (#3493) — --ink-on-take on plain --take measures 3.70:1 in light,
+           under AA; --take-dark (== --take-hi) is the darkened-text-safe variant, same fix as
+           Home.razor.css's .lp-btn-primary. */
+        background: var(--take-dark, #6e8c4a);
         color: var(--ink-on-take, #181712);
         font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
         font-size: 20px;
@@ -57,11 +60,13 @@
         line-height: 1.2;
     }
 
+    /* --sumi-2, not --sumi-3 (#3438) — measured 2.96:1 on light --paper, ~3.25:1 on dark --paper-2,
+       both under AA for this 13px text. Same fix as .cls-day-label below. */
     .cls-subtitle {
         margin: 0;
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
-        color: var(--sumi-3, #897e6c);
+        color: var(--sumi-2, #574f43);
     }
 
     .cls-empty {
@@ -73,18 +78,23 @@
         text-align: center;
     }
 
+    /* --sumi-2, not --sumi-4 (#3438) — --sumi-4 measures ~2:1 on both themes' paper, badly under AA
+       for this 13px text; --sumi-3 alone is still under AA here too (2.96/3.25:1), so this needs the
+       same --sumi-2 floor as the fixes above, not one step down. */
     .cls-empty-msg {
         margin: 0;
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
-        color: var(--sumi-4, #b3a68d);
+        color: var(--sumi-2, #574f43);
     }
 
     .cls-empty-action {
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
         font-weight: 600;
-        color: var(--take, #5e7a3f);
+        /* --take-ink, not --take (#3493) — plain --take on --paper measures 3.60:1 in light, under
+           AA; --take-ink is --take darkened for text/link use on a paper-family background. */
+        color: var(--take-ink, #4b6132);
         text-decoration: none;
     }
 
@@ -96,6 +106,9 @@
         gap: 12px;
     }
 
+    /* --sumi-2, not --sumi-3 (#3438): measured live on the public dark paper, --sumi-3 is 3.78:1 —
+       under AA for this 11px text, which is too small for the large-text exemption. Same fix as
+       .cls-price--free above (#3391). */
     .cls-day-label {
         margin: 0;
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
@@ -103,7 +116,7 @@
         font-weight: 600;
         letter-spacing: .06em;
         text-transform: uppercase;
-        color: var(--sumi-3, #897e6c);
+        color: var(--sumi-2, #574f43);
     }
 
     .cls-cards {
@@ -127,12 +140,13 @@
         background: var(--ouchre-lo, rgba(184,146,60,.06));
     }
 
+    /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above. */
     .cls-card-time {
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 11px;
         font-weight: 600;
         letter-spacing: .04em;
-        color: var(--sumi-3, #897e6c);
+        color: var(--sumi-2, #574f43);
     }
 
     .cls-card-title {
@@ -180,10 +194,12 @@
         color: var(--sumi-2, #574f43);
     }
 
+    /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above; .cls-spots--full below
+       reuses this same run and needs the same fix. */
     .cls-spots {
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 12px;
-        color: var(--sumi-3, #897e6c);
+        color: var(--sumi-2, #574f43);
     }
 
     .cls-spots--urgent {
@@ -196,7 +212,8 @@
         align-items: center;
         padding: 5px 16px;
         border-radius: 100px;
-        background: var(--take, #5e7a3f);
+        /* --take-dark, not --take (#3493) — see .cls-studio-avatar above for the measured contrast. */
+        background: var(--take-dark, #6e8c4a);
         color: var(--ink-on-take, #181712);
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
@@ -212,7 +229,7 @@
     /* #2846 — capacity states, text + colour. «Full» reads as spent (no warm accent); «Cancelled» is a
        muted, struck card the visitor can't act on. */
     .cls-spots--full {
-        color: var(--sumi-3, #897e6c);
+        color: var(--sumi-2, #574f43);
     }
 
     .cls-card--cancelled {
@@ -335,13 +352,14 @@
             border-bottom: 1px solid var(--line-1, rgba(42,38,32,.1));
         }
 
+        /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above. */
         .cls-week-dow {
             font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
             font-size: 10px;
             font-weight: 600;
             letter-spacing: .06em;
             text-transform: uppercase;
-            color: var(--sumi-3, #897e6c);
+            color: var(--sumi-2, #574f43);
         }
 
         .cls-week-dom {
@@ -352,7 +370,8 @@
         }
 
         .cls-week-daynum--today .cls-week-dom {
-            color: var(--take, #5e7a3f);
+            /* --take-ink, not --take (#3493) — see .cls-empty-action above. */
+            color: var(--take-ink, #4b6132);
         }
 
         .cls-week-slots {
@@ -387,11 +406,12 @@
             text-decoration-thickness: 1px;
         }
 
+        /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above. */
         .cls-week-time {
             font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
             font-size: 10px;
             font-weight: 600;
-            color: var(--sumi-3, #897e6c);
+            color: var(--sumi-2, #574f43);
         }
 
         .cls-week-title {
@@ -415,6 +435,7 @@
             margin-bottom: 6px;
         }
 
+        /* --sumi-2, not --sumi-3 (#3438) — same AA fix as .cls-day-label above. */
         .cls-month-dow-cell {
             text-align: center;
             font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
@@ -422,7 +443,7 @@
             font-weight: 600;
             letter-spacing: .06em;
             text-transform: uppercase;
-            color: var(--sumi-3, #897e6c);
+            color: var(--sumi-2, #574f43);
         }
 
         .cls-month-grid {
@@ -474,7 +495,8 @@
 
         .cls-month-num--today {
             color: var(--ink-on-take, #181712);
-            background: var(--take, #5e7a3f);
+            /* --take-dark, not --take (#3493) — see .cls-studio-avatar above. */
+            background: var(--take-dark, #6e8c4a);
             border-radius: 100px;
             width: 24px;
             height: 24px;
@@ -487,7 +509,8 @@
             font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
             font-size: 11px;
             font-weight: 600;
-            color: var(--take, #5e7a3f);
+            /* --take-ink, not --take (#3493) — see .cls-empty-action above. */
+            color: var(--take-ink, #4b6132);
         }
 
         .cls-month-panel {

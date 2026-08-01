@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Queries;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Telegram;
 
@@ -11,28 +12,33 @@ public interface ITelegramAdminClient
     Task<DisconnectTelegramBotResult> DisconnectAsync(TenantId tenantId, CancellationToken cancellationToken);
 }
 
+// Each operation resolves its handler from a fresh DI child scope instead of constructor-injecting
+// three of them, so an overlapping read from TelegramSettingsBody's own page never shares (and
+// races on) the one circuit-scoped DbContext (#2453). See ADR-0014, StudioSettingsClient.
 public sealed class TelegramAdminClient : ITelegramAdminClient
 {
-    private readonly GetTelegramBotStatusHandler _getStatus;
-    private readonly ConnectTelegramBotHandler _connect;
-    private readonly DisconnectTelegramBotHandler _disconnect;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public TelegramAdminClient(
-        GetTelegramBotStatusHandler getStatus,
-        ConnectTelegramBotHandler connect,
-        DisconnectTelegramBotHandler disconnect)
+    public TelegramAdminClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<TelegramBotStatusDto> GetStatusAsync(TenantId tenantId, string webhookBaseUrl, CancellationToken cancellationToken)
     {
-        _getStatus = getStatus;
-        _connect = connect;
-        _disconnect = disconnect;
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetTelegramBotStatusHandler>();
+        return await handler.HandleAsync(new GetTelegramBotStatusQuery(tenantId, webhookBaseUrl), cancellationToken).ConfigureAwait(false);
     }
 
-    public Task<TelegramBotStatusDto> GetStatusAsync(TenantId tenantId, string webhookBaseUrl, CancellationToken cancellationToken)
-        => _getStatus.HandleAsync(new GetTelegramBotStatusQuery(tenantId, webhookBaseUrl), cancellationToken);
+    public async Task<ConnectTelegramBotResult> ConnectAsync(TenantId tenantId, string botToken, string webhookBaseUrl, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ConnectTelegramBotHandler>();
+        return await handler.HandleAsync(new ConnectTelegramBotCommand(tenantId, botToken, webhookBaseUrl), cancellationToken).ConfigureAwait(false);
+    }
 
-    public Task<ConnectTelegramBotResult> ConnectAsync(TenantId tenantId, string botToken, string webhookBaseUrl, CancellationToken cancellationToken)
-        => _connect.HandleAsync(new ConnectTelegramBotCommand(tenantId, botToken, webhookBaseUrl), cancellationToken);
-
-    public Task<DisconnectTelegramBotResult> DisconnectAsync(TenantId tenantId, CancellationToken cancellationToken)
-        => _disconnect.HandleAsync(new DisconnectTelegramBotCommand(tenantId), cancellationToken);
+    public async Task<DisconnectTelegramBotResult> DisconnectAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<DisconnectTelegramBotHandler>();
+        return await handler.HandleAsync(new DisconnectTelegramBotCommand(tenantId), cancellationToken).ConfigureAwait(false);
+    }
 }

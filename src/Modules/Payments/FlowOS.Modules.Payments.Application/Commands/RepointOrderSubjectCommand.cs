@@ -1,20 +1,33 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
 // ADR-0017 / DEC-070 step 2 — the subject an order stands for has moved (a rescheduled booking is a new
 // booking id). The order does not move: it appends the new reference and keeps the trail.
 //
-// Nothing is settled, refunded or minted here. That is the entire point — the caller that used to record a
-// second settled row (#3443) now records nothing at all, because the money never went anywhere.
-public sealed record RepointOrderSubjectCommand(TenantId TenantId, string FromSubjectRef, string ToSubjectRef);
+// #3447 — the new subject's own price/description travel with the repoint, because the order must never
+// keep reading as settled against a price that no longer applies. A move UP needs nothing further here:
+// the restated AmountDueKopecks reopens the Pay key on its own (OutstandingKopecks/CanOpenCheckout). A
+// move DOWN records the overpayment as an explicit CreditOwed line rather than absorbing it in silence —
+// that is the only settlement row minted here, and only when the order was actually settled before the
+// repoint (an unsettled order moving to a cheaper class simply owes less, nothing is owed BACK).
+public sealed record RepointOrderSubjectCommand(
+    TenantId TenantId, PaymentClientId ClientId, string FromSubjectRef, string ToSubjectRef,
+    long NewAmountDueKopecks, string NewDescription);
 
 public sealed class RepointOrderSubjectHandler
 {
     private readonly IOrderRepository _orders;
+    private readonly IPaymentRepository _payments;
 
-    public RepointOrderSubjectHandler(IOrderRepository orders) => _orders = orders;
+    public RepointOrderSubjectHandler(IOrderRepository orders, IPaymentRepository payments)
+    {
+        _orders = orders;
+        _payments = payments;
+    }
 
     public async Task HandleAsync(RepointOrderSubjectCommand command, CancellationToken cancellationToken)
     {
@@ -27,7 +40,36 @@ public sealed class RepointOrderSubjectHandler
         if (order is null)
             return;
 
-        order.RepointSubject(command.ToSubjectRef, DateTimeOffset.UtcNow);
+        var settlements = await _payments
+            .GetByOrderAsync(order.Id, command.TenantId, cancellationToken)
+            .ConfigureAwait(false);
+
+        var lines = settlements.Select(SettlementLine.From).ToList();
+        var wasSettled = order.IsSettled(lines);
+
+        var now = DateTimeOffset.UtcNow;
+        var result = order.RepointSubject(command.ToSubjectRef, command.NewAmountDueKopecks, command.NewDescription, now);
+
+        // A cheaper class after the order was already settled: the drop is money the studio is holding
+        // for a class the student no longer owes the full amount for. Record it — an unsettled order
+        // moving to a cheaper class simply owes less, nothing is owed back.
+        if (wasSettled && result.DeltaKopecks < 0)
+        {
+            var credit = Payment.Create(
+                command.TenantId,
+                order.Id,
+                command.ClientId,
+                command.ToSubjectRef,
+                -result.DeltaKopecks,
+                $"{command.NewDescription} — credit owed from reschedule",
+                SettlementKind.CreditOwed);
+
+            credit.Accept("reschedule-credit", now);
+            await _payments.AddAsync(credit, cancellationToken).ConfigureAwait(false);
+        }
+
+        // IOrderRepository and IPaymentRepository share one PaymentsDbContext (see OrderRepository /
+        // PaymentRepository) — one SaveChangesAsync commits both the repoint and the credit row together.
         await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

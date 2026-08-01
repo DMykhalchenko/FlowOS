@@ -2217,6 +2217,46 @@ code-anchor) and are removed from that file as they are formalized.
 - Next Action: #3442 introduces the `Order` aggregate (behaviour-neutral, migration backfills one order per
   existing payment row); #3443 reschedule, #3444 cancellation, #3416 host-added follow it.
 
+## DEC-073
+- Title: Rescheduling onto a differently-priced class recalculates the balance; it never silently absorbs
+  the difference
+- Status: Decided
+- Priority: P2
+- Owner: Domain Lead (Payments), delegated ruling Zenbook↔Tesseract
+- Decision Deadline: before #3447 is implemented
+- Context: `RepointOrderSubject` (DEC-072) moves which booking an order stands for but never restated
+  `AmountDueKopecks` — an order created at one class's price kept reading as settled (or owing that same
+  number) after a reschedule onto a differently-priced class. Moving UP in price, the studio silently
+  absorbed the difference — the order stayed "settled" for less than it should have. Moving DOWN, the
+  studio silently kept the difference — nothing recorded that it owed the student money back. Both are the
+  same class of defect DEC-072 exists to close: money state that is not a recorded, auditable line.
+- Options (from the issue thread, 2026-07-30):
+  1. **Recalculate.** The order restates `AmountDueKopecks` to the new class's price. Upward, the Pay key
+     reopens for the difference. Downward, the overpayment becomes an explicit line the studio owes back.
+     (Selected.)
+  2. **Forgive but record.** The amount due stays at the old price; the difference becomes a standalone
+     comp-like ledger line, with the student charged nothing further.
+  3. **Forbid the move.** Candidate reschedule slots are filtered to the same price; a differently-priced
+     move is unavailable and must go through cancel-then-rebook instead.
+  4. **Tenant-level policy** choosing among 1–3, defaulting to one of the first three.
+- Decision (variant 1): the order's own number must always equal what is actually owed. Rejected 2
+  (forgiveness becomes an invisible system decision rather than a deliberate human act — INV-PAY-017's
+  whole point is that a comp/waiver is always recorded on purpose, never a side effect). Rejected 3 (breaks
+  the ordinary case: a student rescheduling because they cannot attend is not a reason to forbid the move).
+  No tenant-level policy (4) was introduced — 1 is simply the default and only mode.
+- Constitutional alignment: what is owed is never silently wrong (INV-PAY-017/INV-PAY-019); a studio's
+  waiver or debt is always a deliberate, recorded act.
+- Coupling: extends **DEC-072**'s ledger model — a downward move mints a `SettlementKind.CreditOwed` row
+  (INV-PAY-019), a new kind alongside `Charge`/`Cash`/`Comp`/`Refund`/`WriteOff`, distinct from DEC-069's
+  `Payment.MarkRefundOwed` (a whole-row status flip) because this obligation is a *partial* amount, not the
+  fate of an entire charge. Does not change DEC-070's rejection of re-pointing the provider-facing
+  reference.
+- Impacted Docs: `docs/domain/invariants.md` (INV-PAY-017 note on `CreditOwed`, new INV-PAY-019);
+  `.tmp/flowos/diagrams/modules/Payments.mmd` (regenerated).
+- Risks if Delayed: every differently-priced reschedule keeps silently transferring money one direction or
+  the other between studio and student, with no record either side can point to.
+- Next Action: #3447 implements variant 1 against the `Order`/`SettlementKind` shapes DEC-072 introduced.
+
 ---
 
 ## Operating Rules

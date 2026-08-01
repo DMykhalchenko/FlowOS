@@ -116,7 +116,9 @@ public sealed class RescheduleClientTests
         var newSlot = ScheduleSlotId.New();
         var originalBookingId = BookingId.New();
 
-        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot));
+        // The new slot is priced the SAME as what was already paid (#3447) — the case this test covers is
+        // "nothing about the price changed", isolated from the differently-priced cases below.
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot, priceKopecks: 10_000));
         var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
         var payments = new FakePayments();
         payments.Seed(tenantId, BookingPaymentOrderId.For(originalBookingId.Value), PaymentStatus.Completed, amountKopecks: 10_000);
@@ -147,6 +149,75 @@ public sealed class RescheduleClientTests
             CancellationToken.None);
         Assert.Equal(PaymentStatus.Completed, status.Status);
         Assert.Equal(10_000, status.AmountKopecks);
+    }
+
+    // #3447 — the ruling case: a paid original moved onto a MORE expensive class restates what is owed
+    // instead of leaving the order reading as fully settled at the old price.
+    [Fact]
+    public async Task Reschedule_OriginalWasPaid_MovesToAMoreExpensiveClass_RestatesTheBalanceUpward()
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot, priceKopecks: 15_000));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
+        var payments = new FakePayments();
+        payments.Seed(tenantId, BookingPaymentOrderId.For(originalBookingId.Value), PaymentStatus.Completed, amountKopecks: 10_000);
+        var client = BuildClient(slots, bookings, new FakeClients(), payments);
+
+        var outcome = await client.RescheduleAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+        var newBookingId = Assert.Single(bookings.Added).Id;
+
+        var order = Assert.Single(payments.Orders.Store);
+        Assert.Equal(15_000, order.AmountDueKopecks);
+        Assert.Empty(payments.Added); // no settlement row minted, only the balance restated
+
+        var status = await new GetPaymentStatusByOrderIdQueryHandler(payments, payments.Orders).HandleAsync(
+            new GetPaymentStatusByOrderIdQuery(tenantId, BookingPaymentOrderId.For(newBookingId.Value)),
+            CancellationToken.None);
+        // The Pay key reopens: the 5,000 difference is now outstanding.
+        Assert.Equal(5_000, status.OutstandingKopecks);
+    }
+
+    // #3447 — the mirror ruling: a paid original moved onto a CHEAPER class must not let the studio keep
+    // the difference in silence. An explicit credit line records it.
+    [Fact]
+    public async Task Reschedule_OriginalWasPaid_MovesToACheaperClass_RecordsAnExplicitCreditLine()
+    {
+        var tenantId = TenantId.New();
+        var actor = new PlatformActorId(Guid.NewGuid());
+        var originalSlot = ScheduleSlotId.New();
+        var newSlot = ScheduleSlotId.New();
+        var originalBookingId = BookingId.New();
+
+        var slots = new FakeSlots(SeedSlot(tenantId, originalSlot), SeedSlot(tenantId, newSlot, priceKopecks: 4_000));
+        var bookings = new FakeBookings(SeedConfirmed(tenantId, originalBookingId, originalSlot));
+        var payments = new FakePayments();
+        payments.Seed(tenantId, BookingPaymentOrderId.For(originalBookingId.Value), PaymentStatus.Completed, amountKopecks: 10_000);
+        var client = BuildClient(slots, bookings, new FakeClients(), payments);
+
+        var outcome = await client.RescheduleAsync(
+            originalSlot.Value, originalBookingId.Value, newSlot.Value, actor, "s@example.com", CancellationToken.None);
+
+        Assert.Equal(RescheduleOutcome.Rescheduled, outcome);
+
+        var order = Assert.Single(payments.Orders.Store);
+        Assert.Equal(4_000, order.AmountDueKopecks);
+
+        var credit = Assert.Single(payments.Added);
+        Assert.Equal(SettlementKind.CreditOwed, credit.Kind);
+        Assert.Equal(6_000, credit.AmountKopecks);
+
+        // The order still reads as settled — the credit line documents the obligation, it does not itself
+        // turn a paid order into an outstanding one.
+        var settlements = await payments.GetByOrderAsync(order.Id, tenantId, CancellationToken.None);
+        Assert.True(order.IsSettled(settlements.Select(SettlementLine.From)));
     }
 
     [Fact]
@@ -218,7 +289,7 @@ public sealed class RescheduleClientTests
         services.AddScoped(sp => new CreateBookingHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new CancelBookingHandler(sp.GetRequiredService<IBookingRepository>()));
         services.AddScoped(sp => new GetPaymentStatusByOrderIdQueryHandler(sp.GetRequiredService<IPaymentRepository>(), sp.GetRequiredService<IOrderRepository>()));
-        services.AddScoped(sp => new RepointOrderSubjectHandler(sp.GetRequiredService<IOrderRepository>()));
+        services.AddScoped(sp => new RepointOrderSubjectHandler(sp.GetRequiredService<IOrderRepository>(), sp.GetRequiredService<IPaymentRepository>()));
 
         // #3096 — the reschedulers here hold no memberships, so the lookup answers null: pay-per-class.
         var memberships = NSubstitute.Substitute.For<FlowOS.Modules.Memberships.Application.Queries.IMembershipRepository>();
@@ -238,12 +309,15 @@ public sealed class RescheduleClientTests
         return new RescheduleClient(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<RescheduleClient>.Instance);
     }
 
-    private static ScheduleSlot SeedSlot(TenantId tenantId, ScheduleSlotId slotId, int capacity = 10, TimeSpan? startOffset = null)
+    private static ScheduleSlot SeedSlot(
+        TenantId tenantId, ScheduleSlotId slotId, int capacity = 10, TimeSpan? startOffset = null, long? priceKopecks = null)
     {
         var start = DateTimeOffset.UtcNow + (startOffset ?? TimeSpan.FromDays(1));
         // CreateHistoricalFixture, not Create: some callers pass a negative startOffset to seed an
         // already-started slot (Reschedule_OriginalAlreadyStarted_...), which Create refuses since #3351.
-        var slot = ScheduleSlot.CreateHistoricalFixture(tenantId, "Vinyasa Flow", new TimeRange(start, start.AddHours(1)), capacity, "Vinyasa", HallId.New());
+        var slot = ScheduleSlot.CreateHistoricalFixture(
+            tenantId, "Vinyasa Flow", new TimeRange(start, start.AddHours(1)), capacity, "Vinyasa", HallId.New(),
+            priceKopecks: priceKopecks);
         typeof(ScheduleSlot).GetProperty(nameof(ScheduleSlot.Id))!.SetValue(slot, slotId);
         return slot;
     }
