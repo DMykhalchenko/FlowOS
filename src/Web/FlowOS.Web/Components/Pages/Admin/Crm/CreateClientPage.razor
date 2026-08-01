@@ -13,7 +13,10 @@
 
 <FlowCreatePanel Title="@Localizer["CreateClient.Title"]"
                  ParentLabel="@Shared["Nav.Crm"]"
-                 ParentHref="/admin/crm">
+                 ParentHref="/admin/crm"
+                 OnSave="SaveFromDock"
+                 SaveLabel="@Localizer["CreateClient.CreateClient"]"
+                 CanSave="@(!_isLoading)">
 
     @if (State == CreateClientState.Forbidden)
     {
@@ -30,7 +33,7 @@
         }
 
         <section aria-label="@Localizer["CreateClient.FormAria"]">
-            <EditForm Model="@_model" OnValidSubmit="@CreateAsync">
+            <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
                     @* «Запросити як учня» (invite → register → link) is a deferred feature gated on #2168;
@@ -63,12 +66,6 @@
                                    @bind-Value="_model.Phone" />
                     <p class="flow-muted cc-hint">@Localizer["CreateClient.PhoneOptional"]</p>
                     <p class="flow-muted">@Localizer["CreateClient.GdprNote"]</p>
-                    <div class="flow-form-actions">
-                        <FlowButton Text="@(_isLoading ? Shared["Common.Creating"] : Localizer["CreateClient.CreateClient"])"
-                                    Icon="person_add"
-                                    ButtonType="ButtonType.Submit"
-                                    Disabled="@_isLoading" />
-                    </div>
                 </FlowForm>
             </EditForm>
         </section>
@@ -85,6 +82,7 @@
     private bool _isLoading;
 
     private readonly CreateClientModel _model = new();
+    private EditContext _editContext = default!;
 
     private string[] TypeLabels => [Localizer["CreateClient.TypeNoAccount"], Localizer["CreateClient.TypeInvite"]];
 
@@ -94,6 +92,15 @@
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
+
+    protected override void OnInitialized() => _editContext = new EditContext(_model);
+
+    // The dock's confirm key validates the form (there is no inline submit button) then creates.
+    private async Task SaveFromDock()
+    {
+        if (_editContext.Validate())
+            await CreateAsync();
+    }
 
     protected override async Task OnParametersSetAsync()
     {
