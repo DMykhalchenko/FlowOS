@@ -26,14 +26,18 @@
     font-family: var(--sans);
     font-size: var(--text-sm, 13px);
     font-weight: 500;
-    color: var(--sumi-3);
+    /* --sumi-3 measures under AA in BOTH themes on this surface (#3493) — same floor as the
+       StudioClassesPage fixes (#3438/#3391): --sumi-2 is the safe default-ink step. */
+    color: var(--sumi-2);
     cursor: pointer;
     white-space: nowrap;
     transition: color .15s ease;
     user-select: none;
 }
 
-.seg-item:hover { color: var(--sumi-2); }
+/* --sumi, not --sumi-2 (#3493) — the default ink moved to --sumi-2 for AA, so hover needs one more
+   step to stay a visible state change instead of collapsing onto the resting colour. */
+.seg-item:hover { color: var(--sumi); }
 
 .seg-item.seg-on { color: var(--sumi); font-weight: 600; }
 
@@ -108,7 +112,8 @@
     padding: 6px 14px;
     border: 1px solid var(--line-1);
     border-radius: 8px;
-    color: var(--sumi-3);
+    /* --sumi-2, not --sumi-3 (#3493) — same AA fix as the default .seg-item above. */
+    color: var(--sumi-2);
     transition: color .15s ease, border-color .15s ease, background .15s ease;
 }
 

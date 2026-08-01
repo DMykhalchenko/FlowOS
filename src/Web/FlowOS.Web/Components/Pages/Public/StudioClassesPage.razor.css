@@ -30,7 +30,10 @@
         width: 56px;
         height: 56px;
         border-radius: 50%;
-        background: var(--take, #5e7a3f);
+        /* --take-dark, not --take (#3493) — --ink-on-take on plain --take measures 3.70:1 in light,
+           under AA; --take-dark (== --take-hi) is the darkened-text-safe variant, same fix as
+           Home.razor.css's .lp-btn-primary. */
+        background: var(--take-dark, #6e8c4a);
         color: var(--ink-on-take, #181712);
         font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
         font-size: 20px;
@@ -89,7 +92,9 @@
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
         font-weight: 600;
-        color: var(--take, #5e7a3f);
+        /* --take-ink, not --take (#3493) — plain --take on --paper measures 3.60:1 in light, under
+           AA; --take-ink is --take darkened for text/link use on a paper-family background. */
+        color: var(--take-ink, #4b6132);
         text-decoration: none;
     }
 
@@ -207,7 +212,8 @@
         align-items: center;
         padding: 5px 16px;
         border-radius: 100px;
-        background: var(--take, #5e7a3f);
+        /* --take-dark, not --take (#3493) — see .cls-studio-avatar above for the measured contrast. */
+        background: var(--take-dark, #6e8c4a);
         color: var(--ink-on-take, #181712);
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
@@ -364,7 +370,8 @@
         }
 
         .cls-week-daynum--today .cls-week-dom {
-            color: var(--take, #5e7a3f);
+            /* --take-ink, not --take (#3493) — see .cls-empty-action above. */
+            color: var(--take-ink, #4b6132);
         }
 
         .cls-week-slots {
@@ -488,7 +495,8 @@
 
         .cls-month-num--today {
             color: var(--ink-on-take, #181712);
-            background: var(--take, #5e7a3f);
+            /* --take-dark, not --take (#3493) — see .cls-studio-avatar above. */
+            background: var(--take-dark, #6e8c4a);
             border-radius: 100px;
             width: 24px;
             height: 24px;
@@ -501,7 +509,8 @@
             font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
             font-size: 11px;
             font-weight: 600;
-            color: var(--take, #5e7a3f);
+            /* --take-ink, not --take (#3493) — see .cls-empty-action above. */
+            color: var(--take-ink, #4b6132);
         }
 
         .cls-month-panel {
