@@ -90,12 +90,20 @@ public sealed class CreateSlotSeriesHandler
         var groupId = Guid.NewGuid();
         var duration = command.EndUtc - command.StartUtc;
         var slots = new List<ScheduleSlot>();
-        var start = command.StartUtc;
 
         for (var i = 0; i < MaxOccurrences; i++)
         {
             if (command.OccurrenceCount is int c && i >= c)
                 break;
+
+            // Anchor-relative, not chained: each occurrence is computed from the ORIGINAL start, not
+            // from the previous occurrence. A monthly series anchored on the 31st chained through
+            // AddMonths(1) repeatedly clamps into September (30 days) and NEVER recovers — every later
+            // month, including the 31-day ones, permanently drifts to the 30th. Anchoring on the
+            // original day each time only clamps where the calendar actually forces it (Sep 31 → 30)
+            // and recovers on the next long month (Oct 30 → 31), matching what a host who picked "the
+            // 31st" actually meant. Found live: deterministic, not flaky — reproduces every August.
+            var start = Advance(command.StartUtc, command.Frequency, i);
             if (command.UntilUtc is DateTimeOffset u && start > u)
                 break;
 
@@ -122,8 +130,6 @@ public sealed class CreateSlotSeriesHandler
                 // Series; the aggregate's own guard would refuse any other value paired with one.
                 eventType: ScheduleEventType.Series);
             slots.Add(slot);
-
-            start = Advance(start, command.Frequency);
         }
 
         foreach (var slot in slots)
@@ -133,10 +139,11 @@ public sealed class CreateSlotSeriesHandler
         return [.. slots.Select(ScheduleSlotDto.From)];
     }
 
-    private static DateTimeOffset Advance(DateTimeOffset from, RecurrenceFrequency frequency) => frequency switch
+    // Anchor-relative: occurrence i is computed from the ORIGINAL anchor, never from occurrence i-1.
+    private static DateTimeOffset Advance(DateTimeOffset anchor, RecurrenceFrequency frequency, int occurrenceIndex) => frequency switch
     {
-        RecurrenceFrequency.Weekly => from.AddDays(7),
-        RecurrenceFrequency.Monthly => from.AddMonths(1),
+        RecurrenceFrequency.Weekly => anchor.AddDays(7 * occurrenceIndex),
+        RecurrenceFrequency.Monthly => anchor.AddMonths(occurrenceIndex),
         _ => throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid),
     };
 }
