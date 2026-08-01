@@ -23,4 +23,9 @@ public enum SettlementKind
 
     // The remainder is given up on without money changing hands and without calling it a gift.
     WriteOff = 4,
+
+    // An explicit, unpaid-out credit the studio owes the payer — a cheaper-class repoint's overpayment
+    // (#3447). Money never left the studio for this row, so unlike Refund it must NOT subtract from the
+    // balance: it documents an obligation the way Comp documents a waiver, it does not settle anything.
+    CreditOwed = 5,
 }

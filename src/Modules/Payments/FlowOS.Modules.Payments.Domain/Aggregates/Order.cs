@@ -64,16 +64,38 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
 
     // Idempotent: appending the subject the order already stands for is a no-op, so at-least-once
     // delivery of whatever triggers a repoint cannot grow the list without bound.
-    public void RepointSubject(string subjectRef, DateTimeOffset now)
+    //
+    // Restates the amount and description to the new subject's own price (#3447) — a repoint onto a
+    // differently-priced subject is exactly when what is owed changes, and the order must never keep
+    // reading as settled against a price that no longer applies. The caller decides what an increase
+    // means (nothing further — OutstandingKopecks reopens the Pay key on its own) and what a decrease
+    // means (an explicit credit line, via the returned delta); the aggregate only restates the fact.
+    public OrderRepointResult RepointSubject(
+        string subjectRef, long newAmountDueKopecks, string newDescription, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(subjectRef);
+        ArgumentException.ThrowIfNullOrWhiteSpace(newDescription);
 
+        if (newAmountDueKopecks < 0)
+            throw new InvalidOperationException("payment.amount_invalid");
+
+        var previousAmount = AmountDueKopecks;
+
+        // A pure re-delivery must be a full no-op — including no amount/description churn — or
+        // at-least-once redelivery of whatever triggers a repoint would keep re-touching the order.
         if (CurrentSubjectRef == subjectRef)
-            return;
+            return new OrderRepointResult(previousAmount, previousAmount);
 
-        var previous = CurrentSubjectRef;
+        var previousSubject = CurrentSubjectRef;
+        var previousDescription = Description;
+        AmountDueKopecks = newAmountDueKopecks;
+        Description = newDescription;
         _subjectRefs.Add(subjectRef);
-        _events.Add(new OrderSubjectRepointed(TenantId, Id, previous, subjectRef, now));
+        _events.Add(new OrderSubjectRepointed(
+            TenantId, Id, previousSubject, subjectRef,
+            previousAmount, newAmountDueKopecks, previousDescription, newDescription, now));
+
+        return new OrderRepointResult(previousAmount, newAmountDueKopecks);
     }
 
     // The balance, computed from the settlement rows the caller loaded for this order. Deliberately a

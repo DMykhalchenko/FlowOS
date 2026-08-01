@@ -6,6 +6,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Payments;
@@ -161,12 +162,16 @@ public sealed class RescheduleClient : IRescheduleClient
         // DEC-070 step 2 / ADR-0017 — a class already paid for must never be offered a second charge. The
         // new booking has a brand-new id, so its subject reference ("booking-<guid>", BookingPaymentOrderId
         // .cs:10) links it to nothing on its own. The order that already holds this student's money is
-        // repointed onto that new reference; no money moves and no settlement row is written, because none
-        // is needed — the new booking reads as paid for the same reason the original did, off the same
-        // ledger. Best-effort by the same reasoning as before: a repoint failure must never turn an
-        // otherwise-successful reschedule into a failure, so the worst case stays "pay key wrongly
-        // offered", never "reschedule silently didn't happen".
-        await RepointOrderToNewBookingAsync(sp, tenantId, originalBookingId, created.Id, cancellationToken)
+        // repointed onto that new reference; no money moves and no settlement row is written for the move
+        // itself, because none is needed — the new booking reads as paid for the same reason the original
+        // did, off the same ledger. #3447 — the new slot's own price/title travel with the repoint, so the
+        // order restates what is owed instead of keeping the old class's number; a downward move is
+        // recorded as an explicit credit line by the handler, never absorbed. Best-effort by the same
+        // reasoning as before: a repoint failure must never turn an otherwise-successful reschedule into a
+        // failure, so the worst case stays "pay key wrongly offered", never "reschedule silently didn't
+        // happen".
+        await RepointOrderToNewBookingAsync(
+                sp, tenantId, actor, originalBookingId, created.Id, detail.PriceKopecks ?? 0, detail.Title, cancellationToken)
             .ConfigureAwait(false);
 
         return RescheduleOutcome.Rescheduled;
@@ -184,16 +189,19 @@ public sealed class RescheduleClient : IRescheduleClient
     // presence of a row under a booking-derived key — the thing that decides the pay key on the new
     // booking.
     private async Task RepointOrderToNewBookingAsync(
-        IServiceProvider sp, TenantId tenantId, Guid originalBookingId, Guid newBookingId,
-        CancellationToken cancellationToken)
+        IServiceProvider sp, TenantId tenantId, PlatformActorId actor, Guid originalBookingId, Guid newBookingId,
+        long newPriceKopecks, string newTitle, CancellationToken cancellationToken)
     {
         try
         {
             await sp.GetRequiredService<RepointOrderSubjectHandler>().HandleAsync(
                 new RepointOrderSubjectCommand(
                     tenantId,
+                    new PaymentClientId(actor.Value),
                     BookingPaymentOrderId.For(originalBookingId),
-                    BookingPaymentOrderId.For(newBookingId)),
+                    BookingPaymentOrderId.For(newBookingId),
+                    newPriceKopecks,
+                    newTitle),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex)
