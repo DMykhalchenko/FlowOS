@@ -31,6 +31,13 @@ description: FlowOS build, test, and coverage commands (./dev.ps1 fast|ci|covera
 # $env:FLOWOS_CLI_SOURCE = "https://nuget.pkg.github.com/DMykhalchenko/index.json"
 ./dev.ps1 tools
 . ./scripts/tooling/activate.ps1   # adds ~/.dotnet/tools to PATH for the session
+
+# Add an EF migration for a module — runs `dotnet ef migrations add` against the module's own
+# design-time factory (no --startup-project needed) and strips the UTF-8 BOM `dotnet ef` always
+# writes, which otherwise fails the `charset = utf-8` format gate on the plain migration file
+# (FlowOS#3435 — 137 of 137 prior migrations had this stripped by hand, invisibly, before this
+# wrapper existed). Module is the folder name under src/Modules/ (Payments, LearningPaths, …).
+./dev.ps1 migration -Module Payments -Name AddPaymentExpiry
 ```
 
 Coverage HTML report is written to `artifacts/coverage-report/index.html`. `reportgenerator` must be installed first — `./dev.ps1 setup` handles this.
