@@ -100,7 +100,9 @@ public sealed class WebClientScopeIsolationGuardTests
         // PlatformContentAdminClient migrated (#3464): it constructor-injected eight ContentHub
         // handlers and backs three content-hub admin pages — every method now opens its own
         // IServiceScopeFactory child scope.
-        "PublicPlatformContentClient",
+        // PublicPlatformContentClient migrated (#3469): it constructor-injected one ContentHub
+        // handler and backs PlatformContentPublicPage, which also injects IPractitionerClient
+        // (#3456) — the method now opens its own IServiceScopeFactory child scope.
         // TelegramAdminClient migrated (#3466): it constructor-injected three Telegram handlers and
         // backs TelegramSettingsBody — every method now opens its own IServiceScopeFactory child scope.
         // PrivacyRequestClient migrated (#3465): it constructor-injected three Platform privacy
