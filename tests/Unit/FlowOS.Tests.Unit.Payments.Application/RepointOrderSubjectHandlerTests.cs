@@ -6,20 +6,26 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Payments.Application;
 
-// #3443 / ADR-0017 — the write behind a reschedule. The one thing worth asserting here is what it does
-// NOT do: it settles nothing, refunds nothing and creates nothing. A reschedule moves which booking the
-// order stands for; the money already recorded against it is untouched, which is precisely why the new
-// booking reads as paid without a second row being minted for it.
+// #3443 / #3447 / ADR-0017 — the write behind a reschedule. It moves which booking the order stands for,
+// and (#3447) restates what is owed against the new subject's own price rather than keeping the old
+// class's number: a move up reopens the Pay key through the ordinary AmountDueKopecks/OutstandingKopecks
+// mechanism, and a move down — only once the order was actually settled beforehand — records the
+// overpayment as an explicit CreditOwed line rather than letting it disappear.
 public sealed class RepointOrderSubjectHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
+    private static readonly PaymentClientId Client = new(Guid.NewGuid());
 
     private static Order SeedOrder(SeedableOrderRepository orders, string subjectRef, long amountDueKopecks = 10_000)
     {
-        var order = Order.Create(Tenant, new PaymentClientId(Guid.NewGuid()), subjectRef, amountDueKopecks, "class", DateTimeOffset.UtcNow);
+        var order = Order.Create(Tenant, Client, subjectRef, amountDueKopecks, "class", DateTimeOffset.UtcNow);
         orders.Seed(order);
         return order;
     }
+
+    private static RepointOrderSubjectCommand Command(
+        string from, string to, long newAmountDueKopecks, string newDescription = "class")
+        => new(Tenant, Client, from, to, newAmountDueKopecks, newDescription);
 
     [Fact]
     public async Task Repoint_MovesTheOrderToTheNewSubject_AndKeepsTheOldOneInTheTrail()
@@ -27,25 +33,82 @@ public sealed class RepointOrderSubjectHandlerTests
         var orders = new SeedableOrderRepository();
         var order = SeedOrder(orders, "booking-a");
 
-        await new RepointOrderSubjectHandler(orders)
-            .HandleAsync(new RepointOrderSubjectCommand(Tenant, "booking-a", "booking-b"), CancellationToken.None);
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+            .HandleAsync(Command("booking-a", "booking-b", 10_000), CancellationToken.None);
 
         Assert.Equal(["booking-a", "booking-b"], order.SubjectRefs);
         Assert.Equal("booking-b", order.CurrentSubjectRef);
     }
 
     [Fact]
-    public async Task Repoint_LeavesTheAmountDueUntouched()
+    public async Task Repoint_ToTheSamePrice_LeavesTheAmountDueUntouched()
     {
         var orders = new SeedableOrderRepository();
         var order = SeedOrder(orders, "booking-a", amountDueKopecks: 25_000);
 
-        await new RepointOrderSubjectHandler(orders)
-            .HandleAsync(new RepointOrderSubjectCommand(Tenant, "booking-a", "booking-b"), CancellationToken.None);
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+            .HandleAsync(Command("booking-a", "booking-b", 25_000), CancellationToken.None);
 
-        // Nothing settles a debt by moving it: an order that owed its full price before the reschedule
-        // owes exactly that after it.
         Assert.Equal(25_000, order.AmountDueKopecks);
+    }
+
+    // A move to a MORE expensive class: the balance restates upward and nothing else is minted — the
+    // ordinary OutstandingKopecks/CanOpenCheckout mechanism reopens the Pay key on its own.
+    [Fact]
+    public async Task Repoint_ToAMoreExpensiveClass_RestatesTheAmountDueUpward_AndCreatesNoSettlementRow()
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 25_000);
+
+        await new RepointOrderSubjectHandler(orders, payments)
+            .HandleAsync(Command("booking-a", "booking-b", 40_000, "Аштанга-йога"), CancellationToken.None);
+
+        Assert.Equal(40_000, order.AmountDueKopecks);
+        Assert.Equal("Аштанга-йога", order.Description);
+        Assert.Empty(await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None));
+    }
+
+    // A move to a CHEAPER class after the order was already settled: the drop is money the studio is
+    // holding that it now owes back, and it must be recorded — not silently kept.
+    [Fact]
+    public async Task Repoint_ToACheaperClass_AfterTheOrderWasSettled_RecordsAnExplicitCreditLine()
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 40_000);
+        var charge = Payment.Create(Tenant, order.Id, Client, "booking-a", 40_000, "class");
+        charge.MarkCompleted("{}", DateTimeOffset.UtcNow);
+        payments.Seed(charge);
+
+        await new RepointOrderSubjectHandler(orders, payments)
+            .HandleAsync(Command("booking-a", "booking-b", 25_000), CancellationToken.None);
+
+        Assert.Equal(25_000, order.AmountDueKopecks);
+
+        var settlements = await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None);
+        var credit = Assert.Single(settlements, p => p.Kind == SettlementKind.CreditOwed);
+        Assert.Equal(15_000, credit.AmountKopecks);
+
+        // The credit line documents the obligation without itself moving the balance further — an
+        // already-settled order stays settled, it does not read as newly overpaid on top of the drop.
+        Assert.True(order.IsSettled(settlements.Select(SettlementLine.From)));
+    }
+
+    // The control: an UNSETTLED order moving to a cheaper class simply owes less. Nothing is owed BACK,
+    // because nothing was ever received — a credit line here would invent an obligation from thin air.
+    [Fact]
+    public async Task Repoint_ToACheaperClass_WhenTheOrderWasNotSettled_RecordsNoCreditLine()
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 40_000);
+
+        await new RepointOrderSubjectHandler(orders, payments)
+            .HandleAsync(Command("booking-a", "booking-b", 25_000), CancellationToken.None);
+
+        Assert.Equal(25_000, order.AmountDueKopecks);
+        Assert.Empty(await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None));
     }
 
     [Fact]
@@ -55,8 +118,8 @@ public sealed class RepointOrderSubjectHandlerTests
         // minting one here would invent a debt the studio never charged.
         var orders = new SeedableOrderRepository();
 
-        await new RepointOrderSubjectHandler(orders)
-            .HandleAsync(new RepointOrderSubjectCommand(Tenant, "booking-a", "booking-b"), CancellationToken.None);
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+            .HandleAsync(Command("booking-a", "booking-b", 10_000), CancellationToken.None);
 
         Assert.Null(await orders.FindBySubjectRefAsync(Tenant, "booking-b", CancellationToken.None));
     }
@@ -65,11 +128,11 @@ public sealed class RepointOrderSubjectHandlerTests
     public async Task Repoint_AnotherTenantsOrder_IsNotReached()
     {
         var orders = new SeedableOrderRepository();
-        var other = Order.Create(TenantId.New(), new PaymentClientId(Guid.NewGuid()), "booking-a", 10_000, "class", DateTimeOffset.UtcNow);
+        var other = Order.Create(TenantId.New(), Client, "booking-a", 10_000, "class", DateTimeOffset.UtcNow);
         orders.Seed(other);
 
-        await new RepointOrderSubjectHandler(orders)
-            .HandleAsync(new RepointOrderSubjectCommand(Tenant, "booking-a", "booking-b"), CancellationToken.None);
+        await new RepointOrderSubjectHandler(orders, new SeedablePaymentRepository())
+            .HandleAsync(Command("booking-a", "booking-b", 10_000), CancellationToken.None);
 
         Assert.Equal(["booking-a"], other.SubjectRefs);
     }
@@ -79,8 +142,9 @@ public sealed class RepointOrderSubjectHandlerTests
     {
         var orders = new SeedableOrderRepository();
         var order = SeedOrder(orders, "booking-a");
-        var handler = new RepointOrderSubjectHandler(orders);
-        var command = new RepointOrderSubjectCommand(Tenant, "booking-a", "booking-b");
+        var payments = new SeedablePaymentRepository();
+        var handler = new RepointOrderSubjectHandler(orders, payments);
+        var command = Command("booking-a", "booking-b", 10_000);
 
         await handler.HandleAsync(command, CancellationToken.None);
         // The second call now resolves the order by its OLD subject too — the trail is append-only — so
@@ -88,5 +152,28 @@ public sealed class RepointOrderSubjectHandlerTests
         await handler.HandleAsync(command, CancellationToken.None);
 
         Assert.Equal(["booking-a", "booking-b"], order.SubjectRefs);
+    }
+
+    // At-least-once redelivery of a completed cheaper-class repoint must not mint a second credit line —
+    // the second call's own RepointSubject is a no-op (same current subject), so DeltaKopecks is 0 and the
+    // handler's guard never fires again.
+    [Fact]
+    public async Task Repoint_RepeatedDeliveryOfACheaperClassMove_DoesNotDoubleTheCreditLine()
+    {
+        var orders = new SeedableOrderRepository();
+        var payments = new SeedablePaymentRepository();
+        var order = SeedOrder(orders, "booking-a", amountDueKopecks: 40_000);
+        var charge = Payment.Create(Tenant, order.Id, Client, "booking-a", 40_000, "class");
+        charge.MarkCompleted("{}", DateTimeOffset.UtcNow);
+        payments.Seed(charge);
+        var handler = new RepointOrderSubjectHandler(orders, payments);
+        var command = Command("booking-a", "booking-b", 25_000);
+
+        await handler.HandleAsync(command, CancellationToken.None);
+        await handler.HandleAsync(command, CancellationToken.None);
+
+        var credits = (await payments.GetByOrderAsync(order.Id, Tenant, CancellationToken.None))
+            .Where(p => p.Kind == SettlementKind.CreditOwed);
+        Assert.Single(credits);
     }
 }

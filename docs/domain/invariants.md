@@ -317,7 +317,7 @@ This is a source of truth for:
 ### INV-PAY-017
 - Context: Payments
 - Aggregate: Order (domain implemented — `Order.OutstandingKopecks` / `Order.IsSettled`, #3442)
-- Rule: Paid-state is **derived** from an order's balance — the amount due minus the settled contribution of its settlement rows — and is stored on neither side. No field on `Order`, `Payment` or `Booking` records "this is paid". A row settles only once it is `Completed`/`Accepted`/`RefundOwed`; `Pending`/`Failed`/`Expired` settle nothing, a `Refunded` row nets to zero, and a `Refund`-kind row subtracts. `Comp` and `WriteOff` settle without money, which is what makes an absent row mean one thing only (#3416).
+- Rule: Paid-state is **derived** from an order's balance — the amount due minus the settled contribution of its settlement rows — and is stored on neither side. No field on `Order`, `Payment` or `Booking` records "this is paid". A row settles only once it is `Completed`/`Accepted`/`RefundOwed`; `Pending`/`Failed`/`Expired` settle nothing, a `Refunded` row nets to zero, and a `Refund`-kind row subtracts. `Comp` and `WriteOff` settle without money, which is what makes an absent row mean one thing only (#3416). `CreditOwed` (#3447) never contributes to the balance regardless of status — it documents an explicit, unpaid-out obligation on money that never moved, the way `Comp` documents a waiver rather than a payment.
 - Severity: Critical
 - Error Code: n/a (a derivation, not a guard)
 - Note: The alternative — a settlement marker on `Booking` reconciled against the presence of a payment row — was considered and rejected in ADR-0017 option A: it is a second source of truth about money, and therefore needs a reconciliation to detect when the two disagree.
@@ -328,6 +328,14 @@ This is a source of truth for:
 - Rule: An order's subject-reference list is **append-only**. A reschedule appends the new booking's opaque key; the previous one stays resolvable, and the order itself does not move. The provider-facing reference on a settlement row (`Payment.ProviderOrderRef`) is a different field and is **never** rewritten — DEC-070 rejected re-pointing it because an in-flight callback is matched on it.
 - Severity: High
 - Error Code: n/a (append is idempotent; repointing to the current subject is a no-op)
+
+### INV-PAY-019
+- Context: Payments
+- Aggregate: Order (domain implemented — `Order.RepointSubject` restates `AmountDueKopecks`/`Description`, #3447)
+- Rule: What an order owes is **never silently wrong after a reschedule**. Repointing onto a differently-priced subject restates `AmountDueKopecks`/`Description` to the new subject's own price/title, rather than leaving the order reading as settled (or owing) against a class it no longer stands for. A move to a MORE expensive class needs nothing further — the restated amount reopens the Pay key through the ordinary `OutstandingKopecks`/`CanOpenCheckout` mechanism. A move to a CHEAPER class, when the order was already settled, records the overpayment as an explicit `SettlementKind.CreditOwed` row (INV-PAY-017) instead of letting the studio keep the difference in silence; an unsettled order moving to a cheaper class simply owes less — nothing is owed back, since nothing was received. A pure at-least-once redelivery (same current subject) is a full no-op, including no amount/description churn.
+- Severity: Critical
+- Error Code: `payment.amount_invalid` (negative amount guard, shared with `Order.Create`)
+- Note: Decided 2026-07-31 (Zenbook↔Tesseract, issue #3447 comment thread) as option 1 of four considered ("recalculate" vs. "forgive silently" vs. "forbid the reschedule" vs. "tenant policy"): recalculating is the only option where the order's own number always equals what is actually owed, and a comp/waiver stays a deliberate human act rather than a side effect of moving a booking.
 
 ---
 

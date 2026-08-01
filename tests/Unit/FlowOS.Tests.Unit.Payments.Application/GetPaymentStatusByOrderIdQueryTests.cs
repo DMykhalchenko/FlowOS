@@ -237,7 +237,7 @@ public sealed class GetPaymentStatusByOrderIdQueryTests
         // ⇒ it is withheld for the right reason, and a checkout would be free to be created if it weren't.
         var fixture = Booking("booking-old", amountKopecks: 30000, withSettlement: false);
         Settlement(fixture, 30000, "booking-old").MarkCompleted("{}", DateTimeOffset.UtcNow);
-        fixture.Order.RepointSubject("booking-new", DateTimeOffset.UtcNow);
+        fixture.Order.RepointSubject("booking-new", 30000, "Хатха-йога", DateTimeOffset.UtcNow);
 
         var view = await fixture.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-new"), CancellationToken.None);
 
@@ -254,7 +254,7 @@ public sealed class GetPaymentStatusByOrderIdQueryTests
         // key: the money is still owed, and nothing blocks a fresh checkout under the NEW one. Reading
         // "the order has a row ⇒ withhold" here would leave them unable to pay at all.
         var fixture = Booking("booking-old", amountKopecks: 30000);
-        fixture.Order.RepointSubject("booking-new", DateTimeOffset.UtcNow);
+        fixture.Order.RepointSubject("booking-new", 30000, "Хатха-йога", DateTimeOffset.UtcNow);
 
         var view = await fixture.Handler.HandleAsync(new GetPaymentStatusByOrderIdQuery(Tenant, "booking-new"), CancellationToken.None);
 

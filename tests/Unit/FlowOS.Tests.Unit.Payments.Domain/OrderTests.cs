@@ -151,7 +151,7 @@ public sealed class OrderTests
         var order = NewOrder();
         order.ClearDomainEvents();
 
-        order.RepointSubject("booking-2", Now);
+        order.RepointSubject("booking-2", 30000, "Хатха-йога", Now);
 
         Assert.Equal(["booking-1", "booking-2"], order.SubjectRefs);
         Assert.Equal("booking-2", order.CurrentSubjectRef);
@@ -161,15 +161,16 @@ public sealed class OrderTests
         Assert.Equal("booking-2", repointed.SubjectRef);
     }
 
-    // At-least-once delivery of whatever triggers a repoint must not grow the list without bound.
+    // At-least-once delivery of whatever triggers a repoint must not grow the list without bound — and
+    // must not keep restating the amount/description on every redelivery either.
     [Fact]
     public void RepointSubject_IsIdempotentOnRepeat()
     {
         var order = NewOrder();
-        order.RepointSubject("booking-2", Now);
+        order.RepointSubject("booking-2", 30000, "Хатха-йога", Now);
         order.ClearDomainEvents();
 
-        order.RepointSubject("booking-2", Now);
+        order.RepointSubject("booking-2", 30000, "Хатха-йога", Now);
 
         Assert.Equal(["booking-1", "booking-2"], order.SubjectRefs);
         Assert.Empty(order.DomainEvents.OfType<OrderSubjectRepointed>());
@@ -181,9 +182,68 @@ public sealed class OrderTests
     public void APreviousSubject_StaysResolvable()
     {
         var order = NewOrder();
-        order.RepointSubject("booking-2", Now);
+        order.RepointSubject("booking-2", 30000, "Хатха-йога", Now);
 
         Assert.Contains("booking-1", order.SubjectRefs);
+    }
+
+    // #3447 — a repoint onto a differently-priced subject restates the balance instead of leaving the
+    // order reading as settled against a price that no longer applies.
+    [Fact]
+    public void RepointSubject_ToAMoreExpensiveClass_RestatesTheAmountDueUpward()
+    {
+        var order = NewOrder(amountDueKopecks: 25000);
+
+        var result = order.RepointSubject("booking-2", 40000, "Аштанга-йога", Now);
+
+        Assert.Equal(40000, order.AmountDueKopecks);
+        Assert.Equal("Аштанга-йога", order.Description);
+        Assert.Equal(25000, result.PreviousAmountDueKopecks);
+        Assert.Equal(40000, result.AmountDueKopecks);
+        Assert.Equal(15000, result.DeltaKopecks);
+
+        var repointed = Assert.Single(order.DomainEvents.OfType<OrderSubjectRepointed>());
+        Assert.Equal(25000, repointed.PreviousAmountDueKopecks);
+        Assert.Equal(40000, repointed.AmountDueKopecks);
+        Assert.Equal("Хатха-йога", repointed.PreviousDescription);
+        Assert.Equal("Аштанга-йога", repointed.Description);
+    }
+
+    [Fact]
+    public void RepointSubject_ToACheaperClass_RestatesTheAmountDueDownward()
+    {
+        var order = NewOrder(amountDueKopecks: 40000);
+
+        var result = order.RepointSubject("booking-2", 25000, "Хатха-йога", Now);
+
+        Assert.Equal(25000, order.AmountDueKopecks);
+        Assert.Equal(-15000, result.DeltaKopecks);
+    }
+
+    // A pure re-delivery must be a full no-op — including no amount/description churn — even if the
+    // caller happened to pass a different price for the same current subject.
+    [Fact]
+    public void RepointSubject_RepeatedDelivery_NeverRestatesTheAmount()
+    {
+        var order = NewOrder(amountDueKopecks: 30000);
+        order.RepointSubject("booking-2", 30000, "Хатха-йога", Now);
+        order.ClearDomainEvents();
+
+        var result = order.RepointSubject("booking-2", 99000, "Some other class", Now);
+
+        Assert.Equal(30000, order.AmountDueKopecks);
+        Assert.Equal("Хатха-йога", order.Description);
+        Assert.Equal(0, result.DeltaKopecks);
+        Assert.Empty(order.DomainEvents.OfType<OrderSubjectRepointed>());
+    }
+
+    [Fact]
+    public void RepointSubject_NegativeAmount_Throws()
+    {
+        var order = NewOrder();
+
+        var error = Assert.Throws<InvalidOperationException>(() => order.RepointSubject("booking-2", -1, "Хатха-йога", Now));
+        Assert.Equal("payment.amount_invalid", error.Message);
     }
 
     // The ledger's own line, read off a real Payment rather than hand-built — so a change to how a

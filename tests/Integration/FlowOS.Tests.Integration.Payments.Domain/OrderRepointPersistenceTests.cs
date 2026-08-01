@@ -59,11 +59,14 @@ public sealed class OrderRepointPersistenceTests : IAsyncLifetime
             await ctx.SaveChangesAsync();
         }
 
-        // The reschedule, through the same handler RescheduleClient resolves.
+        // The reschedule, through the same handler RescheduleClient resolves. Same-priced target class:
+        // this test is about the round trip persisting, not about the #3447 balance-restatement branch.
         await using (var ctx = new PaymentsDbContext(Options()))
         {
-            await new RepointOrderSubjectHandler(new OrderRepository(ctx))
-                .HandleAsync(new RepointOrderSubjectCommand(tenant, oldRef, newRef), CancellationToken.None);
+            await new RepointOrderSubjectHandler(new OrderRepository(ctx), new PaymentRepository(ctx))
+                .HandleAsync(
+                    new RepointOrderSubjectCommand(tenant, client, oldRef, newRef, 30000, "Хатха-йога"),
+                    CancellationToken.None);
         }
 
         // A FRESH context: nothing below can be served by a tracked in-memory instance.
