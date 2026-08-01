@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Bunit;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -490,7 +491,15 @@ public sealed class FlowCardTests : FlowOSTestContext
 
             var when = cut.Find(".fc-rwhen").TextContent.Trim();
             Assert.NotEmpty(when);
-            Assert.Equal(lastMonth.ToLocalTime().DateTime.ToString("d MMM", CultureInfo.CurrentUICulture), when);
+            // #3463-adjacent (found live, not this task's own scope) — FlowCard renders via StudioTime,
+            // a FIXED Europe/Kyiv zone by owner ruling (StudioTime.cs), never the process's own zone. The
+            // old assertion used .ToLocalTime() — the TEST RUNNER's zone — so whenever "now" fell within
+            // Kyiv's UTC offset of midnight, the two zones disagreed on the calendar date and this failed
+            // with an exact one-day-off mismatch ("1 Jul" vs "2 Jul"), intermittently, depending on what
+            // wall-clock moment CI happened to run. Assert against the SAME StudioTime the component
+            // resolves (registered in FlowOSTestContext), not a second, divergent notion of "local".
+            var studioTime = Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>();
+            Assert.Equal(studioTime.ToDisplay(lastMonth).DateTime.ToString("d MMM", CultureInfo.CurrentUICulture), when);
         }
         finally
         {
