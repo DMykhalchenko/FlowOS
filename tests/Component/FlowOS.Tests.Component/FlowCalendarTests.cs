@@ -356,11 +356,21 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = RenderMonth([], role: CalendarRole.Creator);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
 
-        // Page to the PREVIOUS month — every day there is in the past — then open one.
+        // Page to the PREVIOUS month — every day belonging to THAT month is in the past — then open
+        // one. Found live: waiting for zero .fcal-cell--today is wrong near a month boundary, because
+        // the grid pads its trailing row with days FROM THE NEXT month (FlowCalendar.razor's
+        // leading/trailing fill), and today's own cell keeps its --today class wherever it renders —
+        // so if today falls in that trailing row (e.g. today = Aug 1, viewing July, whose 35-cell grid
+        // trails into Aug 1-2), the count never reaches zero and this hangs until timeout. Wait for the
+        // period label to actually change instead — the real signal that navigation completed — and
+        // pick the past cell from `.fcal-cell--other` explicitly excluded, so a trailing NEXT-month day
+        // (in the future, not the past) is never the one clicked.
+        var initialPeriod = cut.Find(".fcal-period").TextContent;
         await cut.FindAll(".fcal-nav-btn").First().ClickAsync(new());
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count == 0);
+        await cut.WaitForStateAsync(() => cut.Find(".fcal-period").TextContent != initialPeriod);
 
-        var pastCell = cut.FindAll(".fcal-cell").First(c => c.GetAttribute("role") == "button");
+        var pastCell = cut.FindAll(".fcal-cell")
+            .First(c => c.GetAttribute("role") == "button" && !c.ClassList.Contains("fcal-cell--other"));
         await pastCell.ClickAsync(new());
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".asr")));
