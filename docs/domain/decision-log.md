@@ -1975,9 +1975,18 @@ code-anchor) and are removed from that file as they are formalized.
   because they govern real money movement against external providers.
 - Decision:
   1. **Partial refund status** — no new `PartiallyRefunded` status. The original charge row stays
-     `RefundOwed`; the remaining amount is derived from `Order.OutstandingKopecks` (ADR-0017:
-     paid-state is derived, never stored). Transition to `Refunded` when `OutstandingKopecks == 0`.
+     `RefundOwed`; the remaining amount is derived from the ledger, never stored (ADR-0017's
+     paid-state-is-derived principle). Transition to `Refunded` once nothing is left to refund.
      "Partially refunded" is a projection concern, not stored state.
+     Implementation note (found while building #3419): the exact derivation is **not**
+     `Order.OutstandingKopecks` — that answers "does the client still owe the studio" and
+     `SettlementLine.SettledKopecks` deliberately counts a `RefundOwed` row as still-received money
+     (the studio is holding it, an obligation rather than a reversal), so it stays `0` before any
+     refund and goes *positive* once one lands — the opposite of what a "== 0 means fully refunded"
+     check needs. The remaining amount is instead `original.AmountKopecks` minus the sum of
+     `Completed` `Refund`-kind rows whose `RefundOfPaymentId` points at it (`RefundLedger` in
+     `FlowOS.Modules.Payments.Application.Commands`) — still ledger-derived, never stored, just not
+     the same ledger read `Order.OutstandingKopecks` answers.
   2. **`Payment.Provider` field** — add an explicit `Payment.Provider` enum (`LiqPay`, `Monobank`;
      append-only ordinal per the enum-persistence rule in AGENTS.md). One-time deterministic backfill
      from `MonobankInvoiceId IS NOT NULL`; the field is authoritative thereafter — refund dispatch
