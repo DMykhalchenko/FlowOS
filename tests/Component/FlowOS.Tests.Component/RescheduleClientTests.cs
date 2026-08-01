@@ -467,6 +467,7 @@ public sealed class RescheduleClientTests
         public Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Payment>> GetByTenantInWindowAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken ct) => throw new NotSupportedException();
 
         public Task AddAsync(Payment payment, CancellationToken ct)

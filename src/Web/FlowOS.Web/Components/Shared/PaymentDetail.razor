@@ -74,6 +74,13 @@
         </div>
     }
 
+    @* #3419 — a timeout or an ambiguous provider response is never shown as success OR failure; this is
+       deliberately neutral copy, distinct from the error notice below. *@
+    @if (_awaitingVerification)
+    {
+        <p class="flow-inline-message" role="status">@AdminLocalizer["Payments.RefundAwaitingVerification"]</p>
+    }
+
     @if (_notice is not null)
     {
         <p class="flow-inline-message flow-inline-message-error" role="alert">@_notice</p>
@@ -109,6 +116,7 @@
     private string? _method;
     private bool _busy;
     private string? _notice;
+    private bool _awaitingVerification;
 
     private Guid _loadedPaymentId;
 
@@ -130,6 +138,7 @@
         _method = null;
         _notice = null;
         _busy = false;
+        _awaitingVerification = false;
         RefreshDock();
     }
 
@@ -200,9 +209,9 @@
         StateHasChanged();
     }
 
-    // #3444 — no automatic provider-side call is made here (DEC-069 unchanged): this only records that a
-    // human has now paid the obligation back. RefundPaymentHandler had zero production callers before this
-    // reached it from a real screen.
+    // #3419, DEC-069-A — calls the real provider refund API (LiqPay v1). The original charge row is never
+    // mutated directly by this call (ruling #1); it flips to Refunded only once the ledger shows nothing
+    // outstanding, which SettleRefundHandler itself decides.
     private const string SettleReason = "host_settled";
 
     private async Task SettleAsync()
@@ -212,15 +221,30 @@
 
         _busy = true;
         _notice = null;
+        _awaitingVerification = false;
         RefreshDock();
         StateHasChanged();
 
         try
         {
-            await PaymentClient.RefundAsync(TenantId, Payment.Payment.Id, SettleReason, CancellationToken.None);
+            var result = await PaymentClient.SettleRefundAsync(
+                TenantId, Payment.Payment.Id, amountKopecks: null, SettleReason, CancellationToken.None);
+
             _busy = false;
-            await OnSettled.InvokeAsync();
-            return;
+
+            switch (result)
+            {
+                case HostSettleRefundResult.Confirmed:
+                    await OnSettled.InvokeAsync();
+                    return;
+                case HostSettleRefundResult.Rejected:
+                    _notice = AdminLocalizer["Payments.RefundRejected"];
+                    break;
+                case HostSettleRefundResult.AwaitingVerification:
+                    // Ruling #6 — neither success nor failure is known yet. Never phrased as either.
+                    _awaitingVerification = true;
+                    break;
+            }
         }
         catch (InvalidOperationException ex)
         {

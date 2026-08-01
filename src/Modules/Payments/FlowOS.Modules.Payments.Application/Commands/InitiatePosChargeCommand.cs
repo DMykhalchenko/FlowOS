@@ -65,7 +65,8 @@ public sealed class InitiatePosChargeHandler
             command.AmountKopecks,
             command.Description,
             SettlementKind.Charge,
-            command.ClientDisplayName);
+            command.ClientDisplayName,
+            provider: PaymentProvider.PrivatBankTerminal);
 
         payment.InitiatePosCharge(command.Token, DateTimeOffset.UtcNow);
 

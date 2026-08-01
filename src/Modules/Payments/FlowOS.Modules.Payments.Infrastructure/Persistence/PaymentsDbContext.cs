@@ -109,6 +109,17 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.RefundedAt).HasColumnName("refunded_at");
             b.Property(p => p.RefundOwedAt).HasColumnName("refund_owed_at");
             b.Property(p => p.ExpiredAt).HasColumnName("expired_at");
+            // DEC-069-A (#3419) — which real-money provider settled this row; nullable (Cash/Comp/WriteOff
+            // never touch a provider). Backfilled once for existing Charge rows by this migration.
+            b.Property(p => p.Provider).HasColumnName("provider");
+            // Set only on a SettlementKind.Refund row: the charge row it reverses. Plain FK-shaped column,
+            // no navigation — Payment does not load its sibling rows (ADR-0017).
+            b.Property(p => p.RefundOfPaymentId)
+             .HasConversion(id => id.HasValue ? id.Value.Value : (Guid?)null, raw => raw.HasValue ? new PaymentId(raw.Value) : (PaymentId?)null)
+             .HasColumnName("refund_of_payment_id");
+            b.Property(p => p.RefundSourceKind).HasColumnName("refund_source");
+            b.Property(p => p.RefundActorId).HasColumnName("refund_actor_id").HasMaxLength(128);
+            b.Property(p => p.RefundProviderTransactionReference).HasColumnName("refund_provider_transaction_reference").HasMaxLength(256);
             b.Ignore(p => p.DomainEvents);
 
             b.HasIndex(nameof(Payment.TenantId)).HasDatabaseName("ix_payments_tenant_id");

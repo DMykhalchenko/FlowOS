@@ -30,6 +30,11 @@ public interface IPaymentRepository
     // returns still carries its own TenantId, and Payment.Expire touches nothing but that row's own state,
     // so no data crosses a tenant boundary — only the QUERY does.
     Task<IReadOnlyList<Payment>> GetStalePendingAsync(DateTimeOffset createdBefore, int take, CancellationToken cancellationToken);
+
+    // DEC-069-A (#3419) ruling #6 — every tenant's Refund-kind attempt rows still Pending past the grace
+    // window, for RefundReconciliationWorker's status-check sweep. Cross-tenant like GetStalePendingAsync
+    // and for the same reason: the sweep is a platform job with no tenant in context.
+    Task<IReadOnlyList<Payment>> GetStuckRefundsAsync(DateTimeOffset createdBefore, int take, CancellationToken cancellationToken);
     Task AddAsync(Payment payment, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

@@ -72,7 +72,7 @@ public sealed class GenerateLiqPayCheckoutHandler
             throw new InvalidOperationException(DomainErrorCodes.Payment.OrderAlreadySettled);
 
         var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, command.OrderId,
-            command.AmountKopecks, command.Description);
+            command.AmountKopecks, command.Description, provider: PaymentProvider.LiqPay);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
