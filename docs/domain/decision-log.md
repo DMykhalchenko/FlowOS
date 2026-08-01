@@ -1959,6 +1959,57 @@ code-anchor) and are removed from that file as they are formalized.
 - Next Action: implement the refund-owed payment-status transition and host money-view surfacing for #3415;
   file the provider-side-refund Feature issue under #3411 (see Impacted Docs).
 
+## DEC-069-A
+- Title: Provider-side refund API (#3419) — rulings on the six open questions from the domain design pass
+- Status: Decided
+- Priority: P1
+- Owner: Domain Lead (Payments)
+- Decision Deadline: before #3419 is implemented
+- Supersedes: the six open questions raised in the `flowos-domain-designer` comment on #3419
+  (2026-07-31), not the DEC-069 decision itself.
+- Context: DEC-069 recorded a refund-owed obligation with no automatic provider call, deliberately
+  splitting the real provider integration into this follow-up (#3419). The domain design pass for
+  #3419 sketched a model — `SettleRefundCommand`/`SettleRefundHandler`, a provider refund attempt
+  modelled as another `Payment` row of `SettlementKind.Refund` against the same `Order` (DEC-072
+  ledger shape), a `RefundOfPaymentId` back-reference — but flagged six forks it would not guess on
+  because they govern real money movement against external providers.
+- Decision:
+  1. **Partial refund status** — no new `PartiallyRefunded` status. The original charge row stays
+     `RefundOwed`; the remaining amount is derived from `Order.OutstandingKopecks` (ADR-0017:
+     paid-state is derived, never stored). Transition to `Refunded` when `OutstandingKopecks == 0`.
+     "Partially refunded" is a projection concern, not stored state.
+  2. **`Payment.Provider` field** — add an explicit `Payment.Provider` enum (`LiqPay`, `Monobank`;
+     append-only ordinal per the enum-persistence rule in AGENTS.md). One-time deterministic backfill
+     from `MonobankInvoiceId IS NOT NULL`; the field is authoritative thereafter — refund dispatch
+     must not fall back to the nullability heuristic once it exists.
+  3. **Scope** — v1 ships **LiqPay only**, behind an `IRefundProvider` abstraction. Monobank is a fast
+     follow, blocked on verifying `invoice/cancel` semantics (partial amounts, sync-vs-webhook) against
+     live provider docs. Unverified provider mechanics never ship against real money.
+  4. **Idempotency guard strength** — a DB-level partial unique index is required; an app-level check
+     alone is not sufficient (TOCTOU under concurrent hosts):
+     `CREATE UNIQUE INDEX uq_payments_pending_refund ON payments (tenant_id, order_id) WHERE kind = 'Refund' AND status = 'Pending'`.
+     Keep the app-level check for a friendly error message. A third layer — a unique idempotency key
+     (`order_id`) — goes on the provider refund call itself.
+  5. **Manual override** — supported in v1, as a separate typed path: `Source = ManualReconciliation`,
+     requiring actor identity + provider transaction reference, with a full audit trail and no provider
+     call. Recorded as attested-by-human, distinct from provider-confirmed, so it satisfies #3419's
+     AC#3 ("reflect the real provider outcome") honestly and visibly in reports rather than by omission.
+  6. **Ambiguous provider outcome** — a three-valued outcome: `ConfirmedSuccess` / `ConfirmedRejected` /
+     `Unknown` (`RequiresVerification`). A timeout is never treated as failure and never blindly
+     retried. Policy is query-before-retry (LiqPay `action=status` by order_id), then decide. A
+     reconciliation job drains stuck `Unknown` rows.
+- Constitutional alignment: same as DEC-069 — no automatic money movement without an explicit,
+  auditable action; an ambiguous provider outcome is recorded as ambiguous, never guessed into a
+  false success or a false failure that risks a double refund.
+- Coupling: implements the model DEC-069 deferred; `PaymentStatus` gains `RefundFailed` (append-only,
+  next ordinal, per AGENTS.md); ties into DEC-072's `Order`/ledger shape (the refund attempt is a
+  settlement row, not a new aggregate).
+- Impacted Docs: `docs/domain/decision-log.md` (this entry); #3419 acceptance criteria / design
+  sources reviewed field.
+- Risks if Delayed: #3419 stays blocked; the refund-owed obligations recorded under DEC-069 accumulate
+  with no settlement path.
+- Next Action: unblock and implement #3419 against this ruling.
+
 ## DEC-070
 - Title: Rescheduling a paid booking — withhold the pay key immediately; carry the payment via a settlement reference as a follow-up
 - Status: Decided
