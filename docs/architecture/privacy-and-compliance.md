@@ -66,7 +66,11 @@ studio settings. The correlation, not any single field, is the disclosure.
 **It is not fixable from the client, and this was measured rather than reasoned.** `credentials:
 'omit'` is set, and `referrerPolicy: 'no-referrer'` was added on review — but reading the actual wire
 headers over CDP on the real settings page, with and without that line, showed `Origin: <our host>`
-sent identically both times and no `Referer` in either. No client-side fetch option removes `Origin`;
+sent identically both times and no `Referer` in either. The missing `Referer` is not that option's
+doing: `SecurityHeadersMiddleware` sets **`Referrer-Policy: no-referrer` for the whole site**, which
+is the actual control — so *that* line is where a one-character edit would silently widen what
+komoot receives, and it would not show up anywhere near the geocoder code. No client-side fetch
+option removes `Origin`;
 `mode: 'no-cors'` would, at the price of an opaque response the feature cannot read. So the header
 stays until the call stops leaving the browser at all. The call does not pass through us, so we can
 neither mask any of the three nor see the request.
@@ -99,11 +103,13 @@ other two are not, and the ruling accepts that pairing for now on the explicit u
    without touching the client, turning komoot's fair-use limit into a quota we control. Tracked as
    **#3537**. Note this is the *only* remedy for the origin half: unlike the IP, no header setting
    reduces it, so #3537 is not merely the tidier option here — it is the whole fix.
-4. **`referrerPolicy: 'no-referrer'` in `photon-autocomplete.js` stays, and must not be read as
-   having solved this.** It suppresses `Referer`, which measurement showed was not being sent
-   anyway; `Origin` is unaffected. It is kept as a pin against a future change to the page's referrer
-   policy, not as a control over what is described above. Removing it is harmless; *citing* it as the
-   reason our host is not disclosed would be wrong, which is why the comment beside it says so.
+4. **`Referrer-Policy: no-referrer` in `SecurityHeadersMiddleware` is a control over this entry**, and
+   nothing near the geocoder says so. Relaxing it site-wide — a plausible thing to do for an unrelated
+   reason — starts sending a `Referer` to komoot on every keystroke batch, widening this disclosure
+   without touching any file this entry names. Change it and update this section in the same commit.
+   The `referrerPolicy: 'no-referrer'` on the fetch itself is a local pin behind that header, not a
+   second control and not the reason our host is or is not disclosed; the comment beside it says so,
+   because citing it as protection is the easy mistake.
 
 **When this must be revisited** — any of these changes what is disclosed, and the entry is updated
 *with* the change: suggestions reaching a surface used by **clients** rather than studio owners

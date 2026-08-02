@@ -88,13 +88,16 @@ export async function start(dotNetRef, container, apiKey, baseUrl) {
                 // The endpoint is public and anonymous; sending credentials would be pointless and
                 // would leak cookies to a third-party host.
                 credentials: 'omit',
-                // Suppresses the Referer header. Keep it, but do NOT read it as "our host is not
-                // disclosed": a `fetch` in cors mode ALWAYS sends `Origin`, and no client-side option
-                // can remove it. Measured over CDP against photon.komoot.io on the real settings page
-                // — with and without this line, the wire headers carried
-                // `Origin: <our host>` identically, and no Referer either way. So this line closes a
-                // header that was not open, and the disclosure of our origin is not fixable from here.
-                // Only the backend proxy (#3537) removes it, together with the user's IP.
+                // Belt to the site-wide brace, and NOT the thing keeping our host out of the request.
+                // Measured over CDP against photon.komoot.io on the real settings page: with and
+                // without this line the wire headers carried `Origin: <our host>` identically, and no
+                // Referer either way. The Referer is already suppressed for the whole site by
+                // SecurityHeadersMiddleware's `Referrer-Policy: no-referrer` — so edit THAT line and
+                // this disclosure changes, silently, while a reader of this file sees no difference.
+                // `Origin` is a different header with no such switch: a `fetch` in cors mode always
+                // sends it and no client-side option removes it. Only the backend proxy (#3537) does,
+                // together with the user's IP. See privacy-and-compliance.md → Third-Party Data
+                // Recipients before changing any of this.
                 referrerPolicy: 'no-referrer',
                 headers: { 'Accept': 'application/json' }
             });
