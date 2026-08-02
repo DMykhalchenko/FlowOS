@@ -33,15 +33,23 @@ internal sealed class SecurityHeadersMiddleware
     private const string GtmScriptSrc = "https://www.googletagmanager.com";
     private const string GtmConnectSrc = "https://*.google-analytics.com https://*.googletagmanager.com https://*.analytics.google.com";
 
+    // #3518 — the embedded studio-location map is a Maps Embed API IFRAME (google.com/maps/embed/...), not
+    // a script; the CSP directive it needs is frame-src, not script-src. Added to the policy ONLY when a
+    // browser-restricted key is configured (GoogleMaps:BrowserApiKey), same gating pattern as GTM above —
+    // an unconfigured env keeps the strict no-frames policy unchanged.
+    private const string GoogleMapsFrameSrc = "https://www.google.com";
+
     private readonly RequestDelegate _next;
     private readonly bool _isDevelopment;
     private readonly bool _analyticsEnabled;
+    private readonly bool _mapsEnabled;
 
     public SecurityHeadersMiddleware(RequestDelegate next, IWebHostEnvironment env, IConfiguration config)
     {
         _next = next;
         _isDevelopment = env.IsDevelopment();
         _analyticsEnabled = !string.IsNullOrWhiteSpace(config["Analytics:Gtm:ContainerId"]);
+        _mapsEnabled = !string.IsNullOrWhiteSpace(config["GoogleMaps:BrowserApiKey"]);
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -83,6 +91,7 @@ internal sealed class SecurityHeadersMiddleware
                 $"connect-src 'self'{(_analyticsEnabled ? " " + GtmConnectSrc : "")}; " +
                 "img-src 'self' data:; " +
                 "font-src 'self'; " +
+                $"frame-src {(_mapsEnabled ? GoogleMapsFrameSrc : "'none'")}; " +
                 "frame-ancestors 'none'";
         }
 

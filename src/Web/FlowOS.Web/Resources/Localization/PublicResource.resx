@@ -541,6 +541,9 @@
   <data name="StudioClasses.ViewOnGoogleMaps" xml:space="preserve">
     <value>View on Google Maps</value>
   </data>
+  <data name="StudioClasses.MapLabel" xml:space="preserve">
+    <value>Studio location map</value>
+  </data>
   <data name="StudioClasses.Empty" xml:space="preserve">
     <value>No upcoming classes scheduled.</value>
   </data>

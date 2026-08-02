@@ -69,6 +69,23 @@
         color: var(--sumi-2, #574f43);
     }
 
+    /* #3518 — the embedded studio-location map. A fixed aspect-ratio box (not a fixed height) so it holds
+       its layout slot before the iframe's own content paints — no reflow when the (lazy-loaded) embed
+       finishes loading. 12px radius matches .cls-card below. */
+    .cls-map {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .cls-map iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+
     .cls-empty {
         display: flex;
         flex-direction: column;

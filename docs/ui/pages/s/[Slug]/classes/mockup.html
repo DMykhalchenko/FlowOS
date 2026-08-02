@@ -50,6 +50,9 @@ body { margin:0; font-family: var(--sans); }
 .mo-cell.muted { opacity:.4; }
 .mo-num { font-family:var(--serif); font-size:14px; }
 .mo-density { margin-top:auto; font-size:11px; font-weight:600; color:var(--take); }
+/* #3518 — schematic stand-in for the live Maps Embed API iframe (a mockup does not make a real Google
+   Maps call); the shipped page renders an actual <iframe>, see spec.md → Map. */
+.cls-map-mock { width:100%; aspect-ratio:16/9; border-radius:12px; background:var(--paper-1); border:1px solid var(--line-1); display:flex; align-items:center; justify-content:center; color:var(--sumi-3); font-size:12px; margin-bottom:24px; }
 </style>
 </head>
 <body>
@@ -69,6 +72,7 @@ body { margin:0; font-family: var(--sans); }
         <div class="studio-avatar">AL</div>
         <div><h1 class="studio-name">Ada's Yoga Loft</h1><p class="studio-sub">Downtown studio · View on Google Maps</p></div>
       </div>
+      <div class="cls-map-mock">Embedded map (rendered only with a tenant address + platform Maps key)</div>
       <div class="cls-day-group">
         <div class="cls-day-label">Today</div>
         <div class="cls-card">

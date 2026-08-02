@@ -10,6 +10,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject FlowOS.Web.Scheduling.StudioTime StudioTime
+@inject IConfiguration Configuration
 
 <PageTitle>@(StudioName is not null ? StudioName + Localizer["StudioClasses.ClassesSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
@@ -72,6 +73,21 @@ else
                 }
             </div>
         </header>
+
+        @* #3518 — embedded studio-location map. Omitted cleanly (no broken/empty embed) when the tenant has
+           no usable address or no platform Maps key is configured, the same omission posture as the
+           LocalBusiness hasMap JSON-LD field above. lazy-loaded so it never blocks the rest of the page. *@
+        @if (MapEmbedUrl is { } mapUrl)
+        {
+            <div class="cls-map">
+                <iframe
+                    src="@mapUrl"
+                    title="@Localizer["StudioClasses.MapLabel"]"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade">
+                </iframe>
+            </div>
+        }
 
         @* View switcher — desktop only (CSS hides it on mobile, which stays agenda-locked). *@
         <div class="cls-switcher">
@@ -204,6 +220,7 @@ else
     private bool _notFound;
     private bool _loaded;
     private IReadOnlyList<PublicClassSlot> _slots = [];
+    private string? _mapsApiKey;
 
     private PublicCalendarView _view = PublicCalendarView.Agenda;
     private int _viewIndex = 2; // Список (agenda) — the default, and the only reachable state on mobile.
@@ -251,13 +268,32 @@ else
     private IEnumerable<DateOnly> MonthCells => Enumerable.Range(0, 42).Select(MonthGridStart.AddDays);
     private string MonthLabel => MonthStart.ToString("MMMM yyyy");
 
-    protected override void OnInitialized() =>
+    protected override void OnInitialized()
+    {
         _viewLabels =
         [
             Localizer["StudioClasses.ViewWeek"],
             Localizer["StudioClasses.ViewMonth"],
             Localizer["StudioClasses.ViewAgenda"],
         ];
+        _mapsApiKey = Configuration["GoogleMaps:BrowserApiKey"];
+    }
+
+    // #3518 — a Maps Embed API iframe URL, or null when either side is missing: no tenant address (nothing
+    // to show a map OF) or no platform browser key configured (the server-side gate for the "invalid/missing
+    // key" degrade case in the AC — an iframe cannot fire a script onerror the way a JS-API load can).
+    // Absent either input, the section is omitted rather than rendering a broken embed.
+    private string? MapEmbedUrl
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_mapsApiKey) || _nap?.StreetAddress is not { Length: > 0 } street)
+                return null;
+
+            var query = _nap.AddressLocality is { Length: > 0 } locality ? $"{street}, {locality}" : street;
+            return $"https://www.google.com/maps/embed/v1/place?key={Uri.EscapeDataString(_mapsApiKey)}&q={Uri.EscapeDataString(query)}";
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {

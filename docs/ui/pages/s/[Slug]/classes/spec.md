@@ -64,9 +64,18 @@ Placement: on the card's footer line with the capacity state — price first (it
 
 The month day-cell aggregate shows density only, not price; the price appears in the tap-day agenda panel, which renders the same agenda card.
 
+## Map (#3518, TRC-GOOGLE-MAPS-002)
+
+Below the studio header, a Google **Maps Embed API** iframe (`https://www.google.com/maps/embed/v1/place?key=…&q=<street>, <locality>`) shows the studio's location — a live map, not only the existing "View on Google Maps" GBP text-link (which stays, unchanged, as a separate affordance when a `GoogleBusinessProfileUrl` is configured).
+
+- **Rendered only when both** the tenant has a usable `StreetAddress` **and** a platform Maps browser key (`GoogleMaps:BrowserApiKey`) is configured — the same clean-omission posture as the `LocalBusiness` `hasMap` JSON-LD field: no broken/empty embed, the section simply does not render. `AddressLocality` is appended to the query when present, but is not required on its own.
+- **Key model**: a single **platform-owned**, HTTP-referrer-restricted browser key (owner ruling #3517, `docs/architecture/google-integration-blueprint.md` → *Maps Platform Key Posture*) — never a per-tenant key. The key is read server-side from config and interpolated into the iframe `src`; the CSP `frame-src` directive allow-lists `https://www.google.com` only when the key is configured (`SecurityHeadersMiddleware`).
+- **Never blocks or slows the page**: `loading="lazy"` (native browser lazy-load, no custom JS) and a fixed `16/9` aspect-ratio box (`.cls-map`) so the layout holds its slot before the iframe paints — no reflow.
+- **Degrade posture**: the "invalid/rate-limited key" case in the AC is handled **server-side, at the presence check** — an iframe embed has no script `onerror` to hook (unlike the Maps JS API), so a configured-but-wrong key is an ops-level misconfiguration, not something the page can detect and recover from client-side. An **unconfigured** key (the common case pre-rollout) cleanly omits the section rather than shipping a broken `key=` param.
+
 ## Views (component inventory)
 
-- **Agenda** (default; the **only** view on mobile, and the fallback if week/month can't render) — the existing flat, day-grouped chronological list, upgraded to the four capacity states above and a real loading skeleton. Studio header (avatar-initials + name + subtitle + optional GBP link) unchanged. Each slot is a `cls-card`: time range · title · price · capacity state · book/waitlist affordance (or inert when cancelled).
+- **Agenda** (default; the **only** view on mobile, and the fallback if week/month can't render) — the existing flat, day-grouped chronological list, upgraded to the four capacity states above and a real loading skeleton. Studio header (avatar-initials + name + subtitle + optional GBP link) unchanged, followed by the map (above) when applicable. Each slot is a `cls-card`: time range · title · price · capacity state · book/waitlist affordance (or inert when cancelled).
 - **Week** (desktop default, ≥ the tablet breakpoint) — seven day-columns across the current week, each listing its slots as compact rows carrying the same capacity state; prev/next week paging. Collapses to **agenda** below the breakpoint (CSS, never `if(IsMobile)`).
 - **Month** — a day-cell grid (same §5 month-grid law as `FlowCalendar`: rounded cells, fixed day number, up to N stacked event lines + `+N` overflow) showing per-day **density**; **tapping a day → that day's agenda** (in-place panel, the same drill the admin calendar uses). Collapses to agenda on mobile.
 - **View switcher** — a `FlowSegmented` (Тиждень · Місяць · Список/Agenda), desktop only; mobile is agenda-locked. No dock (public surface).

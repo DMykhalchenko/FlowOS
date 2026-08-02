@@ -18,6 +18,7 @@ using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Infrastructure;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -77,6 +78,12 @@ public abstract class FlowOSTestContext : BunitContext
         // exercise the same Europe/Kyiv default the app falls back to.
         Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(
             new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
+
+        // #3518 — StudioClassesPage injects IConfiguration to read the platform Maps browser key
+        // (GoogleMaps:BrowserApiKey). Built empty by default, same posture as StudioTime above: most
+        // tests get the real "no key configured" omission path; a test exercising the map registers its
+        // own IConfiguration with the key set (last registration wins).
+        Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
 
         Services.RemoveAll<IAuthorizationService>();
         Services.AddSingleton<IAuthorizationService, AllowAuthorizationService>();
