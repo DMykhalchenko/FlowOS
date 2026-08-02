@@ -8,6 +8,11 @@
 // third-party SDK loaded into our origin. So it needs connect-src ONLY — script-src stays closed, which
 // is strictly stronger than the Google path (#3519), where a Google-served script executes here.
 //
+// This fetch leaves the user's browser, so komoot receives the partial address text AND the user's IP —
+// a disclosure we cannot mask from here. That it is the default was an owner ruling (#3533, DEC-074), and
+// the recipient is named in docs/architecture/privacy-and-compliance.md → Third-Party Data Recipients.
+// Changing WHAT is sent below (a lang, a session id, a location bias) changes that disclosure: update it.
+//
 // Same two constraints as the Google module, for the same reasons: it listens on 'input' itself rather
 // than letting Blazor see every keystroke (FlowLineField commits on 'change' on purpose — per-keystroke
 // round-trips on Blazor Server drop characters), and it owns no UI, so the menu stays canon .ssb-opt rows.

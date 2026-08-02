@@ -41,6 +41,52 @@ Trace ID: TRC-PRIVACY-001
 - security review for sensitive flows
 - periodic policy review and update
 
+## Third-Party Data Recipients
+
+A recipient listed here receives personal data **from the end user's own browser**, not from our
+servers, which is the case that is easiest to create without noticing: no key, no contract, no
+outbound call in our code to point at. Each entry names what is sent, who receives it, and the
+owner decision that put it there. Adding a recipient to this table is part of shipping it, not a
+follow-up.
+
+### Address suggestions — Photon on komoot's public instance (#3529/#3533, owner ruling Danylo 2026-08-02)
+
+**What is sent, by whom, to whom.** When a studio owner types into the address field in
+`/admin/settings?active=studio`, the **browser** fetches `https://photon.komoot.io/api?q=…`
+directly (`wwwroot/js/photon-autocomplete.js`). komoot therefore receives the **partial address
+text** (debounced at 300 ms, from 3 characters — so several partial forms per completed address)
+and the **user's IP address**. The call does not pass through us, so we can neither mask the IP nor
+see the request.
+
+**Decision: keep it as the production default, and disclose it.** Photon is keyless, which is what
+makes address suggestions work out of the box, and it is a plain `fetch` against a JSON endpoint —
+`connect-src` only, `script-src` stays closed. That is strictly narrower than the Google path
+(#3519), where a Google-served script executes in our origin. The data disclosed is an address the
+owner is publishing anyway, plus an IP.
+
+**What this obliges:**
+
+1. The privacy policy must state that third-party geocoding is used and **name the recipient**
+   (komoot GmbH, `photon.komoot.io`) — legal copy is tenant/platform content, not hard-coded in
+   components (`docs/ui/blueprints/privacy-consent-legal-ux.md`), so it is written where that copy
+   lives and this entry is what it must say. **There is no privacy-policy surface in this repository
+   today** — no `/privacy` route, no policy resource; the only trace of one is the registration line
+   "you accept the Terms and Privacy Policy" in `PublicResource.resx`, linking to a document that does
+   not exist here. So this entry is not a summary of published copy — it is where the obligation waits
+   until there is copy to put it in, and whoever ships that surface takes this text with them.
+2. The two alternatives stay one config key away and neither needs code: `Geo:Photon:BaseUrl` points
+   at a self-hosted Photon, `Geo:SuggestionProvider=google` switches providers where a key exists.
+3. **Proxying the call through our backend removes this entry's subject entirely** — the browser
+   calls us, we call the geocoder, and the end user's IP is never disclosed. It also buys caching of
+   repeated queries, abuse rate-limiting, and provider swaps without touching the client, turning
+   komoot's fair-use limit into a quota we control. Tracked as **#3537**.
+
+**When this must be revisited** — any of these changes what is disclosed, and the entry is updated
+*with* the change: suggestions reaching a surface used by **clients** rather than studio owners
+(this table's subject is currently the owner alone); sending anything beyond the typed address (a
+`lang`, a session id, a viewport bias derived from the user's location); or a second keyless
+third-party service adopted the same way.
+
 ## Deferred Controls — decided, not yet required
 
 A control listed here is one whose absence is a **deliberate decision with a stated trigger**, not

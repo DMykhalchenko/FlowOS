@@ -2259,6 +2259,47 @@ code-anchor) and are removed from that file as they are formalized.
 
 ---
 
+## DEC-074
+- Title: A public third-party geocoder stays the default for address suggestions, and is disclosed by name
+- Status: Decided
+- Priority: P2
+- Owner: Danylo (owner ruling, 2026-08-02)
+- Decision Deadline: before the change reaches production (staging deploys automatically; production is a
+  separate manual deploy — that gap was the window this decision had to fit in)
+- Context: #3529/PR #3531 made **Photon on komoot's public instance** the keyless default for address
+  suggestions in Studio settings, with Google behind `Geo:SuggestionProvider`. The request is made by the
+  **browser, directly to komoot**, so for every studio owner typing an address a third party we have no
+  agreement with receives the partial address text (debounced, from 3 characters) and that user's **IP
+  address**, which we cannot mask because the call never passes through us. Nobody opts in — it is the
+  default, and the *absence of a key* is exactly what makes such a flow easy to adopt without noticing a
+  data flow was created. Raised in review of PR #3531 (Zenbook).
+- Options:
+  1. **Keep Photon as the default and disclose it** in the privacy policy, naming the recipient. (Selected.)
+  2. **Self-host Photon** — `Geo:Photon:BaseUrl` already makes this config-only; no data leaves our
+     infrastructure, at the cost of hosting and refreshing a large index.
+  3. **Default to Google** where a key exists — trades a fetch for a third-party script executing in our
+     origin, a strictly wider CSP posture (#3519).
+  4. **No suggestions in production** — a plain text field, zero disclosure, and no coordinates.
+- Decision (variant 1): the data disclosed is an address the owner is publishing anyway plus an IP, and the
+  Photon path is a plain `fetch` — `connect-src` only, `script-src` stays closed — so it is narrower than
+  the Google alternative it replaced, not wider. Rejected 2 (real cost, no user-visible gain today; stays
+  one config key away if the calculus changes). Rejected 3 (worse CSP posture, and needs a key that exists
+  nowhere — see #3528). Rejected 4 (removes working functionality to avoid a disclosure that a sentence of
+  policy text discharges).
+- Constitutional alignment: a data flow the user did not choose is disclosed by name, not left implicit —
+  the same principle as recording a disclosure rather than assuming standing (#3128).
+- Coupling: the obligations this creates, and when the decision must be revisited, are recorded in
+  `docs/architecture/privacy-and-compliance.md` → *Third-Party Data Recipients*, which is the operative
+  document; this entry records why. Proxying the call through our own backend would remove the exposure
+  entirely — **#3537**.
+- Risks if Delayed: the default ships to production undecided, which is how defaults are normally decided —
+  by nobody, and discovered later.
+- Next Action: the privacy-policy copy states third-party geocoding is used and names komoot GmbH (the
+  obligation is recorded in privacy-and-compliance.md; the copy itself is tenant/platform content, not
+  repository code); #3537 carries the backend-proxy option.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
