@@ -51,6 +51,24 @@ follow-up.
 
 ### Address suggestions — Photon on komoot's public instance (#3529/#3533, owner ruling Danylo 2026-08-02)
 
+> **RESOLVED at the source by #3537 (2026-08-02).** The browser no longer calls a geocoder at all: it
+> calls our own `/geo/suggest`, and we call Photon server-side. **All three disclosed items are gone in
+> one move** — the end user's IP, our `Origin`, and the browser-to-komoot connection itself. The Photon
+> host was **removed** from the CSP `connect-src` rather than left unused, so a stray client-side call
+> would now fail loudly instead of quietly succeeding.
+>
+> What still leaves our infrastructure is the **address text**, now sent by **us**, from one server
+> address, with repeats served from a 6-hour cache — so a query typed twice is disclosed once. komoot
+> can no longer associate a query with an end user, because it never sees one.
+>
+> Verified live, not from the diff: typing into the real settings field produced **0** requests to any
+> geocoder, **2** to `/geo/suggest`, **5** menu rows of real data and **0** CSP violations. The last two
+> are the control — a silently broken autocomplete would also produce zero geocoder requests.
+>
+> The description below is kept as the record of what was disclosed and why the decision was accepted at
+> the time. It is **history now, not current behaviour** — read it for the reasoning, not for what the
+> product does.
+
 **What is sent, by whom, to whom.** When a studio owner types into the address field in
 `/admin/settings?active=studio`, the **browser** fetches `https://photon.komoot.io/api?q=…`
 directly (`wwwroot/js/photon-autocomplete.js`). komoot therefore receives three things, not two:
@@ -97,7 +115,8 @@ other two are not, and the ruling accepts that pairing for now on the explicit u
    deferral, and a deferral without a ticket is one nobody announced.
 2. The two alternatives stay one config key away and neither needs code: `Geo:Photon:BaseUrl` points
    at a self-hosted Photon, `Geo:SuggestionProvider=google` switches providers where a key exists.
-3. **Proxying the call through our backend removes this entry's subject entirely** — the browser
+3. ~~**Proxying the call through our backend removes this entry's subject entirely**~~ — **DONE (#3537).**
+   The browser
    calls us, we call the geocoder, and neither the end user's IP nor the correlating `Origin` is
    ever disclosed. It also buys caching of repeated queries, abuse rate-limiting, and provider swaps
    without touching the client, turning komoot's fair-use limit into a quota we control. Tracked as
