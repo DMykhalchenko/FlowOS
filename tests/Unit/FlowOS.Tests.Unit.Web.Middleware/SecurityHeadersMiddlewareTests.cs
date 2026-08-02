@@ -143,10 +143,13 @@ public sealed class SecurityHeadersMiddlewareTests
         Assert.DoesNotContain("googletagmanager", csp);
     }
 
-    // #3518 — with a browser-restricted Maps key configured, the studio-location embed's host joins
-    // frame-src ONLY (it is an iframe, not a script — script-src/connect-src stay untouched by Maps).
+    // #3518 gave the Maps key ONE directive — frame-src, for the studio-location embed iframe. #3519 adds
+    // the second consumer of the same key: Places Autocomplete is the Maps JS API, so it needs script-src
+    // (the loader and its runtime chunks) and connect-src (the Places endpoint) as well. The assertion
+    // this test used to carry — that script-src/connect-src stay 'self' with Maps on — is retired with
+    // the behaviour it described, not weakened around.
     [Fact]
-    public async Task InvokeAsync_WhenMapsConfigured_WidensFrameSrc_ButNothingElse()
+    public async Task InvokeAsync_WhenMapsConfigured_WidensFrameScriptAndConnectSrc()
     {
         var context = new DefaultHttpContext();
         var middleware = new SecurityHeadersMiddleware(
@@ -156,8 +159,10 @@ public sealed class SecurityHeadersMiddlewareTests
 
         var csp = context.Response.Headers["Content-Security-Policy"].ToString();
         Assert.Contains("frame-src https://www.google.com;", csp);
-        Assert.Contains("script-src 'self';", csp);
-        Assert.Contains("connect-src 'self';", csp);
+        Assert.Contains("script-src 'self' https://maps.googleapis.com https://maps.gstatic.com;", csp);
+        Assert.Contains("connect-src 'self' https://maps.googleapis.com;", csp);
+        // img-src stays closed (ADR-0011): the autocomplete renders our own menu, so no Google image
+        // is ever fetched — the media non-extractability guarantee is untouched by this feature.
         Assert.Contains("img-src 'self' data:;", csp);
     }
 
@@ -173,6 +178,10 @@ public sealed class SecurityHeadersMiddlewareTests
         var csp = context.Response.Headers["Content-Security-Policy"].ToString();
         Assert.Contains("frame-src 'none';", csp);
         Assert.DoesNotContain("google.com", csp);
+        // The control for the widening above: with no key, NEITHER directive Maps touches is opened —
+        // an unconfigured environment keeps exactly the strict policy it had before #3518/#3519.
+        Assert.Contains("script-src 'self';", csp);
+        Assert.Contains("connect-src 'self';", csp);
     }
 
     private static IWebHostEnvironment MakeEnv(string environmentName)

@@ -130,7 +130,7 @@ public sealed class ContentPagesFeedSourceTests
         public Task<string?> GetSlugAsync(TenantId tenantId, CancellationToken ct) => Task.FromResult(_slug);
 
         public Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
-        public Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, CancellationToken ct) => throw new NotSupportedException();
+        public Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, double? latitude, double? longitude, CancellationToken ct) => throw new NotSupportedException();
         public Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken ct) => throw new NotSupportedException();
         public Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();

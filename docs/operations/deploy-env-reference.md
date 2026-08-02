@@ -28,6 +28,7 @@ Convention: env-var form uses `__` for the .NET config `:` separator (`Auth__Jwt
 | `LiqPay__PrivateKey` | secret | `PaymentsInfrastructureExtensions` | LiqPay signing; empty ⇒ LiqPay unconfigured (liqpay-setup.md) |
 | `Monobank__Token` | secret | `PaymentsInfrastructureExtensions` | Monobank invoices; empty ⇒ unconfigured |
 | `Telegram__WebhookBaseUrl` | setting | `TelegramAdminEndpoints` | public base URL for webhook registration |
+| `GoogleMaps__BrowserApiKey` | secret | `GoogleMaps:BrowserApiKey` | Platform-owned **browser** key, HTTP-referrer-restricted to FlowOS domains (google-integrations-setup.md → *Maps Platform*). Drives the public studio map (#3518) and Studio Settings address autocomplete (#3519), and gates the CSP widening for both — empty ⇒ both features off and the strict policy unchanged. Never use this key for Geocoding/Directions (server-side, IP-restricted — see the blueprint's key posture). |
 | `Seo__BaseUrl` | setting | SEO/canonical URLs | public site base URL |
 | `Observability__OtlpEndpoint` | setting | OTel exporter | defaults to the staging `aspire-dashboard` service (#2099); unset/empty ⇒ no OTLP export |
 | `Observability__OtlpApiKey` | secret | OTel exporter | sent as the `x-otlp-api-key` header; must match `ASPIRE_DASHBOARD_OTLP_API_KEY` below |

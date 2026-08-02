@@ -231,8 +231,46 @@
 }
 
 .ssb-opt:hover { background: var(--paper-2); color: var(--sumi); }
+.ssb-opt:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; background: var(--paper-2); }
 .ssb-opt.sel { color: var(--take); font-weight: 600; }
 .ssb-opt .tick { color: var(--take); }
+
+/* ── Places Autocomplete on the address row (#3519) ──
+   The suggestion menu reuses .ssb-menu / .ssb-opt above — the timezone select's vocabulary — so the
+   items carry canon styling. Google's own .pac-container is never attached; see the component spec. */
+.ssb-ac {
+    position: relative;
+}
+
+/* Two-line row: matched street over its locality. The base .ssb-opt is a single-line space-between
+   row (label + tick), so the suggestion variant overrides the axis rather than forking the component. */
+.ssb-opt--sug {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+}
+
+.ssb-opt-main {
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.ssb-opt-sub {
+    font-size: 11px;
+    color: var(--sumi-3);
+}
+
+/* Required by Google's Places policy whenever predictions are shown outside a Google map. */
+.ssb-menu-attr {
+    margin: 4px 0 0;
+    padding: 6px 12px 4px;
+    border-top: 1px solid var(--line);
+    font-family: var(--sans);
+    font-size: 10px;
+    letter-spacing: .02em;
+    color: var(--sumi-3);
+}
 
 /* ── Provider switch — rendered as the trailing control of an AssistRow (component-canon §6a).
    44px touch area, 40×22 visual track (§2 Switch, §4 no pill badge). ── */

@@ -52,6 +52,20 @@ This is a source of truth for:
 - Severity: High
 - Error Code: `tenant.settings_incomplete`
 
+### INV-TEN-004
+- Context: Platform / Tenancy
+- Aggregate: Tenant
+- Rule: A tenant's geographic coordinates are stored as a whole pair or not at all — never one half, and never a value outside latitude ±90 / longitude ±180. Coordinates are captured from a Places Autocomplete selection, never typed by the owner.
+- Severity: Medium
+- Error Code: `tenant.invalid_coordinates`
+
+### INV-TEN-005
+- Context: Platform / Tenancy
+- Aggregate: Tenant
+- Rule: Stored coordinates require a street address to accompany them. The reverse does not hold — an address without coordinates is the normal state for a tenant whose address was typed as free text or predates #3519.
+- Severity: Medium
+- Error Code: `tenant.coordinates_require_address`
+
 ### INV-PRIV-001
 - Context: Platform / Privacy
 - Aggregate: PrivacyRequest

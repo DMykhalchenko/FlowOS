@@ -73,6 +73,8 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
              .HasDefaultValue(Tenant.DefaultTimeZoneId);
             b.Property(t => t.StreetAddress).HasColumnName("street_address").HasMaxLength(500);
             b.Property(t => t.AddressLocality).HasColumnName("address_locality").HasMaxLength(200);
+            b.Property(t => t.Latitude).HasColumnName("latitude");
+            b.Property(t => t.Longitude).HasColumnName("longitude");
             b.Property(t => t.Telephone).HasColumnName("telephone").HasMaxLength(50);
             b.Property(t => t.GoogleBusinessProfileUrl).HasColumnName("google_business_profile_url").HasMaxLength(2048);
             b.Ignore(t => t.DomainEvents);

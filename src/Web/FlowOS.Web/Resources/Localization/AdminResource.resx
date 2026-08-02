@@ -2002,6 +2002,12 @@
   <data name="StudioSettings.SaveError" xml:space="preserve">
     <value>An unexpected error occurred.</value>
   </data>
+  <data name="StudioSettings.AddressSuggestions" xml:space="preserve">
+    <value>Address suggestions</value>
+  </data>
+  <data name="StudioSettings.PoweredByGoogle" xml:space="preserve">
+    <value>Powered by Google</value>
+  </data>
   <data name="StudioSettings.Saved" xml:space="preserve">
     <value>Saved</value>
   </data>

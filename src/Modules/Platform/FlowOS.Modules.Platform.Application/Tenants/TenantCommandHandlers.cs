@@ -86,6 +86,8 @@ public sealed class UpdateStudioSettingsHandler
             command.Telephone,
             command.GoogleBusinessProfileUrl,
             command.TimeZoneId,
+            command.Latitude,
+            command.Longitude,
             DateTimeOffset.UtcNow);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
