@@ -69,10 +69,39 @@ public sealed class TenantCoordinatesPersistenceTests : IAsyncLifetime
             var reloaded = await read.Tenants.AsNoTracking().FirstAsync(t => t.Id == id);
 
             Assert.Null(reloaded.Coordinates);
-            // Stated separately and on purpose: `Assert.Null` alone would also be satisfied by a
-            // future change that maps the pair to something nullable but lossy. This says the thing
-            // that must never happen — a silent origin — in the terms the bug would appear in.
-            Assert.NotEqual(new GeoCoordinates(0, 0), reloaded.Coordinates ?? new GeoCoordinates(1, 1));
+        }
+    }
+
+    // The other direction of the same distinction, and the one that makes the pair of tests mean
+    // something: a row that really is at the origin must read as (0, 0) and NOT as null. Without it,
+    // a mapping that turned every zero into null would satisfy the NULL test above while quietly
+    // discarding a legitimate — if rare — position. null and (0, 0) are different facts; each test
+    // pins one of them, and neither can stand for the other.
+    [Fact]
+    public async Task RowAtTheOrigin_ReadsBackAsZeroPair_NotNull()
+    {
+        await using (var ctx = new PlatformDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var id = new TenantId(Guid.NewGuid());
+
+        await using (var ctx = new PlatformDbContext(Options()))
+        {
+            ctx.Tenants.Add(NewTenant(id, "origin-coords"));
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new PlatformDbContext(Options()))
+        {
+            await ctx.Database.ExecuteSqlRawAsync(
+                "UPDATE platform.tenants SET latitude = 0, longitude = 0 WHERE id = {0}", id.Value);
+        }
+
+        await using (var read = new PlatformDbContext(Options()))
+        {
+            var reloaded = await read.Tenants.AsNoTracking().FirstAsync(t => t.Id == id);
+
+            Assert.Equal(new GeoCoordinates(0, 0), reloaded.Coordinates);
         }
     }
 
@@ -107,10 +136,14 @@ public sealed class TenantCoordinatesPersistenceTests : IAsyncLifetime
 
     // The mapping's whole justification is that the pair stays TWO PLAIN COLUMNS, so #3519's
     // migration still describes the table and none was needed. If a later change quietly turned it
-    // into an owned entity or a JSON document, both tests above would still pass while the schema had
+    // into an owned entity or a JSON document, the tests above would still pass while the schema had
     // moved underneath them — and the first sign would be a failed deploy, not a failed test.
+    //
+    // Nullability is asserted with the names, not left implied: `NOT NULL DEFAULT 0` would satisfy a
+    // name-only check while putting the null meridian into the SCHEMA — every address-less studio
+    // stored at the origin before EF ever sees the row, which no amount of mapping care could undo.
     [Fact]
-    public async Task CoordinatesAreStoredAsTwoPlainColumns()
+    public async Task CoordinatesAreStoredAsTwoPlainNullableColumns()
     {
         await using (var ctx = new PlatformDbContext(Options()))
             await ctx.Database.MigrateAsync();
@@ -119,12 +152,15 @@ public sealed class TenantCoordinatesPersistenceTests : IAsyncLifetime
         {
             var columns = await ctx.Database
                 .SqlQueryRaw<string>(
-                    "SELECT column_name AS \"Value\" FROM information_schema.columns " +
+                    "SELECT column_name || ':' || data_type || ':' || is_nullable AS \"Value\" " +
+                    "FROM information_schema.columns " +
                     "WHERE table_schema = 'platform' AND table_name = 'tenants' " +
                     "AND column_name IN ('latitude', 'longitude') ORDER BY column_name")
                 .ToListAsync();
 
-            Assert.Equal(["latitude", "longitude"], columns);
+            Assert.Equal(
+                ["latitude:double precision:YES", "longitude:double precision:YES"],
+                columns);
         }
     }
 }
