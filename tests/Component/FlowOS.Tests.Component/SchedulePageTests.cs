@@ -133,7 +133,7 @@ public sealed class SchedulePageTests : FlowOSTestContext
     }
 
     private static PractitionerCalendarDayDto MakeDay(params PractitionerCalendarSlotDto[] slots) =>
-        new(DateOnly.FromDateTime(DateTime.UtcNow), slots);
+        new(StudioToday, slots);
 
     // ANCHORED INSIDE THE CURRENTLY-RENDERED WEEK, DELIBERATELY (#2604).
     //
@@ -145,12 +145,15 @@ public sealed class SchedulePageTests : FlowOSTestContext
     // about the rendered slot fails. Reproduced on clean main at 23:35 UTC on a Sunday; the same commit
     // had passed CI 50 minutes earlier, at 22:42.
     //
-    // Noon of the current UTC day is always inside the week the calendar is showing.
-    private static DateTimeOffset TodayUtcNoon
-        => new(DateTime.UtcNow.Date.AddHours(12), TimeSpan.Zero);
+    // #3546 — this used to read "noon of the current UTC day is always inside the week the calendar is
+    // showing", and that is false: the calendar windows in STUDIO time, so for the three hours after
+    // midnight in Kyiv the UTC day is yesterday, and when the studio day is a Monday, yesterday is the
+    // previous WEEK. Anchor to the studio day instead; 09:00 UTC is noon in Kyiv.
+    private static DateTimeOffset TodayStudioNoon
+        => new(StudioToday.Year, StudioToday.Month, StudioToday.Day, 9, 0, 0, TimeSpan.Zero);
 
     private static PractitionerCalendarSlotDto MakeSlot(string title) => new(
-        Guid.NewGuid(), title, TodayUtcNoon, TodayUtcNoon.AddHours(1),
+        Guid.NewGuid(), title, TodayStudioNoon, TodayStudioNoon.AddHours(1),
         10, "BookingOpen", TenantIdValue);
 
     private sealed class FakeCollaborationClient(
