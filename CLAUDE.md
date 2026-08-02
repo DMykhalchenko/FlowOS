@@ -124,6 +124,29 @@ Three ways this goes wrong, all observed (#2504):
 - **A watch that is already running at session start is not yours** — this session could not have started it. It belongs to a previous session, its output is unreadable to you, and it holds the one-watch lock. Take it over: `pkill -f 'flowos msg watch'`, then start the Monitor task above. The same applies after `flowos update` (a live watch keeps its old binary's subscription and can silently show no deploy/CI alerts).
 
 Confirm you are actually subscribed: after `flowos msg send`, the watch echoes your own message back. If it doesn't, you are not receiving.
+
+#### One monitor, and it is this one (owner ruling, 2026-08-02)
+
+**The coordination watch is the session's only `Monitor`.** Everything the daemon already publishes to the
+chat — `flowos/ci` results per branch, `deploy.passed`/`deploy.failed`, `pipeline.failed`, `main.red`,
+stuck-agent alerts — **arrives here already**. Polling any of it a second time is duplicated work that
+costs context on every tick and tells you nothing the watch will not.
+
+Measured on the session that produced this rule: **29 `Monitor` tasks started, every one of them an
+ad-hoc wait** (`until … done` loops for CI, for test runs, for a dev server), while the same CI verdicts
+landed in the watch as `✅ flowos/ci on <branch> — ci passed`. Three PRs were polled in a loop for results
+that were being delivered anyway.
+
+So:
+
+- **Waiting for something the chat reports → do nothing.** The watch will say it. `flowos pr checks <N>`
+  once, when the notification arrives, is the whole interaction.
+- **Waiting for a local one-shot → `Bash` with `run_in_background`, never `Monitor`.** A backgrounded
+  command re-invokes you when it exits; that is exactly "tell me when the build finishes". `Monitor` is
+  for a *stream* of events, and using it for a single completion arms a task that keeps polling after the
+  answer has arrived. (The `Monitor` tool's own documentation says this; 29 out of 29 ignored it.)
+- **A second `Monitor` needs a reason you can state** — a genuine event stream nobody else publishes. If
+  the reason is "I want to know when X finishes", it is the previous bullet.
 - Start each implementation or PM session by reading `.tmp/flowos/context-index/flowos-context-guide.md`. See the `flowos-tooling` skill for the full table of daemon-maintained context files kept fresh by the `flowos-ops` daemon and when to read each one. The guide is regenerated host-local by `flowos context rebuild` (pre-commit hook) and by `flowos sync`. The same rebuild writes a *diagram index* covering two kinds of diagram: hand-authored mermaid/plantuml blocks in `docs/**` (indexed as pointers, never rendered) and **derived** diagrams under `.tmp/flowos/diagrams/` — the cross-module dependency graph and one class diagram per module — which `flowos diagram generate` writes as `.mmd` and renders to `.svg` when mermaid-cli is available.
 - For PM/iteration context, read `.tmp/flowos/reports/<owner>-<name>/current-iteration.md` and `project-health.md` (weekly, `flowos report generate` on demand — flowos-ops#550). The `docs/reports/` copies are retired stubs and do not update; see the `flowos-tooling` skill → *Daemon-maintained artifacts*.
 - **Multi-repo:** the daemon manages multiple repositories (per-repo `Repositories[]` config, composite issue key `(RepoOwner, RepoName, Number)`). **An issue or PR number means nothing without its repo:** every command that takes one accepts `--repo owner/name` and otherwise resolves the repo from the cwd's git remote, and every by-number mutation names the repo it acted on. `flowos-ops` tooling issues are filed with `gh` (`flowos issue create` is FlowOS-only). See `AGENTS.md` → *Tooling, Build & Deploy* and the `flowos-tooling` skill → *Multi-repo*.
