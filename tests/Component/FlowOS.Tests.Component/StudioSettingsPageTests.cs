@@ -288,14 +288,15 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void SelectingASuggestion_PersistsAddressAndCoordinates()
+    public async Task SelectingASuggestion_PersistsAddressAndCoordinates()
     {
         var body = RenderWithMapsKey(
             new StudioSettingsBody.ResolvedPlace("вул. Юрківська, 28", "Київ", 50.4738, 30.4901));
 
-        body.Instance.OnSuggestions([
+        // Through the renderer's dispatcher — this is what the JS module's callback does at runtime.
+        await body.InvokeAsync(() => body.Instance.OnSuggestions([
             new StudioSettingsBody.PlaceSuggestion("place-1", "вул. Юрківська, 28", "Київ, Україна")
-        ]).GetAwaiter().GetResult();
+        ]));
 
         body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".ssb-opt--sug")));
         // Google's Places policy — the credit rides with the predictions, not with the map.
