@@ -48,7 +48,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `architecture/feature-flags.md` | TRC-FEATURE-FLAGS-001 | Feature flag approach |
 | `architecture/frontend-testing-spec.md` | TRC-FE-TESTING-001 | Frontend testing spec |
 | `architecture/generic-patterns.md` | TRC-GENERIC-PATTERNS-001 | C# generics patterns |
-| `architecture/google-integration-blueprint.md` | TRC-GOOGLE-INTEGRATIONS-001 | Google integrations blueprint |
+| `architecture/google-integration-blueprint.md` | TRC-GOOGLE-INTEGRATIONS-001, TRC-GOOGLE-MAPS-001–005 | Google integrations blueprint (incl. Maps Platform capability, #3516) |
 | `architecture/governance-operating-model.md` | TRC-GOV-001 | Governance operating model (canonical TRC-GOV-001) |
 | `architecture/architecture-governance-domain-model.md` | TRC-GOV-002 | Architecture governance domain model |
 | `architecture/integration-guidelines.md` | TRC-INT-001–004 | Integration guidelines |
