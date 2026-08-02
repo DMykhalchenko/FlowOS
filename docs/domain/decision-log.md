@@ -2273,6 +2273,13 @@ code-anchor) and are removed from that file as they are formalized.
   address**, which we cannot mask because the call never passes through us. Nobody opts in — it is the
   default, and the *absence of a key* is exactly what makes such a flow easy to adopt without noticing a
   data flow was created. Raised in review of PR #3531 (Zenbook).
+- Amended during review of PR #3538 (Zenbook), and the amendment changes what is being decided: a third
+  item travels with the other two — **our own origin**, since a `fetch` in `cors` mode always sends an
+  `Origin` header. That is what turns an anonymous pair into an identifying one, because the only surface
+  issuing this request is studio settings, so the recipient learns the sender administers a studio on
+  FlowOS. Measured over CDP on the live settings page rather than argued from the spec: `Origin` is sent
+  with and without `referrerPolicy: 'no-referrer'`, and no `Referer` is sent either way — so the one-line
+  header fix proposed in review does not address it, and no client-side option does.
 - Options:
   1. **Keep Photon as the default and disclose it** in the privacy policy, naming the recipient. (Selected.)
   2. **Self-host Photon** — `Geo:Photon:BaseUrl` already makes this config-only; no data leaves our
@@ -2280,7 +2287,8 @@ code-anchor) and are removed from that file as they are formalized.
   3. **Default to Google** where a key exists — trades a fetch for a third-party script executing in our
      origin, a strictly wider CSP posture (#3519).
   4. **No suggestions in production** — a plain text field, zero disclosure, and no coordinates.
-- Decision (variant 1): the data disclosed is an address the owner is publishing anyway plus an IP, and the
+- Decision (variant 1): the data disclosed is an address the owner is publishing anyway plus an IP and our
+  origin, and the
   Photon path is a plain `fetch` — `connect-src` only, `script-src` stays closed — so it is narrower than
   the Google alternative it replaced, not wider. Rejected 2 (real cost, no user-visible gain today; stays
   one config key away if the calculus changes). Rejected 3 (worse CSP posture, and needs a key that exists

@@ -53,16 +53,31 @@ follow-up.
 
 **What is sent, by whom, to whom.** When a studio owner types into the address field in
 `/admin/settings?active=studio`, the **browser** fetches `https://photon.komoot.io/api?q=…`
-directly (`wwwroot/js/photon-autocomplete.js`). komoot therefore receives the **partial address
-text** (debounced at 300 ms, from 3 characters — so several partial forms per completed address)
-and the **user's IP address**. The call does not pass through us, so we can neither mask the IP nor
-see the request.
+directly (`wwwroot/js/photon-autocomplete.js`). komoot therefore receives three things, not two:
+the **partial address text** (debounced at 300 ms, from 3 characters — so several partial forms per
+completed address), the **user's IP address**, and — the one easiest to miss — **our own origin**,
+because a `fetch` in `cors` mode always sends an `Origin` header naming the requesting host.
+
+That third item is what makes the first two identifying rather than anonymous. An IP paired with an
+address is a stranger typing something; an IP paired with an address *and* `Origin: <our host>` says
+this person administers a studio on FlowOS, because the only surface that issues this request is
+studio settings. The correlation, not any single field, is the disclosure.
+
+**It is not fixable from the client, and this was measured rather than reasoned.** `credentials:
+'omit'` is set, and `referrerPolicy: 'no-referrer'` was added on review — but reading the actual wire
+headers over CDP on the real settings page, with and without that line, showed `Origin: <our host>`
+sent identically both times and no `Referer` in either. No client-side fetch option removes `Origin`;
+`mode: 'no-cors'` would, at the price of an opaque response the feature cannot read. So the header
+stays until the call stops leaving the browser at all. The call does not pass through us, so we can
+neither mask any of the three nor see the request.
 
 **Decision: keep it as the production default, and disclose it.** Photon is keyless, which is what
 makes address suggestions work out of the box, and it is a plain `fetch` against a JSON endpoint —
 `connect-src` only, `script-src` stays closed. That is strictly narrower than the Google path
 (#3519), where a Google-served script executes in our origin. The data disclosed is an address the
-owner is publishing anyway, plus an IP.
+owner is publishing anyway, plus an IP and our origin — the address is public by intention, the
+other two are not, and the ruling accepts that pairing for now on the explicit understanding that
+#3537 ends it.
 
 **What this obliges:**
 
@@ -73,13 +88,22 @@ owner is publishing anyway, plus an IP.
    today** — no `/privacy` route, no policy resource; the only trace of one is the registration line
    "you accept the Terms and Privacy Policy" in `PublicResource.resx`, linking to a document that does
    not exist here. So this entry is not a summary of published copy — it is where the obligation waits
-   until there is copy to put it in, and whoever ships that surface takes this text with them.
+   until there is copy to put it in, and whoever ships that surface takes this text with them. The
+   missing surface is tracked as **#3540**: an obligation recorded with nowhere to be published is a
+   deferral, and a deferral without a ticket is one nobody announced.
 2. The two alternatives stay one config key away and neither needs code: `Geo:Photon:BaseUrl` points
    at a self-hosted Photon, `Geo:SuggestionProvider=google` switches providers where a key exists.
 3. **Proxying the call through our backend removes this entry's subject entirely** — the browser
-   calls us, we call the geocoder, and the end user's IP is never disclosed. It also buys caching of
-   repeated queries, abuse rate-limiting, and provider swaps without touching the client, turning
-   komoot's fair-use limit into a quota we control. Tracked as **#3537**.
+   calls us, we call the geocoder, and neither the end user's IP nor the correlating `Origin` is
+   ever disclosed. It also buys caching of repeated queries, abuse rate-limiting, and provider swaps
+   without touching the client, turning komoot's fair-use limit into a quota we control. Tracked as
+   **#3537**. Note this is the *only* remedy for the origin half: unlike the IP, no header setting
+   reduces it, so #3537 is not merely the tidier option here — it is the whole fix.
+4. **`referrerPolicy: 'no-referrer'` in `photon-autocomplete.js` stays, and must not be read as
+   having solved this.** It suppresses `Referer`, which measurement showed was not being sent
+   anyway; `Origin` is unaffected. It is kept as a pin against a future change to the page's referrer
+   policy, not as a control over what is described above. Removing it is harmless; *citing* it as the
+   reason our host is not disclosed would be wrong, which is why the comment beside it says so.
 
 **When this must be revisited** — any of these changes what is disclosed, and the entry is updated
 *with* the change: suggestions reaching a surface used by **clients** rather than studio owners

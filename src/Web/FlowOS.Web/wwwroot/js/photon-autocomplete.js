@@ -88,6 +88,14 @@ export async function start(dotNetRef, container, apiKey, baseUrl) {
                 // The endpoint is public and anonymous; sending credentials would be pointless and
                 // would leak cookies to a third-party host.
                 credentials: 'omit',
+                // Suppresses the Referer header. Keep it, but do NOT read it as "our host is not
+                // disclosed": a `fetch` in cors mode ALWAYS sends `Origin`, and no client-side option
+                // can remove it. Measured over CDP against photon.komoot.io on the real settings page
+                // — with and without this line, the wire headers carried
+                // `Origin: <our host>` identically, and no Referer either way. So this line closes a
+                // header that was not open, and the disclosure of our origin is not fixable from here.
+                // Only the backend proxy (#3537) removes it, together with the user's IP.
+                referrerPolicy: 'no-referrer',
                 headers: { 'Accept': 'application/json' }
             });
 
