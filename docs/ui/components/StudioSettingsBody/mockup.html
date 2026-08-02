@@ -116,6 +116,14 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
 .lf-opt:hover{background:var(--paper-2);color:var(--sumi);}
 .lf-opt.sel{color:var(--take);font-weight:600;}
 .lf-opt.sel::after{content:'✓';}
+/* Places suggestion row (#3519) — the SAME .lf-menu/.lf-opt vocabulary as the timezone select,
+   two-line: matched street on top, locality under it. Never Google's own .pac-container. */
+.lf-opt.sug{flex-direction:column;align-items:flex-start;gap:2px;}
+.lf-opt-main{font-size:15px;color:var(--sumi);}
+.lf-opt-sub{font-size:11px;color:var(--sumi-3);}
+/* Google Places policy: predictions shown outside a Google map must carry the attribution. */
+.lf-menu-attr{padding:6px 12px 4px;font-size:10px;color:var(--sumi-3);border-top:1px solid var(--line);
+  margin-top:4px;letter-spacing:.02em;}
 /* error state (§4a per-field inline) */
 .lf.err .lf-input,.lf.err .lf-select{border-bottom-color:var(--err);}
 .lf.err .lf-label{color:var(--err);top:2px;font-size:11px;}
@@ -195,7 +203,17 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
       <div class="grp-head"><span class="lbl">Основне</span><span class="rule"></span></div>
       <p class="grp-sub">Часовий пояс використовується, щоб планувати заняття за місцевим часом.</p>
       <div class="row2">
-        <div class="lf"><input class="lf-input" placeholder=" " value="вул. Сумі, 12"><label class="lf-label">Адреса</label><span class="lf-bar"></span></div>
+        <!-- Address + Places Autocomplete (#3519). The field stays a plain line-field that saves what
+             was typed; the menu is an OPTIONAL accelerator, never a forced select. Suggestions render
+             as our own .lf-opt rows so they carry canon styling — Google's .pac-container is never used. -->
+        <div class="lf">
+          <input class="lf-input" placeholder=" " value="вул. Сумі, 1"><label class="lf-label">Адреса</label><span class="lf-bar"></span>
+          <div class="lf-menu" role="listbox">
+            <div class="lf-opt sug"><span class="lf-opt-main">вул. Сумська, 12</span><span class="lf-opt-sub">Харків, Україна</span></div>
+            <div class="lf-opt sug"><span class="lf-opt-main">вул. Сумі, 12</span><span class="lf-opt-sub">Київ, Україна</span></div>
+            <div class="lf-menu-attr">Powered by Google</div>
+          </div>
+        </div>
         <div class="lf"><input class="lf-input" placeholder=" " value="Київ"><label class="lf-label">Місто</label><span class="lf-bar"></span></div>
       </div>
       <div class="lf tel-err">

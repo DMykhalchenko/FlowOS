@@ -984,7 +984,11 @@ public static class AccountEndpoints
                     request.AddressLocality,
                     Telephone: null,
                     GoogleBusinessProfileUrl: null,
-                    TimeZoneId: "UTC"),
+                    TimeZoneId: "UTC",
+                    // Onboarding takes the address as free text; coordinates are captured only where a
+                    // Places suggestion is offered (Studio Settings, #3519).
+                    Latitude: null,
+                    Longitude: null),
                 cancellationToken);
         }
 

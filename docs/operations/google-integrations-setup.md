@@ -25,7 +25,12 @@ before configuring — each adds scope, review burden, and a credential to manag
    NOT recommended; a dedicated transactional provider (or SMTP) is simpler and
    avoids restricted-scope verification. Listed for completeness; prefer not to.
 
-This guide covers all three but treats #1 and #2 as the realistic ones. **Pick the
+4. **Google Maps Platform** — the embedded studio map, address autocomplete with
+   lat/lng capture, near-me search, and directions (Epic #3516). **This one is not
+   OAuth at all** — it is an API key, and it is the only item here with no consent
+   screen, no scopes and no verification. See *Maps Platform — API key* below.
+
+This guide covers all four; #1, #2 and #4 are the realistic ones. **Pick the
 minimum** — Google rewards least-privilege with fewer review hurdles.
 
 > Note: the Google Drive you already use (docs store, via the Claude integration)
@@ -219,6 +224,80 @@ Same architectural axis as LiqPay keys and the Telegram bot:
 **Recommendation:** keep Google integrations **platform-level** regardless of the
 LiqPay/Telegram decision — per-studio Google projects add disproportionate
 verification/management cost. Confirm with the Identity/Scheduling domain owner.
+
+---
+
+## Maps Platform — API key (the one credential here that is NOT OAuth)
+
+Everything else in this guide is a per-user OAuth grant, because the resource
+(a mailbox, a calendar) belongs to a specific Google account. Maps has no such
+resource: Maps JS/Embed, Places, Geocoding and Directions are stateless calls
+billed to a Google Cloud project and identified by an **API key**. So there is no
+consent screen, no scope list, and no verification step — and correspondingly, the
+key **is** the security boundary. Owner ruling and the full rationale:
+`docs/architecture/google-integration-blueprint.md` → *Maps Platform Key Posture*.
+
+### Get the key (Google Cloud Console)
+
+1. console.cloud.google.com → the **FlowOS** project (same project as sign-in).
+2. **Billing must be enabled on the project.** Maps Platform refuses to serve
+   without it — an unbilled project returns an error the user sees on the page,
+   not a quiet degradation. There is a recurring free monthly credit that covers
+   development volume comfortably; the card is required regardless.
+3. **APIs & Services → Library** → enable exactly what is in use today:
+   - **Maps Embed API** — the public studio map (#3518).
+   - **Places API (New)** — address autocomplete in Studio Settings (#3519).
+   - **Maps JavaScript API** — the loader the autocomplete widget runs on.
+
+   Do **not** enable Geocoding or Directions on this key yet; they are server-side
+   and take a *different*, IP-restricted key (#3520 / #3522).
+4. **APIs & Services → Credentials → Create credentials → API key.**
+5. Open the new key → **Application restrictions → Websites** and add the FlowOS
+   origins, nothing else:
+   - `https://flowos.org/*` (and any other production hostname)
+   - the staging hostname
+   - `http://localhost:5000/*` for local development
+6. **API restrictions → Restrict key**, and tick only the three APIs from step 3.
+7. Copy the key. Name it something like `flowos-browser-maps` so the next person
+   can tell it apart from the server key that will follow.
+
+### Why shipping this key to the browser is fine
+
+It is a **browser** key and it is meant to be public — the referrer restriction is
+what protects it, not secrecy. Any page can read it from the HTML; only a request
+whose `Referer` is a FlowOS origin is served. That is also exactly why the
+server-side APIs must never reuse it: **Geocoding and Directions do not support
+referrer restrictions at all**, so a browser-exposed key calling them would be
+usable by anyone who copied it. Those get a separate IP-restricted key.
+
+### Configure it
+
+| Where | How |
+|---|---|
+| Local dev | `GoogleMaps__BrowserApiKey=...` in your local `.env`, or `dotnet user-secrets set "GoogleMaps:BrowserApiKey" "..."` |
+| Staging / production | `GoogleMaps__BrowserApiKey` in the SOPS-encrypted env file, per `docs/operations/deploy-env-reference.md` |
+
+`appsettings.json` ships it **empty on purpose** — do not commit a key there.
+Empty means both features are simply off: the public map does not render, the
+address row is a plain text field, and the CSP stays strict (neither `frame-src`
+nor `script-src`/`connect-src` is widened). So an environment with no key is not
+broken, it is unconfigured — and nothing on screen advertises a missing feature.
+
+### Verify it works (the key is the only part that cannot be tested without one)
+
+After setting it, restart the app and check both consumers:
+
+- Public map: open `/s/sintez/classes` — the map renders only for a tenant that
+  has a **street address**; in the dev seed that is `sintez` alone.
+- Autocomplete: `/admin/settings?active=studio` as the studio owner, type at least
+  3 characters into **Вулиця та номер будинку** — suggestions appear under the
+  field with a *Powered by Google* credit. Picking one fills the city and stores
+  coordinates (`platform.tenants.latitude/longitude`); typing over it by hand
+  clears them again.
+- If suggestions never appear, open the browser console: a rejected key reports
+  `RefererNotAllowedMapError` (fix the website restrictions) or
+  `ApiNotActivatedMapError` (enable Places API (New)). A CSP violation there
+  instead means the key is set but the app was not restarted.
 
 ---
 

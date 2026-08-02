@@ -23,6 +23,9 @@
 @inject IAuthenticationSchemeProvider SchemeProvider
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IJSRuntime JS
+@inject IConfiguration Configuration
+@implements IAsyncDisposable
 
 <div class="ssb">
     @if (_forbidden)
@@ -76,17 +79,45 @@
             </div>
             <p class="ssb-grp-sub">@Localizer["StudioSettings.TimezoneHelp"]</p>
             <div class="ssb-row2">
-                <div class="ssb-col">
+                @* Address + Places Autocomplete (#3519). The suggestions are an ACCELERATOR, not a gate:
+                   this stays a line-field that saves the text it was given, so a studio Google does not
+                   know saves free text exactly as before. The menu items are our own .ssb-opt rows — the
+                   same vocabulary as the timezone select below — because Google's .pac-container attaches
+                   to document.body with its own stylesheet and would be the one unstyled control here. *@
+                <div class="ssb-col ssb-ac" @ref="_streetFieldRef">
                     <FlowLineField Label="@Localizer["StudioSettings.StreetAddress"]"
                                    Name="street-address"
                                    Value="@_streetAddress"
-                                   OnValueChange="@(e => OnField(v => _streetAddress = v, e))" />
+                                   OnValueChange="@(e => OnAddressField(v => _streetAddress = v, e))" />
+                    @if (_suggestions.Count > 0)
+                    {
+                        <button type="button" class="ssb-sel-backdrop" aria-hidden="true" @onclick="ClearSuggestions"></button>
+                        <div class="ssb-menu" role="listbox" aria-label="@Localizer["StudioSettings.AddressSuggestions"]">
+                            @foreach (var suggestion in _suggestions)
+                            {
+                                <button type="button"
+                                        role="option"
+                                        aria-selected="false"
+                                        class="ssb-opt ssb-opt--sug"
+                                        @onclick="@(() => SelectSuggestionAsync(suggestion.PlaceId))">
+                                    <span class="ssb-opt-main">@suggestion.Main</span>
+                                    @if (!string.IsNullOrWhiteSpace(suggestion.Secondary))
+                                    {
+                                        <span class="ssb-opt-sub">@suggestion.Secondary</span>
+                                    }
+                                </button>
+                            }
+                            @* Google's Places policy requires the credit whenever predictions are shown
+                               outside a Google map. Not decorative — a term of use of the data above it. *@
+                            <p class="ssb-menu-attr">@Localizer["StudioSettings.PoweredByGoogle"]</p>
+                        </div>
+                    }
                 </div>
                 <div class="ssb-col">
                     <FlowLineField Label="@Localizer["StudioSettings.City"]"
                                    Name="address-locality"
                                    Value="@_addressLocality"
-                                   OnValueChange="@(e => OnField(v => _addressLocality = v, e))" />
+                                   OnValueChange="@(e => OnAddressField(v => _addressLocality = v, e))" />
                 </div>
             </div>
             <div class="ssb-field @(_phoneError is not null ? "ssb-field--err" : "")">
@@ -224,6 +255,26 @@
     private string? _savedMessage;
     private bool _tzMenuOpen;
 
+    // #3519 — captured from a Places selection, never typed. The owner sees an address; the coordinate
+    // pair is a side effect of choosing one, and is shown nowhere.
+    private double? _latitude;
+    private double? _longitude;
+
+    private ElementReference _streetFieldRef;
+    private IJSObjectReference? _placesModule;
+    private IJSObjectReference? _placesHandle;
+    private DotNetObjectReference<StudioSettingsBody>? _selfRef;
+    private List<PlaceSuggestion> _suggestions = [];
+
+    // The same platform-owned, referrer-restricted browser key the public embedded map uses (#3518).
+    // Empty in appsettings.json, so the menu is off everywhere until ops sets it — and with no key this
+    // row is exactly the pre-#3519 line-field, announcing nothing.
+    private string? MapsApiKey => Configuration["GoogleMaps:BrowserApiKey"];
+
+    private bool AutocompleteEnabled => !string.IsNullOrWhiteSpace(MapsApiKey);
+
+    public sealed record PlaceSuggestion(string PlaceId, string Main, string Secondary);
+
     private static readonly IReadOnlyList<TimeZoneInfo> TimeZones =
         TimeZoneInfo.GetSystemTimeZones().OrderBy(tz => tz.Id, StringComparer.Ordinal).ToList();
 
@@ -306,6 +357,8 @@
             _telephone = _settings.Telephone ?? string.Empty;
             _gbpUrl = _settings.GoogleBusinessProfileUrl ?? string.Empty;
             _timeZone = _settings.TimeZoneId;
+            _latitude = _settings.Latitude;
+            _longitude = _settings.Longitude;
         }
 
         var disciplines = await SettingsClient.GetDisciplinesWelcomedAsync(_tenantId.Value, CancellationToken.None);
@@ -321,6 +374,95 @@
     {
         assign(e.Value?.ToString() ?? string.Empty);
         await SaveInfoAsync();
+    }
+
+    // #3519 — editing the address BY HAND drops the coordinates the previous choice captured. Once the
+    // text no longer describes the place that pin was taken for, stale coordinates are worse than none:
+    // they put the map and near-me search at an address the studio has stopped claiming, silently and
+    // with nothing on screen to reveal it. Free text stores no coordinates rather than guessing.
+    private async Task OnAddressField(Action<string> assign, ChangeEventArgs e)
+    {
+        assign(e.Value?.ToString() ?? string.Empty);
+        _latitude = null;
+        _longitude = null;
+        await SaveInfoAsync();
+    }
+
+    // Invoked from the JS module after its own debounce — the typed value never round-trips per keystroke
+    // (FlowLineField commits on change on purpose), only the prediction list does.
+    [JSInvokable]
+    public async Task OnSuggestions(PlaceSuggestion[] suggestions)
+    {
+        _suggestions = [.. suggestions];
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void ClearSuggestions() => _suggestions = [];
+
+    private async Task SelectSuggestionAsync(string placeId)
+    {
+        _suggestions = [];
+
+        if (_placesModule is null)
+            return;
+
+        var resolved = await _placesModule.InvokeAsync<ResolvedPlace?>("resolve", placeId, MapsApiKey);
+
+        // Google could not resolve the choice: keep what was typed and capture no coordinates. That is
+        // the free-text path, not an error the owner has to act on.
+        if (resolved is null)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(resolved.Street))
+        {
+            _streetAddress = resolved.Street;
+            await _placesModule.InvokeVoidAsync("setInputValue", _streetFieldRef, resolved.Street);
+        }
+
+        if (!string.IsNullOrWhiteSpace(resolved.Locality))
+            _addressLocality = resolved.Locality;
+
+        _latitude = resolved.Latitude;
+        _longitude = resolved.Longitude;
+
+        await SaveInfoAsync();
+    }
+
+    public sealed record ResolvedPlace(string? Street, string? Locality, double? Latitude, double? Longitude);
+
+    // Not gated on firstRender: the address field does not exist until the tenant's settings have loaded,
+    // and on a forbidden tenant it never does — so binding to it on the first render would hand JS an
+    // element reference to markup that was not written. `_placesModule` is the once-only latch instead.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_placesModule is not null || !AutocompleteEnabled || _forbidden || _settings is null)
+            return;
+
+        _selfRef = DotNetObjectReference.Create(this);
+        _placesModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/places-autocomplete.js");
+        _placesHandle = await _placesModule.InvokeAsync<IJSObjectReference?>("start", _selfRef, _streetFieldRef, MapsApiKey);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        // A circuit that has already gone (navigation, a dropped connection) makes every interop call
+        // throw — teardown must not be the thing that surfaces that.
+        try
+        {
+            if (_placesHandle is not null)
+            {
+                await _placesHandle.InvokeVoidAsync("dispose");
+                await _placesHandle.DisposeAsync();
+            }
+
+            if (_placesModule is not null)
+                await _placesModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        _selfRef?.Dispose();
     }
 
     private async Task ToggleDiscipline(string name)
@@ -372,6 +514,8 @@
                 NullIfBlank(_telephone),
                 NullIfBlank(_gbpUrl),
                 _timeZone,
+                _latitude,
+                _longitude,
                 CancellationToken.None);
 
             await LoadAsync();

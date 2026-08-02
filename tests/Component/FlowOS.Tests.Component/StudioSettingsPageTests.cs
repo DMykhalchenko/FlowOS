@@ -8,6 +8,7 @@ using FlowOS.Web.Components.Shared.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Radzen;
 
@@ -265,6 +266,142 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
+    // ── Places Autocomplete on the address row (#3519) ──────────────────────────────────────────────
+    //
+    // The behaviour under test is not "a menu appears" but WHICH DATA A SELECTION COMMITS, and — the half
+    // that is easy to leave untested — that the free-text path is untouched. An autocomplete that quietly
+    // turned into a required select would pass every "the suggestion works" assertion.
+
+    [Fact]
+    public void AddressSuggestions_AreNotOffered_WhenNoMapsKeyIsConfigured()
+    {
+        var cut = RenderReady();
+
+        // Default IConfiguration is empty (FlowOSTestContext) — the row must be exactly the pre-#3519
+        // line-field, with nothing announcing a feature that is switched off.
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll("input[name=street-address]"));
+            Assert.DoesNotContain("ssb-opt--sug", cut.Markup);
+            Assert.DoesNotContain("ssb-menu-attr", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void SelectingASuggestion_PersistsAddressAndCoordinates()
+    {
+        var body = RenderWithMapsKey(
+            new StudioSettingsBody.ResolvedPlace("вул. Юрківська, 28", "Київ", 50.4738, 30.4901));
+
+        body.Instance.OnSuggestions([
+            new StudioSettingsBody.PlaceSuggestion("place-1", "вул. Юрківська, 28", "Київ, Україна")
+        ]).GetAwaiter().GetResult();
+
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll(".ssb-opt--sug")));
+        // Google's Places policy — the credit rides with the predictions, not with the map.
+        Assert.Contains("ssb-menu-attr", body.Markup);
+
+        body.Find(".ssb-opt--sug").Click();
+
+        body.WaitForAssertion(() =>
+        {
+            Assert.Equal("вул. Юрківська, 28", _settingsClient.LastStreetAddress);
+            Assert.Equal("Київ", _settingsClient.LastAddressLocality);
+            Assert.Equal(50.4738, _settingsClient.LastLatitude);
+            Assert.Equal(30.4901, _settingsClient.LastLongitude);
+            // The menu closes on the choice it committed.
+            Assert.Empty(body.FindAll(".ssb-opt--sug"));
+        });
+    }
+
+    [Fact]
+    public void FreeTextAddress_SavesTheText_AndCapturesNoCoordinates()
+    {
+        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace(null, null, null, null));
+
+        body.Find("input[name=street-address]").Change("вулиця, якої Google не знає");
+
+        body.WaitForAssertion(() =>
+        {
+            Assert.Equal("вулиця, якої Google не знає", _settingsClient.LastStreetAddress);
+            // Coordinates are left null rather than guessed (#3519 AC) — the save is NOT blocked.
+            Assert.Null(_settingsClient.LastLatitude);
+            Assert.Null(_settingsClient.LastLongitude);
+        });
+    }
+
+    // Stale coordinates are worse than none: they place the map and near-me search at an address the
+    // studio has stopped claiming, with nothing on screen to reveal it.
+    [Fact]
+    public void EditingAChosenAddressByHand_ClearsItsCoordinates()
+    {
+        var body = RenderWithMapsKey(
+            new StudioSettingsBody.ResolvedPlace("вул. Юрківська, 28", "Київ", 50.4738, 30.4901),
+            new StudioSettingsDto(
+                "Studio", "вул. Юрківська, 28", "Київ", null, null, "UTC",
+                IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false,
+                Latitude: 50.4738, Longitude: 30.4901));
+
+        body.Find("input[name=street-address]").Change("вул. Юрківська, 30");
+
+        body.WaitForAssertion(() =>
+        {
+            Assert.Equal("вул. Юрківська, 30", _settingsClient.LastStreetAddress);
+            Assert.Null(_settingsClient.LastLatitude);
+            Assert.Null(_settingsClient.LastLongitude);
+        });
+    }
+
+    // AC: a tenant that has an address but no coordinates (every row that predates #3519) must still
+    // load and save. Pre-existing rows are not backfilled here — that is #3520's concern.
+    [Fact]
+    public void TenantWithAddressButNoCoordinates_LoadsAndSaves()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", "1 St", "Kyiv", null, null, "UTC",
+            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        var cut = RenderStudioSettingsPage(tenantId);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("input[name=telephone]")));
+
+        cut.Find("input[name=telephone]").Change("+380 44 000 0000");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_settingsClient.UpdateCalled);
+            Assert.Equal("1 St", _settingsClient.LastStreetAddress);
+            Assert.Null(_settingsClient.LastLatitude);
+            Assert.DoesNotContain("flow-page-empty", cut.Markup);
+        });
+    }
+
+    private IRenderedComponent<StudioSettingsBody> RenderWithMapsKey(
+        StudioSettingsBody.ResolvedPlace resolved,
+        StudioSettingsDto? settings = null)
+    {
+        _settingsClient.Settings = settings ?? new StudioSettingsDto(
+            "Studio", null, null, null, null, "UTC",
+            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["GoogleMaps:BrowserApiKey"] = "test-key" })
+            .Build());
+
+        // Loose mode covers the module's fire-and-forget calls (start / setInputValue / dispose); the one
+        // call whose RESULT drives behaviour is planned explicitly.
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule("./js/places-autocomplete.js")
+            .Setup<StudioSettingsBody.ResolvedPlace?>("resolve", _ => true)
+            .SetResult(resolved);
+
+        var cut = RenderStudioSettingsPage(Guid.NewGuid());
+        var body = cut.FindComponent<StudioSettingsBody>();
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll("input[name=street-address]")));
+        return body;
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderReady()
     {
         var tenantId = Guid.NewGuid();
@@ -307,13 +444,22 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             return Task.FromResult(Settings);
         }
 
-        public Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, CancellationToken cancellationToken)
+        public Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, double? latitude, double? longitude, CancellationToken cancellationToken)
         {
             UpdateCalled = true;
+            LastStreetAddress = streetAddress;
+            LastAddressLocality = addressLocality;
+            LastLatitude = latitude;
+            LastLongitude = longitude;
             if (UpdateThrows is not null)
                 throw new InvalidOperationException(UpdateThrows);
             return Task.CompletedTask;
         }
+
+        public string? LastStreetAddress { get; private set; }
+        public string? LastAddressLocality { get; private set; }
+        public double? LastLatitude { get; private set; }
+        public double? LastLongitude { get; private set; }
 
         public Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
         {

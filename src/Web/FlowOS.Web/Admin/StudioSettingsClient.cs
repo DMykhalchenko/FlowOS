@@ -14,12 +14,16 @@ public sealed record StudioSettingsDto(
     string? GoogleBusinessProfileUrl,
     string TimeZoneId,
     bool IsGoogleSignInEnabled,
-    bool IsFacebookSignInEnabled);
+    bool IsFacebookSignInEnabled,
+    // Read-side projection only — a caller that omits these is saying "coordinates are not what this
+    // is about", which is the normal case for a tenant whose address was typed as free text (#3519).
+    double? Latitude = null,
+    double? Longitude = null);
 
 public interface IStudioSettingsClient
 {
     Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken);
-    Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, CancellationToken cancellationToken);
+    Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, double? latitude, double? longitude, CancellationToken cancellationToken);
     Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
     Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
     // The studio's public slug — the first segment of every public URL it owns (#2510). Read through this
@@ -58,7 +62,9 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
             tenant.GoogleBusinessProfileUrl,
             tenant.TimeZoneId,
             tenant.IsGoogleSignInEnabled,
-            tenant.IsFacebookSignInEnabled);
+            tenant.IsFacebookSignInEnabled,
+            tenant.Latitude,
+            tenant.Longitude);
     }
 
     public async Task UpdateAsync(
@@ -69,12 +75,14 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         string? telephone,
         string? googleBusinessProfileUrl,
         string timeZoneId,
+        double? latitude,
+        double? longitude,
         CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<UpdateStudioSettingsHandler>();
         await handler.HandleAsync(
-            new UpdateStudioSettingsCommand(tenantId, actor, streetAddress, addressLocality, telephone, googleBusinessProfileUrl, timeZoneId),
+            new UpdateStudioSettingsCommand(tenantId, actor, streetAddress, addressLocality, telephone, googleBusinessProfileUrl, timeZoneId, latitude, longitude),
             cancellationToken).ConfigureAwait(false);
     }
 

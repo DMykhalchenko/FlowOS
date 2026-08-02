@@ -39,6 +39,15 @@ internal sealed class SecurityHeadersMiddleware
     // an unconfigured env keeps the strict no-frames policy unchanged.
     private const string GoogleMapsFrameSrc = "https://www.google.com";
 
+    // #3519 — Places Autocomplete in Studio Settings is the Maps JS API, so unlike the embed above it
+    // needs the SCRIPT directive: the loader is fetched from maps.googleapis.com and pulls its runtime
+    // chunks from maps.gstatic.com, then calls the Places endpoint over fetch (connect-src). Same
+    // BrowserApiKey gate as the frame — an unconfigured env widens neither directive, and the settings
+    // row falls back to a plain line-field. The image directive stays closed (ADR-0011): this is a
+    // data-only autocomplete that renders our own menu, so no Google tile or logo image is fetched.
+    private const string GoogleMapsScriptSrc = "https://maps.googleapis.com https://maps.gstatic.com";
+    private const string GoogleMapsConnectSrc = "https://maps.googleapis.com";
+
     private readonly RequestDelegate _next;
     private readonly bool _isDevelopment;
     private readonly bool _analyticsEnabled;
@@ -87,8 +96,8 @@ internal sealed class SecurityHeadersMiddleware
                 "default-src 'none'; " +
                 "base-uri 'self'; " +
                 "style-src 'self' 'unsafe-inline'; " +
-                $"script-src 'self'{(_analyticsEnabled ? " " + GtmScriptSrc : "")}; " +
-                $"connect-src 'self'{(_analyticsEnabled ? " " + GtmConnectSrc : "")}; " +
+                $"script-src 'self'{(_analyticsEnabled ? " " + GtmScriptSrc : "")}{(_mapsEnabled ? " " + GoogleMapsScriptSrc : "")}; " +
+                $"connect-src 'self'{(_analyticsEnabled ? " " + GtmConnectSrc : "")}{(_mapsEnabled ? " " + GoogleMapsConnectSrc : "")}; " +
                 "img-src 'self' data:; " +
                 "font-src 'self'; " +
                 $"frame-src {(_mapsEnabled ? GoogleMapsFrameSrc : "'none'")}; " +

@@ -19,7 +19,13 @@ public sealed class MediaCspImgSrcGuardTests
     {
         var source = File.ReadAllText(SecurityHeadersSource);
 
-        var match = Regex.Match(source, @"img-src\s+([^;""]*)", RegexOptions.IgnoreCase);
+        // Comments are stripped before matching: this guard reads SOURCE TEXT, so it used to bind to the
+        // first `img-src` anywhere in the file — including one inside a `//` comment explaining why the
+        // directive stays closed. A comment about the rule then failed the rule, with a diff that looked
+        // nothing like a CSP change (#3519). The directive is what is under guard, not the prose near it.
+        var code = Regex.Replace(source, @"//.*$", string.Empty, RegexOptions.Multiline);
+
+        var match = Regex.Match(code, @"img-src\s+([^;""]*)", RegexOptions.IgnoreCase);
         Assert.True(match.Success, "Could not locate the img-src directive in SecurityHeadersMiddleware.");
 
         var directive = match.Groups[1].Value.Trim();

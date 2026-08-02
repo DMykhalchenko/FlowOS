@@ -2002,6 +2002,12 @@
   <data name="StudioSettings.SaveError" xml:space="preserve">
     <value>Сталася неочікувана помилка.</value>
   </data>
+  <data name="StudioSettings.AddressSuggestions" xml:space="preserve">
+    <value>Підказки адреси</value>
+  </data>
+  <data name="StudioSettings.PoweredByGoogle" xml:space="preserve">
+    <value>Powered by Google</value>
+  </data>
   <data name="StudioSettings.Saved" xml:space="preserve">
     <value>Збережено</value>
   </data>
