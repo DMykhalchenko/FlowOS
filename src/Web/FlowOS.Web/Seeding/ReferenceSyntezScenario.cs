@@ -1,6 +1,8 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
+using FlowOS.Modules.ContentHub.Application.Commands;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -123,7 +125,101 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         await services.GetRequiredService<LinkInstructorActorHandler>()
             .HandleAsync(new LinkInstructorActorCommand(tenantId, instructorId, hostActorId), cancellationToken)
             .ConfigureAwait(false);
+
+        // #3520 — the эталон profile's two public content pages: the studio "about" page (tenant-owned,
+        // /pages/sintez/{slug}) and the founder bio (actor-owned, portable, /p/{actor-slug}/pages/{slug}).
+        // Copy is adapted from the founder's own grant-application text — kept to what a site visitor
+        // would actually want to read; internal business-plan detail (SWOT, competitors, tax group,
+        // revenue targets, marketing channels) is deliberately dropped, not carried over.
+        await SeedStudioAboutPageAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
+        await SeedFounderBioPageAsync(services, hostActorId, cancellationToken).ConfigureAwait(false);
     }
+
+    private static async Task SeedStudioAboutPageAsync(IServiceProvider services, TenantId tenantId, CancellationToken ct)
+    {
+        IReadOnlyList<ContentBlockRequest> blocks =
+        [
+            Heading(1, "Простір «Синтез Йога»", level: 1),
+            RichText(2,
+                "«Синтез Йога» — простір комплексного відновлення у Подільському районі Києва " +
+                "(вул. Юрківська, 28), за 5 хвилин від метро.\n\n" +
+                "Ми поєднуємо групові заняття з йоги та тілесних практик, звукові медитації, дихальні " +
+                "техніки й тематичні майстер-класи в одному безпечному просторі — щоб не збирати послуги " +
+                "по різних місцях, а отримувати системну підтримку там, де комфортно."),
+            Heading(3, "Наш підхід", level: 3),
+            RichText(4,
+                "Заняття будуються на поєднанні професійного викладання йоги з медичними знаннями в " +
+                "галузі анатомії, фізіології та біомеханіки — безпечно, обґрунтовано і з увагою до " +
+                "індивідуальних особливостей кожного учасника. Невеликі групи дозволяють приділяти " +
+                "достатньо уваги кожній людині."),
+            Heading(5, "Абонементи", level: 3),
+            RichText(6,
+                "Познайомитися з простором можна на пробному занятті за 300 грн. Далі — абонементи на " +
+                "4, 8 або 12 занять: що більше відвідувань, то нижча вартість одного заняття."),
+        ];
+
+        var page = await services.GetRequiredService<CreateContentPageHandler>()
+            .HandleAsync(new CreateContentPageCommand(tenantId, "pro-prostir", "Про простір «Синтез Йога»", blocks), ct)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<PublishContentPageHandler>()
+            .HandleAsync(new PublishContentPageCommand(tenantId, new ContentPageId(page.Id)), ct)
+            .ConfigureAwait(false);
+    }
+
+    private static async Task SeedFounderBioPageAsync(IServiceProvider services, PlatformActorId hostActorId, CancellationToken ct)
+    {
+        var created = await services.GetRequiredService<CreatePlatformContentPageHandler>()
+            .HandleAsync(new CreatePlatformContentPageCommand(hostActorId, "pro-zasnovnytsyu", "Про засновницю"), ct)
+            .ConfigureAwait(false);
+
+        IReadOnlyList<ContentBlockRequest> blocks =
+        [
+            Heading(1, HostName, level: 1),
+            RichText(2,
+                "Лікар-кардіолог з понад 10-річним клінічним досвідом та сертифікований викладач йоги " +
+                "(RYT 100)."),
+            Heading(3, "Медична освіта", level: 3),
+            RichText(4,
+                "Ужгородський національний університет, медичний факультет, спеціальність «Лікувальна " +
+                "справа» (2004–2010). Інтернатура за спеціальністю «Внутрішні хвороби», Інститут " +
+                "геронтології ім. Д.Ф. Чеботарьова НМАПО імені П.Л. Шупика (2010–2012). Професійна " +
+                "підготовка за спеціальністю «Кардіологія», Інститут кардіології ім. М.Д. Стражеска " +
+                "НМАПО імені П.Л. Шупика (2012)."),
+            Heading(5, "Клінічний досвід", level: 3),
+            RichText(6,
+                "З 2012 року працювала лікарем-кардіологом і терапевтом: у Клінічній лікарні №15 " +
+                "Подільського району м. Києва (2012–2019), медичному центрі K.Medical Group (2012–2015) " +
+                "та медичному центрі «Медельвейс» (2020–2024)."),
+            Heading(7, "Йога", level: 3),
+            RichText(8,
+                "Особисту практику розпочала у 2018 році. Протягом 2018–2020 років навчалася у школі " +
+                "йоги Тетяни Кунянської — принципи класичної йоги, безпечна побудова практики, робота з " +
+                "тілом. У 2024 році закінчила курс підготовки викладачів йоги у школі «Sense» Олени " +
+                "Бакай (міжнародна сертифікація RYT 100), у 2025 — семінар «Біомеханіка асан у йозі» " +
+                "(ISHVARA YOGA). Викладала у студії YogaLifeStyle (2024), з серпня 2024 року — у " +
+                "просторі Vseredyni.\n\n" +
+                "Поєднання медичної освіти, багаторічного клінічного досвіду та підготовки викладача " +
+                "йоги дозволяє будувати заняття на основі анатомії, фізіології та біомеханіки — безпечно " +
+                "і з увагою до кожної людини."),
+        ];
+
+        await services.GetRequiredService<UpdatePlatformContentPageHandler>()
+            .HandleAsync(new UpdatePlatformContentPageCommand(
+                hostActorId, new ContentPageId(created.Id), "Про засновницю", blocks,
+                MetaTitle: null, MetaDescription: null, OgImageUrl: null), ct)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<PublishPlatformContentPageHandler>()
+            .HandleAsync(new PublishPlatformContentPageCommand(hostActorId, new ContentPageId(created.Id)), ct)
+            .ConfigureAwait(false);
+    }
+
+    private static ContentBlockRequest Heading(int order, string text, int level) =>
+        new("Heading", order, text, level, null, null, null, null, null, null, null, null, null);
+
+    private static ContentBlockRequest RichText(int order, string markdown) =>
+        new("RichText", order, null, null, markdown, null, null, null, null, null, null, null, null);
 
     private static void ThrowIfFailed(IdentityResult result, string label)
     {

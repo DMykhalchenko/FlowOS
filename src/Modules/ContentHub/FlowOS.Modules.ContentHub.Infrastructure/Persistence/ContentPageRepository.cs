@@ -13,10 +13,14 @@ public sealed class ContentPageRepository : IContentPageRepository
     public ContentPageRepository(ContentHubDbContext db) => _db = db;
 
     public Task<ContentPage?> FindAsync(TenantId tenantId, ContentPageId pageId, CancellationToken cancellationToken)
-        => _db.ContentPages.FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Id == pageId, cancellationToken);
+        => _db.ContentPages
+              .Include(p => p.Blocks)
+              .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Id == pageId, cancellationToken);
 
     public Task<ContentPage?> FindBySlugAsync(TenantId tenantId, Slug slug, CancellationToken cancellationToken)
-        => _db.ContentPages.FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Slug == slug, cancellationToken);
+        => _db.ContentPages
+              .Include(p => p.Blocks)
+              .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Slug == slug, cancellationToken);
 
     public Task<bool> SlugExistsAsync(TenantId tenantId, Slug slug, CancellationToken cancellationToken)
         => _db.ContentPages.AnyAsync(p => p.TenantId == tenantId && p.Slug == slug, cancellationToken);
