@@ -541,6 +541,9 @@
   <data name="StudioClasses.ViewOnGoogleMaps" xml:space="preserve">
     <value>Переглянути на Google Maps</value>
   </data>
+  <data name="StudioClasses.MapLabel" xml:space="preserve">
+    <value>Мапа розташування студії</value>
+  </data>
   <data name="StudioClasses.Empty" xml:space="preserve">
     <value>Найближчих занять не заплановано.</value>
   </data>

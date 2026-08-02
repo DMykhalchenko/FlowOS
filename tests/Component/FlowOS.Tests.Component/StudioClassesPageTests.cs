@@ -1,6 +1,7 @@
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -19,6 +20,19 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     private IRenderedComponent<StudioClassesPage> RenderPage(params PublicClassSlot[] slots)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(slots));
+        return Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
+    }
+
+    // #3518 — the map needs BOTH a usable tenant address and a configured platform Maps key; this helper
+    // lets each map test control both independently instead of the address-only RenderPage above.
+    private IRenderedComponent<StudioClassesPage> RenderPageWithNap(
+        StudioNapProfile? nap, string? mapsApiKey, params PublicClassSlot[] slots)
+    {
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient(slots, nap: nap));
+        Services.AddSingleton<IConfiguration>(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["GoogleMaps:BrowserApiKey"] = mapsApiKey })
+                .Build());
         return Render<StudioClassesPage>(p => p.Add(c => c.Slug, "demo-studio"));
     }
 
@@ -243,7 +257,42 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".cls-month-panel .cls-price"));
     }
 
-    private sealed class FakePublicScheduleClient(PublicClassSlot[] slots, bool resolves = true) : IPublicScheduleClient
+    // ── #3518: the embedded studio-location map ──
+
+    [Fact]
+    public void MapRenders_WhenAddressAndKeyAreBothPresent()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null);
+        var cut = RenderPageWithNap(nap, "test-browser-key", Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-map iframe")));
+        var src = cut.Find(".cls-map iframe").GetAttribute("src");
+        Assert.StartsWith("https://www.google.com/maps/embed/v1/place?key=test-browser-key&q=", src);
+        Assert.Contains("Khreshchatyk", src);
+        Assert.Contains("Kyiv", src);
+    }
+
+    [Fact]
+    public void MapIsOmitted_WhenTenantHasNoStreetAddress()
+    {
+        var nap = new StudioNapProfile("Demo Studio", null, null, null, null);
+        var cut = RenderPageWithNap(nap, "test-browser-key", Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
+        Assert.Empty(cut.FindAll(".cls-map"));
+    }
+
+    [Fact]
+    public void MapIsOmitted_WhenNoMapsKeyIsConfigured()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null);
+        var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
+        Assert.Empty(cut.FindAll(".cls-map"));
+    }
+
+    private sealed class FakePublicScheduleClient(PublicClassSlot[] slots, bool resolves = true, StudioNapProfile? nap = null) : IPublicScheduleClient
     {
         public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
             string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
@@ -257,6 +306,6 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             => Task.FromResult<PublicSlotDetail?>(null);
 
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
-            => Task.FromResult<StudioNapProfile?>(null);
+            => Task.FromResult(nap);
     }
 }

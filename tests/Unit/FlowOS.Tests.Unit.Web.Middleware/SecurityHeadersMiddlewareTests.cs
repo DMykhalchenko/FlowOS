@@ -21,7 +21,7 @@ public sealed class SecurityHeadersMiddlewareTests
         Assert.Equal("DENY", context.Response.Headers["X-Frame-Options"].ToString());
         Assert.Equal("no-referrer", context.Response.Headers["Referrer-Policy"].ToString());
         Assert.Equal(
-            "default-src 'none'; base-uri 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; frame-ancestors 'none'",
+            "default-src 'none'; base-uri 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; frame-src 'none'; frame-ancestors 'none'",
             context.Response.Headers["Content-Security-Policy"].ToString());
         Assert.Equal("none", context.Response.Headers["X-Permitted-Cross-Domain-Policies"].ToString());
     }
@@ -143,17 +143,50 @@ public sealed class SecurityHeadersMiddlewareTests
         Assert.DoesNotContain("googletagmanager", csp);
     }
 
+    // #3518 — with a browser-restricted Maps key configured, the studio-location embed's host joins
+    // frame-src ONLY (it is an iframe, not a script — script-src/connect-src stay untouched by Maps).
+    [Fact]
+    public async Task InvokeAsync_WhenMapsConfigured_WidensFrameSrc_ButNothingElse()
+    {
+        var context = new DefaultHttpContext();
+        var middleware = new SecurityHeadersMiddleware(
+            _ => Task.CompletedTask, MakeEnv("Staging"), MakeConfig(mapsApiKey: "AIzaTestKey"));
+
+        await middleware.InvokeAsync(context);
+
+        var csp = context.Response.Headers["Content-Security-Policy"].ToString();
+        Assert.Contains("frame-src https://www.google.com;", csp);
+        Assert.Contains("script-src 'self';", csp);
+        Assert.Contains("connect-src 'self';", csp);
+        Assert.Contains("img-src 'self' data:;", csp);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenMapsNotConfigured_FrameSrcStaysNone()
+    {
+        var context = new DefaultHttpContext();
+        var middleware = new SecurityHeadersMiddleware(
+            _ => Task.CompletedTask, MakeEnv("Production"), MakeConfig());
+
+        await middleware.InvokeAsync(context);
+
+        var csp = context.Response.Headers["Content-Security-Policy"].ToString();
+        Assert.Contains("frame-src 'none';", csp);
+        Assert.DoesNotContain("google.com", csp);
+    }
+
     private static IWebHostEnvironment MakeEnv(string environmentName)
     {
         return new FakeWebHostEnvironment { EnvironmentName = environmentName };
     }
 
-    private static IConfiguration MakeConfig(string? gtmContainerId = null)
+    private static IConfiguration MakeConfig(string? gtmContainerId = null, string? mapsApiKey = null)
     {
         return new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Analytics:Gtm:ContainerId"] = gtmContainerId,
+                ["GoogleMaps:BrowserApiKey"] = mapsApiKey,
             })
             .Build();
     }
