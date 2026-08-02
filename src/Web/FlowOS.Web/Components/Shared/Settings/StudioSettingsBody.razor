@@ -285,8 +285,9 @@
     private string SuggestionProvider =>
         Configuration["Geo:SuggestionProvider"] is { Length: > 0 } configured ? configured : PhotonProvider;
 
-    // Configurable so moving off the public fair-use instance to a self-hosted or paid one is a config
-    // change, not a code change.
+    // #3537 — the base URL is a SERVER concern now: PhotonGeoSuggestionProvider makes the call, and this
+    // component no longer needs to know (or tell the browser) which geocoder answers. Kept only as the
+    // enabled-check below, so an operator who blanks it still turns the feature off deliberately.
     private string PhotonBaseUrl =>
         Configuration["Geo:Photon:BaseUrl"] is { Length: > 0 } configured ? configured : "https://photon.komoot.io";
 
@@ -299,9 +300,13 @@
         _ => false
     };
 
+    // #3537 — the default path now goes through OUR endpoint (./js/geo-suggest.js → /geo/suggest), so the
+    // browser makes no request to a third-party geocoder at all. Google is unchanged: its module loads the
+    // Maps JS SDK, which calls Places itself and therefore cannot be proxied without switching to the
+    // server-side Places REST API and the server key DEC-074 declined to buy (owner ruling on #3537).
     private string SuggestionModulePath => SuggestionProvider == GoogleProvider
         ? "./js/places-autocomplete.js"
-        : "./js/photon-autocomplete.js";
+        : "./js/geo-suggest.js";
 
     // The credit belongs to whoever actually answered — showing Google's on OpenStreetMap data (or the
     // reverse) is a licensing misstatement, not a cosmetic slip.
@@ -485,6 +490,8 @@
         try
         {
             _placesModule = await JS.InvokeAsync<IJSObjectReference>("import", SuggestionModulePath);
+            // Both modules keep the same four-argument signature; geo-suggest.js ignores the last two,
+            // because a key and a geocoder URL are no longer the browser's business.
             _placesHandle = await _placesModule.InvokeAsync<IJSObjectReference?>(
                 "start", _selfRef, _streetFieldRef, MapsApiKey, PhotonBaseUrl);
         }

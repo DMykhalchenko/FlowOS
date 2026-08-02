@@ -39,6 +39,7 @@ using FlowOS.Web.Admin;
 using FlowOS.Web.Badges;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Geo;
 using FlowOS.Web.Public;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Entitlements;
@@ -145,6 +146,19 @@ builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.
 // #3058 — the single answer to "what does 19:00 mean". Singleton because it is one configured zone,
 // not per-request state; see StudioTime for why it is not a per-tenant lookup.
 builder.Services.AddSingleton<FlowOS.Web.Scheduling.StudioTime>();
+
+// #3537 — address suggestions are fetched by US now, not by the browser, so the geocoder call needs a
+// server-side HttpClient. A named/typed client rather than `new HttpClient()`: connection reuse matters
+// for an endpoint hit several times per typed address, and a hard timeout matters more — a geocoder that
+// hangs must not hold a request thread while a studio owner waits for a menu that is only an accelerator.
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<PhotonGeoSuggestionProvider>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(5);
+    // komoot's public instance asks callers to identify themselves; an anonymous flood is what gets a
+    // fair-use consumer blocked. This names US, never the end user — that is the whole point of #3537.
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("FlowOS/1.0 (+https://github.com/DMykhalchenko/FlowOS)");
+});
 builder.Services.AddScoped<FlowOS.Web.Seeding.SeedRunner>();
 builder.Services.AddScoped<IAchievementUnlockPort, AchievementUnlockAdapter>();
 builder.Services.AddScoped<IPointsAwardPort, PointsAwardAdapter>();
@@ -529,6 +543,7 @@ app.MapCultureEndpoints();
 app.MapTenantIntegrationAdminEndpoints();
 app.MapTenantAdminEndpoints();
 app.MapPlaceCharacteristicsEndpoints();
+app.MapGeoSuggestionEndpoints();
 app.MapScheduleEndpoints();
 app.MapBookingEndpoints();
 app.MapPublicBookingEndpoints();

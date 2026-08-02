@@ -20,11 +20,11 @@ public sealed class SecurityHeadersMiddlewareTests
         Assert.Equal("nosniff", context.Response.Headers["X-Content-Type-Options"].ToString());
         Assert.Equal("DENY", context.Response.Headers["X-Frame-Options"].ToString());
         Assert.Equal("no-referrer", context.Response.Headers["Referrer-Policy"].ToString());
-        // The photon origin in connect-src is the DEFAULT baseline as of #3529 — address suggestions
-        // ship on by default because they need no key. Everything else stays exactly as strict as it
-        // was: script-src closed, img-src closed, frame-src none.
+        // #3537 — connect-src is back to bare 'self'. #3529 had added the photon origin because the
+        // BROWSER made that call; the proxy means the browser calls only us, so the permission was
+        // removed rather than left unused. Everything else stays as strict as it was.
         Assert.Equal(
-            "default-src 'none'; base-uri 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://photon.komoot.io; img-src 'self' data:; font-src 'self'; frame-src 'none'; frame-ancestors 'none'",
+            "default-src 'none'; base-uri 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; frame-src 'none'; frame-ancestors 'none'",
             context.Response.Headers["Content-Security-Policy"].ToString());
         Assert.Equal("none", context.Response.Headers["X-Permitted-Cross-Domain-Policies"].ToString());
     }
@@ -194,11 +194,11 @@ public sealed class SecurityHeadersMiddlewareTests
         Assert.Contains("img-src 'self' data:;", csp);
     }
 
-    // Photon is the DEFAULT, and this is the security claim of #3529 in one assertion: it needs the
-    // fetch directive only. If a future change makes it load a script, script-src would have to open
-    // and this test fails — which is the point.
+    // #3537's security claim in one assertion, and it is the INVERSE of the one #3529 made here: with
+    // suggestions proxied, the default policy grants the browser no geocoder host at all. connect-src is
+    // bare 'self'.
     [Fact]
-    public async Task InvokeAsync_ByDefault_OpensConnectSrcForPhoton_ButLeavesScriptSrcClosed()
+    public async Task InvokeAsync_ByDefault_GrantsNoGeocoderHost_ConnectSrcIsSelfOnly()
     {
         var context = new DefaultHttpContext();
         var middleware = new SecurityHeadersMiddleware(
@@ -207,16 +207,20 @@ public sealed class SecurityHeadersMiddlewareTests
         await middleware.InvokeAsync(context);
 
         var csp = context.Response.Headers["Content-Security-Policy"].ToString();
-        Assert.Contains("connect-src 'self' https://photon.komoot.io;", csp);
+        Assert.Contains("connect-src 'self';", csp);
+        Assert.DoesNotContain("photon", csp);
+        Assert.DoesNotContain("komoot", csp);
         Assert.Contains("script-src 'self';", csp);
         Assert.Contains("frame-src 'none';", csp);
         Assert.Contains("img-src 'self' data:;", csp);
     }
 
-    // A CSP source is scheme+host+port; a path in the configured URL must not leak into the policy,
-    // where it would silently fail to match the very request it is meant to permit.
+    // DoD 4 of #3537 asked for the entry to be REMOVED, not merely unused — and those two states look
+    // identical while the default config happens not to set anything. So configure a geocoder explicitly,
+    // the way an operator moving to a self-hosted Photon would, and assert the policy still does not name
+    // it: the browser is not permitted to reach the geocoder even when we are configured to.
     [Fact]
-    public async Task InvokeAsync_PhotonHost_ContributesOriginOnly_NotThePath()
+    public async Task InvokeAsync_EvenWithAGeocoderConfigured_TheBrowserIsNotPermittedToReachIt()
     {
         var context = new DefaultHttpContext();
         var middleware = new SecurityHeadersMiddleware(
@@ -227,8 +231,8 @@ public sealed class SecurityHeadersMiddlewareTests
         await middleware.InvokeAsync(context);
 
         var csp = context.Response.Headers["Content-Security-Policy"].ToString();
-        Assert.Contains("connect-src 'self' https://geo.flowos.org;", csp);
-        Assert.DoesNotContain("/photon", csp);
+        Assert.Contains("connect-src 'self';", csp);
+        Assert.DoesNotContain("geo.flowos.org", csp);
     }
 
     // The control for every widening above: an unrecognised provider opens NOTHING. A typo must not

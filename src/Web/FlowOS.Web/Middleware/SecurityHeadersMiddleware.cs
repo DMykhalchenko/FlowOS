@@ -48,16 +48,18 @@ internal sealed class SecurityHeadersMiddleware
     private const string GoogleMapsScriptSrc = "https://maps.googleapis.com https://maps.gstatic.com";
     private const string GoogleMapsConnectSrc = "https://maps.googleapis.com";
 
-    // #3529 — the address-suggestion provider (Geo:SuggestionProvider). Photon is a plain fetch against
-    // a JSON endpoint, not an SDK loaded into our origin, so it needs the fetch directive ONLY and the
-    // script directive stays closed — strictly stronger than the Google path below, where a
-    // Google-served script executes here. Only the configured provider's host is ever added.
+    // #3537 — there is deliberately NO connect-src entry for a geocoder here any more. #3529 added one for
+    // Photon because the BROWSER made that call; the proxy (/geo/suggest) means the browser now calls only
+    // `'self'`, so the permission is REMOVED rather than left in place unused. That distinction is the
+    // point: a permission nobody currently needs is what the next change re-uses by accident, and the
+    // whole purpose of #3537 was to stop the browser reaching a third-party geocoder at all. Google's
+    // entries below remain because its path is still an SDK executing in our origin — unproxyable without
+    // the server key DEC-074 declined to buy.
     private readonly RequestDelegate _next;
     private readonly bool _isDevelopment;
     private readonly bool _analyticsEnabled;
     private readonly bool _mapsEnabled;
     private readonly bool _googleSuggestionsEnabled;
-    private readonly string? _photonConnectSrc;
 
     public SecurityHeadersMiddleware(RequestDelegate next, IWebHostEnvironment env, IConfiguration config)
     {
@@ -70,16 +72,6 @@ internal sealed class SecurityHeadersMiddleware
         // which provider is live and the suggestions are blocked by a CSP that was never told about them.
         var provider = config["Geo:SuggestionProvider"] is { Length: > 0 } configured ? configured : "photon";
         _googleSuggestionsEnabled = provider == "google" && _mapsEnabled;
-
-        if (provider == "photon")
-        {
-            var baseUrl = config["Geo:Photon:BaseUrl"] is { Length: > 0 } url ? url : "https://photon.komoot.io";
-            // Only the ORIGIN goes into the policy — a CSP source is scheme+host+port, and a path here
-            // would silently fail to match the request it is meant to permit.
-            _photonConnectSrc = Uri.TryCreate(baseUrl, UriKind.Absolute, out var parsed)
-                ? parsed.GetLeftPart(UriPartial.Authority)
-                : null;
-        }
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -118,7 +110,7 @@ internal sealed class SecurityHeadersMiddleware
                 "base-uri 'self'; " +
                 "style-src 'self' 'unsafe-inline'; " +
                 $"script-src 'self'{(_analyticsEnabled ? " " + GtmScriptSrc : "")}{(_googleSuggestionsEnabled ? " " + GoogleMapsScriptSrc : "")}; " +
-                $"connect-src 'self'{(_analyticsEnabled ? " " + GtmConnectSrc : "")}{(_googleSuggestionsEnabled ? " " + GoogleMapsConnectSrc : "")}{(_photonConnectSrc is not null ? " " + _photonConnectSrc : "")}; " +
+                $"connect-src 'self'{(_analyticsEnabled ? " " + GtmConnectSrc : "")}{(_googleSuggestionsEnabled ? " " + GoogleMapsConnectSrc : "")}; " +
                 "img-src 'self' data:; " +
                 "font-src 'self'; " +
                 $"frame-src {(_mapsEnabled ? GoogleMapsFrameSrc : "'none'")}; " +

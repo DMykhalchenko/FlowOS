@@ -1,0 +1,75 @@
+using Microsoft.Extensions.Caching.Memory;
+
+namespace FlowOS.Web.Geo;
+
+// #3537 — the geocoder call, moved from the browser to us. What this changes is not performance: the
+// browser used to talk to komoot directly, so komoot received the end user's IP AND our Origin header
+// (a `fetch` in cors mode always sends it, and no client-side option removes it — measured, #3533/#3538).
+// Now komoot sees only our server. The disclosure that remains is the address text, sent by us.
+//
+// The cache is not an optimisation either, or not only: an autocomplete sends several partial forms of
+// every address a user types, and the same handful of streets recur across a studio's staff. Serving a
+// repeat from memory means it is never disclosed a second time, on top of staying inside komoot's
+// fair-use limit — a limit we are now responsible for rather than one each browser hit independently.
+public sealed class PhotonGeoSuggestionProvider(
+    HttpClient httpClient,
+    IMemoryCache cache,
+    IConfiguration configuration,
+    ILogger<PhotonGeoSuggestionProvider> logger)
+{
+    private const int Limit = 5;
+    private const int MinQueryLength = 3;
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromHours(6);
+
+    private string BaseUrl =>
+        configuration["Geo:Photon:BaseUrl"] is { Length: > 0 } configured ? configured : "https://photon.komoot.io";
+
+    public async Task<IReadOnlyList<GeoSuggestion>> SuggestAsync(string query, CancellationToken ct)
+    {
+        var text = (query ?? "").Trim();
+        if (text.Length < MinQueryLength) return [];
+
+        // Case- and whitespace-insensitive so "Хрещатик" and "хрещатик " share one entry — the upstream
+        // treats them the same, and two cache entries would mean two disclosures of the same address.
+        var cacheKey = "geo:photon:" + text.ToLowerInvariant();
+        if (cache.TryGetValue<IReadOnlyList<GeoSuggestion>>(cacheKey, out var cached) && cached is not null)
+            return cached;
+
+        var url = $"{BaseUrl.TrimEnd('/')}/api?q={Uri.EscapeDataString(text)}&limit={Limit}";
+
+        try
+        {
+            using var response = await httpClient.GetAsync(url, ct);
+            if (!response.IsSuccessStatusCode)
+            {
+                // #3534 — say WHICH failure happened. A rate limit, an outage and an honest zero-match are
+                // three different facts, and the caller returns the same empty list for all three; without
+                // this line a diagnostician cannot tell them apart after the fact. The OWNER is still told
+                // nothing, which stays correct: the field saves what was typed either way.
+                logger.LogWarning("Photon suggestion request failed with {StatusCode} for a {Length}-character query",
+                    (int)response.StatusCode, text.Length);
+                return [];
+            }
+
+            var json = await response.Content.ReadAsStringAsync(ct);
+            var suggestions = PhotonResponseMapper.Map(json, Limit);
+
+            // Only a successful answer is cached — caching an outage would turn a transient failure into a
+            // six-hour one, and an empty list is indistinguishable from a genuine no-match to the caller.
+            cache.Set(cacheKey, suggestions, CacheDuration);
+            return suggestions;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            // Untyped on purpose: enumerating exception types is what took the whole «Студія» tab down
+            // before (#2708/#3529). A geocoder being unreachable must never be able to fail the request.
+            // The query TEXT is never logged — it is the personal data this whole issue exists to contain.
+            logger.LogWarning(ex, "Photon suggestion request threw for a {Length}-character query", text.Length);
+            return [];
+        }
+    }
+}
