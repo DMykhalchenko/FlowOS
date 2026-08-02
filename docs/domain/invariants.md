@@ -57,12 +57,13 @@ This is a source of truth for:
 - Aggregate: Tenant
 - Rule: A tenant's geographic coordinates are stored as a whole pair or not at all — never one half, and never a value outside latitude ±90 / longitude ±180. Coordinates are captured from a Places Autocomplete selection, never typed by the owner.
 - Severity: Medium
-- Error Code: `tenant.invalid_coordinates`
+- Error Code: `geo.incomplete_pair`, `geo.latitude_out_of_range`, `geo.longitude_out_of_range`
+- Enforced by: the shared `GeoCoordinates` value object (`BuildingBlocks.Domain.Geo`), not by `Tenant` (#3532). The keys are `geo.*` rather than `tenant.*` because the same object now guards Practitioner's host-facet location too — the rule is not the tenant's. A value that reaches an aggregate cannot violate it, so no writer can forget to check: `GeoCoordinates.CreateOptional` is the only way to turn two loose halves into a pair.
 
 ### INV-TEN-005
 - Context: Platform / Tenancy
 - Aggregate: Tenant
-- Rule: Stored coordinates require a street address to accompany them. The reverse does not hold — an address without coordinates is the normal state for a tenant whose address was typed as free text or predates #3519.
+- Rule: Stored coordinates require a street address to accompany them. This one stays on `Tenant` — it is a rule about the rest of the aggregate, which the value object cannot see. The reverse does not hold — an address without coordinates is the normal state for a tenant whose address was typed as free text or predates #3519.
 - Severity: Medium
 - Error Code: `tenant.coordinates_require_address`
 

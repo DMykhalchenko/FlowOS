@@ -50,7 +50,7 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
                 Telephone: null, GoogleBusinessProfileUrl: null, TimeZoneId: "Europe/Kyiv",
                 // No coordinates: the seed types an address, it does not pick a Places suggestion, and a
                 // hand-written lat/lng would be fabricated precision. Backfilling existing rows is #3520.
-                Latitude: null, Longitude: null), cancellationToken)
+                Coordinates: null), cancellationToken)
             .ConfigureAwait(false);
 
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
