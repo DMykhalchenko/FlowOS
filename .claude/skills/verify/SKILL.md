@@ -97,6 +97,13 @@ by accident, none by the check that was supposedly guarding it.
   alone leaves `.lp-root` in light and photographs it — and `document.documentElement` still reports
   `dark`, so the run *labels* the light page dark. Set the cookie with `Network.setCookie` and read the
   theme back from **`.lp-root`**, not `documentElement`.
+
+  There is a second, older half that composes with this one: the CDP browser profile is **reused across
+  runs and keeps `localStorage['flowos-theme']`**, so a run that sets no theme at all inherits the
+  previous one — after a dark pass, the next "light" shot is still dark and looks entirely normal
+  (`cdpshot.js` clears **cookies** on start, not localStorage). So set **both** channels every run and
+  then **assert** which one took effect. Neither channel alone is the answer: localStorage drives the
+  authenticated shell, the cookie drives the server-rendered public surface.
 - **The same check then FAILING on a working feature.** For an **authenticated** visitor `LandingLayout`
   deliberately leaves `.lp-root`'s `data-theme` unset so the app shell wins (#1990) — so on an authed page
   the effective theme is `documentElement`'s after all. The rule is not "always read `.lp-root`"; it is
