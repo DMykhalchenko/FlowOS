@@ -1,6 +1,5 @@
 using System.Net;
 using FlowOS.Web.Geo;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -36,7 +35,7 @@ public sealed class PhotonGeoSuggestionProviderTests
 
     private static PhotonGeoSuggestionProvider Make(HttpMessageHandler handler) =>
         new(new HttpClient(handler),
-            new MemoryCache(new MemoryCacheOptions()),
+            new GeoSuggestionCache(),
             new ConfigurationBuilder().AddInMemoryCollection([]).Build(),
             NullLogger<PhotonGeoSuggestionProvider>.Instance);
 
@@ -118,6 +117,35 @@ public sealed class PhotonGeoSuggestionProviderTests
             throw new HttpRequestException("no route to host");
     }
 
+    // Caught in review: without the upstream in the cache key, switching Geo:Photon:BaseUrl would keep
+    // serving the OLD instance's answers for up to six hours — a config change that looks applied and is
+    // not. Two providers sharing one cache instance must not see each other's entries.
+    [Fact]
+    public async Task ChangingTheUpstream_DoesNotServeThePreviousInstancesCachedAnswer()
+    {
+        var cache = new GeoSuggestionCache();
+        var publicHandler = new CountingHandler();
+        var selfHostedHandler = new CountingHandler();
+
+        var config = (string baseUrl) => new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Geo:Photon:BaseUrl"] = baseUrl })
+            .Build();
+
+        var viaPublic = new PhotonGeoSuggestionProvider(
+            new HttpClient(publicHandler), cache, config("https://photon.komoot.io"),
+            NullLogger<PhotonGeoSuggestionProvider>.Instance);
+        var viaSelfHosted = new PhotonGeoSuggestionProvider(
+            new HttpClient(selfHostedHandler), cache, config("https://geo.flowos.org"),
+            NullLogger<PhotonGeoSuggestionProvider>.Instance);
+
+        await viaPublic.SuggestAsync("Юрківська", CancellationToken.None);
+        await viaSelfHosted.SuggestAsync("Юрківська", CancellationToken.None);
+
+        // Each upstream was actually asked; the second did not read the first's entry.
+        Assert.Equal(1, publicHandler.Calls);
+        Assert.Equal(1, selfHostedHandler.Calls);
+    }
+
     // The configured base URL is honoured, so moving to a self-hosted Photon stays a config change.
     [Fact]
     public async Task ConfiguredBaseUrl_IsUsed_AndTheQueryIsEscaped()
@@ -125,7 +153,7 @@ public sealed class PhotonGeoSuggestionProviderTests
         var handler = new CountingHandler();
         var provider = new PhotonGeoSuggestionProvider(
             new HttpClient(handler),
-            new MemoryCache(new MemoryCacheOptions()),
+            new GeoSuggestionCache(),
             new ConfigurationBuilder()
                 .AddInMemoryCollection(new Dictionary<string, string?> { ["Geo:Photon:BaseUrl"] = "https://geo.flowos.org/photon/" })
                 .Build(),

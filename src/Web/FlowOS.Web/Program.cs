@@ -151,7 +151,7 @@ builder.Services.AddSingleton<FlowOS.Web.Scheduling.StudioTime>();
 // server-side HttpClient. A named/typed client rather than `new HttpClient()`: connection reuse matters
 // for an endpoint hit several times per typed address, and a hard timeout matters more — a geocoder that
 // hangs must not hold a request thread while a studio owner waits for a menu that is only an accelerator.
-builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<GeoSuggestionCache>();
 builder.Services.AddHttpClient<PhotonGeoSuggestionProvider>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(5);

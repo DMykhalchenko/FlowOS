@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Caching.Memory;
-
 namespace FlowOS.Web.Geo;
 
 // #3537 — the geocoder call, moved from the browser to us. What this changes is not performance: the
@@ -13,13 +11,12 @@ namespace FlowOS.Web.Geo;
 // fair-use limit — a limit we are now responsible for rather than one each browser hit independently.
 public sealed class PhotonGeoSuggestionProvider(
     HttpClient httpClient,
-    IMemoryCache cache,
+    GeoSuggestionCache cache,
     IConfiguration configuration,
     ILogger<PhotonGeoSuggestionProvider> logger)
 {
     private const int Limit = 5;
     private const int MinQueryLength = 3;
-    private static readonly TimeSpan CacheDuration = TimeSpan.FromHours(6);
 
     private string BaseUrl =>
         configuration["Geo:Photon:BaseUrl"] is { Length: > 0 } configured ? configured : "https://photon.komoot.io";
@@ -29,13 +26,19 @@ public sealed class PhotonGeoSuggestionProvider(
         var text = (query ?? "").Trim();
         if (text.Length < MinQueryLength) return [];
 
+        var baseUrl = BaseUrl.TrimEnd('/');
+
         // Case- and whitespace-insensitive so "Хрещатик" and "хрещатик " share one entry — the upstream
         // treats them the same, and two cache entries would mean two disclosures of the same address.
-        var cacheKey = "geo:photon:" + text.ToLowerInvariant();
-        if (cache.TryGetValue<IReadOnlyList<GeoSuggestion>>(cacheKey, out var cached) && cached is not null)
+        //
+        // The UPSTREAM is part of the key (caught in review): without it, switching Geo:Photon:BaseUrl to
+        // a self-hosted instance would keep serving the public instance's answers for up to six hours —
+        // a config change that appears to have taken effect and has not.
+        var cacheKey = $"geo:photon:{baseUrl}:{text.ToLowerInvariant()}";
+        if (cache.TryGet(cacheKey, out var cached))
             return cached;
 
-        var url = $"{BaseUrl.TrimEnd('/')}/api?q={Uri.EscapeDataString(text)}&limit={Limit}";
+        var url = $"{baseUrl}/api?q={Uri.EscapeDataString(text)}&limit={Limit}";
 
         try
         {
@@ -56,7 +59,7 @@ public sealed class PhotonGeoSuggestionProvider(
 
             // Only a successful answer is cached — caching an outage would turn a transient failure into a
             // six-hour one, and an empty list is indistinguishable from a genuine no-match to the caller.
-            cache.Set(cacheKey, suggestions, CacheDuration);
+            cache.Set(cacheKey, suggestions);
             return suggestions;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
