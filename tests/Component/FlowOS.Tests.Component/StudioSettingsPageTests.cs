@@ -272,15 +272,32 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     // that is easy to leave untested — that the free-text path is untouched. An autocomplete that quietly
     // turned into a required select would pass every "the suggestion works" assertion.
 
+    // #3529 re-pointed this. It used to read "no Maps key ⇒ no menu" and rendered with an EMPTY config —
+    // but the default provider is now keyless Photon, so an empty config no longer means "off" and the
+    // test would have kept passing for a reason that had nothing to do with its name. The claim that
+    // still holds is narrower and belongs to the Google provider: selecting Google without giving it a
+    // key leaves the menu off rather than half-configured.
     [Fact]
-    public void AddressSuggestions_AreNotOffered_WhenNoMapsKeyIsConfigured()
+    public void AddressSuggestions_AreNotOffered_WhenGoogleIsSelectedWithoutAKey()
     {
-        var cut = RenderReady();
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", "1 St", "Kyiv", null, null, "UTC",
+            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Geo:SuggestionProvider"] = "google",
+                ["GoogleMaps:BrowserApiKey"] = "",
+            })
+            .Build());
 
-        // Default IConfiguration is empty (FlowOSTestContext) — the row must be exactly the pre-#3519
-        // line-field, with nothing announcing a feature that is switched off.
+        var cut = RenderStudioSettingsPage(tenantId);
+
         cut.WaitForAssertion(() =>
         {
+            // The control: the row renders, so the absences below are about the menu, not the page.
             Assert.NotEmpty(cut.FindAll("input[name=street-address]"));
             Assert.DoesNotContain("ssb-opt--sug", cut.Markup);
             Assert.DoesNotContain("ssb-menu-attr", cut.Markup);
@@ -378,22 +395,30 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         });
     }
 
+    // #3529 — the provider decides which JS module is imported and which credit is rendered; everything
+    // the tests below assert about BEHAVIOUR is provider-independent by design, which is the point of
+    // the seam. Photon is the default, so it is the default here too.
     private IRenderedComponent<StudioSettingsBody> RenderWithMapsKey(
         StudioSettingsBody.ResolvedPlace resolved,
-        StudioSettingsDto? settings = null)
+        StudioSettingsDto? settings = null,
+        string provider = "photon")
     {
         _settingsClient.Settings = settings ?? new StudioSettingsDto(
             "Studio", null, null, null, null, "UTC",
             IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
         Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["GoogleMaps:BrowserApiKey"] = "test-key" })
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["GoogleMaps:BrowserApiKey"] = "test-key",
+                ["Geo:SuggestionProvider"] = provider,
+            })
             .Build());
 
         // Loose mode covers the module's fire-and-forget calls (start / setInputValue / dispose); the one
         // call whose RESULT drives behaviour is planned explicitly.
         JSInterop.Mode = JSRuntimeMode.Loose;
-        JSInterop.SetupModule("./js/places-autocomplete.js")
+        JSInterop.SetupModule(provider == "google" ? "./js/places-autocomplete.js" : "./js/photon-autocomplete.js")
             .Setup<StudioSettingsBody.ResolvedPlace?>("resolve", _ => true)
             .SetResult(resolved);
 
@@ -401,6 +426,88 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         var body = cut.FindComponent<StudioSettingsBody>();
         body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll("input[name=street-address]")));
         return body;
+    }
+
+    // ── Provider switch (#3529) ─────────────────────────────────────────────────────────────────────
+    //
+    // The credit is the licence term, not decoration: showing Google's on OpenStreetMap data (or the
+    // reverse) misstates where the data came from. So each provider's credit is asserted BOTH ways —
+    // that the right one appears and that the other does not.
+
+    [Fact]
+    public async Task DefaultProvider_IsKeylessPhoton_AndCreditsOpenStreetMap()
+    {
+        var body = RenderWithMapsKey(new StudioSettingsBody.ResolvedPlace("вул. Тестова, 1", "Київ", 50.45, 30.52));
+
+        await body.InvokeAsync(() => body.Instance.OnSuggestions([
+            new StudioSettingsBody.PlaceSuggestion("photon-0", "вул. Тестова, 1", "Київ, Україна")
+        ]));
+
+        body.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(body.FindAll(".ssb-opt--sug"));
+            Assert.Contains("OpenStreetMap", body.Markup);
+            Assert.DoesNotContain("Powered by Google", body.Markup);
+        });
+    }
+
+    [Fact]
+    public async Task GoogleProvider_CreditsGoogle_NotOpenStreetMap()
+    {
+        var body = RenderWithMapsKey(
+            new StudioSettingsBody.ResolvedPlace("вул. Тестова, 1", "Київ", 50.45, 30.52),
+            provider: "google");
+
+        await body.InvokeAsync(() => body.Instance.OnSuggestions([
+            new StudioSettingsBody.PlaceSuggestion("place-1", "вул. Тестова, 1", "Київ, Україна")
+        ]));
+
+        body.WaitForAssertion(() =>
+        {
+            Assert.Contains("Powered by Google", body.Markup);
+            Assert.DoesNotContain("OpenStreetMap", body.Markup);
+        });
+    }
+
+    // A typo in the provider name must switch the menu OFF, never fall back to a service nobody named —
+    // otherwise a misconfiguration silently sends every keystroke to a third party.
+    [Fact]
+    public async Task UnrecognisedProvider_DisablesSuggestions_RatherThanFallingBack()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", "1 St", "Kyiv", null, null, "UTC",
+            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["GoogleMaps:BrowserApiKey"] = "test-key",
+                ["Geo:SuggestionProvider"] = "typo",
+            })
+            .Build());
+
+        // Loose interop ON PURPOSE. Under strict mode this test would pass because the module import
+        // throws, i.e. for a reason that has nothing to do with the switch — the absence would be
+        // produced by a failure, not by the configuration under test.
+        JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = RenderStudioSettingsPage(tenantId);
+        var body = cut.FindComponent<StudioSettingsBody>();
+        body.WaitForAssertion(() => Assert.NotEmpty(body.FindAll("input[name=street-address]")));
+
+        // Force-feed suggestions past the disabled provider: even so, no menu may render.
+        await body.InvokeAsync(() => body.Instance.OnSuggestions([
+            new StudioSettingsBody.PlaceSuggestion("x-0", "вул. Тестова, 1", "Київ")
+        ]));
+
+        body.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(body.FindAll("input[name=street-address]"));
+            Assert.Empty(body.FindAll(".ssb-opt--sug"));
+            Assert.DoesNotContain("ssb-menu-attr", body.Markup);
+            Assert.DoesNotContain("flow-page-empty", body.Markup);
+        });
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderReady()
