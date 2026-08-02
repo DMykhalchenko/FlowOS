@@ -97,7 +97,7 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
             .HandleAsync(new UpdateStudioSettingsCommand(
                 tenantId, Actor: "seed", StreetAddress: null, AddressLocality: studio.City,
                 Telephone: null, GoogleBusinessProfileUrl: null, TimeZoneId: "Europe/Kyiv",
-                Latitude: null, Longitude: null), cancellationToken)
+                Coordinates: null), cancellationToken)
             .ConfigureAwait(false);
 
         var faker = new Faker("uk") { Random = new Randomizer(studio.Seed) };

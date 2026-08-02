@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Domain.Events;
 using FlowOS.Modules.Practitioner.Domain.HostFacet;
@@ -130,15 +131,4 @@ public sealed class HostFacetActivationTests
         Assert.Equal(35.04, activation.Location!.Value.Longitude);
     }
 
-    [Fact]
-    public void GeoCoordinates_OutOfRangeLat_Throws()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => GeoCoordinates.Create(91.0, 0.0));
-    }
-
-    [Fact]
-    public void GeoCoordinates_OutOfRangeLon_Throws()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => GeoCoordinates.Create(0.0, 181.0));
-    }
 }

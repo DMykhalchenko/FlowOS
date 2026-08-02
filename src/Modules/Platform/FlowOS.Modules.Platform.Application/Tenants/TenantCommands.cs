@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Modules.Platform.Application.Tenants;
@@ -15,5 +16,7 @@ public sealed record UpdateStudioSettingsCommand(
     string? Telephone,
     string? GoogleBusinessProfileUrl,
     string TimeZoneId,
-    double? Latitude,
-    double? Longitude);
+    // Still required, not defaulted (#3519): three call sites would otherwise silently wipe a stored
+    // pair by omitting it. `GeoCoordinates.CreateOptional` is how a caller holding two loose halves
+    // gets one of these.
+    GeoCoordinates? Coordinates);

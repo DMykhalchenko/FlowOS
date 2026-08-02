@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using Xunit;
@@ -99,7 +100,6 @@ public sealed class TenantTests
             "https://maps.google.com/?cid=12345",
             Tenant.DefaultTimeZoneId,
             null,
-            null,
             Now);
 
         Assert.Equal("123 Main St", tenant.StreetAddress);
@@ -115,7 +115,7 @@ public sealed class TenantTests
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
-        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://maps.app.goo.gl/abc123", Tenant.DefaultTimeZoneId, null, null, Now);
+        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://maps.app.goo.gl/abc123", Tenant.DefaultTimeZoneId, null, Now);
 
         Assert.Equal("https://maps.app.goo.gl/abc123", tenant.GoogleBusinessProfileUrl);
     }
@@ -124,9 +124,9 @@ public sealed class TenantTests
     public void UpdateStudioSettings_NullGbpUrl_ClearsField()
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
-        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://maps.google.com/?cid=1", Tenant.DefaultTimeZoneId, null, null, Now);
+        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://maps.google.com/?cid=1", Tenant.DefaultTimeZoneId, null, Now);
 
-        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, null, Tenant.DefaultTimeZoneId, null, null, Now);
+        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, null, Tenant.DefaultTimeZoneId, null, Now);
 
         Assert.Null(tenant.GoogleBusinessProfileUrl);
     }
@@ -137,7 +137,7 @@ public sealed class TenantTests
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://example.com/maps", Tenant.DefaultTimeZoneId, null, null, Now));
+            tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://example.com/maps", Tenant.DefaultTimeZoneId, null, Now));
 
         Assert.Equal("tenant.invalid_gbp_url", ex.Message);
     }
@@ -148,7 +148,7 @@ public sealed class TenantTests
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            tenant.UpdateStudioSettings("owner@studio.com", null, null, "not-a-phone", null, Tenant.DefaultTimeZoneId, null, null, Now));
+            tenant.UpdateStudioSettings("owner@studio.com", null, null, "not-a-phone", null, Tenant.DefaultTimeZoneId, null, Now));
 
         Assert.Equal("tenant.invalid_telephone", ex.Message);
     }
@@ -158,7 +158,7 @@ public sealed class TenantTests
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
-        tenant.UpdateStudioSettings("owner@studio.com", "   ", "", "  ", null, Tenant.DefaultTimeZoneId, null, null, Now);
+        tenant.UpdateStudioSettings("owner@studio.com", "   ", "", "  ", null, Tenant.DefaultTimeZoneId, null, Now);
 
         Assert.Null(tenant.StreetAddress);
         Assert.Null(tenant.AddressLocality);
@@ -178,7 +178,7 @@ public sealed class TenantTests
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
-        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, null, "Europe/Kyiv", null, null, Now);
+        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, null, "Europe/Kyiv", null, Now);
 
         Assert.Equal("Europe/Kyiv", tenant.TimeZoneId);
     }
@@ -189,7 +189,7 @@ public sealed class TenantTests
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            tenant.UpdateStudioSettings("owner@studio.com", null, null, null, null, "Mars/Olympus_Mons", null, null, Now));
+            tenant.UpdateStudioSettings("owner@studio.com", null, null, null, null, "Mars/Olympus_Mons", null, Now));
 
         Assert.Equal("tenant.invalid_timezone", ex.Message);
     }
@@ -200,10 +200,9 @@ public sealed class TenantTests
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
         tenant.UpdateStudioSettings(
-            "owner@studio.com", "вул. Хрещатик, 1", "Київ", null, null, "Europe/Kyiv", 50.4501, 30.5234, Now);
+            "owner@studio.com", "вул. Хрещатик, 1", "Київ", null, null, "Europe/Kyiv", GeoCoordinates.Create(50.4501, 30.5234), Now);
 
-        Assert.Equal(50.4501, tenant.Latitude);
-        Assert.Equal(30.5234, tenant.Longitude);
+        Assert.Equal(GeoCoordinates.Create(50.4501, 30.5234), tenant.Coordinates);
     }
 
     [Fact]
@@ -212,11 +211,10 @@ public sealed class TenantTests
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
         tenant.UpdateStudioSettings(
-            "owner@studio.com", "вул. Хрещатик, 1", "Київ", null, null, "Europe/Kyiv", null, null, Now);
+            "owner@studio.com", "вул. Хрещатик, 1", "Київ", null, null, "Europe/Kyiv", null, Now);
 
         Assert.Equal("вул. Хрещатик, 1", tenant.StreetAddress);
-        Assert.Null(tenant.Latitude);
-        Assert.Null(tenant.Longitude);
+        Assert.Null(tenant.Coordinates);
     }
 
     [Fact]
@@ -224,44 +222,13 @@ public sealed class TenantTests
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
         tenant.UpdateStudioSettings(
-            "owner@studio.com", "вул. Хрещатик, 1", "Київ", null, null, "Europe/Kyiv", 50.4501, 30.5234, Now);
+            "owner@studio.com", "вул. Хрещатик, 1", "Київ", null, null, "Europe/Kyiv", GeoCoordinates.Create(50.4501, 30.5234), Now);
 
         tenant.UpdateStudioSettings(
-            "owner@studio.com", "вул. Хрещатик, 2", "Київ", null, null, "Europe/Kyiv", null, null, Now);
+            "owner@studio.com", "вул. Хрещатик, 2", "Київ", null, null, "Europe/Kyiv", null, Now);
 
         Assert.Equal("вул. Хрещатик, 2", tenant.StreetAddress);
-        Assert.Null(tenant.Latitude);
-        Assert.Null(tenant.Longitude);
-    }
-
-    [Theory]
-    [InlineData(50.4501, null)]
-    [InlineData(null, 30.5234)]
-    public void UpdateStudioSettings_HalfCoordinatePair_Throws(double? latitude, double? longitude)
-    {
-        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
-
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            tenant.UpdateStudioSettings(
-                "owner@studio.com", "вул. Хрещатик, 1", "Київ", null, null, "Europe/Kyiv", latitude, longitude, Now));
-
-        Assert.Equal("tenant.invalid_coordinates", ex.Message);
-    }
-
-    [Theory]
-    [InlineData(91, 30.5234)]
-    [InlineData(-91, 30.5234)]
-    [InlineData(50.4501, 181)]
-    [InlineData(50.4501, -181)]
-    public void UpdateStudioSettings_OutOfRangeCoordinates_Throws(double latitude, double longitude)
-    {
-        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
-
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            tenant.UpdateStudioSettings(
-                "owner@studio.com", "вул. Хрещатик, 1", "Київ", null, null, "Europe/Kyiv", latitude, longitude, Now));
-
-        Assert.Equal("tenant.invalid_coordinates", ex.Message);
+        Assert.Null(tenant.Coordinates);
     }
 
     [Fact]
@@ -271,7 +238,7 @@ public sealed class TenantTests
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             tenant.UpdateStudioSettings(
-                "owner@studio.com", "  ", "Київ", null, null, "Europe/Kyiv", 50.4501, 30.5234, Now));
+                "owner@studio.com", "  ", "Київ", null, null, "Europe/Kyiv", GeoCoordinates.Create(50.4501, 30.5234), Now));
 
         Assert.Equal("tenant.coordinates_require_address", ex.Message);
     }

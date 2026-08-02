@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.BuildingBlocks.Domain.Events;
 
@@ -17,8 +18,7 @@ public sealed class Tenant : IHasDomainEvents
     public string TimeZoneId { get; private set; } = DefaultTimeZoneId;
     public string? StreetAddress { get; private set; }
     public string? AddressLocality { get; private set; }
-    public double? Latitude { get; private set; }
-    public double? Longitude { get; private set; }
+    public GeoCoordinates? Coordinates { get; private set; }
     public string? Telephone { get; private set; }
     public string? GoogleBusinessProfileUrl { get; private set; }
     public bool IsGoogleSignInEnabled { get; private set; } = true;
@@ -87,8 +87,7 @@ public sealed class Tenant : IHasDomainEvents
         string? telephone,
         string? googleBusinessProfileUrl,
         string timeZoneId,
-        double? latitude,
-        double? longitude,
+        GeoCoordinates? coordinates,
         DateTimeOffset now)
     {
         if (googleBusinessProfileUrl is not null && !IsValidGbpUrl(googleBusinessProfileUrl))
@@ -107,23 +106,16 @@ public sealed class Tenant : IHasDomainEvents
 
         var normalizedStreetAddress = NullIfBlank(streetAddress);
 
-        // Coordinates are captured from a Places suggestion, never typed, so a half-pair or an
-        // out-of-range value is a caller defect rather than owner input — but it must not reach the
-        // database, where a lone latitude would silently place the studio on the null meridian.
-        if (latitude.HasValue != longitude.HasValue)
-            throw new InvalidOperationException("tenant.invalid_coordinates");
-
-        if (latitude is < -90 or > 90 || longitude is < -180 or > 180)
-            throw new InvalidOperationException("tenant.invalid_coordinates");
-
-        // A coordinate pair with no address text describes a pin nobody can read or correct.
-        if (latitude.HasValue && normalizedStreetAddress is null)
+        // Pairing and range are GeoCoordinates' business (INV-TEN-004) — by the time a value reaches
+        // here it cannot be half a pair or out of range. What the value object cannot know is the rest
+        // of this aggregate: a coordinate pair with no address text describes a pin nobody can read
+        // or correct (INV-TEN-005).
+        if (coordinates.HasValue && normalizedStreetAddress is null)
             throw new InvalidOperationException("tenant.coordinates_require_address");
 
         StreetAddress = normalizedStreetAddress;
         AddressLocality = NullIfBlank(addressLocality);
-        Latitude = latitude;
-        Longitude = longitude;
+        Coordinates = coordinates;
         Telephone = normalizedTelephone;
         GoogleBusinessProfileUrl = NullIfBlank(googleBusinessProfileUrl);
         TimeZoneId = timeZoneId;

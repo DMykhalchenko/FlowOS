@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Geo;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
@@ -63,8 +64,8 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
             tenant.TimeZoneId,
             tenant.IsGoogleSignInEnabled,
             tenant.IsFacebookSignInEnabled,
-            tenant.Latitude,
-            tenant.Longitude);
+            tenant.Coordinates?.Latitude,
+            tenant.Coordinates?.Longitude);
     }
 
     public async Task UpdateAsync(
@@ -82,7 +83,11 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         await using var scope = _scopeFactory.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<UpdateStudioSettingsHandler>();
         await handler.HandleAsync(
-            new UpdateStudioSettingsCommand(tenantId, actor, streetAddress, addressLocality, telephone, googleBusinessProfileUrl, timeZoneId, latitude, longitude),
+            new UpdateStudioSettingsCommand(
+                tenantId, actor, streetAddress, addressLocality, telephone, googleBusinessProfileUrl, timeZoneId,
+                // The two halves arrive separately from JS interop; this is the one place they become a
+                // pair, and the only place a half-pair can still be rejected (`geo.incomplete_pair`).
+                GeoCoordinates.CreateOptional(latitude, longitude)),
             cancellationToken).ConfigureAwait(false);
     }
 

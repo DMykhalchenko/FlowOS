@@ -73,8 +73,14 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
              .HasDefaultValue(Tenant.DefaultTimeZoneId);
             b.Property(t => t.StreetAddress).HasColumnName("street_address").HasMaxLength(500);
             b.Property(t => t.AddressLocality).HasColumnName("address_locality").HasMaxLength(200);
-            b.Property(t => t.Latitude).HasColumnName("latitude");
-            b.Property(t => t.Longitude).HasColumnName("longitude");
+            // A complex property, not an owned entity or a JSON document: the pair stays two plain
+            // columns, so promoting it to a value object (#3532) is a change in the domain only and
+            // the #3519 migration still describes this table exactly.
+            b.ComplexProperty(t => t.Coordinates, c =>
+            {
+                c.Property(x => x.Latitude).HasColumnName("latitude");
+                c.Property(x => x.Longitude).HasColumnName("longitude");
+            });
             b.Property(t => t.Telephone).HasColumnName("telephone").HasMaxLength(50);
             b.Property(t => t.GoogleBusinessProfileUrl).HasColumnName("google_business_profile_url").HasMaxLength(2048);
             b.Ignore(t => t.DomainEvents);
