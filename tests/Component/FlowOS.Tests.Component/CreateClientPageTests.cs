@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Admin.Crm;
 using FlowOS.Web.CRM;
 using Microsoft.AspNetCore.Components;
@@ -36,7 +37,11 @@ public sealed class CreateClientPageTests : FlowOSTestContext
         cut.Find("input[name=first-name]").Change("Olena");
         cut.Find("input[name=last-name]").Change("Kovalenko");
         cut.Find("input[name=email]").Change("olena@example.com");
-        cut.Find("form").Submit();
+
+        // #3376 — the primary action lives on the contextual dock (component-canon §4a), not an inline
+        // in-body button. Fire the dock's own Save key rather than submitting the <form> directly, so a
+        // regression back to an inline button (which this call bypasses entirely) fails this test.
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
 
         cut.WaitForAssertion(() =>
         {
@@ -46,6 +51,20 @@ public sealed class CreateClientPageTests : FlowOSTestContext
             Assert.Equal("Kovalenko", _crmClient.LastLastName);
             Assert.Equal("olena@example.com", _crmClient.LastEmail);
         });
+    }
+
+    [Fact]
+    public void PrimaryAction_IsOnTheDock_NotAnInlineBodyButton()
+    {
+        var cut = RenderCreateClientPage(Guid.NewGuid());
+
+        // The historical defect (#3376): «Створити клієнта» rendered as a text link with a leading icon
+        // inside the form body. The dock owns the confirm key now; the body carries no submit control.
+        Assert.Empty(cut.FindAll("form button[type=submit]"));
+        Assert.Empty(cut.FindAll(".flow-form-actions"));
+
+        var dockKeys = Services.GetRequiredService<ShellDockState>().Current!.Keys!;
+        Assert.Contains(dockKeys, k => k.Kind == DockKeyKind.Primary);
     }
 
     [Fact]
@@ -75,7 +94,7 @@ public sealed class CreateClientPageTests : FlowOSTestContext
         cut.Find("input[name=first-name]").Change("Andrii");
         cut.Find("input[name=last-name]").Change("Shevchenko");
         cut.Find("input[name=email]").Change("andrii@example.com");
-        cut.Find("form").Submit();
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
 
         cut.WaitForAssertion(() =>
         {

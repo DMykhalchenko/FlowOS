@@ -17,12 +17,13 @@ Onboard a new client record into the studio's CRM. On success, returns to `/admi
 
 ## Component inventory
 
-`FlowCreatePanel` (title + back-link to `/admin/crm`) · `EditForm`+`DataAnnotationsValidator`+`FlowForm` · `FlowField`/`FlowInput` (first name, last name, email, phone) · `ValidationMessage` per field · `FlowButton` (submit).
+`FlowCreatePanel` (title + back-link to `/admin/crm`; **primary submit action lives on its bottom action-dock**, component-canon §4a) · `EditForm`+`DataAnnotationsValidator`+`FlowForm` · `FlowLineField`/`FlowSegmented` (type, first name, last name, email, phone) · `ValidationMessage` per field.
 
 ## Behaviour
 
 - Resolves tenant on parameters-set; unresolvable → `Forbidden` panel replacing the form.
 - Standard create form: first name, last name, email required; phone optional. A GDPR note is shown under the fields (static copy, no consent checkbox — collection is implied by the note, not gated by it).
+- **Primary action is the `FlowCreatePanel` dock's confirm key** («Створити клієнта»), not an inline in-body button (#3376 — it used to render as a text link inside the form, diverging from every other §4a create form). The dock key runs `EditContext.Validate()` then submits, mirroring `CreateSlotPage`/`CreateMembershipPage`; it disables while the create call is in flight.
 - On submit, calls the CRM client to create the record and navigates back to `/admin/crm` — the new client is not selected/opened automatically, the admin has to find it again in the list.
 
 ## Required states (page-canon §8)

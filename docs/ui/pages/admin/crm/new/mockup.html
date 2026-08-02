@@ -1,8 +1,11 @@
 <!-- Mockup for docs/ui/pages/admin/crm/new/spec.md — /admin/crm/new
      Layout: AdminDisciplineGateLayout. Tokens linked from radzen-theme.css (provenance).
-     States tabbed: Ready / ValidationError / Forbidden. -->
+     §4a editing surface (component-canon §4a; canonical render: components/FlowCreatePanel/mockup.html
+     panel 4 "Клієнт (CRM)"). Flat line-fields, no bordered panel/card, primary action on the bottom
+     ACTION DOCK — never an inline in-body button (#3376: it used to render as a text link in the body).
+     States tabbed: Ready / Validation / Forbidden. -->
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="uk" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <title>Mockup — /admin/crm/new</title>
@@ -14,30 +17,42 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .theme-toggle { right:12px; } .state-toggle { right:220px; }
 .theme-toggle button, .state-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
 .theme-toggle button[aria-pressed="true"], .state-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
-.flow-content { max-width:560px; margin:0 auto; padding:24px 20px 100px; }
-.flow-back { font-size:12px; color:var(--sumi-3); margin-bottom:6px; }
-.flow-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 16px; }
-.flow-panel { border:1px solid var(--line-1); border-radius:8px; background:var(--paper-1); padding:20px; }
-.flow-field-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px; }
-.flow-field { margin-bottom:16px; }
-.flow-field label { display:block; font-size:11px; color:var(--sumi-3); text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; }
-.flow-field input { width:100%; border:none; border-bottom:1px solid var(--line-1); background:none; font-size:14px; padding:6px 2px; color:var(--sumi); }
-.flow-field input:focus { outline:none; border-color:var(--take); }
-.flow-field.has-error input { border-color:#b42318; }
-.flow-error-msg { font-size:11px; color:#b42318; margin-top:4px; }
-.flow-muted { color:var(--sumi-2); font-size:12px; }
-.flow-form-actions { margin-top:20px; }
-/* Ratified key language: border=panel border (plate cell, edge-to-edge, no per-key
-   border/radius/outline), panel-through press (no focus-outline). Primary-accent C:
-   take-colored text, normal weight, no glow/bold/underline. */
-.flow-plate { display:inline-flex; border:1px solid var(--line-1); border-radius:8px; overflow:hidden; }
-.flow-key { border:none; background:transparent; font:14px var(--sans); color:var(--sumi-2); padding:10px 20px; cursor:pointer; }
-.flow-key:hover, .flow-key:active, .flow-key:focus-visible { background:var(--paper-deep); outline:none; }
-.flow-key-primary { color:var(--take); font-weight:400; }
 [data-view] { display:none; } [data-view].is-active { display:block; }
-.nav-dock { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:flex; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:8px 4px; }
-.nav-dock button { border:none; background:none; color:var(--sumi-3); font-size:11px; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 16px; border-right:1px solid var(--line); }
-.nav-dock button:last-child { border-right:none; }
+
+/* Surface shell — mirrors FlowCreatePanel/mockup.html exactly (§4a: flat line-fields, no bordered
+   card, bottom action dock — never a full-width/in-body button). */
+.ph { width:390px; margin:56px auto 0; background:var(--paper); border-radius:20px; overflow:hidden; position:relative; min-height:680px; }
+.hd { display:flex; align-items:center; gap:10px; padding:14px 16px; }
+.hd .wm { font-family:var(--serif); font-size:20px; } .hd .role { color:var(--wood); font-family:var(--serif); }
+.hd .sp { flex:1; } .hd .ic { width:21px; height:21px; color:var(--sumi-2); }
+.title { font-family:var(--serif); font-size:24px; padding:8px 20px 2px; }
+.sub { font-size:12.5px; color:var(--sumi-3); padding:0 20px 10px; }
+
+.f { padding:11px 20px 9px; border-bottom:1px solid var(--line-1); }
+.f-lb { font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--sumi-3); }
+.f-val { display:flex; align-items:center; gap:8px; margin-top:4px; font-size:15px; color:var(--sumi); }
+.f-val input { border:none; background:none; font:inherit; color:inherit; width:100%; padding:0; }
+.f-val input:focus { outline:none; }
+.f-val .ph-txt { color:var(--sumi-4); }
+.f-two { display:flex; } .f-two .f { flex:1; } .f-two .f:first-child { border-right:1px solid var(--line-1); }
+.f.has-error .f-lb { color:var(--ouchre); }
+.f.has-error .f-val input { color:var(--ouchre); }
+.err-msg { font-size:11px; color:var(--ouchre); padding:4px 20px 0; }
+.muted { color:var(--sumi-3); font-size:12px; padding:10px 20px 0; }
+
+.seg { display:flex; gap:8px; margin-top:6px; }
+.seg .o { font-size:12.5px; padding:5px 12px; border-radius:8px; border:1px solid var(--line-1); color:var(--sumi-3); }
+.seg .o.on { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.seg .o.locked { color:var(--sumi-4); }
+
+/* Bottom ACTION DOCK — auth-dock parity (equal keys, blurred --dock, hairline slits, radius 16) */
+.dock { position:absolute; left:14px; right:14px; bottom:16px; display:flex; background:var(--dock); backdrop-filter:blur(12px); border-radius:16px; overflow:hidden; }
+.dk { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:11px 4px; color:var(--sumi-3); border-right:1px solid var(--line-1); text-decoration:none; }
+.dk:last-child { border-right:none; } .dk svg { width:19px; height:19px; } .dk span { font-size:10.5px; font-weight:600; }
+.dk.confirm { color:var(--take); }
+svg { stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+
+.forbidden-panel { max-width:390px; margin:56px auto 0; border:1px solid var(--line-1); border-radius:8px; background:var(--paper-1); padding:20px; }
 </style>
 </head>
 <body>
@@ -50,40 +65,54 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
   <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
 </div>
-<main class="flow-content">
-  <div class="flow-back">← Клієнти</div>
-  <h1 class="flow-title">New client</h1>
 
-  <div data-view="forbidden">
-    <section class="flow-panel" role="alert"><h2 style="margin:0 0 6px;">Access unavailable</h2><p class="flow-muted">This section isn't available for your account.</p></section>
-  </div>
+<div data-view="forbidden">
+  <section class="forbidden-panel" role="alert"><h2 style="margin:0 0 6px;">Access unavailable</h2><p class="muted" style="padding:0;">This section isn't available for your account.</p></section>
+</div>
 
-  <div data-view="ready" class="is-active">
-    <section class="flow-panel">
-      <div class="flow-field-row">
-        <div class="flow-field"><label>First name</label><input value="Ігор"></div>
-        <div class="flow-field"><label>Last name</label><input value="Мельник"></div>
-      </div>
-      <div class="flow-field"><label>Email</label><input value="ihor@example.com"></div>
-      <div class="flow-field"><label>Phone (optional)</label><input placeholder="+380…"></div>
-      <p class="flow-muted">Client data is processed per the studio's data-handling policy.</p>
-      <div class="flow-form-actions"><div class="flow-plate"><button class="flow-key flow-key-primary">Create client</button></div></div>
-    </section>
+<div data-view="ready" class="is-active">
+  <div class="ph">
+    <div class="hd"><span class="wm">flow<sub>os</sub></span><span class="role">Хост</span><span class="sp"></span><svg class="ic" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg><svg class="ic" viewBox="0 0 24 24" style="color:var(--wood)"><circle cx="12" cy="12" r="3"/></svg></div>
+    <div class="title">Додати клієнта</div>
+    <div class="sub">учень з акаунтом або людина без нього</div>
+    <div class="f"><div class="f-lb">Тип</div><div class="seg"><span class="o on">Без акаунту</span><span class="o locked">Запросити як учня</span></div></div>
+    <div class="f-two">
+      <div class="f"><div class="f-lb">Ім'я</div><div class="f-val"><input value="Ігор"></div></div>
+      <div class="f"><div class="f-lb">Прізвище</div><div class="f-val"><input value="Мельник"></div></div>
+    </div>
+    <div class="f"><div class="f-lb">Email</div><div class="f-val"><input value="ihor@example.com"></div></div>
+    <div class="f"><div class="f-lb">Телефон</div><div class="f-val"><input placeholder="+380…"></div></div>
+    <p class="muted">Необов'язково.</p>
+    <p class="muted">Дані клієнта обробляються згідно з політикою студії.</p>
+    <div class="dock">
+      <a class="dk"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg><span>Скасувати</span></a>
+      <a class="dk confirm"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Створити клієнта</span></a>
+    </div>
   </div>
+</div>
 
-  <div data-view="error">
-    <section class="flow-panel">
-      <div class="flow-field-row">
-        <div class="flow-field has-error"><label>First name</label><input value=""><div class="flow-error-msg">First name is required.</div></div>
-        <div class="flow-field"><label>Last name</label><input value="Мельник"></div>
-      </div>
-      <div class="flow-field has-error"><label>Email</label><input value="not-an-email"><div class="flow-error-msg">Enter a valid email address.</div></div>
-      <div class="flow-field"><label>Phone (optional)</label><input placeholder="+380…"></div>
-      <div class="flow-form-actions"><div class="flow-plate"><button class="flow-key flow-key-primary">Create client</button></div></div>
-    </section>
+<div data-view="error">
+  <div class="ph">
+    <div class="hd"><span class="wm">flow<sub>os</sub></span><span class="role">Хост</span><span class="sp"></span><svg class="ic" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg><svg class="ic" viewBox="0 0 24 24" style="color:var(--wood)"><circle cx="12" cy="12" r="3"/></svg></div>
+    <div class="title">Додати клієнта</div>
+    <div class="sub">учень з акаунтом або людина без нього</div>
+    <div class="f"><div class="f-lb">Тип</div><div class="seg"><span class="o on">Без акаунту</span><span class="o locked">Запросити як учня</span></div></div>
+    <div class="f-two">
+      <div class="f has-error"><div class="f-lb">Ім'я</div><div class="f-val"><input value=""></div></div>
+      <div class="f"><div class="f-lb">Прізвище</div><div class="f-val"><input value="Мельник"></div></div>
+    </div>
+    <div class="err-msg">Ім'я обов'язкове.</div>
+    <div class="f has-error"><div class="f-lb">Email</div><div class="f-val"><input value="not-an-email"></div></div>
+    <div class="err-msg">Введіть дійсну електронну адресу.</div>
+    <div class="f"><div class="f-lb">Телефон</div><div class="f-val"><input placeholder="+380…"></div></div>
+    <p class="muted">Необов'язково.</p>
+    <div class="dock">
+      <a class="dk"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg><span>Скасувати</span></a>
+      <a class="dk confirm"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Створити клієнта</span></a>
+    </div>
   </div>
-</main>
-<div class="nav-dock"><button>◱ Стрічка</button><button>▦ Календар</button><button>◉ Профіль</button></div>
+</div>
+
 <script>
 function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
 function setView(v){document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('is-active',el.dataset.view===v));document.querySelectorAll('.state-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===v));}
