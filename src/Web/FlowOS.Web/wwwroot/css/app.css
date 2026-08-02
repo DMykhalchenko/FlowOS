@@ -96,6 +96,18 @@ html, body {
     font-size: var(--text-base);
 }
 
+/* The public landing page (LandingLayout, .lp-root) never uses the fixed app shell above — it is a
+   plain, naturally-flowing marketing page taller than one viewport. The html/body lock assumed
+   every route uses .flow-shell and clipped everything past the first screen with no way to reach it
+   (#3512 — reported as "landing doesn't scroll at all" on mobile). Scoped CSS can't reach these
+   ancestor elements (they sit outside LandingLayout's own render tree), so the un-lock has to live
+   here, gated on the marker the landing page always renders. */
+html:has(body .lp-root), body:has(.lp-root) {
+    height: auto;
+    overflow: auto;
+    overscroll-behavior: auto;
+}
+
 input, textarea, button, select, p, span, h1, h2, h3, h4 {
     line-height: 1.35;
     letter-spacing: -0.01em;
