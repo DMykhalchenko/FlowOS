@@ -1,7 +1,7 @@
 # Google Integration Blueprint
 
-Trace IDs: TRC-GOOGLE-INTEGRATIONS-001
-Related: #338
+Trace IDs: TRC-GOOGLE-INTEGRATIONS-001, TRC-GOOGLE-MAPS-001 (this doc's Maps capability section; TRC-GOOGLE-MAPS-002–005 cover the four Maps Features, see table below)
+Related: #338, #3516
 
 ## Purpose
 
@@ -17,8 +17,37 @@ Define the Google integration capability: which Google services FlowOS integrate
 | Google Contacts | Optional client import | Read-only contacts; explicit per-import consent |
 | Google Business Profile | Publish studio info / reviews surfacing | Business Profile scope |
 | Analytics / GTM / Search Console | Growth measurement | Owned by `seo-analytics-attribution.md` (#340) |
+| Google Maps Platform (Maps JS/Embed, Places Autocomplete, Geocoding, Directions) | Embedded studio map, address autocomplete + lat/lng capture, near-me discovery, get-directions CTA (Epic #3516) | **Platform-owned API key, not per-tenant OAuth** — see *Maps Platform Key Posture* below |
 
 - **Incremental, minimal scopes:** request a scope only when the user enables the feature that needs it (data minimization, `privacy-and-compliance.md`); never bundle unrelated scopes at sign-in.
+
+## Maps Platform Key Posture
+
+**Owner ruling (Danylo, 2026-08-02, task #3517):** Google Maps Platform calls use a single platform-owned API key, billed and rate-limited to FlowOS — **not** a per-tenant OAuth/consent flow.
+
+**Rationale:** every other row in the Capability Scope table above is a per-tenant OAuth connection because the underlying Google resource (a calendar, a mailbox, a contacts list, a Business Profile) is *owned by* a specific Google account that a practitioner or studio must individually authorize. Google Maps Platform has no such per-account resource to authorize — Maps JS/Embed, Places Autocomplete, Geocoding, and Directions are stateless API calls billed against a Google Cloud project, identified by an API key, with no per-caller consent step. Requiring every studio to connect its own Google Cloud project and API key for a feature every studio needs (showing its own address on a map) would add setup friction with no corresponding benefit — unlike Calendar sync, where the studio's own calendar data is the whole point of the per-tenant OAuth model documented in `domain/integration-ownership-blueprint.md`.
+
+**Key placement and restriction, per call:**
+
+| API | Restriction type (Google Cloud Console) | Execution boundary |
+|---|---|---|
+| Maps JS API / Maps Embed API | HTTP referrer restriction (FlowOS domains only) | Client-side — browser key, safe to ship to the client under referrer restriction |
+| Places Autocomplete (JS widget) | HTTP referrer restriction (FlowOS domains only) | Client-side — same browser key as Maps JS API |
+| Geocoding API | IP restriction (FlowOS server egress IP/range) | Server-side only — the Geocoding REST API does not support HTTP referrer restriction, so it must never be called with a browser-exposed key |
+| Directions API | IP restriction (FlowOS server egress IP/range) | Server-side only — same constraint as Geocoding; the client-side Get-directions deep link (opening Google Maps in a new tab) needs no API key at all |
+
+The platform key is held in server-side configuration/secrets (same secret-management posture as other platform credentials, per `docs/architecture/security.md`), never committed or logged. Only the browser-restricted key variant (Maps JS/Embed + Places Autocomplete) is ever shipped to the client; the server-restricted variant used for Geocoding and Directions is never exposed to the client.
+
+**Entitlement gating (owner ruling, 2026-08-02):** Maps features are **not** entitlement-gated in M5 — they ship as included baseline capability on every plan, consistent with `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`. Revisit gating if Maps Platform billing cost becomes a material driver in a later milestone.
+
+**Trace IDs for the four Maps Features (children of Epic #3516):**
+
+| Trace ID | Feature | Issue |
+|---|---|---|
+| `TRC-GOOGLE-MAPS-002` | Embedded map on the public studio page (`/s/[Slug]`) | #3518 |
+| `TRC-GOOGLE-MAPS-003` | Address autocomplete in Studio Settings (Places Autocomplete, persists lat/lng on Tenant) | #3519 |
+| `TRC-GOOGLE-MAPS-004` | Geocoding for near-me / local search | #3521 |
+| `TRC-GOOGLE-MAPS-005` | Directions to the studio (Directions API / deep link) | #3522 |
 
 ## Tenant-Scoped Settings & Token Storage
 
@@ -52,6 +81,7 @@ Define the Google integration capability: which Google services FlowOS integrate
 - Implement encrypted, tenant-scoped token store with transparent refresh and revoke.
 - Build Calendar two-way sync, optional Gmail send, and Contacts import behind their feature flags.
 - Add connect/revoke UX + needs-reconnect state and per-tenant integration health/observability.
+- #3517 — extend this blueprint with the Maps capability row and resolve the platform-key vs OAuth posture (done by this task; see *Maps Platform Key Posture* above).
 
 ## References
 
