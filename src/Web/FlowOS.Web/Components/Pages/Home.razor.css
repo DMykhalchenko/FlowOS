@@ -64,18 +64,24 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
     justify-content: center;
     font-family: var(--sans);
     font-size: var(--text-md);
-    font-weight: 600;
+    font-weight: 400;
     text-decoration: none;
     border-radius: 6px;
-    padding: 9px 18px;
-    border: 1px solid transparent;
-    transition: background-color .15s ease, box-shadow .15s ease, border-color .15s ease;
+    padding: 9px 14px;
+    transition: background-color .15s ease, transform .1s ease;
 }
-.lp-btn-lg { padding: 13px 26px; font-size: var(--text-lg); }
-.lp-btn-primary { background: var(--take-dark); color: var(--ink-on-take); }
-.lp-btn-primary:hover { background: var(--take-hi); box-shadow: 0 2px 12px var(--take-glow); }
-.lp-btn-ghost { background: transparent; color: var(--take-ink); border-color: var(--take); }
-.lp-btn-ghost:hover { background: var(--take-lo); }
+.lp-btn-lg { padding: 13px 20px; font-size: var(--text-lg); }
+
+/* component-canon.md §3 "Buttons (NO fill)": primary is distinguished from secondary purely by
+   take colour at normal weight — no bold, no glow, no fill, no underline; press is a sunken
+   tonal shift (§1), never a shadow. This page's CTAs predate that law (#3393 still assumed a
+   filled background) while the rest of the product has since moved to text-only keys, which is
+   what made the landing read as an older, different product (#3513). */
+.lp-btn-primary { color: var(--take-ink); }
+.lp-btn-ghost   { color: var(--sumi-2); }
+
+.lp-btn:hover  { background: var(--key-press); }
+.lp-btn:active { background: var(--key-press); transform: translateY(1px); }
 
 :where(a, .lp-btn):focus-visible {
     outline: 2px solid var(--take);

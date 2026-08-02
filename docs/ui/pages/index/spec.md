@@ -24,6 +24,15 @@
 > workspace dashboard (`/dashboard`); the sidebar "Dashboard" item points there.
 > See TRC-LANDING-UI-001 (#599).
 
+> **Button convention alignment (#3513)** — `.lp-btn-primary`/`.lp-btn-ghost` (`Home.razor.css`) and the
+> mockup's `.cta .pk`/`.cta .gk` used a filled bamboo-green pill for the primary CTA (`background:
+> var(--take-dark)`, hover `box-shadow` glow) — a marketing-site convention that predates
+> `component-canon.md §3 Buttons (NO fill)`: primary is take-coloured **text** at normal weight,
+> distinguished from secondary purely by colour, no fill/glow/bold/underline, press = sunken tonal
+> shift (§1). The rest of the product had already moved to text-only keys; the landing page's filled
+> CTA was the one pattern that read as an older, different product. Both files now use `--take-ink`
+> (primary) / `--sumi-2` (ghost) text with a shared `--key-press` tonal hover/press, no background fill.
+>
 > **WCAG AA contrast fix (#3393)** — `.lp-eyebrow`, `.lp-btn-ghost`'s label, and `.lp-hero-note` used
 > plain `--take`/`--sumi-3` at 3.6:1/2.96:1 on `--paper`, below the 4.5:1 floor this spec's own
 > §Colour contrast row requires; `.lp-btn-primary`'s `--ink-on-take` on plain `--take` was 3.7:1.
