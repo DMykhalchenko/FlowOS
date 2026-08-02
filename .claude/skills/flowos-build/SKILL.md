@@ -15,7 +15,7 @@ happened** — check the exit code before you read anything into the output.
 # Fast check — BUILD ONLY, no tests (Invoke-Restore + Invoke-Build). Pre-commit runs this ONLY
 # when FLOWOS_HOOK_BUILD=1 (opt-in); by default the build is non-blocking and runs on push via
 # the daemon pipeline. Do not rely on `fast` to catch a test regression — it can't, it never runs
-# tests. Use `./dev.ps1 test` for tests without coverage, or `ci`/`coverage` below.
+# tests. Use `pwsh ./dev.ps1 test` for tests without coverage, or `ci`/`coverage` below.
 pwsh ./dev.ps1 fast
 
 # Unit tests only, no coverage
@@ -46,7 +46,7 @@ pwsh ./dev.ps1 tools
 pwsh ./dev.ps1 migration -Module Payments -Name AddPaymentExpiry
 ```
 
-Coverage HTML report is written to `artifacts/coverage-report/index.html`. `reportgenerator` must be installed first — `./dev.ps1 setup` handles this.
+Coverage HTML report is written to `artifacts/coverage-report/index.html`. `reportgenerator` must be installed first — `pwsh ./dev.ps1 setup` handles this.
 
 **Gates are non-blocking by default** — build and tests never block `commit`/`push`. Pre-commit runs only fast checks: gitleaks secret scan + `dotnet format` of staged files, plus two content gates that warn (never block) by default — **canon-check** (`flowos ui canon-check --staged`, when `src/Web/**` is staged; enforce with `FLOWOS_HOOK_CANON=1`) and **diagram-drift** (`flowos diagram check <touched-modules>`, when a module's `Domain/*.cs` is staged; enforce with `FLOWOS_HOOK_DIAGRAM=1`). A drift finding means a module's class diagram no longer matches its domain types — regenerate with `flowos diagram check --fix <Module>`. Pre-push skips local CI. Build + tests run on push via the daemon pipeline, which reports the `flowos/ci` check on the PR. Opt in to local synchronous gates with `FLOWOS_HOOK_BUILD=1` (pre-commit `./dev.ps1 fast`) or `FLOWOS_HOOK_CI=1` (pre-push `./dev.ps1 ci`) — both stamp-cached (below). If a gate (or a hook check) fails, fix it — never use `--no-verify`. SSH push drops (`Connection closed by remote host`) are mitigated by a keepalive: `git config core.sshCommand "ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=4"`.
 
@@ -56,7 +56,7 @@ Coverage HTML report is written to `artifacts/coverage-report/index.html`. `repo
 
 - `[container suites INCLUDED] endpoint unix:///run/user/<uid>/podman/podman.sock (podman-socket)` — the suites ran. `(…, started for this run)` means `dev.ps1` started `podman.socket` itself.
 - `[container suites SKIPPED] no container runtime endpoint — …` — the suites did **not** run, and the stage still completes green. They are skipped, never reported as failures.
-- `./dev.ps1 integration` is an explicit request for them, so it stops with one sentence instead of skipping.
+- `pwsh ./dev.ps1 integration` is an explicit request for them, so it stops with one sentence instead of skipping.
 
 **Why detection asserts the endpoint and not `podman info`.** `podman info` succeeds via libpod with no docker-compat socket reachable at all (flowos-ops#531), and the reverse also lies: a socket that answers `_ping` is still invisible to Testcontainers unless `DOCKER_HOST` names it. That second shape cost a session — the probe passed, the suites ran, and 76 fixture constructors threw `Docker is either not running or misconfigured`, which reads as "container tests are broken again" and hides any real regression among them.
 

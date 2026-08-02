@@ -10,7 +10,7 @@ Status: SETTLED. All tiers implemented.
 | Tier | Project | What it tests | Gate |
 |------|---------|---------------|------|
 | Component (bUnit) | `tests/Component/FlowOS.Tests.Component` | Blazor component logic, CSS guards, layout | `fast` / `ci` |
-| E2E (Playwright) | `tests/UI/FlowOS.UI.E2E.Tests` | Sign-in flow, navigation, booking, WCAG, touch targets, visual regression | `./dev.ps1 e2e` |
+| E2E (Playwright) | `tests/UI/FlowOS.UI.E2E.Tests` | Sign-in flow, navigation, booking, WCAG, touch targets, visual regression | `pwsh ./dev.ps1 e2e` |
 | Lighthouse CI | `lighthouserc.js` | LCP, CLS, INP on mobile profile for public pages | Manual / pre-release |
 
 ## Device matrix for E2E
@@ -48,7 +48,7 @@ Auth-gated tests skip gracefully when `FLOWOS_E2E_EMAIL` / `FLOWOS_E2E_PASSWORD`
 
 Stored in `tests/UI/FlowOS.UI.E2E.Tests/baselines/` as `{name}-{profile}-{theme}.png`.
 First-run: baseline saved and test passes. Subsequent: file-size heuristic (> 5% difference fails).
-Regenerate: `$env:FLOWOS_E2E_UPDATE_SNAPSHOTS = "1"` then `./dev.ps1 e2e`.
+Regenerate: `$env:FLOWOS_E2E_UPDATE_SNAPSHOTS = "1"` then `pwsh ./dev.ps1 e2e`.
 
 ## Lighthouse CI thresholds
 
@@ -80,12 +80,12 @@ $env:FLOWOS_E2E_EMAIL    = "you@example.com"
 $env:FLOWOS_E2E_PASSWORD = "your-password"
 
 # Run full E2E suite (starts Podman Compose, runs tests, tears down)
-./dev.ps1 e2e
+pwsh ./dev.ps1 e2e
 
 # Lighthouse CI
-./dev.ps1 local-up
+pwsh ./dev.ps1 local-up
 lhci autorun   # requires: npm i -g @lhci/cli
-./dev.ps1 local-down
+pwsh ./dev.ps1 local-down
 ```
 
 ## Env vars
