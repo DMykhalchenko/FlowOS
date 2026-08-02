@@ -141,10 +141,21 @@ So:
 
 - **Waiting for something the chat reports → do nothing.** The watch will say it. `flowos pr checks <N>`
   once, when the notification arrives, is the whole interaction.
-- **Waiting for a local one-shot → `Bash` with `run_in_background`, never `Monitor`.** A backgrounded
-  command re-invokes you when it exits; that is exactly "tell me when the build finishes". `Monitor` is
-  for a *stream* of events, and using it for a single completion arms a task that keeps polling after the
-  answer has arrived. (The `Monitor` tool's own documentation says this; 29 out of 29 ignored it.)
+- **Never wait in the foreground at all — not even briefly.** A `sleep N; <check>` blocks the session for
+  N seconds and produces nothing; it is a wait wearing a command's clothes. This bullet exists because the
+  first version of this rule only chose *between two background mechanisms* and so never forbade the
+  foreground case — and its author wrote a `sleep 10; gh pr view …` within the hour, caught by the owner,
+  not by the rule. The harness had already blocked a longer `sleep`; the short one passed only for being
+  under a threshold. **A rule that a smaller instance slips under is not yet the rule.**
+- **Then pick the mechanism by shape, not by habit.** A local one-shot ("tell me when the build
+  finishes") → `Bash` with `run_in_background`: it re-invokes you when it exits. A *stream* of events, or
+  a poll of external state nobody will notify you about → `Monitor`. Using `Monitor` for a single
+  completion arms a task that keeps polling after the answer has arrived. (The `Monitor` tool's own
+  documentation says this; 29 of 29 ignored it.)
+- **Values that compute lazily are a wait, even when the command returns instantly.** GitHub's `mergeable`
+  answers `UNKNOWN` until it is computed, so a single call is not an answer — and collapsing `UNKNOWN`
+  into "clean" manufactures the false green this whole section is about. Poll it in the background across
+  the three states, or ask again later; do not stall the session in front of it.
 - **A second `Monitor` needs a reason you can state** — a genuine event stream nobody else publishes. If
   the reason is "I want to know when X finishes", it is the previous bullet.
 - Start each implementation or PM session by reading `.tmp/flowos/context-index/flowos-context-guide.md`. See the `flowos-tooling` skill for the full table of daemon-maintained context files kept fresh by the `flowos-ops` daemon and when to read each one. The guide is regenerated host-local by `flowos context rebuild` (pre-commit hook) and by `flowos sync`. The same rebuild writes a *diagram index* covering two kinds of diagram: hand-authored mermaid/plantuml blocks in `docs/**` (indexed as pointers, never rendered) and **derived** diagrams under `.tmp/flowos/diagrams/` — the cross-module dependency graph and one class diagram per module — which `flowos diagram generate` writes as `.mmd` and renders to `.svg` when mermaid-cli is available.
