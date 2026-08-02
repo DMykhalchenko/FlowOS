@@ -85,6 +85,52 @@ All six shooters send `Network.setCacheDisabled` at startup via the shared [`_cd
 
 And prefer an assertion over an eyeball: read the computed value over CDP (`getComputedStyle(el).whiteSpace`) rather than deciding from a PNG. A screenshot cannot distinguish "the rule didn't apply" from "the rule applied and I misread the pixels".
 
+### The third shape, and the one an assertion does NOT save you from: reading a representation that transforms what you are measuring (#3543)
+
+Both traps above are about the **subject** being stale. This one is about the **observation**: the check
+reads something that *looks like* the thing it is asserting on, but has already changed it. The verdict is
+then confident, precise, and about something else. Three of these landed in a single session — each found
+by accident, none by the check that was supposedly guarding it.
+
+- **A "dark" screenshot of a light page.** A public surface renders its theme **server-side from the
+  `flowos-theme` COOKIE** (`LandingLayout` → `_publicTheme`, `ThemeCookie.Name`). Setting `localStorage`
+  alone leaves `.lp-root` in light and photographs it — and `document.documentElement` still reports
+  `dark`, so the run *labels* the light page dark. Set the cookie with `Network.setCookie` and read the
+  theme back from **`.lp-root`**, not `documentElement`.
+
+  There is a second, older half that composes with this one: the CDP browser profile is **reused across
+  runs and keeps `localStorage['flowos-theme']`**, so a run that sets no theme at all inherits the
+  previous one — after a dark pass, the next "light" shot is still dark and looks entirely normal
+  (`cdpshot.js` clears **cookies** on start, not localStorage). So set **both** channels every run and
+  then **assert** which one took effect. Neither channel alone is the answer: localStorage drives the
+  authenticated shell, the cookie drives the server-rendered public surface.
+- **The same check then FAILING on a working feature.** For an **authenticated** visitor `LandingLayout`
+  deliberately leaves `.lp-root`'s `data-theme` unset so the app shell wins (#1990) — so on an authed page
+  the effective theme is `documentElement`'s after all. The rule is not "always read `.lp-root`"; it is
+  **read the element that actually carries the theme for this surface**, and the two surfaces differ on
+  purpose.
+- **A unit test failing on correct code.** `Uri.ToString()` renders the **decoded** form, so an assertion
+  that a query is escaped can never pass through it, however correct the escaping. `OriginalString` is the
+  thing that was built.
+
+**The check that catches all three is the same:** before trusting a verdict, ask *what would this read if
+the feature were working perfectly?* If the answer is "the same thing", the observation is measuring the
+wrong object. And when a run cannot confirm the state it claims to be testing — the requested theme, the
+configured provider — it must **abort, not shoot**. A mislabelled screenshot is worse than a missing one:
+it gets cited as evidence later, and by then nobody remembers which channel was set.
+
+### An absence assertion needs its positive half in the SAME run
+
+Any check whose verdict is *"X did not happen"* passes for every reason X could fail to happen — including
+"the mechanism never ran". So it must carry, in the same run, an assertion that the mechanism **did** run.
+
+The live example is #3537's proxy check. *"Zero requests to the third-party geocoder"* is exactly what a
+silently broken autocomplete produces. What made the run mean something was asserting four things
+together: **0** geocoder requests, **>0** requests to our own endpoint, **>0** rows rendered in the menu,
+and **0** CSP violations in the console (the host had just been removed from `connect-src`, so a stray
+client call would now fail *loudly* rather than quietly succeed — enable the CDP `Log` domain and read
+`Log.entryAdded`). Any one of those alone is satisfiable by a dead feature.
+
 ## Why not Chrome DevTools MCP, and why not Playwright either
 
 The `chrome-devtools-mcp` tools connect to a sandboxed Chromium instance that has **no network access** — every navigation returns `chrome-error://chromewebdata/`, including `localhost` and LAN IPs. Playwright is **also** broken on this host — the bundled `playwright-core` can't launch the system Chromium, so it's not a working fallback either. The only working method is raw Chrome DevTools Protocol via [`cdpshot.js`](cdpshot.js) — use that, not Playwright, not the MCP tools, not ad-hoc Python.
@@ -286,7 +332,12 @@ ip addr show | grep "inet " | grep -v 127.0.0.1
 # → e.g. 172.20.10.3/28 on wlo1 — READ IT, never carry one over
 ```
 
-Use the LAN IP (not `localhost`) in Playwright scripts — even on the same machine it keeps the pattern consistent for remote agents on the LAN.
+**You almost certainly do not need this value.** The shooters run in the CDP container and address
+`http://host.containers.internal:5000`, which resolves to the host gateway whatever DHCP hands out; from
+the host itself, `http://127.0.0.1:5000` cannot go stale. The LAN IP matters only when a **remote agent on
+the LAN** must reach this dev server. (This line used to say "use the LAN IP in Playwright scripts" —
+wrong twice over: Playwright does not run on this host at all, per *Why not Chrome DevTools MCP, and why
+not Playwright either* above, and the container path made the LAN address unnecessary.)
 
 **This value is a DHCP lease, not a property of the host, and a stale one fails in the most misleading way there is (#3332).** This line used to print `192.168.50.117` as if it were the answer; the laptop later moved networks and became `172.20.10.3`. A readiness poll against the old address does not error — it *hangs*, so `curl` sits there and the dev server looks like it never finished starting. It cost most of an hour of restarting a perfectly healthy server, and produced a confident bug report about the demo seeder hanging on re-seed, which was pure fiction (measured afterwards: 34s to serve, seeded, against an already-seeded DB).
 

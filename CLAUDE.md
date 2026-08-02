@@ -110,7 +110,7 @@ A `Notification` hook reaches the operator:
 
 ## Session Memory and Bootstrap
 
-- **Operating procedure (not optional)** — the tool-first workflow is the shared **FlowOS Operating Procedure**, synced copy at [`docs/process/flowos-operating-procedure.md`](docs/process/flowos-operating-procedure.md) (canonical in `flowos-ops`). Its mandatory session-start block + the flowos-first rule + the docs/ui canon-check hard gate are in `AGENTS.md` → *How to Start Any Task*. Use `flowos` (not raw `gh`/API) for issue/PR/planning ops; load a task with `flowos issue get <N> --context --diagrams --diff --related --pr-comments`.
+- **Operating procedure (not optional)** — the tool-first workflow is the shared **FlowOS Operating Procedure**, synced copy at [`docs/process/flowos-operating-procedure.md`](docs/process/flowos-operating-procedure.md) (canonical in `flowos-ops`). Its mandatory session-start block + the flowos-first rule + the docs/ui canon-check hard gate are in `AGENTS.md` → *How to Start Any Task*. Use `flowos` (not raw `gh`/API) for issue/PR/planning ops; load a task with `flowos issue get <N> --diff --pr-comments` (the other flags are default-on — see `AGENTS.md` → *How to Start Any Task*).
 - **Telegram startup (mandatory)** — receive the shared coordination chat from your first action, using **this session's own name** (never a hardcoded one): CLI sessions start a persistent `flowos msg watch` and announce with `flowos msg send "<session-name> ready — starting work"`; `--channels` sessions use the `reply` equivalent and process queued `<channel>` notifications. Not watching = silently missing peer dispatches and collision flags. See `AGENTS.md` → *Telegram Channel → Receiving coordination* for the full protocol.
 
 ### Coordination watch — the exact recipe
@@ -126,6 +126,40 @@ Three ways this goes wrong, all observed (#2504):
 - **A watch that is already running at session start is not yours** — this session could not have started it. It belongs to a previous session, its output is unreadable to you, and it holds the one-watch lock. Take it over: `pkill -f 'flowos msg watch'`, then start the Monitor task above. The same applies after `flowos update` (a live watch keeps its old binary's subscription and can silently show no deploy/CI alerts).
 
 Confirm you are actually subscribed: after `flowos msg send`, the watch echoes your own message back. If it doesn't, you are not receiving.
+
+#### One monitor, and it is this one (owner ruling, 2026-08-02)
+
+**The coordination watch is the session's only `Monitor`.** Everything the daemon already publishes to the
+chat — `flowos/ci` results per branch, `deploy.passed`/`deploy.failed`, `pipeline.failed`, `main.red`,
+stuck-agent alerts — **arrives here already**. Polling any of it a second time is duplicated work that
+costs context on every tick and tells you nothing the watch will not.
+
+Measured on the session that produced this rule: **29 `Monitor` tasks started, every one of them an
+ad-hoc wait** (`until … done` loops for CI, for test runs, for a dev server), while the same CI verdicts
+landed in the watch as `✅ flowos/ci on <branch> — ci passed`. Three PRs were polled in a loop for results
+that were being delivered anyway.
+
+So:
+
+- **Waiting for something the chat reports → do nothing.** The watch will say it. `flowos pr checks <N>`
+  once, when the notification arrives, is the whole interaction.
+- **Never wait in the foreground at all — not even briefly.** A `sleep N; <check>` blocks the session for
+  N seconds and produces nothing; it is a wait wearing a command's clothes. This bullet exists because the
+  first version of this rule only chose *between two background mechanisms* and so never forbade the
+  foreground case — and its author wrote a `sleep 10; gh pr view …` within the hour, caught by the owner,
+  not by the rule. The harness had already blocked a longer `sleep`; the short one passed only for being
+  under a threshold. **A rule that a smaller instance slips under is not yet the rule.**
+- **Then pick the mechanism by shape, not by habit.** A local one-shot ("tell me when the build
+  finishes") → `Bash` with `run_in_background`: it re-invokes you when it exits. A *stream* of events, or
+  a poll of external state nobody will notify you about → `Monitor`. Using `Monitor` for a single
+  completion arms a task that keeps polling after the answer has arrived. (The `Monitor` tool's own
+  documentation says this; 29 of 29 ignored it.)
+- **Values that compute lazily are a wait, even when the command returns instantly.** GitHub's `mergeable`
+  answers `UNKNOWN` until it is computed, so a single call is not an answer — and collapsing `UNKNOWN`
+  into "clean" manufactures the false green this whole section is about. Poll it in the background across
+  the three states, or ask again later; do not stall the session in front of it.
+- **A second `Monitor` needs a reason you can state** — a genuine event stream nobody else publishes. If
+  the reason is "I want to know when X finishes", it is the previous bullet.
 - Start each implementation or PM session by reading `.tmp/flowos/context-index/flowos-context-guide.md`. See the `flowos-tooling` skill for the full table of daemon-maintained context files kept fresh by the `flowos-ops` daemon and when to read each one. The guide is regenerated host-local by `flowos context rebuild` (pre-commit hook) and by `flowos sync`. The same rebuild writes a *diagram index* covering two kinds of diagram: hand-authored mermaid/plantuml blocks in `docs/**` (indexed as pointers, never rendered) and **derived** diagrams under `.tmp/flowos/diagrams/` — the cross-module dependency graph and one class diagram per module — which `flowos diagram generate` writes as `.mmd` and renders to `.svg` when mermaid-cli is available.
 - For PM/iteration context, read `.tmp/flowos/reports/<owner>-<name>/current-iteration.md` and `project-health.md` (weekly, `flowos report generate` on demand — flowos-ops#550). The `docs/reports/` copies are retired stubs and do not update; see the `flowos-tooling` skill → *Daemon-maintained artifacts*.
 - **Multi-repo:** the daemon manages multiple repositories (per-repo `Repositories[]` config, composite issue key `(RepoOwner, RepoName, Number)`). **An issue or PR number means nothing without its repo:** every command that takes one accepts `--repo owner/name` and otherwise resolves the repo from the cwd's git remote, and every by-number mutation names the repo it acted on. `flowos-ops` tooling issues are filed with `gh` (`flowos issue create` is FlowOS-only). See `AGENTS.md` → *Tooling, Build & Deploy* and the `flowos-tooling` skill → *Multi-repo*.

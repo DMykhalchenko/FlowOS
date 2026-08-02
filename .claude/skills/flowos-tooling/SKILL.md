@@ -87,6 +87,26 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | Run as a build node (claim dispatched jobs) | `flowos node serve` · `flowos node service` (systemd user service) |
 | Dispatch / list build-node jobs | `flowos job dispatch` · `flowos job list` |
 
+> **`flowos pipeline status` truncates the MIDDLE of a step's output — for a run your own machine
+> executed, read `journalctl --user -u flowos-node` instead.** Truncation at the end announces itself;
+> truncation in the middle does not, so the tail reads as a whole log and a reader concludes from the
+> part they can see. Live on 2026-08-02: a `main.red` showed `test` failed at exit 1, and the visible
+> tail was a passing suite followed by an `xUnit … DiaSession.Dispose()` stack — the runner dying at
+> *disposal*, after the last test passed. Confirming that from the tail alone would have been a guess;
+> the untruncated journal settled it in one command (**0** `Failed!` lines against **423** `Passed!`).
+> So: exit 1 with no `Failed!` anywhere is a **runner crash, not a test failure** — but establish the
+> "anywhere" from the journal, not from what `pipeline status` chose to show you.
+
+> **Restarting a build node is `systemctl --user restart flowos-node`, never a hand-started
+> `flowos node serve` (2026-08-02).** The worker runs as a **systemd user service**, so a manual start
+> layered on top registers a *second* worker under the same node id — indistinguishable from the real one
+> in `flowos node list`, and it dies with the shell that spawned it. Two agents hit this within an hour of
+> each other. The symptom that sends you here is worth knowing on its own: a worker much **older** than
+> the daemon's current version keeps sending heartbeats — so it looks healthy — while no longer claiming
+> jobs. Check the process **age** against the daemon version (`ps -eo pid,etime,cmd | grep 'node serve'`
+> vs `flowos status`), not merely that it is running. And confirm exactly one survives afterwards:
+> `systemctl --user show flowos-node -p MainPID --value` should be the only `node serve` pid.
+
 > The two `podman`/`podman-compose` rows above have no `flowos` CLI equivalent — a real capability
 > gap, distinct from the `flowos deploy` verb removal noted above (that gap has a stated replacement,
 > `flowos daemon health|watch|reload|sessions`; this one has none). File it on the flowos-ops board
