@@ -20,6 +20,11 @@ body { margin:0; font-family: var(--sans); }
 .studio-avatar { width:48px; height:48px; border-radius:50%; background:var(--take-lo); color:var(--take); display:grid; place-items:center; font-weight:600; font-family:var(--serif); }
 .studio-name { font-family:var(--serif); font-size:var(--text-xl); margin:0; }
 .studio-sub { color:var(--sumi-3); font-size:var(--text-sm); margin:2px 0 0; }
+/* #3522 — the header's secondary link row: the existing GBP link and the new directions
+   deep link share one weight, so neither reads as the page's primary action (that stays
+   booking a class). Both are plain links: no key, no script, no CSP change. */
+.studio-links { display:flex; flex-wrap:wrap; gap:12px; margin:6px 0 0; }
+.studio-link { color:var(--take); font-size:var(--text-sm); text-decoration:none; }
 .cls-day-group { margin-bottom:24px; }
 .cls-day-label { font-size:var(--text-sm); text-transform:uppercase; letter-spacing:.06em; color:var(--sumi-3); margin:0 0 10px; }
 .cls-card { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid var(--line); }
@@ -70,7 +75,7 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel is-active" data-state="loaded">
       <div class="studio-header">
         <div class="studio-avatar">AL</div>
-        <div><h1 class="studio-name">Ada's Yoga Loft</h1><p class="studio-sub">Downtown studio · View on Google Maps</p></div>
+        <div><h1 class="studio-name">Ada's Yoga Loft</h1><p class="studio-sub">Downtown studio</p><p class="studio-links"><a class="studio-link" href="#">View on Google Maps</a><a class="studio-link" href="#">Прокласти маршрут</a></p></div>
       </div>
       <div class="cls-map-mock">Embedded map (rendered only with a tenant address + platform Maps key)</div>
       <div class="cls-day-group">
@@ -104,7 +109,7 @@ body { margin:0; font-family: var(--sans); }
     <div class="state-panel" data-state="empty">
       <div class="studio-header">
         <div class="studio-avatar">AL</div>
-        <div><h1 class="studio-name">Ada's Yoga Loft</h1><p class="studio-sub">Downtown studio</p></div>
+        <div><h1 class="studio-name">Ada's Yoga Loft</h1><p class="studio-sub">Downtown studio</p><!-- #3522 — no usable address on this tenant, so no directions link at all: omitted, never rendered disabled or pointing at an empty destination. --></div>
       </div>
       <p class="empty-text">No classes scheduled right now.</p>
       <p style="font-size:11px;color:var(--rose);">Discrepancy: no follow-up action/link here —

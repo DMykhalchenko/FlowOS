@@ -541,6 +541,12 @@
   <data name="StudioClasses.ViewOnGoogleMaps" xml:space="preserve">
     <value>View on Google Maps</value>
   </data>
+  <data name="StudioClasses.Directions" xml:space="preserve">
+    <value>Get directions</value>
+  </data>
+  <data name="Booking.Directions" xml:space="preserve">
+    <value>Get directions</value>
+  </data>
   <data name="StudioClasses.MapLabel" xml:space="preserve">
     <value>Studio location map</value>
   </data>

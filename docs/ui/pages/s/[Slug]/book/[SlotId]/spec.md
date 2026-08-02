@@ -26,7 +26,14 @@ The conversion point of the public discovery funnel: an anonymous visitor browsi
 
 ## Component inventory
 
-Slot summary card (`bk-slot-card` — time · title · studio name · availability) reused across all four render states with a `--confirmed` modifier for the success state. Single primary action button (`bk-confirm-btn`, plain — not yet the canon lit-key Button per component-canon §3, see Discrepancies). Rich SEO head: `Event` and `BreadcrumbList` JSON-LD (no `ServiceList` here, that's the classes-listing page).
+Slot summary card (`bk-slot-card` — time · title · studio name · **directions** · availability) reused across all four render states with a `--confirmed` modifier for the success state.
+
+**Directions (#3522, TRC-GOOGLE-MAPS-005).** A «Прокласти маршрут» link inside the slot card, directly under the studio name, deep-linking to `https://www.google.com/maps/dir/?api=1&destination=<street>, <locality>`. Construction, presence rule and the reasoning for a deep link over the Directions API are defined once in the classes page's spec (`docs/ui/pages/s/[Slug]/classes/spec.md` → *Directions*) — this page follows it rather than restating it, so the two cannot drift.
+
+Two things specific to this page:
+
+- **It renders in every state the card renders in, including Success and Returned**, and that is where it earns its place: the moment a student most wants directions is right after «Заброньовано», when the alternative is navigating back to the studio page to look for a link. Putting it only on the pre-booking state would place it where the student is still deciding *whether* to come, not *how* to get there.
+- **It needs the studio's address, which the slot detail does not carry.** The page loads it with the same `GetStudioNapProfileAsync(Slug)` call the classes page uses, keyed on the route's own slug — no change to `PublicSlotDetail`, and no second source of truth for a studio's address. The load is independent of the slot fetch: if it returns nothing, the card renders exactly as it does today, since the presence rule already omits the link when there is no usable address. Single primary action button (`bk-confirm-btn`, plain — not yet the canon lit-key Button per component-canon §3, see Discrepancies). Rich SEO head: `Event` and `BreadcrumbList` JSON-LD (no `ServiceList` here, that's the classes-listing page).
 
 ## Behaviour — state machine (`BookState`: Loading → Ready | NotFound → Success | PayRedirect | Returned)
 
