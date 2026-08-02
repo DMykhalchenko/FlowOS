@@ -292,6 +292,89 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".cls-map"));
     }
 
+    // ── #3522: the Get-directions deep link ──
+
+    [Fact]
+    public void DirectionsLinkRenders_WithAddressAsDestination()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null);
+        var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-studio-link")));
+        var href = cut.FindAll(".cls-studio-link")
+            .Select(a => a.GetAttribute("href"))
+            .Single(h => h is not null && h.StartsWith("https://www.google.com/maps/dir/"));
+
+        Assert.Contains("api=1&destination=", href);
+        Assert.Contains(Uri.EscapeDataString("12 Khreshchatyk St, Kyiv"), href);
+    }
+
+    // The whole placement decision in one assertion: directions must NOT inherit the map's key
+    // dependency. The key is configured in no environment, so had the link been nested in or gated with
+    // the map, this feature would have been invisible everywhere while looking shipped.
+    [Fact]
+    public void DirectionsLinkRenders_EvenWithNoMapsKey_WhileTheMapDoesNot()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null);
+        var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
+        Assert.Empty(cut.FindAll(".cls-map"));
+        Assert.Contains(cut.FindAll(".cls-studio-link"),
+            a => a.GetAttribute("href")?.StartsWith("https://www.google.com/maps/dir/") == true);
+    }
+
+    [Fact]
+    public void DirectionsLinkIsOmitted_WhenTenantHasNoStreetAddress()
+    {
+        var nap = new StudioNapProfile("Demo Studio", null, "Kyiv", null, null);
+        var cut = RenderPageWithNap(nap, "test-browser-key", Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-card")));
+        Assert.DoesNotContain("maps/dir/", cut.Markup);
+    }
+
+    // A locality on its own must not become the destination: routing every address-less studio to its
+    // city centre is worse than omitting the link, because it looks like it worked.
+    [Fact]
+    public void DirectionsDestination_IsStreetOnly_WhenLocalityIsAbsent()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", null, null, null);
+        var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".cls-studio-link")));
+        var href = cut.FindAll(".cls-studio-link")
+            .Select(a => a.GetAttribute("href"))
+            .Single(h => h is not null && h.StartsWith("https://www.google.com/maps/dir/"));
+
+        Assert.EndsWith(Uri.EscapeDataString("12 Khreshchatyk St"), href);
+    }
+
+    // The GBP link and the directions link are independent affordances on the same row: a tenant with an
+    // address but no Business Profile still gets directions, which is the common case. Two tests rather
+    // than one with two renders — bUnit refuses service registration after the first render.
+    [Fact]
+    public void DirectionsRendersAlone_WhenTenantHasNoBusinessProfile()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, null);
+        var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-studio-link")));
+        Assert.StartsWith("https://www.google.com/maps/dir/", cut.Find(".cls-studio-link").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void DirectionsAndGbpLink_BothRender_WhenBothAreAvailable()
+    {
+        var nap = new StudioNapProfile("Demo Studio", "12 Khreshchatyk St", "Kyiv", null, "https://maps.google.com/demo");
+        var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, 10, 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-studio-link").Count));
+        var hrefs = cut.FindAll(".cls-studio-link").Select(a => a.GetAttribute("href")).ToList();
+        Assert.Contains(hrefs, h => h == "https://maps.google.com/demo");
+        Assert.Contains(hrefs, h => h?.StartsWith("https://www.google.com/maps/dir/") == true);
+    }
+
     private sealed class FakePublicScheduleClient(PublicClassSlot[] slots, bool resolves = true, StudioNapProfile? nap = null) : IPublicScheduleClient
     {
         public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(

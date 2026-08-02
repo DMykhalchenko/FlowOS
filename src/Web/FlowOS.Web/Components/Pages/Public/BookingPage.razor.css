@@ -62,6 +62,32 @@
         color: var(--sumi-3, #897e6c);
     }
 
+    /* #3522 — the Get-directions deep link inside the slot card. Its own block so it clears the studio
+       name rather than running on from it, and a ≥44px hit area (canon touch-target rule) achieved with
+       vertical padding + a negative margin, so the card's height is unchanged. --take-ink, not the
+       global `a` rule's --take: measured 3.6:1 on the public paper at 13px, under AA (#3393). The green
+       is what separates it from the --sumi-3 studio line above and marks it as the one thing in this
+       card you can act on — it just has to be the text-safe green. */
+    .bk-slot-directions {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin: -12px 0 -10px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--take-ink, #4b6132);
+    }
+
+    .bk-slot-directions:hover {
+        text-decoration: underline;
+    }
+
+    .bk-slot-directions:focus-visible {
+        outline: 2px solid var(--take, #6e8c4a);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
     .bk-spots {
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 12px;

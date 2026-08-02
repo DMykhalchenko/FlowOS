@@ -67,9 +67,21 @@ else
             <div class="cls-studio-info">
                 <h1 class="cls-studio-name">@StudioName</h1>
                 <p class="cls-subtitle">@Localizer["StudioClasses.Subtitle"]</p>
-                @if (_nap?.GoogleBusinessProfileUrl is not null)
+                @* #3522 — the header's secondary link row. Directions hangs off the ADDRESS, deliberately
+                   not off the map below: the map also needs a platform Maps key, which is configured
+                   nowhere, so nesting this there would ship an affordance no environment can show. *@
+                @if (_nap?.GoogleBusinessProfileUrl is not null || DirectionsUrl is not null)
                 {
-                    <a class="cls-gbp-link" href="@_nap.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.ViewOnGoogleMaps"]</a>
+                    <p class="cls-studio-links">
+                        @if (_nap?.GoogleBusinessProfileUrl is not null)
+                        {
+                            <a class="cls-studio-link" href="@_nap.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.ViewOnGoogleMaps"]</a>
+                        }
+                        @if (DirectionsUrl is { } directionsUrl)
+                        {
+                            <a class="cls-studio-link" href="@directionsUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.Directions"]</a>
+                        }
+                    </p>
                 }
             </div>
         </header>
@@ -294,6 +306,12 @@ else
             return $"https://www.google.com/maps/embed/v1/place?key={Uri.EscapeDataString(_mapsApiKey)}&q={Uri.EscapeDataString(query)}";
         }
     }
+
+    // #3522 — the Get-directions destination. Shared with the booking page via StudioDirections so a
+    // studio cannot be reachable at one address from one public surface and another from the other.
+    // Unlike MapEmbedUrl above this needs NO key, which is exactly why it is a separate property rather
+    // than a branch inside it: the two features share an address dependency and nothing else.
+    private string? DirectionsUrl => StudioDirections.BuildUrl(_nap);
 
     protected override async Task OnParametersSetAsync()
     {

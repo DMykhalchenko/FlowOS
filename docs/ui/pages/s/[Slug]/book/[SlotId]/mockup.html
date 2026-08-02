@@ -21,6 +21,9 @@ body { margin:0; font-family: var(--sans); }
 .bk-slot-card.is-confirmed { border-color:var(--take); }
 .bk-slot-card strong { display:block; font-family:var(--serif); font-size:var(--text-lg); margin-bottom:4px; }
 .bk-slot-meta { color:var(--sumi-3); font-size:12px; margin:2px 0; }
+/* #3522 — the Get-directions deep link, in every state the card renders in. --take marks it as the
+   one actionable thing in an otherwise informational card; no key, no script, no CSP change. */
+.bk-slot-directions { display:inline-block; color:var(--take); font-size:13px; text-decoration:none; margin-top:6px; }
 .bk-spots { font-size:12px; color:var(--sumi-3); margin-top:8px; }
 .bk-spots--urgent { color:var(--rose); }
 .bk-confirm-btn { border:none; background:none; color:var(--take); font:var(--text-base) var(--sans); text-decoration:none; cursor:pointer; padding:10px 0; }
@@ -55,6 +58,7 @@ body { margin:0; font-family: var(--sans); }
         <strong>Vinyasa Flow</strong>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
         <p class="bk-spots bk-spots--urgent">Only 2 spots left</p>
       </div>
       <button class="bk-confirm-btn">Confirm booking</button>
@@ -65,6 +69,7 @@ body { margin:0; font-family: var(--sans); }
         <strong>Vinyasa Flow</strong>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
         <p class="bk-spots bk-spots--urgent">Only 2 spots left</p>
       </div>
       <button class="bk-confirm-btn" disabled>Submitting…</button>
@@ -78,6 +83,7 @@ body { margin:0; font-family: var(--sans); }
         <strong>Vinyasa Flow</strong>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
       </div>
       <button class="bk-confirm-btn">Confirm booking</button>
     </div>
@@ -88,6 +94,7 @@ body { margin:0; font-family: var(--sans); }
         <strong>Vinyasa Flow</strong>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
       </div>
       <a class="flow-link" href="../classes/mockup.html">Back to classes</a>
       <p style="font-size:11px;color:var(--sumi-3);margin-top:8px;">Reached when no online
@@ -105,6 +112,7 @@ body { margin:0; font-family: var(--sans); }
         <strong>Vinyasa Flow</strong>
         <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
         <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <a class="bk-slot-directions" href="#">Прокласти маршрут</a>
       </div>
       <p class="bk-pay-status">Paid 300 ₴.</p>
       <p class="bk-pay-status">Payment is processing. Your spot is held — the status updates as soon as the bank confirms it.</p>

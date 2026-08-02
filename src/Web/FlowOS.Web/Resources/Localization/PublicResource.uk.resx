@@ -541,6 +541,12 @@
   <data name="StudioClasses.ViewOnGoogleMaps" xml:space="preserve">
     <value>Переглянути на Google Maps</value>
   </data>
+  <data name="StudioClasses.Directions" xml:space="preserve">
+    <value>Прокласти маршрут</value>
+  </data>
+  <data name="Booking.Directions" xml:space="preserve">
+    <value>Прокласти маршрут</value>
+  </data>
   <data name="StudioClasses.MapLabel" xml:space="preserve">
     <value>Мапа розташування студії</value>
   </data>

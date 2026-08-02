@@ -75,6 +75,49 @@ Below the studio header, a Google **Maps Embed API** iframe (`https://www.google
 
   What a *wrong* key actually looks like was verified live, not assumed: Google renders its own text — *"Google Maps Platform rejected your request. The provided API key is invalid."* — inside the iframe, on the public page, and the embedding page can neither read it nor be notified (cross-origin). So the AC's "fall back to the GBP link on an invalid/rate-limited key" is **not achievable with the Embed API**; only the Maps **JS API** (`window.gm_authFailure`) could satisfy it, at the cost of a script tag and a widened CSP `script-src`. **Owner ruling (2026-08-02, #3518): accept it.** The key is platform-owned and set once by ops, so this is a one-time misconfiguration to catch in deployment, not a per-tenant failure mode — the zero-JS embed is worth more than a fallback for a state that should never reach production. Revisit only if a rate-limit (not a bad key) is ever observed in the wild.
 
+## Directions (#3522, TRC-GOOGLE-MAPS-005)
+
+A **«Прокласти маршрут»** affordance in the studio header, beside the GBP link, deep-linking to
+`https://www.google.com/maps/dir/?api=1&destination=<street>, <locality>`. On a phone the OS hands
+that URL to the installed Maps app; on desktop it opens Maps in a new tab. It is a plain `<a>` —
+**no Directions API call, no key, no script, and therefore no CSP change**, since a navigation is
+neither a `fetch` nor a frame.
+
+- **Option (a), and the open question in the issue is closed by #3517, not by preference.** The AC
+  offered (a) a deep link or (b) an in-app Directions API route/ETA, and asked not to decide
+  silently. `google-integration-blueprint.md` → *Maps Platform Key Posture* states outright that the
+  client-side Get-directions deep link **needs no API key at all**, while Directions is server-side,
+  IP-restricted, and billed against a platform key — which DEC-074 then declined to buy. So (b) is
+  not merely heavier, it has no key to run on. (a) also matches the GBP deep-link pattern already
+  shipped in #741.
+- **It hangs off the address, NOT off the map, and that placement is the whole point.** The map
+  renders only when a platform Maps key is configured, and that key is configured **nowhere** — so a
+  directions action nested in or under the map would be invisible in every environment while looking
+  shipped. The two features share a data dependency (a usable address) and nothing else; the map's
+  extra dependency is the key, and directions must not inherit it.
+- **Presence rule**: rendered when `StreetAddress` is non-empty; `AddressLocality` is appended to the
+  destination when present but is not required on its own — the same address half as the map's rule,
+  with the key half dropped. When there is no usable address the action is **omitted, not disabled
+  and not left as a dead link** (AC 3): an affordance that opens Maps pointed at nothing is worse
+  than no affordance, because the user has already left the page to find out.
+- **Destination is the address text, not the coordinates**, even though `Tenant` now carries
+  `GeoCoordinates` (#3532). Coordinates are more precise; an address is more *correct* to arrive at,
+  because Maps shows a named destination the traveller can recognise and verify, while a raw
+  `lat,lng` shows an unlabelled pin. Since #3529 the stored address is itself a geocoder-canonical
+  string the owner picked from suggestions, so the precision gap is small. Revisit if a studio is
+  ever mis-routed in practice, or once #3521 makes coordinates universal — this is a deliberate
+  trade recorded here, not an oversight.
+- **Secondary by construction.** The page's primary action stays booking a class; directions is a
+  quiet text-link in the identity block, sharing the GBP link's weight (13px, `--take` via the global
+  anchor rule), never a button and never competing with a card's book affordance.
+- **No geolocation.** The link carries a destination and no origin, so Maps asks the user's own app
+  for "from where" — the browser is never asked for a location permission on this page. Distance-
+  from-you is a different feature and belongs to #3521.
+
+The same affordance, same presence rule and same destination construction appear on the booking page
+(`/s/{Slug}/book/{SlotId}` → its spec's *Directions* section) so a visitor on the confirm step does
+not have to navigate back to find where they are going.
+
 ## Views (component inventory)
 
 - **Agenda** (default; the **only** view on mobile, and the fallback if week/month can't render) — the existing flat, day-grouped chronological list, upgraded to the four capacity states above and a real loading skeleton. Studio header (avatar-initials + name + subtitle + optional GBP link) unchanged, followed by the map (above) when applicable. Each slot is a `cls-card`: time range · title · price · capacity state · book/waitlist affordance (or inert when cancelled).
