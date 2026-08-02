@@ -89,7 +89,11 @@
                                    Name="street-address"
                                    Value="@_streetAddress"
                                    OnValueChange="@(e => OnAddressField(v => _streetAddress = v, e))" />
-                    @if (_suggestions.Count > 0)
+                    @* Gated on the provider too, not only on having rows: a disabled provider must be
+                       unable to render a menu at all, even if suggestions reached the component some
+                       other way. Without this the "off" state depended on the JS module failing to
+                       start — an absence produced by a failure rather than by the switch. *@
+                    @if (AutocompleteEnabled && _suggestions.Count > 0)
                     {
                         <button type="button" class="ssb-sel-backdrop" aria-hidden="true" @onclick="ClearSuggestions"></button>
                         <div class="ssb-menu" role="listbox" aria-label="@Localizer["StudioSettings.AddressSuggestions"]">
@@ -109,7 +113,7 @@
                             }
                             @* Google's Places policy requires the credit whenever predictions are shown
                                outside a Google map. Not decorative — a term of use of the data above it. *@
-                            <p class="ssb-menu-attr">@Localizer["StudioSettings.PoweredByGoogle"]</p>
+                            <p class="ssb-menu-attr">@AttributionText</p>
                         </div>
                     }
                 </div>
@@ -271,7 +275,39 @@
     // row is exactly the pre-#3519 line-field, announcing nothing.
     private string? MapsApiKey => Configuration["GoogleMaps:BrowserApiKey"];
 
-    private bool AutocompleteEnabled => !string.IsNullOrWhiteSpace(MapsApiKey);
+    // #3529 — which service answers the suggestions. Photon (komoot's open-source geocoder over
+    // OpenStreetMap) is the default because it needs no key, no account and no billing card, so the
+    // feature works out of the box; Google is one option behind this switch rather than the only path.
+    // The component knows nothing about either beyond the module it imports and the credit it renders.
+    private const string PhotonProvider = "photon";
+    private const string GoogleProvider = "google";
+
+    private string SuggestionProvider =>
+        Configuration["Geo:SuggestionProvider"] is { Length: > 0 } configured ? configured : PhotonProvider;
+
+    // Configurable so moving off the public fair-use instance to a self-hosted or paid one is a config
+    // change, not a code change.
+    private string PhotonBaseUrl =>
+        Configuration["Geo:Photon:BaseUrl"] is { Length: > 0 } configured ? configured : "https://photon.komoot.io";
+
+    private bool AutocompleteEnabled => SuggestionProvider switch
+    {
+        PhotonProvider => !string.IsNullOrWhiteSpace(PhotonBaseUrl),
+        GoogleProvider => !string.IsNullOrWhiteSpace(MapsApiKey),
+        // An unrecognised value turns the menu OFF rather than silently falling back to a provider the
+        // operator did not name — a typo must not send every keystroke to a service nobody chose.
+        _ => false
+    };
+
+    private string SuggestionModulePath => SuggestionProvider == GoogleProvider
+        ? "./js/places-autocomplete.js"
+        : "./js/photon-autocomplete.js";
+
+    // The credit belongs to whoever actually answered — showing Google's on OpenStreetMap data (or the
+    // reverse) is a licensing misstatement, not a cosmetic slip.
+    private string AttributionText => SuggestionProvider == GoogleProvider
+        ? Localizer["StudioSettings.PoweredByGoogle"].Value
+        : Localizer["StudioSettings.OpenStreetMapCredit"].Value;
 
     public sealed record PlaceSuggestion(string PlaceId, string Main, string Secondary);
 
@@ -408,7 +444,7 @@
 
         var resolved = await _placesModule.InvokeAsync<ResolvedPlace?>("resolve", placeId, MapsApiKey);
 
-        // Google could not resolve the choice: keep what was typed and capture no coordinates. That is
+        // The provider could not resolve the choice: keep what was typed and capture no coordinates. That is
         // the free-text path, not an error the owner has to act on.
         if (resolved is null)
             return;
@@ -439,8 +475,28 @@
             return;
 
         _selfRef = DotNetObjectReference.Create(this);
-        _placesModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/places-autocomplete.js");
-        _placesHandle = await _placesModule.InvokeAsync<IJSObjectReference?>("start", _selfRef, _streetFieldRef, MapsApiKey);
+
+        // #3529 — an accelerator that cannot start must not take the settings surface with it. Before
+        // this, a failed import (a CSP that was never told about the provider, a 404 on the module, a
+        // dropped circuit) escaped OnAfterRenderAsync and killed the page — and it was reachable for
+        // EVERY tenant, because suggestions now default to on. Losing the menu costs the owner a
+        // convenience; losing the circuit costs them the whole «Студія» tab, including the plain text
+        // field that never needed JavaScript at all.
+        try
+        {
+            _placesModule = await JS.InvokeAsync<IJSObjectReference>("import", SuggestionModulePath);
+            _placesHandle = await _placesModule.InvokeAsync<IJSObjectReference?>(
+                "start", _selfRef, _streetFieldRef, MapsApiKey, PhotonBaseUrl);
+        }
+        // The type list is deliberately NOT enumerated. A failed import surfaces as JSException in the
+        // browser, as JSDisconnectedException on a circuit that has gone, and as other types again under
+        // a test renderer — and naming three of them is exactly the mistake that killed this page once
+        // before (#2708: the save caught two domain codes, the third took the circuit down). What
+        // matters is not which type arrived but that NOTHING here is worth losing the surface over.
+        catch (Exception)
+        {
+            _placesModule = null;
+        }
     }
 
     public async ValueTask DisposeAsync()

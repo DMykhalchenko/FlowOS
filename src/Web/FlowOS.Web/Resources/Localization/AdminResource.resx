@@ -2005,6 +2005,9 @@
   <data name="StudioSettings.AddressSuggestions" xml:space="preserve">
     <value>Address suggestions</value>
   </data>
+  <data name="StudioSettings.OpenStreetMapCredit" xml:space="preserve">
+    <value>© OpenStreetMap contributors</value>
+  </data>
   <data name="StudioSettings.PoweredByGoogle" xml:space="preserve">
     <value>Powered by Google</value>
   </data>

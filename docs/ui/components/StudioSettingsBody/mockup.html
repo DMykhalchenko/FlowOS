@@ -121,7 +121,8 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
 .lf-opt.sug{flex-direction:column;align-items:flex-start;gap:2px;}
 .lf-opt-main{font-size:15px;color:var(--sumi);}
 .lf-opt-sub{font-size:11px;color:var(--sumi-3);}
-/* Google Places policy: predictions shown outside a Google map must carry the attribution. */
+/* The credit names whoever answered — OpenStreetMap for the default Photon provider, Powered by
+   Google when Geo:SuggestionProvider is google (#3529). A licence term, not decoration. */
 .lf-menu-attr{padding:6px 12px 4px;font-size:10px;color:var(--sumi-3);border-top:1px solid var(--line);
   margin-top:4px;letter-spacing:.02em;}
 /* error state (§4a per-field inline) */
@@ -211,7 +212,7 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
           <div class="lf-menu" role="listbox">
             <div class="lf-opt sug"><span class="lf-opt-main">вул. Сумська, 12</span><span class="lf-opt-sub">Харків, Україна</span></div>
             <div class="lf-opt sug"><span class="lf-opt-main">вул. Сумі, 12</span><span class="lf-opt-sub">Київ, Україна</span></div>
-            <div class="lf-menu-attr">Powered by Google</div>
+            <div class="lf-menu-attr">© Учасники OpenStreetMap</div>
           </div>
         </div>
         <div class="lf"><input class="lf-input" placeholder=" " value="Київ"><label class="lf-label">Місто</label><span class="lf-bar"></span></div>

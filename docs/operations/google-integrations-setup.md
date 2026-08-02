@@ -227,6 +227,36 @@ verification/management cost. Confirm with the Identity/Scheduling domain owner.
 
 ---
 
+## Address suggestions do NOT need Google at all (#3529 — read this before buying a key)
+
+**Owner decision, 2026-08-02: a Maps key was judged not worth its cost**, so Studio Settings address
+suggestions default to **Photon** — komoot's open-source geocoder over OpenStreetMap data. It needs no
+key, no account and no billing card, and it is live by default:
+
+```
+Geo__SuggestionProvider = photon          # default; `google` switches to the section below
+Geo__Photon__BaseUrl    = https://photon.komoot.io
+```
+
+Two things worth knowing before choosing between them:
+
+- **Photon is stronger on security, not just cheaper.** It is a plain `fetch` against a JSON endpoint,
+  so the CSP opens `connect-src` only — no third-party script executes in the FlowOS origin. The Google
+  path requires `script-src` as well, because the Maps JS API loads and runs Google-served code here.
+- **Photon's public instance is fair-use with no SLA.** Fine for current volume; for production traffic,
+  self-host Photon or use a paid instance and point `Geo__Photon__BaseUrl` at it. That is a config
+  change, not a code change.
+
+Google remains the better ranker for some queries, and switching to it is one setting plus the key
+below. Everything else — what a selection stores, what free text does, the menu, the invariants — is
+identical either way. **Attribution follows the provider automatically** (© OpenStreetMap contributors
+vs Powered by Google); do not hardcode one.
+
+The **embedded map** on the public studio page (#3518) is a separate feature with its own gate and
+still needs the Google key below. Suggestions and the map are independent — you can have either alone.
+
+---
+
 ## Maps Platform — API key (the one credential here that is NOT OAuth)
 
 Everything else in this guide is a per-user OAuth grant, because the resource
