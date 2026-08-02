@@ -41,6 +41,82 @@ Trace ID: TRC-PRIVACY-001
 - security review for sensitive flows
 - periodic policy review and update
 
+## Third-Party Data Recipients
+
+A recipient listed here receives personal data **from the end user's own browser**, not from our
+servers, which is the case that is easiest to create without noticing: no key, no contract, no
+outbound call in our code to point at. Each entry names what is sent, who receives it, and the
+owner decision that put it there. Adding a recipient to this table is part of shipping it, not a
+follow-up.
+
+### Address suggestions — Photon on komoot's public instance (#3529/#3533, owner ruling Danylo 2026-08-02)
+
+**What is sent, by whom, to whom.** When a studio owner types into the address field in
+`/admin/settings?active=studio`, the **browser** fetches `https://photon.komoot.io/api?q=…`
+directly (`wwwroot/js/photon-autocomplete.js`). komoot therefore receives three things, not two:
+the **partial address text** (debounced at 300 ms, from 3 characters — so several partial forms per
+completed address), the **user's IP address**, and — the one easiest to miss — **our own origin**,
+because a `fetch` in `cors` mode always sends an `Origin` header naming the requesting host.
+
+That third item is what makes the first two identifying rather than anonymous. An IP paired with an
+address is a stranger typing something; an IP paired with an address *and* `Origin: <our host>` says
+this person administers a studio on FlowOS, because the only surface that issues this request is
+studio settings. The correlation, not any single field, is the disclosure.
+
+**It is not fixable from the client, and this was measured rather than reasoned.** `credentials:
+'omit'` is set, and `referrerPolicy: 'no-referrer'` was added on review — but reading the actual wire
+headers over CDP on the real settings page, with and without that line, showed `Origin: <our host>`
+sent identically both times and no `Referer` in either. The missing `Referer` is not that option's
+doing: `SecurityHeadersMiddleware` sets **`Referrer-Policy: no-referrer` for the whole site**, which
+is the actual control — so *that* line is where a one-character edit would silently widen what
+komoot receives, and it would not show up anywhere near the geocoder code. No client-side fetch
+option removes `Origin`;
+`mode: 'no-cors'` would, at the price of an opaque response the feature cannot read. So the header
+stays until the call stops leaving the browser at all. The call does not pass through us, so we can
+neither mask any of the three nor see the request.
+
+**Decision: keep it as the production default, and disclose it.** Photon is keyless, which is what
+makes address suggestions work out of the box, and it is a plain `fetch` against a JSON endpoint —
+`connect-src` only, `script-src` stays closed. That is strictly narrower than the Google path
+(#3519), where a Google-served script executes in our origin. The data disclosed is an address the
+owner is publishing anyway, plus an IP and our origin — the address is public by intention, the
+other two are not, and the ruling accepts that pairing for now on the explicit understanding that
+#3537 ends it.
+
+**What this obliges:**
+
+1. The privacy policy must state that third-party geocoding is used and **name the recipient**
+   (komoot GmbH, `photon.komoot.io`) — legal copy is tenant/platform content, not hard-coded in
+   components (`docs/ui/blueprints/privacy-consent-legal-ux.md`), so it is written where that copy
+   lives and this entry is what it must say. **There is no privacy-policy surface in this repository
+   today** — no `/privacy` route, no policy resource; the only trace of one is the registration line
+   "you accept the Terms and Privacy Policy" in `PublicResource.resx`, linking to a document that does
+   not exist here. So this entry is not a summary of published copy — it is where the obligation waits
+   until there is copy to put it in, and whoever ships that surface takes this text with them. The
+   missing surface is tracked as **#3540**: an obligation recorded with nowhere to be published is a
+   deferral, and a deferral without a ticket is one nobody announced.
+2. The two alternatives stay one config key away and neither needs code: `Geo:Photon:BaseUrl` points
+   at a self-hosted Photon, `Geo:SuggestionProvider=google` switches providers where a key exists.
+3. **Proxying the call through our backend removes this entry's subject entirely** — the browser
+   calls us, we call the geocoder, and neither the end user's IP nor the correlating `Origin` is
+   ever disclosed. It also buys caching of repeated queries, abuse rate-limiting, and provider swaps
+   without touching the client, turning komoot's fair-use limit into a quota we control. Tracked as
+   **#3537**. Note this is the *only* remedy for the origin half: unlike the IP, no header setting
+   reduces it, so #3537 is not merely the tidier option here — it is the whole fix.
+4. **`Referrer-Policy: no-referrer` in `SecurityHeadersMiddleware` is a control over this entry**, and
+   nothing near the geocoder says so. Relaxing it site-wide — a plausible thing to do for an unrelated
+   reason — starts sending a `Referer` to komoot on every keystroke batch, widening this disclosure
+   without touching any file this entry names. Change it and update this section in the same commit.
+   The `referrerPolicy: 'no-referrer'` on the fetch itself is a local pin behind that header, not a
+   second control and not the reason our host is or is not disclosed; the comment beside it says so,
+   because citing it as protection is the easy mistake.
+
+**When this must be revisited** — any of these changes what is disclosed, and the entry is updated
+*with* the change: suggestions reaching a surface used by **clients** rather than studio owners
+(this table's subject is currently the owner alone); sending anything beyond the typed address (a
+`lang`, a session id, a viewport bias derived from the user's location); or a second keyless
+third-party service adopted the same way.
+
 ## Deferred Controls — decided, not yet required
 
 A control listed here is one whose absence is a **deliberate decision with a stated trigger**, not

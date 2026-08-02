@@ -8,6 +8,11 @@
 // third-party SDK loaded into our origin. So it needs connect-src ONLY — script-src stays closed, which
 // is strictly stronger than the Google path (#3519), where a Google-served script executes here.
 //
+// This fetch leaves the user's browser, so komoot receives the partial address text AND the user's IP —
+// a disclosure we cannot mask from here. That it is the default was an owner ruling (#3533, DEC-074), and
+// the recipient is named in docs/architecture/privacy-and-compliance.md → Third-Party Data Recipients.
+// Changing WHAT is sent below (a lang, a session id, a location bias) changes that disclosure: update it.
+//
 // Same two constraints as the Google module, for the same reasons: it listens on 'input' itself rather
 // than letting Blazor see every keystroke (FlowLineField commits on 'change' on purpose — per-keystroke
 // round-trips on Blazor Server drop characters), and it owns no UI, so the menu stays canon .ssb-opt rows.
@@ -83,6 +88,17 @@ export async function start(dotNetRef, container, apiKey, baseUrl) {
                 // The endpoint is public and anonymous; sending credentials would be pointless and
                 // would leak cookies to a third-party host.
                 credentials: 'omit',
+                // Belt to the site-wide brace, and NOT the thing keeping our host out of the request.
+                // Measured over CDP against photon.komoot.io on the real settings page: with and
+                // without this line the wire headers carried `Origin: <our host>` identically, and no
+                // Referer either way. The Referer is already suppressed for the whole site by
+                // SecurityHeadersMiddleware's `Referrer-Policy: no-referrer` — so edit THAT line and
+                // this disclosure changes, silently, while a reader of this file sees no difference.
+                // `Origin` is a different header with no such switch: a `fetch` in cors mode always
+                // sends it and no client-side option removes it. Only the backend proxy (#3537) does,
+                // together with the user's IP. See privacy-and-compliance.md → Third-Party Data
+                // Recipients before changing any of this.
+                referrerPolicy: 'no-referrer',
                 headers: { 'Accept': 'application/json' }
             });
 
