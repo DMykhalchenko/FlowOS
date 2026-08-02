@@ -37,7 +37,9 @@ Finding a doc: `flowos context` (generated, always-fresh, ranked per-file index)
 > 3. Read `.tmp/flowos/context-index/flowos-context-guide.md` — the ranked doc map; load the rank-1 docs for the workflow instead of guessing folders (rebuild via `flowos sync` / `flowos context rebuild` if stale). It is the exhaustive per-file router; use `docs/README.md` to pick a top-level area.
 > 4. Read this file for the FlowOS domain rules the FOP doesn't cover.
 
-**Per task:** load the issue with **`flowos issue get <N> --context --diagrams --diff --related --pr-comments`** (this is docs-into-task + diagram pointers — not `gh issue view`), then `flowos issue start <N>`. **Flowos-first — never reach for raw `gh`/API when a `flowos` command exists** (FOP §3). Then consult `docs/process/context-routing.md` for FlowOS routing; read only the docs relevant to the task; inspect the current implementation and repo format before proposing changes; delegate to a subagent in `.claude/agents/` when one fits (see [Subagents](#subagents)).
+**Per task:** load the issue with **`flowos issue get <N> --diff --pr-comments`** (this is docs-into-task + diagram pointers — not `gh issue view`), then `flowos issue start <N>`. Only those two flags do anything: `--context` and `--related` are **default on** and `--diagrams` is kept only for compatibility, since the class diagram is injected by default — trust `flowos issue get --help` over this line. The three no-ops were removed rather than left in place, because a mandated incantation that is mostly inert teaches typing that changes nothing and hides which part still matters.
+
+**Flowos-first — never reach for raw `gh`/API when a `flowos` command exists** (FOP §3). Then consult `docs/process/context-routing.md` for FlowOS routing; read only the docs relevant to the task; inspect the current implementation and repo format before proposing changes; delegate to a subagent in `.claude/agents/` when one fits (see [Subagents](#subagents)).
 
 ### Before any UI change — canon-check hard gate
 
@@ -49,7 +51,7 @@ Before **any** change under `src/Web/**` (page, component, style, animation), ST
 
 The `frontend-ux` skill Step 2 *is* this check. Tooling to surface a component/page's canon: `flowos canon <component|route>` (flowos-ops#263).
 
-**Daemon-maintained artifacts** — read these instead of querying GitHub directly: `.tmp/flowos/state/github-state.json` (daily GitHub snapshot), `.tmp/flowos/context-index/flowos-context-guide.md` (ranked doc map, rebuilt every commit), and `docs/reports/{project-health,current-iteration,release-readiness}.md`. Full table, freshness, and the 48-hour staleness rule are in the `flowos-tooling` skill.
+**Daemon-maintained artifacts** — read these instead of querying GitHub directly: `.tmp/flowos/state/github-state.json` (daily GitHub snapshot), `.tmp/flowos/context-index/flowos-context-guide.md` (ranked doc map, rebuilt every commit), and `.tmp/flowos/reports/<owner>-<name>/{project-health,current-iteration}.md` — regenerate them with `flowos report generate`, which is also the only thing that creates them (a fresh clone has none, and nothing warns you). The `docs/reports/` copies are **retired stubs that never update**, and `release-readiness.md` was deleted outright in #3247 — this line named it for months after. Full table, freshness, and the 48-hour staleness rule are in the `flowos-tooling` skill.
 
 ## Architecture Rules
 

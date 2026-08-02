@@ -1,35 +1,41 @@
 ---
 name: flowos-build
-description: FlowOS build, test, and coverage commands (./dev.ps1 fast|ci|coverage|integration), the flowos CLI install/update, the build-stamp cache, and how verbose build output is offloaded from context. Load when building, running tests or coverage, reasoning about the pre-commit / pre-push gates, or deciding when to delegate a verbose run to a subagent.
+description: FlowOS build, test, and coverage commands (pwsh ./dev.ps1 fast|ci|coverage|integration), the flowos CLI install/update, the build-stamp cache, and how verbose build output is offloaded from context. Load when building, running tests or coverage, reasoning about the pre-commit / pre-push gates, or deciding when to delegate a verbose run to a subagent.
 ---
 
 # FlowOS Build & Test Reference
+
+**Invoke it as `pwsh ./dev.ps1 …`, never `./dev.ps1 …`.** The file is not executable (mode `-rw-rw-r--`),
+so a bare `./dev.ps1` exits **126 — Permission denied**, having run nothing. That failure is easy to
+misread as "the tooling is missing" or, worse, to miss entirely: a follow-up `grep -c '[FAIL]'` over the
+empty output returns `0`, which looks like a clean run. **126 and 127 mean the measurement never
+happened** — check the exit code before you read anything into the output.
 
 ```sh
 # Fast check — BUILD ONLY, no tests (Invoke-Restore + Invoke-Build). Pre-commit runs this ONLY
 # when FLOWOS_HOOK_BUILD=1 (opt-in); by default the build is non-blocking and runs on push via
 # the daemon pipeline. Do not rely on `fast` to catch a test regression — it can't, it never runs
 # tests. Use `./dev.ps1 test` for tests without coverage, or `ci`/`coverage` below.
-./dev.ps1 fast
+pwsh ./dev.ps1 fast
 
 # Unit tests only, no coverage
-./dev.ps1 test
+pwsh ./dev.ps1 test
 
 # Full CI — build + unit tests + coverage XML + format check. Pre-push runs this ONLY when
 # FLOWOS_HOOK_CI=1 (opt-in); by default local CI is skipped and the daemon pipeline reports flowos/ci.
-./dev.ps1 ci
+pwsh ./dev.ps1 ci
 
 # Unit tests only, with Coverlet XML + HTML report (artifacts/coverage-report/)
-./dev.ps1 coverage
+pwsh ./dev.ps1 coverage
 
 # Full integration run — unit tests + container tests (RequiresContainer) + merged coverage report
 # Requires a reachable container endpoint (see below). Run before opening a PR that touches container-tested code.
-./dev.ps1 integration
+pwsh ./dev.ps1 integration
 
 # Install or update the flowos CLI (global dotnet tool: FlowOS.Ops.CLI)
 # Set FLOWOS_CLI_SOURCE to the private NuGet feed if needed:
 # $env:FLOWOS_CLI_SOURCE = "https://nuget.pkg.github.com/DMykhalchenko/index.json"
-./dev.ps1 tools
+pwsh ./dev.ps1 tools
 . ./scripts/tooling/activate.ps1   # adds ~/.dotnet/tools to PATH for the session
 
 # Add an EF migration for a module — runs `dotnet ef migrations add` against the module's own
@@ -37,7 +43,7 @@ description: FlowOS build, test, and coverage commands (./dev.ps1 fast|ci|covera
 # writes, which otherwise fails the `charset = utf-8` format gate on the plain migration file
 # (FlowOS#3435 — 137 of 137 prior migrations had this stripped by hand, invisibly, before this
 # wrapper existed). Module is the folder name under src/Modules/ (Payments, LearningPaths, …).
-./dev.ps1 migration -Module Payments -Name AddPaymentExpiry
+pwsh ./dev.ps1 migration -Module Payments -Name AddPaymentExpiry
 ```
 
 Coverage HTML report is written to `artifacts/coverage-report/index.html`. `reportgenerator` must be installed first — `./dev.ps1 setup` handles this.
