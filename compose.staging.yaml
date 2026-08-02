@@ -105,6 +105,30 @@ services:
     depends_on:
       - web
       - aspire-dashboard
+    # flowos-ops#817: the tunnel also fronts flowos-ops.mykhalchenko.org, whose dashboard-managed
+    # ingress targets `http://compose_daemon_1:8081` — the flowos-ops daemon, which is a SEPARATE
+    # compose project on this host and therefore on its own network. cloudflared could not resolve
+    # that name (`lookup compose_daemon_1 … server misbehaving`) and answered 502 on every path for
+    # that hostname, silently breaking the community-attachment route (#219/#222) and blocking the
+    # coverage-report link (#807). Joining the ops project's network is what makes the name
+    # resolvable; the daemon's own `:8081` served 200 on the host throughout.
+    networks:
+      - default
+      - flowos_ops
+
+# flowos-ops#817: the flowos-ops daemon's own compose project creates this network; it is external
+# here because this file must never own its lifecycle — bringing the staging stack down must not take
+# the ops daemon's network with it. `name:` pins the real network, since the ops project is deployed
+# from a directory called `compose` and podman derives `compose_default` from that.
+networks:
+  # podman-compose (1.5.0, the deploy tool on this host) resolves every network a service names
+  # against this block and fails the whole file with `missing networks: default` if the implicit one
+  # is only implied — so declaring it is required the moment any service lists its networks, not
+  # decoration. Empty body = still project-managed, still `flowos_default`.
+  default:
+  flowos_ops:
+    external: true
+    name: compose_default
 
 volumes:
   flowos_staging_pgdata:
