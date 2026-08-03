@@ -303,6 +303,52 @@ If this event is something the user would act on now, send a PushNotification.
         check("fail-open: unwritable state location → exit 0, silent stderr",
               r.returncode == 0 and r.stderr == "")
 
+        # flowos-ops#916 — the rehung trigger. The hook's problem was never its ranking; it was that
+        # `UserPromptSubmit` gave it a handful of chances per shift while the work happened in
+        # between. It now also fires when a task is LOADED, where the pointers are worth reading.
+        r = hook({"session_id": "s4",
+                  "tool_input": {"command": "flowos issue get 3391 --diff"},
+                  "tool_response": {"stdout": "Title: add a waitlist when the class is full\n"
+                                              "Labels: domain:scheduling"}})
+        out = r.stdout.strip()
+        check("task-load command surfaces pointers", r.returncode == 0 and out != "")
+
+        # #2545, the failure this move would otherwise have walked straight into: a PostToolUse hook's
+        # plain stdout reaches the USER and is dropped before the agent sees it. Assert the CHANNEL,
+        # not the text — a hook that says the right thing to nobody is the bug being fixed.
+        try:
+            delivered = json.loads(out)["hookSpecificOutput"]["additionalContext"]
+        except Exception:
+            delivered = ""
+        check("delivered via hookSpecificOutput.additionalContext, not bare stdout", bool(delivered))
+
+        # Found live while building this: the pattern was searched against the WHOLE command line, so
+        # a `python3 - <<PY` heredoc whose body merely contained the phrase made the hook speak. A
+        # guard that matches embedded text speaks on the wrong turns, which is the failure this rehang
+        # exists to fix, not a cosmetic one.
+        r = hook({"session_id": "s4",
+                  "tool_input": {"command": 'python3 - <<PY\nx = "flowos issue get 3391"\nPY'},
+                  "tool_response": {"stdout": "done"}})
+        check("the phrase inside a heredoc is not a task load", r.returncode == 0 and r.stdout.strip() == "")
+
+        # …but a real invocation behind env assignments still counts.
+        r = hook({"session_id": "s6",
+                  "tool_input": {"command": "FLOWOS_GUARD_OFF=1 flowos issue get 3391"},
+                  "tool_response": {"stdout": "Title: liqpay prepay fails on staging"}})
+        check("an env-prefixed task load still surfaces", r.returncode == 0 and r.stdout.strip() != "")
+
+        # Silence is the default, and a PostToolUse matcher sees every Bash call — so anything that is
+        # not a task load must say nothing at all, or this becomes the block everyone learns to skip.
+        r = hook({"session_id": "s4",
+                  "tool_input": {"command": "git status"}, "tool_response": {"stdout": "clean"}})
+        check("an unrelated Bash command stays silent", r.returncode == 0 and r.stdout.strip() == "")
+
+        # A real user prompt still takes the plain-stdout path: UserPromptSubmit was not removed, only
+        # supplemented, and its delivery contract is different.
+        r = hook({"prompt": "add a waitlist when the class is full", "session_id": "s5"})
+        check("a user prompt still emits on plain stdout",
+              r.returncode == 0 and not r.stdout.strip().startswith("{"))
+
     return failures
 
 
