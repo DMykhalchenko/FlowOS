@@ -284,6 +284,67 @@ def format_report(session_id):
     return "\n".join(lines)
 
 
+# flowos-ops#916 — a tier suggestion is only worth anything at a TASK BOUNDARY: the moment the next
+# piece of work is chosen. Bound to `UserPromptSubmit` it fired a handful of times per shift (4 real
+# prompts against 110 system injections in one seven-hour session), which cannot affect the cost of
+# the hours in between. `clear-remind` already proved the working shape by hanging on the closing
+# command; this hook hangs on both ends of the same boundary.
+#
+# `issue start` / `issue get` — the new task's nature is in the issue text, which classifies far
+# better than a chat line. `issue finish` / `pr merge` — the previous task just ended, and the next
+# tier is about to be chosen.
+_BOUNDARY_RE = re.compile(r"\bflowos\s+(?:issue\s+(?:start|get|finish)|pr\s+merge)\b")
+_OUTPUT_BUDGET = 4000
+
+
+def _response_text(payload):
+    tr = payload.get("tool_response")
+    if isinstance(tr, str):
+        return tr
+    if isinstance(tr, dict):
+        return "\n".join(v for k, v in tr.items()
+                         if k in ("stdout", "stderr", "output", "content") and isinstance(v, str))
+    return ""
+
+
+def _first_command(command):
+    """The command actually being run, not text that merely appears inside it.
+
+    Found live: this hook fired on a `python3 - <<PY ...` heredoc whose *body* contained the string
+    `flowos issue get`, because the pattern was searched against the whole command line. A guard that
+    matches embedded text speaks on the wrong turns, and a hook that speaks on the wrong turns is the
+    block everyone learns to skip — the exact failure this rehang exists to fix.
+    """
+    head = command.lstrip().split("\n", 1)[0]
+    # Strip leading env assignments (FOO=bar cmd) so `FLOWOS_X=1 flowos issue get 3` still matches.
+    while re.match(r"^[A-Za-z_][A-Za-z0-9_]*=\S*\s+", head):
+        head = head.split(None, 1)[1] if " " in head else ""
+    return head
+
+
+def _query_of(payload):
+    """(text to classify, is_post_tool). Empty means stay silent, which is the default."""
+    prompt = str(payload.get("prompt") or "")
+    if prompt:
+        return prompt, False
+
+    command = str((payload.get("tool_input") or {}).get("command") or "")
+    if not _BOUNDARY_RE.match(_first_command(command)):
+        return "", True
+    return command + "\n" + _response_text(payload)[:_OUTPUT_BUDGET], True
+
+
+def _emit(text, post_tool):
+    # #2545: a PostToolUse hook's plain stdout goes to the user and is dropped before the agent sees
+    # it. Moving the trigger without this branch would have swapped one silence for another.
+    if post_tool:
+        json.dump({"hookSpecificOutput": {"hookEventName": "PostToolUse",
+                                          "additionalContext": text}}, sys.stdout)
+        sys.stdout.write("\n")
+    else:
+        sys.stdout.write(text + "\n")
+
+
 def main(argv):
     if len(argv) > 1 and argv[1] == "--report":
         session_id = argv[2] if len(argv) > 2 else None
@@ -292,11 +353,12 @@ def main(argv):
 
     try:
         payload = json.load(sys.stdin)
-        prompt = str(payload.get("prompt") or "")
         session_id = str(payload.get("session_id") or "")
         ts = str(payload.get("timestamp") or "")
     except Exception:
         return 0
+
+    prompt, post_tool = _query_of(payload)
     if not prompt.strip():
         return 0
 
@@ -311,7 +373,7 @@ def main(argv):
 
     record_emission(state, direction, ts)
     save_state(state_file, state)
-    sys.stdout.write(render(direction) + "\n")
+    _emit(render(direction), post_tool)
     return 0
 
 

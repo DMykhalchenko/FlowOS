@@ -391,6 +391,73 @@ def format_report(state, scope="this session"):
     return "\n".join(lines)
 
 
+# flowos-ops#916 — WHERE this hook fires was its whole problem, not how it ranked. Bound to
+# `UserPromptSubmit`, it got a handful of chances per shift: measured across two hosts, a seven-hour
+# session carried 4 real user prompts against 110 system injections, and the work — and the spend —
+# happens in the long autonomous stretches between them. Ranking was tuned twice (#3028) against a
+# trigger that was starving it.
+#
+# So it now also fires where a task is LOADED: `flowos issue get|start`, whose output names the
+# module, component or route the work is about. That text is richer and more specific than a prompt,
+# and it arrives exactly when the canon pointers are worth reading — before anything is written.
+# `clear-remind` is the shape that works, for the same reason: it hangs on a task-closing command,
+# so it speaks where the decision is.
+_TASK_LOAD_RE = re.compile(r"\bflowos\s+issue\s+(get|start)\b")
+
+# How much of the command's output to rank against. The issue body's opening carries the title,
+# labels and objective; the rest is comments and diffs, which drag in every token they mention.
+_OUTPUT_BUDGET = 4000
+
+
+def _response_text(payload):
+    tr = payload.get("tool_response")
+    if isinstance(tr, str):
+        return tr
+    if isinstance(tr, dict):
+        return "\n".join(v for k, v in tr.items()
+                         if k in ("stdout", "stderr", "output", "content") and isinstance(v, str))
+    return ""
+
+
+def _first_command(command):
+    """The command actually being run, not text that merely appears inside it.
+
+    Found live: this hook fired on a `python3 - <<PY ...` heredoc whose *body* contained the string
+    `flowos issue get`, because the pattern was searched against the whole command line. A guard that
+    matches embedded text speaks on the wrong turns, and a hook that speaks on the wrong turns is the
+    block everyone learns to skip — the exact failure this rehang exists to fix.
+    """
+    head = command.lstrip().split("\n", 1)[0]
+    # Strip leading env assignments (FOO=bar cmd) so `FLOWOS_X=1 flowos issue get 3` still matches.
+    while re.match(r"^[A-Za-z_][A-Za-z0-9_]*=\S*\s+", head):
+        head = head.split(None, 1)[1] if " " in head else ""
+    return head
+
+
+def _query_of(payload):
+    """(text to rank, is_post_tool). Empty text means "say nothing", which is the default."""
+    prompt = str(payload.get("prompt") or "")
+    if prompt:
+        return prompt, False
+
+    command = str((payload.get("tool_input") or {}).get("command") or "")
+    if not _TASK_LOAD_RE.match(_first_command(command)):
+        return "", True
+    return command + "\n" + _response_text(payload)[:_OUTPUT_BUDGET], True
+
+
+def _emit(text, post_tool):
+    # #2545: a PostToolUse hook's plain stdout reaches the USER and is dropped before the agent sees
+    # it. Rehanging this hook onto PostToolUse without this branch would have made it mute in exactly
+    # the way it was already failing — and its tests would have stayed green throughout.
+    if post_tool:
+        json.dump({"hookSpecificOutput": {"hookEventName": "PostToolUse",
+                                          "additionalContext": text}}, sys.stdout)
+        sys.stdout.write("\n")
+    else:
+        sys.stdout.write(text + "\n")
+
+
 def main(argv):
     root = os.environ.get("CLAUDE_PROJECT_DIR", ".")
 
@@ -427,12 +494,14 @@ def main(argv):
 
     try:
         payload = json.load(sys.stdin)
-        prompt = str(payload.get("prompt") or "")
         session_id = str(payload.get("session_id") or "")
     except Exception:
         return 0
-    if not prompt.strip():
+
+    query, post_tool = _query_of(payload)
+    if not query.strip():
         return 0
+    prompt = query
 
     index_path = os.path.join(root, ".tmp/flowos/context-index/flowos-context-index.json")
     try:
@@ -450,7 +519,7 @@ def main(argv):
 
     record_surfaced(state, [(e["path"], score) for score, _r, e in hits[:MAX_HITS]])
     save_state(state_file, state)
-    sys.stdout.write(render(hits) + "\n")
+    _emit(render(hits), post_tool)
     return 0
 
 
