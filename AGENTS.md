@@ -200,7 +200,23 @@ A GitHub MCP server (`mcp__github__*`) is available alongside the `gh` CLI and `
 - **Read** (issue/PR details, labels, milestones, comments, searches) — use `flowos issue get/list`, `flowos audit`, or `flowos sync` where they apply; otherwise `gh api` and/or `mcp__github__*` read tools (`issue_read`, `pull_request_read`, `list_*`, `search_*`).
 - **CI status of a PR** — **`flowos pr checks <N>`**, never `gh api repos/…/commits/<sha>/status` or `gh pr view --json statusCheckRollup`. It reads the checks on the PR's **head** commit and names that sha. GitHub reports `pending` for a commit with no statuses at all — the same word it uses for a run in flight — so a follow-up push that never triggered CI leaves a rollup showing the *previous* commit's green. `pr checks` calls that "no check has reported on `<sha>`" and exits non-zero. For why a step failed: **`flowos pipeline status <run-id>`**, which prints the steps and the failing step's captured output.
 
-  **A check is evidence that a status was POSTED to a sha — not that the sha was TESTED.** The daemon posts to the branch's head at post time, so a run of an earlier commit publishes its green onto whatever the head has since become, and the commit it actually tested is left with no status at all (flowos-ops#913, reproduced on FlowOS#3539). Before acting on a green, confirm the run's own sha: `flowos pipeline status <run-id>` prints it. And read the steps before treating any red as a code defect — a red can mean **progress was not recorded**, not that a test failed (flowos-ops#914).
+  **A check names a sha. Confirm it is the sha the run tested.** Until flowos-ops#913 the check run was
+  posted to the branch's head *at post time*, so a force-push landing inside a run's window published
+  its green onto a commit the run had never seen, while the tested commit kept no status at all
+  (reproduced live on flowos-ops#933). **Fixed** in flowos-ops#934/#940: the status now goes to the sha
+  the run built, and the head-fallback — the defect wearing a default value — is gone.
+
+  Two things survive the fix. **Statuses posted before it still sit where they landed**, so a green on
+  an older commit proves nothing about what it names. And a run's own sha remains the only authority:
+  `flowos pipeline status <run-id>` prints it. Read the steps before treating a red as a code defect —
+  a run that executed nothing now reports `pending` with an *abandoned* description rather than a
+  failure (flowos-ops#914), and `flowos pr checks` says outright that waiting will not resolve it,
+  because nothing is in flight.
+
+  **A `running` row with no node and no step is not running** — it is `queued`, and `pipeline list`
+  now labels it so. Unclaimed past twelve minutes *while a node sits idle* raises `pipeline.unclaimed`;
+  unclaimed while every node is busy is an ordinary queue and stays deliberately silent.
+
 - **Create** (issues, PRs, branches) — **`flowos`** (`flowos issue start` / `flowos issue finish` / `flowos pr open`) for FlowOS. For label and milestone management not yet in `flowos`, use `gh api` directly. Tooling issues in the `flowos-ops` repo are created with `gh` (see *Multi-repo* above — `flowos issue create` does not target other repos).
 - **Merge a PR** — **`flowos pr merge <N>`** (`--repo owner/name` for another repo), never `gh pr merge` and never `gh api -X PUT …/pulls/<n>/merge`. It is the only path that consults CI: it refuses a head with no conclusive CI run, refuses a failed one, and pins the verified head sha so GitHub rejects a merge of a head that has since diverged. It reads the daemon's own run table rather than GitHub, which is why it — and only it — caught the two divergences above: it refused a head carrying a green that belonged to another commit, and it refused a head whose newest run had recorded nothing. A green run for an *earlier* commit on the branch is not this head's green (flowos-ops#471) — same trap as `pr checks` above, one layer down. `gh pr merge` asks nothing, and did merge a head 8 seconds after it was pushed, with no status on it, breaking main (#2351 → #2354).
 - **Update** of existing items (status, labels, fields, comments, close, edit PR) — any source: `gh`, `mcp__github__*`, or `flowos`. Mutations follow the [Mutation safety rules](#mutation-safety-rules).
