@@ -272,9 +272,17 @@ If this event is something the user would act on now, send a PushNotification.
         # a layout that is git's to define, and a fixture shaped to our own parser would prove only that
         # the parser parses itself. `have_git` is checked, never assumed — a silently skipped case is a
         # false green.
+        # Every GIT_* variable is stripped. Git EXPORTS `GIT_DIR`/`GIT_INDEX_FILE` to its hooks, and the
+        # pre-commit hook runs this suite — so inheriting them points the fixture's `git init` and
+        # `worktree add` at the REAL repository. Found by the pre-commit run failing while the same
+        # suite passed standalone; it failed loudly only because the not-run case is reported rather
+        # than skipped. A test that shells out to git and inherits the ambient git environment is not
+        # isolated, and the direction that environment sends it is the working tree you are committing.
+        git_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
         def git(*args, cwd=root):
             return subprocess.run(["git", "-c", "user.email=t@e.st", "-c", "user.name=t", *args],
-                                  cwd=cwd, capture_output=True, text=True)
+                                  cwd=cwd, capture_output=True, text=True, env=git_env)
 
         have_git = git("init", "-q", "-b", "main").returncode == 0
         if have_git:
