@@ -59,7 +59,28 @@ DISTINCT = [
     {"path": "docs/operations/liqpay-setup.md", "title": "LiqPay setup",
      "flowosArea": "operations", "relevantTo": ["operations"], "sourceOfTruthRank": 3, "traceIds": []},
 ]
-INDEX = _noise(200) + DISTINCT
+
+# More than MAX_HITS distinctive documents are needed to observe the BACKFILL, and the backfill is
+# the whole point of the repeat-load silence: the repetition cap drops the good hits before the
+# top-N cut, so a second block about one task is filled with the weaker docs that were promoted into
+# their slots. A fixture with four distinctive docs cannot express that — the second load comes back
+# empty and the test passes with the mechanism removed (verified: it did). Same lesson the file's own
+# header records about #3028, one layer along.
+BACKFILL = [
+    {"path": "docs/architecture/domain/invoicing-blueprint.md", "title": "Invoicing blueprint",
+     "flowosArea": "domain", "relevantTo": ["domain"], "sourceOfTruthRank": 1, "traceIds": []},
+    {"path": "docs/process/refund-policy.md", "title": "Refund policy",
+     "flowosArea": "process", "relevantTo": ["process"], "sourceOfTruthRank": 3, "traceIds": []},
+    {"path": "docs/ui/blueprints/onboarding-blueprint.md", "title": "Onboarding blueprint",
+     "flowosArea": "ui", "relevantTo": ["ui"], "sourceOfTruthRank": 1, "traceIds": []},
+    {"path": "docs/architecture/timezone-handling.md", "title": "Timezone handling",
+     "flowosArea": "architecture", "relevantTo": ["architecture"], "sourceOfTruthRank": 3, "traceIds": []},
+    {"path": "docs/ui/components/AvatarBadge/spec.md", "title": "AvatarBadge component spec",
+     "flowosArea": "ui", "relevantTo": ["ui"], "sourceOfTruthRank": 3, "traceIds": []},
+    {"path": "docs/process/kanban-board.md", "title": "Kanban board",
+     "flowosArea": "process", "relevantTo": ["process"], "sourceOfTruthRank": 3, "traceIds": []},
+]
+INDEX = _noise(200) + DISTINCT + BACKFILL
 
 
 def paths(hits):
@@ -67,7 +88,7 @@ def paths(hits):
 
 
 def blank():
-    return {"recent": [], "surfaced": {}}
+    return {"recent": [], "surfaced": {}, "last_task": ""}
 
 
 def run():
@@ -235,8 +256,43 @@ If this event is something the user would act on now, send a PushNotification.
         idx = pathlib.Path(root, ".tmp/flowos/context-index")
         idx.mkdir(parents=True)
         index_file = idx / "flowos-context-index.json"
-        index_file.write_text(json.dumps({"entries": INDEX}), encoding="utf-8")
+        index_file.write_text(json.dumps({"repositoryRoot": root, "entries": INDEX}), encoding="utf-8")
         env = dict(os.environ, CLAUDE_PROJECT_DIR=root, TMPDIR=root)
+
+        # The checkout is deliberately NOT named after the repo. A `--repo` argument carries a
+        # GitHub name and the directory carries a local one; the first version of the cross-repo
+        # check compared the two as if they were the same string, and the test could not catch it
+        # because the fixture built its expectation from the same basename — asserting the
+        # assumption instead of checking it (Tesseract, review of FlowOS#3559). Here the two differ,
+        # so anything that reads the directory where it should read the remote goes red.
+        REPO_NAME = "FlowOS"
+        assert os.path.basename(root).lower() != REPO_NAME.lower(), "fixture must not name the dir after the repo"
+
+        # A REAL repository, not a hand-written `.git/config`: the linked-worktree case below depends on
+        # a layout that is git's to define, and a fixture shaped to our own parser would prove only that
+        # the parser parses itself. `have_git` is checked, never assumed — a silently skipped case is a
+        # false green.
+        # Every GIT_* variable is stripped. Git EXPORTS `GIT_DIR`/`GIT_INDEX_FILE` to its hooks, and the
+        # pre-commit hook runs this suite — so inheriting them points the fixture's `git init` and
+        # `worktree add` at the REAL repository. Found by the pre-commit run failing while the same
+        # suite passed standalone; it failed loudly only because the not-run case is reported rather
+        # than skipped. A test that shells out to git and inherits the ambient git environment is not
+        # isolated, and the direction that environment sends it is the working tree you are committing.
+        git_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+        def git(*args, cwd=root):
+            return subprocess.run(["git", "-c", "user.email=t@e.st", "-c", "user.name=t", *args],
+                                  cwd=cwd, capture_output=True, text=True, env=git_env)
+
+        have_git = git("init", "-q", "-b", "main").returncode == 0
+        if have_git:
+            git("remote", "add", "origin", f"git@github.com:DMykhalchenko/{REPO_NAME}.git")
+            git("commit", "-q", "--allow-empty", "-m", "root")
+        else:
+            gitdir = pathlib.Path(root, ".git")
+            gitdir.mkdir(exist_ok=True)
+            (gitdir / "config").write_text(
+                f'[remote "origin"]\n\turl = git@github.com:DMykhalchenko/{REPO_NAME}.git\n', encoding="utf-8")
 
         def hook(payload, *args, text=None):
             return subprocess.run(
@@ -288,7 +344,7 @@ If this event is something the user would act on now, send a PushNotification.
             r = hook({"prompt": "add a waitlist when the class is full", "session_id": "s2"})
             check(f"fail-open: {label} → exit 0, silent stderr",
                   r.returncode == 0 and r.stderr == "")
-        index_file.write_text(json.dumps({"entries": INDEX}), encoding="utf-8")
+        index_file.write_text(json.dumps({"repositoryRoot": root, "entries": INDEX}), encoding="utf-8")
 
         # The __main__ guard itself: corrupt state that survives load_state cannot be
         # constructed, so prove the guard by making the file unreadable as JSON *and*
@@ -302,6 +358,9 @@ If this event is something the user would act on now, send a PushNotification.
         r = hook({"prompt": "add a waitlist when the class is full", "session_id": "s3"})
         check("fail-open: unwritable state location → exit 0, silent stderr",
               r.returncode == 0 and r.stderr == "")
+        # …and give it back, or every later case runs against a hook that cannot persist state and
+        # a repeat-suppression test would pass for the wrong reason.
+        state_dir.unlink()
 
         # flowos-ops#916 — the rehung trigger. The hook's problem was never its ranking; it was that
         # `UserPromptSubmit` gave it a handful of chances per shift while the work happened in
@@ -342,6 +401,107 @@ If this event is something the user would act on now, send a PushNotification.
         r = hook({"session_id": "s4",
                   "tool_input": {"command": "git status"}, "tool_response": {"stdout": "clean"}})
         check("an unrelated Bash command stays silent", r.returncode == 0 and r.stdout.strip() == "")
+
+        # flowos-ops#916, second pass — the rehang fixed the starvation and bought the opposite
+        # problem: 0 of 38 pointers read across 12 emissions, because the trigger fires on loads the
+        # index cannot possibly serve. Both silences below are asserted against the SAME payload that
+        # emitted a moment earlier, so each one is proved by the contrast, not by a lone empty stdout
+        # (an empty stdout is also what a broken hook produces).
+        WIDE = ("Title: waitlist, invoice, refund, onboarding, timezone, avatar and kanban all move "
+                "together in this slice — liqpay included")
+        load = {"session_id": "s7",
+                "tool_input": {"command": "flowos issue get 3391 --diff"},
+                "tool_response": {"stdout": WIDE}}
+        check("a first task load speaks", hook(load).stdout.strip() != "")
+        # The slice re-read comes FIRST of the two repeats, because it is the one with unshown docs
+        # still available to backfill — it is the case that goes red when the check is removed.
+        check("reading the same issue in slices is still the same task",
+              hook({**load, "tool_input": {"command": "flowos issue get 3391 --diff | sed -n '1,80p'"}}
+                   ).stdout.strip() == "")
+        check("…and so is an identical re-run", hook(load).stdout.strip() == "")
+        check("a DIFFERENT issue in the same session speaks again",
+              hook({**load, "tool_input": {"command": "flowos issue get 4102"},
+                    "tool_response": {"stdout": "Title: the settings drum label wraps onto two lines"}}
+                   ).stdout.strip() != "")
+
+        # A cross-repo load: this index describes one repository's docs, so an issue belonging to
+        # another repo has no matching document by construction — a misfit list, not a ranking.
+        crossrepo = {"session_id": "s8",
+                     "tool_input": {"command": "flowos issue get 916 --repo DMykhalchenko/flowos-ops"},
+                     "tool_response": {"stdout": "Title: add a waitlist when the class is full"}}
+        check("an issue from another repo surfaces nothing", hook(crossrepo).stdout.strip() == "")
+        check("…and the identical text loaded from THIS repo still does",
+              hook({**crossrepo, "session_id": "s9",
+                    "tool_input": {"command": "flowos issue get 916"}}).stdout.strip() != "")
+        # The GIT REMOTE decides what "this repo" means, not the folder it was cloned into. This is
+        # the case that goes red if the check compares against the directory: the fixture's clone is
+        # a tempdir, and its remote says FlowOS.
+        check("--repo naming this repo by its REMOTE name is not silenced",
+              hook({**crossrepo, "session_id": "s10",
+                    "tool_input": {"command": f"flowos issue get 916 --repo DMykhalchenko/{REPO_NAME}"}}
+                   ).stdout.strip() != "")
+        # …and the directory name may still MATCH — it is a name, never a reason to refuse.
+        check("--repo naming the checkout directory is also accepted",
+              hook({**crossrepo, "session_id": "s11",
+                    "tool_input": {"command": f"flowos issue get 916 --repo Owner/{os.path.basename(root)}"}}
+                   ).stdout.strip() != "")
+
+        # A LINKED WORKTREE has `.git` as a FILE, so `<root>/.git/config` raises NotADirectoryError and
+        # the remotes go unread — in exactly the checkouts whose directory name is a generated string
+        # (`isolation: worktree`). Two independent requirements, and the first version failed both:
+        # resolve the file so the remotes ARE read, and never spend an unread config as a refusal.
+        # Driven against a REAL `git worktree add`, not a hand-written `.git` file, because the layout
+        # is git's to define and a fixture shaped to our own parser would prove only that it parses
+        # itself. Skipped, loudly, if git is unavailable — a silently skipped case is a false green.
+        wt_root = pathlib.Path(root, "linked-worktree-2f9a")
+        made = git("worktree", "add", "-q", "--detach", str(wt_root)) if have_git else None
+        if made is None or made.returncode != 0:
+            detail = "git unavailable" if made is None else made.stderr.strip()[:60]
+            check(f"linked-worktree cases NOT RUN ({detail}) — reported, not skipped silently", False)
+        else:
+            (wt_root / ".tmp/flowos/context-index").mkdir(parents=True, exist_ok=True)
+            (wt_root / ".tmp/flowos/context-index/flowos-context-index.json").write_text(
+                json.dumps({"repositoryRoot": str(wt_root), "entries": INDEX}), encoding="utf-8")
+            check("fixture sanity: the worktree's .git really is a file, not a directory",
+                  (wt_root / ".git").is_file())
+            wt_env = dict(env, CLAUDE_PROJECT_DIR=str(wt_root))
+
+            def wt_hook(payload):
+                return subprocess.run([sys.executable, str(HOOK)], input=json.dumps(payload),
+                                      capture_output=True, text=True, env=wt_env)
+
+            # The remote is reachable through the worktree's `gitdir:` pointer, so this repo's own
+            # issue speaks — the directory is named nothing like the repo, which is the whole point.
+            check("in a linked worktree, --repo naming this repo by its REMOTE speaks",
+                  wt_hook({**crossrepo, "session_id": "w1",
+                           "tool_input": {"command": f"flowos issue get 916 --repo DMykhalchenko/{REPO_NAME}"}}
+                          ).stdout.strip() != "")
+            # …and the control: the check is resolved, not switched off in worktrees.
+            check("in a linked worktree, a genuinely cross-repo load is still silenced",
+                  wt_hook({**crossrepo, "session_id": "w2"}).stdout.strip() == "")
+            subprocess.run(["git", "worktree", "remove", "--force", str(wt_root)], cwd=root,
+                           capture_output=True)
+
+        # No readable remotes at all → no evidence, so nothing is refused. An unknown spent as a
+        # refusal is what made the worktree case silent, and it is the unrecoverable direction:
+        # a permanently mute hook is indistinguishable from a correctly quiet one.
+        bare_root = pathlib.Path(root, "no-git-here")
+        (bare_root / ".tmp/flowos/context-index").mkdir(parents=True)
+        (bare_root / ".tmp/flowos/context-index/flowos-context-index.json").write_text(
+            json.dumps({"repositoryRoot": str(bare_root), "entries": INDEX}), encoding="utf-8")
+        check("with no readable remotes, a cross-repo --repo is NOT silenced (unknown is not a claim)",
+              subprocess.run([sys.executable, str(HOOK)], input=json.dumps({**crossrepo, "session_id": "w3"}),
+                             capture_output=True, text=True,
+                             env=dict(env, CLAUDE_PROJECT_DIR=str(bare_root))).stdout.strip() != "")
+
+        # Both spellings of the same task are one task: the repeat between the two forms is exactly
+        # what a session does when it re-reads an issue after adding an explicit --repo.
+        bare = {"session_id": "s12", "tool_input": {"command": "flowos issue get 4242"},
+                "tool_response": {"stdout": WIDE}}
+        check("a bare task load speaks", hook(bare).stdout.strip() != "")
+        check("the same issue re-loaded WITH --repo on this repo is still the same task",
+              hook({**bare, "tool_input": {
+                  "command": f"flowos issue get 4242 --repo DMykhalchenko/{REPO_NAME}"}}).stdout.strip() == "")
 
         # A real user prompt still takes the plain-stdout path: UserPromptSubmit was not removed, only
         # supplemented, and its delivery contract is different.

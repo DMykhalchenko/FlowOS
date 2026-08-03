@@ -38,6 +38,9 @@ Repetition cap: an entry surfaced in any of the last REPEAT_WINDOW *emitting* pr
 suppressed — emitting, not elapsed, since most prompts now emit nothing at all, so the
 window can span a whole session. An entry is let through anyway once it scores materially
 more than when last shown, because "shown and not read" often means "not relevant yet".
+On the task-load trigger the cap is not enough on its own: a cross-repo load and a repeat
+load of the same issue are both silenced outright, since neither has anything new to rank
+(flowos-ops#916 — see the note at _TASK_LOAD_RE).
 
 Hit-rate signal: every surfaced path is logged, and `--record-read <path>` (wired as a
 PostToolUse Read hook) marks the ones subsequently opened. `--report` prints the ratio,
@@ -280,6 +283,9 @@ def load_state(path):
             k: {"shown": int(v.get("shown", 0) or 0), "read": bool(v.get("read", False))}
             for k, v in surfaced.items() if isinstance(v, dict)
         } if isinstance(surfaced, dict) else {},
+        # The task this session last SPOKE about. Each hook invocation is its own process, so a
+        # repeat-load check has nowhere else to live.
+        "last_task": s.get("last_task") if isinstance(s.get("last_task"), str) else "",
     }
 
 
@@ -404,6 +410,118 @@ def format_report(state, scope="this session"):
 # so it speaks where the decision is.
 _TASK_LOAD_RE = re.compile(r"\bflowos\s+issue\s+(get|start)\b")
 
+# Two ways the rehung trigger speaks with nothing to say, both measured on the first session that
+# ran it (flowos-ops#916, 0 of 38 pointers read across 12 emissions):
+#
+#  * A CROSS-REPO load. `flowos issue get 916 --repo DMykhalchenko/flowos-ops` loads an issue about
+#    the ops daemon, and what gets ranked is that issue's own title and body — the vocabulary of the
+#    other repo's subject matter, which this index does not describe. Observed: ~20 pointers across
+#    four emissions, none about the loaded task, two of them at retired stubs. Note this ALSO
+#    silences an ops issue whose work happens in THIS repo (flowos-ops#916 itself is one). That case
+#    is silenced on the same evidence — the ranked text is still the other repo's subject — but the
+#    reason is empirical, not structural, so it is written here as such rather than dressed up.
+#  * A REPEAT load of the SAME issue. Reading one issue in slices (`| head`, `| sed -n …`) is four
+#    Bash calls, and the repetition cap made each block WORSE than the last: the good hits were
+#    suppressed as already-shown and weaker docs were promoted into their slots, so one task
+#    produced four blocks that descended the ranking. Nothing new was loaded; there was nothing new
+#    to say. Suppression was designed for a stream of DIFFERENT prompts; on a task-load trigger the
+#    same task is the same subject.
+_REPO_ARG_RE = re.compile(r"--repo[=\s]+([^\s'\"]+)")
+_TASK_NUM_RE = re.compile(r"\bflowos\s+issue\s+(?:get|start)\s+(\d+)")
+
+
+def _repo_of(head):
+    """The bare repo name of an explicit `--repo owner/name`, or "" when none is given."""
+    m = _REPO_ARG_RE.search(head)
+    return m.group(1).rstrip("/").split("/")[-1].lower() if m else ""
+
+
+_REMOTE_URL_RE = re.compile(r"^\s*url\s*=\s*(\S+)", re.M)
+
+
+def _git_config_path(root):
+    """`root/.git/config`, resolving the LINKED-WORKTREE form where `.git` is a FILE.
+
+    In a linked worktree (`git worktree add`, and every agent run with `isolation: worktree`) `.git`
+    is a one-line file `gitdir: <main>/.git/worktrees/<name>`, so opening `<root>/.git/config`
+    raises NotADirectoryError and the remotes go unread — in exactly the checkouts whose directory
+    name is a generated string bearing no resemblance to the repo.
+    """
+    dot_git = os.path.join(root, ".git")
+    if os.path.isdir(dot_git):
+        return os.path.join(dot_git, "config")
+    try:
+        with open(dot_git, encoding="utf-8", errors="replace") as fh:
+            head = fh.read(4096).strip()
+    except Exception:
+        return ""
+    if not head.startswith("gitdir:"):
+        return ""
+    gitdir = head.split(":", 1)[1].strip()
+    if not os.path.isabs(gitdir):
+        gitdir = os.path.join(root, gitdir)
+    # <main>/.git/worktrees/<name> → the shared config two levels up. `commondir` names it when
+    # present; the fixed relative path is the fallback for a layout that omits it.
+    try:
+        with open(os.path.join(gitdir, "commondir"), encoding="utf-8", errors="replace") as fh:
+            common = fh.read().strip()
+        common = common if os.path.isabs(common) else os.path.join(gitdir, common)
+    except Exception:
+        common = os.path.join(gitdir, "..", "..")
+    return os.path.normpath(os.path.join(common, "config"))
+
+
+def own_repo_names(root, repository_root=""):
+    """(names that mean "this repository", whether the REMOTES were actually read).
+
+    `--repo` carries a GITHUB repo name; a checkout directory is a LOCAL name, and nothing keeps
+    the two equal. Comparing the argument against the directory alone works only while the clone
+    happens to be named after the repo — rename it and every `--repo` load of THIS repo is silenced
+    forever, invisibly, because a mute hook and a correctly quiet one look identical (caught in
+    review by Tesseract on FlowOS#3559; the first test could not catch it because the fixture built
+    its expectation from the same basename, asserting the assumption instead of checking it).
+
+    The second flag is why this returns a pair. Silencing on an unread config would treat "I could
+    not determine the repo" as "this is a different repo" — turning an unknown into a claim, and in
+    the direction this whole comparison is supposed to avoid, contradicting the very rule the first
+    version wrote down ("must fail toward SPEAKING") one line below writing it. So the caller
+    silences only on POSITIVE evidence of a cross-repo load. The directory stays a name that may
+    MATCH, never a reason to refuse (Tesseract again, second pass on the same PR).
+    """
+    names = set()
+    remotes_read = False
+    config = _git_config_path(root)
+    try:
+        with open(config, encoding="utf-8", errors="replace") as fh:
+            for url in _REMOTE_URL_RE.findall(fh.read()):
+                tail = url.rstrip("/").rsplit("/", 1)[-1].rsplit(":", 1)[-1]
+                if tail.endswith(".git"):
+                    tail = tail[:-4]
+                if tail:
+                    names.add(tail.lower())
+                    remotes_read = True
+    except Exception:
+        pass  # unreadable config (bare, fresh dir, permissions) → say nothing about the repo
+    for path in (repository_root, root):
+        base = os.path.basename(str(path or "").rstrip("/\\")).lower()
+        if base and base not in (".", ".."):
+            names.add(base)
+    return names, remotes_read
+
+
+def _task_key(head, own=()):
+    """Identity of the task being loaded, so re-reading one issue in slices is one task.
+
+    Every name for this repository collapses to one token, because `flowos issue get 3391` and
+    `flowos issue get 3391 --repo Owner/FlowOS` are the same task and must not key two different
+    ways — the repeat between the two forms would go uncaught otherwise.
+    """
+    m = _TASK_NUM_RE.search(head)
+    if not m:
+        return ""
+    repo = _repo_of(head)
+    return f"{'self' if not repo or repo in own else repo}#{m.group(1)}"
+
 # How much of the command's output to rank against. The issue body's opening carries the title,
 # labels and objective; the rest is comments and diffs, which drag in every token they mention.
 _OUTPUT_BUDGET = 4000
@@ -506,18 +624,36 @@ def main(argv):
     index_path = os.path.join(root, ".tmp/flowos/context-index/flowos-context-index.json")
     try:
         with open(index_path, encoding="utf-8") as fh:
-            entries = json.load(fh)["entries"]
+            index = json.load(fh)
+        entries = index["entries"]
     except Exception:
         return 0  # no index (fresh clone / not rebuilt) → surface nothing
 
     state_file = _state_path(session_id)
     state = load_state(state_file)
 
+    # The two task-load silences (see _task_key above). Both are answered from the command alone,
+    # before ranking, because no score can rescue an index that does not cover the subject.
+    task_key = ""
+    if post_tool:
+        head = _first_command(str((payload.get("tool_input") or {}).get("command") or ""))
+        own, remotes_read = own_repo_names(root, index.get("repositoryRoot") or "")
+        repo = _repo_of(head)
+        # Positive evidence only: a `--repo` that the READ remotes do not name. Without readable
+        # remotes there is no evidence either way, and an unknown must not be spent as a refusal.
+        if repo and remotes_read and repo not in own:
+            return 0
+        task_key = _task_key(head, own)
+        if task_key and task_key == state["last_task"]:
+            return 0
+
     hits = rank_entries(prompt, entries, suppressed=suppressed_paths(state))
     if not hits:
         return 0
 
     record_surfaced(state, [(e["path"], score) for score, _r, e in hits[:MAX_HITS]])
+    if task_key:
+        state["last_task"] = task_key
     save_state(state_file, state)
     _emit(render(hits), post_tool)
     return 0
