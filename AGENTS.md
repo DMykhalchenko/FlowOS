@@ -223,6 +223,20 @@ A GitHub MCP server (`mcp__github__*`) is available alongside the `gh` CLI and `
 
 Figma (`mcp__claude_ai_Figma__*`) is project-relevant for design-linked UI work (invoke `/figma-use` before `use_figma`). Gmail, Calendar, Drive, and Notion may appear but are not project-relevant. MCP mutations follow the same safety rules as CLI mutations.
 
+## Evidence — you cannot observe an absence
+
+> **Absence of a signal is indistinguishable from a quiet channel. Presence of a signal that a shipped change REMOVED is not.** Only the second is observable, so it is the only one a check can be built on.
+
+This is not abstract: it is how a 21-hour-stale CLI was finally caught on two hosts at once (flowos-ops#943). Not by noticing a missing alert — a missing alert looks exactly like nothing happening — but by **read-receipts still arriving that flowos-ops#930 had deleted hours earlier**. The daemon still emitted those events; the new CLI is what filters them, so their arrival proved the *client* was old, with no reference to any absent signal.
+
+Three consequences, each of which has already cost time here:
+
+- **After any release that DELETES an output** (a log line, a receipt, a field, a warning), that deleted output becomes a free staleness probe for every long-running process. Watch for it.
+- **A restart is not a new binary.** `systemctl restart` returning success and `is-active` printing `active` prove a process exists, not which build it is. Verify by **ordering** instead — installed-package mtime against process start time. `flowos status` now does this for `msg watch` and `node serve` (flowos-ops#947).
+- **An absence assertion needs a control.** "The key is gone" passes for every reason it could be gone, including a query that never ran. Assert the removed thing *and* something that must still be present.
+
+The same asymmetry decides what a check may claim: **unknown is not a claim.** A comparison that cannot be made stays silent rather than reporting "fine" — a check that answers "cannot tell" as "healthy" is the defect, not the safe default (`BuildDrift.cs` and `NodeStepSupport` both encode this).
+
 ## Telegram Channel
 
 The session may be started with `--channels plugin:telegram@claude-plugins-official`, which connects a Telegram bot and makes three tools available:
