@@ -106,13 +106,26 @@ other two are not, and the ruling accepts that pairing for now on the explicit u
 1. The privacy policy must state that third-party geocoding is used and **name the recipient**
    (komoot GmbH, `photon.komoot.io`) — legal copy is tenant/platform content, not hard-coded in
    components (`docs/ui/blueprints/privacy-consent-legal-ux.md`), so it is written where that copy
-   lives and this entry is what it must say. **There is no privacy-policy surface in this repository
-   today** — no `/privacy` route, no policy resource; the only trace of one is the registration line
-   "you accept the Terms and Privacy Policy" in `PublicResource.resx`, linking to a document that does
-   not exist here. So this entry is not a summary of published copy — it is where the obligation waits
-   until there is copy to put it in, and whoever ships that surface takes this text with them. The
-   missing surface is tracked as **#3540**: an obligation recorded with nowhere to be published is a
-   deferral, and a deferral without a ticket is one nobody announced.
+   lives and this entry is what it must say.
+
+   > **DISCHARGED by #3540 (2026-08-03).** The surface now exists: `/privacy` and `/terms` are served
+   > from `LegalDocument` records (ContentHub), and the published Privacy Policy carries this
+   > disclosure — that address text is sent **from our servers** to a third-party geocoding service to
+   > turn it into coordinates, and that the browser therefore discloses neither the reader's IP nor our
+   > origin (the post-#3537 shape, not the retired browser-side one). The policy states the current
+   > behaviour; this entry keeps the history and the reasoning.
+   >
+   > **What this obligation becomes now that it has somewhere to live:** a change to what leaves our
+   > infrastructure updates the published policy *in the same change*, the same way this table is
+   > updated in the same change. The seeder reconciles — editing `src/Web/FlowOS.Web/Legal/*.md`
+   > supersedes the current version and publishes the next one — so there is a working path to amend
+   > it, which is what makes "update the policy too" a real instruction rather than a wish.
+
+   The original wording is kept below because it names the failure mode precisely: *"this entry is not
+   a summary of published copy — it is where the obligation waits until there is copy to put it in, and
+   whoever ships that surface takes this text with them. An obligation recorded with nowhere to be
+   published is a deferral, and a deferral without a ticket is one nobody announced."* It waited from
+   #3533 to #3540 with a ticket, which is the only reason it was found rather than forgotten.
 2. The two alternatives stay one config key away and neither needs code: `Geo:Photon:BaseUrl` points
    at a self-hosted Photon, `Geo:SuggestionProvider=google` switches providers where a key exists.
 3. ~~**Proxying the call through our backend removes this entry's subject entirely**~~ — **DONE (#3537).**

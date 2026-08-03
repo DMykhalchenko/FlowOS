@@ -13,6 +13,8 @@ public sealed class ContentHubPlatformDbContext : DbContext
 
     public DbSet<PlatformContentPage> PlatformContentPages => Set<PlatformContentPage>();
     public DbSet<ContentBlock> PlatformContentBlocks => Set<ContentBlock>();
+    public DbSet<LegalDocument> LegalDocuments => Set<LegalDocument>();
+    public DbSet<LegalDocumentTranslation> LegalDocumentTranslations => Set<LegalDocumentTranslation>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -66,6 +68,76 @@ public sealed class ContentHubPlatformDbContext : DbContext
              .HasDatabaseName("uq_platform_content_pages_actor_slug");
             b.HasIndex(nameof(PlatformContentPage.ActorId), nameof(PlatformContentPage.Status))
              .HasDatabaseName("ix_platform_content_pages_actor_status");
+        });
+
+        builder.Entity<LegalDocument>(b =>
+        {
+            b.ToTable("legal_documents", "content_hub");
+            b.HasKey(d => d.Id);
+            b.Property(d => d.Id)
+             .HasConversion(id => id.Value, raw => new LegalDocumentId(raw))
+             .HasColumnName("id");
+            b.Property(d => d.Kind).HasColumnName("kind").HasConversion<string>().HasMaxLength(32);
+            b.Property(d => d.Version)
+             .HasConversion(v => v.Value, raw => DocumentVersion.Create(raw))
+             .HasColumnName("version");
+            b.Property(d => d.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32);
+            b.Property(d => d.EffectiveFrom).HasColumnName("effective_from");
+            b.Property(d => d.PublishedAt).HasColumnName("published_at");
+            b.Property(d => d.CreatedAt).HasColumnName("created_at");
+            b.Property(d => d.UpdatedAt).HasColumnName("updated_at");
+
+            b.HasMany(d => d.Translations)
+             .WithOne()
+             .HasForeignKey("LegalDocumentId")
+             .OnDelete(DeleteBehavior.Cascade);
+
+            b.Navigation(d => d.Translations)
+             .UsePropertyAccessMode(PropertyAccessMode.Field)
+             .HasField("_translations");
+
+            b.Ignore(d => d.DomainEvents);
+
+            // Versions are monotonic per kind (INV-LEGAL-008). A cross-row rule the aggregate cannot
+            // see, so the database is what actually enforces it.
+            b.HasIndex(nameof(LegalDocument.Kind), nameof(LegalDocument.Version))
+             .IsUnique()
+             .HasDatabaseName("uq_legal_documents_kind_version");
+
+            // At most one Published version per kind (INV-LEGAL-007) — a PARTIAL unique index, so
+            // any number of Draft and Superseded rows coexist while two live policies cannot.
+            b.HasIndex(nameof(LegalDocument.Kind))
+             .IsUnique()
+             .HasDatabaseName("uq_legal_documents_kind_published")
+             .HasFilter("status = 'Published'");
+        });
+
+        builder.Entity<LegalDocumentTranslation>(b =>
+        {
+            b.ToTable("legal_document_translations", "content_hub");
+            b.HasKey(t => t.Id);
+            b.Property(t => t.Id)
+             .HasConversion(id => id.Value, raw => new LegalTranslationId(raw))
+             .HasColumnName("id");
+            b.Property<LegalDocumentId>("LegalDocumentId")
+             .HasConversion(id => id.Value, raw => new LegalDocumentId(raw))
+             .HasColumnName("legal_document_id");
+            b.Property(t => t.Locale)
+             .HasConversion(l => l.Value, raw => LocaleCode.Create(raw))
+             .HasColumnName("locale")
+             .HasMaxLength(LocaleCode.MaxLength);
+            b.Property(t => t.Title).HasColumnName("title").HasMaxLength(300);
+            // `text`, not varchar: a full policy is prose, and LegalBody.MaxLength (200k) is a domain
+            // guard rather than a column width.
+            b.Property(t => t.Body)
+             .HasConversion(v => v.Markdown, raw => new LegalBody(raw))
+             .HasColumnName("body")
+             .HasColumnType("text");
+
+            // One translation per locale per version (INV-LEGAL-006).
+            b.HasIndex("LegalDocumentId", nameof(LegalDocumentTranslation.Locale))
+             .IsUnique()
+             .HasDatabaseName("uq_legal_document_translations_document_locale");
         });
 
         builder.Entity<ContentBlock>(b =>

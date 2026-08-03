@@ -1,0 +1,125 @@
+@* Canon: docs/ui/pages/privacy/spec.md — one component, two routes; the route picks the document.
+   Shipped for #3540, where the auth screen asserted acceptance of documents that existed nowhere. *@
+
+@page "/privacy"
+@page "/terms"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using System.Globalization
+@using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Modules.ContentHub.Domain.Aggregates
+@using FlowOS.Web.ContentHub
+@using FlowOS.Web.Localization
+@inject IPublicLegalDocumentClient LegalClient
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<LegalDocumentPage> Logger
+
+<PageTitle>@(Document?.Title ?? FallbackTitle)</PageTitle>
+
+@if (_loading)
+{
+    <div class="legal legal-skeleton" aria-busy="true" aria-live="polite">
+        <span class="flow-sr-only">@Localizer["Legal.Loading"]</span>
+        <header class="legal-header">
+            <div class="legal-skel legal-skel-title"></div>
+            <div class="legal-skel legal-skel-meta"></div>
+        </header>
+        <div class="legal-body">
+            <div class="legal-skel legal-skel-line"></div>
+            <div class="legal-skel legal-skel-line"></div>
+            <div class="legal-skel legal-skel-line"></div>
+            <div class="legal-skel legal-skel-line legal-skel-line-short"></div>
+        </div>
+    </div>
+}
+else if (_error)
+{
+    <div class="legal-state" role="alert">
+        <h1 class="legal-state-title">@Localizer["Legal.Error.Title"]</h1>
+        <p class="legal-state-body">@Localizer["Legal.Error.Body"]</p>
+        <a href="/" class="legal-state-link">@Localizer["Legal.Home"]</a>
+    </div>
+}
+else if (Document is null)
+{
+    <div class="legal-state" role="status">
+        <h1 class="legal-state-title">@FallbackTitle</h1>
+        <p class="legal-state-body">@Localizer["Legal.Unavailable.Body"]</p>
+        <a href="/" class="legal-state-link">@Localizer["Legal.Home"]</a>
+    </div>
+}
+else
+{
+    <article class="legal">
+        <header class="legal-header">
+            <h1 class="legal-title">@Document.Title</h1>
+            <p class="legal-meta">
+                <span class="legal-version">@Localizer["Legal.Version", Document.Version]</span>
+                <time class="legal-effective" datetime="@Document.EffectiveFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                    @Localizer["Legal.EffectiveFrom", Document.EffectiveFrom.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)]
+                </time>
+            </p>
+        </header>
+
+        @* Sanitised by ContentMarkdown.ToSafeHtml — Markdig with raw HTML disabled, then HtmlSanitizer.
+           Never render the stored markdown as a MarkupString directly. *@
+        <div class="legal-body">
+            @((MarkupString)ContentMarkdown.ToSafeHtml(Document.BodyMarkdown))
+        </div>
+
+        <footer class="legal-switch">
+            <a href="@SiblingRoute" class="legal-state-link">@Localizer[SiblingLinkKey]</a>
+        </footer>
+    </article>
+}
+
+@code {
+    private PublicLegalDocumentDto? Document { get; set; }
+    private bool _loading = true;
+    private bool _error;
+
+    // Resolved once per navigation rather than recomputed during render, so the title, the sibling
+    // link and the document actually fetched cannot disagree with each other.
+    private LegalDocumentKind _kind = LegalDocumentKind.PrivacyPolicy;
+
+    private bool IsTerms => _kind == LegalDocumentKind.TermsOfService;
+
+    // The heading still has to name the document when there is no document to name it — a bare
+    // "not available" with no title leaves the reader unsure which one they failed to reach.
+    private string FallbackTitle =>
+        Localizer[IsTerms ? "Legal.Terms.Title" : "Legal.Privacy.Title"].Value;
+
+    private string SiblingRoute => IsTerms ? "/privacy" : "/terms";
+
+    private string SiblingLinkKey => IsTerms ? "Legal.SeeAlso.Privacy" : "Legal.SeeAlso.Terms";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _error = false;
+        Document = null;
+
+        // Exact segment match, not StartsWith: a prefix test would silently resolve a future
+        // /terms-of-sale route to the Terms of Service.
+        var path = Nav.ToBaseRelativePath(Nav.Uri).TrimStart('/').Split('?')[0].TrimEnd('/');
+        _kind = string.Equals(path, "terms", StringComparison.OrdinalIgnoreCase)
+            ? LegalDocumentKind.TermsOfService
+            : LegalDocumentKind.PrivacyPolicy;
+
+        try
+        {
+            Document = await LegalClient.GetPublishedAsync(
+                _kind, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Legal document lookup failed for {Kind}", _kind);
+            _error = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

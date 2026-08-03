@@ -1,0 +1,77 @@
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+
+namespace FlowOS.Modules.ContentHub.Application.Queries;
+
+/// <param name="RequestedLocale">The reader's culture.</param>
+/// <param name="DefaultLocale">
+/// The product default to fall back to. Passed in rather than read from a constant here because the
+/// supported-culture set is owned by the Web layer (<c>SupportedCultures</c>), and duplicating it in
+/// the Application layer is exactly how the two drift apart.
+/// </param>
+public sealed record GetPublishedLegalDocumentQuery(
+    LegalDocumentKind Kind,
+    string RequestedLocale,
+    string DefaultLocale);
+
+public sealed class GetPublishedLegalDocumentQueryHandler
+{
+    private readonly ILegalDocumentRepository _repository;
+
+    public GetPublishedLegalDocumentQueryHandler(ILegalDocumentRepository repository) => _repository = repository;
+
+    /// <summary>
+    /// Returns null when no version of this kind is published — an ordinary state on an anonymous
+    /// route, rendered as a "not available yet" surface. Deliberately not an exception, mirroring
+    /// <see cref="GetPublishedPlatformPageBySlugQueryHandler"/>.
+    /// </summary>
+    public async Task<PublicLegalDocumentDto?> HandleAsync(GetPublishedLegalDocumentQuery query, CancellationToken ct)
+    {
+        var document = await _repository.FindPublishedAsync(query.Kind, ct).ConfigureAwait(false);
+        if (document is null)
+            return null;
+
+        var translation = Resolve(document, query.RequestedLocale, query.DefaultLocale);
+
+        // A published document with no translation at all cannot happen — Publish refuses it — but a
+        // caller asking for a locale nobody has written is ordinary, and is served the fallback.
+        return translation is null ? null : PublicLegalDocumentDto.From(document, translation);
+    }
+
+    // Requested → product default → any available. A legal document must never render blank because
+    // one translation is late; serving the wrong language is recoverable, serving nothing is not.
+    private static LegalDocumentTranslation? Resolve(LegalDocument document, string requested, string fallback)
+    {
+        if (TryParse(requested, out var requestedLocale))
+        {
+            var match = document.FindTranslation(requestedLocale);
+            if (match is not null)
+                return match;
+        }
+
+        if (TryParse(fallback, out var fallbackLocale))
+        {
+            var match = document.FindTranslation(fallbackLocale);
+            if (match is not null)
+                return match;
+        }
+
+        return document.Translations.FirstOrDefault();
+    }
+
+    // A malformed culture string arriving from a request header is a bad input, not a fault — it
+    // simply fails to match and the chain moves on.
+    private static bool TryParse(string value, out LocaleCode locale)
+    {
+        try
+        {
+            locale = LocaleCode.Create(value);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            locale = default;
+            return false;
+        }
+    }
+}

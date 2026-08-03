@@ -1,0 +1,131 @@
+using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.Modules.ContentHub.Domain.Events;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+
+namespace FlowOS.Modules.ContentHub.Domain.Aggregates;
+
+/// <summary>
+/// One version of a platform-owned legal instrument — the Privacy Policy or the Terms of Service —
+/// that users are asked to consent to.
+/// </summary>
+/// <remarks>
+/// <para><b>Scope: neither tenant nor actor.</b> This aggregate implements neither <c>ITenantOwned</c>
+/// nor <c>IPlatformOwned</c>, and both omissions are deliberate. A <c>TenantId</c> would be an outright
+/// defect — one document serves every tenant, and a tenant-scoped one would let a studio publish its
+/// own privacy policy over the platform's. <c>IPlatformOwned</c> requires a <c>PlatformActorId</c>,
+/// which is a PERSON (ADR-0016); there is no system actor in BuildingBlocks and inventing a sentinel
+/// Guid would satisfy the platform-scope guard tests while lying about ownership. So this is a third
+/// scope FlowOS has not yet named — platform-global — carried as a comment rather than a marker
+/// interface, because adding one to the shared kernel is not a decision this change should make
+/// unilaterally. Tracked as a follow-up.</para>
+///
+/// <para><b>Why not a <see cref="PlatformContentPage"/>.</b> That aggregate is identified by
+/// (ActorId, Slug) and is freely editable while published. A legal document has no actor, is addressed
+/// by its <see cref="LegalDocumentKind"/> at a stable top-level route, and — the load-bearing
+/// difference — is IMMUTABLE once published, because editing text somebody already consented to
+/// silently rewrites what they agreed to. That inverts the content page's central guard.</para>
+///
+/// <para><b>A new version is a new instance, never an edit.</b> The text a user accepted must stay
+/// retrievable for as long as the consent record referencing it exists. Adding a TRANSLATION is not a
+/// new version — the instrument has not changed, only the language it can be read in.</para>
+/// </remarks>
+public sealed class LegalDocument : IHasDomainEvents
+{
+    private readonly List<object> _events = [];
+    private readonly List<LegalDocumentTranslation> _translations = [];
+
+    public LegalDocumentId Id { get; private set; }
+    public LegalDocumentKind Kind { get; private set; }
+    public DocumentVersion Version { get; private set; }
+    public LegalDocumentStatus Status { get; private set; }
+
+    /// <summary>The date the version takes legal effect. Null until published, never null after.</summary>
+    public DateTimeOffset? EffectiveFrom { get; private set; }
+
+    public DateTimeOffset? PublishedAt { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset UpdatedAt { get; private set; }
+
+    public IReadOnlyList<LegalDocumentTranslation> Translations => _translations.AsReadOnly();
+
+    public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+    public void ClearDomainEvents() => _events.Clear();
+
+    private LegalDocument() { }
+
+    private LegalDocument(LegalDocumentId id, LegalDocumentKind kind, DocumentVersion version, DateTimeOffset now)
+    {
+        Id = id;
+        Kind = kind;
+        Version = version;
+        Status = LegalDocumentStatus.Draft;
+        CreatedAt = now;
+        UpdatedAt = now;
+    }
+
+    public static LegalDocument Draft(LegalDocumentKind kind, DocumentVersion version, DateTimeOffset now)
+    {
+        var document = new LegalDocument(LegalDocumentId.New(), kind, version, now);
+        document._events.Add(new LegalDocumentDrafted(document.Id, kind, version, now));
+        return document;
+    }
+
+    /// <summary>Adds or replaces one locale's text. Only while the version is still a draft.</summary>
+    public void SetTranslation(LocaleCode locale, string title, LegalBody body, DateTimeOffset now)
+    {
+        EnsureDraft();
+
+        var existing = _translations.SingleOrDefault(t => t.Locale == locale);
+        if (existing is null)
+            _translations.Add(LegalDocumentTranslation.Create(locale, title, body));
+        else
+            existing.Replace(title, body);
+
+        UpdatedAt = now;
+    }
+
+    public void Publish(DateTimeOffset effectiveFrom, DateTimeOffset now)
+    {
+        if (Status != LegalDocumentStatus.Draft)
+            throw new InvalidOperationException("legal.invalid_status_transition");
+
+        if (_translations.Count == 0)
+            throw new InvalidOperationException("legal.translation_required");
+
+        // A future effective date would mean "published" and "in force" are different things, and the
+        // public read would need a date comparison it does not do. Scheduled activation needs a
+        // re-prompt scheduler that does not exist yet, so it is refused rather than half-supported.
+        if (effectiveFrom > now)
+            throw new InvalidOperationException("legal.effective_date_in_future");
+
+        Status = LegalDocumentStatus.Published;
+        EffectiveFrom = effectiveFrom;
+        PublishedAt = now;
+        UpdatedAt = now;
+        _events.Add(new LegalDocumentPublished(Id, Kind, Version, effectiveFrom, now));
+    }
+
+    /// <summary>
+    /// Marks this version as replaced by a newer one. Still readable — a consent record taken against
+    /// it must resolve to text forever — but no longer the current instrument.
+    /// </summary>
+    public void Supersede(DateTimeOffset now)
+    {
+        if (Status != LegalDocumentStatus.Published)
+            throw new InvalidOperationException("legal.invalid_status_transition");
+
+        Status = LegalDocumentStatus.Superseded;
+        UpdatedAt = now;
+        _events.Add(new LegalDocumentSuperseded(Id, Kind, Version, now));
+    }
+
+    public LegalDocumentTranslation? FindTranslation(LocaleCode locale) =>
+        _translations.SingleOrDefault(t => t.Locale == locale);
+
+    private void EnsureDraft()
+    {
+        if (Status != LegalDocumentStatus.Draft)
+            throw new InvalidOperationException("legal.document_is_published");
+    }
+}

@@ -158,7 +158,7 @@
     <value>Соціальні провайдери не налаштовані.</value>
   </data>
   <data name="Auth.Footer" xml:space="preserve">
-    <value>Продовжуючи, ви приймаєте Умови та Політику приватності</value>
+    <value>Продовжуючи, ви приймаєте {0} та {1}</value>
   </data>
   <data name="ForgotPassword.PageTitle" xml:space="preserve">
     <value>Забули пароль</value>
@@ -2368,5 +2368,44 @@
   </data>
   <data name="Consent.Save" xml:space="preserve">
     <value>Зберегти вибір</value>
+  </data>
+  <data name="Legal.Privacy.Title" xml:space="preserve">
+    <value>Політика приватності</value>
+  </data>
+  <data name="Legal.Terms.Title" xml:space="preserve">
+    <value>Умови користування</value>
+  </data>
+  <data name="Legal.Version" xml:space="preserve">
+    <value>Версія {0}</value>
+  </data>
+  <data name="Legal.EffectiveFrom" xml:space="preserve">
+    <value>Чинна з {0}</value>
+  </data>
+  <data name="Legal.Loading" xml:space="preserve">
+    <value>Завантаження документа…</value>
+  </data>
+  <data name="Legal.Unavailable.Body" xml:space="preserve">
+    <value>Цей документ ще недоступний. Спробуйте трохи згодом.</value>
+  </data>
+  <data name="Legal.Error.Title" xml:space="preserve">
+    <value>Щось пішло не так</value>
+  </data>
+  <data name="Legal.Error.Body" xml:space="preserve">
+    <value>Не вдалося завантажити документ. Спробуйте ще раз.</value>
+  </data>
+  <data name="Legal.Home" xml:space="preserve">
+    <value>На головну</value>
+  </data>
+  <data name="Legal.SeeAlso.Privacy" xml:space="preserve">
+    <value>Читати Політику приватності</value>
+  </data>
+  <data name="Legal.SeeAlso.Terms" xml:space="preserve">
+    <value>Читати Умови користування</value>
+  </data>
+  <data name="Auth.Footer.TermsLink" xml:space="preserve">
+    <value>Умови</value>
+  </data>
+  <data name="Auth.Footer.PrivacyLink" xml:space="preserve">
+    <value>Політику приватності</value>
   </data>
 </root>

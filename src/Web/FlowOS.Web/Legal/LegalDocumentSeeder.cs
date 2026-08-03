@@ -1,0 +1,140 @@
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace FlowOS.Web.Legal;
+
+/// <summary>
+/// Keeps the published legal documents in step with the Markdown in this folder: publishes v1 when the
+/// platform has none, and supersedes the current version with a new one when the text changes.
+/// </summary>
+/// <remarks>
+/// <para>Runs in EVERY environment, unlike the demo scenario seeders — a deployment without a privacy
+/// policy is the defect this change exists to fix (#3540), so it cannot be gated behind a dev-only
+/// seed profile.</para>
+///
+/// <para><b>It reconciles rather than only creating, and that is the load-bearing part.</b> A published
+/// version is immutable by design (editing text somebody consented to would rewrite what they agreed
+/// to), so a create-only seeder would freeze v1 at the first boot that ever ran: editing the Markdown
+/// and redeploying would be a silent no-op, and the only remedy would be hand-written SQL. Instead a
+/// changed document supersedes the old version and publishes the next one — which is exactly the
+/// versioning path the aggregate models, and the reason the version is an ordered number.</para>
+///
+/// <para><b>It can never take down a boot.</b> Every failure here — a missing file, a clock skew, two
+/// replicas racing, a schema that has not been migrated yet — degrades to the page's own "not available
+/// yet" state, which is already implemented. Throwing instead would turn a missing legal document into
+/// a site outage.</para>
+/// </remarks>
+public static class LegalDocumentSeeder
+{
+    // Pinned rather than "now" so every environment reports the same effective date for v1 and the
+    // value is reviewable in the diff. Clamped at use: a host whose clock is behind this instant would
+    // otherwise trip the aggregate's future-effective-date guard and never get a policy at all.
+    private static readonly DateTimeOffset V1EffectiveFrom = new(2026, 8, 3, 0, 0, 0, TimeSpan.Zero);
+
+    private static readonly (LegalDocumentKind Kind, string Resource, (string Locale, string Title)[] Titles)[] Documents =
+    [
+        (LegalDocumentKind.PrivacyPolicy, "privacy-policy",
+            [("uk", "Політика приватності"), ("en", "Privacy Policy")]),
+        (LegalDocumentKind.TermsOfService, "terms-of-service",
+            [("uk", "Умови користування"), ("en", "Terms of Service")]),
+    ];
+
+    /// <param name="readDocument">
+    /// Seam for tests only — reads one document by file name. Defaults to the shipped Markdown.
+    /// </param>
+    public static async Task SeedAsync(
+        IServiceProvider services, Func<string, string>? readDocument = null, CancellationToken ct = default)
+    {
+        var logger = services.GetService<ILoggerFactory>()?.CreateLogger(typeof(LegalDocumentSeeder));
+
+        try
+        {
+            await ReconcileAsync(services, readDocument ?? ReadDocument, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // Deliberately swallowed: /privacy and /terms render a "not available yet" state, which is a
+            // far better outcome than refusing to start the application.
+            logger?.LogError(ex, "Legal documents could not be seeded; /privacy and /terms will render as unavailable.");
+        }
+    }
+
+    private static async Task ReconcileAsync(
+        IServiceProvider services, Func<string, string> readDocument, CancellationToken ct)
+    {
+        var repository = services.GetRequiredService<ILegalDocumentRepository>();
+        var now = DateTimeOffset.UtcNow;
+        var changed = false;
+
+        foreach (var (kind, resource, titles) in Documents)
+        {
+            var translations = new List<(LocaleCode Locale, string Title, LegalBody Body)>();
+            foreach (var (locale, title) in titles)
+                translations.Add((LocaleCode.Create(locale), title, new LegalBody(readDocument($"{resource}.{locale}.md"))));
+
+            var current = await repository.FindPublishedAsync(kind, ct).ConfigureAwait(false);
+
+            if (current is not null)
+            {
+                if (Matches(current, translations))
+                    continue;
+
+                current.Supersede(now);
+                changed = true;
+            }
+
+            var version = current is null ? DocumentVersion.Initial : current.Version.Next();
+
+            // A draft of that version already exists — someone is authoring it. Never overwrite it.
+            if (await repository.FindAsync(kind, version, ct).ConfigureAwait(false) is not null)
+                continue;
+
+            var document = LegalDocument.Draft(kind, version, now);
+            foreach (var (locale, title, body) in translations)
+                document.SetTranslation(locale, title, body, now);
+
+            document.Publish(EffectiveFrom(current, now), now);
+            await repository.AddAsync(document, ct).ConfigureAwait(false);
+            changed = true;
+        }
+
+        if (changed)
+            await repository.SaveChangesAsync(ct).ConfigureAwait(false);
+    }
+
+    // v1 carries the pinned date; a later version takes effect when it is published. Both are clamped
+    // to `now` because the aggregate refuses a future effective date.
+    private static DateTimeOffset EffectiveFrom(LegalDocument? current, DateTimeOffset now) =>
+        current is null && V1EffectiveFrom <= now ? V1EffectiveFrom : now;
+
+    private static bool Matches(
+        LegalDocument document, IReadOnlyList<(LocaleCode Locale, string Title, LegalBody Body)> expected)
+    {
+        if (document.Translations.Count != expected.Count)
+            return false;
+
+        foreach (var (locale, title, body) in expected)
+        {
+            var existing = document.FindTranslation(locale);
+            if (existing is null || existing.Title != title || existing.Body.Markdown != body.Markdown)
+                return false;
+        }
+
+        return true;
+    }
+
+    private static string ReadDocument(string fileName)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Legal", fileName);
+
+        if (!File.Exists(path))
+            throw new InvalidOperationException(
+                $"Legal document '{path}' is missing. Legal\\*.md must ship as Content with "
+                + "CopyToOutputDirectory in FlowOS.Web.csproj.");
+
+        return File.ReadAllText(path);
+    }
+}

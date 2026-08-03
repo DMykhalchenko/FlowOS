@@ -47,6 +47,9 @@ public static class ContentHubInfrastructureExtensions
         services.AddScoped<GetPlatformContentPageQueryHandler>();
         services.AddScoped<GetPublishedPlatformPageBySlugQueryHandler>();
 
+        services.AddScoped<ILegalDocumentRepository, LegalDocumentRepository>();
+        services.AddScoped<GetPublishedLegalDocumentQueryHandler>();
+
         return services;
     }
 }
