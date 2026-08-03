@@ -125,7 +125,9 @@ Three ways this goes wrong, all observed (#2504):
 - **Do not wrap it in a restart loop.** The daemon permits one watch per session name and refuses a second (`✗ watch already running for '<session>'`), so a supervising `while true` loop spins on the refusal instead of adding resilience. If the Monitor task does die, start a new single one.
 - **A watch that is already running at session start is not yours** — this session could not have started it. It belongs to a previous session, its output is unreadable to you, and it holds the one-watch lock. Take it over: `pkill -f 'flowos msg watch'`, then start the Monitor task above. The same applies after `flowos update` (a live watch keeps its old binary's subscription and can silently show no deploy/CI alerts).
 
-Confirm you are actually subscribed: after `flowos msg send`, the watch echoes your own message back. If it doesn't, you are not receiving.
+Confirm you are actually subscribed: the watch echoes back the **first** message you send (`→ you ✓ sent …`). If that first send does not echo, you are not receiving.
+
+The echo stops there, and read receipts (`✓ read by <peer>`) are no longer printed at all — flowos-ops#918. Both were measured as noise: 5 receipts and 3 echoes against 2 actionable messages in one evening's stream, and every line the watch prints reaches this session as an event, so a receipt costs a model invocation to learn that someone read something. Neither is a lost signal: the subscription question is settled by the first echo and cannot change afterwards without the stream dropping (which the watch announces on its own), and a peer's *reply* — not a receipt — is the acknowledgement that matters. `flowos msg watch --receipts` brings the receipts back if you ever need them.
 
 #### One monitor, and it is this one (owner ruling, 2026-08-02)
 
