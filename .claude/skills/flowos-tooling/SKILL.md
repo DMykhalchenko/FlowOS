@@ -16,7 +16,7 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | Purpose | Command |
 |---------|---------|
 | Daemon health + current context | `flowos status` |
-| List / get issues | `flowos issue list` · `flowos issue get <N> [--context] [--related]` — `issue get` **injects** the module class diagram for the issue's `domain:*` label, generating it on demand, and says which case applies when none does (`--no-diagrams` opts out) |
+| List / get issues | `flowos issue list` · `flowos issue get <N> [--diff] [--pr-comments]` — `--context`/`--related` are **default on** and `--diagrams` is compatibility-only, so writing them changes nothing — `issue get` **injects** the module class diagram for the issue's `domain:*` label, generating it on demand, and says which case applies when none does (`--no-diagrams` opts out) |
 | Validate issue readiness | `flowos issue validate <N>` |
 | **Start work on an issue** | `flowos issue start <N>` — creates branch, sets work context |
 | Report progress | `flowos issue report <progress>` |
