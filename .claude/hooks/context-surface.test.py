@@ -59,7 +59,28 @@ DISTINCT = [
     {"path": "docs/operations/liqpay-setup.md", "title": "LiqPay setup",
      "flowosArea": "operations", "relevantTo": ["operations"], "sourceOfTruthRank": 3, "traceIds": []},
 ]
-INDEX = _noise(200) + DISTINCT
+
+# More than MAX_HITS distinctive documents are needed to observe the BACKFILL, and the backfill is
+# the whole point of the repeat-load silence: the repetition cap drops the good hits before the
+# top-N cut, so a second block about one task is filled with the weaker docs that were promoted into
+# their slots. A fixture with four distinctive docs cannot express that — the second load comes back
+# empty and the test passes with the mechanism removed (verified: it did). Same lesson the file's own
+# header records about #3028, one layer along.
+BACKFILL = [
+    {"path": "docs/architecture/domain/invoicing-blueprint.md", "title": "Invoicing blueprint",
+     "flowosArea": "domain", "relevantTo": ["domain"], "sourceOfTruthRank": 1, "traceIds": []},
+    {"path": "docs/process/refund-policy.md", "title": "Refund policy",
+     "flowosArea": "process", "relevantTo": ["process"], "sourceOfTruthRank": 3, "traceIds": []},
+    {"path": "docs/ui/blueprints/onboarding-blueprint.md", "title": "Onboarding blueprint",
+     "flowosArea": "ui", "relevantTo": ["ui"], "sourceOfTruthRank": 1, "traceIds": []},
+    {"path": "docs/architecture/timezone-handling.md", "title": "Timezone handling",
+     "flowosArea": "architecture", "relevantTo": ["architecture"], "sourceOfTruthRank": 3, "traceIds": []},
+    {"path": "docs/ui/components/AvatarBadge/spec.md", "title": "AvatarBadge component spec",
+     "flowosArea": "ui", "relevantTo": ["ui"], "sourceOfTruthRank": 3, "traceIds": []},
+    {"path": "docs/process/kanban-board.md", "title": "Kanban board",
+     "flowosArea": "process", "relevantTo": ["process"], "sourceOfTruthRank": 3, "traceIds": []},
+]
+INDEX = _noise(200) + DISTINCT + BACKFILL
 
 
 def paths(hits):
@@ -67,7 +88,7 @@ def paths(hits):
 
 
 def blank():
-    return {"recent": [], "surfaced": {}}
+    return {"recent": [], "surfaced": {}, "last_task": ""}
 
 
 def run():
@@ -235,7 +256,7 @@ If this event is something the user would act on now, send a PushNotification.
         idx = pathlib.Path(root, ".tmp/flowos/context-index")
         idx.mkdir(parents=True)
         index_file = idx / "flowos-context-index.json"
-        index_file.write_text(json.dumps({"entries": INDEX}), encoding="utf-8")
+        index_file.write_text(json.dumps({"repositoryRoot": root, "entries": INDEX}), encoding="utf-8")
         env = dict(os.environ, CLAUDE_PROJECT_DIR=root, TMPDIR=root)
 
         def hook(payload, *args, text=None):
@@ -288,7 +309,7 @@ If this event is something the user would act on now, send a PushNotification.
             r = hook({"prompt": "add a waitlist when the class is full", "session_id": "s2"})
             check(f"fail-open: {label} → exit 0, silent stderr",
                   r.returncode == 0 and r.stderr == "")
-        index_file.write_text(json.dumps({"entries": INDEX}), encoding="utf-8")
+        index_file.write_text(json.dumps({"repositoryRoot": root, "entries": INDEX}), encoding="utf-8")
 
         # The __main__ guard itself: corrupt state that survives load_state cannot be
         # constructed, so prove the guard by making the file unreadable as JSON *and*
@@ -302,6 +323,9 @@ If this event is something the user would act on now, send a PushNotification.
         r = hook({"prompt": "add a waitlist when the class is full", "session_id": "s3"})
         check("fail-open: unwritable state location → exit 0, silent stderr",
               r.returncode == 0 and r.stderr == "")
+        # …and give it back, or every later case runs against a hook that cannot persist state and
+        # a repeat-suppression test would pass for the wrong reason.
+        state_dir.unlink()
 
         # flowos-ops#916 — the rehung trigger. The hook's problem was never its ranking; it was that
         # `UserPromptSubmit` gave it a handful of chances per shift while the work happened in
@@ -342,6 +366,44 @@ If this event is something the user would act on now, send a PushNotification.
         r = hook({"session_id": "s4",
                   "tool_input": {"command": "git status"}, "tool_response": {"stdout": "clean"}})
         check("an unrelated Bash command stays silent", r.returncode == 0 and r.stdout.strip() == "")
+
+        # flowos-ops#916, second pass — the rehang fixed the starvation and bought the opposite
+        # problem: 0 of 38 pointers read across 12 emissions, because the trigger fires on loads the
+        # index cannot possibly serve. Both silences below are asserted against the SAME payload that
+        # emitted a moment earlier, so each one is proved by the contrast, not by a lone empty stdout
+        # (an empty stdout is also what a broken hook produces).
+        WIDE = ("Title: waitlist, invoice, refund, onboarding, timezone, avatar and kanban all move "
+                "together in this slice — liqpay included")
+        load = {"session_id": "s7",
+                "tool_input": {"command": "flowos issue get 3391 --diff"},
+                "tool_response": {"stdout": WIDE}}
+        check("a first task load speaks", hook(load).stdout.strip() != "")
+        # The slice re-read comes FIRST of the two repeats, because it is the one with unshown docs
+        # still available to backfill — it is the case that goes red when the check is removed.
+        check("reading the same issue in slices is still the same task",
+              hook({**load, "tool_input": {"command": "flowos issue get 3391 --diff | sed -n '1,80p'"}}
+                   ).stdout.strip() == "")
+        check("…and so is an identical re-run", hook(load).stdout.strip() == "")
+        check("a DIFFERENT issue in the same session speaks again",
+              hook({**load, "tool_input": {"command": "flowos issue get 4102"},
+                    "tool_response": {"stdout": "Title: the settings drum label wraps onto two lines"}}
+                   ).stdout.strip() != "")
+
+        # A cross-repo load: this index describes one repository's docs, so an issue belonging to
+        # another repo has no matching document by construction — a misfit list, not a ranking.
+        crossrepo = {"session_id": "s8",
+                     "tool_input": {"command": "flowos issue get 916 --repo DMykhalchenko/flowos-ops"},
+                     "tool_response": {"stdout": "Title: add a waitlist when the class is full"}}
+        check("an issue from another repo surfaces nothing", hook(crossrepo).stdout.strip() == "")
+        check("…and the identical text loaded from THIS repo still does",
+              hook({**crossrepo, "session_id": "s9",
+                    "tool_input": {"command": "flowos issue get 916"}}).stdout.strip() != "")
+        # `--repo` naming this same repository is not cross-repo. The index states its own root, so
+        # the comparison self-updates instead of hardcoding a name.
+        check("--repo naming THIS repo is not silenced",
+              hook({**crossrepo, "session_id": "s10",
+                    "tool_input": {"command": f"flowos issue get 916 --repo Owner/{os.path.basename(root)}"}}
+                   ).stdout.strip() != "")
 
         # A real user prompt still takes the plain-stdout path: UserPromptSubmit was not removed, only
         # supplemented, and its delivery contract is different.

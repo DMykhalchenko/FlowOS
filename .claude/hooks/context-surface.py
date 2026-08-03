@@ -38,6 +38,9 @@ Repetition cap: an entry surfaced in any of the last REPEAT_WINDOW *emitting* pr
 suppressed — emitting, not elapsed, since most prompts now emit nothing at all, so the
 window can span a whole session. An entry is let through anyway once it scores materially
 more than when last shown, because "shown and not read" often means "not relevant yet".
+On the task-load trigger the cap is not enough on its own: a cross-repo load and a repeat
+load of the same issue are both silenced outright, since neither has anything new to rank
+(flowos-ops#916 — see the note at _TASK_LOAD_RE).
 
 Hit-rate signal: every surfaced path is logged, and `--record-read <path>` (wired as a
 PostToolUse Read hook) marks the ones subsequently opened. `--report` prints the ratio,
@@ -280,6 +283,9 @@ def load_state(path):
             k: {"shown": int(v.get("shown", 0) or 0), "read": bool(v.get("read", False))}
             for k, v in surfaced.items() if isinstance(v, dict)
         } if isinstance(surfaced, dict) else {},
+        # The task this session last SPOKE about. Each hook invocation is its own process, so a
+        # repeat-load check has nowhere else to live.
+        "last_task": s.get("last_task") if isinstance(s.get("last_task"), str) else "",
     }
 
 
@@ -404,6 +410,34 @@ def format_report(state, scope="this session"):
 # so it speaks where the decision is.
 _TASK_LOAD_RE = re.compile(r"\bflowos\s+issue\s+(get|start)\b")
 
+# Two ways the rehung trigger speaks with nothing to say, both measured on the first session that
+# ran it (flowos-ops#916, 0 of 38 pointers read across 12 emissions):
+#
+#  * A CROSS-REPO load. `flowos issue get 916 --repo DMykhalchenko/flowos-ops` loads an issue about
+#    the ops daemon; this index describes ONE repo's docs (its own `repositoryRoot`), so every
+#    pointer is a misfit by construction — the same shape as the English-only caveat, and not a
+#    ranking problem any scorer can fix.
+#  * A REPEAT load of the SAME issue. Reading one issue in slices (`| head`, `| sed -n …`) is four
+#    Bash calls, and the repetition cap made each block WORSE than the last: the good hits were
+#    suppressed as already-shown and weaker docs were promoted into their slots, so one task
+#    produced four blocks that descended the ranking. Nothing new was loaded; there was nothing new
+#    to say. Suppression was designed for a stream of DIFFERENT prompts; on a task-load trigger the
+#    same task is the same subject.
+_REPO_ARG_RE = re.compile(r"--repo[=\s]+([^\s'\"]+)")
+_TASK_NUM_RE = re.compile(r"\bflowos\s+issue\s+(?:get|start)\s+(\d+)")
+
+
+def _repo_of(head):
+    """The bare repo name of an explicit `--repo owner/name`, or "" when none is given."""
+    m = _REPO_ARG_RE.search(head)
+    return m.group(1).rstrip("/").split("/")[-1].lower() if m else ""
+
+
+def _task_key(head):
+    """Identity of the task being loaded, so re-reading one issue in slices is one task."""
+    m = _TASK_NUM_RE.search(head)
+    return f"{_repo_of(head)}#{m.group(1)}" if m else ""
+
 # How much of the command's output to rank against. The issue body's opening carries the title,
 # labels and objective; the rest is comments and diffs, which drag in every token they mention.
 _OUTPUT_BUDGET = 4000
@@ -506,18 +540,34 @@ def main(argv):
     index_path = os.path.join(root, ".tmp/flowos/context-index/flowos-context-index.json")
     try:
         with open(index_path, encoding="utf-8") as fh:
-            entries = json.load(fh)["entries"]
+            index = json.load(fh)
+        entries = index["entries"]
     except Exception:
         return 0  # no index (fresh clone / not rebuilt) → surface nothing
 
     state_file = _state_path(session_id)
     state = load_state(state_file)
 
+    # The two task-load silences (see _task_key above). Both are answered from the command alone,
+    # before ranking, because no score can rescue an index that does not cover the subject.
+    task_key = ""
+    if post_tool:
+        head = _first_command(str((payload.get("tool_input") or {}).get("command") or ""))
+        index_repo = os.path.basename(str(index.get("repositoryRoot") or "").rstrip("/\\")).lower()
+        repo = _repo_of(head)
+        if repo and index_repo and repo != index_repo:
+            return 0
+        task_key = _task_key(head)
+        if task_key and task_key == state["last_task"]:
+            return 0
+
     hits = rank_entries(prompt, entries, suppressed=suppressed_paths(state))
     if not hits:
         return 0
 
     record_surfaced(state, [(e["path"], score) for score, _r, e in hits[:MAX_HITS]])
+    if task_key:
+        state["last_task"] = task_key
     save_state(state_file, state)
     _emit(render(hits), post_tool)
     return 0
