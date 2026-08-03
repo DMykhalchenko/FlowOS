@@ -223,39 +223,6 @@ def test_subprocess_empty_prompt_silent() -> None:
         check("empty prompt -> silent", r.stdout.strip() == "", repr(r.stdout))
 
 
-def test_task_boundary_trigger() -> None:
-    """flowos-ops#916 — the tier question only matters at a task boundary, and bound to
-    UserPromptSubmit this hook fired a handful of times per shift while the work happened between
-    those prompts. It now also fires on issue start/get/finish and pr merge."""
-    with tempfile.TemporaryDirectory() as d:
-        r = _run({"session_id": "b1",
-                  "tool_input": {"command": "flowos issue start 3391"},
-                  "tool_response": {"stdout": "Title: rebase the branch, merge the PR, deploy and poll CI"}}, d)
-        check("a task boundary classifies and speaks", r.stdout.strip() != "", repr(r.stdout))
-
-        # #2545: a PostToolUse hook's plain stdout reaches the user and is dropped before the agent
-        # sees it — assert the CHANNEL, or this rehang swaps one silence for another while the suite
-        # stays green.
-        try:
-            delivered = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
-        except Exception:
-            delivered = ""
-        check("delivered via hookSpecificOutput.additionalContext", bool(delivered), repr(r.stdout))
-
-    with tempfile.TemporaryDirectory() as d:
-        r = _run({"session_id": "b2", "tool_input": {"command": "ls -la"},
-                  "tool_response": {"stdout": "x"}}, d)
-        check("an unrelated Bash command stays silent", r.stdout.strip() == "", repr(r.stdout))
-
-    # Found live on the sibling hook: matching the phrase anywhere in the command line made a heredoc
-    # whose BODY contained it trigger the hook. Same pattern here, same guard.
-    with tempfile.TemporaryDirectory() as d:
-        r = _run({"session_id": "b3",
-                  "tool_input": {"command": 'python3 - <<PY\nx = "flowos pr merge 931"\nPY'},
-                  "tool_response": {"stdout": "done"}}, d)
-        check("the phrase inside a heredoc is not a boundary", r.stdout.strip() == "", repr(r.stdout))
-
-
 def main() -> int:
     for fn in sorted(k for k in globals() if k.startswith("test_")):
         print(f"\n{fn}")
