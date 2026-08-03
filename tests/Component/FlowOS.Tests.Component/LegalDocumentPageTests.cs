@@ -1,0 +1,205 @@
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.ContentHub;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+/// <summary>
+/// #3540 — registration told every user they were accepting a Terms and a Privacy Policy that existed
+/// nowhere in the product. These cover the surface that now serves them.
+/// </summary>
+public sealed class LegalDocumentPageTests : FlowOSTestContext
+{
+    private static readonly DateTimeOffset Effective = new(2026, 8, 3, 0, 0, 0, TimeSpan.Zero);
+
+    private readonly FakePublicLegalDocumentClient _client = new();
+
+    public LegalDocumentPageTests()
+    {
+        Services.AddSingleton<IPublicLegalDocumentClient>(_client);
+    }
+
+    private void NavigateTo(string route) =>
+        Services.GetRequiredService<NavigationManager>().NavigateTo(route);
+
+    private static PublicLegalDocumentDto Doc(
+        LegalDocumentKind kind, string title, string body, int version = 1) =>
+        new(kind, "en", title, body, version, Effective, Effective);
+
+    [Fact]
+    public void Renders_The_Privacy_Policy_At_The_Privacy_Route()
+    {
+        _client.Document = Doc(LegalDocumentKind.PrivacyPolicy, "Privacy Policy", "## What we collect");
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(LegalDocumentKind.PrivacyPolicy, _client.RequestedKind);
+            Assert.Contains("Privacy Policy", cut.Find(".legal-title").TextContent);
+            // Markdown is rendered, not shown raw.
+            Assert.Contains("<h2>What we collect</h2>", cut.Markup);
+            Assert.DoesNotContain("## What we collect", cut.Markup);
+        });
+    }
+
+    // The route is the only thing that selects the document — get this wrong and /terms silently
+    // serves the privacy policy.
+    [Fact]
+    public void Renders_The_Terms_At_The_Terms_Route()
+    {
+        _client.Document = Doc(LegalDocumentKind.TermsOfService, "Terms of Service", "Body");
+        NavigateTo("/terms");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(LegalDocumentKind.TermsOfService, _client.RequestedKind);
+            Assert.Contains("Terms of Service", cut.Find(".legal-title").TextContent);
+        });
+    }
+
+    // Version + effective date are required by canon, not decoration: consent is recorded against a
+    // version, so a document rendered without one cannot be what a consent record points at.
+    [Fact]
+    public void Shows_The_Version_And_Effective_Date()
+    {
+        _client.Document = Doc(LegalDocumentKind.PrivacyPolicy, "Privacy Policy", "Body", version: 3);
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("3", cut.Find(".legal-version").TextContent);
+            Assert.Equal("2026-08-03", cut.Find(".legal-effective").GetAttribute("datetime"));
+        });
+    }
+
+    [Fact]
+    public void Links_To_The_Sibling_Document()
+    {
+        _client.Document = Doc(LegalDocumentKind.PrivacyPolicy, "Privacy Policy", "Body");
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("/terms", cut.Find(".legal-switch a").GetAttribute("href")));
+    }
+
+    // Both routes bind the SAME component type, so Blazor reuses the instance rather than constructing
+    // a new one — which is exactly the path the .legal-switch link takes. Every other test here
+    // navigates and then renders fresh, so none of them exercises reuse.
+    [Fact]
+    public void Switching_To_The_Sibling_Route_Reresolves_The_Document()
+    {
+        _client.Document = Doc(LegalDocumentKind.PrivacyPolicy, "Privacy Policy", "Body");
+        NavigateTo("/privacy");
+        var cut = Render<LegalDocumentPage>();
+        cut.WaitForAssertion(() => Assert.Contains("Privacy Policy", cut.Find(".legal-title").TextContent));
+
+        _client.Document = Doc(LegalDocumentKind.TermsOfService, "Terms of Service", "Body");
+        NavigateTo("/terms");
+        // bUnit renders the component directly rather than through the Router, so navigation alone
+        // never re-parameterizes it. This is the Router's re-parameterization of the reused instance,
+        // which is the behaviour under test.
+        cut.Render();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(LegalDocumentKind.TermsOfService, _client.RequestedKind);
+            Assert.Contains("Terms of Service", cut.Find(".legal-title").TextContent);
+            Assert.Equal("/privacy", cut.Find(".legal-switch a").GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public void Shows_An_Unavailable_State_Rather_Than_A_Blank_Page_When_Nothing_Is_Published()
+    {
+        _client.Document = null;
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            var state = cut.Find(".legal-state");
+            Assert.Equal("status", state.GetAttribute("role"));
+            // The heading still names which document could not be reached.
+            Assert.Contains("Privacy Policy", state.TextContent);
+            Assert.Equal("/", cut.Find(".legal-state-link").GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public void Shows_An_Error_State_When_The_Lookup_Throws()
+    {
+        _client.Throw = true;
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("alert", cut.Find(".legal-state").GetAttribute("role")));
+    }
+
+    [Fact]
+    public void Shows_A_Skeleton_With_AriaBusy_Before_The_Fetch_Resolves()
+    {
+        _client.Gate = new TaskCompletionSource();
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        Assert.Equal("true", cut.Find(".legal-skeleton").GetAttribute("aria-busy"));
+
+        _client.Gate.SetResult();
+    }
+
+    // The stored markdown is attacker-influenced the moment an authoring UI exists, and it is rendered
+    // through MarkupString. ContentMarkdown.ToSafeHtml is what stands between those two facts.
+    [Fact]
+    public void Does_Not_Render_Raw_Html_From_The_Document_Body()
+    {
+        _client.Document = Doc(
+            LegalDocumentKind.PrivacyPolicy, "Privacy Policy", "<script>alert('x')</script>\n\nSafe text");
+        NavigateTo("/privacy");
+
+        var cut = Render<LegalDocumentPage>();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("<script", cut.Markup, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("Safe text", cut.Markup);
+        });
+    }
+
+    private sealed class FakePublicLegalDocumentClient : IPublicLegalDocumentClient
+    {
+        public PublicLegalDocumentDto? Document { get; set; }
+        public bool Throw { get; set; }
+        public TaskCompletionSource? Gate { get; set; }
+        public LegalDocumentKind? RequestedKind { get; private set; }
+
+        public async Task<PublicLegalDocumentDto?> GetPublishedAsync(
+            LegalDocumentKind kind, string locale, CancellationToken ct)
+        {
+            RequestedKind = kind;
+
+            if (Gate is not null)
+                await Gate.Task;
+
+            if (Throw)
+                throw new InvalidOperationException("lookup failed");
+
+            return Document;
+        }
+    }
+}

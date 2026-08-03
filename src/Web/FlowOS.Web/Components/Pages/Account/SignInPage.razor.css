@@ -114,6 +114,26 @@
     z-index: 29;
 }
 
+/* #3540 — the consent caption now carries the only links to the Terms and Privacy Policy, so the
+   words a reader is being asked to accept have to look like the documents they lead to. The anchors
+   come from a MarkupString and so carry no scope attribute; ::deep is required to reach them.
+   `--take-ink` rather than plain `--take` is the AA-contrast tier this caption was moved to in #3393. */
+.auth-foot ::deep a {
+    color: var(--take-ink);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.auth-foot ::deep a:hover {
+    text-decoration-thickness: 2px;
+}
+
+.auth-foot ::deep a:focus-visible {
+    outline: 2px solid var(--take-ink);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
 /* Forgot link at the password level — directly under the password, right-aligned, on mobile and
    desktop alike (#2816). */
 .pw-forgot {

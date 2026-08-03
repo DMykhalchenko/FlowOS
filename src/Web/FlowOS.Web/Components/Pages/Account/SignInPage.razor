@@ -6,6 +6,7 @@
 @page "/account/sign-in"
 @layout AccountLayout
 @attribute [AllowAnonymous]
+@using System.Text.Encodings.Web
 @using Microsoft.AspNetCore.Authentication
 @using FlowOS.Web.Localization
 @inject IAuthenticationSchemeProvider SchemeProvider
@@ -118,7 +119,7 @@
         </button>
     </AuthDock>
 
-    <p class="auth-foot">@Localizer["Auth.Footer"]</p>
+    <p class="auth-foot">@ConsentFooterMarkup</p>
 
     @if (_sheetOpen)
     {
@@ -208,6 +209,26 @@
     private string ConfirmLabel => _mode == AuthMode.Register
         ? Shared["Common.Register"].Value
         : Shared["Common.SignIn"].Value;
+
+    // #3540 — this sentence used to be flat text asserting acceptance of two documents that existed
+    // nowhere in the product and that it did not even link to. A single resx string cannot carry an
+    // anchor, so it is a composite format string filled with real links here (the same idiom as
+    // TelegramSettings.ConnectIntro). The link LABELS are separate resource keys rather than the page
+    // titles: Ukrainian needs the accusative ("Політику приватності") inside this sentence, while the
+    // document's own title is nominative ("Політика приватності").
+    private MarkupString ConsentFooterMarkup
+    {
+        get
+        {
+            // Encoded even though resx is developer-controlled: this builds raw HTML, and without it a
+            // translator could inject markup into the auth screen through a resource file.
+            var termsLabel = HtmlEncoder.Default.Encode(Localizer["Auth.Footer.TermsLink"].Value);
+            var privacyLabel = HtmlEncoder.Default.Encode(Localizer["Auth.Footer.PrivacyLink"].Value);
+            var terms = $"<a href=\"/terms\">{termsLabel}</a>";
+            var privacy = $"<a href=\"/privacy\">{privacyLabel}</a>";
+            return new MarkupString(Localizer["Auth.Footer", terms, privacy]);
+        }
+    }
 
     private string GoogleChallengeUrl =>
         $"/account/google-challenge?returnUrl={Uri.EscapeDataString(ReturnUrl ?? string.Empty)}";

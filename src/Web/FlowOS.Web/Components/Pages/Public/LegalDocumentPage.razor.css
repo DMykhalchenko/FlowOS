@@ -1,0 +1,159 @@
+/* Legal document reading surface — canon: docs/ui/pages/privacy/spec.md.
+   640px is a reading measure, not an arbitrary width: this is long-form prose, and the sibling
+   content pages' 720px runs long for continuous paragraphs. */
+
+.legal {
+    max-width: 640px;
+    margin: 2rem auto;
+    padding: 0 1rem 4rem;
+}
+
+.legal-header {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.legal-title {
+    font: 700 2rem/1.2 var(--serif);
+    color: var(--sumi);
+    margin: 0 0 0.5rem;
+}
+
+/* Version + effective date. Required by the canon, not decoration: consent is recorded against a
+   version, so a document that does not show one cannot be what a consent record points at. */
+.legal-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--sumi-3);
+}
+
+.legal-body {
+    line-height: 1.75;
+    color: var(--sumi-2);
+}
+
+/* The body is sanitized HTML inside a MarkupString, so its elements carry no scope attribute and
+   plain scoped selectors cannot reach them — ::deep is required here, not stylistic preference. */
+.legal-body ::deep h2 {
+    font: 600 1.35rem/1.3 var(--serif);
+    color: var(--sumi);
+    margin: 2rem 0 0.6rem;
+}
+
+.legal-body ::deep h3 {
+    font: 600 1.1rem/1.3 var(--serif);
+    color: var(--sumi);
+    margin: 1.5rem 0 0.4rem;
+}
+
+.legal-body ::deep p {
+    margin: 0 0 0.9rem;
+}
+
+.legal-body ::deep ul,
+.legal-body ::deep ol {
+    margin: 0 0 0.9rem;
+    padding-left: 1.25rem;
+}
+
+.legal-body ::deep li {
+    margin-bottom: 0.35rem;
+}
+
+.legal-body ::deep strong {
+    color: var(--sumi);
+    font-weight: 600;
+}
+
+.legal-body ::deep a {
+    color: var(--wave);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.legal-switch {
+    margin-top: 2.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line-1);
+    font-size: 0.875rem;
+}
+
+/* Shared state surface — unavailable / error, mirroring the public-content shell (#2227). */
+.legal-state {
+    max-width: 640px;
+    margin: 2rem auto;
+    padding: 3rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 40vh;
+    gap: 0.75rem;
+    text-align: center;
+}
+
+.legal-state-title {
+    font: 600 1.5rem/1.25 var(--serif);
+    color: var(--sumi);
+    margin: 0;
+}
+
+.legal-state-body {
+    color: var(--sumi-2);
+    margin: 0;
+}
+
+.legal-state-link {
+    color: var(--take);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.legal-state-link:hover,
+.legal-state-link:focus-visible {
+    text-decoration: underline;
+}
+
+/* Skeleton reserves the exact final dimensions — title, meta, then body lines — so there is no
+   layout shift when the document arrives. */
+.legal-skel {
+    background: var(--paper-2);
+    border-radius: var(--r-sm);
+    animation: legal-skel-pulse 1.4s ease-in-out infinite;
+}
+
+.legal-skel-title {
+    height: 2rem;
+    width: 60%;
+    margin-bottom: 0.5rem;
+}
+
+.legal-skel-meta {
+    height: 1rem;
+    width: 38%;
+}
+
+.legal-skel-line {
+    height: 1rem;
+    width: 100%;
+    margin: 0.75rem 0;
+}
+
+.legal-skel-line-short {
+    width: 45%;
+}
+
+@keyframes legal-skel-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .legal-skel {
+        animation: none;
+    }
+}

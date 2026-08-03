@@ -189,6 +189,11 @@
             <a class="lp-link" href="/account/sign-in?mode=register">@Localizer["Home.CreateYourPractice"]</a>
             <a class="lp-link" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
             <a class="lp-link" href="/bring-flowos">@Localizer["Home.BringToCity"]</a>
+            @* Legal access points (#3540) — privacy-consent-legal-ux.md → "Public footer and the
+               account area link to the current Terms and Privacy Policy." Until a universal public
+               footer exists, this one and the auth screen are the two entry points. *@
+            <a class="lp-link" href="/privacy">@Localizer["Legal.Privacy.Title"]</a>
+            <a class="lp-link" href="/terms">@Localizer["Legal.Terms.Title"]</a>
             @* Re-entry to the cookie-consent manager (component-canon §12) — CSP-safe: consent.js
                binds [data-cc-open] via a delegated listener, no inline handler. *@
             <button type="button" class="lp-link" data-cc-open>@Localizer["Consent.ManagerTitle"]</button>

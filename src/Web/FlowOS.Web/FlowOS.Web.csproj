@@ -11,6 +11,12 @@
     </EmbeddedResource>
     <!-- Demo seed images (teacher avatars + hall photos) — read at AppContext.BaseDirectory by the seed. -->
     <Content Include="Seeding\SeedAssets\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Legal copy (#3540) — seed input for v1 of the Privacy Policy / Terms; the LegalDocument
+         records in the database are the runtime source of truth, these are only read once to create
+         them. Shipped as content read at AppContext.BaseDirectory, the same way the trust weights and
+         the discipline taxonomy above are — not as an EmbeddedResource, whose default logical name the
+         Web SDK did not produce for these files. -->
+    <Content Include="Legal\*.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

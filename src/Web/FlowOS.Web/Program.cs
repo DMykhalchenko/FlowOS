@@ -272,6 +272,7 @@ builder.Services.AddScoped<IContentAdminClient, ContentAdminClient>();
 builder.Services.AddScoped<IPublicContentClient, PublicContentClient>();
 builder.Services.AddScoped<IPlatformContentAdminClient, PlatformContentAdminClient>();
 builder.Services.AddScoped<IPublicPlatformContentClient, PublicPlatformContentClient>();
+builder.Services.AddScoped<IPublicLegalDocumentClient, PublicLegalDocumentClient>();
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
@@ -487,6 +488,16 @@ if (applyMigrations)
         sp.GetRequiredService<GamificationDbContext>(),
         sp.GetRequiredService<FlowOS.Modules.Platform.Application.Subscriptions.GrandfatherProTrialHandler>(),
         sp.GetRequiredService<TimeProvider>());
+}
+
+// Legal documents (#3540) — deliberately OUTSIDE the applyMigrations block. An environment that
+// applies its migrations by some other route would otherwise serve a consent line linking to a policy
+// that was never seeded: the sentence would look remediated while the document stayed unreadable,
+// which is the original defect wearing a fix. Never throws — a failure here degrades /privacy to its
+// "not available yet" state rather than stopping the application.
+{
+    await using var legalScope = app.Services.CreateAsyncScope();
+    await FlowOS.Web.Legal.LegalDocumentSeeder.SeedAsync(legalScope.ServiceProvider);
 }
 
 // #3345 — must be the FIRST middleware: everything after it (auth challenges, redirects, absolute

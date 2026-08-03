@@ -1,0 +1,15 @@
+namespace FlowOS.Modules.ContentHub.Domain.Aggregates;
+
+/// <summary>Which legal instrument a <see cref="LegalDocument"/> is. Determines its public route.</summary>
+/// <remarks>
+/// Persisted as a STRING (<c>HasConversion&lt;string&gt;()</c>), like every other enum in this module.
+/// So the append-only ordinal rule does NOT apply here: inserting and reordering values is free, and
+/// RENAMING is the constrained operation instead — a rename silently orphans every stored row.
+/// This is worth stating rather than leaving to inference, because the set will grow (CookiePolicy,
+/// RefundPolicy, CommunityGuidelines) and the natural place for a new value is rarely the end.
+/// </remarks>
+public enum LegalDocumentKind
+{
+    PrivacyPolicy,
+    TermsOfService,
+}

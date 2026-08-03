@@ -179,6 +179,14 @@ delegated listener (CSP-safe). Distinct from the "Cookie Policy" legal-doc link 
 the choice, that explains it. It is the public counterpart of the authenticated Приватність settings
 row; both call `window.flowosConsent.open()`.
 
+**Legal access points (#3540).** The footer carries «Політика приватності» and «Умови користування»
+links to `/privacy` and `/terms` — `blueprints/privacy-consent-legal-ux.md` → *Legal Access Points*:
+"Public footer and the account area link to the current Terms and Privacy Policy." Until a universal
+public footer exists (it does not — the app shell is footer-less, `components/CookieConsent/spec.md`
+records the same gap for its own re-entry point), this footer and the auth screen's consent line are
+the only two entry points. Note the distinction the cookie note below already draws: these two links
+**explain** the policy; the cookie-settings button **changes** a choice.
+
 **Locale-density entry point (#2635).** The footer also carries a single, deliberately *secondary* link — «Немає нас у вашому місті?» / "Not in your city yet?" → `/bring-flowos` — to the public locale-density conversion form (`docs/ui/components/ConversionForm/`). It must stay quiet and never compete with the practitioner-first primary CTA: a person whose city already has density *uses* FlowOS (that is the real conversion, #1410); this link is only for the person whose locale has none yet. It is NOT the retired «request access» motion.
 
 > **Note — this page spec predates the practitioner-first pivot (#1410).** §4 below still describes «Request access» CTAs pointing to a single lead form; the shipped landing (`Home.razor`) leads with "Create your practice" (the free practitioner kernel) instead. Treat §4 as historical until this spec is reconciled; the footer entry point above is the current, correct placement for the conversion form.

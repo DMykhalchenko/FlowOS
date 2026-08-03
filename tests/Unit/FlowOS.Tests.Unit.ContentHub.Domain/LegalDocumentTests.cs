@@ -1,0 +1,147 @@
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.ContentHub.Domain.Events;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.ContentHub.Domain;
+
+public sealed class LegalDocumentTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 8, 3, 12, 0, 0, TimeSpan.Zero);
+    private static readonly LocaleCode Uk = LocaleCode.Create("uk");
+    private static readonly LocaleCode En = LocaleCode.Create("en");
+
+    private static LegalDocument DraftWithText()
+    {
+        var document = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now);
+        document.SetTranslation(Uk, "Політика приватності", new LegalBody("Текст"), Now);
+        return document;
+    }
+
+    [Fact]
+    public void Draft_StartsUnpublishedWithNoEffectiveDate()
+    {
+        var document = LegalDocument.Draft(LegalDocumentKind.TermsOfService, DocumentVersion.Initial, Now);
+
+        Assert.Equal(LegalDocumentStatus.Draft, document.Status);
+        Assert.Null(document.EffectiveFrom);
+        Assert.Null(document.PublishedAt);
+        Assert.Contains(document.DomainEvents, e => e is LegalDocumentDrafted);
+    }
+
+    [Fact]
+    public void Publish_SetsEffectiveDateAndRaisesEvent()
+    {
+        var document = DraftWithText();
+        var effective = Now.AddDays(-1);
+
+        document.Publish(effective, Now);
+
+        Assert.Equal(LegalDocumentStatus.Published, document.Status);
+        Assert.Equal(effective, document.EffectiveFrom);
+        Assert.Equal(Now, document.PublishedAt);
+
+        var published = Assert.Single(document.DomainEvents.OfType<LegalDocumentPublished>());
+        Assert.Equal(effective, published.EffectiveFrom);
+        Assert.Equal(DocumentVersion.Initial, published.Version);
+    }
+
+    [Fact]
+    public void Publish_RefusesWithoutAnyTranslation()
+    {
+        var document = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now);
+
+        var error = Assert.Throws<InvalidOperationException>(() => document.Publish(Now, Now));
+        Assert.Equal("legal.translation_required", error.Message);
+    }
+
+    [Fact]
+    public void Publish_RefusesAFutureEffectiveDate()
+    {
+        var document = DraftWithText();
+
+        var error = Assert.Throws<InvalidOperationException>(() => document.Publish(Now.AddDays(1), Now));
+        Assert.Equal("legal.effective_date_in_future", error.Message);
+    }
+
+    [Fact]
+    public void Publish_RefusesASecondTime()
+    {
+        var document = DraftWithText();
+        document.Publish(Now, Now);
+
+        var error = Assert.Throws<InvalidOperationException>(() => document.Publish(Now, Now));
+        Assert.Equal("legal.invalid_status_transition", error.Message);
+    }
+
+    // The rule the whole aggregate exists for: text somebody consented to cannot be rewritten under
+    // them. If this ever passes, a published policy is editable in place and every consent record
+    // pointing at this version silently refers to different words.
+    [Fact]
+    public void SetTranslation_RefusesOncePublished()
+    {
+        var document = DraftWithText();
+        document.Publish(Now, Now);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => document.SetTranslation(Uk, "Змінено", new LegalBody("Інший текст"), Now));
+        Assert.Equal("legal.document_is_published", error.Message);
+    }
+
+    [Fact]
+    public void SetTranslation_ReplacesRatherThanDuplicatingTheSameLocale()
+    {
+        var document = DraftWithText();
+
+        document.SetTranslation(Uk, "Оновлена назва", new LegalBody("Оновлений текст"), Now);
+
+        var translation = Assert.Single(document.Translations);
+        Assert.Equal("Оновлена назва", translation.Title);
+        Assert.Equal("Оновлений текст", translation.Body.Markdown);
+    }
+
+    [Fact]
+    public void SetTranslation_KeepsLocalesSeparate()
+    {
+        var document = DraftWithText();
+        document.SetTranslation(En, "Privacy Policy", new LegalBody("Text"), Now);
+
+        Assert.Equal(2, document.Translations.Count);
+        Assert.Equal("Privacy Policy", document.FindTranslation(En)!.Title);
+        Assert.Equal("Політика приватності", document.FindTranslation(Uk)!.Title);
+    }
+
+    [Fact]
+    public void Supersede_KeepsTheTextReadable()
+    {
+        var document = DraftWithText();
+        document.Publish(Now, Now);
+
+        document.Supersede(Now.AddDays(30));
+
+        Assert.Equal(LegalDocumentStatus.Superseded, document.Status);
+        // Still readable — a consent record taken against this version must still resolve to text.
+        Assert.Single(document.Translations);
+        Assert.Equal("Текст", document.FindTranslation(Uk)!.Body.Markdown);
+        Assert.Contains(document.DomainEvents, e => e is LegalDocumentSuperseded);
+    }
+
+    [Fact]
+    public void Supersede_RefusesOnADraft()
+    {
+        var document = DraftWithText();
+
+        var error = Assert.Throws<InvalidOperationException>(() => document.Supersede(Now));
+        Assert.Equal("legal.invalid_status_transition", error.Message);
+    }
+
+    [Fact]
+    public void SetTranslation_RefusesAnEmptyTitle()
+    {
+        var document = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Initial, Now);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => document.SetTranslation(Uk, "   ", new LegalBody("Текст"), Now));
+        Assert.Equal("legal.title_required", error.Message);
+    }
+}

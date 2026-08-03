@@ -418,6 +418,47 @@ const CLAIMS = [
       return { verdict: 'PASS', evidence: `Selected chip background-color differs: light=${light} dark=${dark}.` };
     },
   },
+  // #3540 — the auth screen asserted "you accept the Terms and Privacy Policy" while NEITHER document
+  // existed anywhere in the product and the sentence was not even a link. Consent collected against
+  // something unreadable.
+  //
+  // The claim deliberately CLICKS THROUGH rather than checking the href. An href is a key that exists;
+  // only following it shows a key that works — and the failure this guards against is precisely a link
+  // that points at a document nobody published, which renders the "not available yet" state and looks
+  // fine in a screenshot of the auth screen.
+  {
+    id: 'consent-line-reaches-a-readable-policy',
+    kind: 'page',
+    description: 'The registration consent line links to a Privacy Policy that actually renders',
+    route: '/account/sign-in?mode=register',
+    account: 'public',
+    type: 'single',
+    viewports: ['mobile'],
+    async run(ctx) {
+      const links = Number(await ctx.evaluate(`document.querySelectorAll('.auth-foot a').length`));
+      if (!Number.isFinite(links))
+        return { verdict: 'INCONCLUSIVE', evidence: 'The auth screen never rendered, so the consent line could not be read.' };
+      if (links < 2)
+        return { verdict: 'FAIL', evidence: `The consent line carries ${links} link(s); it must link to BOTH the Terms and the Privacy Policy (#3540).` };
+
+      if (!await ctx.click('.auth-foot a[href="/privacy"]', 0))
+        return { verdict: 'INCONCLUSIVE', evidence: 'The Privacy Policy link could not be brought into view to click.' };
+
+      // The positive half: a published document renders a title AND body sections. Landing on the
+      // "not available yet" state would satisfy "the route exists" while failing the actual claim.
+      if (!await ctx.waitFor(`!!document.querySelector('.legal-title')`, 6000))
+        return { verdict: 'FAIL', evidence: 'Following the consent link did not reach a rendered legal document (no .legal-title) — the route resolves but no policy is published.' };
+
+      const sections = Number(await ctx.evaluate(`document.querySelectorAll('.legal-body h2').length`));
+      const version = await ctx.evaluate(`(document.querySelector('.legal-version')||{}).textContent || ''`);
+      if (!(sections > 0))
+        return { verdict: 'FAIL', evidence: 'The policy page rendered a title but no body sections — the document is empty.' };
+      if (!String(version).trim())
+        return { verdict: 'FAIL', evidence: 'The policy rendered without a version. Consent is recorded against a version, so a document without one cannot be what a consent record points at.' };
+
+      return { verdict: 'PASS', evidence: `Consent line links out; /privacy renders "${String(version).trim()}" with ${sections} sections.` };
+    },
+  },
   // General-purpose instance of the same defect class (#2459's lesson generalized): a themed
   // surface token (--plate) must actually change with the theme, not just render *something*.
   {
