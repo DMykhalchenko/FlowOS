@@ -17,7 +17,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_ShowsSevenDayHeadersAndCellRange()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var cut = RenderMonth([MakeItem("Class", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-day-hdr").Count == 7);
@@ -43,7 +43,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_EventLines_OnePerEvent_UpToFive()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var items = Enumerable.Range(0, 3).Select(i => MakeItem($"Class {i}", today)).ToArray();
 
         var cut = RenderMonth(items);
@@ -59,7 +59,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_EventLines_CapAtFive_WithPlusNRemainder()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var items = Enumerable.Range(0, 8).Select(i => MakeItem($"Class {i}", today)).ToArray();
 
         var cut = RenderMonth(items);
@@ -77,7 +77,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_EventLines_MobileTierChip_WhenBetweenMobileAndDesktopCaps()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         // 4 events: over the mobile cap (3) but within the desktop cap (5) — only the mobile-tier
         // remainder chip has anything to show; the desktop-tier chip must not render at all (#2014).
         var items = Enumerable.Range(0, 4).Select(i => MakeItem($"Class {i}", today)).ToArray();
@@ -95,7 +95,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_EventLines_ColouredPerFeedType()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var items = new[]
         {
             MakeItem("Class", today, element: null, kind: FeedItemKind.Schedule),
@@ -142,7 +142,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_DateWithItems_OpensDayPanelOfClassRows()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var cut = RenderMonth([MakeItem("Wood class", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
@@ -161,7 +161,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_SelectingClassRow_FiresOnItemSelected_AndClosesPanel()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         TestCalItem? selected = null;
 
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
@@ -201,7 +201,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_OnDateClick_FiredWhenDayOpened()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         DateOnly? received = null;
 
         var cut = RenderMonth([MakeItem("Fire class", today)],
@@ -221,7 +221,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_DayPanel_ListsEveryClassAsARow()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var items = new[]
         {
             MakeItem("Wood A", today, "wood"),
@@ -243,7 +243,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_CloseButton_ClosesPanel()
     {
-        var cut = RenderMonth([MakeItem("Earth class", DateOnly.FromDateTime(DateTime.UtcNow))]);
+        var cut = RenderMonth([MakeItem("Earth class", StudioToday)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
         await cut.Find(".fcal-cell--today").ClickAsync(new());
@@ -258,7 +258,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_OnLoad_SelectsTodayWithDefaultPanel()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var cut = RenderMonth([MakeItem("Class", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
@@ -273,7 +273,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_TappingDefaultToday_PromotesToUserPanel()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var cut = RenderMonth([MakeItem("Class", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
@@ -295,7 +295,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_CreatorRole_DayMenu_ShowsOneCreateRow_NavigatesWithTheDate()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var cut = RenderMonth([MakeItem("Class", today)], role: CalendarRole.Creator);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
@@ -316,7 +316,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Month_ConsumerRole_DayMenu_ShowsFindAssist_NavigatesToDiscover()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var cut = RenderMonth([MakeItem("Class", today)], role: CalendarRole.Consumer);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
@@ -397,7 +397,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Week_RendersFeedBarrel_WithFlowFeedItemRows()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var cut = RenderWeek([MakeItem("Yoga", today), MakeItem("Pilates", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
@@ -416,10 +416,18 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Week_MarksTheItemNearestNow_ForTheAnimationFallback()
     {
+        // #3546: anchored to STUDIO noon today, not to UtcNow ± hours. The old fixture put "Past" two
+        // hours before now, which for the three hours after midnight in Kyiv is the previous studio day —
+        // outside the week the component windows, so only two of the three rows ever rendered and the
+        // wait timed out. The marked row is derived here rather than hardcoded, so the assertion states
+        // the rule (nearest to now wins) instead of a name that depends on the clock.
         var now = DateTimeOffset.UtcNow;
-        var past = new TestCalItem(Guid.NewGuid(), "Past", now.AddHours(-2), now.AddHours(-1), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);
-        var future = new TestCalItem(Guid.NewGuid(), "Future", now.AddHours(3), now.AddHours(4), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);
-        var nearest = new TestCalItem(Guid.NewGuid(), "Nearest", now.AddMinutes(10), now.AddMinutes(70), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);
+        var noon = StudioNoonUtc();
+        var past = new TestCalItem(Guid.NewGuid(), "Past", noon.AddHours(-2), noon.AddHours(-1), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);
+        var future = new TestCalItem(Guid.NewGuid(), "Future", noon.AddHours(3), noon.AddHours(4), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);
+        var nearest = new TestCalItem(Guid.NewGuid(), "Nearest", noon.AddMinutes(10), noon.AddMinutes(70), "Studio", "wood", 0, null, null, FeedItemKind.Schedule);
+        var expected = new[] { past, future, nearest }
+            .MinBy(i => Math.Abs((i.StartUtc - now).Ticks))!.Title;
 
         var cut = RenderWeek([past, future, nearest]);
 
@@ -427,7 +435,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         var marked = cut.FindAll(".fcal-week-item[data-fcal-week-now]");
         Assert.Single(marked);
-        Assert.Contains("Nearest", marked[0].TextContent);
+        Assert.Contains(expected, marked[0].TextContent);
     }
 
     [Fact]
@@ -444,7 +452,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Week_ItemSelected_FiresOnItemSelected()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         TestCalItem? selected = null;
 
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
@@ -467,7 +475,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Week_ByDefault_NoDayHeaderIsSelected()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var cut = RenderWeek([MakeItem("Yoga", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
@@ -481,7 +489,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         // The week barrel renders a day-header only for days that have items, sorted by date — and the
         // window is Monday-anchored. Anchor the two items to this week's Monday and Wednesday so
         // headers[0]=Monday, headers[1]=Wednesday deterministically, every day of the week.
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var monday = today.AddDays(-(((int)today.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7));
         var wednesday = monday.AddDays(2);
         var cut = RenderWeek([MakeItem("Yoga", monday), MakeItem("Pilates", wednesday)]);
@@ -501,7 +509,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Week_OpeningAnItem_AlsoSelectsItsDay()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var cut = RenderWeek([MakeItem("Yoga", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fc-card").Count > 0);
@@ -518,7 +526,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Week_PagingToAnotherWeek_ResetsSelection()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var cut = RenderWeek([MakeItem("Yoga", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 0);
@@ -537,7 +545,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Header_Toggle_SwitchesFromMonthToWeek()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var cut = RenderMonth([MakeItem("Class", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-grid").Count > 0);
@@ -561,7 +569,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task LoadItems_WhenReplaced_ReloadsTheWindowFromTheNewLoader()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var cut = Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
             .Add(c => c.LoadItems, EmptyLoader));
@@ -630,6 +638,11 @@ public sealed class FlowCalendarTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) =>
                 Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
     }
+
+    // #3546 — noon of the STUDIO's today, expressed in UTC. Fixtures anchored here stay inside the day
+    // (and therefore inside the week) whatever the wall clock says when the suite runs.
+    private static DateTimeOffset StudioNoonUtc() =>
+        new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 9, 0, 0, TimeSpan.Zero);
 
     private static TestCalItem MakeItem(
         string title, DateOnly date, string? element = "wood",

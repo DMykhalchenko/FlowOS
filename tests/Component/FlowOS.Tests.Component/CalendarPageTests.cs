@@ -23,7 +23,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
     [Fact]
     public async Task Calendar_RendersEventsFromAggregateLoader_NotStudentOnly()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         // The student-only loader is EMPTY; the aggregate (all the actor's feeds) carries the created
         // event. If the page still used GetLoader (student-only), today's cell would have no line.
         Services.AddScoped<IActiveFeedStore>(_ => new AggregateOnlyFeedStore(MakeItem("Teacher class", today)));
@@ -50,7 +50,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
     [Fact]
     public async Task Calendar_HostFacet_OffersNoHallAuthoringControl()
     {
-        Services.AddScoped<IActiveFeedStore>(_ => new AggregateOnlyFeedStore(MakeItem("Class", DateOnly.FromDateTime(DateTime.UtcNow))));
+        Services.AddScoped<IActiveFeedStore>(_ => new AggregateOnlyFeedStore(MakeItem("Class", StudioToday)));
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -78,7 +78,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
     [Fact]
     public async Task Calendar_SelectingAnotherDay_ClosesTheDetailOfThePreviousDay()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         // Another day of the SAME month, so both cells are in one rendered grid.
         var otherDay = today.Day == 1 ? today.AddDays(1) : today.AddDays(-1);
 
@@ -124,7 +124,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
     [Fact]
     public async Task Calendar_ReturningToMonth_ClosesTheDetailOpenedFromTheWeekBarrel()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         Services.AddScoped<IActiveFeedStore>(_ => new AggregateOnlyFeedStore(MakeItem("Week class", today)));
         UseEventDetailStubs();
 
@@ -165,7 +165,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
     [Fact]
     public async Task Calendar_WhenTheFacetResolvesAfterFirstRender_ShowsTheEventsOfTheResolvedFacet()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         Services.AddScoped<IActiveFeedStore>(_ => new HostScopedFeedStore(MakeItem("Host class", today)));
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
@@ -198,7 +198,7 @@ public sealed class CalendarPageTests : FlowOSTestContext
     [Fact]
     public async Task Calendar_ReRenderWithTheSameScope_DoesNotReQueryTheWindow()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = StudioToday;
         var store = new CountingFeedStore(MakeItem("Class", today));
         Services.AddScoped<IActiveFeedStore>(_ => store);
 

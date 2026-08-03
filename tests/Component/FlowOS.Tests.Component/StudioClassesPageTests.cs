@@ -162,7 +162,10 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     private static PublicClassSlot SlotToday(
         Guid id, int capacity, int booked, PublicClassStatus status, long? priceKopecks = 50_000)
     {
-        var start = new DateTimeOffset(DateTime.UtcNow.Date.AddHours(12), TimeSpan.Zero);
+        // #3546: the week view windows in STUDIO time, so a slot seeded on the UTC date lands on the
+        // previous studio day for the three hours after midnight in Kyiv — and on a Monday that is the
+        // previous WEEK, so the row renders nowhere and the assertion reads as a broken week view.
+        var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 9, 0, 0, TimeSpan.Zero);
         return new(id, $"Class {id.ToString()[..4]}", start, start.AddHours(1), capacity, booked, status, priceKopecks);
     }
 

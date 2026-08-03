@@ -298,7 +298,9 @@
     // #3234 — the open day-panel's date is in the past (strictly before today), so its create rows are hidden.
     // Today itself is NOT past (a class can still be created for later today). Uses the same UTC "today" the
     // rest of the component marks with (OnInitializedAsync / SelectTodayByDefault).
-    private bool PanelDayIsPast => _panelDay is { } day && day.Date < DateOnly.FromDateTime(DateTime.UtcNow);
+    // #3546: studio-local, like every other date in this component. UTC 'today' is the previous day for
+    // three hours every Kyiv night, which marked tonight's panel as past.
+    private bool PanelDayIsPast => _panelDay is { } day && day.Date < DateOnly.FromDateTime(StudioTime.Today);
 
     private int _modeIndex => _mode == CalendarMode.Week ? 0 : 1;
     private string[] _modeLabels => [Localizer["Calendar.ModeWeek"], Localizer["Calendar.ModeMonth"]];
@@ -442,7 +444,7 @@
     private async Task SelectTodayByDefaultAsync()
     {
         if (_panelUserOpened) return;
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(StudioTime.Today);
         var cell = _cells.FirstOrDefault(c => c.Date == today && c.IsCurrentMonth);
         if (cell is null)
         {
@@ -524,7 +526,10 @@
 
     private List<DayCell> BuildCells(IReadOnlyList<TItem> items)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // #3546: the month grid dated itself in UTC while the week window used studio time. Both the
+        // 'today' cell and the grouping below must be studio-local, or a 00:30 Kyiv class lands in
+        // yesterday's cell and the highlight sits on the wrong day for three hours every night.
+        var today = DateOnly.FromDateTime(StudioTime.Today);
         var firstDay = new DateOnly(_year, _month, 1);
         // Monday-first offset: Mon=0, Tue=1, ... Sun=6
         int leading = ((int)firstDay.DayOfWeek - 1 + 7) % 7;
@@ -533,7 +538,7 @@
         var gridStart = firstDay.AddDays(-leading);
 
         var grouped = items
-            .GroupBy(i => DateOnly.FromDateTime(i.FeedTime.UtcDateTime))
+            .GroupBy(i => DateOnly.FromDateTime(StudioTime.ToDisplay(i.FeedTime).Date))
             .ToDictionary(g => g.Key, g => g.OrderBy(i => i.FeedTime).ToList());
 
         return Enumerable.Range(0, totalCells)
@@ -563,7 +568,12 @@
             {
                 var day = start.AddDays(d);
                 var dayItems = items
-                    .Where(i => i.FeedTime.UtcDateTime.Date == day)
+                    // #3546: `day` is a STUDIO-local date (from StudioTime.ToDisplay above), so the item
+                    // must be converted the same way. Comparing against UtcDateTime.Date applied half of
+                    // #3058's conversion — the window moved to studio time, this line stayed in UTC — and
+                    // the two agree only outside 00:00-03:00 Kyiv. Inside that band a 00:30 class has a
+                    // UTC date of the previous day, matches no cell in the week, and vanishes silently.
+                    .Where(i => StudioTime.ToDisplay(i.FeedTime).Date == day)
                     .OrderBy(i => i.FeedTime)
                     .ToList();
                 return new WeekDay(

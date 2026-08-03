@@ -27,6 +27,15 @@ namespace FlowOS.Tests.Component;
 
 public abstract class FlowOSTestContext : BunitContext
 {
+
+    // #3546 — today AS THE STUDIO SEES IT. Calendar surfaces window the week and month in studio time,
+    // so a fixture seeded from DateTime.UtcNow.Date lands on a different day for the three hours either
+    // side of midnight in Kyiv — and on a Monday it lands in the PREVIOUS WEEK, which no amount of
+    // correct component code can render. Seed calendar fixtures from this, never from UtcNow.
+    protected static readonly DateOnly StudioToday = DateOnly.FromDateTime(
+        new FlowOS.Web.Scheduling.StudioTime(
+            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()).Today);
+
     /// <summary>
     /// #3002 — every render in this suite is checked for dead scoped CSS and CSP-stripped inline styles
     /// (<see cref="ScopedCssRenderGuard"/>). It shadows bUnit's <c>Render</c> on purpose: all 340 call
@@ -78,6 +87,7 @@ public abstract class FlowOSTestContext : BunitContext
         // exercise the same Europe/Kyiv default the app falls back to.
         Services.AddSingleton(new FlowOS.Web.Scheduling.StudioTime(
             new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
+
 
         // #3518 — StudioClassesPage injects IConfiguration to read the platform Maps browser key
         // (GoogleMaps:BrowserApiKey). Built empty by default, same posture as StudioTime above: most
