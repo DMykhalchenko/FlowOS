@@ -418,7 +418,10 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         // Loose mode covers the module's fire-and-forget calls (start / setInputValue / dispose); the one
         // call whose RESULT drives behaviour is planned explicitly.
         JSInterop.Mode = JSRuntimeMode.Loose;
-        JSInterop.SetupModule(provider == "google" ? "./js/places-autocomplete.js" : "./js/photon-autocomplete.js")
+        // #3537 — the default path's module is now geo-suggest.js, which calls OUR /geo/suggest endpoint
+        // instead of a third-party geocoder. Same three exports and same shapes, so everything below is
+        // unchanged: this component was always provider-neutral.
+        JSInterop.SetupModule(provider == "google" ? "./js/places-autocomplete.js" : "./js/geo-suggest.js")
             .Setup<StudioSettingsBody.ResolvedPlace?>("resolve", _ => true)
             .SetResult(resolved);
 

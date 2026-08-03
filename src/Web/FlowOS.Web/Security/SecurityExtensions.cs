@@ -152,6 +152,26 @@ internal static class SecurityExtensions
                     QueueLimit = 0
                 });
             });
+
+            // #3537 — the address-suggestion proxy. Partitioned per USER, not per tenant: the quota being
+            // protected is a third party's fair-use allowance that we now consume on everyone's behalf, and
+            // a tenant partition would let one studio's staff exhaust it for the whole tenant. 120/min is
+            // roughly four times what a human typing addresses can produce (300 ms debounce, 3-character
+            // floor), so it constrains a script and not a person.
+            options.AddPolicy("geo-suggest", context =>
+            {
+                var key = context.User.FindFirst("sub")?.Value
+                    ?? context.User.Identity?.Name
+                    ?? ResolveClientIp(context);
+
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 120,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 0
+                });
+            });
         });
 
         return services;
