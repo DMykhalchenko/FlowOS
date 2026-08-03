@@ -259,6 +259,19 @@ If this event is something the user would act on now, send a PushNotification.
         index_file.write_text(json.dumps({"repositoryRoot": root, "entries": INDEX}), encoding="utf-8")
         env = dict(os.environ, CLAUDE_PROJECT_DIR=root, TMPDIR=root)
 
+        # The checkout is deliberately NOT named after the repo. A `--repo` argument carries a
+        # GitHub name and the directory carries a local one; the first version of the cross-repo
+        # check compared the two as if they were the same string, and the test could not catch it
+        # because the fixture built its expectation from the same basename — asserting the
+        # assumption instead of checking it (Tesseract, review of FlowOS#3559). Here the two differ,
+        # so anything that reads the directory where it should read the remote goes red.
+        REPO_NAME = "FlowOS"
+        assert os.path.basename(root).lower() != REPO_NAME.lower(), "fixture must not name the dir after the repo"
+        gitdir = pathlib.Path(root, ".git")
+        gitdir.mkdir()
+        (gitdir / "config").write_text(
+            '[remote "origin"]\n\turl = git@github.com:DMykhalchenko/FlowOS.git\n', encoding="utf-8")
+
         def hook(payload, *args, text=None):
             return subprocess.run(
                 [sys.executable, str(HOOK), *args],
@@ -398,12 +411,27 @@ If this event is something the user would act on now, send a PushNotification.
         check("…and the identical text loaded from THIS repo still does",
               hook({**crossrepo, "session_id": "s9",
                     "tool_input": {"command": "flowos issue get 916"}}).stdout.strip() != "")
-        # `--repo` naming this same repository is not cross-repo. The index states its own root, so
-        # the comparison self-updates instead of hardcoding a name.
-        check("--repo naming THIS repo is not silenced",
+        # The GIT REMOTE decides what "this repo" means, not the folder it was cloned into. This is
+        # the case that goes red if the check compares against the directory: the fixture's clone is
+        # a tempdir, and its remote says FlowOS.
+        check("--repo naming this repo by its REMOTE name is not silenced",
               hook({**crossrepo, "session_id": "s10",
+                    "tool_input": {"command": f"flowos issue get 916 --repo DMykhalchenko/{REPO_NAME}"}}
+                   ).stdout.strip() != "")
+        # …and the directory name stays a fallback, for a checkout with no readable remote.
+        check("--repo naming the checkout directory is also accepted",
+              hook({**crossrepo, "session_id": "s11",
                     "tool_input": {"command": f"flowos issue get 916 --repo Owner/{os.path.basename(root)}"}}
                    ).stdout.strip() != "")
+
+        # Both spellings of the same task are one task: the repeat between the two forms is exactly
+        # what a session does when it re-reads an issue after adding an explicit --repo.
+        bare = {"session_id": "s12", "tool_input": {"command": "flowos issue get 4242"},
+                "tool_response": {"stdout": WIDE}}
+        check("a bare task load speaks", hook(bare).stdout.strip() != "")
+        check("the same issue re-loaded WITH --repo on this repo is still the same task",
+              hook({**bare, "tool_input": {
+                  "command": f"flowos issue get 4242 --repo DMykhalchenko/{REPO_NAME}"}}).stdout.strip() == "")
 
         # A real user prompt still takes the plain-stdout path: UserPromptSubmit was not removed, only
         # supplemented, and its delivery contract is different.

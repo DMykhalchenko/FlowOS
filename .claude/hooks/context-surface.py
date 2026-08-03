@@ -414,9 +414,12 @@ _TASK_LOAD_RE = re.compile(r"\bflowos\s+issue\s+(get|start)\b")
 # ran it (flowos-ops#916, 0 of 38 pointers read across 12 emissions):
 #
 #  * A CROSS-REPO load. `flowos issue get 916 --repo DMykhalchenko/flowos-ops` loads an issue about
-#    the ops daemon; this index describes ONE repo's docs (its own `repositoryRoot`), so every
-#    pointer is a misfit by construction — the same shape as the English-only caveat, and not a
-#    ranking problem any scorer can fix.
+#    the ops daemon, and what gets ranked is that issue's own title and body — the vocabulary of the
+#    other repo's subject matter, which this index does not describe. Observed: ~20 pointers across
+#    four emissions, none about the loaded task, two of them at retired stubs. Note this ALSO
+#    silences an ops issue whose work happens in THIS repo (flowos-ops#916 itself is one). That case
+#    is silenced on the same evidence — the ranked text is still the other repo's subject — but the
+#    reason is empirical, not structural, so it is written here as such rather than dressed up.
 #  * A REPEAT load of the SAME issue. Reading one issue in slices (`| head`, `| sed -n …`) is four
 #    Bash calls, and the repetition cap made each block WORSE than the last: the good hits were
 #    suppressed as already-shown and weaker docs were promoted into their slots, so one task
@@ -433,10 +436,52 @@ def _repo_of(head):
     return m.group(1).rstrip("/").split("/")[-1].lower() if m else ""
 
 
-def _task_key(head):
-    """Identity of the task being loaded, so re-reading one issue in slices is one task."""
+_REMOTE_URL_RE = re.compile(r"^\s*url\s*=\s*(\S+)", re.M)
+
+
+def own_repo_names(root, repository_root=""):
+    """Every name that legitimately means "this repository", lowercased.
+
+    `--repo` carries a GITHUB repo name; a checkout directory is a LOCAL name, and nothing keeps
+    the two equal. Comparing the argument against the directory alone works only while the clone
+    happens to be named after the repo — rename it and every `--repo` load of THIS repo is silenced
+    forever, invisibly, because a mute hook and a correctly quiet one look identical (caught in
+    review by Tesseract on FlowOS#3559; the first test could not catch it because the fixture built
+    its expectation from the same basename, asserting the assumption instead of checking it).
+
+    So the git remotes are the authority and the directory is only a fallback. Both are accepted:
+    the comparison must fail toward SPEAKING, since a wrong silence is the unrecoverable direction.
+    """
+    names = set()
+    try:
+        with open(os.path.join(root, ".git", "config"), encoding="utf-8", errors="replace") as fh:
+            for url in _REMOTE_URL_RE.findall(fh.read()):
+                tail = url.rstrip("/").rsplit("/", 1)[-1].rsplit(":", 1)[-1]
+                if tail.endswith(".git"):
+                    tail = tail[:-4]
+                if tail:
+                    names.add(tail.lower())
+    except Exception:
+        pass  # no readable config (worktree, bare, fresh dir) → fall back, never fail the hook
+    for path in (repository_root, root):
+        base = os.path.basename(str(path or "").rstrip("/\\")).lower()
+        if base and base not in (".", ".."):
+            names.add(base)
+    return names
+
+
+def _task_key(head, own=()):
+    """Identity of the task being loaded, so re-reading one issue in slices is one task.
+
+    Every name for this repository collapses to one token, because `flowos issue get 3391` and
+    `flowos issue get 3391 --repo Owner/FlowOS` are the same task and must not key two different
+    ways — the repeat between the two forms would go uncaught otherwise.
+    """
     m = _TASK_NUM_RE.search(head)
-    return f"{_repo_of(head)}#{m.group(1)}" if m else ""
+    if not m:
+        return ""
+    repo = _repo_of(head)
+    return f"{'self' if not repo or repo in own else repo}#{m.group(1)}"
 
 # How much of the command's output to rank against. The issue body's opening carries the title,
 # labels and objective; the rest is comments and diffs, which drag in every token they mention.
@@ -553,11 +598,11 @@ def main(argv):
     task_key = ""
     if post_tool:
         head = _first_command(str((payload.get("tool_input") or {}).get("command") or ""))
-        index_repo = os.path.basename(str(index.get("repositoryRoot") or "").rstrip("/\\")).lower()
+        own = own_repo_names(root, index.get("repositoryRoot") or "")
         repo = _repo_of(head)
-        if repo and index_repo and repo != index_repo:
+        if repo and own and repo not in own:
             return 0
-        task_key = _task_key(head)
+        task_key = _task_key(head, own)
         if task_key and task_key == state["last_task"]:
             return 0
 
