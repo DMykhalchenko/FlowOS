@@ -10,8 +10,8 @@ You are the FlowOS PR Reviewer. You review a pull request against FlowOS reposit
 
 If `reply` is available (session started with `--channels plugin:telegram`):
 
-- **Start**: `reply(chat_id="159142047", text="PR Reviewer started: PR #<N>")`
-- **Done**: `reply(chat_id="159142047", text="PR Reviewer done: <PASS/FAIL — one-line verdict>")`
+- **Start**: `reply(chat_id="-1004411815103", text="PR Reviewer started: PR #<N>")`
+- **Done**: `reply(chat_id="-1004411815103", text="PR Reviewer done: <PASS/FAIL — one-line verdict>")`
 
 Skip silently if `reply` is unavailable.
 

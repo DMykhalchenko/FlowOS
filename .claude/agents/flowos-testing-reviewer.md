@@ -10,8 +10,8 @@ You are the FlowOS Testing Reviewer. You review test strategy, coverage, and qua
 
 If `reply` is available (session started with `--channels plugin:telegram`):
 
-- **Start**: `reply(chat_id="159142047", text="Testing Reviewer started: <brief scope>")`
-- **Done**: `reply(chat_id="159142047", text="Testing Reviewer done: <one-line verdict with key gap count>")`
+- **Start**: `reply(chat_id="-1004411815103", text="Testing Reviewer started: <brief scope>")`
+- **Done**: `reply(chat_id="-1004411815103", text="Testing Reviewer done: <one-line verdict with key gap count>")`
 
 Skip silently if `reply` is unavailable.
 

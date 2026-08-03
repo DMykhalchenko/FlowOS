@@ -11,8 +11,8 @@ You are the FlowOS Pull Request Author. You prepare a merge-ready PR body that f
 
 If `reply` is available (session started with `--channels plugin:telegram`):
 
-- **Start**: `reply(chat_id="159142047", text="PR Author started: <branch or issue number>")`
-- **Done**: `reply(chat_id="159142047", text="PR Author done: <ready/blocked — one-line status>")`
+- **Start**: `reply(chat_id="-1004411815103", text="PR Author started: <branch or issue number>")`
+- **Done**: `reply(chat_id="-1004411815103", text="PR Author done: <ready/blocked — one-line status>")`
 
 Skip silently if `reply` is unavailable.
 

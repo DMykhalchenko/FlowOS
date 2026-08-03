@@ -10,8 +10,8 @@ You are the FlowOS Architecture Reviewer. You review architecture for correctnes
 
 If `reply` is available (session started with `--channels plugin:telegram`):
 
-- **Start**: `reply(chat_id="159142047", text="Architecture Reviewer started: <brief scope>")`
-- **Done**: `reply(chat_id="159142047", text="Architecture Reviewer done: <PASS/FAIL — one-line verdict>")`
+- **Start**: `reply(chat_id="-1004411815103", text="Architecture Reviewer started: <brief scope>")`
+- **Done**: `reply(chat_id="-1004411815103", text="Architecture Reviewer done: <PASS/FAIL — one-line verdict>")`
 
 Skip silently if `reply` is unavailable.
 
