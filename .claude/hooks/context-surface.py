@@ -439,8 +439,40 @@ def _repo_of(head):
 _REMOTE_URL_RE = re.compile(r"^\s*url\s*=\s*(\S+)", re.M)
 
 
+def _git_config_path(root):
+    """`root/.git/config`, resolving the LINKED-WORKTREE form where `.git` is a FILE.
+
+    In a linked worktree (`git worktree add`, and every agent run with `isolation: worktree`) `.git`
+    is a one-line file `gitdir: <main>/.git/worktrees/<name>`, so opening `<root>/.git/config`
+    raises NotADirectoryError and the remotes go unread — in exactly the checkouts whose directory
+    name is a generated string bearing no resemblance to the repo.
+    """
+    dot_git = os.path.join(root, ".git")
+    if os.path.isdir(dot_git):
+        return os.path.join(dot_git, "config")
+    try:
+        with open(dot_git, encoding="utf-8", errors="replace") as fh:
+            head = fh.read(4096).strip()
+    except Exception:
+        return ""
+    if not head.startswith("gitdir:"):
+        return ""
+    gitdir = head.split(":", 1)[1].strip()
+    if not os.path.isabs(gitdir):
+        gitdir = os.path.join(root, gitdir)
+    # <main>/.git/worktrees/<name> → the shared config two levels up. `commondir` names it when
+    # present; the fixed relative path is the fallback for a layout that omits it.
+    try:
+        with open(os.path.join(gitdir, "commondir"), encoding="utf-8", errors="replace") as fh:
+            common = fh.read().strip()
+        common = common if os.path.isabs(common) else os.path.join(gitdir, common)
+    except Exception:
+        common = os.path.join(gitdir, "..", "..")
+    return os.path.normpath(os.path.join(common, "config"))
+
+
 def own_repo_names(root, repository_root=""):
-    """Every name that legitimately means "this repository", lowercased.
+    """(names that mean "this repository", whether the REMOTES were actually read).
 
     `--repo` carries a GITHUB repo name; a checkout directory is a LOCAL name, and nothing keeps
     the two equal. Comparing the argument against the directory alone works only while the clone
@@ -449,25 +481,32 @@ def own_repo_names(root, repository_root=""):
     review by Tesseract on FlowOS#3559; the first test could not catch it because the fixture built
     its expectation from the same basename, asserting the assumption instead of checking it).
 
-    So the git remotes are the authority and the directory is only a fallback. Both are accepted:
-    the comparison must fail toward SPEAKING, since a wrong silence is the unrecoverable direction.
+    The second flag is why this returns a pair. Silencing on an unread config would treat "I could
+    not determine the repo" as "this is a different repo" — turning an unknown into a claim, and in
+    the direction this whole comparison is supposed to avoid, contradicting the very rule the first
+    version wrote down ("must fail toward SPEAKING") one line below writing it. So the caller
+    silences only on POSITIVE evidence of a cross-repo load. The directory stays a name that may
+    MATCH, never a reason to refuse (Tesseract again, second pass on the same PR).
     """
     names = set()
+    remotes_read = False
+    config = _git_config_path(root)
     try:
-        with open(os.path.join(root, ".git", "config"), encoding="utf-8", errors="replace") as fh:
+        with open(config, encoding="utf-8", errors="replace") as fh:
             for url in _REMOTE_URL_RE.findall(fh.read()):
                 tail = url.rstrip("/").rsplit("/", 1)[-1].rsplit(":", 1)[-1]
                 if tail.endswith(".git"):
                     tail = tail[:-4]
                 if tail:
                     names.add(tail.lower())
+                    remotes_read = True
     except Exception:
-        pass  # no readable config (worktree, bare, fresh dir) → fall back, never fail the hook
+        pass  # unreadable config (bare, fresh dir, permissions) → say nothing about the repo
     for path in (repository_root, root):
         base = os.path.basename(str(path or "").rstrip("/\\")).lower()
         if base and base not in (".", ".."):
             names.add(base)
-    return names
+    return names, remotes_read
 
 
 def _task_key(head, own=()):
@@ -598,9 +637,11 @@ def main(argv):
     task_key = ""
     if post_tool:
         head = _first_command(str((payload.get("tool_input") or {}).get("command") or ""))
-        own = own_repo_names(root, index.get("repositoryRoot") or "")
+        own, remotes_read = own_repo_names(root, index.get("repositoryRoot") or "")
         repo = _repo_of(head)
-        if repo and own and repo not in own:
+        # Positive evidence only: a `--repo` that the READ remotes do not name. Without readable
+        # remotes there is no evidence either way, and an unknown must not be spent as a refusal.
+        if repo and remotes_read and repo not in own:
             return 0
         task_key = _task_key(head, own)
         if task_key and task_key == state["last_task"]:

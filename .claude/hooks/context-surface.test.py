@@ -267,10 +267,24 @@ If this event is something the user would act on now, send a PushNotification.
         # so anything that reads the directory where it should read the remote goes red.
         REPO_NAME = "FlowOS"
         assert os.path.basename(root).lower() != REPO_NAME.lower(), "fixture must not name the dir after the repo"
-        gitdir = pathlib.Path(root, ".git")
-        gitdir.mkdir()
-        (gitdir / "config").write_text(
-            '[remote "origin"]\n\turl = git@github.com:DMykhalchenko/FlowOS.git\n', encoding="utf-8")
+
+        # A REAL repository, not a hand-written `.git/config`: the linked-worktree case below depends on
+        # a layout that is git's to define, and a fixture shaped to our own parser would prove only that
+        # the parser parses itself. `have_git` is checked, never assumed — a silently skipped case is a
+        # false green.
+        def git(*args, cwd=root):
+            return subprocess.run(["git", "-c", "user.email=t@e.st", "-c", "user.name=t", *args],
+                                  cwd=cwd, capture_output=True, text=True)
+
+        have_git = git("init", "-q", "-b", "main").returncode == 0
+        if have_git:
+            git("remote", "add", "origin", f"git@github.com:DMykhalchenko/{REPO_NAME}.git")
+            git("commit", "-q", "--allow-empty", "-m", "root")
+        else:
+            gitdir = pathlib.Path(root, ".git")
+            gitdir.mkdir(exist_ok=True)
+            (gitdir / "config").write_text(
+                f'[remote "origin"]\n\turl = git@github.com:DMykhalchenko/{REPO_NAME}.git\n', encoding="utf-8")
 
         def hook(payload, *args, text=None):
             return subprocess.run(
@@ -418,11 +432,59 @@ If this event is something the user would act on now, send a PushNotification.
               hook({**crossrepo, "session_id": "s10",
                     "tool_input": {"command": f"flowos issue get 916 --repo DMykhalchenko/{REPO_NAME}"}}
                    ).stdout.strip() != "")
-        # …and the directory name stays a fallback, for a checkout with no readable remote.
+        # …and the directory name may still MATCH — it is a name, never a reason to refuse.
         check("--repo naming the checkout directory is also accepted",
               hook({**crossrepo, "session_id": "s11",
                     "tool_input": {"command": f"flowos issue get 916 --repo Owner/{os.path.basename(root)}"}}
                    ).stdout.strip() != "")
+
+        # A LINKED WORKTREE has `.git` as a FILE, so `<root>/.git/config` raises NotADirectoryError and
+        # the remotes go unread — in exactly the checkouts whose directory name is a generated string
+        # (`isolation: worktree`). Two independent requirements, and the first version failed both:
+        # resolve the file so the remotes ARE read, and never spend an unread config as a refusal.
+        # Driven against a REAL `git worktree add`, not a hand-written `.git` file, because the layout
+        # is git's to define and a fixture shaped to our own parser would prove only that it parses
+        # itself. Skipped, loudly, if git is unavailable — a silently skipped case is a false green.
+        wt_root = pathlib.Path(root, "linked-worktree-2f9a")
+        made = git("worktree", "add", "-q", "--detach", str(wt_root)) if have_git else None
+        if made is None or made.returncode != 0:
+            detail = "git unavailable" if made is None else made.stderr.strip()[:60]
+            check(f"linked-worktree cases NOT RUN ({detail}) — reported, not skipped silently", False)
+        else:
+            (wt_root / ".tmp/flowos/context-index").mkdir(parents=True, exist_ok=True)
+            (wt_root / ".tmp/flowos/context-index/flowos-context-index.json").write_text(
+                json.dumps({"repositoryRoot": str(wt_root), "entries": INDEX}), encoding="utf-8")
+            check("fixture sanity: the worktree's .git really is a file, not a directory",
+                  (wt_root / ".git").is_file())
+            wt_env = dict(env, CLAUDE_PROJECT_DIR=str(wt_root))
+
+            def wt_hook(payload):
+                return subprocess.run([sys.executable, str(HOOK)], input=json.dumps(payload),
+                                      capture_output=True, text=True, env=wt_env)
+
+            # The remote is reachable through the worktree's `gitdir:` pointer, so this repo's own
+            # issue speaks — the directory is named nothing like the repo, which is the whole point.
+            check("in a linked worktree, --repo naming this repo by its REMOTE speaks",
+                  wt_hook({**crossrepo, "session_id": "w1",
+                           "tool_input": {"command": f"flowos issue get 916 --repo DMykhalchenko/{REPO_NAME}"}}
+                          ).stdout.strip() != "")
+            # …and the control: the check is resolved, not switched off in worktrees.
+            check("in a linked worktree, a genuinely cross-repo load is still silenced",
+                  wt_hook({**crossrepo, "session_id": "w2"}).stdout.strip() == "")
+            subprocess.run(["git", "worktree", "remove", "--force", str(wt_root)], cwd=root,
+                           capture_output=True)
+
+        # No readable remotes at all → no evidence, so nothing is refused. An unknown spent as a
+        # refusal is what made the worktree case silent, and it is the unrecoverable direction:
+        # a permanently mute hook is indistinguishable from a correctly quiet one.
+        bare_root = pathlib.Path(root, "no-git-here")
+        (bare_root / ".tmp/flowos/context-index").mkdir(parents=True)
+        (bare_root / ".tmp/flowos/context-index/flowos-context-index.json").write_text(
+            json.dumps({"repositoryRoot": str(bare_root), "entries": INDEX}), encoding="utf-8")
+        check("with no readable remotes, a cross-repo --repo is NOT silenced (unknown is not a claim)",
+              subprocess.run([sys.executable, str(HOOK)], input=json.dumps({**crossrepo, "session_id": "w3"}),
+                             capture_output=True, text=True,
+                             env=dict(env, CLAUDE_PROJECT_DIR=str(bare_root))).stdout.strip() != "")
 
         # Both spellings of the same task are one task: the repeat between the two forms is exactly
         # what a session does when it re-reads an issue after adding an explicit --repo.
