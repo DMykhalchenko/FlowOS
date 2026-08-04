@@ -268,6 +268,9 @@
     private ElementReference _streetFieldRef;
     private IJSObjectReference? _placesModule;
     private IJSObjectReference? _placesHandle;
+    // #3583 — the real re-entrancy latch: set before the import is awaited, so a re-render arriving
+    // mid-import cannot start the module a second time. See OnAfterRenderAsync.
+    private bool _placesStarting;
     private DotNetObjectReference<StudioSettingsBody>? _selfRef;
     private List<PlaceSuggestion> _suggestions = [];
 
@@ -510,9 +513,20 @@
     // element reference to markup that was not written. `_placesModule` is the once-only latch instead.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_placesModule is not null || !AutocompleteEnabled || _forbidden || _settings is null)
+        // #3583 — _placesModule alone is NOT a latch: it is assigned after the awaited import, and Blazor
+        // does not wait for an incomplete OnAfterRenderAsync before rendering again. So a second pass
+        // arriving while the import is in flight passed this check too, imported the module a second time
+        // and attached a SECOND input listener to the same element — one keystroke, two /geo/suggest
+        // requests (measured live: one .ssb-ac container, one component, geoFetches: 2). That doubles the
+        // per-keystroke disclosure #3537 exists to limit and halves the effective rate limit.
+        //
+        // _placesStarting closes the window because it is set BEFORE the first await, with no await
+        // between the check and the set. It is reset on failure, so a genuinely failed import still
+        // retries on a later render exactly as it did before.
+        if (_placesStarting || _placesModule is not null || !AutocompleteEnabled || _forbidden || _settings is null)
             return;
 
+        _placesStarting = true;
         _selfRef = DotNetObjectReference.Create(this);
 
         // #3529 — an accelerator that cannot start must not take the settings surface with it. Before
@@ -537,6 +551,9 @@
         catch (Exception)
         {
             _placesModule = null;
+            // Reset, so an import that failed for a transient reason (a dropped circuit mid-load) can
+            // still start on a later render — the behaviour before #3583, unchanged.
+            _placesStarting = false;
         }
     }
 
