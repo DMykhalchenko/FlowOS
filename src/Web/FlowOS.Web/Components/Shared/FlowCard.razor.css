@@ -62,7 +62,7 @@
 /* Booking state is a text label on the RIGHT column (Smith 2026-07-09), not a badge on the avatar. */
 .fc-booked-label {
     font: 600 var(--text-xs)/1 var(--sans);
-    color: var(--take);
+    color: var(--take-ink);
     white-space: nowrap;
 }
 
@@ -73,7 +73,7 @@
     align-items: center;
     gap: 4px;
     font: 600 var(--text-xs)/1 var(--sans);
-    color: var(--take);
+    color: var(--take-ink);
     white-space: nowrap;
 }
 
@@ -96,7 +96,7 @@
 /* #3110 — the scoped past marks. Grayscale is the row's time channel (§6c); these carry MEANING, so they
    take a tone — but muted, since a past row must not out-shout a live one, and never colour alone: each
    also differs by its word (✓ Відвідано / Пропущено / a count), so the tone is reinforcement (§9). */
-.fc-past-label--present { color: var(--take); }
+.fc-past-label--present { color: var(--take-ink); }
 .fc-past-label--missed { color: var(--ouchre); }
 .fc-past-label--count { color: var(--sumi-2); }
 
@@ -251,7 +251,7 @@
     color: var(--sumi-3);
 }
 
-.fc-card--clickable:hover .fc-open { color: var(--take); }
+.fc-card--clickable:hover .fc-open { color: var(--take-ink); }
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
 

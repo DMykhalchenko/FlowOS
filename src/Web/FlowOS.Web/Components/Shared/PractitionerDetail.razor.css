@@ -105,7 +105,7 @@
 .prd-row:last-child::after { display: none; }
 
 .prd-row:hover .prd-row-title,
-.prd-row:focus-visible .prd-row-title { color: var(--take); }
+.prd-row:focus-visible .prd-row-title { color: var(--take-ink); }
 
 .prd-row:focus-visible {
     outline: 2px solid var(--take);

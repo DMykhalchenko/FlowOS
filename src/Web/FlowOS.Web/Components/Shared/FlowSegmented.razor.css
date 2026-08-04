@@ -120,7 +120,7 @@
 .seg-filled .seg-item.seg-on {
     background: var(--take-lo);
     border-color: var(--take);
-    color: var(--take);
+    color: var(--take-ink);
     font-weight: 600;
 }
 

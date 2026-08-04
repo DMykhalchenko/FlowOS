@@ -108,7 +108,7 @@
 }
 
 .legal-state-link {
-    color: var(--take);
+    color: var(--take-ink);
     font-weight: 600;
     text-decoration: none;
 }

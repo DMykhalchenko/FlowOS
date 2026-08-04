@@ -253,10 +253,12 @@
     --paper-2:    #f3ecdd;
     --paper-deep: #dccdb2;
 
-    /* Sumi ink — text scale */
+    /* Sumi ink — text scale. --sumi/--sumi-2/--sumi-3 clear WCAG AA 4.5:1 against every
+       paper surface (--paper … --paper-3); --sumi-4 is NOT a text colour at any size —
+       it is for hairlines, disabled fills and decorative glyphs only (#3571). */
     --sumi:   #2a2620;
     --sumi-2: #574f43;
-    --sumi-3: #897e6c;
+    --sumi-3: #6a6153;
     --sumi-4: #b3a68d;
 
     /* Hairline borders */
@@ -414,7 +416,7 @@
     /* Sumi — warm paper-tone text, NOT white */
     --sumi:   #ebe2cf;
     --sumi-2: #aea48c;
-    --sumi-3: #7b7261;
+    --sumi-3: #9a917f;
     --sumi-4: #504a3e;
 
     --line:   rgba(235,226,207,.08);
@@ -511,13 +513,13 @@
 /* Primary/confirm = take COLOUR only (control-language §3, variant C — smith): NO fill, NO glow, NO bold,
    NO underline. Colour alone marks the primary; press = sunken. The green bold lit-key was rejected. */
 .flow-button.rz-button-primary {
-    color: var(--take);
+    color: var(--take-ink);
     border-color: transparent;
     transition: color 0.15s ease, transform 0.1s ease;
 }
 
 .flow-button.rz-button-primary:hover {
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .flow-button.rz-button-primary:active {

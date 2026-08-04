@@ -48,7 +48,7 @@
 .seopv-serp-title {
     font-family: var(--sans);
     font-size: 16px;
-    color: var(--take);
+    color: var(--take-ink);
     margin-bottom: 2px;
     overflow: hidden;
     text-overflow: ellipsis;

@@ -188,7 +188,7 @@
     outline-offset: 2px;
 }
 
-.gallery-default-mark { color: var(--take, #5e7a3f); }
+.gallery-default-mark { color: var(--take-ink, #4b6132); }
 
 
 .gallery-max-notice {

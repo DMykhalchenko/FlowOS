@@ -11,5 +11,5 @@
         flex-shrink: 0;
     }
     .flow-theme-switch:hover {
-        color: var(--take, #5e7a3f);
+        color: var(--take-ink, #4b6132);
     }

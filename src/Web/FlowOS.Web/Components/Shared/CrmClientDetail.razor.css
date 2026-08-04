@@ -47,7 +47,7 @@
     align-self: flex-start;
 }
 
-.cc-status--active   { color: var(--take);   background: var(--take-lo);  border-color: var(--take); }
+.cc-status--active   { color: var(--take-ink);   background: var(--take-lo);  border-color: var(--take); }
 .cc-status--inactive { color: var(--sumi-3); background: var(--paper);    border-color: var(--line-1); }
 .cc-status--default  { color: var(--sumi-3); background: var(--paper);    border-color: var(--line-1); }
 
@@ -81,7 +81,7 @@
     color: var(--sumi);
 }
 
-.cc-stat-val--ok { color: var(--take); }
+.cc-stat-val--ok { color: var(--take-ink); }
 
 .cc-stat-lbl {
     display: block;
@@ -129,7 +129,7 @@
 .cc-ak:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 .cc-ak-prim {
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .cc-ak-prim :global(svg) {
@@ -190,7 +190,7 @@
     text-align: right;
 }
 
-.cc-row-val--ok { color: var(--take); font-weight: 600; }
+.cc-row-val--ok { color: var(--take-ink); font-weight: 600; }
 
 .cc-empty {
     font: var(--text-sm)/1.4 var(--sans);
@@ -226,7 +226,7 @@
 .cc-note-empty {
     flex: 1;
     font: var(--text-sm)/1 var(--sans);
-    color: var(--sumi-4);
+    color: var(--sumi-3);
 }
 
 .cc-note-input {
@@ -252,7 +252,7 @@
 
 .cc-note-msg {
     font: var(--text-sm)/1 var(--sans);
-    color: var(--take);
+    color: var(--take-ink);
     margin-top: var(--space-2);
 }
 
@@ -283,5 +283,5 @@
     text-transform: capitalize;
 }
 
-.cc-activity-item--confirmed { color: var(--take); }
+.cc-activity-item--confirmed { color: var(--take-ink); }
 .cc-activity-item--cancelled { color: var(--sumi-3); text-decoration: line-through; }

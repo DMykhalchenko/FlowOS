@@ -53,7 +53,7 @@
     flex: none;
 }
 
-.ssb-status--ok { color: var(--take); }
+.ssb-status--ok { color: var(--take-ink); }
 .ssb-status--ok .dot { background: var(--take); }
 .ssb-status--warn .dot { background: var(--ouchre); }
 .ssb-status .miss { color: var(--sumi-3); }
@@ -183,7 +183,7 @@
 }
 
 .ssb-sel-value:focus ~ .ssb-sel-bar { transform: scaleX(1); }
-.ssb-sel-value:focus ~ .ssb-sel-label { color: var(--take); }
+.ssb-sel-value:focus ~ .ssb-sel-label { color: var(--take-ink); }
 
 .ssb-sel--err .ssb-sel-value { border-bottom-color: var(--rose); }
 .ssb-sel--err .ssb-sel-label { color: var(--rose); }
@@ -232,8 +232,8 @@
 
 .ssb-opt:hover { background: var(--paper-2); color: var(--sumi); }
 .ssb-opt:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; background: var(--paper-2); }
-.ssb-opt.sel { color: var(--take); font-weight: 600; }
-.ssb-opt .tick { color: var(--take); }
+.ssb-opt.sel { color: var(--take-ink); font-weight: 600; }
+.ssb-opt .tick { color: var(--take-ink); }
 
 /* ── Places Autocomplete on the address row (#3519) ──
    The suggestion menu reuses .ssb-menu / .ssb-opt above — the timezone select's vocabulary — so the

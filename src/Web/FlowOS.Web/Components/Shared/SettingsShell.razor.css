@@ -39,7 +39,7 @@
     font: 700 10px/1 var(--sans);
     letter-spacing: .06em;
     text-transform: uppercase;
-    color: var(--sumi-4);
+    color: var(--sumi-3);
 }
 
 .ss-section:first-child {
@@ -75,7 +75,7 @@
 
 .ss-li.is-active {
     background: var(--take-lo);
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .ss-li.is-locked,

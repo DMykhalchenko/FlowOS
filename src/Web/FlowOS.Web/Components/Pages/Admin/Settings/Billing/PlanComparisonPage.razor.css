@@ -24,7 +24,7 @@
 
 .pc-back:hover,
 .pc-back:focus-visible {
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .pc-title {
@@ -56,7 +56,7 @@
     background: var(--paper-1);
     border: 1px solid var(--line-1);
     border-radius: var(--r-md);
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .pc-feature-text {

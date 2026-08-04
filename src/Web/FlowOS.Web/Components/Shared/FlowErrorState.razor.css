@@ -47,7 +47,7 @@
     background: none;
     font-family: var(--sans);
     font-size: var(--text-base);
-    color: var(--take);
+    color: var(--take-ink);
     cursor: pointer;
 }
 

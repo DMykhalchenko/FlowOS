@@ -86,12 +86,12 @@
 
 /* Active cell — take colour + soft glow */
 .fr-active {
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .fr-active-label {
     font: 600 14px/1 var(--sans);
-    color: var(--take);
+    color: var(--take-ink);
     white-space: nowrap;
     text-shadow: 0 0 8px var(--take-glow);
 }
@@ -114,7 +114,7 @@
 /* ✓ marker on the active cell (settings) */
 .fr-check {
     display: inline-flex;
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .fr-check ::deep svg {
@@ -123,25 +123,33 @@
     filter: drop-shadow(0 0 4px var(--take-glow));
 }
 
-/* Peeking neighbours — FLAT recede via scale + opacity (no rotateY tilt), labels stay upright. */
+/* Peeking neighbours — FLAT recede via scale + a quieter INK (no rotateY tilt), labels stay upright.
+   The recede was `opacity: .52` until #3571: a group opacity composites the label too, which took the
+   --sumi-2 name of the neighbouring section to 2.25:1 (light) / 2.88:1 (dark) — under AA, on a cell
+   whose whole content is that name. A child cannot opt out of its parent's opacity, so the dimming
+   moves into the token: scale still carries the depth, colour carries the de-emphasis. */
 .fr-peek {
     appearance: none;
     background: none;
     border: 0;
     cursor: pointer;
-    opacity: .52;
     transform: scale(.86);
-    transition: transform .22s ease, opacity .18s ease;
+    transition: transform .22s ease, color .18s ease;
 }
 
 .fr-prev:hover,
 .fr-prev:focus-visible,
 .fr-next:hover,
-.fr-next:focus-visible { transform: scale(.92); opacity: .74; outline: none; }
+.fr-next:focus-visible { transform: scale(.92); outline: none; }
+
+.fr-prev:hover .fr-peek-label,
+.fr-prev:focus-visible .fr-peek-label,
+.fr-next:hover .fr-peek-label,
+.fr-next:focus-visible .fr-peek-label { color: var(--sumi); }
 
 .fr-peek-label {
     font: 600 14px/1 var(--sans);
-    color: var(--sumi-2);   /* a touch more readable (smith) */
+    color: var(--sumi-3);   /* the muted rung — recedes from the active take-ink, still clears AA (#3571) */
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

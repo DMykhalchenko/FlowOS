@@ -78,7 +78,7 @@
 
 .ps-row-action {
     font-size: 13px;
-    color: var(--take);
+    color: var(--take-ink);
     background: none;
     border: none;
     cursor: pointer;

@@ -58,7 +58,7 @@
         font: inherit;
         font-weight: 600;
         padding: 6px 0;
-        color: var(--take, #5e7a3f);
+        color: var(--take-ink, #4b6132);
     }
 
     .sc-empty-state {
@@ -73,7 +73,7 @@
     .sc-empty-icon {
         font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
         font-size: 40px;
-        color: var(--take, #5e7a3f);
+        color: var(--take-ink, #4b6132);
         opacity: .4;
         line-height: 1;
     }
@@ -97,7 +97,7 @@
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
         font-weight: 600;
-        color: var(--take, #5e7a3f);
+        color: var(--take-ink, #4b6132);
         text-decoration: none;
     }
 

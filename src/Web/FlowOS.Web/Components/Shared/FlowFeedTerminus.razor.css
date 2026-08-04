@@ -20,13 +20,13 @@
 
 .ft-label {
     font: 600 13px/1.2 var(--sans);
-    color: var(--take);
+    color: var(--take-ink);
     text-shadow: 0 0 6px var(--take-glow);
 }
 
 .ft-sub {
     font-size: 10px;
-    color: var(--sumi-4);
+    color: var(--sumi-3);
 }
 
 .ft-cap:hover .ft-label,

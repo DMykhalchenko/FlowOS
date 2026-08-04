@@ -60,7 +60,7 @@
     padding: 5px 2px;
 }
 
-.ftb-input::placeholder { color: var(--sumi-4); }
+.ftb-input::placeholder { color: var(--sumi-3); }
 
 /* #2701 — margin-left:auto was a leftover from when this bar also held a «Створити» button
    (removed in #2497) and needed to reserve the right side for it. The bar is search alone now
@@ -90,7 +90,7 @@
 
 .ftb-icon-label {
     font: var(--text-xs)/1 var(--sans);
-    color: var(--sumi-4);
+    color: var(--sumi-3);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -111,7 +111,7 @@
     flex: 0 0 auto;
 }
 
-.ftb-ok { color: var(--take); text-shadow: 0 0 7px var(--take-glow); }
+.ftb-ok { color: var(--take-ink); text-shadow: 0 0 7px var(--take-glow); }
 
 .ftb-x { color: var(--sumi-4); }
 

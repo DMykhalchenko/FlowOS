@@ -94,7 +94,7 @@
 
 /* The word already names the state; these only reinforce it (never colour alone). */
 .fp-mk-owed { color: var(--ouchre); }
-.fp-mk-paid { color: var(--take); }
+.fp-mk-paid { color: var(--take-ink); }
 .fp-mk-comp { color: var(--sumi-2); }
 
 /* ── the settlement options ─────────────────────────────────────────────────────────────────────
@@ -132,7 +132,7 @@
     flex: 0 0 16px;
     width: 16px;
     margin-top: 1px;
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .fp-settle-text {
@@ -148,7 +148,7 @@
 }
 
 .fp-settle-opt.is-on .fp-settle-opt-title {
-    color: var(--take);
+    color: var(--take-ink);
     font-weight: 700;
 }
 
@@ -234,10 +234,10 @@
     display: grid;
     place-items: center;
     border: 1.5px solid var(--take);
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .fp-add-label {
-    color: var(--take);
+    color: var(--take-ink);
     font-size: 14px;
 }

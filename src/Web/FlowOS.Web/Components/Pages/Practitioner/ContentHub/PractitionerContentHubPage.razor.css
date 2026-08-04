@@ -123,7 +123,7 @@
 }
 
 .ch-st-pub {
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .ch-st-draft {
@@ -135,7 +135,7 @@
 }
 
 .ch-st-arch {
-    color: var(--sumi-4);
+    color: var(--sumi-3);
 }
 
 .ch-st-arch .ch-st-dot {
@@ -148,7 +148,7 @@
     align-items: center;
     gap: 7px;
     padding: 16px 20px 6px;
-    color: var(--take);
+    color: var(--take-ink);
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;
@@ -170,7 +170,7 @@
 .ch-end {
     text-align: center;
     font-size: 10.5px;
-    color: var(--sumi-4);
+    color: var(--sumi-3);
     padding: 14px 0 2px;
     letter-spacing: .05em;
 }
@@ -184,7 +184,7 @@
 .ch-more-link {
     border: none;
     background: transparent;
-    color: var(--take);
+    color: var(--take-ink);
     font-family: inherit;
     font-size: 12px;
     font-weight: 600;

@@ -18,7 +18,7 @@
    `.prv-row-action`, PaymentsSettingsBody's `.ps-row-action`). Mirrors that rule exactly. */
 .ns-row-action {
     font-size: 13px;
-    color: var(--take);
+    color: var(--take-ink);
     background: none;
     border: none;
     cursor: pointer;
@@ -70,7 +70,7 @@
     gap: 4px;
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
     font-size: var(--text-xs, 11px);
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .ns-alwayson::before {

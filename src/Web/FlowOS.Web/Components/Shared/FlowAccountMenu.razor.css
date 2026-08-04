@@ -99,13 +99,13 @@
    is what separates the two sections visually; without it the only difference was a hairline that looks
    exactly like the ones around Налаштування and Вийти. */
 .fam-item--activate {
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 /* `.fam-item:hover` sets the plain row colour and outranks the modifier above by specificity, so
    without this the accent vanishes on hover — the one moment the person is actually looking at it. */
 .fam-item--activate:hover {
-    color: var(--take);
+    color: var(--take-ink);
     background: var(--key-press);
 }
 

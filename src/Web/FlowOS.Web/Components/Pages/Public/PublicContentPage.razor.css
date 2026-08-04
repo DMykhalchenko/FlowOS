@@ -48,7 +48,7 @@
 
 .pub-content-state-code {
     font: 700 3.5rem/1 var(--serif);
-    color: var(--sumi-4, #9a938c);
+    color: var(--sumi-3, #6a6153);
     letter-spacing: .02em;
 }
 
@@ -65,7 +65,7 @@
 
 .pub-content-state-link {
     margin-top: 0.5rem;
-    color: var(--take);
+    color: var(--take-ink);
     font-weight: 600;
     text-decoration: none;
 }
