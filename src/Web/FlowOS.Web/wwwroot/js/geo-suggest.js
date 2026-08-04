@@ -62,9 +62,15 @@ export async function start(dotNetRef, container) {
         } catch (e) {
             // A rate limit, an outage or an offline browser must not take the settings row down: the field
             // is a plain line-field that saves what was typed, and the menu is an accelerator. Clear the
-            // list so a stale one is never left on screen, and say nothing to the owner. The SERVER logs
-            // which failure it was (#3534) — that is where a diagnostician can now tell them apart.
+            // list so a stale one is never left on screen, and say nothing to the owner.
+            //
+            // #3534 — but SAY IT HERE TOO, and not only server-side. PhotonGeoSuggestionProvider logs the
+            // geocoder's failures, which covers none of the ways this request dies before reaching it: a
+            // 429 from our own rate limiter, a 403 when the caller has no tenant, a CSP block, an offline
+            // browser. Those leave no server-side trace tied to this field at all, and without a line here
+            // they are indistinguishable from an honest zero-match — which stays deliberately silent.
             if (!disposed && mine === sequence) {
+                console.warn('[FlowOS] address suggestions unavailable, list cleared (the typed value is still saved):', e && e.message ? e.message : e);
                 lastSuggestions = [];
                 await dotNetRef.invokeMethodAsync('OnSuggestions', []);
             }

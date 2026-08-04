@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Radzen;
 
 namespace FlowOS.Tests.Component;
@@ -520,6 +521,97 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             "Studio", "1 St", "Kyiv", "123", null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
         Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
         return RenderStudioSettingsPage(tenantId);
+    }
+
+    // #3534 — an unrecognised Geo:SuggestionProvider disables the address menu, correctly and invisibly:
+    // the owner sees a plain, working line-field either way, so a typo is indistinguishable from a
+    // deliberate switch-off. The log line is the whole diagnosis, and it must name the value that was read.
+    //
+    // The value is unique per run because the warning is deduped per distinct value process-wide — a
+    // fixed literal would pass or fail depending on which test ran first, which is the kind of order
+    // dependence that makes a suite lie once rather than fail once.
+    [Fact]
+    public void UnrecognisedSuggestionProvider_LogsOnce_NamingTheValueItRead()
+    {
+        var typo = "photonn-" + Guid.NewGuid().ToString("N")[..8];
+        var log = ConfigureSuggestionProvider(typo);
+
+        RenderStudioSettingsPage(Guid.NewGuid());
+
+        var warning = Assert.Single(log.Warnings, w => w.Contains("Geo:SuggestionProvider", StringComparison.Ordinal));
+        Assert.Contains(typo, warning, StringComparison.Ordinal);
+
+        // "Once" is the claim, so a second owner opening «Студія» must add nothing — otherwise the line
+        // repeats per circuit and buries the log it exists to keep readable.
+        RenderStudioSettingsPage(Guid.NewGuid());
+
+        Assert.Single(log.Warnings, w => w.Contains("Geo:SuggestionProvider", StringComparison.Ordinal));
+    }
+
+    // The control. Without it the assertion above passes for a component that warns about EVERY provider,
+    // or for a capture that never received anything — and a warning on the default path would be noise on
+    // every healthy install.
+    [Theory]
+    [InlineData("photon")]
+    [InlineData("google")]
+    public void RecognisedSuggestionProvider_LogsNothing(string provider)
+    {
+        var log = ConfigureSuggestionProvider(provider);
+
+        RenderStudioSettingsPage(Guid.NewGuid());
+
+        Assert.DoesNotContain(log.Warnings, w => w.Contains("Geo:SuggestionProvider", StringComparison.Ordinal));
+    }
+
+    // Registration only — bUnit refuses new services once anything has been resolved, so rendering lives
+    // in the test and this runs exactly once per context.
+    private CapturingLoggerProvider ConfigureSuggestionProvider(string provider)
+    {
+        var capture = new CapturingLoggerProvider();
+        Services.AddLogging(b => b.AddProvider(capture));
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Geo:SuggestionProvider"] = provider,
+                ["GoogleMaps:BrowserApiKey"] = "test-key",
+            })
+            .Build());
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", null, null, null, null, "UTC",
+            IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        JSInterop.Mode = JSRuntimeMode.Loose;
+
+        return capture;
+    }
+
+    private sealed class CapturingLoggerProvider : ILoggerProvider
+    {
+        private readonly List<string> _warnings = [];
+
+        public IReadOnlyList<string> Warnings
+        {
+            get { lock (_warnings) return _warnings.ToList(); }
+        }
+
+        public ILogger CreateLogger(string categoryName) => new Capturing(this);
+
+        public void Dispose() { }
+
+        private sealed class Capturing(CapturingLoggerProvider owner) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+            public void Log<TState>(
+                LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+                Func<TState, Exception?, string> formatter)
+            {
+                if (logLevel < LogLevel.Warning) return;
+                lock (owner._warnings) owner._warnings.Add(formatter(state, exception));
+            }
+        }
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderStudioSettingsPage(Guid tenantId)

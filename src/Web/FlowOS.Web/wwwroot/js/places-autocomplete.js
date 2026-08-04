@@ -106,7 +106,14 @@ export async function start(dotNetRef, container, apiKey) {
             // A quota error, a rejected key or an offline browser must not take the settings row down:
             // the field is a plain line-field that saves what was typed, and the menu is an accelerator.
             // Report the failure so .NET can stop showing a stale list, and say nothing to the owner.
-            if (!disposed) await dotNetRef.invokeMethodAsync('OnSuggestions', []);
+            //
+            // #3534 — the console line is the whole diagnosis here, with no server-side half to fall back
+            // on: this provider's SDK calls Google from the browser, so nothing about a rejected key or an
+            // exhausted quota is ever visible to us. Silence made those identical to a zero-match query.
+            if (!disposed) {
+                console.warn('[FlowOS] address suggestions unavailable (Google Places), list cleared (the typed value is still saved):', e && e.message ? e.message : e);
+                await dotNetRef.invokeMethodAsync('OnSuggestions', []);
+            }
         }
     };
 
@@ -151,6 +158,10 @@ export async function resolve(placeId, apiKey) {
             longitude: place.location ? place.location.lng() : null
         };
     } catch (e) {
+        // #3534 — a failed RESOLVE returns null, which the caller reads as "keep what was typed, capture
+        // no coordinates". That is a legitimate outcome for an unmatched choice, so it cannot be an error
+        // to the owner; but it is also what a rejected key looks like, and only this line separates them.
+        console.warn('[FlowOS] address details unavailable (Google Places), keeping the typed value without coordinates:', e && e.message ? e.message : e);
         sessionToken = null;
         return null;
     }
