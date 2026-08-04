@@ -117,7 +117,7 @@
 /* Icon colour — green on active key */
 .dk-key.is-on ::deep svg {
     stroke: var(--take);
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 /* Label — ONE LINE, always (#3332). The dock's height is a published token (--dock-h, and the
@@ -160,11 +160,11 @@
 .dk-act:hover { color: var(--sumi-2); }
 .dk-act:active { background: var(--key-press); }
 .dk-act:active .dk-inner { transform: translateY(1.5px); }
-.dk-act.is-on { color: var(--take); }
+.dk-act.is-on { color: var(--take-ink); }
 .dk-act.is-dis,
 .dk-act:disabled { opacity: .4; pointer-events: none; }
 
-.dk-act--save { color: var(--take); }
+.dk-act--save { color: var(--take-ink); }
 .dk-act--save:disabled { color: var(--sumi-3); opacity: .5; }
 
 /* Morphed contextual key (#2004): danger action (e.g. Скасувати подію) reads --ouchre — the danger

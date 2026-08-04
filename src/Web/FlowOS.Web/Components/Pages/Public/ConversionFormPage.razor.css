@@ -89,7 +89,7 @@
 }
 
 .cf-field input::placeholder {
-    color: var(--sumi-4);
+    color: var(--sumi-3);
 }
 
 /* §0 — the line is alive: focus grows it to the take colour. */
@@ -148,7 +148,7 @@
     gap: 8px;
     border: none;
     background: transparent;
-    color: var(--take);
+    color: var(--take-ink);
     font: 14px var(--sans);
     padding: 14px;
     min-height: 44px;
@@ -177,7 +177,7 @@
     margin: 0 auto 18px;
     border-radius: 50%;
     background: var(--take-lo);
-    color: var(--take);
+    color: var(--take-ink);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -205,6 +205,6 @@
 }
 
 .cf-done-back:hover {
-    color: var(--take);
+    color: var(--take-ink);
     border-bottom-color: var(--take);
 }

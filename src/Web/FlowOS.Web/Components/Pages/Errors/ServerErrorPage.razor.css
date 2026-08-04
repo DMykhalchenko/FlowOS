@@ -11,7 +11,7 @@
         font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
         font-size: 56px;
         font-weight: 600;
-        color: var(--sumi-4, #b3a68d);
+        color: var(--sumi-3, #6a6153);
         line-height: 1;
         letter-spacing: -0.02em;
     }
@@ -41,7 +41,7 @@
         border: 1px solid var(--take, #5e7a3f);
         border-radius: 8px;
         background: transparent;
-        color: var(--take, #5e7a3f);
+        color: var(--take-ink, #4b6132);
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
         font-weight: 600;

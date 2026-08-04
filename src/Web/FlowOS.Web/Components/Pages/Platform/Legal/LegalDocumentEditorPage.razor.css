@@ -244,7 +244,7 @@
 .le-link {
     display: inline-block;
     margin-top: 12px;
-    color: var(--take);
+    color: var(--take-ink);
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;

@@ -48,11 +48,11 @@
     margin-right: 7px;
 }
 
-.fs-value--empty { color: var(--sumi-4); }
+.fs-value--empty { color: var(--sumi-3); }
 
 .fs-trigger ::deep svg { color: var(--sumi-3); flex: 0 0 auto; transition: transform .12s ease, color .1s ease; }
-.fs-trigger--open ::deep svg { transform: rotate(180deg); color: var(--take); }
-.fs-trigger:hover ::deep svg { color: var(--take); }
+.fs-trigger--open ::deep svg { transform: rotate(180deg); color: var(--take-ink); }
+.fs-trigger:hover ::deep svg { color: var(--take-ink); }
 
 /* Listbox popup — a floating chrome surface (a dropdown, not page content: a plate is allowed here). */
 .fs-list {
@@ -97,10 +97,10 @@
 .fs-opt:hover,
 .fs-opt--active { background: var(--take-lo); color: var(--sumi); }
 
-.fs-opt--sel { color: var(--take); }
+.fs-opt--sel { color: var(--take-ink); }
 .fs-opt--sel .fs-opt-lb { font-weight: 600; }
 
-.fs-opt ::deep svg { color: var(--take); flex: 0 0 auto; }
+.fs-opt ::deep svg { color: var(--take-ink); flex: 0 0 auto; }
 
 .fs-opt-lb {
     white-space: nowrap;

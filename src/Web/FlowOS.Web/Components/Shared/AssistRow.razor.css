@@ -58,7 +58,7 @@
     display: grid;
     place-items: center;
     border: 1.5px solid var(--take);
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .asr-body {

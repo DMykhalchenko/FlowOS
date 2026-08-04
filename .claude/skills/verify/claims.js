@@ -63,6 +63,10 @@ const ACCOUNTS = {
   // control read the same slot on the same route and can only disagree because of who is looking.
   s10newcomer: { email: 's10.student.newcomer@demo.flowos.ua', password: 'Demo!S10#2026' },
   s10returning: { email: 's10.student.returning@demo.flowos.ua', password: 'Demo!S10#2026' },
+  // The populated STUDIO host (#3285): the scenario hosts own one or two slots each, so a claim that
+  // needs a page with real content on it reads an almost-empty surface from them and reports
+  // INCONCLUSIVE forever. flow.kyiv carries 16 future + 5 past slots.
+  studio: { email: 'flow.kyiv@demo.flowos.ua', password: 'Demo!Studio#2026' },
 };
 const VIEWPORTS = { mobile: [390, 844], desktop: [1440, 900] };
 const THEMES = ['light', 'dark'];
@@ -1252,6 +1256,155 @@ const CLAIMS = [
       return after !== before
         ? { verdict: 'PASS', evidence: `A vertical wheel gesture moved the gallery from scrollLeft ${before} to ${after}.` }
         : { verdict: 'FAIL', evidence: `A vertical wheel gesture over the gallery did not move it (scrollLeft stayed ${before}) — a plain desktop mouse has no way to scroll this drum (#3381).` };
+    },
+  },
+  // #3571 — the muted ink ladder shipped below WCAG AA: --sumi-3 measured 2.96:1 in light while being
+  // the app's default muted body ink, and --take 3.60:1 while tinting status TEXT.
+  //
+  // The token VALUES and their call sites are now checked statically by InkContrastGuardTests, which is
+  // where that half belongs — it needs no browser and cannot be skipped. This claim exists for the half
+  // no static reader can see: what the pixel ACTUALLY composites to. A row-level `opacity` multiplies
+  // every ink beneath it — on /platform/legal a superseded row combined an AA-failing token with
+  // opacity .78 and measured 1.55:1 (#3553) — and neither the token file nor the call site says so.
+  //
+  // So this measures the composited foreground against the nearest opaque background, walking the
+  // opacity chain, on real rendered text.
+  {
+    id: 'muted-ink-clears-aa-when-composited',
+    kind: 'page',
+    description: 'Every rendered text node clears its WCAG floor against the background it actually composites onto (#3571)',
+    // Text-dense surfaces with a fixture that actually populates them: a settings drum (labels,
+    // sub-lines, row actions), a populated schedule feed, and a public profile. A route whose fixture
+    // is empty measures nothing and reports INCONCLUSIVE — honest, but a guard over an empty set.
+    routes: ['/me/settings', '/admin/schedule', '/privacy'],
+    account: 'student',
+    routeAccounts: { '/admin/schedule': 'studio', '/privacy': 'public' },
+    type: 'multi-route',
+    async run(ctx) {
+      const probe = `(() => {
+        const parse = (c) => {
+          const m = String(c).match(/[\\d.]+/g);
+          if (!m) return null;
+          return { r: +m[0], g: +m[1], b: +m[2], a: m.length > 3 ? +m[3] : 1 };
+        };
+        const lum = (c) => {
+          const ch = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+        };
+        const ratio = (f, b) => {
+          const [hi, lo] = lum(f) > lum(b) ? [lum(f), lum(b)] : [lum(b), lum(f)];
+          return (hi + 0.05) / (lo + 0.05);
+        };
+        const over = (fg, bg, alpha) => ({
+          r: fg.r * alpha + bg.r * (1 - alpha),
+          g: fg.g * alpha + bg.g * (1 - alpha),
+          b: fg.b * alpha + bg.b * (1 - alpha),
+        });
+        // The nearest ancestor painting an opaque background — what this text really sits on.
+        const backdrop = (el) => {
+          for (let n = el; n; n = n.parentElement) {
+            const c = parse(getComputedStyle(n).backgroundColor);
+            if (c && c.a === 1) return c;
+          }
+          return parse(getComputedStyle(document.body).backgroundColor) || { r: 255, g: 255, b: 255 };
+        };
+        // Every opacity between this element and the root multiplies its ink.
+        const chainOpacity = (el) => {
+          let o = 1;
+          for (let n = el; n && n !== document.documentElement; n = n.parentElement)
+            o *= parseFloat(getComputedStyle(n).opacity || '1');
+          return o;
+        };
+        const measure = (el) => {
+          const cs = getComputedStyle(el);
+          const size = parseFloat(cs.fontSize);
+          const bold = (parseInt(cs.fontWeight, 10) || 400) >= 700;
+          const floor = (size >= 24 || (bold && size >= 18.66)) ? 3.0 : 4.5;
+          const bg = backdrop(el);
+          const fg = parse(cs.color);
+          if (!fg) return null;
+          const composited = over(fg, bg, Math.max(0, Math.min(1, fg.a * chainOpacity(el))));
+          return { ratio: ratio(composited, bg), floor, size, color: cs.color };
+        };
+        const visible = (el) => {
+          const cs = getComputedStyle(el);
+          if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) === 0) return false;
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        };
+        const owns = (el) => Array.from(el.childNodes)
+          .some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
+        // Excluded, and COUNTED so the exclusion is visible in the verdict rather than silent:
+        // aria-hidden glyphs, disabled controls (WCAG 1.4.3 exempts them), and the feed's depth
+        // ladder — component-canon §6 fades a row by its distance from the «зараз» focus
+        // (opacity .82 → .35), which is a ratified design language, not a token mistake. It does
+        // put real text under AA and that is a live question (see the depthFaded count below), but
+        // it is a product decision above this claim, so this claim must not answer it by silently
+        // failing every feed forever.
+        // Two shapes, one rule: a row dimmed by the feed's DEPTH LADDER. In a dated timeline the card
+        // carries a static .fc-depth-N class; inside the Стрічка belt the card emits none and a
+        // scroll-driven view() timeline animates the opacity instead (FeedPage fd-depth, floor .50,
+        // full only at the scrollport centre). Detect both by what they have in common — an ancestor
+        // that is BOTH dimmed and animated, or dimmed and depth-classed.
+        const depthFaded = (el) => {
+          if (el.closest('.fc-depth-1, .fc-depth-2, .fc-depth-3, .fc-depth-4')) return true;
+          for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+            const cs = getComputedStyle(n);
+            if (parseFloat(cs.opacity || '1') < 1 && cs.animationName && cs.animationName !== 'none') return true;
+          }
+          return false;
+        };
+        const skip = (el) => el.closest('[aria-hidden="true"]') !== null
+          || el.closest(':disabled, [disabled], [aria-disabled="true"]') !== null;
+
+        const offenders = [];
+        let measured = 0;
+        let excludedByDepth = 0;
+        for (const el of document.body.querySelectorAll('*')) {
+          if (!owns(el) || !visible(el) || skip(el)) continue;
+          if (depthFaded(el)) { excludedByDepth++; continue; }
+          const m = measure(el);
+          if (!m) continue;
+          measured++;
+          if (m.ratio < m.floor)
+            offenders.push(el.className + ' "' + el.textContent.trim().slice(0, 24) + '" ' +
+              m.ratio.toFixed(2) + ':1 < ' + m.floor + ' (' + m.color + ', ' + m.size + 'px)');
+        }
+
+        // The control, in the SAME run: plant text that MUST fail, and confirm the probe says so.
+        // Without it, "no offenders" also means "the probe measured nothing" — the two are
+        // indistinguishable from the verdict alone.
+        const bait = document.createElement('div');
+        bait.setAttribute('style', 'color: #b3a68d; background: #e8ddc8; font-size: 13px;');
+        bait.textContent = 'contrast control';
+        document.body.appendChild(bait);
+        const baitMeasured = measure(bait);
+        bait.remove();
+        const baitRatio = baitMeasured ? baitMeasured.ratio : null;
+
+        return JSON.stringify({ measured, excludedByDepth, offenders: offenders.slice(0, 12), total: offenders.length, baitRatio });
+      })()`;
+
+      // A route measured mid-render looks exactly like a route with nothing on it, and both land as
+      // INCONCLUSIVE — so retry before concluding the page is thin. Observed live: /admin/schedule
+      // measured 7 elements on one viewport and 34 on the other three, same build, same fixture.
+      let r = JSON.parse(String(await ctx.evaluate(probe)));
+      for (let attempt = 0; attempt < 3 && r.measured < 15; attempt++) {
+        await ctx.waitFor('false', 1000);
+        r = JSON.parse(String(await ctx.evaluate(probe)));
+      }
+
+      if (!(r.baitRatio !== null && r.baitRatio < 4.5))
+        return { verdict: 'INCONCLUSIVE', evidence: `The probe's own control did not fail: planted 1.78:1 text measured ${r.baitRatio} — the measurement is not trustworthy, so neither is a clean result.` };
+      if (r.measured < 15)
+        return { verdict: 'INCONCLUSIVE', evidence: `Only ${r.measured} text elements were measurable on ${ctx.route} — too thin a page to conclude anything about the ink ladder.` };
+      if (r.total > 0)
+        return { verdict: 'FAIL', evidence: `${r.total} of ${r.measured} text elements on ${ctx.route} composite below their WCAG floor (#3571):\n  ${r.offenders.join('\n  ')}` };
+
+      const depthNote = r.excludedByDepth > 0
+        ? ` ${r.excludedByDepth} elements inside canon-§6 depth-faded feed rows were excluded and are NOT covered by this verdict (#3572).`
+        : '';
+      return { verdict: 'PASS', evidence: `All ${r.measured} rendered text elements on ${ctx.route} clear their WCAG floor composited (control text correctly measured ${r.baitRatio.toFixed(2)}:1).${depthNote}` };
     },
   },
 ];

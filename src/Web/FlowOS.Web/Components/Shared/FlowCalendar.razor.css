@@ -71,14 +71,14 @@
     transition: color .1s ease;
 }
 
-.fcal-nav-btn:hover { color: var(--take); }   /* take colour only, no fill (accent C / §3) */
+.fcal-nav-btn:hover { color: var(--take-ink); }   /* take colour only, no fill (accent C / §3) */
 .fcal-nav-btn:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 /* The Тиждень/Місяць toggle — active = take colour only, NO underline (§5, TRC-CALENDAR-001). The
    shared FlowSegmented default treatment carries a moving take underline; the calendar suppresses it
    and tints the active label instead, per the ratified mockup. */
 .fcal-toolbar ::deep .seg-line { display: none; }
-.fcal-toolbar ::deep .seg-item.seg-on { color: var(--take); }
+.fcal-toolbar ::deep .seg-item.seg-on { color: var(--take-ink); }
 
 /* Quiet period line under the toolbar — the month name + year (e.g. «Липень 2026»), not just the year
    (§5). Tone only, never a "Today" plate; the selected day's full date lives in the day-detail
@@ -87,7 +87,7 @@
     align-self: center;
     margin-bottom: 3px;
     font: 600 12px/1 var(--num, var(--sans));
-    color: var(--sumi-4);
+    color: var(--sumi-3);
     letter-spacing: .04em;
     text-transform: capitalize;
     pointer-events: none;
@@ -140,8 +140,8 @@
     z-index: 1;
 }
 
-.fcal-cell--other .fcal-cell-num { color: var(--sumi-4, #bbb); }
-.fcal-cell-num--today { color: var(--take); font-weight: 700; }   /* today = take number (§5) */
+.fcal-cell--other .fcal-cell-num { color: var(--sumi-3, #6a6153); }
+.fcal-cell-num--today { color: var(--take-ink); font-weight: 700; }   /* today = take number (§5) */
 
 /* Active date lifted by TONE only — a raised tonal plane, never a border or shadow (§5). */
 .fcal-cell--selected {
@@ -201,7 +201,7 @@
 
 /* Clickable day cells */
 .fcal-cell[role="button"] { cursor: pointer; }
-.fcal-cell[role="button"]:hover .fcal-cell-num { color: var(--take); }
+.fcal-cell[role="button"]:hover .fcal-cell-num { color: var(--take-ink); }
 .fcal-cell[role="button"]:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 12px; }
 
 /* Skeleton */
@@ -255,7 +255,7 @@
     transition: background .1s ease, color .1s ease;
 }
 
-.fcal-retry:hover { background: var(--take-lo); color: var(--take); }
+.fcal-retry:hover { background: var(--take-lo); color: var(--take-ink); }
 .fcal-retry:focus-visible { outline: 2px solid var(--take); outline-offset: 1px; }
 
 /* ── Day mini-menu (drill-in) ───────────────────────────────────────────── */
@@ -374,7 +374,7 @@
     transition: background .1s ease, color .1s ease;
 }
 
-.fcal-panel-close:hover { background: var(--take-lo); color: var(--take); }
+.fcal-panel-close:hover { background: var(--take-lo); color: var(--take-ink); }
 .fcal-panel-close:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 .fcal-panel-body {
@@ -506,7 +506,7 @@
 }
 
 .fcal-week-dayhdr--sel .fcal-week-daynum {
-    color: var(--take);
+    color: var(--take-ink);
     font-weight: 700;
 }
 
@@ -524,7 +524,7 @@
     color: var(--sumi-3);
 }
 
-.fcal-week-day--today .fcal-week-dayname { color: var(--take); }
+.fcal-week-day--today .fcal-week-dayname { color: var(--take-ink); }
 
 .fcal-week-daynum {
     font-family: var(--num, var(--sans));

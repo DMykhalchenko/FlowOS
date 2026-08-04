@@ -328,7 +328,7 @@
     font: inherit;
     font-size: 14px;
     font-weight: 600;
-    color: var(--take);
+    color: var(--take-ink);
     text-shadow: 0 0 7px var(--take-glow);
     padding: 8px 16px;
     border-radius: 11px;

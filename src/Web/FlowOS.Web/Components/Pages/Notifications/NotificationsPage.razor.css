@@ -28,7 +28,7 @@
     align-items: center;
     padding: 8px 14px;
     background: none;
-    color: var(--take, #5e7a3f);
+    color: var(--take-ink, #4b6132);
     border: 1.5px solid var(--take, #5e7a3f);
     border-radius: 100px;
     font: 600 13px/1 var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
@@ -95,7 +95,7 @@
 }
 
 .mn-card-open:hover .mn-template {
-    color: var(--take, #5e7a3f);
+    color: var(--take-ink, #4b6132);
 }
 
 .mn-card-open:focus-visible {

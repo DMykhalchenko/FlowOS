@@ -18,7 +18,7 @@
 
 .ins-add {
     display: flex; align-items: center; gap: 6px;
-    padding: 8px 14px; background: var(--take-lo); color: var(--take);
+    padding: 8px 14px; background: var(--take-lo); color: var(--take-ink);
     border: 1.5px solid var(--take); border-radius: 100px;
     font: 600 13px/1 var(--sans); cursor: pointer; white-space: nowrap;
     min-height: 44px;
@@ -68,7 +68,7 @@
 
 .ins-add-cta {
     appearance: none; border: 1.5px solid var(--take); background: none; cursor: pointer;
-    color: var(--take); font: 600 14px/1 var(--sans); padding: 12px 20px; border-radius: 100px;
+    color: var(--take-ink); font: 600 14px/1 var(--sans); padding: 12px 20px; border-radius: 100px;
     min-height: 48px;
 }
 .ins-add-cta:hover { background: color-mix(in srgb, var(--take) 12%, transparent); }

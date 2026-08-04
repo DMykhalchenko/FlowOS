@@ -78,11 +78,11 @@
     text-overflow: ellipsis;
 }
 
-.dtf-value--empty { color: var(--sumi-4); }
+.dtf-value--empty { color: var(--sumi-3); }
 
 .dtf-trigger ::deep svg { color: var(--sumi-3); flex: 0 0 auto; }
 .dtf-trigger--open ::deep svg,
-.dtf-trigger:hover ::deep svg { color: var(--take); }
+.dtf-trigger:hover ::deep svg { color: var(--take-ink); }
 
 /* ── Popup — a floating chrome surface (a dropdown, not page content: a plate is allowed here). ── */
 /* #2826 — transparent outside-click catcher; sits just UNDER the popup so inside clicks (days, month
@@ -142,7 +142,7 @@
     transition: color .1s ease, background .1s ease;
 }
 
-.dtf-nav:hover { color: var(--take); background: var(--take-lo); }
+.dtf-nav:hover { color: var(--take-ink); background: var(--take-lo); }
 .dtf-nav:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 .dtf-grid {
@@ -157,7 +157,7 @@
     font: 700 9px/1 var(--sans);
     letter-spacing: .04em;
     text-transform: uppercase;
-    color: var(--sumi-4);
+    color: var(--sumi-3);
 }
 
 .dtf-day {
@@ -174,12 +174,12 @@
     transition: background .1s ease, color .1s ease;
 }
 
-.dtf-day:hover { color: var(--take); background: var(--take-lo); }
+.dtf-day:hover { color: var(--take-ink); background: var(--take-lo); }
 .dtf-day:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
-.dtf-day--other { color: var(--sumi-4); }
-.dtf-day--today { color: var(--take); font-weight: 700; }           /* today = take number (§5) */
+.dtf-day--other { color: var(--sumi-3); }
+.dtf-day--today { color: var(--take-ink); font-weight: 700; }           /* today = take number (§5) */
 .dtf-day--sel { background: var(--paper-2); color: var(--sumi); }   /* selected lifted by tone (§5) */
-.dtf-day--sel.dtf-day--today { color: var(--take); }
+.dtf-day--sel.dtf-day--today { color: var(--take-ink); }
 
 .dtf-foot {
     display: flex;
@@ -255,7 +255,7 @@
     border-radius: 8px;
     background: transparent;
     font: 600 13px/1 var(--sans);
-    color: var(--take);   /* take colour, no fill (accent C / §3) */
+    color: var(--take-ink);   /* take colour, no fill (accent C / §3) */
     cursor: pointer;
     transition: background .1s ease;
 }

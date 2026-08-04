@@ -49,7 +49,7 @@
 }
 
 .fs input::placeholder {
-    color: var(--sumi-4);
+    color: var(--sumi-3);
 }
 
 /* ── Discipline chips (component-canon §2): no per-chip подложка ── */

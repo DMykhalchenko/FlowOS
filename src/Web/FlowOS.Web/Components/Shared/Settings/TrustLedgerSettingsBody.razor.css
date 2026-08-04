@@ -25,7 +25,7 @@
     .tl-onboard-icon {
         font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
         font-size: 40px;
-        color: var(--take, #5e7a3f);
+        color: var(--take-ink, #4b6132);
         line-height: 1;
         opacity: .6;
     }
@@ -70,7 +70,7 @@
         font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
         font-size: 32px;
         font-weight: 600;
-        color: var(--take, #5e7a3f);
+        color: var(--take-ink, #4b6132);
         line-height: 1;
     }
 
@@ -156,7 +156,7 @@
         flex-shrink: 0;
     }
 
-    .tl-direction--strengthened { color: var(--take, #5e7a3f); }
+    .tl-direction--strengthened { color: var(--take-ink, #4b6132); }
     .tl-direction--strengthened .tl-direction-mark {
         width: 0;
         height: 0;

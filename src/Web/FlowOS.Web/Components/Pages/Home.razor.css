@@ -54,7 +54,7 @@ p { margin: 0; }
     border-radius: 6px;
     padding: 6px 4px;
 }
-.lp-link:hover { color: var(--take); }
+.lp-link:hover { color: var(--take-ink); }
 /* The cookie-settings re-entry is a <button> (calls consent.js, not a nav href) — strip button chrome
    so it reads identically to the sibling footer links. */
 button.lp-link { background: none; border: 0; cursor: pointer; font-family: inherit; }
@@ -324,7 +324,7 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
     height: 44px;
     border-radius: 8px;
     background: var(--take-lo);
-    color: var(--take);
+    color: var(--take-ink);
     font-family: var(--serif);
     font-size: 22px;
     margin-bottom: 10px;

@@ -83,7 +83,7 @@
 }
 
 .isb-state.ok {
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .isb-state.err {

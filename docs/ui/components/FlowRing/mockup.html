@@ -4,14 +4,17 @@
 <!-- Consolidation B1: FlowFeedGroupBar + SettingsCategoryDrum → one FlowRing. Horizontal wrap ring:
      the RING ROTATES — clicking a peek slides the whole track by one position (labels move together,
      carousel), the new centre arriving from the edge. Flat, NO 3D: off-centre cells recede via
-     scale+opacity only — §6a "rotation must never distort the text you read" (ratified smith).
+     scale + a quieter INK — §6a "rotation must never distort the text you read" (ratified smith).
+     The recede was scale+opacity until #3571: a group opacity composites the LABEL too, and the
+     ±1 peek's label is the whole content of that cell — it measured 2.25:1 live. A child cannot
+     opt out of its parent's opacity, so the de-emphasis lives in the ink and scale carries depth.
      This mockup is itself the эталон for the ring rotation — the whole .track translates
      (.track{transition:transform}, see place() below). Active centred, crisp, lit. Fixed stripe separators,
      wrap-around. Cell decoration: count (feed) | ✓ filled (settings) | lock (gated).
      CLICK a peek to ratchet. Tokens mirrored from radzen-theme.css (light + dark). -->
 <style>
-:root{--sans:'Inter',system-ui,sans-serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--take:#5e7a3f;--take-glow:rgba(94,122,63,.34);--sep:rgba(137,126,108,.6)}
-html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--take:#8fb15f;--take-glow:rgba(143,177,95,.4);--sep:rgba(123,114,97,.6)}
+:root{--sans:'Inter',system-ui,sans-serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#6a6153;--sumi-4:#b3a68d;--take:#5e7a3f;--take-glow:rgba(94,122,63,.34);--sep:rgba(137,126,108,.6)}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#9a917f;--sumi-4:#504a3e;--take:#8fb15f;--take-glow:rgba(143,177,95,.4);--sep:rgba(123,114,97,.6)}
 *{box-sizing:border-box}body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:var(--sans);padding:26px 20px 60px}
 h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 22px;max-width:620px;line-height:1.5}
 .tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-2);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
@@ -34,13 +37,17 @@ h2{font-size:12px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;l
 /* Track: the whole ring; it TRANSLATES to centre the active cell — the rotation everyone sees. */
 .track{position:absolute;top:0;left:0;height:100%;display:flex;align-items:center;
   transition:transform .28s cubic-bezier(.4,0,.2,1);will-change:transform}
-/* Cell: same width always (active is contrast, not size). Off-centre recede = scale+opacity, flat. */
+/* Cell: same width always (active is contrast, not size). Off-centre recede = scale + ink, flat.
+   NOT opacity — it composites the label below AA (#3571). d2 exists only in this mockup; the
+   component renders the active cell and its two ±1 neighbours. */
 .cell{flex:0 0 132px;height:100%;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 8px;
   position:relative;cursor:pointer;text-align:center;
-  transition:transform .28s cubic-bezier(.4,0,.2,1),opacity .28s ease}
-.cell.d0{transform:scale(1);opacity:1;cursor:default}
-.cell.d1{transform:scale(.86);opacity:.5}
-.cell.d2{transform:scale(.72);opacity:.22}
+  transition:transform .28s cubic-bezier(.4,0,.2,1),color .28s ease}
+.cell.d0{transform:scale(1);cursor:default}
+.cell.d1{transform:scale(.86)}
+.cell.d2{transform:scale(.72)}
+.cell.d1 .lbl{color:var(--sumi-3)}
+.cell.d2 .lbl{color:var(--sumi-4)}
 .lbl{font-size:14px;color:var(--sumi-3);font-weight:600;white-space:nowrap}
 .cell.d0 .lbl{color:var(--sumi);font-weight:700}
 .cell.d0.lit .lbl{color:var(--take);text-shadow:0 0 8px var(--take-glow)}
@@ -56,7 +63,7 @@ h2{font-size:12px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;l
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
 <h1>FlowRing — one primitive, two uses</h1>
-<p class="sub">Consolidation B1: <b>FlowFeedGroupBar + SettingsCategoryDrum → one FlowRing</b>. The <b>ring rotates</b> — click a peek and the whole track slides one position (labels move together, new centre arrives from the edge). <b>Flat, no 3D tilt</b> — off-centre cells recede via scale+opacity only (§6a: rotation must never distort the text). Active centred, lit. Fixed stripe separators, wrap-around. Cell = count / ✓ / lock.</p>
+<p class="sub">Consolidation B1: <b>FlowFeedGroupBar + SettingsCategoryDrum → one FlowRing</b>. The <b>ring rotates</b> — click a peek and the whole track slides one position (labels move together, new centre arrives from the edge). <b>Flat, no 3D tilt</b> — off-centre cells recede via scale + a quieter ink (§6a: rotation must never distort the text; opacity would composite the label below AA — #3571). Active centred, lit. Fixed stripe separators, wrap-around. Cell = count / ✓ / lock.</p>
 
 <h2>Use 1 · Стрічка feed-groups (cell = count)</h2>
 <div class="stage"><div class="ring" id="feed"><div class="track"></div></div>

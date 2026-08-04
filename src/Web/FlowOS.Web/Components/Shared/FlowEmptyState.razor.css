@@ -42,12 +42,12 @@
     background: none;
     font-family: var(--sans);
     font-size: var(--text-base);
-    color: var(--take);
+    color: var(--take-ink);
     text-decoration: none;
     cursor: pointer;
 }
 
 .fes-action:hover {
-    color: var(--take);
+    color: var(--take-ink);
     opacity: 0.85;
 }

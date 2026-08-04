@@ -114,7 +114,7 @@
     position: relative;
     z-index: 1;
     font: 600 var(--text-xs)/1 var(--sans);
-    color: var(--take);
+    color: var(--take-ink);
     letter-spacing: .06em;
     text-transform: uppercase;
     margin-top: 5px;
@@ -261,7 +261,7 @@
     display: inline-block;
     margin-top: 8px;
     font: var(--text-sm)/1.4 var(--sans);
-    color: var(--take);
+    color: var(--take-ink);
     text-decoration: none;
 }
 
@@ -276,11 +276,11 @@
     border: none;
     cursor: pointer;
     font: var(--text-sm)/1.4 var(--sans);
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .pf-loc-add--set { color: var(--sumi-3); }
-.pf-loc-add:hover { color: var(--take); text-decoration: underline; }
+.pf-loc-add:hover { color: var(--take-ink); text-decoration: underline; }
 .pf-loc-add:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
 
 .pf-loc-edit {
@@ -306,7 +306,7 @@
 
 .pf-loc-save {
     font: 600 var(--text-sm)/1 var(--sans);
-    color: var(--take);
+    color: var(--take-ink);
     background: none;
     border: none;
     cursor: pointer;
@@ -330,7 +330,7 @@
 
 .pf-gallery-edit {
     font: var(--text-sm)/1.4 var(--sans);
-    color: var(--take);
+    color: var(--take-ink);
     text-decoration: none;
     min-height: 44px;
     display: inline-flex;

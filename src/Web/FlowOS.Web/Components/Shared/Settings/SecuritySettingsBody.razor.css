@@ -39,7 +39,7 @@
     background: none;
     font: inherit;
     font-size: 13px;
-    color: var(--take);
+    color: var(--take-ink);
     cursor: pointer;
     transition: border-color .15s ease, background .15s ease;
 }

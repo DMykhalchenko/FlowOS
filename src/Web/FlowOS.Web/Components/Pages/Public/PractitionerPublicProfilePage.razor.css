@@ -160,7 +160,7 @@
 .pub-ak:disabled { opacity: .4; cursor: default; }
 
 .pub-ak-prim {
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 .pub-ak-prim span { text-shadow: 0 0 6px var(--take-glow); }

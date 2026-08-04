@@ -35,7 +35,7 @@
     top: 24px; /* resting position */
     font-family: var(--sans);
     font-size: var(--text-md, 15px);
-    color: var(--sumi-4);
+    color: var(--sumi-3);
     pointer-events: none;
     transform-origin: left top;
     transition: top .25s ease, font-size .25s ease, color .25s ease;
@@ -51,7 +51,7 @@
 }
 
 .lfa-input:focus ~ .lfa-label {
-    color: var(--take);
+    color: var(--take-ink);
 }
 
 /* Live grow-underline */
