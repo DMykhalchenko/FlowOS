@@ -13,7 +13,13 @@ namespace FlowOS.Tests.Component;
 // themes — and asserts every rung of every depth ladder sits at or above it. Hardcoding .68 would pass
 // forever after a token change that moved the requirement, which is exactly how #3571's inks drifted under
 // AA in the first place: the ladder is only correct RELATIVE to the ink it fades.
-public sealed class FeedDepthLadderAaFloorCssGuardTests
+//
+// #3576 — it now covers the CALENDAR's fcal-depth too, and the file was renamed off "Feed" because that
+// name was the hole. The ruling was a law about depth ladders, but the guard was written against the two
+// ladders that had been measured, and the calendar's floor sat at .28 — LOWER than the .50 that started
+// all this — for as long as this file was green. A guard named after one surface stops anyone asking
+// which other surfaces the rule reaches.
+public sealed class DepthLadderAaFloorCssGuardTests
 {
     // The rungs are authored to two decimals, so a rung may sit a hair under a recomputed irrational
     // requirement without being a real regression. Anything more is the ladder genuinely below its floor.
@@ -87,6 +93,61 @@ public sealed class FeedDepthLadderAaFloorCssGuardTests
         foreach (var o in rungs)
             Assert.True(o >= floor - RoundingSlack,
                 $"fallback .fd-item opacity {o} is below the AA floor {floor:F3} (#3572).");
+    }
+
+    // #3576 — the calendar's own ladder. One keyframe set drives BOTH the day-panel rows
+    // (.fcal-panel-item) and the week list (.fcal-week-item), so a rung under the floor fades text on two
+    // surfaces at once. Same both-directions shape as fd-depth: a floor check alone is satisfied by
+    // deleting the ladder.
+    [Fact]
+    public void FcalDepthKeyframes_NeverDimARowBelowTheAaFloor()
+    {
+        var floor = RequiredFloor();
+        var css = ReadCss("Components", "Shared", "FlowCalendar.razor.css");
+        var frames = Regex.Match(css, @"@keyframes\s+fcal-depth\s*\{(?<b>.*?)\n\}", RegexOptions.Singleline);
+        Assert.True(frames.Success, "@keyframes fcal-depth not found — the calendar's depth ladder moved or was renamed.");
+
+        var rungs = Opacities(frames.Groups["b"].Value);
+        Assert.NotEmpty(rungs);
+        Assert.Contains(rungs, o => o >= 1.0);
+        Assert.True(rungs.Min() <= 0.90,
+            "every fcal-depth rung is ≥ .90 — the ladder no longer recedes, and canon §6 makes the «зараз» focus a law of the row list, not an optional decoration.");
+        foreach (var o in rungs)
+            Assert.True(o >= floor - RoundingSlack,
+                $"fcal-depth rung {o} is below the AA floor {floor:F3} — a row's opacity composites its text (#3576).");
+    }
+
+    [Theory]
+    // The calendar's static branches hold the week list's outermost mark by hand (the day panel's set
+    // opacity: 1 and are simply above the floor). The reduced-motion branch is where this bit hardest:
+    // the reader has asked not to be moved, so they cannot scroll a row to the centre to read it, and .5
+    // was the permanent floor they were left on.
+    [InlineData(@"@supports not \(animation-timeline: view\(\)\)")]
+    [InlineData(@"@media \(prefers-reduced-motion: reduce\)")]
+    public void CalendarStaticFallbacks_HoldTheSameFloor_AsTheAnimatedLadder(string atRulePattern)
+    {
+        var floor = RequiredFloor();
+        var css = ReadCss("Components", "Shared", "FlowCalendar.razor.css");
+        var blocks = Regex.Matches(css, atRulePattern + @"\s*\{(?<b>.*?)\n\}", RegexOptions.Singleline);
+        Assert.NotEmpty(blocks);
+
+        var rungs = new List<double>();
+        var rowRules = 0;
+        foreach (Match block in blocks)
+        {
+            // The ROW rules only — `.fcal-week-item {…}` / `.fcal-panel-item {…}`. Their ::after is the
+            // hairline, which composites no text and is deliberately free to sit lower; the
+            // [data-fcal-week-now] focus rule is a row rule too and must clear the floor like any other.
+            var rows = Regex.Matches(block.Groups["b"].Value, @"\.fcal-(?:week|panel)-item(?:\[[^\]]*\])?\s*\{(?<d>[^}]*)\}");
+            rowRules += rows.Count;
+            rungs.AddRange(rows.SelectMany(m => Opacities(m.Groups["d"].Value)));
+        }
+
+        Assert.True(rowRules > 0, "no .fcal-*-item row rule in the fallback blocks — every row would keep the animated ladder's fill value.");
+        Assert.NotEmpty(rungs);
+        foreach (var o in rungs)
+            Assert.True(o >= floor - RoundingSlack,
+                $"fallback .fcal-*-item opacity {o} is below the AA floor {floor:F3} (#3576).");
     }
 
     [Fact]

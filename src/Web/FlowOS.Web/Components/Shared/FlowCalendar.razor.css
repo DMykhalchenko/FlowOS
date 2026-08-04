@@ -544,11 +544,19 @@
     animation-range: cover 0% cover 100%;
 }
 
+/* #3576 — the floor is .68 because canon §6a-floor DERIVES it from the ink the ladder fades: the lowest
+   alpha at which --sumi still clears AA 4.5:1 on --paper (.674 light / .513 dark). It was .28, at which a
+   row title composites to about 1.7:1 — well under the .50 that #3572 was filed about on the feed. This
+   ladder drives BOTH .fcal-panel-item and .fcal-week-item, so both were affected; it escaped #3572
+   because everything measured there was /admin/schedule, painted by FeedPage's separate fd-depth. The
+   opacity span narrows from .72 to .32, the same accepted cost recorded for the feed — if the depth cue
+   needs more, canon says take it from a channel that composites no ink (the fcal-line width), never by
+   dimming further. */
 @keyframes fcal-depth {
-    0%   { opacity: .28; }
+    0%   { opacity: .68; }
     40%  { opacity: 1; }
     60%  { opacity: 1; }
-    100% { opacity: .28; }
+    100% { opacity: .68; }
 }
 
 /* Perspective LINE — each item's row is expressed by its bottom border (canon §0 line law). The
@@ -583,9 +591,13 @@
    both are animation-driven, so resetting every row to identical values strips the focus expression, not
    just the motion — canon §6 makes the focus a law, not a decoration. `data-fcal-week-now` (server-marked
    the same way FeedPage marks data-fd-now) gives the fallback a row to mark as focus. */
+/* #3576 — .68, not .5: the static branches hold the ladder's outermost mark by hand, so they carry the
+   same §6a-floor law. This branch matters MORE than the animated one, not less — a reader without
+   scroll-timeline support cannot bring a row to the scrollport centre to read it, so .5 was the floor
+   they were left on permanently. (The ::after below is the hairline: it composites no text and stays.) */
 @supports not (animation-timeline: view()) {
     .fcal-week { perspective: none; padding-block: 0; -webkit-mask: none; mask: none; }
-    .fcal-week-item { animation: none; transform: none; opacity: .5; }
+    .fcal-week-item { animation: none; transform: none; opacity: .68; }
     .fcal-week-item[data-fcal-week-now] { opacity: 1; }
     .fcal-week-item::after { animation: none; width: 55%; background: var(--line-1); box-shadow: none; opacity: .5; }
     .fcal-week-item[data-fcal-week-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
@@ -595,7 +607,8 @@
    flat, undifferentiated list. */
 @media (prefers-reduced-motion: reduce) {
     .fcal-week { perspective: none; padding-block: 0; }
-    .fcal-week-item { animation: none; transform: none; opacity: .5; }
+    /* #3576 — .68 per §6a-floor, and here the reader has explicitly asked not to be moved. */
+    .fcal-week-item { animation: none; transform: none; opacity: .68; }
     .fcal-week-item[data-fcal-week-now] { opacity: 1; }
     .fcal-week-item::after { animation: none; width: 55%; background: var(--line-1); box-shadow: none; opacity: .5; }
     .fcal-week-item[data-fcal-week-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
