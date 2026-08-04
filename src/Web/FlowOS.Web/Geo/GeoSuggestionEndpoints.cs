@@ -22,6 +22,7 @@ internal static class GeoSuggestionEndpoints
             ClaimsPrincipal user,
             IConfiguration configuration,
             PhotonGeoSuggestionProvider provider,
+            ILoggerFactory loggerFactory,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out _))
@@ -36,12 +37,41 @@ internal static class GeoSuggestionEndpoints
                 : "photon";
 
             if (switchValue != "photon")
+            {
+                WarnUnservedProviderOnce(loggerFactory, switchValue);
                 return Results.Ok(Array.Empty<GeoSuggestion>());
+            }
 
             var suggestions = await provider.SuggestAsync(q ?? "", ct);
             return Results.Ok(suggestions);
         });
 
         return app;
+    }
+
+    // #3534 — a value this endpoint cannot serve is answered with an empty list, which is byte-identical
+    // to "your query matched nothing". A typo in Geo:SuggestionProvider therefore looks exactly like a
+    // deliberate switch-off, and like a working provider with an unlucky query. Name the value that was
+    // read, so the typo diagnoses itself.
+    //
+    // ONCE per distinct value, not per request: the condition is a static misconfiguration, so every
+    // keystroke of every owner would repeat the same line and bury the rest of the log. "google" arrives
+    // here legitimately — that provider is served in the browser by places-autocomplete.js and never
+    // reaches this endpoint's proxy — so the message says what is and is not being served rather than
+    // calling the value wrong.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> WarnedProviders =
+        new(StringComparer.Ordinal);
+
+    private static void WarnUnservedProviderOnce(ILoggerFactory loggerFactory, string switchValue)
+    {
+        if (!WarnedProviders.TryAdd(switchValue, 0))
+            return;
+
+        loggerFactory
+            .CreateLogger("FlowOS.Web.Geo.GeoSuggestionEndpoints")
+            .LogWarning(
+                "Geo:SuggestionProvider is {Provider}; /geo/suggest serves only 'photon', so this endpoint returns no suggestions. " +
+                "'google' is expected here (it is served in the browser); any other value is a typo and the address menu is off.",
+                switchValue);
     }
 }

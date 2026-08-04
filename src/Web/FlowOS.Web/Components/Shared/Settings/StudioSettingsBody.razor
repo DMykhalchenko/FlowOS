@@ -25,6 +25,7 @@
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IJSRuntime JS
 @inject IConfiguration Configuration
+@inject ILogger<StudioSettingsBody> Logger
 @implements IAsyncDisposable
 
 <div class="ssb">
@@ -346,6 +347,39 @@
             .OrderBy(e => e.Element)
             .ThenBy(e => e.Name)
             .ToList();
+
+        WarnUnrecognisedSuggestionProviderOnce();
+    }
+
+    // #3534 — the switch below turns the address menu OFF for a value it does not recognise, which is the
+    // right behaviour (a typo must not send every keystroke to a service nobody chose) and an invisible
+    // one: a mistyped provider is indistinguishable from a deliberate switch-off, on a surface that shows
+    // a plain, perfectly working line-field either way. Nothing here changes for the OWNER; this is the
+    // line a diagnostician gets. It names the value read, so the typo is self-diagnosing.
+    //
+    // Once per distinct VALUE, process-wide — not once per circuit, and not a single global latch. Per
+    // circuit would repeat the same line for every owner who opens «Студія»; a single latch would stay
+    // silent after the first typo, so a config corrected to a SECOND wrong value would look fixed.
+    // Keyed by the value, the log answers "which value is in force" every time that answer changes.
+    //
+    // A blank base URL / missing key is NOT logged — that is the documented way to turn the feature off
+    // deliberately, and warning about it would train the reader to skim the message that matters.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> WarnedProviders =
+        new(StringComparer.Ordinal);
+
+    private void WarnUnrecognisedSuggestionProviderOnce()
+    {
+        var provider = SuggestionProvider;
+        if (provider is PhotonProvider or GoogleProvider)
+            return;
+
+        if (!WarnedProviders.TryAdd(provider, 0))
+            return;
+
+        Logger.LogWarning(
+            "Geo:SuggestionProvider is {Provider}, which is not a provider this build knows ('{Photon}' or '{Google}'). " +
+            "Address suggestions are disabled; the address field still saves what is typed.",
+            provider, PhotonProvider, GoogleProvider);
     }
 
     // Defence in depth for #2453: the page-level fix serialises the gate query against this body's load,
