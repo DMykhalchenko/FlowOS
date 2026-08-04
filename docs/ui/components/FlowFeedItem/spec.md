@@ -48,10 +48,13 @@ Perspective applies to **every object in the row together** — line, text, avat
 | Depth | Class | `--k` | opacity | Bottom line |
 |---|---|---|---|---|
 | 0 (focus) | `.fc-focus` | `1` (title ×1.06) | `1` | **full-width, lit to `--take` + glow** |
-| 1 | `.fc-depth-1` | `.90` | `.82` | full-width `--line` |
-| 2 | `.fc-depth-2` | `.82` | `.60` | `80%`, right-anchored |
-| 3 | `.fc-depth-3` | `.76` | `.45` | `64%`, right-anchored |
-| 4 | `.fc-depth-4` | `.70` | `.35` | `52%`, right-anchored |
+| 1 | `.fc-depth-1` | `.90` | `.90` | full-width `--line` |
+| 2 | `.fc-depth-2` | `.82` | `.82` | `80%`, right-anchored |
+| 3 | `.fc-depth-3` | `.76` | `.75` | `64%`, right-anchored |
+| 4 | `.fc-depth-4` | `.70` | **`.68` — the floor** | `52%`, right-anchored |
+
+- **`.68` is the AA floor, and it is DERIVED (#3572).** Opacity on the row composites the row's **text**, so the lowest rung is not a taste decision: it is the smallest alpha at which the row's ink still clears **4.5:1** against `--paper`. For `--sumi` that is `.674` in light and `.513` in dark, so `.68` is the first value safe in both themes. The previous ladder (`.82/.60/.45/.35`) put a title at ~2.1:1 at its deepest rung. **Recompute before changing any rung** — the inks moved in #3571 and the floor moves with them. The **`--k` scale ladder keeps its full range** because scale composites no ink; where opacity had to give up range, scale and line-length carry the depth cue instead.
+- **Ranges below the floor are not available to this component at all.** `--sumi-2` needs `.87` and `--sumi-3` needs `.997` in light to clear AA, so the secondary line inside a receded row is still below AA at `.68` — see the residual noted in #3572. A future rung may not "solve" this by dimming further.
 
 - Title/studio/loc/time font-sizes are `calc(var(--text-*) * var(--k))`; the avatar slot is `transform: scale(var(--k))`; a receding `min-height` is `calc((--accent + 2*--space-3) * --k)`.
 - **The line shortens and right-anchors** as depth grows (left edges converge to an off-screen-right point) — the item's own hairline. The drum's `rotateX` foreshortening is the **host's** job; the item ships this flat-scale form so it reads correctly with reduced motion.

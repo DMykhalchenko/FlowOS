@@ -1335,24 +1335,63 @@ const CLAIMS = [
         const owns = (el) => Array.from(el.childNodes)
           .some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
         // Excluded, and COUNTED so the exclusion is visible in the verdict rather than silent:
-        // aria-hidden glyphs, disabled controls (WCAG 1.4.3 exempts them), and the feed's depth
-        // ladder — component-canon §6 fades a row by its distance from the «зараз» focus
-        // (opacity .82 → .35), which is a ratified design language, not a token mistake. It does
-        // put real text under AA and that is a live question (see the depthFaded count below), but
-        // it is a product decision above this claim, so this claim must not answer it by silently
-        // failing every feed forever.
-        // Two shapes, one rule: a row dimmed by the feed's DEPTH LADDER. In a dated timeline the card
-        // carries a static .fc-depth-N class; inside the Стрічка belt the card emits none and a
-        // scroll-driven view() timeline animates the opacity instead (FeedPage fd-depth, floor .50,
-        // full only at the scrollport centre). Detect both by what they have in common — an ancestor
-        // that is BOTH dimmed and animated, or dimmed and depth-classed.
-        const depthFaded = (el) => {
-          if (el.closest('.fc-depth-1, .fc-depth-2, .fc-depth-3, .fc-depth-4')) return true;
-          for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
-            const cs = getComputedStyle(n);
-            if (parseFloat(cs.opacity || '1') < 1 && cs.animationName && cs.animationName !== 'none') return true;
+        // aria-hidden glyphs and disabled controls (WCAG 1.4.3 exempts them).
+        //
+        // The feed's DEPTH LADDER is no longer blanket-excluded (#3572 ruled "raise the floor"): the
+        // ladder now floors at .68, the lowest alpha at which --sumi still clears AA on --paper in
+        // both themes, so a faded row's PRIMARY text is in scope and must pass like any other text.
+        // Two shapes, one rule — in a dated timeline the card carries a static .fc-depth-N class;
+        // inside the Стрічка belt the card emits none and a scroll-driven view() timeline animates
+        // the opacity instead (FeedPage fd-depth). Detect both by what they have in common: an
+        // ancestor that is BOTH dimmed and animated, or dimmed and depth-classed.
+        // Scoped to the ladder's OWN elements. The first version of this asked only "is any ancestor
+        // both dimmed and animated", which is true of anything that pulses or fades in — it was
+        // excluding the top bar's notification badge (white on --take, 2.77:1 in dark) as though it
+        // were a feed row, on a surface with no feed on it. A heuristic that broad does not identify
+        // the exemption, it just names whatever happens to be moving.
+        // DERIVED from the live tokens, never pinned. A literal .68 here would rebuild the exact defect
+        // this claim exists to catch, one layer up: if an ink moves so the true floor becomes .80, a
+        // pinned .68 keeps classifying a genuinely-failing title in a .68 row as the known residual and
+        // returns PASS — the guard manufacturing the pass it was written to prevent. The C# CSS guard
+        // derives the same number from the same tokens; this reads them off the rendered page, so the two
+        // cannot drift apart. Falls back to the shipped .68 only if the tokens cannot be read at all.
+        const canonFloor = (() => {
+          // A custom property resolves to its AUTHORED form — these are hex literals, not rgb(), so
+          // parse() (which scrapes digits) would read #2a2620 as a number and be confidently wrong.
+          const token = (name) => {
+            const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+            const h = v.match(/^#([0-9a-f]{6})$/i);
+            if (h) return { r: parseInt(h[1].slice(0, 2), 16), g: parseInt(h[1].slice(2, 4), 16), b: parseInt(h[1].slice(4, 6), 16), a: 1 };
+            return v.startsWith('rgb') ? parse(v) : null;
+          };
+          const ink = token('--sumi');
+          const paper = token('--paper');
+          if (!ink || !paper) return 0.68;
+          for (let i = 1; i <= 1000; i++) {
+            const a = i / 1000;
+            if (ratio(over(ink, paper, a), paper) >= 4.5) return a;
           }
-          return false;
+          return 1;
+        })();
+        const depthFaded = (el) => {
+          const row = el.closest('.fd-item, .fc-depth-1, .fc-depth-2, .fc-depth-3, .fc-depth-4');
+          if (!row) return false;
+          return parseFloat(getComputedStyle(row).opacity || '1') < 1;
+        };
+        // What survives the ruling, and ONLY this: --sumi-2 needs .87 and --sumi-3 needs .997 in light
+        // to clear AA, so a receded row's SECONDARY line is still under AA at a canon-legal .68. That
+        // residual is a known, named product gap (#3572), not a defect this claim may invent a pass for.
+        // The test is deliberately narrow — an element counts as residual only if (a) its ink clears AA
+        // unfaded, so the token itself is innocent (#3571 fixed those), and (b) the ladder that dimmed
+        // it is obeying the canon floor. A depth-faded element dimmed BELOW .68 is the ladder breaking
+        // its own floor — the exact regression #3572 fixed — and is reported as a real offender.
+        const residual = (el, m) => {
+          const cs = getComputedStyle(el);
+          const bg = backdrop(el);
+          const fg = parse(cs.color);
+          if (!fg) return false;
+          const unfaded = ratio(over(fg, bg, fg.a), bg);
+          return unfaded >= m.floor && chainOpacity(el) >= canonFloor - 0.005;
         };
         const skip = (el) => el.closest('[aria-hidden="true"]') !== null
           || el.closest(':disabled, [disabled], [aria-disabled="true"]') !== null;
@@ -1360,15 +1399,21 @@ const CLAIMS = [
         const offenders = [];
         let measured = 0;
         let excludedByDepth = 0;
+        const residuals = [];
         for (const el of document.body.querySelectorAll('*')) {
           if (!owns(el) || !visible(el) || skip(el)) continue;
-          if (depthFaded(el)) { excludedByDepth++; continue; }
           const m = measure(el);
           if (!m) continue;
           measured++;
-          if (m.ratio < m.floor)
-            offenders.push(el.className + ' "' + el.textContent.trim().slice(0, 24) + '" ' +
-              m.ratio.toFixed(2) + ':1 < ' + m.floor + ' (' + m.color + ', ' + m.size + 'px)');
+          if (m.ratio >= m.floor) continue;
+          const desc = el.className + ' "' + el.textContent.trim().slice(0, 24) + '" ' +
+            m.ratio.toFixed(2) + ':1 < ' + m.floor + ' (' + m.color + ', ' + m.size + 'px)';
+          if (depthFaded(el) && residual(el, m)) {
+            excludedByDepth++;
+            residuals.push(desc + ' @opacity ' + chainOpacity(el).toFixed(2));
+            continue;
+          }
+          offenders.push(desc);
         }
 
         // The control, in the SAME run: plant text that MUST fail, and confirm the probe says so.
@@ -1382,29 +1427,71 @@ const CLAIMS = [
         bait.remove();
         const baitRatio = baitMeasured ? baitMeasured.ratio : null;
 
-        return JSON.stringify({ measured, excludedByDepth, offenders: offenders.slice(0, 12), total: offenders.length, baitRatio });
+        // A page measured MID-ENTRANCE reports every ink as failing, because a fade-in ancestor is
+        // transiently dimming the whole subtree — 17 of 19 elements on /me/settings, all of them inks
+        // that clear AA at rest. The old blanket depth-exclusion was hiding this by accident (a
+        // fading-in ancestor is "dimmed and animated"), so narrowing it to the feed ladder exposed a
+        // flake that was always there. The honest fix is to WAIT for the page to settle, not to exempt
+        // whatever happens to be moving: only time-driven animations are counted, since a scroll-driven
+        // one (fd-depth on its view() timeline) is never "finished" and waiting on it would hang forever.
+        const unsettled = document.getAnimations().filter((a) =>
+          a.playState === 'running' && a.timeline instanceof DocumentTimeline).length;
+
+        return JSON.stringify({ measured, excludedByDepth, unsettled, residuals: residuals.slice(0, 80), residualsShown: Math.min(residuals.length, 80), offenders: offenders.slice(0, 12), total: offenders.length, baitRatio });
       })()`;
 
       // A route measured mid-render looks exactly like a route with nothing on it, and both land as
       // INCONCLUSIVE — so retry before concluding the page is thin. Observed live: /admin/schedule
       // measured 7 elements on one viewport and 34 on the other three, same build, same fixture.
-      let r = JSON.parse(String(await ctx.evaluate(probe)));
-      for (let attempt = 0; attempt < 3 && r.measured < 15; attempt++) {
+      // A probe evaluated DURING a navigation returns null rather than a payload — /admin/schedule
+      // redirects to /me/feed, so it hits this window routinely. Reading `.measured` off that null threw
+      // out of the retry loop and landed as a harness-error INCONCLUSIVE, i.e. the one case the retry
+      // exists for was the one case it could not retry (seen live once in 12, not reproducible on re-run).
+      // A caught error is kept, not swallowed: a renamed helper or a syntax slip in the probe would
+      // otherwise be reported as "the page was never measurable", pointing the reader at the fixture
+      // when the defect is in this file.
+      let probeError = null;
+      const evaluate = async () => {
+        try {
+          const raw = await ctx.evaluate(probe);
+          const parsed = raw === null || raw === undefined ? null : JSON.parse(String(raw));
+          return parsed && typeof parsed.measured === 'number' ? parsed : null;
+        } catch (e) {
+          probeError = e && e.message ? e.message : String(e);
+          return null;
+        }
+      };
+      // Retry while the page is thin OR still animating — an entrance fade makes every ink read as
+      // failing, and that is a fact about the moment of measurement, not about the ink.
+      let r = await evaluate();
+      for (let attempt = 0; attempt < 4 && (r === null || r.measured < 15 || r.unsettled > 0); attempt++) {
         await ctx.waitFor('false', 1000);
-        r = JSON.parse(String(await ctx.evaluate(probe)));
+        r = await evaluate();
       }
+      if (r !== null && r.unsettled > 0)
+        return { verdict: 'INCONCLUSIVE', evidence: `${r.unsettled} time-driven animations were still running on ${ctx.route} after 5 attempts — measuring mid-transition reports settled ink as failing, so this is a timing result, not a verdict.` };
 
+      if (r === null)
+        return { verdict: 'INCONCLUSIVE', evidence: `The probe returned nothing on ${ctx.route} across 4 attempts — a harness result, not a verdict on the ink.${probeError ? ` Last probe error: ${probeError}` : ' No error was thrown, so the page never reached a measurable state.'}` };
       if (!(r.baitRatio !== null && r.baitRatio < 4.5))
         return { verdict: 'INCONCLUSIVE', evidence: `The probe's own control did not fail: planted 1.78:1 text measured ${r.baitRatio} — the measurement is not trustworthy, so neither is a clean result.` };
       if (r.measured < 15)
         return { verdict: 'INCONCLUSIVE', evidence: `Only ${r.measured} text elements were measurable on ${ctx.route} — too thin a page to conclude anything about the ink ladder.` };
-      if (r.total > 0)
-        return { verdict: 'FAIL', evidence: `${r.total} of ${r.measured} text elements on ${ctx.route} composite below their WCAG floor (#3571):\n  ${r.offenders.join('\n  ')}` };
-
+      // Built BEFORE the FAIL branch: a run with both real offenders and residuals is exactly the run
+      // where you need to know which sub-AA elements were not counted against the verdict, and returning
+      // early used to drop them.
       const depthNote = r.excludedByDepth > 0
-        ? ` ${r.excludedByDepth} elements inside canon-§6 depth-faded feed rows were excluded and are NOT covered by this verdict (#3572).`
+        ? ` ${r.excludedByDepth} further elements are the KNOWN residual of #3572 — secondary ink inside a row faded no lower than the derived AA floor (#3577) — and are outside this verdict:\n  ${(r.residuals || []).join('\n  ')}`
         : '';
-      return { verdict: 'PASS', evidence: `All ${r.measured} rendered text elements on ${ctx.route} clear their WCAG floor composited (control text correctly measured ${r.baitRatio.toFixed(2)}:1).${depthNote}` };
+
+      if (r.total > 0)
+        return { verdict: 'FAIL', evidence: `${r.total} of ${r.measured} text elements on ${ctx.route} composite below their WCAG floor (#3571):\n  ${r.offenders.join('\n  ')}${depthNote}` };
+
+      // The depth ladder is now MEASURED, not excluded (#3572): what remains outside the verdict is
+      // only the named residual — secondary ink (--sumi-2/--sumi-3) inside a row the ladder dimmed
+      // legally. Naming the elements, not just counting them, is what keeps this an acknowledged gap
+      // rather than a number nobody can act on.
+      return { verdict: 'PASS', evidence: `All ${r.measured} rendered text elements on ${ctx.route} clear their WCAG floor composited, depth-faded feed rows included (control text correctly measured ${r.baitRatio.toFixed(2)}:1).${depthNote}` };
     },
   },
 ];
