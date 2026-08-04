@@ -54,7 +54,8 @@ FLOWOS_SEED_PROFILE=demo ./dev.ps1 local-up
 ```
 
 For a dedicated, reproducible demo stack (web `:8081`, isolated DB volume) use the demo overlay —
-`./dev.ps1 demo-up` / `demo-reset` / `demo-down` (`compose.demo.yaml`, `FLOWOS_SEED_PROFILE=demo`).
+`./dev.ps1 demo-up` / `demo-reset` / `demo-down` (compose file now in `flowos-ops/deploy/flowos/demo/compose.yaml`,
+flowos-ops#909; `FLOWOS_SEED_PROFILE=demo`).
 `demo-reset` drops the volume and reseeds from scratch; the fixed Bogus seed makes it deterministic.
 See [deployment → Demo](../architecture/deployment.md#demo).
 
