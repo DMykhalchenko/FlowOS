@@ -68,6 +68,49 @@ public sealed class CookieConsentTests : FlowOSTestContext
         Assert.Contains("cc-key-ghost", manage.ClassList);
     }
 
+    // #3552 — the notice asserted terms the visitor could not read. Both surfaces are asserted
+    // SEPARATELY on purpose: the manager is also reached by re-entry (flowosConsent.open() from the
+    // footer / settings row) with the notice never rendered, so one shared link would leave the
+    // returning visitor with none — and a single `Find("a[href='/privacy']")` would pass anyway.
+    [Fact]
+    public void CollapsedNotice_LinksThePrivacyPolicy()
+    {
+        var cut = Render<CookieConsent>();
+
+        var link = cut.Find("[data-cc-notice] a[href=\"/privacy\"]");
+        Assert.False(string.IsNullOrWhiteSpace(link.TextContent));
+
+        // Before the keys, not after: the document has to be reachable while the choice is being
+        // made. Asserted as containment in the copy paragraph, which the markup places above .cc-keys.
+        Assert.NotNull(cut.Find("[data-cc-notice] .cc-copy a[href=\"/privacy\"]"));
+        var notice = cut.Find("[data-cc-notice]");
+        var children = notice.Children.Select(c => c.ClassName ?? string.Empty).ToArray();
+        Assert.True(
+            Array.FindIndex(children, c => c.Contains("cc-copy")) <
+            Array.FindIndex(children, c => c.Contains("cc-keys")));
+    }
+
+    [Fact]
+    public void CategoryManager_LinksThePrivacyPolicy_OnTheReEntryPath()
+    {
+        var cut = Render<CookieConsent>();
+
+        var link = cut.Find("[data-cc-manager] a[href=\"/privacy\"]");
+        Assert.False(string.IsNullOrWhiteSpace(link.TextContent));
+    }
+
+    // The control for the two above: this component links exactly the privacy document and nothing
+    // else, so a selector that matched anything (or a stray link added later) fails here rather than
+    // making the assertions above pass for the wrong reason.
+    [Fact]
+    public void NoOtherLink_IsRendered()
+    {
+        var cut = Render<CookieConsent>();
+
+        var hrefs = cut.FindAll("a[href]").Select(a => a.GetAttribute("href")).ToArray();
+        Assert.Equal(new[] { "/privacy", "/privacy" }, hrefs);
+    }
+
     [Fact]
     public void AllConsentJsHooks_ArePresent()
     {

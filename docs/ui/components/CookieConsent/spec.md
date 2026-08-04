@@ -38,12 +38,23 @@ archetypes.
 
 ## Two states
 
-1. **Collapsed notice** — one short line of copy + three keys, left→right:
+1. **Collapsed notice** — one short line of copy, a **Privacy Policy link**, then three keys, left→right:
+   - **Політика приватності** — a plain in-flow link to `/privacy`, rendered directly after the
+     copy sentence and **before** the keys, because a consent asked before the document is reachable
+     is a consent asked in the dark (blueprint → Legal Access Points; #3552). Same-tab, no
+     `target="_blank"`, matching the two access points #3540 shipped (`Home.razor` footer, auth
+     screen). Navigating away is safe: no decision is stored, so the notice re-shows on return.
+     `/terms` is deliberately **not** a second key here — the cookie notice's own subject is the
+     privacy document, and `/privacy` carries a sibling link to `/terms` one hop on.
    - **Прийняти всі** — primary key (`--take`). Grants analytics + marketing.
    - **Відхилити необов'язкові** — secondary key, **equal visual prominence** (no dark pattern —
      blueprint: "no asymmetric accept/reject prominence"). Grants essential only.
    - **Керувати** — ghost key. Expands to the manager.
-2. **Category manager** — three rows, each `label · description · toggle`:
+2. **Category manager** — title, the same **Privacy Policy link**, then three rows, each
+   `label · description · toggle`. The link is repeated here rather than shared, because the manager
+   is also reached by **re-entry** (`window.flowosConsent.open()` from the footer or the Приватність
+   settings row), where the collapsed notice is never rendered — a link only in the notice would be
+   unreachable on exactly the path a returning visitor uses to change their mind (#3552):
    - **Необхідні** (essential) — toggle **on and disabled** (strictly-necessary is never gated).
    - **Аналітика** (analytics) — toggle, **off by default** (never pre-checked).
    - **Маркетинг** (marketing) — toggle, **off by default**.
@@ -96,9 +107,10 @@ rest (respects `prefers-reduced-motion`).
 
 ## Discrepancies / backlog
 
-- **No privacy-policy link in the notice yet** — the blueprint's Legal Access Points want the notice
-  to link the Privacy Policy, but no `/legal|/privacy` route exists in FlowOS today. The notice copy
-  is self-contained until a legal page lands; add the link then. Follow-up to be filed.
+- ~~**No privacy-policy link in the notice yet**~~ — **resolved (#3552).** The route the original
+  entry was waiting on landed with #3540, so the notice and the manager both link `/privacy` (above).
+  The gap outlived its cause by one issue: the blocker was recorded, the unblocking was not, and
+  nothing re-read this line when `/privacy` shipped.
 - The blueprint's **Consent Audit trail** (server-side append-only record of every grant/withdrawal:
   subject, type, value, policy version, channel, timestamp) is **deferred** — this pass is
   client-side state only. Follow-up issue to be filed.

@@ -35,6 +35,22 @@
     color: var(--sumi-2);
 }
 
+/* Privacy-policy access point (#3552). --take-ink, not --take: this is TEXT on paper, where plain
+   --take is 3.6:1 (#3393). Underlined, so it does not rely on colour alone. */
+.cc-policy {
+    color: var(--take-ink);
+    text-decoration: underline;
+}
+.cc-policy:hover { color: var(--take-hi); }
+.cc-policy:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+
+/* In the manager the link stands alone under the title, so it carries the paragraph rhythm itself. */
+.cc-policy-row {
+    margin: -4px 0 12px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
 .cc-keys {
     display: flex;
     flex-wrap: wrap;
