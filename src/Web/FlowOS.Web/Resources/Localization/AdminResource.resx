@@ -3028,4 +3028,7 @@
   <data name="Legal.PublishedNotice" xml:space="preserve">
     <value>Published. This version is now in force and can no longer be edited.</value>
   </data>
+  <data name="Legal.LoadFailedHeading" xml:space="preserve">
+    <value>That version could not be loaded</value>
+  </data>
 </root>

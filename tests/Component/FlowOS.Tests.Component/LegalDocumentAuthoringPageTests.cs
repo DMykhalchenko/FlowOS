@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Web.Components.Pages.Platform.Legal;
@@ -260,6 +261,29 @@ public sealed class LegalDocumentAuthoringPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
         Assert.DoesNotContain("legal.translation_required", cut.Markup);
+    }
+
+    /// <summary>
+    /// A load that failed and a version that does not exist are different claims. Both halves are here
+    /// because "the not-found copy is absent" passes for a page that rendered nothing at all.
+    /// </summary>
+    [Fact]
+    public void Editor_LoadFailure_SaysSo_WhereAMissingIdSaysNotFound()
+    {
+        var draft = Draft(1);
+        _client.Versions[LegalDocumentKind.PrivacyPolicy] = [draft];
+        _client.ThrowOnGetVersions = new InvalidOperationException("legal.concurrent_change");
+
+        var failed = RenderEditor(draft.Id);
+        failed.WaitForAssertion(() => Assert.Contains("le-state", failed.Markup));
+        // The localized sentence for the failure, not the raw code and not «not found».
+        Assert.DoesNotContain("legal.concurrent_change", failed.Markup);
+        Assert.Contains(DomainErrorLocalizer.Localize("legal.concurrent_change"), failed.Markup);
+
+        _client.ThrowOnGetVersions = null;
+        var missing = RenderEditor(Guid.NewGuid());
+        missing.WaitForAssertion(() => Assert.Contains("le-state", missing.Markup));
+        Assert.DoesNotContain(DomainErrorLocalizer.Localize("legal.concurrent_change"), missing.Markup);
     }
 
     [Fact]

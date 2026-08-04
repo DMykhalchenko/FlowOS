@@ -3028,4 +3028,7 @@
   <data name="Legal.PublishedNotice" xml:space="preserve">
     <value>Опубліковано. Ця версія тепер чинна й більше не редагується.</value>
   </data>
+  <data name="Legal.LoadFailedHeading" xml:space="preserve">
+    <value>Не вдалося завантажити версію</value>
+  </data>
 </root>

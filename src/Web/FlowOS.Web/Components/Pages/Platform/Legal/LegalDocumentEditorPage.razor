@@ -47,9 +47,12 @@ else if (_state == EditorState.Loading)
 }
 else if (_version is null)
 {
+    @* A load that FAILED is not a version that does not exist. Reporting a transient database error as
+       «не знайдено» tells the author something false and actionable — they would go looking for a row
+       that is sitting right there. The message decides which of the two this is. *@
     <div class="le-state" role="alert">
-        <b>@Localizer["Legal.NotFoundHeading"]</b>
-        <p>@Localizer["Legal.NotFoundBody"]</p>
+        <b>@(_message is null ? Localizer["Legal.NotFoundHeading"] : Localizer["Legal.LoadFailedHeading"])</b>
+        <p>@(_message ?? Localizer["Legal.NotFoundBody"].Value)</p>
         <a class="le-link" href="/platform/legal">@Shared["Common.Back"]</a>
     </div>
 }
