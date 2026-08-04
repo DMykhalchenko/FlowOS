@@ -64,8 +64,11 @@ h1{font-size:15px;margin:0 0 2px}h2{font-size:12px;font-weight:700;letter-spacin
 .d2::after{width:80%;left:auto;right:0;transform:none}
 .d3::after{width:64%;left:auto;right:0;transform:none}
 .d4::after{width:52%;left:auto;right:0;transform:none}
-/* depth scale + fade */
-.d1{--k:.90;opacity:.82}.d2{--k:.82;opacity:.60}.d3{--k:.76;opacity:.45}.d4{--k:.70;opacity:.35}
+/* depth scale + fade. The opacity rungs stop at the AA floor .68 (#3572): a row's opacity composites its
+   TEXT, and .68 is the lowest alpha at which --sumi still clears 4.5:1 on --paper in both themes. The --k
+   scale keeps its full range — scale composites no ink. Recompute the floor before changing a rung; it
+   moves with the ink tokens (they moved in #3571). */
+.d1{--k:.90;opacity:.90}.d2{--k:.82;opacity:.82}.d3{--k:.76;opacity:.75}.d4{--k:.70;opacity:.68}
 .focus .fc-title{font-size:calc(var(--text-base)*1.06)}
 .focus .fc-av.el{box-shadow:0 0 26px 0 color-mix(in srgb,var(--el) 72%,transparent)}
 /* booked badge */

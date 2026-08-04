@@ -262,12 +262,20 @@
 
 /* ── §6 feed perspective — every object scales + fades by its distance from the «зараз» focus.
    No 3D distortion (no rotate/skew): pure scale + opacity + line-width. --k is the depth scale,
-   inherited by the row's text/avatar. The focus (fc-focus) is full-size with a lit take line. ── */
+   inherited by the row's text/avatar. The focus (fc-focus) is full-size with a lit take line.
+
+   #3572 — the opacity rungs stop at the AA floor (.68), the same derived number as the belt's fd-depth:
+   a row's opacity composites its TEXT, so a rung below .68 puts --sumi under 4.5:1 (at the old .35 the
+   title read ~2.1:1). The --k scale ladder is untouched — scale does not composite ink, so it carries the
+   depth cue at full range while opacity carries only the part it can afford to. NOTE: no caller sets
+   Depth today (every non-belt card renders fc-depth-0, which declares no opacity), so these rungs are
+   currently unreachable in the app — they are retuned so the ladder cannot reintroduce the bug the day
+   something does set Depth, and so the canon table and the CSS do not disagree. ── */
 .fc-card { --k: 1; transition: opacity .2s ease; }
-.fc-depth-1 { --k: .90; opacity: .82; }
-.fc-depth-2 { --k: .82; opacity: .60; }
-.fc-depth-3 { --k: .76; opacity: .45; }
-.fc-depth-4 { --k: .70; opacity: .35; }
+.fc-depth-1 { --k: .90; opacity: .90; }
+.fc-depth-2 { --k: .82; opacity: .82; }
+.fc-depth-3 { --k: .76; opacity: .75; }
+.fc-depth-4 { --k: .70; opacity: .68; }
 .fc-depth-1, .fc-depth-2, .fc-depth-3, .fc-depth-4 { min-height: calc((var(--accent) + 2 * var(--space-3)) * var(--k)); }
 
 .fc-title    { font-size: calc(var(--text-base) * var(--k)); }

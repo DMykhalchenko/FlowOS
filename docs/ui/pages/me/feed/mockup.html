@@ -74,14 +74,18 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
    only depth cue left once rotateX/scale are gone (#2382). */
 .fd-item::after { content:''; position:absolute; left:50%; bottom:0; transform:translateX(-50%);
   width:var(--x); height:1px; background:var(--line-1); }
-.fd-item--u3    { --o:.55; --x:55%; }
-.fd-item--u2    { --o:.68; --x:64%; }
+/* Opacity rungs stop at the AA floor .68 (#3572, ruling "raise the floor"): a row's opacity composites
+   its TEXT, and .68 is the lowest alpha at which --sumi still clears 4.5:1 on --paper in both themes
+   (.674 light / .513 dark). The old .55/.50 rungs read 2.85:1. The LINE's convergence is unchanged and
+   now carries proportionally more of the depth cue — it composites no ink, so it is free. */
+.fd-item--u3    { --o:.70; --x:55%; }
+.fd-item--u2    { --o:.75; --x:64%; }
 .fd-item--u1    { --o:.85; --x:75%; }
 .fd-item--focus { --o:1;  --x:86%; }
 .fd-item--focus::after { height:2px; background:var(--take); box-shadow:0 0 8px var(--take-glow); }
 .fd-item--d1    { --o:.85; --x:75%; }
-.fd-item--d2    { --o:.68; --x:64%; }
-.fd-item--d3    { --o:.55; --x:55%; }
+.fd-item--d2    { --o:.75; --x:64%; }
+.fd-item--d3    { --o:.70; --x:55%; }
 /* Avatar — letter on a discipline-aura disc (§7); scales with the row so size carries the depth. */
 .fd-av { flex:0 0 auto; width:calc(42px * var(--k)); height:calc(42px * var(--k)); border-radius:50%; display:grid; place-items:center; font:600 calc(18px * var(--k))/1 var(--serif); color:var(--sumi); border:1.5px solid var(--el,var(--sumi-4)); box-shadow:0 0 calc(16px * var(--k)) -2px color-mix(in srgb, var(--el,var(--sumi-4)) 55%, transparent); }
 .fd-av--wood  { --el:var(--wood); }

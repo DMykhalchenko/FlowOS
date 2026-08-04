@@ -220,17 +220,24 @@
    A row step is ≈ 10% of the cover range (row ≈ 88px; range = scrollport 790 + row ≈ 866px), so ±1/±2/±3
    rows land at 40/60, 30/70 and 19/81 percent — the keyframes sit on those marks (unchanged; tied to
    real row-height/scrollport math, not to the depth treatment). */
+/* #3572 — the floor is .68, and that number is DERIVED, not tuned by eye. A row's opacity composites its
+   text against --paper, so the ladder's floor is the lowest alpha at which the row's ink still clears AA
+   4.5:1: for --sumi on --paper that is .674 light (.513 dark), so .68 is the first value safe in BOTH
+   themes. At the old .50 floor a title read 2.85:1 — 87 of 134 text elements on one page below AA.
+   Product ruled "raise the floor" over retiring the ladder (option B, #3572); the curve keeps its shape
+   and its ±10%-per-row marks, it is only less extreme. Do not lower any mark below .68 without redoing
+   that computation against the CURRENT token values — the inks moved in #3571 and can move again. */
 @keyframes fd-depth {
-    0%   { opacity: .50; }
-    19%  { opacity: .55; }
-    30%  { opacity: .68; }
+    0%   { opacity: .68; }
+    19%  { opacity: .70; }
+    30%  { opacity: .75; }
     40%  { opacity: .85; }
     44%  { opacity: 1; }
     56%  { opacity: 1; }
     60%  { opacity: .85; }
-    70%  { opacity: .68; }
-    81%  { opacity: .55; }
-    100% { opacity: .50; }
+    70%  { opacity: .75; }
+    81%  { opacity: .70; }
+    100% { opacity: .68; }
 }
 
 /* LINE — X_N (smith's vanishing-point sketch, #2290). Every feed-item is a row expressed by its
@@ -286,7 +293,10 @@
    (0%/100% keyframe marks), and the now-row alone gets the take-lit peak (44%/50% marks). */
 @supports not (animation-timeline: view()) {
     .fd { scroll-snap-type: none; padding-block: 0; overflow-y: visible; }
-    .fd-item { animation: none; opacity: .5; }
+    /* Row opacity is the AA floor (#3572), not the old .50: this branch holds the 0%/100% marks of
+       fd-depth statically, so it inherits the same composited-text law. The line's own .5 is a
+       hairline, not text, and stays. */
+    .fd-item { animation: none; opacity: .68; }
     .fd-item[data-fd-now] { opacity: 1; }
     .fd-item::after { animation: none; width: 55%; background: var(--line-1); box-shadow: none; opacity: .5; }
     .fd-item[data-fd-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
@@ -341,7 +351,10 @@
    must not also drop the focus law. */
 @media (prefers-reduced-motion: reduce) {
     .fd { scroll-snap-type: none; padding-block: 0; }
-    .fd-item { animation: none; transform: none; opacity: .5; }
+    /* Same AA floor as the @supports fallback (#3572) — and this is the branch a motion-sensitive
+       reader actually lands on, so leaving .50 here would have kept the failure for exactly the
+       audience least able to scroll a row to centre to read it. */
+    .fd-item { animation: none; transform: none; opacity: .68; }
     .fd-item[data-fd-now] { opacity: 1; }
     .fd-item::after { animation: none; width: 55%; background: var(--line-1); box-shadow: none; opacity: .5; }
     .fd-item[data-fd-now]::after { width: 86%; height: 2px; background: var(--take); box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
