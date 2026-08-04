@@ -120,10 +120,12 @@ public class PlatformAdminSeederTests
         Assert.Equal([FlowOSRoles.PlatformAdmin], roles);
     }
 
-    // It now runs OUTSIDE the applyMigrations block (#3567 review, B1), so it can be reached before the
-    // identity schema exists. A boot must survive that: the grant retries on the next one.
+    // It now runs OUTSIDE the applyMigrations block (#3567 review, B1), so a failure to reach the user
+    // store must not stop the host from starting for everybody else. Named for what it actually
+    // exercises — an unresolvable RoleManager/UserManager — rather than for the missing-schema case that
+    // motivated the change: both take the same catch, but only one of them is what this arranges.
     [Fact]
-    public async Task AFailureReachingTheStore_DoesNotStopTheBoot()
+    public async Task AnUnresolvableUserStore_DoesNotStopTheBoot()
     {
         var services = new ServiceCollection().AddLogging().BuildServiceProvider();
 
@@ -133,8 +135,6 @@ public class PlatformAdminSeederTests
         Assert.Null(exception);
     }
 
-    // The control for the one above: with nothing configured the seeder must also not throw, so that
-    // test cannot pass merely because the method returns early on an empty list.
     [Fact]
     public async Task NothingConfigured_IsANoOp()
     {

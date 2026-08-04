@@ -1,7 +1,9 @@
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace FlowOS.Modules.ContentHub.Infrastructure.Persistence;
@@ -9,7 +11,15 @@ namespace FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 public sealed class LegalDocumentRepository : ILegalDocumentRepository
 {
     private readonly ContentHubPlatformDbContext _db;
-    public LegalDocumentRepository(ContentHubPlatformDbContext db) => _db = db;
+    private readonly ILogger<LegalDocumentRepository>? _logger;
+
+    // The logger is optional so a test can construct this against a bare DbContext; DI always supplies
+    // one, and the only thing that reads it is the unmapped-constraint branch below.
+    public LegalDocumentRepository(ContentHubPlatformDbContext db, ILogger<LegalDocumentRepository>? logger = null)
+    {
+        _db = db;
+        _logger = logger;
+    }
 
     // Translations are ordered by locale so the query handler's last-resort "any translation" fallback
     // is deterministic. Unordered, which language an unmatched reader gets would be left to Postgres's
@@ -65,27 +75,49 @@ public sealed class LegalDocumentRepository : ILegalDocumentRepository
         {
             await _db.SaveChangesAsync(ct).ConfigureAwait(false);
         }
-        catch (DbUpdateException ex) when (UniqueViolation(ex) is { } constraint)
+        catch (DbUpdateException ex) when (LegalUniqueViolation(ex) is { } constraint)
         {
             throw new InvalidOperationException(DomainErrorFor(constraint), ex);
         }
     }
 
-    private static string? UniqueViolation(DbUpdateException ex) =>
+    /// <summary>
+    /// The constraint name of a 23505 raised by a LEGAL-DOCUMENT index, or null for anything else.
+    /// </summary>
+    /// <remarks>
+    /// The prefix test is the load-bearing part. This context also maps <c>PlatformContentPage</c>, and
+    /// both repositories are handed the SAME scoped instance — so a save issued from a legal handler
+    /// flushes a content page's pending slug change too. Without the prefix, that page's
+    /// <c>uq_platform_content_pages_actor_slug</c> collision would be reported to a legal-document
+    /// author as «somebody else just changed this document», which is the wrong aggregate and the wrong
+    /// advice. Another aggregate's conflict belongs to that aggregate's caller, untranslated.
+    /// </remarks>
+    private static string? LegalUniqueViolation(DbUpdateException ex) =>
         ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg
+        && pg.ConstraintName?.StartsWith("uq_legal_", StringComparison.Ordinal) == true
             ? pg.ConstraintName
             : null;
 
-    // A constraint this method does not know is still a conflict a human caused, so it gets a refusal
-    // rather than falling through to the raw exception — the alternative is that adding an index later
-    // silently reopens the hole this method exists to close.
-    private static string DomainErrorFor(string? constraintName) => constraintName switch
+    // A legal index this method does not know by name is still a conflict a human caused, so it gets a
+    // refusal rather than falling through to the raw exception — the alternative is that adding an index
+    // later silently reopens the hole this method exists to close. It is also the one branch that can
+    // dress a deterministic defect as a transient one, so it is the one branch that logs: an unmapped
+    // 23505 must be observable to us without changing what the author is shown.
+    private string DomainErrorFor(string constraintName)
     {
-        "uq_legal_documents_kind_published" => "legal.concurrent_publish",
-        "uq_legal_documents_kind_version" => "legal.draft_already_exists",
-        "uq_legal_document_translations_document_locale" => "legal.translation_conflict",
-        _ => "legal.concurrent_change",
-    };
+        switch (constraintName)
+        {
+            case "uq_legal_documents_kind_published": return DomainErrorCodes.Legal.ConcurrentPublish;
+            case "uq_legal_documents_kind_version": return DomainErrorCodes.Legal.DraftAlreadyExists;
+            case "uq_legal_document_translations_document_locale": return DomainErrorCodes.Legal.TranslationConflict;
+            default:
+                _logger?.LogWarning(
+                    "Unmapped unique violation on {Constraint} reported to the author as {Code}. If this "
+                    + "recurs it is a defect, not a lost race — retrying will never clear it.",
+                    constraintName, DomainErrorCodes.Legal.ConcurrentChange);
+                return DomainErrorCodes.Legal.ConcurrentChange;
+        }
+    }
 
     public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken ct)
     {

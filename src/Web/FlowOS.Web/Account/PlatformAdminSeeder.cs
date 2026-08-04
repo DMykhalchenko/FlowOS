@@ -38,8 +38,16 @@ public static class PlatformAdminSeeder
         {
             // Swallowed for the same reason as LegalDocumentSeeder, and because this one now runs BEFORE
             // any migration has necessarily been applied: an identity schema that is not there yet must
-            // not stop the application from starting. Logged as an error, not a warning — "nobody can
-            // administer the platform" is a real outage of this surface, just not of the host.
+            // not stop the application from starting. It swallows a broken DI composition too, which is
+            // a deliberate widening — the host must run for everyone else even when this one surface has
+            // no administrator.
+            //
+            // Logged as an error, not a warning: "nobody can administer the platform" is a real outage of
+            // this surface. This line is the ONLY evidence of it — an absence cannot be observed
+            // (AGENTS.md → Evidence), so alert on this fixed message template rather than expecting
+            // anyone to notice the missing grant. In the one case where the provider itself is broken
+            // there is no logger either, and the failure is silent; that is the worst case and it is
+            // named here because nothing else can name it.
             logger?.LogError(ex, "Platform administrators could not be seeded; no role was granted on this boot.");
         }
     }
