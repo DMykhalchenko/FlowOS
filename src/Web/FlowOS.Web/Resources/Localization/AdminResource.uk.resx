@@ -2959,4 +2959,76 @@
   <data name="IntegrationsSettings.Cap.WebhookEvents" xml:space="preserve">
     <value>Події вебхуків</value>
   </data>
+  <data name="Legal.Heading" xml:space="preserve">
+    <value>Юридичні документи</value>
+  </data>
+  <data name="Legal.KindPrivacyPolicy" xml:space="preserve">
+    <value>Політика приватності</value>
+  </data>
+  <data name="Legal.KindTermsOfService" xml:space="preserve">
+    <value>Умови користування</value>
+  </data>
+  <data name="Legal.StatusDraft" xml:space="preserve">
+    <value>Чернетка</value>
+  </data>
+  <data name="Legal.StatusPublished" xml:space="preserve">
+    <value>Опубліковано</value>
+  </data>
+  <data name="Legal.StatusSuperseded" xml:space="preserve">
+    <value>Замінено</value>
+  </data>
+  <data name="Legal.EffectiveFrom" xml:space="preserve">
+    <value>чинна з {0}</value>
+  </data>
+  <data name="Legal.NotPublished" xml:space="preserve">
+    <value>не опубліковано</value>
+  </data>
+  <data name="Legal.NewVersion" xml:space="preserve">
+    <value>Нова версія</value>
+  </data>
+  <data name="Legal.EmptyHeading" xml:space="preserve">
+    <value>Жодної версії ще немає</value>
+  </data>
+  <data name="Legal.EmptyBody" xml:space="preserve">
+    <value>/privacy та /terms зараз показують «документ недоступний». Створіть першу версію, щоб ці сторінки почали працювати.</value>
+  </data>
+  <data name="Legal.DeniedHeading" xml:space="preserve">
+    <value>Ці документи належать платформі</value>
+  </data>
+  <data name="Legal.DeniedBody" xml:space="preserve">
+    <value>Політику приватності та умови користування веде платформа, а не студія. Якщо вам потрібно їх змінити — зверніться до власника платформи.</value>
+  </data>
+  <data name="Legal.DeniedBack" xml:space="preserve">
+    <value>До стрічки</value>
+  </data>
+  <data name="Legal.NotFoundHeading" xml:space="preserve">
+    <value>Такої версії не знайдено</value>
+  </data>
+  <data name="Legal.NotFoundBody" xml:space="preserve">
+    <value>Можливо, її видалили або посилання хибне.</value>
+  </data>
+  <data name="Legal.ImmutableNote" xml:space="preserve">
+    <value>Опубліковану версію не можна редагувати: цей текст уже прийняли користувачі. Щоб змінити документ — створіть нову версію, вона замінить чинну.</value>
+  </data>
+  <data name="Legal.FieldTitle" xml:space="preserve">
+    <value>Заголовок</value>
+  </data>
+  <data name="Legal.FieldBody" xml:space="preserve">
+    <value>Текст (Markdown)</value>
+  </data>
+  <data name="Legal.DockAria" xml:space="preserve">
+    <value>Дії над версією</value>
+  </data>
+  <data name="Legal.TitleRequiredBeforeBody" xml:space="preserve">
+    <value>Додайте заголовок цією мовою — без нього текст не зберігається.</value>
+  </data>
+  <data name="Legal.Saved" xml:space="preserve">
+    <value>Збережено</value>
+  </data>
+  <data name="Legal.PublishedNotice" xml:space="preserve">
+    <value>Опубліковано. Ця версія тепер чинна й більше не редагується.</value>
+  </data>
+  <data name="Legal.LoadFailedHeading" xml:space="preserve">
+    <value>Не вдалося завантажити версію</value>
+  </data>
 </root>

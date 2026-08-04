@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legal document authoring — mockup</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+  /* Shared tokens, not a local :root — docs/ui/pages/README.md. A frame carries its own
+     [data-theme], which the sheet scopes on, so light and dark render side by side. */
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:var(--sans); background:var(--paper); color:var(--sumi);
+         -webkit-font-smoothing:antialiased; }
+  /* --mono, NOT a local override of --num: --num is a real token ('Zen Kaku Gothic Antique') and
+     redefining it here made this mockup claim a monospace body the app could never render. */
+  .stage { --mono: 'JetBrains Mono', 'Fira Code', monospace; display:flex; flex-wrap:wrap; gap:28px; padding:28px; align-items:flex-start; }
+  /* color as well as background: a frame carries its own [data-theme], and text that only inherits
+     from <body> keeps the LIGHT ink inside the dark frame — caught by rendering it. */
+  .frame { position:relative; width:390px; min-height:560px; border-radius:var(--r-lg);
+           background:var(--paper); color:var(--sumi); border:1px solid var(--line-1);
+           overflow:hidden; padding:20px 16px; }
+  .frame.wide { width:720px; }
+  .frame-note { font:600 12px var(--sans); color:var(--sumi-3); margin:0 0 8px; letter-spacing:.02em; }
+
+  /* ── List ── */
+  .lg-title { font:600 20px var(--serif); margin:0 0 2px; }
+  .lg-sub { font-size:13px; color:var(--sumi-3); margin:0 0 22px; font-family:var(--num); }
+  .lg-group { font:600 13px var(--sans); color:var(--sumi-2); margin:18px 0 2px; letter-spacing:.02em; }
+  .lg-row { display:flex; align-items:center; gap:12px; padding:13px 0; border-top:1px solid var(--line);
+            cursor:pointer; }
+  .lg-row:first-of-type { border-top:none; }
+  .lg-ver { font:600 14px var(--num); color:var(--sumi); flex:none; width:34px; }
+  .lg-meta { flex:1; min-width:0; }
+  .lg-eff { display:block; font-size:12px; color:var(--sumi-2); margin-top:2px; }
+  .lg-loc { font-size:12px; color:var(--sumi-2); font-family:var(--num); flex:none; }
+  .lg-chev { color:var(--sumi-4); flex:none; }
+  /* No row opacity: it multiplies every ink beneath it and takes «Замінено» to 1.55:1 live.
+     The dot already carries the state; the row needs no dimming on top of it. */
+  .lg-row.past .lg-ver { color:var(--sumi-2); }
+  .pill { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--sumi-2); }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--sumi-3); flex:none; }
+  .dot.pub { background:var(--take); }
+  .dot.old { background:var(--sumi-4); }
+  .lg-add { display:inline-block; margin-top:12px; font-size:14px; color:var(--take-ink);
+            text-decoration:underline; }
+
+  /* ── Editor (form, component-canon §4a) ── */
+  .ed-head { display:flex; align-items:baseline; gap:10px; margin-bottom:4px; }
+  .ed-kind { font:600 20px var(--serif); }
+  .ed-ver { font:600 14px var(--num); color:var(--sumi-2); }
+  .ed-note { font-size:13px; line-height:1.5; color:var(--sumi-2); margin:14px 0 4px;
+             padding-left:10px; border-left:2px solid var(--line-1); }
+  .ed-locale { font:600 12px var(--sans); color:var(--sumi-2); letter-spacing:.06em;
+               margin:22px 0 0; text-transform:uppercase; }
+  .fld { display:block; padding:10px 0; border-bottom:1px solid var(--line); }
+  .fld-label { display:block; font-size:12px; color:var(--sumi-2); margin-bottom:4px; }
+  .fld-in { width:100%; border:0; background:transparent; color:var(--sumi); font:400 15px var(--sans);
+            padding:2px 0; }
+  .fld-area { width:100%; border:0; background:transparent; color:var(--sumi);
+              font:400 13px/1.6 var(--mono); padding:2px 0; resize:none; height:76px; }
+  .fld.ro .fld-in, .fld.ro .fld-area { color:var(--sumi-2); }
+  .fld.ro .fld-area { white-space:pre-wrap; height:auto; }
+  .dock { display:flex; justify-content:flex-end; gap:10px; margin-top:24px;
+          padding-top:16px; border-top:1px solid var(--line); }
+  .key { font:600 14px var(--sans); border-radius:var(--r-sm); padding:11px 18px; min-height:44px;
+         border:1px solid var(--line-1); background:var(--paper-2); color:var(--sumi); cursor:pointer; }
+  /* --take-dark, not --take: --ink-on-take on plain --take is 3.7:1 (#3393). */
+  .key.primary { background:var(--take-dark); color:var(--ink-on-take); border-color:transparent; min-height:48px; }
+  .state { font-size:14px; line-height:1.55; color:var(--sumi-2); }
+  .state b { display:block; font:600 16px var(--serif); color:var(--sumi); margin-bottom:6px; }
+</style>
+</head>
+<body>
+
+<div class="stage">
+
+  <!-- List — light, mobile -->
+  <div>
+    <p class="frame-note">Список версій · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="lg-title">Юридичні документи</h1>
+      <p class="lg-sub">/privacy · /terms</p>
+
+      <p class="lg-group">Політика приватності</p>
+      <div class="lg-row">
+        <span class="lg-ver">v3</span>
+        <span class="lg-meta"><span class="pill"><i class="dot pub"></i>Опубліковано</span>
+          <span class="lg-eff">чинна з 3 серпня 2026</span></span>
+        <span class="lg-loc">uk · en</span><span class="lg-chev">›</span>
+      </div>
+      <div class="lg-row past">
+        <span class="lg-ver">v2</span>
+        <span class="lg-meta"><span class="pill"><i class="dot old"></i>Замінено</span>
+          <span class="lg-eff">чинна з 12 липня 2026</span></span>
+        <span class="lg-loc">uk · en</span><span class="lg-chev">›</span>
+      </div>
+      <a class="lg-add" href="#">+ Нова версія</a>
+
+      <p class="lg-group">Умови користування</p>
+      <div class="lg-row">
+        <span class="lg-ver">v2</span>
+        <span class="lg-meta"><span class="pill"><i class="dot"></i>Чернетка</span>
+          <span class="lg-eff">не опубліковано</span></span>
+        <span class="lg-loc">uk</span><span class="lg-chev">›</span>
+      </div>
+      <div class="lg-row past">
+        <span class="lg-ver">v1</span>
+        <span class="lg-meta"><span class="pill"><i class="dot pub"></i>Опубліковано</span>
+          <span class="lg-eff">чинні з 3 серпня 2026</span></span>
+        <span class="lg-loc">uk · en</span><span class="lg-chev">›</span>
+      </div>
+      <!-- no «+ Нова версія» here: this kind already has an open draft -->
+    </div>
+  </div>
+
+  <!-- Editor, draft — dark, wide -->
+  <div>
+    <p class="frame-note">Редактор чернетки · dark · 720px</p>
+    <div class="frame wide" data-theme="dark">
+      <div class="ed-head">
+        <span class="ed-kind">Умови користування</span>
+        <span class="ed-ver">v2</span>
+        <span class="pill"><i class="dot"></i>Чернетка</span>
+      </div>
+
+      <p class="ed-locale">Українська</p>
+      <label class="fld"><span class="fld-label">Заголовок</span>
+        <input class="fld-in" value="Умови користування"></label>
+      <label class="fld"><span class="fld-label">Текст (Markdown)</span>
+        <textarea class="fld-area">## 1. Загальні положення
+
+FlowOS надає інструменти для практик, студій та учнів…</textarea></label>
+
+      <p class="ed-locale">English</p>
+      <label class="fld"><span class="fld-label">Заголовок</span>
+        <input class="fld-in" value="" placeholder="—"></label>
+      <label class="fld"><span class="fld-label">Текст (Markdown)</span>
+        <textarea class="fld-area" placeholder="—"></textarea></label>
+
+      <div class="dock">
+        <button class="key">Назад</button>
+        <button class="key primary">Опублікувати</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editor, published (read-only) — light, wide -->
+  <div>
+    <p class="frame-note">Опублікована версія — тільки читання · light · 720px</p>
+    <div class="frame wide" data-theme="light">
+      <div class="ed-head">
+        <span class="ed-kind">Політика приватності</span>
+        <span class="ed-ver">v3</span>
+        <span class="pill"><i class="dot pub"></i>Опубліковано</span>
+      </div>
+
+      <p class="ed-note">Опубліковану версію не можна редагувати: цей текст уже прийняли користувачі.
+        Щоб змінити документ — створіть нову версію, вона замінить чинну.</p>
+
+      <p class="ed-locale">Українська</p>
+      <div class="fld ro"><span class="fld-label">Заголовок</span>
+        <div class="fld-in">Політика приватності</div></div>
+      <div class="fld ro"><span class="fld-label">Текст (Markdown)</span>
+        <div class="fld-area">## 1. Які дані ми обробляємо
+
+Адресний текст надсилається з наших серверів до стороннього сервісу геокодування…</div></div>
+
+      <div class="dock">
+        <button class="key">Назад</button>
+        <!-- no primary key: there is nothing to do to a published version -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty + denied states -->
+  <div>
+    <p class="frame-note">Порожньо / доступ заборонено · light · 390px</p>
+    <div class="frame" data-theme="light">
+      <h1 class="lg-title">Юридичні документи</h1>
+      <p class="lg-sub">/privacy · /terms</p>
+      <p class="state"><b>Жодної версії ще немає</b>
+        <code>/privacy</code> зараз показує «документ недоступний». Створіть першу версію, щоб сторінка почала
+        працювати.</p>
+      <a class="lg-add" href="#">+ Нова версія</a>
+
+      <p class="lg-group" style="margin-top:40px">— доступ заборонено —</p>
+      <p class="state"><b>Ці документи належать платформі</b>
+        Політику приватності та умови користування веде платформа, а не студія. Якщо вам потрібно їх
+        змінити — зверніться до власника платформи.</p>
+      <a class="lg-add" href="#">← До стрічки</a>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

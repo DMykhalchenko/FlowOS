@@ -1,0 +1,214 @@
+@page "/platform/legal"
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Modules.ContentHub.Domain.Aggregates
+@using FlowOS.Web.ContentHub
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject ILegalDocumentAdminClient LegalClient
+@inject IPlatformAdminGate PlatformAdmin
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<LegalDocumentsPage> Logger
+
+@* Legal document authoring — version ledger (spec: docs/ui/pages/platform/legal/spec.md).
+   Flat divided rows per LegalDocumentKind, newest first. Not a feed cell: PlatformAdmin is
+   authorization, not a facet, so there is no ring to put a cell in (spec → «Why this is not a feed
+   cell»). Superseded rows stay links — hiding them would make "what did this person agree to"
+   unanswerable from the product. *@
+
+<PageTitle>@Localizer["Legal.Heading"] — FlowOS</PageTitle>
+
+<section class="lg-list" aria-labelledby="legal-region-title">
+    <header class="lg-head">
+        <h1 id="legal-region-title" class="lg-title">@Localizer["Legal.Heading"]</h1>
+        <p class="lg-sub">/privacy · /terms</p>
+    </header>
+
+    @if (_state == ListState.Denied)
+    {
+        @* Not an error the user can fix — the platform, not the studio, owns these documents. *@
+        <div class="lg-state" role="status">
+            <b>@Localizer["Legal.DeniedHeading"]</b>
+            <p>@Localizer["Legal.DeniedBody"]</p>
+            <a class="lg-add" href="/me/feed">@Localizer["Legal.DeniedBack"]</a>
+        </div>
+    }
+    else if (_state == ListState.Loading)
+    {
+        <div class="lg-rows" aria-busy="true">
+            @for (var i = 0; i < 4; i++)
+            {
+                <div class="lg-sk"><i class="lg-sk-a"></i><i class="lg-sk-b"></i></div>
+            }
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+        }
+
+        @if (_groups.All(g => g.Versions.Count == 0))
+        {
+            @* An empty ledger means /privacy is ALREADY degraded — say the consequence, do not
+               leave the author to infer it. *@
+            <div class="lg-state" role="status">
+                <b>@Localizer["Legal.EmptyHeading"]</b>
+                <p>@Localizer["Legal.EmptyBody"]</p>
+            </div>
+        }
+
+        @foreach (var group in _groups)
+        {
+            var kind = group.Kind;
+            <h2 class="lg-group">@KindName(kind)</h2>
+
+            @if (group.Versions.Count > 0)
+            {
+                <ul class="lg-rows" role="list" aria-label="@KindName(kind)">
+                    @foreach (var version in group.Versions)
+                    {
+                        var v = version;
+                        var status = StatusOf(v.Status);
+                        <li class="lg-row-item">
+                            <a class="lg-row @(v.Status == LegalDocumentStatus.Published ? "" : "past")"
+                               href="/platform/legal/@v.Id">
+                                <span class="lg-ver">v@(v.Version)</span>
+                                <span class="lg-meta">
+                                    <span class="lg-pill lg-pill-@status.Key">
+                                        <span class="lg-dot" aria-hidden="true"></span>@status.Label
+                                    </span>
+                                    <span class="lg-eff">@EffectiveLine(v)</span>
+                                </span>
+                                <span class="lg-loc">@LocaleLine(v)</span>
+                                <span class="lg-chev" aria-hidden="true">›</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+
+            @* Shown only when the kind has no open draft — the command refuses a second one
+               (legal.draft_already_exists), so offering it would be an action that always fails. *@
+            @if (!group.Versions.Any(v => v.Status == LegalDocumentStatus.Draft))
+            {
+                <button type="button" class="lg-add" disabled="@_isMutating"
+                        @onclick="@(() => CreateDraftAsync(kind))">
+                    <span class="lg-add-plus" aria-hidden="true">+</span>@Localizer["Legal.NewVersion"]
+                </button>
+            }
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private readonly List<VersionGroup> _groups = [];
+    private ListState _state = ListState.Loading;
+    private string? _message;
+    private bool _isMutating;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // The route-level [Authorize(Policy = …)] would send a signed-in Host to /error/403 through
+        // RedirectToSignIn, which reads as a failure the user can fix. The gate is the SAME evaluator
+        // (IPlatformAdminGate → IClientPermissionCheck → IAuthorizationService), applied before any
+        // data call — not only before the render.
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = ListState.Denied;
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _message = null;
+        _groups.Clear();
+
+        try
+        {
+            foreach (var kind in Enum.GetValues<LegalDocumentKind>())
+            {
+                var versions = await LegalClient.GetVersionsAsync(kind, CancellationToken.None);
+                _groups.Add(new VersionGroup(kind, [.. versions.OrderByDescending(v => v.Version)]));
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading legal document versions failed");
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _state = ListState.Ready;
+        }
+    }
+
+    private async Task CreateDraftAsync(LegalDocumentKind kind)
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            var draft = await LegalClient.DraftAsync(kind, CancellationToken.None);
+            Navigation.NavigateTo($"/platform/legal/{draft.Id}");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Drafting a {Kind} version failed", kind);
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private string KindName(LegalDocumentKind kind) => kind switch
+    {
+        LegalDocumentKind.PrivacyPolicy => Localizer["Legal.KindPrivacyPolicy"],
+        _ => Localizer["Legal.KindTermsOfService"],
+    };
+
+    private (string Key, string Label) StatusOf(LegalDocumentStatus status) => status switch
+    {
+        LegalDocumentStatus.Published => ("pub", Localizer["Legal.StatusPublished"].Value),
+        LegalDocumentStatus.Superseded => ("old", Localizer["Legal.StatusSuperseded"].Value),
+        _ => ("draft", Localizer["Legal.StatusDraft"].Value),
+    };
+
+    private string EffectiveLine(LegalDocumentVersionDto version) => version.EffectiveFrom is { } from
+        ? string.Format(CultureInfo.CurrentCulture, Localizer["Legal.EffectiveFrom"], from.ToString("d MMMM yyyy", CultureInfo.CurrentCulture))
+        : Localizer["Legal.NotPublished"];
+
+    // Which languages exist is the author's actual blocker: Publish refuses a version with none.
+    private string LocaleLine(LegalDocumentVersionDto version) => version.Translations.Count == 0
+        ? "—"
+        : string.Join(" · ", version.Translations.Select(t => t.Locale));
+
+    private sealed record VersionGroup(LegalDocumentKind Kind, IReadOnlyList<LegalDocumentVersionDto> Versions);
+
+    private enum ListState { Loading, Ready, Denied }
+}

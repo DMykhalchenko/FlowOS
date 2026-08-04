@@ -11,7 +11,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 - **Auth default**: pages require authentication by default (root `_Imports.razor` `@attribute [Authorize]`). Public pages must declare `[AllowAnonymous]`. Some pages add a policy gate (e.g. `AuthorizationPolicies.StudioStaff`).
 - 6 layouts exist: `MainLayout`, `AccountLayout`, `LandingLayout`, `StudentMeLayout`, `PractitionerGateLayout`, `AdminDisciplineGateLayout` (`Components/Layout/*.razor`).
 
-79 page files. `auth` column: `anon` = `[AllowAnonymous]`, `auth` = authenticated (default), `staff` = `StudioStaff` policy.
+86 page files (recounted 2026-08-04 in #3553 — the figure had drifted from 79). `auth` column: `anon` = `[AllowAnonymous]`, `auth` = authenticated (default), `staff` = `StudioStaff` policy, `platform-admin` = `PlatformAdmin` policy.
 
 **`Kind` column** (added #2321, after finding pages built before the feed-projection model existed and never adapted/retired when it landed — page-canon §6 "route → flow collapse"): a route's classification, so drift between "what this route is" and "what canon says it should be" is visible at a glance instead of buried in prose. Controlled vocabulary:
 
@@ -185,6 +185,23 @@ Every `list`/detail route below is `admin-op` per page-canon §6's explicit `/ad
 | `/admin/settings/studio` | `Admin/Settings/StudioSettingsPage.razor` | `redirect` | `MainLayout` / **staff** — a deep-link fallback (#1890) redirecting into `/admin/settings?active=studio`; verified in #2312, not a violation |
 | `/admin/settings/disciplines` | `Admin/Settings/DisciplinesSettingsPage.razor` | `redirect` | `MainLayout` / **staff** — a deep-link fallback (#1890) redirecting into `/admin/settings?active=disciplines`; verified in #2312, not a violation |
 | `/admin/settings/telegram` | `Admin/Settings/Telegram/TelegramSettingsPage.razor` | `redirect` | gate / auth — a deep-link fallback (#1890) redirecting into `/admin/settings?active=telegram`; verified in #2312, not a violation |
+
+## Platform — `/platform/*` · `MainLayout`
+
+Surfaces that administer the **platform**, not a studio. `PlatformAdmin` is authorization, not a facet
+(DEC-075) — there is no ring to project these into, which is why they are dedicated routes and not feed
+cells (`pages/platform/legal/spec.md` → *Why this is not a feed cell*).
+
+| Route | Page | Kind | Auth |
+|---|---|---|---|
+| `/platform/legal` | `Platform/Legal/LegalDocumentsPage.razor` | `admin-op` | auth + **platform-admin** gate rendered in-page (`IClientPermissionCheck` → `AuthorizationPolicies.PlatformAdmin`), not a route attribute — see the spec's *permission-denied* state and the note below |
+| `/platform/legal/{Id:guid}` | `Platform/Legal/LegalDocumentEditorPage.razor` | `drill-in` | as above |
+
+**Why the gate is in-page here.** A route-level `[Authorize(Policy = …)]` falls through
+`Routes.razor` → `NotAuthorized` → `RedirectToSignIn`, which sends an authenticated-but-unauthorized
+user to `/error/403`. That reads as a failure the user can fix, and the spec requires the opposite: a
+signed-in Host must be told the platform owns these documents. The in-page check calls the SAME
+evaluator (`IClientPermissionCheck` wraps `IAuthorizationService`), before any data call.
 
 ## Notes on completeness
 

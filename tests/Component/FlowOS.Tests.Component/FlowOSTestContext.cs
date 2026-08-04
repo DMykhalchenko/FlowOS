@@ -104,6 +104,11 @@ public abstract class FlowOSTestContext : BunitContext
         // IAuthorizationService against real policies rather than relying on this component-test stub.
         Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
 
+        // #3553 — /platform/legal's two pages resolve the platform-admin question through its own named
+        // primitive (PlatformAdmin is authorization, not a facet). Wraps the stub above, so it allows by
+        // default here; a test exercising the denied state registers its own.
+        Services.AddScoped<IPlatformAdminGate, PlatformAdminGate>();
+
         // Mirror the app's cross-cutting localization DI so any component/layout that embeds a
         // localized control (e.g. FlowLanguageSwitcher in the header) renders under bUnit.
         Services.AddLogging();

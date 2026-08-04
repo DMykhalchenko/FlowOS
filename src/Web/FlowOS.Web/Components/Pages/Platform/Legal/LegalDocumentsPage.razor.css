@@ -1,0 +1,262 @@
+/* Legal document authoring — version ledger (spec: docs/ui/pages/platform/legal).
+   Lines, not boxes (component-canon §1/§3): hairline-divided rows, no card frame, no panel.
+   Status = coloured dot + text, never colour alone. Washi tokens only. */
+
+.lg-list {
+    display: block;
+    /* The shell's .flow-content carries the dock reserve (#3315); this is just the list's own gutter,
+       matching the sibling ledger at /practitioner/content. */
+    padding-bottom: 24px;
+}
+
+.lg-head {
+    padding: 2px 20px 12px;
+}
+
+.lg-title {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--sumi);
+    margin: 0;
+}
+
+.lg-sub {
+    font-size: 11px;
+    color: var(--sumi-3);
+    font-family: var(--num);
+    margin-top: 4px;
+}
+
+.lg-group {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--sumi-2);
+    letter-spacing: .02em;
+    margin: 22px 0 2px;
+    padding: 0 20px;
+}
+
+/* ── flat divided rows — whole-row link, no box ─────────────────────────── */
+.lg-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.lg-row-item {
+    margin: 0;
+}
+
+.lg-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 20px;
+    min-height: 44px;
+    position: relative;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.lg-row::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.lg-row-item:last-child .lg-row::after {
+    display: none;
+}
+
+.lg-row:hover {
+    background: var(--paper-2);
+}
+
+.lg-row:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
+
+/* A superseded or draft version is quieter, but never hidden — a consent record points at it.
+   The de-emphasis is carried by the DOT's colour, not by dimming the row: a row-level opacity
+   multiplies every ink under it, and measured live it took «Замінено» to 1.55:1 (AA wants 4.5). */
+.lg-row.past .lg-ver {
+    color: var(--sumi-2);
+}
+
+.lg-ver {
+    font-family: var(--num);
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--sumi);
+    flex: none;
+    width: 34px;
+}
+
+.lg-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.lg-eff {
+    display: block;
+    font-size: 11px;
+    color: var(--sumi-2);
+    margin-top: 2px;
+}
+
+.lg-loc {
+    font-size: 11px;
+    color: var(--sumi-2);
+    font-family: var(--num);
+    flex: none;
+    white-space: nowrap;
+}
+
+.lg-chev {
+    color: var(--sumi-4);
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+/* ── status pill — dot + text, no подложка (component-canon §Status) ────── */
+/* Measured against the page background: --sumi-3 is 2.96:1 (light) and --sumi-4 is 1.78:1, so a
+   status WORD tinted with either fails AA outright — and «never colour alone» is not satisfied by
+   text nobody can read. So the text is always --sumi-2 (5.99 / 7.25) and the DOT carries the state's
+   colour. Same reading as #3393, one level up. */
+.lg-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--sumi-2);
+}
+
+.lg-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+}
+
+.lg-pill-pub .lg-dot {
+    background: var(--take);
+}
+
+.lg-pill-draft .lg-dot {
+    background: var(--sumi-3);
+}
+
+.lg-pill-old .lg-dot {
+    background: var(--sumi-4);
+}
+
+/* ── quiet inline create link — NOT a toolbar button ────────────────────── */
+.lg-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 14px 20px;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    color: var(--take);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.lg-add:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.lg-add:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.lg-add-plus {
+    font-size: 16px;
+    line-height: 1;
+}
+
+/* ── empty / permission-denied — quiet in-page copy, no boxed panel ─────── */
+.lg-state {
+    padding: 32px 20px 8px;
+    color: var(--sumi-2);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.lg-state b {
+    display: block;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--sumi);
+    margin-bottom: 6px;
+}
+
+.lg-state p {
+    margin: 0;
+}
+
+.lg-state .lg-add {
+    padding-left: 0;
+}
+
+/* ── loading skeleton rows ──────────────────────────────────────────────── */
+.lg-sk {
+    padding: 14px 20px;
+    position: relative;
+}
+
+.lg-sk::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.lg-sk-a,
+.lg-sk-b {
+    display: block;
+    height: 11px;
+    border-radius: 4px;
+    background: var(--paper-deep);
+    opacity: .7;
+}
+
+.lg-sk-a {
+    width: 52%;
+}
+
+.lg-sk-b {
+    width: 34%;
+    margin-top: 8px;
+    height: 9px;
+    opacity: .5;
+}
+
+/* wide: a comfortable master column, not full-bleed */
+@media (min-width: 880px) {
+    .lg-list {
+        max-width: 720px;
+    }
+}

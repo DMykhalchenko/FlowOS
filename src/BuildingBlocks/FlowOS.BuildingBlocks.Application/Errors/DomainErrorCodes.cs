@@ -192,6 +192,12 @@ public static class DomainErrorCodes
         public const string TranslationRequired = "legal.translation_required";
         public const string EffectiveDateInFuture = "legal.effective_date_in_future";
 
+        // Raised by the TRANSLATION, not by the version — LegalDocumentTranslation.Create/Replace and
+        // LegalBody. Both reach an author through the editor's per-locale fields (#3553), which is why
+        // they are here: without a sentence the generic catch shows «legal.title_required» verbatim.
+        public const string TitleRequired = "legal.title_required";
+        public const string BodyTooLong = "legal.body_too_long";
+
         // Raised only by a lost race, not by anything the author did wrong — so the message says "try
         // again", not "you cannot do this".
         public const string ConcurrentPublish = "legal.concurrent_publish";
