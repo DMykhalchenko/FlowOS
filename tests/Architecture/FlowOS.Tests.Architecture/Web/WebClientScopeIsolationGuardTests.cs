@@ -216,9 +216,15 @@ public sealed class WebClientScopeIsolationGuardTests
         // verifying #3191; a component test runs no circuit and no database, so no suite reached it. Each now
         // opens its own IServiceScopeFactory child scope per load (the followed legs resolve DiscoveryFeedSource
         // from that scope too, isolating it for this path).
+        // TeacherFeedSource migrated (#3574): it held GetTeacherFeedHandler + ITenantRepository +
+        // IHallRepository and backs the teacher's «Розклад» group on the /me/feed ring, so its read raced
+        // the page's own queries on the circuit's DbContext — reproduced live on a dev server against clean
+        // main: «A second operation was started on this context instance» out of
+        // StudioInstructorRepository.GetByLinkedActorIdsAsync, degraded by SafeLoadAsync into an empty
+        // cell. Each load now opens its own IServiceScopeFactory child scope; the race itself is covered
+        // behaviourally by TeacherFeedSourceScopeIsolationTests (the shape guard here cannot see a race).
         "DiscoveryFeedSource",
         "HostFeedSource",
-        "TeacherFeedSource",
         "NewStudentsFeedSource",
         // #3406 — these were never migrated; they were INVISIBLE. Both inject an unmigrated client
         // rather than a bare handler, and until #3440 the check read the type-name suffix, so

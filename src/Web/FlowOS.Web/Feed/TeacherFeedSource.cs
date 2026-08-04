@@ -2,29 +2,34 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Feed;
 
 // «Розклад» — the teacher's own upcoming booking-open slots.
 internal sealed class TeacherFeedSource
 {
-    private readonly GetTeacherFeedHandler _feed;
-    private readonly ITenantRepository _tenants;
-    private readonly IHallRepository _halls;
+    // #3574 / #2721 / ADR-0014 — NOTHING circuit-lifetime is held here. This source loads on the same
+    // circuit as the rest of /me/feed, so its handler's read raced the page's own queries on the one
+    // Scoped DbContext: «A second operation was started on this context instance» out of
+    // StudioInstructorRepository.GetByLinkedActorIdsAsync, and SafeLoadAsync degraded «Розклад» to an
+    // empty cell rather than an error the reader could see. Each load runs in its own child scope.
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public TeacherFeedSource(GetTeacherFeedHandler feed, ITenantRepository tenants, IHallRepository halls)
-    {
-        _feed = feed;
-        _tenants = tenants;
-        _halls = halls;
-    }
+    public TeacherFeedSource(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
         PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to)
     {
-        var slots = await _feed
+        // ONE private scope for the whole load (unit-of-work granularity, ADR-0014).
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var feed = scope.ServiceProvider.GetRequiredService<GetTeacherFeedHandler>();
+        var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
+        var halls = scope.ServiceProvider.GetRequiredService<IHallRepository>();
+
+        var slots = await feed
             .HandleAsync(new GetTeacherFeedQuery(actorId, from, to), CancellationToken.None)
             .ConfigureAwait(false);
-        return await FeedSlotMapper.MapAsync(slots, _tenants, _halls, CancellationToken.None).ConfigureAwait(false);
+        return await FeedSlotMapper.MapAsync(slots, tenants, halls, CancellationToken.None).ConfigureAwait(false);
     }
 }
