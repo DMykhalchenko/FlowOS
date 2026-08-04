@@ -101,8 +101,13 @@
     height: 16px;
     padding: 0 4px;
     border-radius: 8px;
-    background: var(--take);
-    color: #fff;
+    /* #3575 — --take-dark, not --take, and --ink-on-take, not a #fff literal. A literal ink cannot be
+       wrong in ONE theme; it is simply never checked in the other: white measured 4.85:1 on light
+       --take and 2.77:1 on dark --take, since --take is itself themed. Canon already settled the pair
+       (#3393, design-tokens.md): a filled take surface carrying --ink-on-take text uses --take-dark,
+       which clears AA in both themes — 4.71:1 light, 8.11:1 dark. */
+    background: var(--take-dark);
+    color: var(--ink-on-take);
     font-size: 10px;
     font-weight: 650;
     line-height: 16px;

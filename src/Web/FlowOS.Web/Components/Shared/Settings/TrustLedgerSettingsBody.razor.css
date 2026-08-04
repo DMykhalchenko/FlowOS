@@ -203,7 +203,9 @@
     }
 
     .tl-btn:disabled { opacity: .45; cursor: not-allowed; }
-    .tl-btn--primary { background: var(--take, #5e7a3f); color: #fff; }
+    /* #3575 — the same theme-blind pair as the bell badge: #fff on --take is 4.85:1 light, 2.77:1 dark.
+       Canon's filled-take pair (#3393): --take-dark carrying --ink-on-take, AA in both themes. */
+    .tl-btn--primary { background: var(--take-dark, #6e8c4a); color: var(--ink-on-take, #181712); }
 
     .tl-message {
         margin: 0;
