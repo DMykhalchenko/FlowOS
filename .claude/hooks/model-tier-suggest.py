@@ -14,10 +14,17 @@ and usage-budget.py for the running-total line this nudge sits next to.
 Design directly reuses the #3028 / #2545 lesson from context-surface.py and
 canon-remind: a nudge that fires on every prompt trains the reader to skip it,
 which is strictly worse than silence. So:
-  * classification requires a HIGH-confidence signal — at least two matched
-    mechanical keywords with zero reasoning keywords (or vice versa with at
-    least one reasoning keyword and zero mechanical ones). Anything ambiguous
-    or low-signal stays silent.
+  * classification requires a HIGH-confidence signal — the minimum absolute
+    hit count for a direction (2 mechanical / 1 reasoning), AND, when the
+    opposite direction is non-zero, that direction must DOMINATE it by
+    DOMINANCE_RATIO. Anything ambiguous or low-signal stays silent.
+  * this replaced a zero-opposite veto (#936): structured text (an issue's
+    metadata, template boilerplate) always contributes a few opposite-direction
+    words regardless of topic, so a hard veto made the hook systematically
+    silent on exactly the structured prompts it most needs to classify —
+    measured on FlowOS#3554 (10 reasoning hits vs 4 mechanical-scaffolding
+    hits, classified None under the old rule). Dominance lets the stronger
+    signal win instead of letting the weaker one silently cancel it.
   * even a high-confidence classification is suppressed if it is the same
     direction as the last one emitted THIS session — the point is to flag a
     TIER CHANGE, not to repeat "this looks mechanical" on every one of twenty
@@ -59,10 +66,17 @@ from pathlib import Path
 STATE_DIR = os.path.join(os.environ.get("TMPDIR", "/tmp"), "flowos-model-tier-suggest")
 REPORT_WINDOW = 20  # how many emissions to keep per session for --report
 
-# Require >=2 matches with zero opposite-signal matches before speaking at all —
-# a single incidental word ("fix the format of this ADR") must not fire.
+# Require >=2 matches (or 1, for reasoning) before speaking at all — a single
+# incidental word ("fix the format of this ADR") must not fire.
 MIN_MECHANICAL_HITS = 2
 MIN_REASONING_HITS = 1
+
+# A direction is confident enough to speak once it either has zero opposing
+# hits, or outnumbers them by at least this ratio (#936). A hard zero-opposite
+# veto made the hook mute on structured text (an issue's metadata/template
+# boilerplate always contributes a few opposite-direction words), so dominance
+# — not absence — is now the bar.
+DOMINANCE_RATIO = 2.0
 
 MECHANICAL_KEYWORDS = [
     "run", "rerun", "re-run", "merge", "rebase", "deploy", "poll", "polling",
@@ -118,9 +132,9 @@ def classify(prompt):
     text = strip_injected(prompt).lower()
     mech = _count_hits(text, MECHANICAL_KEYWORDS)
     reason = _count_hits(text, REASONING_KEYWORDS)
-    if reason >= MIN_REASONING_HITS and mech == 0:
+    if reason >= MIN_REASONING_HITS and (mech == 0 or reason >= mech * DOMINANCE_RATIO):
         return "reasoning"
-    if mech >= MIN_MECHANICAL_HITS and reason == 0:
+    if mech >= MIN_MECHANICAL_HITS and (reason == 0 or mech >= reason * DOMINANCE_RATIO):
         return "mechanical"
     return None
 

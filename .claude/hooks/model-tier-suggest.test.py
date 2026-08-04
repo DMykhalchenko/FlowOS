@@ -55,8 +55,20 @@ def test_single_incidental_word_silent() -> None:
 
 
 def test_mixed_signal_silent() -> None:
-    p = "run the tests, then think about whether this violates a tenant invariant"
-    check("mixed mechanical+reasoning -> silent (ambiguous)", mts.classify(p) is None, mts.classify(p))
+    p = "merge and rebase this, but first decide on the architecture"
+    check("evenly mixed mechanical+reasoning (2 vs 2, no dominance) -> silent",
+          mts.classify(p) is None, mts.classify(p))
+
+
+def test_dominant_reasoning_over_scaffolding_classified() -> None:
+    # #936: a real issue's structured text (FlowOS#3554) carried 10 reasoning
+    # hits against 4 mechanical-scaffolding hits — the old zero-opposite veto
+    # went silent on this; dominance (>=2:1) must call it reasoning.
+    p = ("Why should this aggregate's invariant live in the domain, not the "
+         "handler? We need to decide the tenant boundary and review the "
+         "architecture design before touching build status or git.")
+    check("dominant reasoning over mechanical scaffolding -> reasoning",
+          mts.classify(p) == "reasoning", mts.classify(p))
 
 
 def test_generic_prompt_silent() -> None:
