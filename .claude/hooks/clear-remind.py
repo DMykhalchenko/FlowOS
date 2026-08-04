@@ -16,10 +16,14 @@ hook's stdout is shown to the user and dropped before the agent sees it (#2545, 
 Deduped per session per closing event, fail-open (a nudge must never block a tool result).
 """
 
+import collections
+import importlib.util
 import json
 import os
 import re
 import sys
+import time
+from pathlib import Path
 
 # Task-closing verbs and the positive success marker each prints. Requiring a positive marker
 # (not merely "no error") is what "only on success" means and keeps the nudge honest: a cross-
@@ -62,12 +66,133 @@ def classify(command: str, output: str) -> tuple[str, str] | None:
 
 
 _MESSAGE = (
-    "🧹 Task boundary — `{verb}` succeeded. Consider **/clear** before the next issue. "
+    "🧹 Task boundary — `{verb}` succeeded. Consider **/clear** before the next issue.{cost} "
     "A fresh session re-reads a small context; a long-running one re-reads its whole "
     "accumulated context on every tool call — that cache-read is ~98% of token spend "
     "(the session-bootstrap usage line shows the running total). /clear is yours to run — "
     "not automatic — so it only happens if you do it here."
 )
+
+# ── the number the nudge is arguing from (FlowOS#3280 -> flowos-ops#956) ─────────────────────
+#
+# A generic reminder is the shape that gets skipped — the lesson `context-surface` was rewritten
+# around twice. The decision at a task boundary is not "should I clear" in the abstract, it is
+# "am I at $0.13 a turn or at $0.75", and the agent has that number without showing it.
+#
+# Measured on flowos-ops#916: cost per HOUR is flat (~$18-19/h in a 28-hour session and a
+# one-hour one alike), while cost per TURN grows with context — $0.14 at 190k cache-read,
+# $0.75 at 927k. So the lever is turns-in-a-big-context, which is exactly what /clear resets.
+#
+# The baseline is this session's OWN first turns, not a constant: a hardcoded "fresh costs
+# $0.13" rots the moment pricing or the bootstrap size changes, and a measured comparison
+# cannot be wrong about the thing it is comparing.
+_SAMPLE = 8                     # turns averaged at each end
+_READ_BUDGET_S = 1.0            # never delay a task-closing command
+_USAGE_HINT = '"usage"'         # cheap prefilter: skip json.loads on lines that cannot matter
+
+
+def _pricing_module():
+    """usage-budget.py holds the one pricing table (flowos-ops#827). Import it rather than
+    copying the rates — a second copy drifts silently the next time Anthropic reprices."""
+    try:
+        path = Path(__file__).resolve().parent / "usage-budget.py"
+        spec = importlib.util.spec_from_file_location("flowos_usage_budget", path)
+        if spec is None or spec.loader is None:
+            return None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    except Exception:
+        return None
+
+
+def _session_log(projects_dir: Path, session_id: str) -> Path | None:
+    try:
+        for candidate in projects_dir.glob(f"*/{session_id}.jsonl"):
+            return candidate
+    except Exception:
+        return None
+    return None
+
+
+def turn_costs(path: Path, pricing, now_fn=time.monotonic, budget_s: float = _READ_BUDGET_S):
+    """(first_n, last_n) per-turn costs, or None if the file could not be read in budget.
+
+    Returning None on a budget miss is deliberate: a partial read gives the HEAD of the session
+    and not its tail, and the tail is the number being argued from. Reporting the head as "now"
+    would be a figure that is precise, wrong, and unfalsifiable by the reader."""
+    head: list[float] = []
+    tail: collections.deque = collections.deque(maxlen=_SAMPLE)
+    seen: set = set()
+    started = now_fn()
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                if now_fn() - started > budget_s:
+                    return None
+                if _USAGE_HINT not in line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except Exception:
+                    continue
+                msg = rec.get("message")
+                if not isinstance(msg, dict):
+                    continue
+                usage = msg.get("usage")
+                if not isinstance(usage, dict):
+                    continue
+                # Claude Code repeats each assistant message's usage across lines; ccusage
+                # dedupes on the same pair, and without it the total roughly doubles.
+                key = (msg.get("id"), rec.get("requestId"))
+                if key in seen:
+                    continue
+                seen.add(key)
+                cost = pricing._cost(msg.get("model", ""), usage)
+                if len(head) < _SAMPLE:
+                    head.append(cost)
+                tail.append(cost)
+    except Exception:
+        return None
+    if not tail:
+        return None
+    return head, list(tail)
+
+
+def cost_sentence(sampled) -> str:
+    """One clause naming the current per-turn cost, and the session's own opening rate when the
+    two are far enough apart to be an argument rather than noise. Empty when unknown — a wrong
+    number here is worse than none, and silence leaves the generic nudge intact."""
+    if not sampled:
+        return ""
+    head, tail = sampled
+    now = sum(tail) / len(tail)
+    if now <= 0:
+        return ""
+    # Same turns at both ends means a short session: report the rate, claim no trend.
+    early = sum(head) / len(head) if len(head) >= _SAMPLE and len(tail) >= _SAMPLE else None
+    if early and early > 0 and now >= early * 1.5:
+        return f" This session is at ~${now:.2f}/turn, up from ~${early:.2f} in its first turns."
+    return f" This session is at ~${now:.2f}/turn."
+
+
+def session_cost_sentence(session_id: str) -> str:
+    """Fail-open end to end: no projects dir, no log, no pricing module, a slow disk or a
+    malformed line all mean the nudge goes out without a figure, never that it goes out late."""
+    try:
+        if not session_id:
+            return ""
+        pricing = _pricing_module()
+        if pricing is None:
+            return ""
+        projects = Path(os.environ.get("FLOWOS_USAGE_PROJECTS_DIR")
+                        or (Path.home() / ".claude" / "projects"))
+        log = _session_log(projects, session_id)
+        if log is None:
+            return ""
+        return cost_sentence(turn_costs(log, pricing))
+    except Exception:
+        return ""
 
 
 def main() -> int:
@@ -100,7 +225,8 @@ def main() -> int:
 
         json.dump(
             {"hookSpecificOutput": {"hookEventName": "PostToolUse",
-                                    "additionalContext": _MESSAGE.format(verb=verb)}},
+                                    "additionalContext": _MESSAGE.format(
+                                        verb=verb, cost=session_cost_sentence(session))}},
             sys.stdout,
         )
         sys.stdout.write("\n")
