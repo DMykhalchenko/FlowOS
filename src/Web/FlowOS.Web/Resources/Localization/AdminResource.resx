@@ -2959,4 +2959,73 @@
   <data name="IntegrationsSettings.Cap.WebhookEvents" xml:space="preserve">
     <value>Webhook events</value>
   </data>
+  <data name="Legal.Heading" xml:space="preserve">
+    <value>Legal documents</value>
+  </data>
+  <data name="Legal.KindPrivacyPolicy" xml:space="preserve">
+    <value>Privacy Policy</value>
+  </data>
+  <data name="Legal.KindTermsOfService" xml:space="preserve">
+    <value>Terms of Service</value>
+  </data>
+  <data name="Legal.StatusDraft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="Legal.StatusPublished" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="Legal.StatusSuperseded" xml:space="preserve">
+    <value>Superseded</value>
+  </data>
+  <data name="Legal.EffectiveFrom" xml:space="preserve">
+    <value>in force from {0}</value>
+  </data>
+  <data name="Legal.NotPublished" xml:space="preserve">
+    <value>not published</value>
+  </data>
+  <data name="Legal.NewVersion" xml:space="preserve">
+    <value>New version</value>
+  </data>
+  <data name="Legal.EmptyHeading" xml:space="preserve">
+    <value>No version exists yet</value>
+  </data>
+  <data name="Legal.EmptyBody" xml:space="preserve">
+    <value>/privacy and /terms currently show “document unavailable”. Create the first version so those pages start working.</value>
+  </data>
+  <data name="Legal.DeniedHeading" xml:space="preserve">
+    <value>These documents belong to the platform</value>
+  </data>
+  <data name="Legal.DeniedBody" xml:space="preserve">
+    <value>The privacy policy and the terms of service are maintained by the platform, not by a studio. If you need them changed, contact the platform owner.</value>
+  </data>
+  <data name="Legal.DeniedBack" xml:space="preserve">
+    <value>Back to the feed</value>
+  </data>
+  <data name="Legal.NotFoundHeading" xml:space="preserve">
+    <value>That version was not found</value>
+  </data>
+  <data name="Legal.NotFoundBody" xml:space="preserve">
+    <value>It may have been removed, or the link may be wrong.</value>
+  </data>
+  <data name="Legal.ImmutableNote" xml:space="preserve">
+    <value>A published version cannot be edited: people have already accepted this text. To change the document, create a new version — it will supersede the one in force.</value>
+  </data>
+  <data name="Legal.FieldTitle" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Legal.FieldBody" xml:space="preserve">
+    <value>Text (Markdown)</value>
+  </data>
+  <data name="Legal.DockAria" xml:space="preserve">
+    <value>Version actions</value>
+  </data>
+  <data name="Legal.TitleRequiredBeforeBody" xml:space="preserve">
+    <value>Add a title for this language — the text is not saved without one.</value>
+  </data>
+  <data name="Legal.Saved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="Legal.PublishedNotice" xml:space="preserve">
+    <value>Published. This version is now in force and can no longer be edited.</value>
+  </data>
 </root>

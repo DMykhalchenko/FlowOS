@@ -1,0 +1,304 @@
+@page "/platform/legal/{Id:guid}"
+@attribute [Authorize]
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Modules.ContentHub.Domain.Aggregates
+@using FlowOS.Web.ContentHub
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject ILegalDocumentAdminClient LegalClient
+@inject IPlatformAdminGate PlatformAdmin
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+@inject ILogger<LegalDocumentEditorPage> Logger
+
+@* Legal version editor (spec: docs/ui/pages/platform/legal/spec.md → «The editor»).
+   A published version is IMMUTABLE — editing text somebody already consented to would silently
+   rewrite what they agreed to — so its fields render read-only, and fully readable, rather than
+   disabled-looking or absent. Amending is «+ Нова версія» → publish → supersedes.
+   There is no «Зберегти» key: each locale field commits on blur, like a settings row. *@
+
+<PageTitle>@(_version is null ? Localizer["Legal.Heading"] : KindName(_version.Kind)) — FlowOS</PageTitle>
+
+@if (_state == EditorState.Denied)
+{
+    <div class="le-state" role="status">
+        <b>@Localizer["Legal.DeniedHeading"]</b>
+        <p>@Localizer["Legal.DeniedBody"]</p>
+        <a class="le-link" href="/me/feed">@Localizer["Legal.DeniedBack"]</a>
+    </div>
+}
+else if (_state == EditorState.Loading)
+{
+    @* Reserves the form's own dimensions — a header line and one field pair per locale — so the real
+       content lands without shifting anything. *@
+    <div class="le-editor" aria-busy="true" aria-label="@Shared["Common.Loading"]">
+        <div class="le-sk le-sk-head"></div>
+        @foreach (var _ in _locales)
+        {
+            <div class="le-fld"><i class="le-sk le-sk-label"></i><i class="le-sk le-sk-line"></i></div>
+            <div class="le-fld"><i class="le-sk le-sk-label"></i><i class="le-sk le-sk-area"></i></div>
+        }
+    </div>
+}
+else if (_version is null)
+{
+    <div class="le-state" role="alert">
+        <b>@Localizer["Legal.NotFoundHeading"]</b>
+        <p>@Localizer["Legal.NotFoundBody"]</p>
+        <a class="le-link" href="/platform/legal">@Shared["Common.Back"]</a>
+    </div>
+}
+else
+{
+    var readOnly = _version.Status != LegalDocumentStatus.Draft;
+    var status = StatusOf(_version.Status);
+
+    <section class="le-editor" aria-labelledby="legal-editor-title">
+        <header class="le-head">
+            <h1 id="legal-editor-title" class="le-kind">@KindName(_version.Kind)</h1>
+            <span class="le-ver">v@(_version.Version)</span>
+            <span class="le-pill le-pill-@status.Key">
+                <span class="le-dot" aria-hidden="true"></span>@status.Label
+            </span>
+        </header>
+
+        @if (readOnly)
+        {
+            @* Said once, up front — not left to be discovered by finding the fields inert. *@
+            <p class="le-note" role="note">@Localizer["Legal.ImmutableNote"]</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        @foreach (var locale in _locales)
+        {
+            var code = locale;
+            var draft = _fields[code];
+
+            <h2 class="le-locale">@LocaleName(code)</h2>
+
+            @if (readOnly)
+            {
+                <div class="le-fld le-fld-ro">
+                    <span class="le-fld-label">@Localizer["Legal.FieldTitle"]</span>
+                    <div class="le-fld-in">@(string.IsNullOrEmpty(draft.Title) ? "—" : draft.Title)</div>
+                </div>
+                <div class="le-fld le-fld-ro">
+                    <span class="le-fld-label">@Localizer["Legal.FieldBody"]</span>
+                    <div class="le-fld-area">@(string.IsNullOrEmpty(draft.Body) ? "—" : draft.Body)</div>
+                </div>
+            }
+            else
+            {
+                <label class="le-fld">
+                    <span class="le-fld-label">@Localizer["Legal.FieldTitle"]</span>
+                    <input class="le-fld-in" type="text" value="@draft.Title" disabled="@_isMutating"
+                           @onchange="@(e => CommitAsync(code, title: (string?)e.Value, body: null))" />
+                </label>
+                <label class="le-fld">
+                    <span class="le-fld-label">@Localizer["Legal.FieldBody"]</span>
+                    <textarea class="le-fld-area" rows="8" disabled="@_isMutating"
+                              @onchange="@(e => CommitAsync(code, title: null, body: (string?)e.Value))">@draft.Body</textarea>
+                </label>
+            }
+        }
+
+        <div class="le-dock" role="toolbar" aria-label="@Localizer["Legal.DockAria"]">
+            <button type="button" class="le-key" @onclick="GoBack">@Shared["Common.Back"]</button>
+            @if (!readOnly)
+            {
+                <button type="button" class="le-key le-key-prim" disabled="@_isMutating" @onclick="PublishAsync">
+                    @Shared["Common.Publish"]
+                </button>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // Default culture first — the author writes uk and translates from it.
+    private static readonly IReadOnlyList<string> _locales =
+        [SupportedCultures.Default, .. SupportedCultures.Codes.Where(c => c != SupportedCultures.Default)];
+
+    private readonly Dictionary<string, LocaleDraft> _fields = [];
+    private LegalDocumentVersionDto? _version;
+    private EditorState _state = EditorState.Loading;
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isMutating;
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Same evaluator as [Authorize(Policy = …)], applied before any data call — see the list page
+        // for why the route-level attribute cannot produce this state.
+        if (!await PlatformAdmin.IsPlatformAdminAsync(AuthenticationStateTask))
+        {
+            _state = EditorState.Denied;
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _version = await LegalClient.GetVersionAsync(Id, CancellationToken.None);
+            Rebind();
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _isSuccess = false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Loading legal document version {VersionId} failed", Id);
+            _message = Shared["Common.UnexpectedError"];
+            _isSuccess = false;
+        }
+        finally
+        {
+            _state = EditorState.Ready;
+        }
+    }
+
+    // A locale with no translation yet binds to empty rather than being hidden, so adding one is not
+    // a separate discovery problem.
+    private void Rebind()
+    {
+        _fields.Clear();
+        foreach (var locale in _locales)
+        {
+            var translation = _version?.Translations.FirstOrDefault(t => t.Locale == locale);
+            _fields[locale] = new LocaleDraft(translation?.Title ?? string.Empty, translation?.BodyMarkdown ?? string.Empty);
+        }
+    }
+
+    /// <summary>
+    /// One field committed on blur. The half that did not change is read from <c>_fields</c>, not from
+    /// the markup's render-time closure — the two disagree the moment the sibling field commits first.
+    /// </summary>
+    private async Task CommitAsync(string locale, string? title, string? body)
+    {
+        var current = _fields[locale];
+        var nextTitle = title ?? current.Title;
+        var nextBody = body ?? current.Body;
+        _fields[locale] = new LocaleDraft(nextTitle, nextBody);
+
+        if (nextTitle == current.Title && nextBody == current.Body)
+            return;
+
+        // The aggregate refuses a translation with no title (legal.title_required). An empty locale the
+        // author never touched is a normal state, so it is not an error — it is simply not written yet.
+        if (string.IsNullOrWhiteSpace(nextTitle))
+        {
+            if (!string.IsNullOrWhiteSpace(nextBody))
+            {
+                _message = Localizer["Legal.TitleRequiredBeforeBody"];
+                _isSuccess = false;
+            }
+
+            return;
+        }
+
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            _version = await LegalClient.SetTranslationAsync(Id, locale, nextTitle, nextBody, CancellationToken.None);
+            Rebind();
+            _message = Localizer["Legal.Saved"];
+            _isSuccess = true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _isSuccess = false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving the {Locale} translation of version {VersionId} failed", locale, Id);
+            _message = Shared["Common.UnexpectedError"];
+            _isSuccess = false;
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task PublishAsync()
+    {
+        if (_isMutating) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            _version = await LegalClient.PublishAsync(Id, CancellationToken.None);
+            Rebind();
+            _message = Localizer["Legal.PublishedNotice"];
+            _isSuccess = true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _isSuccess = false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Publishing legal document version {VersionId} failed", Id);
+            _message = Shared["Common.UnexpectedError"];
+            _isSuccess = false;
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private void GoBack() => Navigation.NavigateTo("/platform/legal");
+
+    private string KindName(LegalDocumentKind kind) => kind switch
+    {
+        LegalDocumentKind.PrivacyPolicy => Localizer["Legal.KindPrivacyPolicy"],
+        _ => Localizer["Legal.KindTermsOfService"],
+    };
+
+    private (string Key, string Label) StatusOf(LegalDocumentStatus status) => status switch
+    {
+        LegalDocumentStatus.Published => ("pub", Localizer["Legal.StatusPublished"].Value),
+        LegalDocumentStatus.Superseded => ("old", Localizer["Legal.StatusSuperseded"].Value),
+        _ => ("draft", Localizer["Legal.StatusDraft"].Value),
+    };
+
+    private static string LocaleName(string code)
+    {
+        var native = CultureInfo.GetCultureInfo(code).NativeName;
+        return native.Length == 0 ? code : char.ToUpper(native[0], CultureInfo.InvariantCulture) + native[1..];
+    }
+
+    private readonly record struct LocaleDraft(string Title, string Body);
+
+    private enum EditorState { Loading, Ready, Denied }
+}

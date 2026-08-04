@@ -193,6 +193,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorization(FlowOSAuthorizationPolicies.Configure);
 builder.Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
+builder.Services.AddScoped<IPlatformAdminGate, PlatformAdminGate>();
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/account/sign-in";
@@ -256,6 +257,7 @@ builder.Services.AddScoped<IPublicContentClient, PublicContentClient>();
 builder.Services.AddScoped<IPlatformContentAdminClient, PlatformContentAdminClient>();
 builder.Services.AddScoped<IPublicPlatformContentClient, PublicPlatformContentClient>();
 builder.Services.AddScoped<IPublicLegalDocumentClient, PublicLegalDocumentClient>();
+builder.Services.AddScoped<ILegalDocumentAdminClient, LegalDocumentAdminClient>();
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();

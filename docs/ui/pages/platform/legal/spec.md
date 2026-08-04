@@ -5,7 +5,7 @@
 | **Route** | `/platform/legal` (list) · `/platform/legal/{Id:guid}` (version editor) |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Platform/Legal/LegalDocumentsPage.razor` · `LegalDocumentEditorPage.razor` |
 | **Layout** | `MainLayout` |
-| **Auth** | `[Authorize(Policy = AuthorizationPolicies.PlatformAdmin)]` — `PlatformOwner`/`PlatformAdmin` only, **never** `Host` |
+| **Auth** | `[Authorize]` + an in-page `AuthorizationPolicies.PlatformAdmin` check — `PlatformOwner`/`PlatformAdmin` only, **never** `Host`. Not a route attribute; see below |
 | **Archetype** | Tenant-Desktop — web master-detail, list master + editor detail. **Not a feed** (below). See [`../../ARCHETYPES.md`](../../ARCHETYPES.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §8a — *Legal document*, *Content Hub management*) |
@@ -40,7 +40,7 @@ feed."), and this follows its shape deliberately. The difference that matters is
 
 ## Component inventory
 
-Canon vocabulary ([`../../component-canon.md`](../../component-canon.md)): **Header** · **Feed** (as a
+Canon vocabulary ([`../../../component-canon.md`](../../../component-canon.md)): **Header** · **Feed** (as a
 plain divided list, not projection cards) · **Editor/Form** (§4a). No **Plate**, no filter pills, no
 Inspector.
 
@@ -48,8 +48,22 @@ Inspector.
   because the author's mental model is *the page the reader sees*, not a database kind.
 - **Two groups**, one per `LegalDocumentKind`, each a group heading + its versions newest first.
 - **Flat divided rows**, one per version; hairline `--line` divider; no card border, no `flow-panel`.
-- **Status pill** — `dot + text`: «Чернетка» (`--sumi-3`) · «Опубліковано» (`--take`) · «Замінено»
-  (`--sumi-4`, reduced opacity). Text always present — never colour alone.
+- **Status pill** — `dot + text`. **The DOT carries the colour; the text is always `--sumi-2`.**
+  «Чернетка» (`--sumi-3` dot) · «Опубліковано» (`--take` dot) · «Замінено» (`--sumi-4` dot). Text
+  always present — never colour alone.
+
+  **The mockup already had this right and this prose did not** — `.pill` was `--sumi-2` with only
+  `.dot` tinted, while the sentence here read as though the word took the colour. I implemented the
+  prose. Canon's own rule applies: where an эталон disagrees with the text, the эталон wins, and this
+  is what that rule is for. What the live pass added is the *number*, and the row-opacity half, which
+  neither carried. This spec said the *text* took those colours, plus a row opacity, until it measured:
+  «Замінено» came out at **1.55:1** in light and 1.71:1 in dark, against AA's 4.5. Measured against
+  this page's background, only `--sumi` (11.18 / 13.94) and `--sumi-2` (5.99 / 7.25) clear AA at this
+  size — `--sumi-3` is 2.96 / 3.78, `--sumi-4` is 1.78 / 2.04, and even `--take` is 3.60 in light
+  (the #3393 reading, one level up). **"Never colour alone" is not satisfied by text nobody can
+  read**, so tinting the word was defeating the rule it was written to serve. Version, effective date
+  and the locale list take `--sumi-2` for the same reason — the spec calls them load-bearing. Only the
+  `/privacy · /terms` sub-line stays `--sumi-3`: it is a decorative route hint, not a value.
 - **Create affordance** — «+ Нова версія», a quiet inline link under each group, shown **only when that
   kind has no open draft** (the command refuses a second one: `legal.draft_already_exists`).
 
@@ -73,8 +87,10 @@ A **form** (component-canon §4a): flat line-fields under a header, actions on a
 Never a full-width button, never a bordered card.
 
 - **Header** — kind + `v{N}` + status pill.
-- **A field pair per locale** — «Заголовок» (line field) and «Текст» (a monospace `--num` textarea for
-  Markdown). Locales come from `SupportedCultures`; a locale with no translation yet renders empty
+- **A field pair per locale** — «Заголовок» (line field) and «Текст» (a **monospace** textarea for
+  Markdown — `--font-family-mono`, **not** `--num`: `--num` is `'Zen Kaku Gothic Antique'`, a numeral
+  face, and is not fixed-width. This spec said `--num` until the live pass measured the computed font;
+  the mockup reads as monospace only because it redefines `--num` locally in its own `.stage`). Locales come from `SupportedCultures`; a locale with no translation yet renders empty
   rather than being hidden, so adding one is not a separate discovery problem.
 - **Dock** — «Опублікувати» as the single primary key; «Зберегти» is **not** a key: each locale field
   commits on blur, like a settings row, because a half-written legal document is a normal intermediate
@@ -105,6 +121,16 @@ than leaving the author to discover it by finding the fields inert.
 - **permission-denied** — a signed-in Host reaching the route. Says the platform, not the studio, owns
   these documents; links back to `/me/feed`. It must not read as an error the user can fix.
 
+  **This is why the policy is not a route attribute.** A `[Authorize(Policy = …)]` that fails falls
+  through `Routes.razor` → `NotAuthorized` → `RedirectToSignIn`, which navigates an
+  authenticated-but-unauthorized user to `/error/403` — the page never renders, so the state above is
+  unreachable, and what the Host actually sees is a generic error. The two requirements were mutually
+  exclusive under the current router, found while implementing rather than while writing this spec.
+  So the page carries `[Authorize]` (signed in) and evaluates `AuthorizationPolicies.PlatformAdmin`
+  in `OnInitializedAsync` through `IClientPermissionCheck`, which wraps the **same**
+  `IAuthorizationService` that backs every route attribute (#2723) — one interpretation of the policy,
+  not a second hand-rolled copy — and gates every data call, not just the render.
+
 ## Behaviour
 
 - **Publish** supersedes the current version and publishes this one, in one ordered transaction
@@ -125,7 +151,10 @@ than leaving the author to discover it by finding the fields inert.
 - **No consent-audit view.** The blueprint's audit trail (who consented to which version, when) is
   still deferred (`components/CookieConsent/spec.md`), so this surface can say a version is superseded
   but not how many people accepted it.
-- **This slice must also REGISTER the handlers it calls.** #3567 ships
+- ~~**This slice must also REGISTER the handlers it calls.**~~ **Done** — the four `AddScoped` lines
+  landed in `ContentHubInfrastructureExtensions` in the same change as these pages. Kept below because
+  the reasoning governs what happens if this surface is ever retired: the registrations go with it.
+  #3567 ships
   `DraftLegalDocumentVersionHandler` · `SetLegalDocumentTranslationHandler` ·
   `PublishLegalDocumentHandler` · `GetLegalDocumentVersionsQueryHandler` as library code with unit
   tests, but deliberately **not** in DI: `OrphanedHandlerGuardTests` fails a handler registered and
@@ -133,9 +162,8 @@ than leaving the author to discover it by finding the fields inert.
   no test or screenshot can see the difference because there is no button (#2559). The `AddScoped`
   lines belong in `ContentHubInfrastructureExtensions` **in the same change as these pages**. If this
   surface is ever abandoned, the handlers are deleted, not left registered.
-- **Not yet in `sitemap.md`** — that file is generated from real `@page` directives, so the two routes
-  land there in the PR that adds the pages, not in this spec-first one. Naming it here so the omission
-  is a recorded step rather than something to notice later.
+- ~~**Not yet in `sitemap.md`**~~ **Done** — both routes are recorded under a new *Platform* section,
+  along with the in-page-gate note. The recorded step was taken.
 - **`Platform:Admins` grants only, never revokes** — taking the role away has no surface here, and is
   deliberately not a config-file operation (`docs/architecture/privacy-and-compliance.md` → *Who may
   amend a legal document*).

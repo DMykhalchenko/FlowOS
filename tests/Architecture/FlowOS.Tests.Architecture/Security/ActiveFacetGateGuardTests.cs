@@ -42,6 +42,13 @@ public sealed class ActiveFacetGateGuardTests
         ["FlowOS.Web/Security/ClientPermissionCheck.cs"] = "the primitive being wrapped",
         ["FlowOS.Web/Components/ActiveFacetRoles.cs"] = "the resolver — the one place the question is answered",
 
+        // The platform half of the same idiom (#3553). PlatformAdmin is authorization, not a facet —
+        // FlowOSUser refuses to wear it (#2583, DEC-075) — so there is no active facet to compare
+        // against and membership IS what the effect looks at: amending the platform's legal instruments
+        // reaches the platform whatever hat the person wears. One entry, not one per page, because the
+        // gate lives in this primitive and /platform/legal's two pages inject it.
+        ["FlowOS.Web/Security/PlatformAdminGate.cs"] = "the platform-admin resolver — PlatformAdmin is not a facet",
+
         // The two legitimate askers: which hats are in the wardrobe, and which can still be put on.
         ["FlowOS.Web/Components/Layout/MainLayout.razor"] = "builds the facet switcher — must list every held facet",
         ["FlowOS.Web/Components/Pages/Account/ActivateFacetPage.razor"] = "facet activation — which facets are not yet held",

@@ -1,0 +1,273 @@
+/* Legal version editor — form (component-canon §4a; spec: docs/ui/pages/platform/legal).
+   Flat line-fields under a header, actions on a bottom action-dock. Never a full-width button,
+   never a bordered card. A published version's fields are read-only AND fully readable. */
+
+.le-editor {
+    display: block;
+    /* An ordinary gutter, NOT a dock reserve: the shell's own .flow-content already reserves
+       --dock-fade-h (#3315), so reserving it again here would add a second dock's worth of dead
+       space at the end of every document. Measured at the bottom of the scroll: 255px of clearance
+       below the action dock without it. */
+    padding: 0 20px 24px;
+}
+
+.le-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 2px 0 4px;
+}
+
+.le-kind {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--sumi);
+    margin: 0;
+}
+
+.le-ver {
+    font-family: var(--num);
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+/* ── status pill — dot + text, never colour alone ───────────────────────── */
+/* Same rule as the ledger: the dot carries the state's colour, the word stays readable. */
+.le-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--sumi-2);
+}
+
+.le-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+}
+
+.le-pill-pub .le-dot {
+    background: var(--take);
+}
+
+.le-pill-draft .le-dot {
+    background: var(--sumi-3);
+}
+
+.le-pill-old .le-dot {
+    background: var(--sumi-4);
+}
+
+/* ── immutability note — stated once, above the fields ──────────────────── */
+.le-note {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--sumi-2);
+    margin: 14px 0 4px;
+    padding-left: 10px;
+    border-left: 2px solid var(--line-1);
+}
+
+.le-locale {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 11px;
+    color: var(--sumi-2);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin: 24px 0 0;
+}
+
+/* ── flat line fields ───────────────────────────────────────────────────── */
+.le-fld {
+    display: block;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+/* A form label is load-bearing, so it takes an AA ink: --sumi-3 measures 2.96:1 in light. */
+.le-fld-label {
+    display: block;
+    font-size: 11px;
+    color: var(--sumi-2);
+    margin-bottom: 4px;
+}
+
+.le-fld-in {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--sumi);
+    font-family: var(--sans);
+    font-size: 15px;
+    padding: 2px 0;
+    min-height: 26px;
+}
+
+.le-fld-area {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--sumi);
+    /* --num is NOT monospace in this system ('Zen Kaku Gothic Antique' — a numeral face); the mockup
+       only looks monospace because it defines a local --num of its own. Markdown needs real
+       fixed-width, so it takes the token that actually delivers it. */
+    font-family: var(--font-family-mono);
+    font-size: 13px;
+    line-height: 1.6;
+    padding: 2px 0;
+    resize: vertical;
+}
+
+.le-fld-in:focus-visible,
+.le-fld-area:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+.le-fld-in:disabled,
+.le-fld-area:disabled {
+    opacity: .6;
+}
+
+/* A published version reads as text, not as an inert input — the text stays fully legible. */
+.le-fld-ro .le-fld-in,
+.le-fld-ro .le-fld-area {
+    color: var(--sumi-2);
+}
+
+.le-fld-ro .le-fld-area {
+    white-space: pre-wrap;
+}
+
+/* ── action dock ────────────────────────────────────────────────────────── */
+.le-dock {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+.le-key {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: var(--r-sm);
+    padding: 11px 18px;
+    min-height: 44px;
+    border: 1px solid var(--line-1);
+    background: var(--paper-2);
+    color: var(--sumi);
+    cursor: pointer;
+}
+
+/* --take-dark, not --take: --ink-on-take on plain --take is 3.7:1 (#3393). */
+.le-key-prim {
+    background: var(--take-dark);
+    color: var(--ink-on-take);
+    border-color: transparent;
+    min-height: 48px;
+}
+
+.le-key:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.le-key:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+/* ── loading skeleton — the form's own dimensions, so nothing shifts ────── */
+.le-sk {
+    display: block;
+    border-radius: 4px;
+    background: var(--paper-deep);
+    opacity: .7;
+}
+
+.le-sk-head {
+    height: 20px;
+    width: 46%;
+    margin: 2px 0 14px;
+}
+
+.le-sk-label {
+    height: 9px;
+    width: 22%;
+    margin-bottom: 6px;
+    opacity: .5;
+}
+
+.le-sk-line {
+    height: 20px;
+    width: 68%;
+}
+
+.le-sk-area {
+    height: 128px;
+    width: 100%;
+}
+
+/* ── loading / denied / not-found — quiet copy, no boxed panel ──────────── */
+.le-state {
+    padding: 32px 20px 8px;
+    color: var(--sumi-2);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.le-state b {
+    display: block;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--sumi);
+    margin-bottom: 6px;
+}
+
+.le-state p {
+    margin: 0;
+}
+
+.le-link {
+    display: inline-block;
+    margin-top: 12px;
+    color: var(--take);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.le-link:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* A form column, not the page width (§4a: never full-bleed inputs on desktop). */
+@media (min-width: 880px) {
+    .le-editor {
+        max-width: 640px;
+    }
+}
+
+/* iOS auto-zooms an input whose text is under 16px, which yanks the viewport mid-edit. The mockup's
+   15px/13px is a desktop figure; on a phone the field text wins over the type scale. */
+@media (max-width: 640px) {
+    .le-fld-in,
+    .le-fld-area {
+        font-size: 16px;
+    }
+}
