@@ -342,17 +342,21 @@ function Invoke-CoverageReport {
     }
 }
 
+# Resolve a local flowos-ops checkout: FLOWOS_OPS_PATH env override, else a sibling directory of
+# this repo. Shared by Invoke-Tools (packs the flowos CLI from source) and the demo-* stages
+# (flowos-ops#909 moved compose.demo.yaml's canonical home into flowos-ops/deploy/flowos/demo/).
+function Resolve-OpsPath {
+    $candidate = if ($env:FLOWOS_OPS_PATH) { $env:FLOWOS_OPS_PATH } else { Join-Path $PSScriptRoot "../flowos-ops" }
+    if (Test-Path $candidate) { return (Resolve-Path $candidate).Path }
+    return $null
+}
+
 function Invoke-Tools {
     $packageId = "FlowOS.Ops.CLI"
     $installed = dotnet tool list --global 2>$null | Where-Object { $_ -match "flowos\.ops\.cli" }
 
     # Resolve the ops source: local checkout -> FLOWOS_CLI_SOURCE NuGet feed -> error.
-    $opsPath = if ($env:FLOWOS_OPS_PATH) {
-        $env:FLOWOS_OPS_PATH
-    } else {
-        Join-Path $PSScriptRoot "../../Ligare-Method/flowos-ops"
-    }
-    $opsPath = if (Test-Path $opsPath) { (Resolve-Path $opsPath).Path } else { $null }
+    $opsPath = Resolve-OpsPath
 
     if ($opsPath) {
         $nugetOut = Join-Path $PSScriptRoot ".tools/nuget"
@@ -474,24 +478,44 @@ function Invoke-LocalDown {
     }
 }
 
+# flowos-ops#909: compose.demo.yaml's canonical home moved to flowos-ops/deploy/flowos/demo/
+# compose.yaml. Its build.context is ${FLOWOS_PRODUCT_DIR} (no longer "." — the file doesn't sit
+# next to the Containerfile it builds anymore), so this repo's checkout root must be exported
+# before podman-compose runs.
+function Get-DemoComposeFile {
+    $opsPath = Resolve-OpsPath
+    if (-not $opsPath) {
+        throw "flowos-ops checkout not found (needed for the demo compose file, flowos-ops#909). Set FLOWOS_OPS_PATH to the local flowos-ops checkout, or clone it as a sibling of this repo."
+    }
+    $composeFile = Join-Path $opsPath "deploy/flowos/demo/compose.yaml"
+    if (-not (Test-Path $composeFile)) {
+        throw "Demo compose file not found at $composeFile - is the flowos-ops checkout up to date?"
+    }
+    $env:FLOWOS_PRODUCT_DIR = $PSScriptRoot
+    return $composeFile
+}
+
 function Invoke-DemoUp {
     Assert-ContainerRuntimeReady -Stage "demo-up"
-    Invoke-Step -Name "Start demo stack (podman-compose -f compose.demo.yaml up)" -Action {
-        Invoke-ComposeUp -ComposeFile "compose.demo.yaml"
+    $composeFile = Get-DemoComposeFile
+    Invoke-Step -Name "Start demo stack (podman-compose -f $composeFile up)" -Action {
+        Invoke-ComposeUp -ComposeFile $composeFile
     }
 }
 
 function Invoke-DemoDown {
-    Invoke-Step -Name "Stop demo stack (podman-compose -f compose.demo.yaml down)" -Action {
-        Invoke-ComposeDown -ComposeFile "compose.demo.yaml"
+    $composeFile = Get-DemoComposeFile
+    Invoke-Step -Name "Stop demo stack (podman-compose -f $composeFile down)" -Action {
+        Invoke-ComposeDown -ComposeFile $composeFile
     }
 }
 
 function Invoke-DemoReset {
     Assert-ContainerRuntimeReady -Stage "demo-reset"
+    $composeFile = Get-DemoComposeFile
     Invoke-Step -Name "Reset demo stack (down -v + up)" -Action {
-        Invoke-ComposeDown -ComposeFile "compose.demo.yaml" -RemoveVolumes
-        Invoke-ComposeUp -ComposeFile "compose.demo.yaml"
+        Invoke-ComposeDown -ComposeFile $composeFile -RemoveVolumes
+        Invoke-ComposeUp -ComposeFile $composeFile
     }
 }
 
