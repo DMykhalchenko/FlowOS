@@ -30,6 +30,23 @@ public static class PlatformAdminSeeder
     {
         var logger = services.GetService<ILoggerFactory>()?.CreateLogger(typeof(PlatformAdminSeeder));
 
+        try
+        {
+            await GrantAsync(services, configuration, logger, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // Swallowed for the same reason as LegalDocumentSeeder, and because this one now runs BEFORE
+            // any migration has necessarily been applied: an identity schema that is not there yet must
+            // not stop the application from starting. Logged as an error, not a warning — "nobody can
+            // administer the platform" is a real outage of this surface, just not of the host.
+            logger?.LogError(ex, "Platform administrators could not be seeded; no role was granted on this boot.");
+        }
+    }
+
+    private static async Task GrantAsync(
+        IServiceProvider services, IConfiguration configuration, ILogger? logger, CancellationToken ct)
+    {
         var emails = configuration.GetSection(ConfigurationKey).Get<string[]>() ?? [];
         if (emails.Length == 0)
             return;

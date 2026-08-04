@@ -13,9 +13,12 @@ public class LegalDocumentAuthoringHandlersTests
 {
     private static readonly DateTimeOffset Now = new(2026, 8, 4, 12, 0, 0, TimeSpan.Zero);
 
-    private static LegalDocument Published(int version = 1) =>
-        Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(version), Now))
-            .Tap(d => d.Publish(Now, Now));
+    private static LegalDocument Published(int version = 1)
+    {
+        var document = Translated(LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(version), Now));
+        document.Publish(Now, Now);
+        return document;
+    }
 
     private static LegalDocument Translated(LegalDocument document)
     {
@@ -192,7 +195,7 @@ public class LegalDocumentAuthoringHandlersTests
     }
 
     [Fact]
-    public async Task Publish_AVersionWithNoTranslation_IsRefused_AndNothingIsSuperseded()
+    public async Task Publish_AVersionWithNoTranslation_IsRefused_InsideTheTransaction()
     {
         var current = Published(version: 1);
         var empty = LegalDocument.Draft(LegalDocumentKind.PrivacyPolicy, DocumentVersion.Create(2), Now);
@@ -277,14 +280,5 @@ public class LegalDocumentAuthoringHandlersTests
             .HandleAsync(new GetLegalDocumentVersionsQuery(LegalDocumentKind.TermsOfService), CancellationToken.None);
 
         Assert.Empty(result);
-    }
-}
-
-internal static class TapExtensions
-{
-    internal static T Tap<T>(this T value, Action<T> action)
-    {
-        action(value);
-        return value;
     }
 }

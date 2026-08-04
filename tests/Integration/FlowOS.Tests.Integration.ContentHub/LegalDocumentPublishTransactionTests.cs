@@ -102,8 +102,15 @@ public sealed class LegalDocumentPublishTransactionTests : IAsyncLifetime
 
     // The control. Without it, the test above passes just as well against a database whose partial unique
     // index does not exist — which is the regression a migration edit would introduce.
+    //
+    // It doubles as the test for what a LOST RACE looks like to a caller (#3567 review, B2). Checking for
+    // a published version before writing settles the single-threaded case and cannot settle the
+    // concurrent one: two publishes read the same current version, and the loser meets the index at
+    // commit. That is unavoidable without locking a table for a rare administrative action — what is not
+    // acceptable is a Postgres constraint name arriving in front of a person. This is the write the
+    // handler's check cannot see, and it must surface as a domain refusal, not a DbUpdateException.
     [Fact]
-    public async Task TwoPublishedVersionsOfOneKind_AreRejectedByTheDatabase()
+    public async Task ASecondPublishedVersionOfOneKind_IsRefusedAsADomainError_NotARawDbUpdateException()
     {
         await MigrateAsync();
         await SeedPublishedV1Async();
@@ -115,9 +122,16 @@ public sealed class LegalDocumentPublishTransactionTests : IAsyncLifetime
         v2.Publish(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
         await repo.AddAsync(v2, CancellationToken.None);
 
-        var error = await Assert.ThrowsAsync<DbUpdateException>(() => repo.SaveChangesAsync(CancellationToken.None));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => repo.SaveChangesAsync(CancellationToken.None));
 
-        var postgres = Assert.IsType<PostgresException>(error.InnerException);
+        Assert.Equal("legal.concurrent_publish", error.Message);
+
+        // The index is still the thing that refused it — asserted through the preserved inner exception,
+        // so this stays a test of the DATABASE constraint and not merely of a string the repository
+        // chooses. Drop the index and 23505 never happens, so this fails.
+        var postgres = Assert.IsType<PostgresException>(
+            Assert.IsType<DbUpdateException>(error.InnerException).InnerException);
         Assert.Equal(PostgresErrorCodes.UniqueViolation, postgres.SqlState);
         Assert.Equal("uq_legal_documents_kind_published", postgres.ConstraintName);
     }

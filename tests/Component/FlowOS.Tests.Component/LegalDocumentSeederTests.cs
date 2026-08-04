@@ -128,9 +128,10 @@ public sealed class LegalDocumentSeederTests
         public Task SaveChangesAsync(CancellationToken ct) =>
             ThrowOnSave ? Task.FromException(new InvalidOperationException("save failed")) : Task.CompletedTask;
 
-        // The seeder never opens one, so recording the boundary is enough here. It must still HONOUR the
-        // throw: a fake that swallowed it would make the seeder's "never take down a boot" test pass for
-        // the wrong reason.
+        // Unreached: the seeder opens no transaction, so nothing in this file exercises this path — it is
+        // a pass-through rather than a no-op only so that it cannot swallow a throw if the seeder ever
+        // does. Said plainly because a comment about honouring exceptions reads like coverage of a
+        // behaviour, and there is none here to have.
         public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken ct) =>
             await work(ct).ConfigureAwait(false);
     }

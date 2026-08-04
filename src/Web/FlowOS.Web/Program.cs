@@ -456,10 +456,6 @@ if (applyMigrations)
     if (isLocalEnvironment)
         await DevAdminSeeder.SeedHostAsync(sp, builder.Configuration);
 
-    // Every environment, unlike the Host seed above: production is where the platform most needs a
-    // reachable administrator. Grants only, no-ops when Platform:Admins is unset (#3567).
-    await PlatformAdminSeeder.SeedAsync(sp, builder.Configuration);
-
     // Scenario seeding (FLOWOS_SEED_PROFILE). No-op when unset; hard-guards Production.
     await sp.GetRequiredService<FlowOS.Web.Seeding.SeedRunner>().RunAsync(
         app.Environment.EnvironmentName,
@@ -475,6 +471,18 @@ if (applyMigrations)
         sp.GetRequiredService<GamificationDbContext>(),
         sp.GetRequiredService<FlowOS.Modules.Platform.Application.Subscriptions.GrandfatherProTrialHandler>(),
         sp.GetRequiredService<TimeProvider>());
+}
+
+// Platform administrators (#3567) — OUTSIDE the applyMigrations block, for the same reason as the
+// legal-document seed below and the one the review of this PR caught: `applyMigrations` defaults to
+// FALSE in staging and production (the daemon's deploy path forces it true, nothing else does), so
+// inside the block this would silently skip on any restart or recreate outside that path — and
+// flowos-ops#300 is the recorded instance of that toggle drifting to false on the VPS. "The platform
+// has no reachable administrator" is not a state to arrive at by way of a migration flag.
+// Grants only, never revokes; no-ops when Platform:Admins is unset.
+{
+    await using var adminScope = app.Services.CreateAsyncScope();
+    await PlatformAdminSeeder.SeedAsync(adminScope.ServiceProvider, builder.Configuration);
 }
 
 // Legal documents (#3540) — deliberately OUTSIDE the applyMigrations block. An environment that

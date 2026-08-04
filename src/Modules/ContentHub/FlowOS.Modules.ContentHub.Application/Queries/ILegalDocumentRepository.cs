@@ -44,6 +44,16 @@ public interface ILegalDocumentRepository
     /// the order of its UPDATEs, and it chose differently on two consecutive runs of the same test.
     /// Ordering comes from two saves; atomicity comes from this transaction. The Application layer
     /// decides WHAT happens inside; the repository owns how the transaction is made.
+    ///
+    /// <para><b>A rollback restores the database, not the change tracker.</b> The publish guards fire
+    /// AFTER the supersede has been saved, so a refused publish leaves the tracked current version
+    /// reading <c>Superseded</c> while its row still reads <c>Published</c>. In Blazor Server a
+    /// <c>DbContext</c> is circuit-scoped, so a caller that keeps one across operations would then read
+    /// the phantom state back and fail its next publish with <c>legal.invalid_status_transition</c> for
+    /// a reason no log explains. The Web client must therefore resolve this repository from a fresh
+    /// child scope per operation (ADR-0014, enforced by <c>WebClientScopeIsolationGuardTests</c>) — which
+    /// is required of every Web client anyway, and is what makes this residual harmless rather than a
+    /// hazard each caller has to remember.</para>
     /// </remarks>
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken ct);
 }

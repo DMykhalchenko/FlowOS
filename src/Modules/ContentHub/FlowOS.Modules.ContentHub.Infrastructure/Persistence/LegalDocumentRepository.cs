@@ -2,6 +2,7 @@ using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 
@@ -44,7 +45,47 @@ public sealed class LegalDocumentRepository : ILegalDocumentRepository
     public async Task AddAsync(LegalDocument document, CancellationToken ct)
         => await _db.LegalDocuments.AddAsync(document, ct).ConfigureAwait(false);
 
-    public Task SaveChangesAsync(CancellationToken ct) => _db.SaveChangesAsync(ct);
+    /// <summary>
+    /// Saves, translating a unique-index violation into the domain refusal it actually is.
+    /// </summary>
+    /// <remarks>
+    /// The handlers check for a conflicting row before they write, which settles the single-threaded
+    /// case. It cannot settle the concurrent one: two publishes (or one double-submitted button) both
+    /// read the same current version, and the loser hits <c>uq_legal_documents_kind_published</c> at
+    /// COMMIT time — the check-then-act window is unavoidable without a lock, and locking a table for a
+    /// rare administrative action buys less than it costs. What is NOT acceptable is the shape of the
+    /// failure: an untranslated <c>DbUpdateException</c> carrying a Postgres constraint name reaches the
+    /// UI as a technical string in front of a person (AGENTS.md), and the caller cannot tell it apart
+    /// from a genuine fault. This is the infrastructure layer, which is where knowing what 23505 means
+    /// belongs — the Application layer above it sees the same dot-namespaced key as any other refusal.
+    /// </remarks>
+    public async Task SaveChangesAsync(CancellationToken ct)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(ct).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (UniqueViolation(ex) is { } constraint)
+        {
+            throw new InvalidOperationException(DomainErrorFor(constraint), ex);
+        }
+    }
+
+    private static string? UniqueViolation(DbUpdateException ex) =>
+        ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg
+            ? pg.ConstraintName
+            : null;
+
+    // A constraint this method does not know is still a conflict a human caused, so it gets a refusal
+    // rather than falling through to the raw exception — the alternative is that adding an index later
+    // silently reopens the hole this method exists to close.
+    private static string DomainErrorFor(string? constraintName) => constraintName switch
+    {
+        "uq_legal_documents_kind_published" => "legal.concurrent_publish",
+        "uq_legal_documents_kind_version" => "legal.draft_already_exists",
+        "uq_legal_document_translations_document_locale" => "legal.translation_conflict",
+        _ => "legal.concurrent_change",
+    };
 
     public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken ct)
     {
