@@ -2308,6 +2308,48 @@ code-anchor) and are removed from that file as they are formalized.
 
 ---
 
+## DEC-075
+- Title: FlowOS names a third scope — platform-global — as a member-less marker, not as a comment
+- Status: Decided
+- Priority: P3
+- Owner: Tesseract (architecture ruling, 2026-08-04) — open to owner override in review of #3554
+- Decision Deadline: before a second platform-global aggregate exists, because the convention is only
+  cheap to establish while there is exactly one instance to migrate
+- Context: `LegalDocument` (#3540) implements neither `ITenantOwned` nor `IPlatformOwned`. Both omissions
+  are correct — a `TenantId` would let a studio publish its own privacy policy over the platform's, and
+  `IPlatformOwned` requires a `PlatformActorId`, which per ADR-0016 is a PERSON, so a system-actor
+  sentinel Guid would satisfy the guard tests while lying about ownership. #3540 recorded the reasoning in
+  a comment rather than take a shared-kernel decision unilaterally.
+- The defect that makes this more than naming: the two existing scopes are recognisable by what they
+  CARRY. This one is recognisable by what it carries nothing of — which nothing can check, because an
+  aggregate that FORGOT tenancy is structurally identical to one that renounced it. `PlatformScopeInvariantTests`
+  scans only `IPlatformOwned` implementers, so all 405 architecture tests passed over the new scope
+  entirely, and the next aggregate to drop its `TenantId` by accident would land in the same silence that
+  let `StudentStudioEdge` carry one for a year (#2387).
+- Options:
+  1. **A member-less `IPlatformGlobal` marker in BuildingBlocks, plus a guard test** asserting no
+     implementer carries a `TenantId`-typed or `PlatformActorId`-typed member, that the three scopes are
+     mutually exclusive, and that the marker itself stays member-less. (Selected.)
+  2. **Rule that the convention stays a comment** — no kernel change, no new concept to learn.
+  3. **Give `IPlatformOwned` a nullable `ActorId`** so one marker covers both — no new interface.
+- Decision (variant 1): the marker converts an absence into a declaration, which is the only form a check
+  can be built on (`AGENTS.md` → *Evidence*). Rejected 2: a comment cannot fail, and the whole finding is
+  that this class of mistake is invisible without something that can — the comment was already there and
+  guarded nothing. Rejected 3: a nullable owner makes every `IPlatformOwned` consumer handle "owned by
+  nobody", which is precisely the sentinel-shaped lie #3540 refused, moved one level up.
+- Scope of the guard, stated so it is not over-read: it holds an aggregate to what it DECLARED. It does not
+  and cannot force a new aggregate to declare a scope at all — that would need a test asserting every
+  aggregate implements one of the three, over a definition of "aggregate" this repo does not have. The
+  accidental-omission case therefore remains open; what is closed is the deliberate one drifting.
+- Risks if Delayed: none acute — the risk is that a second platform-global aggregate appears first, at
+  which point the convention is established by copy-paste from whichever one the author happened to read.
+- Next Action: `IPlatformGlobal` + `PlatformGlobalScopeTests` shipped with #3554; `LegalDocument`'s
+  "tracked as a follow-up" comment now names this entry. #3553's authoring surface needs an
+  AUTHORIZATION answer this decision does not give — a scope is not a permission — and no platform-admin
+  role exists in the product today.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.

@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Events;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.ContentHub.Domain.Events;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 
@@ -14,10 +15,10 @@ namespace FlowOS.Modules.ContentHub.Domain.Aggregates;
 /// defect — one document serves every tenant, and a tenant-scoped one would let a studio publish its
 /// own privacy policy over the platform's. <c>IPlatformOwned</c> requires a <c>PlatformActorId</c>,
 /// which is a PERSON (ADR-0016); there is no system actor in BuildingBlocks and inventing a sentinel
-/// Guid would satisfy the platform-scope guard tests while lying about ownership. So this is a third
-/// scope FlowOS has not yet named — platform-global — carried as a comment rather than a marker
-/// interface, because adding one to the shared kernel is not a decision this change should make
-/// unilaterally. Tracked as a follow-up.</para>
+/// Guid would satisfy the platform-scope guard tests while lying about ownership. #3540 carried this as
+/// a comment because naming a third scope is a shared-kernel decision; #3554 (DEC-075) took it, so the
+/// scope now has a name — <see cref="IPlatformGlobal"/> — and a guard that fails if this aggregate ever
+/// grows a TenantId or an ActorId.</para>
 ///
 /// <para><b>Why not a <see cref="PlatformContentPage"/>.</b> That aggregate is identified by
 /// (ActorId, Slug) and is freely editable while published. A legal document has no actor, is addressed
@@ -29,7 +30,7 @@ namespace FlowOS.Modules.ContentHub.Domain.Aggregates;
 /// retrievable for as long as the consent record referencing it exists. Adding a TRANSLATION is not a
 /// new version — the instrument has not changed, only the language it can be read in.</para>
 /// </remarks>
-public sealed class LegalDocument : IHasDomainEvents
+public sealed class LegalDocument : IHasDomainEvents, IPlatformGlobal
 {
     private readonly List<object> _events = [];
     private readonly List<LegalDocumentTranslation> _translations = [];

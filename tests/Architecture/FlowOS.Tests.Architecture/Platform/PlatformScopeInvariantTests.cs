@@ -24,24 +24,11 @@ public sealed class PlatformScopeInvariantTests
     // `DomainEventOutboxGuardTests` had already learned this and says so in its own comment ("an empty set
     // PASSES. That is the same shape of lie this whole epic is about"). This file never got the message. So:
     // load the assemblies from disk, and make every scan below assert that it FOUND something to check.
-    private static readonly System.Reflection.Assembly[] FlowOsAssemblies = Directory
-        .GetFiles(AppContext.BaseDirectory, "FlowOS.*.dll")
-        .Select(TryLoad)
-        .OfType<System.Reflection.Assembly>()
-        .ToArray();
-
-    private static System.Reflection.Assembly? TryLoad(string path)
-    {
-        try { return System.Reflection.Assembly.LoadFrom(path); }
-        catch (BadImageFormatException) { return null; }
-    }
-
+    // The loader and the by-TYPE member scan moved to ScopeMemberScan in #3554, so this file and
+    // PlatformGlobalScopeTests cannot drift apart on what counts as carrying a TenantId.
     private static List<Type> PlatformOwnedAggregates()
     {
-        var types = FlowOsAssemblies
-            .SelectMany(SafeGetTypes)
-            .Where(t => t is { IsInterface: false, IsAbstract: false } && typeof(IPlatformOwned).IsAssignableFrom(t))
-            .ToList();
+        var types = ScopeMemberScan.Implementations<IPlatformOwned>();
 
         // The assertion that makes every other assertion in this file mean something.
         Assert.True(types.Count > 0, "Found NO IPlatformOwned aggregates to check — the scan is not scanning, "
@@ -122,7 +109,7 @@ public sealed class PlatformScopeInvariantTests
 
         var violations = PlatformOwnedAggregates()
             .Where(t => !declaredExceptions.Contains(t.FullName ?? string.Empty))
-            .Select(t => (Type: t, Carriers: TenantIdCarriers(t)))
+            .Select(t => (Type: t, Carriers: ScopeMemberScan.MembersOfType<TenantId>(t)))
             .Where(x => x.Carriers.Count > 0)
             .ToList();
 
@@ -133,25 +120,6 @@ public sealed class PlatformScopeInvariantTests
             + "make it not a TenantId:"
             + Environment.NewLine
             + string.Join(Environment.NewLine, violations.Select(v => $"  - {v.Type.FullName}: {string.Join(", ", v.Carriers)}")));
-    }
-
-    // Every property or field of type TenantId (or TenantId?), whatever it happens to be called.
-    private static List<string> TenantIdCarriers(Type type)
-    {
-        const System.Reflection.BindingFlags Members =
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
-            | System.Reflection.BindingFlags.Instance;
-
-        static bool IsTenantId(Type t) => t == typeof(TenantId) || Nullable.GetUnderlyingType(t) == typeof(TenantId);
-
-        return
-        [
-            .. type.GetProperties(Members).Where(p => IsTenantId(p.PropertyType)).Select(p => p.Name),
-            // Skip auto-property backing fields — they are the property above, reported twice.
-            .. type.GetFields(Members)
-                   .Where(f => IsTenantId(f.FieldType) && !f.Name.Contains("k__BackingField", StringComparison.Ordinal))
-                   .Select(f => f.Name),
-        ];
     }
 
     [Fact]
@@ -174,11 +142,5 @@ public sealed class PlatformScopeInvariantTests
             mutableProperties.Count == 0,
             $"{type.Name} has public mutable properties: " +
             string.Join(", ", mutableProperties.Select(p => p.Name)));
-    }
-
-    private static IEnumerable<Type> SafeGetTypes(System.Reflection.Assembly assembly)
-    {
-        try { return assembly.GetTypes(); }
-        catch { return []; }
     }
 }
