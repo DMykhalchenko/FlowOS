@@ -83,6 +83,16 @@ public sealed class InkContrastGuardTests
     private static readonly Regex TextColourDeclaration =
         new(@"(?:^|[;{\s])color:\s*var\((?<token>--[a-z0-9-]+)", RegexOptions.Compiled);
 
+    /// <summary>An alias declaration — <c>--take-dark: var(--take-hi)</c> — which is themed iff its target is.</summary>
+    private static readonly Regex TokenAlias =
+        new(@"^\s*(--[a-z0-9-]+):\s*var\((--[a-z0-9-]+)\)\s*;", RegexOptions.Multiline | RegexOptions.Compiled);
+
+    private static readonly Regex LiteralColourDeclaration =
+        new(@"(?:^|[;{\s])color:\s*(?<hex>#[0-9a-fA-F]{3,8})\s*(?:;|$)", RegexOptions.Compiled);
+
+    private static readonly Regex ThemedFillDeclaration =
+        new(@"(?:^|[;{\s])background(?:-color)?:\s*[^;]*var\((?<token>--[a-z0-9-]+)", RegexOptions.Compiled);
+
     [Fact]
     public void TextInkTokens_ClearAaOnEveryPaperSurface()
     {
@@ -180,6 +190,107 @@ public sealed class InkContrastGuardTests
         Assert.NotEmpty(EnumerateAuthoredCss(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web")));
     }
 
+    /// <summary>
+    /// #3575 — a hex LITERAL painted onto a themed fill. Both facts above read tokens, so a rule that
+    /// writes <c>color: #fff</c> is invisible to them however dark the paper gets. The bell badge did
+    /// exactly that: <c>background: var(--take); color: #fff</c>, and because <c>--take</c> is itself
+    /// themed (#5e7a3f light, #88a55f dark) the pair was only ever checked in one of them — 4.85:1
+    /// light, 2.77:1 DARK. A literal cannot be wrong in one theme; it is never checked in the other.
+    ///
+    /// The rule is a ban rather than a measurement on purpose: measuring would silently skip the pairs
+    /// whose fill resolves through <c>var()</c> indirection, and a check that answers "cannot tell" as
+    /// "fine" is the defect this file exists to stop. Use <c>--ink-on-take</c> on <c>--take-dark</c>
+    /// (#3393); a literal over an UNTHEMED fill is untouched — the token is the same in both themes,
+    /// so nothing is unverifiable about it.
+    /// </summary>
+    [Fact]
+    public void HexLiteralInk_IsNotPaintedOntoAThemedFill()
+    {
+        var themes = ReadThemeTokens();
+        var webRoot = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
+        var offenders = new List<string>();
+
+        foreach (var file in EnumerateAuthoredCss(webRoot))
+        {
+            var relative = Path.GetRelativePath(webRoot, file).Replace('\\', '/');
+            if (relative is "wwwroot/css/radzen-theme.css")
+                continue;
+
+            foreach (Match rule in CssRule.Matches(File.ReadAllText(file)))
+            {
+                var body = rule.Groups["body"].Value;
+                var ink = LiteralColourDeclaration.Match(body);
+                var fill = ThemedFillDeclaration.Match(body);
+                if (!ink.Success || !fill.Success)
+                    continue;
+
+                var token = fill.Groups["token"].Value;
+                if (!IsThemed(themes, token))
+                    continue;
+
+                offenders.Add($"{relative}|{LastSelectorLine(rule.Groups["selector"].Value)} → color: {ink.Groups["hex"].Value} on background: var({token})");
+            }
+        }
+
+        Assert.True(
+            offenders.Count == 0,
+            $"A hex literal is used as text on a THEMED fill, so its contrast is only ever checked in one theme (#3575). Use a token pair canon has measured — --ink-on-take on --take-dark (#3393):{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
+    }
+
+    /// <summary>
+    /// The control for the fact above, in both directions: the scanner must FIND the shipped defect
+    /// shape, and must NOT fire on a literal over an unthemed fill. Without the first half a broken
+    /// pattern passes the guard silently; without the second the guard is a ban on all literals
+    /// wearing a narrower description than it deserves.
+    /// </summary>
+    [Fact]
+    public void LiteralInkScanner_FindsTheShippedShape_AndSparesAnUnthemedFill()
+    {
+        var themes = ReadThemeTokens();
+
+        Assert.True(IsThemed(themes, "--take"), "--take must differ between themes — otherwise the guard's premise is wrong.");
+        Assert.False(IsThemed(themes, "--ink-on-take"), "--ink-on-take is the same in both themes, so a literal over it is verifiable.");
+
+        var shipped = ".flow-notification-badge {\n    background: var(--take);\n    color: #fff;\n}\n";
+        var rule = CssRule.Match(shipped);
+        Assert.Matches(LiteralColourDeclaration, rule.Groups["body"].Value);
+        Assert.Equal("--take", ThemedFillDeclaration.Match(rule.Groups["body"].Value).Groups["token"].Value);
+
+        var tokenised = ".flow-notification-badge {\n    background: var(--take-dark);\n    color: var(--ink-on-take);\n}\n";
+        Assert.DoesNotMatch(LiteralColourDeclaration, CssRule.Match(tokenised).Groups["body"].Value);
+    }
+
+    /// <summary>
+    /// A token is themed when the light and dark blocks give it different values. One level of
+    /// <c>var()</c> indirection is resolved (<c>--take-dark: var(--take-hi)</c>); a token neither block
+    /// defines is treated as UNTHEMED, since an unknown must not be spent as an accusation.
+    /// </summary>
+    private static bool IsThemed(Dictionary<string, Dictionary<string, string>> themes, string token)
+    {
+        var root = themes["light"];
+        var light = Resolve(root, root, token);
+        var dark = Resolve(themes["dark"], root, token);
+        return light is not null && dark is not null && !string.Equals(light, dark, StringComparison.OrdinalIgnoreCase);
+
+        // The dark block overrides a subset of :root, so a name it never redeclares still resolves —
+        // through the root declaration, whose var() target the dark block may well override. That is
+        // how --take-dark is themed while being declared once.
+        static string? Resolve(Dictionary<string, string> theme, Dictionary<string, string> root, string name)
+        {
+            // Aliases are stored as "var(--target)"; follow at most three hops so a cycle cannot hang.
+            for (var hop = 0; hop < 3; hop++)
+            {
+                if (!theme.TryGetValue(name, out var value) && !root.TryGetValue(name, out value))
+                    return null;
+                if (!value.StartsWith("var(", StringComparison.Ordinal))
+                    return value;
+                name = value[4..^1];
+            }
+
+            return null;
+        }
+    }
+
     private static IEnumerable<string> EnumerateAuthoredCss(string webRoot) =>
         Directory.EnumerateFiles(webRoot, "*.css", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
@@ -230,6 +341,11 @@ public sealed class InkContrastGuardTests
         var tokens = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (Match match in TokenDeclaration.Matches(block))
             tokens[match.Groups[1].Value] = match.Groups[2].Value;
+
+        // #3575 — an alias carries its target's theming (--take-dark = var(--take-hi)), so a themedness
+        // question about it cannot be answered from the hex declarations alone.
+        foreach (Match match in TokenAlias.Matches(block))
+            tokens[match.Groups[1].Value] = $"var({match.Groups[2].Value})";
 
         return tokens;
     }
