@@ -135,6 +135,94 @@ def test_subprocess_dedup() -> None:
         check("different event nudges", "/clear" in third.stdout, repr(third.stdout))
 
 
+# --- the number the nudge argues from (flowos-ops#956) -----------------------
+
+def _usage(cache_read: int, out: int = 500, mid: str = "m") -> dict:
+    return {"type": "assistant", "requestId": f"r-{mid}",
+            "message": {"id": mid, "model": "claude-opus-4",
+                        "usage": {"input_tokens": 10, "output_tokens": out,
+                                  "cache_read_input_tokens": cache_read}}}
+
+
+def _write_session_log(projects: Path, session: str, records: list[dict]) -> None:
+    d = projects / "proj"
+    d.mkdir(parents=True, exist_ok=True)
+    with open(d / f"{session}.jsonl", "w", encoding="utf-8") as fh:
+        for r in records:
+            fh.write(json.dumps(r) + "\n")
+
+
+def test_cost_sentence_reports_the_trend_when_it_is_one() -> None:
+    # Eight cheap turns then eight expensive ones — the shape the issue measured
+    # ($0.14 at 190k cache-read, $0.75 at 927k).
+    sentence = cr.cost_sentence(([0.10] * 8, [0.50] * 8))
+    check("trend sentence names both figures",
+          "$0.50" in sentence and "$0.10" in sentence, sentence)
+
+
+def test_cost_sentence_claims_no_trend_on_a_short_session() -> None:
+    # Fewer turns than a full sample at each end: report the rate, claim nothing about direction.
+    sentence = cr.cost_sentence(([0.20, 0.20], [0.20, 0.20]))
+    check("short session -> figure without a trend",
+          "$0.20" in sentence and "up from" not in sentence, sentence)
+
+
+def test_cost_sentence_stays_silent_without_data() -> None:
+    check("no samples -> no clause", cr.cost_sentence(None) == "")
+    check("zero cost -> no clause", cr.cost_sentence(([0.0], [0.0])) == "")
+
+
+def test_turn_costs_returns_none_when_the_budget_runs_out() -> None:
+    # A partial read yields the HEAD of the session and not its tail — and the tail is the number
+    # being argued from. Reporting the head as "now" would be precise, wrong, and unfalsifiable.
+    with tempfile.TemporaryDirectory() as d:
+        projects = Path(d) / "projects"
+        _write_session_log(projects, "budget", [_usage(1000, mid=f"m{i}") for i in range(50)])
+        log = projects / "proj" / "budget.jsonl"
+        ticks = iter([0.0] + [99.0] * 200)   # first call starts the clock, the next blows the budget
+        check("budget miss -> None",
+              cr.turn_costs(log, cr._pricing_module(), now_fn=lambda: next(ticks)) is None)
+
+
+def test_subprocess_nudge_carries_the_live_figure() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        projects = Path(d) / "projects"
+        _write_session_log(projects, "s-cost",
+                           [_usage(100_000, mid=f"a{i}") for i in range(8)]
+                           + [_usage(900_000, mid=f"b{i}") for i in range(8)])
+        r = subprocess.run(
+            [sys.executable, str(MODULE_PATH)],
+            input=json.dumps(_finish_payload(session="s-cost")),
+            env={"TMPDIR": d, "PATH": "/usr/bin:/bin",
+                 "FLOWOS_USAGE_PROJECTS_DIR": str(projects)},
+            capture_output=True, text=True, timeout=30,
+        )
+        try:
+            ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
+        except Exception as e:
+            check("nudge with a figure is JSON", False, f"{e}: {r.stdout!r}")
+            return
+        # THE assertion the issue asks for: red on the FIGURE, not merely on the nudge text.
+        check("nudge carries a $/turn figure", "$" in ctx and "/turn" in ctx, ctx)
+        check("nudge names the session's own opening rate", "up from" in ctx, ctx)
+
+
+def test_subprocess_without_a_session_log_still_nudges() -> None:
+    # Fail-open end to end: no log to read means the generic nudge, never a missing nudge and
+    # never a delayed one.
+    with tempfile.TemporaryDirectory() as d:
+        r = subprocess.run(
+            [sys.executable, str(MODULE_PATH)],
+            input=json.dumps(_finish_payload(session="s-nolog")),
+            env={"TMPDIR": d, "PATH": "/usr/bin:/bin",
+                 "FLOWOS_USAGE_PROJECTS_DIR": str(Path(d) / "absent")},
+            capture_output=True, text=True, timeout=30,
+        )
+        ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
+        check("still nudges", "/clear" in ctx)
+        check("claims no figure it could not compute", "/turn" not in ctx, ctx)
+
+
 def test_subprocess_bad_stdin_failopen() -> None:
     with tempfile.TemporaryDirectory() as d:
         r = subprocess.run(
