@@ -432,6 +432,22 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         return body;
     }
 
+    // #3583 — THERE IS DELIBERATELY NO bUnit TEST HERE, and that is a finding rather than an omission.
+    //
+    // The defect is a re-entrancy race: `_placesModule` is assigned only after the awaited `import`, and
+    // Blazor does not wait for an incomplete OnAfterRenderAsync before rendering again, so a second pass
+    // arriving mid-import started the module twice and attached two input listeners to one element.
+    //
+    // A test asserting "start is invoked once across re-renders" was written, and it PASSED WITH THE FIX
+    // REVERTED — bUnit's JSInterop completes the import synchronously, so the window the bug lives in
+    // never opens in the test renderer. Shipping it would have added a guard that cannot fail, which is
+    // strictly worse than none: it reads as cover, and the next author would trust it.
+    //
+    // The evidence is the live before/after instead, recorded on the PR: one dispatched input event on
+    // street-address produced 2 requests to /geo/suggest before and 1 after, measured over CDP against a
+    // demo-seeded dev server. A test that could genuinely fail here would have to hold the `import` task
+    // incomplete across a second render pass; if someone builds that harness, this is the case to use it on.
+
     // ── Provider switch (#3529) ─────────────────────────────────────────────────────────────────────
     //
     // The credit is the licence term, not decoration: showing Google's on OpenStreetMap data (or the
