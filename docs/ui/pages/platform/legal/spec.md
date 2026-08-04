@@ -125,6 +125,14 @@ than leaving the author to discover it by finding the fields inert.
 - **No consent-audit view.** The blueprint's audit trail (who consented to which version, when) is
   still deferred (`components/CookieConsent/spec.md`), so this surface can say a version is superseded
   but not how many people accepted it.
+- **This slice must also REGISTER the handlers it calls.** #3567 ships
+  `DraftLegalDocumentVersionHandler` · `SetLegalDocumentTranslationHandler` ·
+  `PublishLegalDocumentHandler` · `GetLegalDocumentVersionsQueryHandler` as library code with unit
+  tests, but deliberately **not** in DI: `OrphanedHandlerGuardTests` fails a handler registered and
+  resolved by nobody, and it is right to — that shape claims to be wired while being unreachable, and
+  no test or screenshot can see the difference because there is no button (#2559). The `AddScoped`
+  lines belong in `ContentHubInfrastructureExtensions` **in the same change as these pages**. If this
+  surface is ever abandoned, the handlers are deleted, not left registered.
 - **Not yet in `sitemap.md`** — that file is generated from real `@page` directives, so the two routes
   land there in the PR that adds the pages, not in this spec-first one. Naming it here so the omission
   is a recorded step rather than something to notice later.
