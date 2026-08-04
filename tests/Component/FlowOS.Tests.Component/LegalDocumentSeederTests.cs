@@ -108,6 +108,17 @@ public sealed class LegalDocumentSeederTests
         public Task<LegalDocument?> FindAsync(LegalDocumentKind kind, DocumentVersion version, CancellationToken ct) =>
             Task.FromResult(Documents.SingleOrDefault(d => d.Kind == kind && d.Version == version));
 
+        public Task<LegalDocument?> FindDraftAsync(LegalDocumentKind kind, CancellationToken ct) =>
+            Task.FromResult(Documents.SingleOrDefault(
+                d => d.Kind == kind && d.Status == LegalDocumentStatus.Draft));
+
+        public Task<LegalDocument?> FindByIdAsync(LegalDocumentId id, CancellationToken ct) =>
+            Task.FromResult(Documents.SingleOrDefault(d => d.Id == id));
+
+        public Task<IReadOnlyList<LegalDocument>> ListAsync(LegalDocumentKind kind, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<LegalDocument>>(
+                [.. Documents.Where(d => d.Kind == kind).OrderByDescending(d => d.Version.Value)]);
+
         public Task AddAsync(LegalDocument document, CancellationToken ct)
         {
             Documents.Add(document);
@@ -116,5 +127,12 @@ public sealed class LegalDocumentSeederTests
 
         public Task SaveChangesAsync(CancellationToken ct) =>
             ThrowOnSave ? Task.FromException(new InvalidOperationException("save failed")) : Task.CompletedTask;
+
+        // Unreached: the seeder opens no transaction, so nothing in this file exercises this path — it is
+        // a pass-through rather than a no-op only so that it cannot swallow a throw if the seeder ever
+        // does. Said plainly because a comment about honouring exceptions reads like coverage of a
+        // behaviour, and there is none here to have.
+        public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken ct) =>
+            await work(ct).ConfigureAwait(false);
     }
 }

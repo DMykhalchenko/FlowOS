@@ -172,4 +172,30 @@ public static class DomainErrorCodes
         public const string ReasonCodeRequired = "studio_collaboration.reason_code_required";
         public const string PorukaAlreadyGranted = "studio_collaboration.poruka_already_granted";
     }
+
+    /// <summary>
+    /// Refusals a legal-document AUTHOR can hit — from the aggregate's own guards, and from the two
+    /// conflicts only the database can see (<c>LegalDocumentRepository.SaveChangesAsync</c>).
+    /// </summary>
+    /// <remarks>
+    /// The constants exist for the SHOWING side: the aggregate throws these as string literals, as every
+    /// module's domain does, because a Domain project referencing this Application type would invert the
+    /// layering. <c>LegalDocumentErrorCodeTests</c> holds the two copies to each other rather than
+    /// trusting them to stay in step by hand.
+    /// </remarks>
+    public static class Legal
+    {
+        public const string NotFound = "legal.not_found";
+        public const string DraftAlreadyExists = "legal.draft_already_exists";
+        public const string DocumentIsPublished = "legal.document_is_published";
+        public const string InvalidStatusTransition = "legal.invalid_status_transition";
+        public const string TranslationRequired = "legal.translation_required";
+        public const string EffectiveDateInFuture = "legal.effective_date_in_future";
+
+        // Raised only by a lost race, not by anything the author did wrong — so the message says "try
+        // again", not "you cannot do this".
+        public const string ConcurrentPublish = "legal.concurrent_publish";
+        public const string ConcurrentChange = "legal.concurrent_change";
+        public const string TranslationConflict = "legal.translation_conflict";
+    }
 }

@@ -50,6 +50,20 @@ public static class ContentHubInfrastructureExtensions
         services.AddScoped<ILegalDocumentRepository, LegalDocumentRepository>();
         services.AddScoped<GetPublishedLegalDocumentQueryHandler>();
 
+        // The four authoring handlers (#3567) are NOT registered here yet, deliberately.
+        //
+        // They have no caller until the authoring surface lands (#3553), and OrphanedHandlerGuardTests
+        // is right to refuse that combination: a handler registered in DI and resolved by nobody claims
+        // to be wired while being unreachable, and neither a test nor a screenshot can see the
+        // difference because there is no button (#2559). Its allowlist is for the nineteen that already
+        // exist, not a place to put new ones.
+        //
+        // So registration travels WITH the caller: #3553 adds
+        //   DraftLegalDocumentVersionHandler · SetLegalDocumentTranslationHandler
+        //   PublishLegalDocumentHandler · GetLegalDocumentVersionsQueryHandler
+        // in the same change as the pages that resolve them. Until then they are library code with unit
+        // tests, which is what they honestly are — not a wired feature nobody can reach.
+
         return services;
     }
 }

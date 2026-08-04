@@ -14,7 +14,46 @@ public interface ILegalDocumentRepository
     /// </summary>
     Task<LegalDocument?> FindAsync(LegalDocumentKind kind, DocumentVersion version, CancellationToken ct);
 
+    /// <summary>
+    /// The draft of a kind, if one is being authored. At most one can exist: a second would collide on
+    /// the (Kind, Version) unique index, so this returning null is what makes drafting a new version safe.
+    /// </summary>
+    Task<LegalDocument?> FindDraftAsync(LegalDocumentKind kind, CancellationToken ct);
+
+    /// <summary>By identity, whatever the status — how an authoring surface addresses a specific row.</summary>
+    Task<LegalDocument?> FindByIdAsync(LegalDocumentId id, CancellationToken ct);
+
+    /// <summary>
+    /// Every version of a kind, newest first, superseded ones included. The superseded ones are the
+    /// point: a consent record must resolve to the exact text that was accepted, forever.
+    /// </summary>
+    Task<IReadOnlyList<LegalDocument>> ListAsync(LegalDocumentKind kind, CancellationToken ct);
+
     Task AddAsync(LegalDocument document, CancellationToken ct);
 
     Task SaveChangesAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Runs <paramref name="work"/> inside one database transaction, committing if it completes and
+    /// rolling back if it throws.
+    /// </summary>
+    /// <remarks>
+    /// Needed because at most one Published version per kind is a PARTIAL UNIQUE INDEX, and Postgres
+    /// checks an index immediately — not at commit. So the supersede and the publish must be two ordered
+    /// statements (supersede first), which a single <c>SaveChangesAsync</c> cannot guarantee: EF chooses
+    /// the order of its UPDATEs, and it chose differently on two consecutive runs of the same test.
+    /// Ordering comes from two saves; atomicity comes from this transaction. The Application layer
+    /// decides WHAT happens inside; the repository owns how the transaction is made.
+    ///
+    /// <para><b>A rollback restores the database, not the change tracker.</b> The publish guards fire
+    /// AFTER the supersede has been saved, so a refused publish leaves the tracked current version
+    /// reading <c>Superseded</c> while its row still reads <c>Published</c>. In Blazor Server a
+    /// <c>DbContext</c> is circuit-scoped, so a caller that keeps one across operations would then read
+    /// the phantom state back and fail its next publish with <c>legal.invalid_status_transition</c> for
+    /// a reason no log explains. The Web client must therefore resolve this repository from a fresh
+    /// child scope per operation (ADR-0014, enforced by <c>WebClientScopeIsolationGuardTests</c>) — which
+    /// is required of every Web client anyway, and is what makes this residual harmless rather than a
+    /// hazard each caller has to remember.</para>
+    /// </remarks>
+    Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken ct);
 }

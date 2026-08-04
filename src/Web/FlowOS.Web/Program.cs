@@ -191,24 +191,7 @@ builder.Services.AddRazorComponents()
     // CropInteropMessageSizeTests so the two limits cannot drift apart again.
     .AddHubOptions(options => options.MaximumReceiveMessageSize = 8 * 1024 * 1024);
 builder.Services.AddCascadingAuthenticationState();
-builder.Services.AddAuthorization(options =>
-{
-    options.AddPolicy(AuthorizationPolicies.StudioStaff, policy =>
-    {
-        policy.RequireAuthenticatedUser();
-        policy.RequireRole(FlowOSRoles.Host);
-    });
-    options.AddPolicy(AuthorizationPolicies.Practitioner, policy =>
-    {
-        policy.RequireAuthenticatedUser();
-        policy.RequireRole(FlowOSRoles.Teacher);
-    });
-    options.AddPolicy(AuthorizationPolicies.PractitionerOrHost, policy =>
-    {
-        policy.RequireAuthenticatedUser();
-        policy.RequireRole(FlowOSRoles.Teacher, FlowOSRoles.Host);
-    });
-});
+builder.Services.AddAuthorization(FlowOSAuthorizationPolicies.Configure);
 builder.Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -488,6 +471,18 @@ if (applyMigrations)
         sp.GetRequiredService<GamificationDbContext>(),
         sp.GetRequiredService<FlowOS.Modules.Platform.Application.Subscriptions.GrandfatherProTrialHandler>(),
         sp.GetRequiredService<TimeProvider>());
+}
+
+// Platform administrators (#3567) — OUTSIDE the applyMigrations block, for the same reason as the
+// legal-document seed below and the one the review of this PR caught: `applyMigrations` defaults to
+// FALSE in staging and production (the daemon's deploy path forces it true, nothing else does), so
+// inside the block this would silently skip on any restart or recreate outside that path — and
+// flowos-ops#300 is the recorded instance of that toggle drifting to false on the VPS. "The platform
+// has no reachable administrator" is not a state to arrive at by way of a migration flag.
+// Grants only, never revokes; no-ops when Platform:Admins is unset.
+{
+    await using var adminScope = app.Services.CreateAsyncScope();
+    await PlatformAdminSeeder.SeedAsync(adminScope.ServiceProvider, builder.Configuration);
 }
 
 // Legal documents (#3540) — deliberately OUTSIDE the applyMigrations block. An environment that

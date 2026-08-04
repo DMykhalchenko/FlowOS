@@ -1,0 +1,66 @@
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+
+namespace FlowOS.Modules.ContentHub.Application.Commands;
+
+/// <param name="EffectiveFrom">
+/// When the version takes legal effect. Null means now. A future date is refused by the aggregate, not
+/// here — the rule has one owner (<c>legal.effective_date_in_future</c>), and a backdated one is
+/// legitimate: a document may have taken effect before anyone got round to entering it.
+/// </param>
+public sealed record PublishLegalDocumentCommand(LegalDocumentId Id, DateTimeOffset? EffectiveFrom = null);
+
+public sealed class PublishLegalDocumentHandler
+{
+    private readonly ILegalDocumentRepository _repository;
+
+    public PublishLegalDocumentHandler(ILegalDocumentRepository repository) => _repository = repository;
+
+    /// <summary>
+    /// Supersedes the current version and publishes the new one — ordered, and in one transaction.
+    /// </summary>
+    /// <remarks>
+    /// <para>At most one Published row per kind is enforced by a PARTIAL UNIQUE INDEX in the database
+    /// (<c>uq_legal_documents_kind_published</c>), not by the aggregate — no aggregate can see a sibling
+    /// row. Get the order wrong and it surfaces as a raw 23505 reaching the caller as a
+    /// <c>DbUpdateException</c> carrying a Postgres constraint name; drop the transaction and a failure
+    /// after the supersede leaves the platform with NO published policy at all, which is worse than the
+    /// error — <c>/privacy</c> degrades to "not available yet" and nothing reports that consent is now
+    /// being collected against nothing.</para>
+    ///
+    /// <para><b>One <c>SaveChangesAsync</c> is NOT enough, which is the non-obvious part.</b> Postgres
+    /// checks a unique index immediately, per statement, not at commit — and EF chooses the order of the
+    /// UPDATEs inside a single save. The first version of this handler did exactly that and passed, then
+    /// failed on the very next run of the same test with 23505: EF had emitted the publish before the
+    /// supersede. So the ordering comes from two saves inside
+    /// <see cref="ILegalDocumentRepository.ExecuteInTransactionAsync"/>, and the atomicity from that
+    /// transaction. Found only against a real database (<c>LegalDocumentPublishTransactionTests</c>) —
+    /// no in-memory fake models an index.</para>
+    /// </remarks>
+    public async Task<LegalDocumentVersionDto> HandleAsync(PublishLegalDocumentCommand command, CancellationToken ct)
+    {
+        var document = await _repository.FindByIdAsync(command.Id, ct).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("legal.not_found");
+
+        var now = DateTimeOffset.UtcNow;
+        var current = await _repository.FindPublishedAsync(document.Kind, ct).ConfigureAwait(false);
+
+        // Republishing the version that is already current is refused by the aggregate as an invalid
+        // transition. The identity check is what stops it superseding ITSELF on the way there.
+        var superseding = current is not null && current.Id != document.Id ? current : null;
+
+        await _repository.ExecuteInTransactionAsync(async inner =>
+        {
+            if (superseding is not null)
+            {
+                superseding.Supersede(now);
+                await _repository.SaveChangesAsync(inner).ConfigureAwait(false);
+            }
+
+            document.Publish(command.EffectiveFrom ?? now, now);
+            await _repository.SaveChangesAsync(inner).ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
+
+        return LegalDocumentVersionDto.From(document);
+    }
+}

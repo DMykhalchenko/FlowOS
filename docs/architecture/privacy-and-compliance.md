@@ -41,6 +41,31 @@ Trace ID: TRC-PRIVACY-001
 - security review for sensitive flows
 - periodic policy review and update
 
+### Who may amend a legal document
+
+The Privacy Policy and the Terms of Service are **platform-global** (`IPlatformGlobal`, DEC-075): one
+instrument serves every tenant and nobody owns it. Amending one therefore requires the
+`platform.admin` authorization policy, which admits `PlatformOwner` and `PlatformAdmin` and
+deliberately **not** `Host` — a Host runs a studio, and a studio is a tenant, so gating on it would let
+one studio publish its own privacy policy over the platform's. Enforced by
+`FlowOSAuthorizationPolicies` and asserted in `PlatformAdminPolicyTests`.
+
+The role is granted from configuration (`Platform:Admins`, a list of account emails, read on every
+boot by `PlatformAdminSeeder` — outside the migration block, so a restart that applies no migrations
+still grants; see `docs/operations/deploy-env-reference.md`). It **grants only, never revokes**:
+removing an address does not strip the role, because a config file with no audit trail is the wrong
+instrument for taking access away — a typo or an unmounted secret would silently demote every
+administrator, and only be discovered by somebody who needed the access. Asserted in
+`PlatformAdminSeederTests`, including that a removed address keeps its role.
+
+Of the two roles the policy admits, only `PlatformAdmin` is granted by anything today.
+`PlatformOwner` is accepted so that the higher role is not locked out the moment something does grant
+it — but nothing does, so it currently names a capability no account holds. Stated here rather than
+left for a reader to discover by finding the constant unreferenced.
+
+A published version is immutable, so an amendment is a **new version** that supersedes the current
+one; the superseded text stays readable for as long as any consent record points at it (#3567).
+
 ## Third-Party Data Recipients
 
 A recipient listed here receives personal data **from the end user's own browser**, not from our

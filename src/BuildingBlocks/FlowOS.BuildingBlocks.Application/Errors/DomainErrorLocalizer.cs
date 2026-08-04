@@ -129,6 +129,16 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.StudioCollaboration.AlreadyTerminal] = "Колаборація вже завершена.",
         [DomainErrorCodes.StudioCollaboration.ReasonCodeRequired] = "Код причини завершення є обов'язковим.",
         [DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted] = "Поруку вже надано для цієї колаборації.",
+
+        [DomainErrorCodes.Legal.NotFound] = "Версію документа не знайдено.",
+        [DomainErrorCodes.Legal.DraftAlreadyExists] = "Для цього документа вже є незавершена чернетка — відкрийте її замість того, щоб створювати нову.",
+        [DomainErrorCodes.Legal.DocumentIsPublished] = "Опубліковану версію не можна редагувати: цей текст уже прийняли користувачі. Створіть нову версію.",
+        [DomainErrorCodes.Legal.InvalidStatusTransition] = "Цю дію не можна виконати над версією в такому стані.",
+        [DomainErrorCodes.Legal.TranslationRequired] = "Додайте текст хоча б однією мовою, перш ніж публікувати.",
+        [DomainErrorCodes.Legal.EffectiveDateInFuture] = "Дата набуття чинності не може бути в майбутньому.",
+        [DomainErrorCodes.Legal.ConcurrentPublish] = "Тим часом цей документ опублікував хтось інший. Оновіть сторінку й перевірте, яка версія тепер чинна.",
+        [DomainErrorCodes.Legal.ConcurrentChange] = "Цей документ щойно змінив хтось інший. Оновіть сторінку й спробуйте ще раз.",
+        [DomainErrorCodes.Legal.TranslationConflict] = "Текст цією мовою щойно змінив хтось інший. Оновіть сторінку й спробуйте ще раз.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -250,6 +260,16 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.StudioCollaboration.AlreadyTerminal] = "Collaboration is already in a terminal state.",
         [DomainErrorCodes.StudioCollaboration.ReasonCodeRequired] = "A reason code is required to end the collaboration.",
         [DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted] = "Poruka has already been granted for this collaboration.",
+
+        [DomainErrorCodes.Legal.NotFound] = "That version of the document was not found.",
+        [DomainErrorCodes.Legal.DraftAlreadyExists] = "This document already has an unfinished draft — open it instead of starting another.",
+        [DomainErrorCodes.Legal.DocumentIsPublished] = "A published version cannot be edited: people have already accepted this text. Create a new version.",
+        [DomainErrorCodes.Legal.InvalidStatusTransition] = "That action is not available for a version in this state.",
+        [DomainErrorCodes.Legal.TranslationRequired] = "Add the text in at least one language before publishing.",
+        [DomainErrorCodes.Legal.EffectiveDateInFuture] = "The effective date cannot be in the future.",
+        [DomainErrorCodes.Legal.ConcurrentPublish] = "Someone else published this document in the meantime. Reload the page to see which version is now in force.",
+        [DomainErrorCodes.Legal.ConcurrentChange] = "Someone else just changed this document. Reload the page and try again.",
+        [DomainErrorCodes.Legal.TranslationConflict] = "Someone else just changed the text in this language. Reload the page and try again.",
     };
 
     public static string Localize(string errorCode, string? culture = null)
