@@ -11,6 +11,8 @@
     --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
     --take:#5e7a3f; --take-hi:#6e8c4a; --take-lo:rgba(94,122,63,.13); --take-glow:rgba(94,122,63,.22);
     --ink-on-take:#181712;
+    /* Text-safe take (#3393): plain --take is 3.6:1 on paper, below AA for normal text. */
+    --take-ink:#4b6132;
     --r-sm:8px; --r-md:11px; --r-lg:14px; --r-pill:100px;
     --sans:'Zen Kaku Gothic New',system-ui,sans-serif; --serif:'Zen Old Mincho',Georgia,serif;
   }
@@ -20,6 +22,8 @@
     --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.14);
     --take:#88a55f; --take-hi:#9bb872; --take-lo:rgba(136,165,95,.14); --take-glow:rgba(136,165,95,.20);
     --ink-on-take:#181712;
+    /* --take already clears 4.5:1 on dark paper — --take-ink only has to differ in light. */
+    --take-ink:#88a55f;
   }
   * { box-sizing:border-box; }
   body { margin:0; font-family:var(--sans); background:var(--paper); color:var(--sumi);
@@ -37,7 +41,9 @@
         background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-md);
         padding:16px; box-shadow:0 1px 0 var(--line); }
   .cc-copy { font-size:14px; line-height:1.5; color:var(--sumi-2); margin:0 0 14px; }
-  .cc-copy a { color:var(--take); text-decoration:underline; }
+  /* Privacy-policy access point (#3552). --take-ink, not --take: TEXT on paper needs 4.5:1 (#3393). */
+  .cc-copy a { color:var(--take-ink); text-decoration:underline; }
+  .cc-policy-row { margin:-4px 0 12px; font-size:14px; line-height:1.5; }
   .cc-keys { display:flex; gap:10px; flex-wrap:wrap; }
   .cc-key { font:600 14px var(--sans); border-radius:var(--r-sm); padding:11px 16px; min-height:44px;
             border:1px solid var(--line-1); background:var(--paper-2); color:var(--sumi); cursor:pointer; }
@@ -75,7 +81,7 @@
       <div class="pagehint">Публічна сторінка (лендинг / вітрина).<br>Сповіщення не блокує сторінку.</div>
       <section class="cc" role="region" aria-label="Згода на файли cookie">
         <p class="cc-copy">Ми використовуємо файли cookie для роботи сайту та, за вашою згодою, для
-          аналітики.</p>
+          аналітики. <a href="/privacy">Політика приватності</a></p>
         <div class="cc-keys">
           <button class="cc-key primary">Прийняти всі</button>
           <button class="cc-key">Відхилити необов'язкові</button>
@@ -92,6 +98,7 @@
       <div class="pagehint"></div>
       <section class="cc" role="region" aria-label="Налаштування файлів cookie">
         <p class="cc-title">Налаштування cookie</p>
+        <p class="cc-copy cc-policy-row"><a href="/privacy">Політика приватності</a></p>
         <div class="cc-row">
           <div class="cc-row-tx"><b>Необхідні</b><span>Потрібні для роботи сайту. Завжди активні.</span></div>
           <button class="sw on locked" role="switch" aria-checked="true" aria-disabled="true"></button>
@@ -116,7 +123,7 @@
       <div class="pagehint">Ширший екран — сповіщення тримається знизу, без модального затемнення.</div>
       <section class="cc" role="region" aria-label="Згода на файли cookie">
         <p class="cc-copy">Ми використовуємо файли cookie для роботи сайту та, за вашою згодою, для
-          аналітики.</p>
+          аналітики. <a href="/privacy">Політика приватності</a></p>
         <div class="cc-keys">
           <button class="cc-key primary">Прийняти всі</button>
           <button class="cc-key">Відхилити необов'язкові</button>

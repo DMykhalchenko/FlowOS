@@ -459,6 +459,65 @@ const CLAIMS = [
       return { verdict: 'PASS', evidence: `Consent line links out; /privacy renders "${String(version).trim()}" with ${sections} sections.` };
     },
   },
+  // #3552 — the SAME defect as #3540, one surface over: the cookie banner asserted "we use cookies…
+  // for analytics" and linked to nothing. #3540 shipped /privacy, so the document existed and only the
+  // banner was not pointing at it.
+  //
+  // Both surfaces are clicked through SEPARATELY. The manager is also reached by re-entry
+  // (flowosConsent.open() from the footer / settings row) with the collapsed notice never rendered, so
+  // one link shared between them would leave the returning visitor with none — and a single
+  // `a[href="/privacy"]` check passes in exactly that broken case.
+  {
+    id: 'cookie-banner-reaches-a-readable-policy',
+    kind: 'component',
+    description: 'Both the collapsed cookie notice and the category manager link a Privacy Policy that renders',
+    route: '/',
+    account: 'public',
+    type: 'single',
+    viewports: ['mobile'],
+    async run(ctx) {
+      return ctx.withConsentBanner(async () => {
+      // The banner only shows to a visitor with NO stored decision, and this browser profile is reused
+      // across runs — so a previous run's «Прийняти всі» would hide it and the claim would be asserting
+      // about a surface that is not on screen. withConsentBanner() above also lifts the harness's own
+      // per-document consent seed (#3384), which would otherwise re-write the decision on this reload.
+      const reset = `(() => {
+        try { localStorage.removeItem('flowos-consent'); } catch (e) {}
+        document.cookie = 'flowos-consent=; Max-Age=0; path=/';
+        location.replace('/');
+        return true;
+      })()`;
+
+      await ctx.evaluate(reset);
+      // The positive control for the whole claim: the notice must actually be on screen. Without it,
+      // every "the link is missing" verdict below would also be produced by a banner that never showed.
+      if (!await ctx.waitFor(`(() => { const n = document.querySelector('[data-cc-notice]'); return !!n && !n.hidden; })()`, 8000))
+        return { verdict: 'INCONCLUSIVE', evidence: `The collapsed consent notice never appeared, so neither link could be exercised. Check that consent.js loaded and no decision is stored. State: ${await ctx.evaluate(`JSON.stringify({href:location.href,api:typeof window.flowosConsent,stored:(()=>{try{return localStorage.getItem('flowos-consent')}catch(e){return 'ERR'}})(),root:!!document.querySelector('[data-cookie-consent]'),rootHidden:(document.querySelector('[data-cookie-consent]')||{}).hidden})`)}` };
+
+      if (!await ctx.click('[data-cc-notice] a[href="/privacy"]', 0))
+        return { verdict: 'FAIL', evidence: 'The collapsed notice renders no clickable Privacy Policy link — consent is being asked for terms the visitor cannot read (#3552).' };
+      if (!await ctx.waitFor(`!!document.querySelector('.legal-title')`, 6000))
+        return { verdict: 'FAIL', evidence: 'The notice link did not reach a rendered legal document (no .legal-title) — the href exists but leads nowhere readable.' };
+
+      // Second surface, from scratch: re-entry is the path a visitor changing their mind takes.
+      await ctx.evaluate(reset);
+      if (!await ctx.waitFor(`(() => { const n = document.querySelector('[data-cc-notice]'); return !!n && !n.hidden; })()`, 8000))
+        return { verdict: 'INCONCLUSIVE', evidence: 'The notice did not re-appear after returning to the landing page, so the manager could not be opened.' };
+      if (!await ctx.click('[data-cc-manage]', 0))
+        return { verdict: 'INCONCLUSIVE', evidence: 'The «Керувати» key could not be clicked, so the category manager was never opened.' };
+      if (!await ctx.waitFor(`(() => { const m = document.querySelector('[data-cc-manager]'); return !!m && !m.hidden; })()`, 4000))
+        return { verdict: 'INCONCLUSIVE', evidence: 'The category manager did not open after «Керувати».' };
+
+      if (!await ctx.click('[data-cc-manager] a[href="/privacy"]', 0))
+        return { verdict: 'FAIL', evidence: 'The category manager renders no Privacy Policy link — the re-entry path (footer / Приватність settings row) never shows the collapsed notice, so a returning visitor reaches no document at all (#3552).' };
+      if (!await ctx.waitFor(`!!document.querySelector('.legal-title')`, 6000))
+        return { verdict: 'FAIL', evidence: 'The manager link did not reach a rendered legal document (no .legal-title).' };
+
+      const version = String(await ctx.evaluate(`(document.querySelector('.legal-version')||{}).textContent || ''`)).trim();
+      return { verdict: 'PASS', evidence: `Both the collapsed notice and the category manager click through to a rendered /privacy ("${version}").` };
+      });
+    },
+  },
   // General-purpose instance of the same defect class (#2459's lesson generalized): a themed
   // surface token (--plate) must actually change with the theme, not just render *something*.
   {
@@ -1226,9 +1285,16 @@ function preflightBuildFreshness() {
   };
   for (const w of watched) walk(path.join(repoRoot, w));
 
+  // Resolve the server by the PORT IT OWNS, not by a name match. `pgrep -f 'FlowOS.Web'` matches any
+  // command line containing the string — and every machine here is also a build node, so a concurrent
+  // CI job running `dotnet publish ./src/Web/FlowOS.Web/FlowOS.Web.csproj` wins `head -1` and the
+  // preflight then reports the DEV SERVER as stale, aborting a run whose server was seconds old (hit
+  // live on #3552). The port owner is the process actually answering the claims, by definition.
   let started = 0, pid = '';
   try {
-    pid = execSync("pgrep -f 'FlowOS.Web' | head -1", { encoding: 'utf8' }).trim();
+    const portUrl = new URL(base);
+    pid = execSync(`ss -ltnp 2>/dev/null | grep ':${portUrl.port} ' | grep -oP 'pid=\\K[0-9]+' | head -1`, { encoding: 'utf8', shell: '/bin/bash' }).trim();
+    if (!pid) pid = execSync("pgrep -f 'FlowOS.Web/bin/.*/FlowOS.Web$' | head -1", { encoding: 'utf8' }).trim();
     if (pid) started = fs.statSync(`/proc/${pid}`).mtimeMs; // process start time
   } catch { /* fall through — reported below */ }
 
@@ -1275,9 +1341,22 @@ async function main() {
   // and NOTHING came back» and «confirm was pressed and nothing had happened 12s later» actually were:
   // the harness never reached the app's control. Seed a decided state before the FIRST navigation —
   // same technique as setTheme's registered script — so the banner never has anything to intercept.
-  await send('Page.addScriptToEvaluateOnNewDocument', {
-    source: `try { localStorage.setItem('flowos-consent', JSON.stringify({ essential: true, analytics: false, marketing: false, decided: true, v: 1 })); } catch (e) {}`,
-  });
+  const CONSENT_SEED = `try { localStorage.setItem('flowos-consent', JSON.stringify({ essential: true, analytics: false, marketing: false, decided: true, v: 1 })); } catch (e) {}`;
+  let consentSeedId = (await send('Page.addScriptToEvaluateOnNewDocument', { source: CONSENT_SEED }))?.identifier ?? null;
+
+  // …with one exception: a claim ABOUT the banner has to be able to see it. The seed above re-runs on
+  // every document, so a claim that merely clears localStorage is overwritten on its own reload and
+  // concludes «the banner never appeared» — a false INCONCLUSIVE about a working banner, which is the
+  // harness lying about itself (#3552; it cost an hour before the seed was found). withConsentBanner()
+  // lifts the seed, runs the body, and re-arms it afterwards even if the body throws, so no other
+  // claim inherits an un-suppressed banner over the dock.
+  async function withConsentBanner(body) {
+    if (consentSeedId) { await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: consentSeedId }); consentSeedId = null; }
+    try { return await body(); }
+    finally {
+      consentSeedId = (await send('Page.addScriptToEvaluateOnNewDocument', { source: CONSENT_SEED }))?.identifier ?? null;
+    }
+  }
 
   const currentAccount = { name: null };
 
@@ -1477,7 +1556,7 @@ async function main() {
             await setTheme(theme);
             await setViewport(vp);
             await nav(claim.route);
-            const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, waitFor, reachable });
+            const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, waitFor, reachable, withConsentBanner });
             await record(claim, vp, theme, verdict, evidence, claim.route);
           } catch (e) {
             await record(claim, vp, theme, 'INCONCLUSIVE', `Harness error: ${e.message}`, claim.route);
@@ -1494,7 +1573,7 @@ async function main() {
               await setTheme(theme);
               await setViewport(vp);
               await nav(route);
-              const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, waitFor, reachable, route });
+              const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, waitFor, reachable, withConsentBanner, route });
               await record(claim, vp, theme, verdict, evidence, route);
             } catch (e) {
               await record(claim, vp, theme, 'INCONCLUSIVE', `Harness error: ${e.message}`, route);

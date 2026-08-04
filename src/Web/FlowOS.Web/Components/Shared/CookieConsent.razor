@@ -8,7 +8,13 @@
    `hidden` by default; consent.js reveals it on first visit and re-opens it via window.flowosConsent. *@
 <section class="cc" data-cookie-consent hidden role="region" aria-label="@L["Consent.RegionLabel"]">
     <div class="cc-notice" data-cc-notice hidden>
-        <p class="cc-copy">@L["Consent.NoticeText"]</p>
+        @* The policy link sits INSIDE the copy and before the keys (#3552): a consent asked before
+           the document is reachable is a consent asked in the dark. Same-tab, matching the two
+           access points #3540 shipped — no decision is stored, so the notice re-shows on return. *@
+        <p class="cc-copy">
+            @L["Consent.NoticeText"]
+            <a class="cc-policy" href="/privacy" data-cc-policy>@L["Legal.Privacy.Title"]</a>
+        </p>
         <div class="cc-keys">
             <button type="button" class="cc-key cc-key-primary" data-cc-accept-all>@L["Consent.AcceptAll"]</button>
             <button type="button" class="cc-key" data-cc-reject>@L["Consent.RejectNonEssential"]</button>
@@ -18,6 +24,12 @@
 
     <div class="cc-manager" data-cc-manager hidden>
         <p class="cc-title">@L["Consent.ManagerTitle"]</p>
+        @* Repeated, not shared: the manager is also reached by re-entry (flowosConsent.open() from
+           the footer / Приватність settings row), where the collapsed notice never renders — a link
+           only in the notice would be unreachable on exactly the returning-visitor path (#3552). *@
+        <p class="cc-copy cc-policy-row">
+            <a class="cc-policy" href="/privacy" data-cc-policy>@L["Legal.Privacy.Title"]</a>
+        </p>
 
         <div class="cc-row">
             <div class="cc-row-tx">
