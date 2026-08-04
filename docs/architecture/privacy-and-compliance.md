@@ -41,6 +41,24 @@ Trace ID: TRC-PRIVACY-001
 - security review for sensitive flows
 - periodic policy review and update
 
+### Who may amend a legal document
+
+The Privacy Policy and the Terms of Service are **platform-global** (`IPlatformGlobal`, DEC-075): one
+instrument serves every tenant and nobody owns it. Amending one therefore requires the
+`platform.admin` authorization policy, which admits `PlatformOwner` and `PlatformAdmin` and
+deliberately **not** `Host` — a Host runs a studio, and a studio is a tenant, so gating on it would let
+one studio publish its own privacy policy over the platform's. Enforced by
+`FlowOSAuthorizationPolicies` and asserted in `PlatformAdminPolicyTests`.
+
+The role is granted from configuration (`Platform:Admins`, a list of account emails, read on every
+boot by `PlatformAdminSeeder`). It **grants only, never revokes**: removing an address does not strip
+the role, because a config file with no audit trail is the wrong instrument for taking access away —
+a typo or an unmounted secret would silently demote every administrator, and only be discovered by
+somebody who needed the access.
+
+A published version is immutable, so an amendment is a **new version** that supersedes the current
+one; the superseded text stays readable for as long as any consent record points at it (#3567).
+
 ## Third-Party Data Recipients
 
 A recipient listed here receives personal data **from the end user's own browser**, not from our

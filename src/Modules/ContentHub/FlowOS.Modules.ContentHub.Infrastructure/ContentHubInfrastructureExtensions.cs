@@ -49,6 +49,10 @@ public static class ContentHubInfrastructureExtensions
 
         services.AddScoped<ILegalDocumentRepository, LegalDocumentRepository>();
         services.AddScoped<GetPublishedLegalDocumentQueryHandler>();
+        services.AddScoped<GetLegalDocumentVersionsQueryHandler>();
+        services.AddScoped<DraftLegalDocumentVersionHandler>();
+        services.AddScoped<SetLegalDocumentTranslationHandler>();
+        services.AddScoped<PublishLegalDocumentHandler>();
 
         return services;
     }

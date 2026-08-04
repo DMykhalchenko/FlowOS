@@ -191,24 +191,7 @@ builder.Services.AddRazorComponents()
     // CropInteropMessageSizeTests so the two limits cannot drift apart again.
     .AddHubOptions(options => options.MaximumReceiveMessageSize = 8 * 1024 * 1024);
 builder.Services.AddCascadingAuthenticationState();
-builder.Services.AddAuthorization(options =>
-{
-    options.AddPolicy(AuthorizationPolicies.StudioStaff, policy =>
-    {
-        policy.RequireAuthenticatedUser();
-        policy.RequireRole(FlowOSRoles.Host);
-    });
-    options.AddPolicy(AuthorizationPolicies.Practitioner, policy =>
-    {
-        policy.RequireAuthenticatedUser();
-        policy.RequireRole(FlowOSRoles.Teacher);
-    });
-    options.AddPolicy(AuthorizationPolicies.PractitionerOrHost, policy =>
-    {
-        policy.RequireAuthenticatedUser();
-        policy.RequireRole(FlowOSRoles.Teacher, FlowOSRoles.Host);
-    });
-});
+builder.Services.AddAuthorization(FlowOSAuthorizationPolicies.Configure);
 builder.Services.AddScoped<IClientPermissionCheck, ClientPermissionCheck>();
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -472,6 +455,10 @@ if (applyMigrations)
     // Dev convenience only — never seed a Host in staging/production.
     if (isLocalEnvironment)
         await DevAdminSeeder.SeedHostAsync(sp, builder.Configuration);
+
+    // Every environment, unlike the Host seed above: production is where the platform most needs a
+    // reachable administrator. Grants only, no-ops when Platform:Admins is unset (#3567).
+    await PlatformAdminSeeder.SeedAsync(sp, builder.Configuration);
 
     // Scenario seeding (FLOWOS_SEED_PROFILE). No-op when unset; hard-guards Production.
     await sp.GetRequiredService<FlowOS.Web.Seeding.SeedRunner>().RunAsync(

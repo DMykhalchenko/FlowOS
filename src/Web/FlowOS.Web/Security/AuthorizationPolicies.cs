@@ -8,4 +8,20 @@ public static class AuthorizationPolicies
     // FacetRoutes.Profile maps both Teacher and Host to /practitioner/profile — the shared role-profile
     // destination (page-canon §5a) — so its authorization must accept either, not Teacher alone.
     public const string PractitionerOrHost = "practitioner-or-host";
+
+    /// <summary>
+    /// Administering the PLATFORM — not a studio. Required by surfaces that act on platform-global
+    /// aggregates (DEC-075), starting with the legal-document authoring surface (#3553/#3567).
+    /// </summary>
+    /// <remarks>
+    /// Host is deliberately not accepted. A Host runs a studio, and a studio is a tenant: letting one
+    /// edit the platform's Privacy Policy is the same defect as giving <c>LegalDocument</c> a
+    /// <c>TenantId</c>, arriving through authorization instead of through the model.
+    ///
+    /// <c>FlowOSRoles.PlatformOwner</c>/<c>PlatformAdmin</c> have existed as constants — correctly
+    /// modelled as authorization rather than facets (#2583) — but until this policy nothing granted them
+    /// and nothing checked them, so "who may publish a legal instrument" had no answer anywhere in the
+    /// product. Granting is <see cref="Account.PlatformAdminSeeder"/>, from configuration.
+    /// </remarks>
+    public const string PlatformAdmin = "platform.admin";
 }

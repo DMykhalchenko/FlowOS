@@ -19,7 +19,7 @@ public class GetPublishedLegalDocumentQueryTests
     }
 
     private static GetPublishedLegalDocumentQueryHandler HandlerFor(LegalDocument? document) =>
-        new(new FakeLegalDocumentRepository(document));
+        new(document is null ? new InMemoryLegalDocumentRepository() : new InMemoryLegalDocumentRepository(document));
 
     [Fact]
     public async Task ReturnsNullWhenNothingIsPublished()
@@ -100,22 +100,4 @@ public class GetPublishedLegalDocumentQueryTests
         Assert.Equal(Now, result.EffectiveFrom);
     }
 
-    private sealed class FakeLegalDocumentRepository : ILegalDocumentRepository
-    {
-        private readonly LegalDocument? _published;
-
-        public FakeLegalDocumentRepository(LegalDocument? published) => _published = published;
-
-        public Task<LegalDocument?> FindPublishedAsync(LegalDocumentKind kind, CancellationToken ct) =>
-            Task.FromResult(_published is not null && _published.Kind == kind ? _published : null);
-
-        public Task<LegalDocument?> FindAsync(LegalDocumentKind kind, DocumentVersion version, CancellationToken ct) =>
-            Task.FromResult(_published is not null && _published.Kind == kind && _published.Version == version
-                ? _published
-                : null);
-
-        public Task AddAsync(LegalDocument document, CancellationToken ct) => Task.CompletedTask;
-
-        public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
-    }
 }
