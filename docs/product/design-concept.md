@@ -64,7 +64,7 @@ tiger's coat.
 /* Sumi ink — text */
 --sumi:   #2a2620;   /* primary text */
 --sumi-2: #574f43;   /* secondary */
---sumi-3: #897e6c;   /* tertiary, captions */
+--sumi-3: #6a6153;   /* tertiary, captions */
 --sumi-4: #b3a68d;   /* faintest */
 
 --line:   rgba(42,38,32,.10);   /* hairline */
@@ -100,7 +100,7 @@ tiger's coat.
 
 --sumi:   #ebe2cf;   /* warm paper-tone text, NOT white */
 --sumi-2: #aea48c;
---sumi-3: #7b7261;
+--sumi-3: #9a917f;
 --sumi-4: #504a3e;
 
 --line:   rgba(235,226,207,.08);

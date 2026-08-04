@@ -24,12 +24,29 @@ Supersedes the token sections of `design-policy.md` and `docs/product/design-con
 
 ### Sumi ink — text scale
 
-| Token | Value | Intent |
-|---|---|---|
-| `--sumi` | `#2a2620` | Primary text — near-black warm |
-| `--sumi-2` | `#574f43` | Secondary text |
-| `--sumi-3` | `#897e6c` | Disabled / muted text |
-| `--sumi-4` | `#b3a68d` | Placeholder / faint |
+| Token | Value | Intent | Contrast on `--paper` (light / dark) |
+|---|---|---|---|
+| `--sumi` | `#2a2620` | Primary text — near-black warm | 11.18 / 13.94 |
+| `--sumi-2` | `#574f43` | Secondary text | 5.99 / 7.25 |
+| `--sumi-3` | `#6a6153` | **Muted text** — sub-lines, field labels, metadata, eyebrows, placeholders | 4.53 / 5.75 |
+| `--sumi-4` | `#b3a68d` | **Not a text colour.** Hairline glyphs, disabled controls, decorative marks | 1.78 / 2.04 |
+
+> **Three rungs carry text; the fourth does not (#3571).** `--sumi`, `--sumi-2` and `--sumi-3` clear
+> WCAG AA 4.5:1 against every paper surface (`--paper` … `--paper-3`) in **both** themes. `--sumi-4` is
+> 1.78:1 in light — it clears nothing, not even the 3:1 UI-component floor, so it is legitimate only on
+> a **disabled** control (explicitly exempt from WCAG 1.4.3) or on a glyph that carries no information
+> and is `aria-hidden`. Muted informational text is `--sumi-3`; when the muted step must read quieter
+> still, take it from **size and weight**, never from a colour the reader cannot resolve.
+>
+> `--sumi-3` was `#897e6c` (2.96:1 light, 3.78:1 dark) until #3571, and was the app's default muted body
+> ink in ~1800 call sites. Retuning the token fixed all of them at once; the ladder's muted step is
+> correspondingly closer to `--sumi-2` than it used to be, which is the intended trade.
+>
+> **A row-level `opacity` composites every ink beneath it** and is the one way to break this rule while
+> using only compliant tokens: on `/platform/legal` a superseded row combined `--sumi-4` with
+> `opacity: .78` and measured **1.55:1** (#3553). De-emphasise a row by choosing a quieter *token*, not
+> by dimming the row. `InkContrastGuardTests` checks the token values and the call sites statically; it
+> cannot see a composited opacity — only a live CDP reading can.
 
 ### Hairline borders
 
@@ -171,7 +188,7 @@ Only tokens that change in dark mode are listed. Typography and spacing do not c
 |---|---|---|
 | `--sumi` | `#2a2620` | `#ebe2cf` |
 | `--sumi-2` | `#574f43` | `#aea48c` |
-| `--sumi-3` | `#897e6c` | `#7b7261` |
+| `--sumi-3` | `#6a6153` | `#9a917f` |
 | `--sumi-4` | `#b3a68d` | `#504a3e` |
 
 ### Borders
@@ -224,44 +241,21 @@ Only tokens that change in dark mode are listed. Typography and spacing do not c
 
 ---
 
-## Semantic aliases
+## Semantic aliases — removed, do not reintroduce
 
-These are defined in radzen-theme.css and used by existing Flow* components. They resolve to the primitive tokens above and are the recommended way to reference tokens in component CSS:
-
-| Alias | Resolves to |
-|---|---|
-| `--color-surface-page` | `var(--paper)` |
-| `--color-surface-raised` | `var(--paper-1)` |
-| `--color-surface-overlay` | `var(--paper-2)` |
-| `--color-surface-sidebar` | `var(--paper-deep)` |
-| `--color-text-primary` | `var(--sumi)` |
-| `--color-text-secondary` | `var(--sumi-2)` |
-| `--color-text-disabled` | `var(--sumi-3)` |
-| `--color-text-inverse` | `var(--paper-2)` |
-| `--color-text-link` | `var(--take)` |
-| `--color-border-default` | `var(--line)` |
-| `--color-border-focus` | `var(--take)` |
-| `--color-border-error` | `#b42318` |
-| `--color-action-primary` | `var(--take)` |
-| `--color-action-primary-hover` | `var(--take-hi)` |
-| `--color-action-primary-disabled` | `var(--sumi-4)` |
-| `--color-action-secondary` | `var(--take-lo)` |
-| `--color-action-destructive` | `#b42318` |
-| `--color-feedback-success` | `var(--take-lo)` |
-| `--color-feedback-success-text` | `var(--take)` |
-| `--color-feedback-warning` | `var(--ouchre-lo)` |
-| `--color-feedback-warning-text` | `var(--ouchre)` |
-| `--color-feedback-error` | `#b42318` |
-| `--color-feedback-info` | `var(--ai-lo)` |
-| `--font-family-base` | `var(--sans)` |
-| `--font-family-mono` | `'JetBrains Mono', 'Fira Code', monospace` |
-| `--ink-on-take` | `#181712` — text on bamboo-green buttons |
+The `--color-*` / `--sp-*` / `--radius-*` alias bridge was migrated to washi tokens at its call sites and
+**deleted from `radzen-theme.css` in #1731** — none of those names resolves to anything today. The table
+that used to sit here documented them as "the recommended way to reference tokens", and outlived them by
+long enough to contradict the ink rule above (it mapped `--color-text-link` to `--take`, which fails AA
+in light — #3571). Reference the primitives directly: `--sumi`/`--sumi-2`/`--sumi-3` for text,
+`--take-ink` for take-coloured text, `--take` for fills and borders, `--ink-on-take` (`#181712`) for text
+on a bamboo-green fill.
 
 ---
 
 ## Radzen bridge
 
-Radzen component tokens are overridden in `radzen-theme.css` to mirror the washi system. Do not reference `--rz-*` tokens in custom components — use the semantic aliases or primitives above.
+Radzen component tokens are overridden in `radzen-theme.css` to mirror the washi system. Do not reference `--rz-*` tokens in custom components — use the washi primitives above.
 
 ---
 
