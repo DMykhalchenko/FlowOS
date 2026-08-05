@@ -18,7 +18,7 @@
 @implements IDisposable
 
 <div class="dock-fade" aria-hidden="true"></div>
-<nav class="dock-wrap @(IsLocked ? "is-locked" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)">
+<nav class="dock-wrap flow-bottom-bar @(IsLocked ? "is-locked" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)">
     @if (IsLocked)
     {
         <span class="dock-lock" aria-hidden="true" title="@EffectiveLockedHint">

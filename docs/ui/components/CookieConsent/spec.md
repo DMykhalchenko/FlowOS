@@ -29,14 +29,20 @@ archetypes.
   including anonymous **static-SSR** public pages (landing, storefront, `/bring-flowos`, booking)
   where no interactive circuit exists. State is therefore owned by a first-party JS IIFE
   (`consent.js`), mirroring `attribution.js` / `theme.js` — never a Blazor circuit dependency.
-- **It yields to the dock, it never overlays it (#3623).** Both the notice and the shell's dock are
-  bottom-anchored fixed chrome, so on any authenticated surface they occupy the same band. The dock is
-  permanent and carries the shell's only navigation and — on a create/edit form (§4a) — the **Save**
-  key; the notice is transient and disappears on the first decision. So the notice moves: wherever a
-  dock is mounted (`body:has(.dock-wrap)`) it sits above it, offset by `--dock-h` plus an 8px gap.
-  Public surfaces mount no dock and keep the 12px floor. Being *above* the dock rather than merely
-  *behind* it is the point — a higher `z-index` alone left the dock unclickable and a host aiming for
-  Save pressed a consent key instead, recording a privacy choice they never made.
+- **It yields to any fixed bottom action bar, it never overlays one (#3623, #3636).** The notice and a
+  bottom bar are both bottom-anchored fixed chrome, so wherever one is mounted they occupy the same
+  band. A bottom bar is permanent (the shell's nav dock, or the auth screen's sign-in/register/socials
+  dock) and carries the surface's primary actions — on a create/edit form (§4a) that includes **Save**;
+  the notice is transient and disappears on the first decision. So the notice moves: **any** surface
+  that mounts a fixed bottom bar marks its root `.flow-bottom-bar` and publishes its own footprint into
+  the shared `--bottom-bar-h` token (`max()` of every registered bar — `radzen-theme.css`); the notice
+  reads that one token and sits above it, offset by an 8px gap. This is a rule, not a per-surface
+  selector: the first fix (#3623) was keyed to `body:has(.dock-wrap)` alone, so the auth screen's
+  `.auth-dock` — a bottom bar with no `.dock-wrap` — kept the old 12px floor and covered
+  Вхід/Зареєструватися/Соцмережі on every viewport (#3636). Public surfaces mount no bottom bar and
+  keep the 12px floor. Being *above* the bar rather than merely *behind* it is the point — a higher
+  `z-index` alone left the bar unclickable and a host aiming for Save (or a visitor aiming for
+  Зареєструватися) pressed a consent key instead, recording a choice they never made.
 - **First visit** (no stored decision): the collapsed notice is shown.
 - **After a decision**: hidden. Persisted in a cookie **and** localStorage (key `flowos-consent`), so
   a later page (JS or server) reads the same state.

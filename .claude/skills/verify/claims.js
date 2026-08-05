@@ -989,6 +989,71 @@ const CLAIMS = [
       });
     },
   },
+  // #3636 — the fix above (#3623) was keyed to `body:has(.dock-wrap)` alone, so the auth screen's
+  // `.auth-dock` (a different fixed bottom bar, no `.dock-wrap` in sight — the first-time visitor's
+  // FIRST action on the whole site) kept the old 12px floor and the notice covered all three keys on
+  // every viewport measured. This claim regression-guards the RULE (any `.flow-bottom-bar`, not this
+  // one instance): it is `account: 'public'` on purpose — an unauthenticated visitor with no consent
+  // decision is not a corner case here, it is the definition of every first-time visitor.
+  {
+    id: 'consent-banner-does-not-capture-the-auth-dock',
+    kind: 'component',
+    description: 'While the consent notice is displayed on the auth screen, sign-in/register/socials stay hit-testable',
+    route: '/account/sign-in',
+    account: 'public',
+    type: 'single',
+    themes: ['light'],
+    async run(ctx) {
+      return ctx.withConsentBanner(async () => {
+        const reset = `(() => {
+          try { localStorage.removeItem('flowos-consent'); } catch (e) {}
+          document.cookie = 'flowos-consent=; Max-Age=0; path=/';
+          location.replace('/account/sign-in');
+          return true;
+        })()`;
+        await ctx.evaluate(reset);
+
+        if (!await ctx.waitFor(`!!document.querySelector('.auth-dock .adk-confirm')`, 12000))
+          return { verdict: 'INCONCLUSIVE', evidence: 'The auth screen never rendered its dock, so there was nothing for the banner to cover.' };
+        if (!await ctx.waitFor(`(() => { const n = document.querySelector('[data-cc-notice]'); return !!n && !n.hidden && n.getBoundingClientRect().height > 0; })()`, 8000))
+          return { verdict: 'INCONCLUSIVE', evidence: 'The consent notice never appeared with a non-zero rect, so the collision this claim is about never existed in this run. Both consent carriers must be clear — localStorage AND the cookie mirror (#3624).' };
+
+        const probe = `(() => {
+          const rect = el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; };
+          const name = el => el ? (el.tagName + (el.className && el.className.baseVal === undefined ? '.' + String(el.className).trim().split(/\\s+/).join('.') : '')) : null;
+          const reaches = (el, ownerSel) => {
+            if (!el) return { ok: false, why: 'missing' };
+            const r = el.getBoundingClientRect();
+            if (!(r.width > 0 && r.height > 0)) return { ok: false, why: 'zero-rect', rect: rect(el) };
+            const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return { ok: !!top && !!top.closest(ownerSel), rect: rect(el), hit: name(top) };
+          };
+          const keys = [...document.querySelectorAll('.auth-dock .adk')];
+          return JSON.stringify({
+            keyCount: keys.length,
+            keys: keys.map(k => ({ label: k.getAttribute('aria-label') || k.type, ...reaches(k, '.auth-dock') })),
+            consent: reaches(document.querySelector('[data-cc-accept-all]'), '[data-cookie-consent]'),
+          });
+        })()`;
+
+        let m;
+        try { m = JSON.parse(String(await ctx.evaluate(probe))); }
+        catch (e) { return { verdict: 'INCONCLUSIVE', evidence: 'The hit-test probe returned nothing readable, so neither surface was measured.' }; }
+
+        if (m.keyCount === 0)
+          return { verdict: 'INCONCLUSIVE', evidence: 'The auth dock rendered no keys, so reachability could not be read.' };
+
+        const dead = m.keys.filter(k => !k.ok);
+        const where = `keys ${JSON.stringify(m.keys)}`;
+        if (dead.length > 0)
+          return { verdict: 'FAIL', evidence: `${dead.length}/${m.keyCount} auth-dock key(s) unreachable — a click at "${dead[0].label}" lands on ${dead[0].hit || 'nothing'}, not the dock. The consent notice is capturing the first action of every new visitor (#3636). ${where}.` };
+        if (!m.consent.ok)
+          return { verdict: 'FAIL', evidence: `The auth dock is reachable but the consent notice is not: a click at «Прийняти всі» lands on ${m.consent.hit || 'nothing'}. Both surfaces must be operable — burying the banner under the dock is the same defect facing the other way. ${where}.` };
+
+        return { verdict: 'PASS', evidence: `All ${m.keyCount} auth-dock keys and the consent notice reachable — ${where}.` };
+      });
+    },
+  },
   // General-purpose instance of the same defect class (#2459's lesson generalized): a themed
   // surface token (--plate) must actually change with the theme, not just render *something*.
   {
