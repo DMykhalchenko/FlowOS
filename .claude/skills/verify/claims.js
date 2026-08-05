@@ -1378,9 +1378,15 @@ const CLAIMS = [
           if (!row) return false;
           return parseFloat(getComputedStyle(row).opacity || '1') < 1;
         };
-        // What survives the ruling, and ONLY this: --sumi-2 needs .87 and --sumi-3 needs .997 in light
-        // to clear AA, so a receded row's SECONDARY line is still under AA at a canon-legal .68. That
-        // residual is a known, named product gap (#3572), not a defect this claim may invent a pass for.
+        // What survives the ruling, and ONLY this. It used to be the row's whole SECONDARY line
+        // (--sumi-2 needs .87, --sumi-3 needs .997 in light) — ~60 elements on a populated feed. #3577
+        // closed that by ruling every NEUTRAL run in a row to --sumi, since --sumi is the top of the ink
+        // ladder and a ladder offers no tonal headroom (canon §6a-ink); measured 0 residuals afterwards.
+        // What is left is SEMANTIC ink, which may not be flattened without erasing the signal it carries:
+        // --take-ink (booked / trust / «✓ Відвідано») and --ouchre («Пропущено» / «Заповнено»). --ouchre
+        // fails AA as text at opacity 1 in light regardless (2.82:1), a token defect tracked as #3590 —
+        // so it does NOT pass the innocent-unfaded test below and is correctly reported as a real
+        // offender rather than excused here. A known, named gap, not a pass this claim may invent.
         // The test is deliberately narrow — an element counts as residual only if (a) its ink clears AA
         // unfaded, so the token itself is innocent (#3571 fixed those), and (b) the ladder that dimmed
         // it is obeying the canon floor. A depth-faded element dimmed BELOW .68 is the ladder breaking
@@ -1481,7 +1487,7 @@ const CLAIMS = [
       // where you need to know which sub-AA elements were not counted against the verdict, and returning
       // early used to drop them.
       const depthNote = r.excludedByDepth > 0
-        ? ` ${r.excludedByDepth} further elements are the KNOWN residual of #3572 — secondary ink inside a row faded no lower than the derived AA floor (#3577) — and are outside this verdict:\n  ${(r.residuals || []).join('\n  ')}`
+        ? ` ${r.excludedByDepth} further elements are the KNOWN residual — SEMANTIC ink inside a row faded no lower than the derived AA floor, which #3577 could not flatten to --sumi without erasing what the colour means (#3590 for --ouchre) — and are outside this verdict:\n  ${(r.residuals || []).join('\n  ')}`
         : '';
 
       if (r.total > 0)

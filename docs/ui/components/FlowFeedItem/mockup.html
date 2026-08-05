@@ -43,19 +43,24 @@ h1{font-size:15px;margin:0 0 2px}h2{font-size:12px;font-weight:700;letter-spacin
 .earth{--el:var(--ouchre)} .metal{--el:var(--sumi-3)} .neutral{--el:var(--sumi-4)}
 .fc-av.el{border-color:var(--el);box-shadow:0 0 16px -2px color-mix(in srgb,var(--el) 60%,transparent)}
 .fc-body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:var(--sp-3) 8px}
-.fc-studio{font:400 calc(var(--text-xs)*var(--k))/1.3 var(--sans);color:var(--sumi-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* #3577 / canon §6a-ink — every NEUTRAL run in the row is --sumi. A row lives inside a depth ladder,
+   the ladder's floor is .68, and --sumi is the top of the ink ladder: a lighter neutral cannot clear AA
+   once the row fades (--sumi-2 → 3.04:1, --sumi-3 → 2.57:1 in light), and there is nothing darker to
+   promote to. Hierarchy here is SIZE and WEIGHT, not tone. Semantic ink (--take-ink, --ouchre) keeps
+   its colour — flattening it would erase the signal. */
+.fc-studio{font:400 calc(var(--text-xs)*var(--k))/1.3 var(--sans);color:var(--sumi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fc-title{font:600 calc(var(--text-base)*var(--k))/1.3 var(--sans);color:var(--sumi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fc-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.fc-loc{font:calc(var(--text-xs)*var(--k))/1 var(--sans);color:var(--sumi-3)}
+.fc-loc{font:calc(var(--text-xs)*var(--k))/1 var(--sans);color:var(--sumi)}
 .fc-cap{display:flex;align-items:center;gap:3px}
 .fc-dot{width:7px;height:7px;border-radius:50%;background:var(--sumi-4)}
 .fc-dot.on{background:var(--take)}
 .fc-cap-full{font:600 var(--text-xs)/1 var(--sans);color:var(--ouchre);background:var(--ouchre-lo);padding:2px 6px;border-radius:4px}
-.fc-cap-count{font:var(--text-xs)/1 var(--sans);color:var(--sumi-3)}
+.fc-cap-count{font:var(--text-xs)/1 var(--sans);color:var(--sumi)}
 .fc-right{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:0 8px}
 .fc-rtime{font:700 calc(var(--text-base)*var(--k))/1 var(--sans);color:var(--sumi)}
-.fc-rwhen{font:calc(var(--text-xs)*var(--k))/1 var(--sans);color:var(--sumi-3)}
-.fc-open{flex-shrink:0;width:44px;align-self:stretch;display:grid;place-items:center;color:var(--sumi-3)}
+.fc-rwhen{font:calc(var(--text-xs)*var(--k))/1 var(--sans);color:var(--sumi)}
+.fc-open{flex-shrink:0;width:44px;align-self:stretch;display:grid;place-items:center;color:var(--sumi)}
 .fc-open.hot{color:var(--take)}
 /* bottom line — hairline; focus lit; recede shortens + right-anchors */
 .fc::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:94%;height:1px;

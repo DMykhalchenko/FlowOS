@@ -90,7 +90,9 @@
 
 .fc-past-label {
     font: 600 var(--text-xs)/1 var(--sans);
-    color: var(--sumi-3);
+    /* The unscoped «Відбулося» is a neutral run — --sumi per §6a-ink (#3577). Its SCOPED variants
+       below keep their tone: those carry meaning, and §6a-ink exempts semantic ink. */
+    color: var(--sumi);
     white-space: nowrap;
 }
 /* #3110 — the scoped past marks. Grayscale is the row's time channel (§6c); these carry MEANING, so they
@@ -98,7 +100,8 @@
    also differs by its word (✓ Відвідано / Пропущено / a count), so the tone is reinforcement (§9). */
 .fc-past-label--present { color: var(--take-ink); }
 .fc-past-label--missed { color: var(--ouchre); }
-.fc-past-label--count { color: var(--sumi-2); }
+/* A count is informative, not semantic — neutral, so --sumi per §6a-ink (#3577). */
+.fc-past-label--count { color: var(--sumi); }
 
 /* ── Body ────────────────────────────────────────────────────────────────── */
 
@@ -112,9 +115,27 @@
     padding: var(--space-3) var(--space-2);
 }
 
+/* ── §6a-ink (#3577) — EVERY NEUTRAL RUN IN THIS ROW IS --sumi. ────────────────────────────────────
+   A feed-item always renders inside a depth ladder (FeedPage's fd-depth belt, FlowCalendar's
+   fcal-depth panel + week — those are the only three call sites), and the ladder's floor is .68
+   (§6a-floor, #3572). Row opacity composites its text, so at .68 a lighter neutral is under AA:
+   --sumi-2 reads 3.04:1 light / 4.02:1 dark, --sumi-3 reads 2.57:1 / 3.34:1. And --sumi is the TOP of
+   the ink ladder — no darker text token exists — so there is nothing to promote a secondary run to.
+   Hence one ink for every neutral run, and hierarchy carried by SIZE and WEIGHT instead: the title is
+   16px/600 against 11px/400 beneath it. #3572 fixed only the row's PRIMARY ink and could not reach
+   this; lowering the floor is explicitly not the way out.
+
+   Declared HERE, on the component that owns the ink, and not as a ::deep override in each ladder host
+   — that per-host shape is exactly what left fcal-depth at .28 for weeks after #3572 fixed the feed
+   (§6a-floor records it). This way the next ladder inherits the law on the day it is written.
+
+   SEMANTIC ink is deliberately NOT included: --take-ink (booked / trust / «✓ Відвідано») and --ouchre
+   («Пропущено» / «Заповнено») carry meaning that flattening to --sumi would erase, so they keep their
+   tone and stay under AA inside a receded row. --ouchre is worse than the ladder — 2.82:1 in light at
+   opacity 1, a token defect #3571 missed — tracked as #3590, not fixable here. ── */
 .fc-studio {
     font: var(--text-xs)/1.3 var(--sans);
-    color: var(--sumi-3);
+    color: var(--sumi);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -137,7 +158,8 @@
     gap: var(--space-2);
     min-width: 0;
     font: var(--text-xs)/1.3 var(--sans);
-    color: var(--sumi-3);
+    /* Neutral run — --sumi per §6a-ink (#3577), see .fc-studio. */
+    color: var(--sumi);
 }
 
 .fc-practice-name {
@@ -152,7 +174,8 @@
     gap: var(--space-1);
     flex-shrink: 0;
     font: var(--text-xs)/1 var(--sans);
-    color: var(--sumi-3);
+    /* Neutral run — --sumi per §6a-ink (#3577). */
+    color: var(--sumi);
 }
 
 /* ── Capacity ────────────────────────────────────────────────────────────── */
@@ -187,7 +210,11 @@
    the time, --sumi-3 for the relative day); the occupancy reading sits between them. */
 .fc-cap-count {
     font: var(--text-xs)/1 var(--num);
-    color: var(--sumi-2);
+    /* Was --sumi-2 for the reason in #3342 (--sumi-3 at 11px is 2.96:1, under AA on its own). Right
+       diagnosis, one rung short: --sumi-2 is under AA too once the row fades (3.04:1 at the .68 floor),
+       so it is --sumi per §6a-ink (#3577). The block keeps its INFORMATIVE distinction where it always
+       really was — the exact booked/total ratio beside the glanceable dots, a channel, not a tone. */
+    color: var(--sumi);
     white-space: nowrap;
 }
 
@@ -217,7 +244,10 @@
 
 .fc-rwhen {
     font: var(--text-xs)/1 var(--sans);
-    color: var(--sumi-3);
+    /* Neutral run — --sumi per §6a-ink (#3577). The right column's old three-step tonal read
+       (--sumi time · --sumi-2 occupancy · --sumi-3 day, #3342) is retired with it; the time's
+       13px/700 against 11px/400 is the hierarchy now. */
+    color: var(--sumi);
     white-space: nowrap;
 }
 
@@ -248,7 +278,9 @@
     justify-content: center;
     width: 44px;
     align-self: stretch;
-    color: var(--sumi-3);
+    /* Neutral, so --sumi per §6a-ink (#3577) — and this one fails even the LOWER bar: a chevron is a
+       non-text graphic held to 3:1, and --sumi-3 composited at the .68 floor reads 2.57:1 in light. */
+    color: var(--sumi);
 }
 
 .fc-card--clickable:hover .fc-open { color: var(--take-ink); }
