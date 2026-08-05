@@ -86,3 +86,14 @@
 .fsp-error {
     color: var(--rose-ink, #903d29);
 }
+
+.disc-tag {
+    font-size: 0.6875rem;
+    color: var(--sumi-2);
+}
+
+.disc-tag--wood { color: var(--wood-ink, #4a5c34); }
+.disc-tag--fire { color: var(--fire-ink, #8d3d28); }
+.disc-tag--earth { color: var(--earth-ink, #705325); }
+.disc-tag--metal { color: var(--metal-ink, #5b5750); }
+.disc-tag--water { color: var(--water-ink, #425669); }
