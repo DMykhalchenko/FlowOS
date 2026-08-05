@@ -89,8 +89,8 @@ And prefer an assertion over an eyeball: read the computed value over CDP (`getC
 
 Both traps above are about the **subject** being stale. This one is about the **observation**: the check
 reads something that *looks like* the thing it is asserting on, but has already changed it. The verdict is
-then confident, precise, and about something else. Three of these landed in a single session — each found
-by accident, none by the check that was supposedly guarding it.
+then confident, precise, and about something else. The first three landed in a single session, the fourth
+months later — each found by accident, none by the check that was supposedly guarding it.
 
 - **A "dark" screenshot of a light page.** A public surface renders its theme **server-side from the
   `flowos-theme` COOKIE** (`LandingLayout` → `_publicTheme`, `ThemeCookie.Name`). Setting `localStorage`
@@ -112,8 +112,22 @@ by accident, none by the check that was supposedly guarding it.
 - **A unit test failing on correct code.** `Uri.ToString()` renders the **decoded** form, so an assertion
   that a query is escaped can never pass through it, however correct the escaping. `OriginalString` is the
   thing that was built.
+- **A fourth carrier, found later (#3623/#3624): CONSENT, which persists exactly like the theme.**
+  `flowos-consent` lives in `localStorage` **plus a cookie mirror** (`wwwroot/js/consent.js`), so the
+  reused CDP profile keeps a dismissal across runs — and a run of your own that clicked the banner away
+  silently removes the banner from every run after it. The half that turns this from an annoyance into a
+  **false verdict** is that a dismissed banner **stays in the DOM at 0×0**. So
+  `!!document.querySelector('.cc')` reports `true`, a rect-overlap computes `0`, and the check returns a
+  confident *"not occluded"* for a state that never existed. That is exactly what happened while
+  measuring #3623: the real answer was **100% occlusion of the save dock**, recovered only by clearing
+  both carriers and re-running. Two rules follow, and they generalise past this banner:
+  **(1)** clear `flowos-consent` from **both** carriers before measuring anything it can overlap —
+  `localStorage.removeItem('flowos-consent')` **and** `document.cookie = 'flowos-consent=; Max-Age=0; path=/'`;
+  **(2)** make the precondition a **non-zero rect**, never element presence. A collapsed element makes an
+  **untested** state look tested — the same empty-guard shape as *"an absence assertion needs its positive
+  half"* below, one level down: there the mechanism never ran, here the *state* never existed.
 
-**The check that catches all three is the same:** before trusting a verdict, ask *what would this read if
+**The check that catches all four is the same:** before trusting a verdict, ask *what would this read if
 the feature were working perfectly?* If the answer is "the same thing", the observation is measuring the
 wrong object. And when a run cannot confirm the state it claims to be testing — the requested theme, the
 configured provider — it must **abort, not shoot**. A mislabelled screenshot is worse than a missing one:
