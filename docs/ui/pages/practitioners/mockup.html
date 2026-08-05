@@ -1,0 +1,210 @@
+<!-- Mockup for docs/ui/pages/practitioners/spec.md — /practitioners
+     Layout: LandingLayout. Anonymous discovery entry point (#3599, epic #3598). -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /practitioners</title>
+<link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); }
+.lp-root { background:var(--paper); color:var(--sumi); min-height:100dvh; }
+.lp-shell { max-width:640px; margin:0 auto; padding:32px 20px 80px; }
+.state-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 24px; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take-ink); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+
+.pd-header { margin:0 0 24px; }
+.pd-title { font-family:var(--serif); font-size:var(--text-xl); margin:0; }
+.pd-sub { color:var(--sumi-2); font-size:var(--text-sm); margin:4px 0 0; }
+
+/* Filter — tier 1 (element, single-select) then tier 2 (that element's disciplines, multi-select).
+   37 disciplines do not fit one row at 390px; the second tier is revealed by the first. */
+.pd-filter { margin:0 0 24px; }
+.pd-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.pd-chips + .pd-chips { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+.pd-chip { min-height:44px; display:inline-flex; align-items:center; border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:13px var(--sans); padding:0 14px; border-radius:999px; cursor:pointer; }
+/* Selected: take border + take-lo wash, the same selected-chip treatment the state-tabs above and
+   s/[Slug]/classes' .seg-row already use. The first draft used border-color:currentColor over
+   --paper-2 and was invisible on the live page — element ink is a LOW-contrast hue against the
+   chip's own outline, so "selection" and "this chip is Wood" were competing for the same channel. */
+.pd-chip[aria-pressed="true"] { border-color:var(--take); background:var(--take-lo); font-weight:500; }
+/* Element colour = the INK twin (#3595). Raw --wood/--fire/--earth/--metal/--water are fill tones:
+   --metal is 2.21:1 on --paper as text. The tag's own text is the discipline NAME, so colour is
+   never the only carrier. */
+.pd-chip--wood  { color:var(--wood-ink,  #4a5c34); }
+.pd-chip--fire  { color:var(--fire-ink,  #8d3d28); }
+.pd-chip--earth { color:var(--earth-ink, #705325); }
+.pd-chip--metal { color:var(--metal-ink, #5b5750); }
+.pd-chip--water { color:var(--water-ink, #425669); }
+.pd-clear { min-height:44px; background:none; border:0; color:var(--sumi-2); font:13px var(--sans); cursor:pointer; padding:0 4px; }
+
+/* Result row — the WHOLE row is the link (no hover-only affordance, 44px+ target). */
+.pd-row { display:block; text-decoration:none; color:inherit; padding:14px 0; border-bottom:1px solid var(--line); }
+.pd-row-name { font-size:var(--text-base); display:block; }
+.pd-row-disc { margin-top:4px; display:flex; flex-wrap:wrap; gap:10px; }
+.pd-disc { font-size:var(--text-xs); }
+.pd-disc--wood  { color:var(--wood-ink,  #4a5c34); }
+.pd-disc--fire  { color:var(--fire-ink,  #8d3d28); }
+.pd-disc--earth { color:var(--earth-ink, #705325); }
+.pd-disc--metal { color:var(--metal-ink, #5b5750); }
+.pd-disc--water { color:var(--water-ink, #425669); }
+
+.pd-more { display:block; margin:24px auto 0; min-height:44px; background:none; border:0; color:var(--take-ink); font:14px var(--sans); cursor:pointer; }
+.pd-skel { height:62px; border-bottom:1px solid var(--line); }
+.pd-skel-bar { height:14px; width:44%; background:var(--paper-2); border-radius:4px; margin:16px 0 8px; }
+.pd-skel-bar--sm { width:28%; height:10px; margin:0; }
+.pd-note { color:var(--sumi-2); font-size:var(--text-sm); }
+.pd-key { background:none; border:0; color:var(--take-ink); font:14px var(--sans); cursor:pointer; min-height:44px; padding:0; }
+</style>
+</head>
+<body>
+<div class="lp-root">
+  <div class="lp-shell">
+    <div class="state-tabs">
+      <button data-state="ready" aria-pressed="true" onclick="showState('ready')">Ready</button>
+      <button data-state="filtered" aria-pressed="false" onclick="showState('filtered')">Filtered (element + disciplines)</button>
+      <button data-state="loading" aria-pressed="false" onclick="showState('loading')">Initial loading</button>
+      <button data-state="empty" aria-pressed="false" onclick="showState('empty')">Empty — no filter</button>
+      <button data-state="emptyfiltered" aria-pressed="false" onclick="showState('emptyfiltered')">Empty — filtered</button>
+      <button data-state="error" aria-pressed="false" onclick="showState('error')">Error</button>
+    </div>
+
+    <header class="pd-header">
+      <h1 class="pd-title">Practitioners</h1>
+      <p class="pd-sub">Teachers publishing their practice on FlowOS.</p>
+    </header>
+
+    <!-- READY — landing state: nothing selected, everything listed. -->
+    <div class="state-panel is-active" data-state="ready">
+      <div class="pd-filter">
+        <div class="pd-chips">
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Wood</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Fire</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+        </div>
+      </div>
+      <a class="pd-row" href="/p/olena-kravets">
+        <span class="pd-row-name">Olena Kravets</span>
+        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+      </a>
+      <a class="pd-row" href="/p/andriy-bondar">
+        <span class="pd-row-name">Andriy Bondar</span>
+        <span class="pd-row-disc"><span class="pd-disc pd-disc--fire">Qigong</span><span class="pd-disc pd-disc--water">Meditation</span></span>
+      </a>
+      <a class="pd-row" href="/p/maryna-illienko">
+        <span class="pd-row-name">Maryna Illienko</span>
+        <span class="pd-row-disc"><span class="pd-disc pd-disc--earth">Pilates</span></span>
+      </a>
+      <a class="pd-row" href="/p/taras-hrytsenko">
+        <span class="pd-row-name">Taras Hrytsenko</span>
+        <span class="pd-row-disc"><span class="pd-disc pd-disc--metal">Breathwork</span><span class="pd-disc pd-disc--water">Yin</span></span>
+      </a>
+      <button class="pd-more">Show more</button>
+    </div>
+
+    <!-- FILTERED — tier 1 chosen, tier 2 revealed. URL: ?element=Wood&disciplines=Vinyasa,Flow -->
+    <div class="state-panel" data-state="filtered">
+      <div class="pd-filter">
+        <div class="pd-chips">
+          <button class="pd-chip pd-chip--wood"  aria-pressed="true">Wood</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Fire</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+        </div>
+        <div class="pd-chips">
+          <button class="pd-chip pd-chip--wood" aria-pressed="true">Vinyasa</button>
+          <button class="pd-chip pd-chip--wood" aria-pressed="true">Flow</button>
+          <button class="pd-chip pd-chip--wood" aria-pressed="false">Ashtanga</button>
+          <button class="pd-chip pd-chip--wood" aria-pressed="false">Dance</button>
+          <button class="pd-clear">Clear</button>
+        </div>
+      </div>
+      <a class="pd-row" href="/p/olena-kravets">
+        <span class="pd-row-name">Olena Kravets</span>
+        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+      </a>
+      <a class="pd-row" href="/p/iryna-shevchuk">
+        <span class="pd-row-name">Iryna Shevchuk</span>
+        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Flow</span></span>
+      </a>
+    </div>
+
+    <!-- INITIAL LOADING — filter bar already live above skeletons at the final row height. -->
+    <div class="state-panel" data-state="loading">
+      <div class="pd-filter">
+        <div class="pd-chips">
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Wood</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Fire</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+        </div>
+      </div>
+      <div aria-busy="true">
+        <div class="pd-skel"><div class="pd-skel-bar"></div><div class="pd-skel-bar pd-skel-bar--sm"></div></div>
+        <div class="pd-skel"><div class="pd-skel-bar"></div><div class="pd-skel-bar pd-skel-bar--sm"></div></div>
+        <div class="pd-skel"><div class="pd-skel-bar"></div><div class="pd-skel-bar pd-skel-bar--sm"></div></div>
+      </div>
+    </div>
+
+    <!-- EMPTY, NO FILTER — nothing the visitor can do about it, so nothing is offered. -->
+    <div class="state-panel" data-state="empty">
+      <div class="pd-filter"><div class="pd-chips">
+        <button class="pd-chip pd-chip--wood" aria-pressed="false">Wood</button>
+        <button class="pd-chip pd-chip--fire" aria-pressed="false">Fire</button>
+        <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
+        <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
+        <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+      </div></div>
+      <p class="pd-note">No practitioners have published a profile yet.</p>
+    </div>
+
+    <!-- EMPTY, FILTERED — a different fact about the world, and one the visitor CAN act on. -->
+    <div class="state-panel" data-state="emptyfiltered">
+      <div class="pd-filter">
+        <div class="pd-chips">
+          <button class="pd-chip pd-chip--wood" aria-pressed="false">Wood</button>
+          <button class="pd-chip pd-chip--fire" aria-pressed="true">Fire</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+        </div>
+        <div class="pd-chips">
+          <button class="pd-chip pd-chip--fire" aria-pressed="true">Qigong</button>
+          <button class="pd-chip pd-chip--fire" aria-pressed="false">Cardio</button>
+          <button class="pd-clear">Clear</button>
+        </div>
+      </div>
+      <p class="pd-note">No practitioners match this filter.</p>
+      <button class="pd-key">Clear filter</button>
+    </div>
+
+    <!-- ERROR — filter bar stays usable; the key re-runs the same query. -->
+    <div class="state-panel" data-state="error">
+      <div class="pd-filter"><div class="pd-chips">
+        <button class="pd-chip pd-chip--wood" aria-pressed="false">Wood</button>
+        <button class="pd-chip pd-chip--fire" aria-pressed="false">Fire</button>
+        <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
+        <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
+        <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+      </div></div>
+      <p class="pd-note" role="alert">Could not load practitioners just now.</p>
+      <button class="pd-key">Try again</button>
+    </div>
+  </div>
+</div>
+<script>
+function showState(s) {
+  document.querySelectorAll('.state-panel').forEach(p => p.classList.toggle('is-active', p.dataset.state === s));
+  document.querySelectorAll('.state-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.state === s)));
+}
+</script>
+</body>
+</html>

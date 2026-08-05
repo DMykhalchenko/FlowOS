@@ -7,13 +7,21 @@
 // screenshot taken with cdpshot.js was actually two shots of whatever theme the reused browser profile
 // happened to be holding. Omit the flag to shoot in the profile's current theme (the old behaviour);
 // pass it and the run ASSERTS the theme took effect and aborts rather than mislabelling a shot.
+// --public (#3599) — shoot as an ANONYMOUS visitor: no login, no gate-pass. The shooter used to log in
+// unconditionally, so a public route could only ever be photographed with a session attached — which is
+// not what a visitor sees (LandingLayout renders differently for an authenticated user, and `/` may
+// redirect away entirely). Combined with --theme this is the only way to get an anonymous dark shot,
+// which is exactly what the public-surface epic (#3598) needs. Pass an empty email/password ('' '')
+// alongside it, or any placeholder — both are ignored.
 const fs = require('fs');
 const { connect, setup, nav, sleep, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics, setTheme } = require('./_cdp');
 
 const args = process.argv.slice(2);
 const themeArg = args.find(a => a.startsWith('--theme='));
 const theme = themeArg ? themeArg.slice('--theme='.length) : null;
-const [port, base, email, pass, outDir, vp, ...routes] = args.filter(a => a !== themeArg);
+const isPublic = args.includes('--public');
+const [port, base, email, pass, outDir, vp, ...routes] =
+  args.filter(a => a !== themeArg && a !== '--public');
 const [W, H] = vp.split('x').map(Number);
 
 if (theme !== null && theme !== 'light' && theme !== 'dark') {
@@ -33,19 +41,29 @@ async function main() {
   if (theme !== null)
     readTheme = await setTheme(send, base, theme);
 
-  // 1) go somewhere that requires auth → app redirects to the login page
-  await nav(send, base + '/me/feed');
-  await sleep(1500);
-  // 2) fill + submit the login form (works for a standard POST form; also dispatches input events for Blazor)
-  await fillAndSubmitLogin(send, email, pass);
-  await sleep(3500);
+  if (isPublic) {
+    // An anonymous run must PROVE it is anonymous — a reused browser profile can carry a live session
+    // cookie, and a signed-in shot of a public page looks entirely normal. Clearing cookies is the only
+    // step here, and it is also the assertion: nothing below establishes a session.
+    await send('Network.clearBrowserCookies');
+    if (theme !== null)
+      readTheme = await setTheme(send, base, theme);   // re-set: the theme cookie was just cleared
+    console.log('public mode: cookies cleared, no login attempted');
+  } else {
+    // 1) go somewhere that requires auth → app redirects to the login page
+    await nav(send, base + '/me/feed');
+    await sleep(1500);
+    // 2) fill + submit the login form (works for a standard POST form; also dispatches input events for Blazor)
+    await fillAndSubmitLogin(send, email, pass);
+    await sleep(3500);
 
-  // 2b) disciplines hard-gate (#176) — see _cdp.js's passDisciplinesGate for the click sequence and
-  //     why it verifies .disc-gate is actually gone instead of assuming the click worked.
-  if (await isDisciplinesGateActive(send)) {
-    const cleared = await passDisciplinesGate(send);
-    if (!cleared)
-      console.error('WARNING: disciplines gate-pass did not clear — screenshots below may still show the gate. Consider FLOWOS_SEED_PROFILE=demo + a pre-seeded account instead (see SKILL.md).');
+    // 2b) disciplines hard-gate (#176) — see _cdp.js's passDisciplinesGate for the click sequence and
+    //     why it verifies .disc-gate is actually gone instead of assuming the click worked.
+    if (await isDisciplinesGateActive(send)) {
+      const cleared = await passDisciplinesGate(send);
+      if (!cleared)
+        console.error('WARNING: disciplines gate-pass did not clear — screenshots below may still show the gate. Consider FLOWOS_SEED_PROFILE=demo + a pre-seeded account instead (see SKILL.md).');
+    }
   }
 
   // 3) mobile viewport

@@ -1,0 +1,194 @@
+/* /practitioners — public practitioner directory (#3599).
+   Canon: docs/ui/pages/practitioners/{spec.md,mockup.html}. Single column at every width, matching
+   the sibling public surface /s/{Slug}/classes. */
+
+.pd-shell {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+    color: var(--sumi);
+}
+
+.pd-header {
+    margin: 0 0 24px;
+}
+
+.pd-title {
+    font-family: var(--serif);
+    font-size: var(--text-xl);
+    margin: 0;
+}
+
+.pd-sub {
+    color: var(--sumi-2);
+    font-size: var(--text-sm);
+    margin: 4px 0 0;
+}
+
+.pd-filter {
+    margin: 0 0 24px;
+}
+
+.pd-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pd-chips + .pd-chips {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+}
+
+.pd-chip {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--line-1);
+    background: var(--paper-1);
+    color: var(--sumi-2);
+    font: 13px var(--sans);
+    padding: 0 14px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.pd-chip:hover {
+    background: var(--paper-2);
+}
+
+.pd-chip:focus-visible,
+.pd-clear:focus-visible,
+.pd-key:focus-visible,
+.pd-more:focus-visible,
+.pd-row:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+/* Selected: take border + take-lo wash — the selected-chip treatment already used by the state-tabs
+   and by s/{Slug}/classes' segmented control. Element ink stays on the label, so a selected chip
+   still says WHICH element it is.
+   The first version tried border-color:currentColor over --paper-2 and was invisible on the live
+   page (caught by screenshot, not by the bUnit test — which asserted aria-pressed and so passed a
+   selection nobody could see). Element ink is a low-contrast hue against the chip's own outline;
+   selection and identity were competing for one channel. */
+.pd-chip[aria-pressed="true"] {
+    border-color: var(--take);
+    background: var(--take-lo);
+    font-weight: 500;
+}
+
+/* Element colour = the INK twin (#3595). The raw --wood/--fire/--earth/--metal/--water tokens are
+   fill tones and fail AA as label text (--metal is 2.21:1 on --paper). The text here is always the
+   element or discipline NAME, so colour never carries the meaning alone. */
+.pd-chip--wood,
+.pd-disc--wood {
+    color: var(--wood-ink);
+}
+
+.pd-chip--fire,
+.pd-disc--fire {
+    color: var(--fire-ink);
+}
+
+.pd-chip--earth,
+.pd-disc--earth {
+    color: var(--earth-ink);
+}
+
+.pd-chip--metal,
+.pd-disc--metal {
+    color: var(--metal-ink);
+}
+
+.pd-chip--water,
+.pd-disc--water {
+    color: var(--water-ink);
+}
+
+.pd-clear {
+    min-height: 44px;
+    background: none;
+    border: 0;
+    color: var(--sumi-2);
+    font: 13px var(--sans);
+    cursor: pointer;
+    padding: 0 4px;
+}
+
+/* The whole row is the link: no hover-only affordance, and the touch target is the row. */
+.pd-row {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.pd-row:hover {
+    background: var(--paper-1);
+}
+
+.pd-row-name {
+    font-size: var(--text-base);
+    display: block;
+}
+
+.pd-row-disc {
+    margin-top: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.pd-disc {
+    font-size: var(--text-xs);
+}
+
+.pd-more,
+.pd-key {
+    min-height: 44px;
+    background: none;
+    border: 0;
+    color: var(--take-ink);
+    font: 14px var(--sans);
+    cursor: pointer;
+    padding: 0;
+}
+
+.pd-more {
+    display: block;
+    margin: 24px auto 0;
+}
+
+.pd-more:hover,
+.pd-key:hover {
+    background: var(--key-press);
+}
+
+/* Skeletons reserve the shipped row's height, so results land with zero layout shift. */
+.pd-skel {
+    height: 62px;
+    border-bottom: 1px solid var(--line);
+}
+
+.pd-skel-bar {
+    height: 14px;
+    width: 44%;
+    background: var(--paper-2);
+    border-radius: 4px;
+    margin: 16px 0 8px;
+}
+
+.pd-skel-bar--sm {
+    width: 28%;
+    height: 10px;
+    margin: 0;
+}
+
+.pd-note {
+    color: var(--sumi-2);
+    font-size: var(--text-sm);
+}
