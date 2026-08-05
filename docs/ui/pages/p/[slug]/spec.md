@@ -7,7 +7,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | anon |
 | **Archetype** | Tenant-Mobile — see [`archetypes.md`](../../../archetypes.md) |
-| **Mockup** | *(none yet — §5a ratified profile hero (`pages/me/profile/mockup.html`); the anonymous hosted shape is `pages/s/[Slug]/mockup.html`)* |
+| **Mockup** | [`mockup.html`](mockup.html) — matches the shipped hero + FlowPlate actions + gallery; see [Mockup vs. this spec](#mockup-vs-this-spec) for what the mockup does not show |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Status** | dissolved from spec; trust-signal boundary enforced (no balance/tier) |
 
@@ -37,6 +37,21 @@ redefine the visual system (see `archetypes.md`), the domain
 The page is **public** — discoverable without authentication, indexable. It is the
 practitioner's portable storefront: the studio is a venue they choose, not the
 brand. The page belongs to the practitioner, not to any tenant.
+
+---
+
+## Mockup vs. this spec
+
+The mockup shows what `PractitionerPublicProfilePage.razor` actually ships today:
+hero (avatar, name, role badge, disciplines, optional bio), a **FlowPlate**
+quick-actions toolbar (Заняття/Студії reserved-disabled, Follow for an
+authenticated non-owner viewer, Share as the primary action), and a photo
+gallery grid. It does **not** show a Sessions list, a "Where I teach" studio
+list, or the sticky "Book a session" CTA described in [Page regions](#page-regions)
+below — those were never built; "Заняття" and "Студії" are disabled
+placeholders in the shipped toolbar. Until that gap is closed or the spec is
+rewritten to match, treat the regions/booking-entry sections below as the
+**target**, not the current state — see [Follow-up tasks](#follow-up-tasks).
 
 ---
 
