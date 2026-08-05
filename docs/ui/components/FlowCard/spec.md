@@ -12,6 +12,7 @@ This component is **not a separate blueprint** — its behaviour is documented u
 
 The row laws the `/admin/*` folds added live there, not here — read them before changing this file:
 
+- **Every NEUTRAL run in the row is `--sumi`** (#3577, component-canon §6a-ink) — the row always renders inside a depth ladder, and at the ladder's derived `.68` floor a lighter neutral cannot clear AA (`--sumi-2` → 3.04:1, `--sumi-3` → 2.57:1 in light) while `--sumi` is the top of the ink ladder with nothing darker to promote to. Hierarchy is size and weight, not tone. Semantic ink (`--take-ink`, `--ouchre`) keeps its colour and is exempt — see the FlowFeedItem spec and #3590.
 - **Read-only rows show no chevron** (#2506) — a row with no `OnOpen` opens nothing, so it must not advertise that it does.
 - **An old row still says *when*** (#2506) — outside the ±week of relative words the day falls back to an absolute date, never to nothing.
 - **Some rows have no time at all** (#2512) — `IFeedItem.HasTime` is false for items with no timestamp (a product), and the row then renders no clock rather than a fabricated one.
