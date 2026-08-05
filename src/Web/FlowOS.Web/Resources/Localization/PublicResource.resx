@@ -2249,9 +2249,6 @@
   <data name="Conversion.MetaDescription" xml:space="preserve">
     <value>FlowOS grows locally, where a community has already gathered. If it isn't in your city yet, leave your contact and we'll reach out once enough practitioners are near.</value>
   </data>
-  <data name="Conversion.HomeAriaLabel" xml:space="preserve">
-    <value>FlowOS home</value>
-  </data>
   <data name="Conversion.Eyebrow" xml:space="preserve">
     <value>FlowOS</value>
   </data>

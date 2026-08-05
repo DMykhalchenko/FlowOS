@@ -12,12 +12,6 @@
     color: var(--sumi);
 }
 
-.cf-brand {
-    display: inline-flex;
-    margin-bottom: 28px;
-    text-decoration: none;
-}
-
 .cf-head {
     margin-bottom: 30px;
 }

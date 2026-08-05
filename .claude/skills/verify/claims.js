@@ -522,7 +522,7 @@ const CLAIMS = [
     id: 'public-pages-have-identity-and-a-way-home',
     kind: 'page',
     description: 'Every public page renders the shared banner with a working way back to / (#3612)',
-    routes: ['/', '/privacy', '/practitioners'],
+    routes: ['/', '/privacy', '/practitioners', '/bring-flowos'],
     account: 'public',
     type: 'multi-route',
     viewports: ['mobile', 'desktop'],
@@ -543,6 +543,20 @@ const CLAIMS = [
         const href = brand.getAttribute('href');
         if (href !== '/') return JSON.stringify({ ok: false, why: 'the brand link points at ' + href + ', not /' });
         if (!brand.querySelector('svg')) return JSON.stringify({ ok: false, why: 'the brand link renders no wordmark' });
+
+        // Exactly ONE identity above the content, and this half is not hypothetical: moving the
+        // banner into the layout (#3612) left /bring-flowos rendering its own cf-brand link from
+        // the days when no public page had chrome, so the route served two wordmarks. The static
+        // guard could not see it — it matches the banner's own classes, and a page-authored brand
+        // link wears whatever class the page chose. The footer is excluded because a wordmark down
+        // there is legitimate page content (Home has one), not a competing identity.
+        // NB: NO BACKTICKS in this comment — it lives inside a JS template literal, and a stray
+        // backtick closes the string, turning the rest of the probe into code (cost a full run).
+        const marks = [...document.querySelectorAll('a[href="/"]')]
+          .filter(a => a.querySelector('svg') && !a.closest('footer'));
+        if (marks.length !== 1)
+          return JSON.stringify({ ok: false, why: marks.length + ' brand marks link home above the footer; the banner should be the only one' });
+
         return JSON.stringify({ ok: true, label: brand.getAttribute('aria-label') });
       })()`));
 

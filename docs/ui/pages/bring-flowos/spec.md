@@ -1,0 +1,46 @@
+# Bring FlowOS to your city (`/bring-flowos`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/bring-flowos` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/ConversionFormPage.razor` |
+| **Layout** | LandingLayout |
+| **Auth** | anon (`[AllowAnonymous]`) |
+| **Archetype** | Public-Marketing (form) — see [`../ARCHETYPES.md`](../ARCHETYPES.md) |
+| **Mockup** | [`../../components/ConversionForm/mockup.html`](../../components/ConversionForm/mockup.html) — the component's, deliberately not a second one |
+| **Эталон** | TRC-GROWTH-001 · TRC-SEO-001 |
+| **Status** | washi-done (#2635); this spec added by #3602 |
+
+> **The law for this surface lives in [`../../components/ConversionForm/spec.md`](../../components/ConversionForm/spec.md)** — what the form is *for* (the locale-density play, and the anti-goal of a «request access» form), its fields, validation, submission and the platform-scoped record it writes. This page spec exists so the **route** resolves (`flowos canon /bring-flowos`) and to state what is true of the page rather than of the form. It does not restate the component, and where the two ever disagree the component spec wins.
+
+## Purpose
+
+The route that serves the `ConversionForm`. One form, one page, no other content — a visitor arrives here from the landing's «Немає нас у вашому місті?» link, or from a shared link, to say *"there is no density in my city yet."*
+
+## Component inventory
+
+- `ConversionForm` — the whole page body (see its spec).
+- `FlowIcon` — the submit key's check glyph.
+- The banner, the skip link and the `#lp-main` landmark come from **`LandingLayout`**, not from this page (page-canon §8, #3612). This page renders **no** brand mark of its own: it did until #3602, which put two wordmarks on the route once the layout grew a banner.
+
+## Required states
+
+Only three of the canon set apply, because the page holds no data to load:
+
+| state | how it renders |
+|---|---|
+| `ready` | the form (`.cf-shell` → `.cf-head` + fields + `.cf-dock` submit key) |
+| `error` | server-side validation returns via the `error` query parameter and re-renders the form with the submitted values preserved (`name`/`email`/`city`/`discipline` query parameters) |
+| *(page-specific)* `done` | `?done=…` → `.cf-done` confirmation panel with a link back to `/`, carrying the `generate_lead` analytics marker |
+
+No `loading` (nothing is fetched), no `empty` (nothing is listed), no `permission-denied` (anonymous by design).
+
+## Behaviour
+
+- **Progressive enhancement, deliberately.** The form is a native `POST` with a `returnUrl` round-trip; `js/conversion-form.js` only swaps the submit key's label while in flight. It works with no circuit and before hydration — which matters on the one surface a stranger meets us on.
+- **The action dock is the page's own** (`.cf-dock`, fixed, bottom-centred) rather than the canon nav-dock: this is a Public-Marketing form, outside the authenticated shell, so there is no nav-dock to contend with. It sits at the bottom, in thumb reach, as `component-canon.md` §4a requires of a form's confirm key.
+- **Responsive:** one column at every width (`.cf-shell` is `max-width: 560px`, centred) — a form, per the ergonomics rule that forms stay ≤640px and never stretch.
+
+## Discrepancies / backlog
+
+- **`/terms` has the same lookup gap and a different cause** — its canon exists and *declares* the route ([`../privacy/spec.md`](../privacy/spec.md) covers `/privacy · /terms`, one component, two `@page` directives), but `flowos canon` resolves by **folder name**, so a spec that legitimately serves two routes is unreachable by its second one. That is a resolver gap, not missing canon, and adding a `pages/terms/` folder would create the duplicate canon #3602 was told to avoid. Filed as **flowos-ops#1033**, with the parser to copy (`PageSpecRouteGuardTests` already reads that metadata cell positionally).

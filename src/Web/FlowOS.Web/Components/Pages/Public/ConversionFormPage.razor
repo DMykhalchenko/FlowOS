@@ -19,10 +19,8 @@
 </HeadContent>
 
 <div class="cf-shell">
-    <a class="cf-brand" href="/" aria-label="@L["Conversion.HomeAriaLabel"]">
-        <FlowWordmark Size="FlowWordmarkSize.Header" />
-    </a>
-
+    @* #3612 — the wordmark and the way home are LandingLayout's banner now. This page kept its
+       own copy from when no public page had chrome, which put TWO wordmarks on the route. *@
     @if (Done)
     {
         <div class="cf-done" role="status" data-track-event="generate_lead" data-track-source="conversion_form">
