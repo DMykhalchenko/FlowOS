@@ -398,6 +398,27 @@
     --dock-fade-ramp: 72px;
     --dock-fade-h: calc(var(--dock-h) + var(--dock-fade-ramp));
 
+    /* auth-dock (.adk keys, min-height 44px + 5px padding top/bottom) is a second, unrelated bottom
+       bar. --bottom-bar-h is the shared clearance any transient bottom-anchored overlay (the consent
+       notice) must reserve: max() of every registered bar so it is correct whichever one is actually
+       mounted, without the overlay ever needing to know which (#3636 — a page with no .dock-wrap,
+       e.g. the auth screen, kept the un-cleared floor and the notice covered the auth-dock keys).
+       Adding a THIRD bottom bar means adding its own footprint term here and marking its root
+       `.flow-bottom-bar` — nothing in CookieConsent.razor.css changes.
+       --auth-dock-h is NOT a single constant the way --dock-h is: .dock-wrap is `position: fixed` at
+       every width, but .auth-dock (AccountLayout.razor.css) switches to `position: static` at
+       ≥768px — the floating full-height window layout — and drops to the bottom of a vertically
+       CENTERED, full-height card instead of pinning near the viewport edge. Measured live (raw CDP,
+       1440×900, the claims.js desktop viewport): the mobile/fixed footprint is this rule's own second
+       term (auth-dock's `bottom` CSS value, ~62px with no safe-area-inset); the desktop/static
+       footprint is ~155px (the card's own 56px bottom padding plus the dock's ~54px height plus its
+       64px top padding pushing the card taller than the viewport, so it is NOT the same number —
+       reusing the mobile figure here undershot by ~90px and the notice kept covering the dock's top
+       edge even after this fix's first draft). Round up for safety margin, not to the measured pixel:
+       a taller error banner or a wrapped social-provider list can grow the card. */
+    --auth-dock-h: calc(54px + max(env(safe-area-inset-bottom) - 10px, 8px));
+    --bottom-bar-h: max(var(--dock-h), var(--auth-dock-h));
+
     /* ── Added tokens (orphan triage 2026-06-27) — see docs/ui/design-tokens.md.
        The deprecated --sp-*/--color-*/--radius-*/etc. bridge aliases were migrated to
        washi at call sites and removed (#1731). These are the genuine additions. */
@@ -445,6 +466,13 @@
     --rz-input-border-focus:      1px solid var(--take);
     --rz-grid-cell-padding:       var(--space-3) var(--space-4);
     --rz-border-radius:           6px;
+}
+
+/* auth-dock's desktop footprint (see --auth-dock-h above) — measured live at 1440×900, +margin. */
+@media (min-width: 768px) {
+    :root {
+        --auth-dock-h: 180px;
+    }
 }
 
 /* ── Washi token system — dark (墨) ── */
