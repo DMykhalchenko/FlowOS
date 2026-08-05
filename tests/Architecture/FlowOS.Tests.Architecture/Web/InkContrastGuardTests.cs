@@ -45,7 +45,13 @@ public sealed class InkContrastGuardTests
 
     /// <summary>Tokens canon permits as text at body sizes — see docs/ui/design-tokens.md § Ink ladder.</summary>
     private static readonly string[] TextInkTokens =
-        ["--sumi", "--sumi-2", "--sumi-3", "--take-ink", "--ouchre-ink", "--rose-ink"];
+    [
+        "--sumi", "--sumi-2", "--sumi-3", "--take-ink", "--ouchre-ink", "--rose-ink",
+        // #3595 — the element twins. Each holds its element's hue and moves only lightness/saturation,
+        // so a discipline's label still reads as the same element as its aura (canon §2, owner ruling).
+        "--wood-ink", "--fire-ink", "--earth-ink", "--metal-ink", "--water-ink",
+        "--wave-ink", "--ai-ink",
+    ];
 
     /// <summary>
     /// Tokens that do not clear AA in at least one theme and are therefore NOT text colours.
@@ -53,9 +59,14 @@ public sealed class InkContrastGuardTests
     /// <c>--take-ink</c> (#3393). <c>--sumi-4</c> is hairlines, disabled fills and decorative glyphs.
     /// <c>--ouchre</c> and <c>--rose</c> joined them in #3590 — both are fill/line tones (between them 102
     /// background/border/shadow uses) whose foreground twins are <c>--ouchre-ink</c> / <c>--rose-ink</c>.
+    /// The five discipline elements, <c>--wave</c> and <c>--ai</c> joined them in #3595 on the same
+    /// argument: each is a PLANE, an aura and a hairline, and its label is the <c>-ink</c> twin.
     /// </summary>
     private static readonly string[] NonTextInkTokens =
-        ["--sumi-4", "--take", "--take-hi", "--take-dark", "--ouchre", "--rose"];
+    [
+        "--sumi-4", "--take", "--take-hi", "--take-dark", "--ouchre", "--rose",
+        "--wood", "--fire", "--earth", "--metal", "--water", "--wave", "--ai",
+    ];
 
     /// <summary>
     /// Painted as foreground on a NON-paper fill, so its contrast is a question about a PAIR that no static
@@ -78,22 +89,14 @@ public sealed class InkContrastGuardTests
     /// silence has to be BOUGHT WITH A NUMBER: an unfixed token is recorded here and stays visible in the
     /// suite's own source, instead of sitting in an allowlist that reads as approval. An entry without a
     /// tracking issue fails <see cref="EveryForegroundToken_IsClassified"/>.
-    /// Measured light/dark on <c>--paper</c>: metal 2.21/7.78, earth 2.29/7.47, wood 2.88/6.56,
-    /// fire 3.52/5.02 — four of five fail in LIGHT only, which is why a single-theme pass never saw them.
-    /// <c>--water</c>, <c>--wave</c> and <c>--ai</c> clear <c>--paper</c> but not the raised
-    /// <c>--paper-3</c> in dark (3.70 / 3.70 / 3.85), so they are tracked on the same issue rather than
-    /// promoted on a surface-by-surface argument.
+    /// <para>
+    /// EMPTY as of #3595, and that is the point of the mechanism rather than a reason to delete it: the
+    /// seven entries it held (the five discipline elements, <c>--wave</c>, <c>--ai</c>) were all under AA
+    /// as text, and every one of them is now a fill tone with an <c>-ink</c> twin above. The next token
+    /// that reaches text unfixed lands here with its number, visible in the suite's own source.
+    /// </para>
     /// </summary>
-    private static readonly Dictionary<string, string> KnownUnderAaTokens = new(StringComparer.Ordinal)
-    {
-        ["--wood"] = "#3595",
-        ["--fire"] = "#3595",
-        ["--earth"] = "#3595",
-        ["--metal"] = "#3595",
-        ["--water"] = "#3595",
-        ["--wave"] = "#3595",
-        ["--ai"] = "#3595",
-    };
+    private static readonly Dictionary<string, string> KnownUnderAaTokens = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Selectors that legitimately paint a non-text token onto <c>color</c>: a disabled control

@@ -106,7 +106,7 @@
 
 .pub-role-badge {
     font-weight: 600;
-    color: var(--ai);
+    color: var(--ai-ink);
     background: color-mix(in srgb, var(--ai) 12%, transparent);
     padding: 2px 8px;
     border-radius: 4px;

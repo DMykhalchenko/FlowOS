@@ -91,7 +91,9 @@
 }
 
 .ven-card-btn:hover { background: color-mix(in srgb, var(--sumi) 6%, transparent); color: var(--sumi); }
-.ven-card-btn--del:hover { color: var(--fire); }
+/* #3595 — destructive affordances take the danger tone --ouchre-ink (canon §4a), not the --fire
+   element colour: --fire is a discipline identity token and reads 3.52:1 as text on paper in light. */
+.ven-card-btn--del:hover { color: var(--ouchre-ink); }
 
 /* ── Empty / skeleton ────────────────────────────────────────── */
 
@@ -165,7 +167,7 @@
     margin-top: 10px;
 }
 
-.ven-req { color: var(--fire); }
+.ven-req { color: var(--rose-ink); }
 
 .ven-input {
     width: 100%; appearance: none; background: none; border: 0;
@@ -281,7 +283,7 @@
     transition: background .1s ease, color .1s ease;
 }
 
-.ven-tag-rm:hover { background: color-mix(in srgb, var(--fire) 12%, transparent); color: var(--fire); }
+.ven-tag-rm:hover { background: var(--ouchre-lo); color: var(--ouchre-ink); }
 
 .ven-tag-row {
     display: flex;
@@ -307,7 +309,7 @@
 
 /* ── Notice ──────────────────────────────────────────────────── */
 
-.ven-notice { font-size: 12.5px; color: var(--fire); margin: 4px 0 0; text-align: center; }
+.ven-notice { font-size: 12.5px; color: var(--rose-ink); margin: 4px 0 0; text-align: center; }
 
 /* ── Contextual dock ─────────────────────────────────────────── */
 
@@ -363,16 +365,18 @@
 
 .ven-dk-btn--save:disabled { background: var(--paper-2); color: var(--sumi-3); text-shadow: none; box-shadow: none; border-color: var(--line-1); cursor: default; }
 
-/* #2942 — destructive dock key (delete-confirm), same dock shape as --save but the --fire danger tone. */
+/* #2942 — destructive dock key (delete-confirm), same dock shape as --save but the danger tone.
+   #3595 — that tone is --ouchre-ink on its own --ouchre plane (canon §4a, the «Скасувати подію» key),
+   not --fire: an element colour is a discipline's identity and is 3.52:1 as text on paper in light. */
 .ven-dk-btn--danger {
-    background: color-mix(in srgb, var(--fire) 12%, transparent);
-    color: var(--fire);
-    border: 1.5px solid var(--fire);
+    background: var(--ouchre-lo);
+    color: var(--ouchre-ink);
+    border: 1.5px solid var(--ouchre-line);
     font-weight: 700;
 }
 
 .ven-dk-btn--danger:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--fire) 20%, transparent);
+    background: color-mix(in srgb, var(--ouchre) 20%, transparent);
 }
 
 .ven-dk-btn--danger:disabled { opacity: .55; cursor: default; }

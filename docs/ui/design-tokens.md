@@ -71,7 +71,7 @@ Supersedes the token sections of `design-policy.md` and `docs/product/design-con
 | `--take-lo` | `rgba(94,122,63,.13)` | Selection tonal plane, chip selected |
 | `--take-glow` | `rgba(94,122,63,.22)` | Text-shadow glow on primary key |
 | `--take-rgb` | `94,122,63` | For `rgba(var(--take-rgb), α)` composition |
-| `--take-ink` | `#4b6132` | Take-coloured **text** on a paper-family background (links, eyebrows, `.asr-title`). `--take` itself is only 3.6:1 on `--paper` in light theme — fails WCAG AA 4.5:1 (#3393). Never use for fills/borders/underlines, where `--take` is correct. |
+| `--take-ink` | `#495e30` | Take-coloured **text** on a paper-family background (links, eyebrows, `.asr-title`). `--take` itself is only 3.6:1 on `--paper` in light theme — fails WCAG AA 4.5:1 (#3393). Never use for fills/borders/underlines, where `--take` is correct. Retuned from `#4b6132` in #3590 — that value cleared every plain paper but only 4.44:1 on `--take-lo`. |
 
 ### 水 wave — water blue (brand motif)
 
@@ -90,7 +90,17 @@ Supersedes the token sections of `design-policy.md` and `docs/product/design-con
 | `--metal` | `#9a958c` | 金 metal |
 | `--water` | `#4a6075` | 水 water |
 
+| Twin (text) | Value | Discipline |
+|---|---|---|
+| `--wood-ink` | `#4a5c34` | 木 wood |
+| `--fire-ink` | `#8d3d28` | 火 fire |
+| `--earth-ink` | `#705325` | 土 earth |
+| `--metal-ink` | `#5b5750` | 金 metal |
+| `--water-ink` | `#425669` | 水 water |
+
 Used by `DisciplinePicker` chips and avatar aura gradients. Never labelled — colour is the only signal (see `component-canon.md §2`).
+
+**The base tone is the plane, the aura and the line; the `-ink` twin is the LABEL (#3595, owner ruling 2026-08-05).** On the 14% chip plane in light the base tones read 2.01–4.05:1 — `--metal` 2.01, `--earth` 2.06, `--wood` 2.53 — so a discipline's own name was the least readable word on the surface, while all five pass in **dark**, which is why looking at one theme never found it. Each twin holds its element's **hue** (drift ≤ 0.7°) and moves only lightness/saturation, so the label and the aura beside it still read as one element; that was the explicit condition of the ruling, and it is what separates this from painting the label `--sumi` (rejected — it breaks §2 outright).
 
 ### 黄土 ouchre — warm secondary / warning
 
@@ -207,7 +217,7 @@ Only tokens that change in dark mode are listed. Typography and spacing do not c
 | `--take-hi` | `#6e8c4a` | `#9bb872` |
 | `--take-lo` | `rgba(94,122,63,.13)` | `rgba(136,165,95,.14)` |
 | `--take-glow` | `rgba(94,122,63,.22)` | `rgba(136,165,95,.20)` |
-| `--take-ink` | `#4b6132` | `#88a55f` (= `--take` — already ≥4.5:1 on dark paper, no darkening needed) |
+| `--take-ink` | `#495e30` | `#95af71` |
 
 ### Ouchre
 
@@ -216,7 +226,7 @@ Only tokens that change in dark mode are listed. Typography and spacing do not c
 | `--ouchre` | `#b87333` | `#c98843` |
 | `--ouchre-hi` | `#c9843f` | `#d89a52` |
 | `--ouchre-lo` | `rgba(184,115,51,.13)` | `rgba(201,136,67,.14)` |
-| `--ouchre-ink` | `#8a5626` | `#c98843` (= `--ouchre`, already ≥4.5:1 on dark paper) |
+| `--ouchre-ink` | `#7e4e23` | `#d19a60` |
 
 ### Wave, AI, discipline elements (lightened)
 
@@ -224,13 +234,22 @@ Only tokens that change in dark mode are listed. Typography and spacing do not c
 |---|---|---|
 | `--wave` | `#4a6075` | `#6a86a0` |
 | `--wave-lo` | `rgba(74,96,117,.14)` | `rgba(106,134,160,.16)` |
+| `--wave-ink` | `#425669` | `#96a9bc` |
 | `--ai` | `#3a5466` | `#6a8aa0` |
 | `--ai-lo` | `rgba(58,84,102,.10)` | `rgba(106,138,160,.12)` |
+| `--ai-ink` | `#385163` | `#96acbc` |
 | `--wood` | `#6f8a4e` | `#8ba566` |
 | `--fire` | `#b25a42` | `#ca6e54` |
 | `--earth` | `#bb8a3e` | `#cf9f54` |
 | `--metal` | `#9a958c` | `#b0aaa0` |
 | `--water` | `#4a6075` | `#6a86a0` |
+| `--wood-ink` | `#4a5c34` | `#8eb754` |
+| `--fire-ink` | `#8d3d28` | `#dc927d` |
+| `--earth-ink` | `#705325` | `#daa149` |
+| `--metal-ink` | `#5b5750` | `#b4ab9c` |
+| `--water-ink` | `#425669` | `#8aa7c3` |
+
+`--wave-ink` and `--ai-ink` are the same split for the two accent tones (#3595): `--wave` fails only on its own `--wave-lo` wash in light (4.07:1) and on the raised papers in dark (3.70:1) — links are exactly what sits there — and `--ai` carries the CRM avatar's initials on an 18% wash of itself, 3.05:1 in dark.
 
 ### Dock / plate / key-press
 
@@ -253,12 +272,17 @@ in light — #3571). Reference the primitives directly: `--sumi`/`--sumi-2`/`--s
 on a bamboo-green fill, and `--ouchre-ink` / `--rose-ink` for warning and error text (#3590).
 
 **The pattern, so the next tone does not repeat it: a brand tone and its TEXT twin are different tokens.**
-`--take` → `--take-ink` (#3393), `--ouchre` → `--ouchre-ink` and `--rose` → `--rose-ink` (#3590). Each base
+`--take` → `--take-ink` (#3393), `--ouchre` → `--ouchre-ink` and `--rose` → `--rose-ink` (#3590), the five
+discipline elements plus `--wave` and `--ai` → their `-ink` twins (#3595 — which is every remaining
+foreground token in the palette, so the tracked-gap list is now empty). Each base
 tone stays what it always was — a fill, a border, a glow, a tinted plane — because darkening it to satisfy
 text would repaint every surface it paints (`--ouchre` alone is a background 13× and a border 8×). A new
 accent that will ever carry a word needs its twin computed at the same time, against **every** paper in
 **both** themes: `--rose` was the worse one in DARK (3.23:1) while `--ouchre` failed only in LIGHT (2.82:1),
-so a single-theme check finds one and misses the other.
+so a single-theme check finds one and misses the other. **And against the token's own tinted plane, not
+only plain paper** — a status or identity ink almost never sits on bare paper: `--wave` clears every light
+paper at 4.85:1 and fails at 4.07:1 on its own `--wave-lo` wash, which is the only surface it is actually
+used on. Measure the PAIR.
 
 `InkContrastGuardTests.EveryForegroundToken_IsClassified` enforces this from the other side: any token the
 CSS paints as `color:`/`stroke:` must be classified as text ink, fill tone, ink-on-fill, externally themed,

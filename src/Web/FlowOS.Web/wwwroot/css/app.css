@@ -866,7 +866,7 @@ a {
 
 .flow-status-badge-requested {
     background: var(--ai-lo);
-    color: var(--ai);
+    color: var(--ai-ink);
 }
 
 .flow-status-badge-failed {

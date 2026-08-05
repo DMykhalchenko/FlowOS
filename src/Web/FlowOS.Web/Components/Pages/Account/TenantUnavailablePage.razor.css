@@ -17,9 +17,11 @@
     flex-shrink: 0;
 }
 
+/* #3595 — suspended is an error state, so it takes the error tone (--rose-ink) rather than the
+   --fire element colour; that also keeps it distinct from the warning sibling below. */
 .tu-icon-wrap--suspended {
-    background: color-mix(in srgb, var(--fire) 12%, var(--paper));
-    color: var(--fire);
+    background: color-mix(in srgb, var(--rose) 12%, var(--paper));
+    color: var(--rose-ink);
 }
 
 .tu-icon-wrap--setup-incomplete {

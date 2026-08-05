@@ -80,11 +80,14 @@
    palette (and not even matching those light values); radzen-theme.css defines --wood/--fire/
    --earth/--metal/--water for both themes, so using the tokens re-tints a selected chip with the
    theme automatically, same as every other element-coloured surface. */
-.chip--on.chip--wood  { color: var(--wood);  background: color-mix(in srgb, var(--wood) 14%, transparent); }
-.chip--on.chip--fire  { color: var(--fire);  background: color-mix(in srgb, var(--fire) 14%, transparent); }
-.chip--on.chip--earth { color: var(--earth); background: color-mix(in srgb, var(--earth) 14%, transparent); }
-.chip--on.chip--metal { color: var(--metal); background: color-mix(in srgb, var(--metal) 14%, transparent); }
-.chip--on.chip--water { color: var(--water); background: color-mix(in srgb, var(--water) 14%, transparent); }
+/* #3595 — the PLANE stays the element tone, the LABEL is its -ink twin. On this 14% wash the base
+   tones read 2.01-4.05:1 in light, so the discipline's own name was the least readable word on the
+   chip. Same hue, so the label still reads as the same element as its aura (canon §2). */
+.chip--on.chip--wood  { color: var(--wood-ink);  background: color-mix(in srgb, var(--wood) 14%, transparent); }
+.chip--on.chip--fire  { color: var(--fire-ink);  background: color-mix(in srgb, var(--fire) 14%, transparent); }
+.chip--on.chip--earth { color: var(--earth-ink); background: color-mix(in srgb, var(--earth) 14%, transparent); }
+.chip--on.chip--metal { color: var(--metal-ink); background: color-mix(in srgb, var(--metal) 14%, transparent); }
+.chip--on.chip--water { color: var(--water-ink); background: color-mix(in srgb, var(--water) 14%, transparent); }
 
 .disc-gate-error {
     color: var(--rose-ink);

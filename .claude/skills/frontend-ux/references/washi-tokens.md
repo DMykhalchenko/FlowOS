@@ -34,10 +34,11 @@ Status: SETTLED values. Tenant may override --take with own primary (must pass W
 --ouchre:     #b87333;
 --ouchre-hi:  #c9843f;
 --ouchre-lo:  rgba(184,115,51,.13);   /* top-3 ranks, streaks */
---ouchre-ink: #8a5626;                /* warning/danger TEXT + icons on paper (4.54:1) */
+--ouchre-ink: #7e4e23;                /* warning/danger TEXT + icons, incl. on --ouchre-lo (4.54:1) */
 
---ai:    #3a5466;   /* 藍 indigo — info accent, rare */
---ai-lo: rgba(58,84,102,.1);
+--ai:     #3a5466;   /* 藍 indigo — info accent, rare. FILL/LINE tone. */
+--ai-lo:  rgba(58,84,102,.1);
+--ai-ink: #385163;   /* the TEXT twin — --ai is 4.58:1 on its own 18% wash, 3.05:1 there in dark (#3595) */
 --sakura:#c08a7a;   /* faded soft accent, rare */
 
 --ink-on-take: #181712;   /* text on bamboo-green buttons */
@@ -69,10 +70,11 @@ Status: SETTLED values. Tenant may override --take with own primary (must pass W
 --ouchre:     #c98843;
 --ouchre-hi:  #d89a52;
 --ouchre-lo:  rgba(201,136,67,.14);
---ouchre-ink: #c98843;                /* dark ouchre already clears 4.5:1 — same value, named twin */
+--ouchre-ink: #d19a60;                /* lightened: dark --ouchre is 3.89:1 on its own wash (#3590) */
 
---ai:    #6a8aa0;
---ai-lo: rgba(106,138,160,.12);
+--ai:     #6a8aa0;
+--ai-lo:  rgba(106,138,160,.12);
+--ai-ink: #96acbc;
 --sakura:#c08a7a;
 
 --ink-on-take: #181712;
@@ -84,11 +86,21 @@ Status: SETTLED values. Tenant may override --take with own primary (must pass W
 
 Light / dark — internal element labels, never shown in UI:
 ```css
+/* The base tone is the PLANE, the aura and the line. FILL/LINE only. */
 --wood:  #6f8a4e / #8ba566;   /* flowing — Vinyasa, Flow, Mobility */
 --fire:  #b25a42 / #ca6e54;   /* strong — Power, Dance, Hot */
 --earth: #bb8a3e / #cf9f54;   /* grounding — Hatha, Alignment */
 --metal: #9a958c / #b0aaa0;   /* precise — Pilates, Barre */
 --water: #4a6075 / #6a86a0;   /* still — Yin, Restore, Meditation */
+
+/* The -ink twin is the LABEL (#3595). Same hue, lower lightness / higher saturation. On the 14% chip
+   plane in light the base tones are 2.01-4.05:1 — the discipline's own name was the least readable
+   word on the chip, and all five pass in DARK, so one theme never showed it. */
+--wood-ink:  #4a5c34 / #8eb754;
+--fire-ink:  #8d3d28 / #dc927d;
+--earth-ink: #705325 / #daa149;
+--metal-ink: #5b5750 / #b4ab9c;
+--water-ink: #425669 / #8aa7c3;
 ```
 
 ## Colour role logic

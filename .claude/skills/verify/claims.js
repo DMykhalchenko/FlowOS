@@ -571,6 +571,85 @@ const CLAIMS = [
       return { verdict: 'PASS', evidence: `Selected chip background-color differs: light=${light} dark=${dark}.` };
     },
   },
+  // #3595 — the chip above is the same element, one layer down: it responded to the theme correctly
+  // (that claim passed for months) while its LABEL sat at 2.01-3.01:1 on its own plane in light. A
+  // claim that a value CHANGES says nothing about whether either value is readable.
+  {
+    id: 'discipline-chip-label-clears-aa-on-its-own-plane',
+    kind: 'component',
+    description: "A selected discipline chip's LABEL clears AA against its own element-toned plane (#3595)",
+    route: '/me/settings?active=disciplines',
+    account: 'student',
+    type: 'single',
+    async run(ctx) {
+      if (!await ctx.exists('.chip.chip--on'))
+        return { verdict: 'INCONCLUSIVE', evidence: 'No .chip.chip--on rendered on /me/settings?active=disciplines — the SELECTED chip this claim is about is absent, so a clean reading would be about nothing. Check the seeded account still has disciplines.' };
+
+      const r = JSON.parse(await ctx.evaluate(`(() => {
+        // A color-mix() computes to the CSS Color 4 form — "color(srgb 0.43 0.54 0.30 / 0.14)" — whose
+        // channels are 0..1, not 0..255. Reading them on the rgb() scale yields a near-black plane and a
+        // FAIL on a surface that is fine; that is how this claim's first run failed (#3595). Both forms
+        // are parsed, and the unit test for that is the control pair below.
+        const parse = (c) => {
+          const s = String(c);
+          const m = s.match(/[\\d.]+(?:e[-+]?\\d+)?/g);
+          if (!m) return null;
+          const unit = s.startsWith('color(') ? 255 : 1;
+          return { r: +m[0] * unit, g: +m[1] * unit, b: +m[2] * unit, a: m.length > 3 ? +m[3] : 1 };
+        };
+        const lum = (c) => { const ch = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b); };
+        const ratio = (f, b) => { const [hi, lo] = lum(f) > lum(b) ? [lum(f), lum(b)] : [lum(b), lum(f)]; return (hi + 0.05) / (lo + 0.05); };
+        const over = (fg, bg, a) => ({ r: fg.r * a + bg.r * (1 - a), g: fg.g * a + bg.g * (1 - a), b: fg.b * a + bg.b * (1 - a) });
+        const opaqueBehind = (el) => {
+          for (let n = el.parentElement; n; n = n.parentElement) {
+            const c = parse(getComputedStyle(n).backgroundColor);
+            if (c && c.a === 1) return c;
+          }
+          return parse(getComputedStyle(document.body).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 };
+        };
+        // EVERY selected chip, not the first one: the elements differ per discipline and --metal was the
+        // worst of the five. Enumerating the surface is the whole lesson of #3577/#3590.
+        const rows = [...document.querySelectorAll('.chip.chip--on')].map((chip) => {
+          const cs = getComputedStyle(chip);
+          const own = parse(cs.backgroundColor);
+          const opaque = opaqueBehind(chip);
+          const backdrop = own && own.a > 0 && own.a < 1 ? over(own, opaque, own.a) : (own && own.a === 1 ? own : opaque);
+          const fg = parse(cs.color);
+          return {
+            label: chip.textContent.trim().slice(0, 24),
+            element: [...chip.classList].find((c) => c.startsWith('chip--') && c !== 'chip--on') || '?',
+            color: cs.color,
+            backdrop: [Math.round(backdrop.r), Math.round(backdrop.g), Math.round(backdrop.b)],
+            ratio: ratio(over(fg, backdrop, fg.a), backdrop),
+          };
+        });
+        const pc = parse('color(srgb 1 0.5 0 / 0.25)');
+        return JSON.stringify({
+          theme: document.documentElement.getAttribute('data-theme'),
+          rows,
+          // The control: a known-bad pair must come out under the floor, or a clean result means nothing.
+          control: ratio({ r: 179, g: 166, b: 141 }, { r: 232, g: 221, b: 200 }),
+          // …and a control for the PARSER itself, because it is what got this claim wrong the first time.
+          parseControl: [Math.round(pc.r), Math.round(pc.g), Math.round(pc.b), pc.a],
+        });
+      })()`));
+
+      if (!(r.control < 4.5))
+        return { verdict: 'INCONCLUSIVE', evidence: `The probe's own control did not fail: a known 1.78:1 pair measured ${r.control} — the arithmetic is wrong, so a clean result means nothing.` };
+      if (String(r.parseControl) !== String([255, 128, 0, 0.25]))
+        return { verdict: 'INCONCLUSIVE', evidence: `The colour parser mis-read the CSS Color 4 form: color(srgb 1 0.5 0 / 0.25) came out as [${r.parseControl}], expected [255,128,0,0.25]. Every ratio below would be about the wrong colour.` };
+      if (!r.rows.length)
+        return { verdict: 'INCONCLUSIVE', evidence: 'The selector matched but produced no readable rows.' };
+
+      const worst = r.rows.reduce((a, b) => (a.ratio <= b.ratio ? a : b));
+      const under = r.rows.filter((x) => x.ratio < 4.5);
+      if (under.length)
+        return { verdict: 'FAIL', evidence: `${under.length} of ${r.rows.length} selected chip labels are under AA in the ${r.theme} theme: ` + under.map((x) => `«${x.label}» (${x.element}) ${x.ratio.toFixed(2)}:1, ink ${x.color} on rgb(${x.backdrop.join(',')})`).join('; ') };
+
+      return { verdict: 'PASS', evidence: `All ${r.rows.length} selected chip labels clear AA in the ${r.theme} theme; worst «${worst.label}» (${worst.element}) ${worst.ratio.toFixed(2)}:1, ink ${worst.color} on its own plane rgb(${worst.backdrop.join(',')}). Control pair measured ${r.control.toFixed(2)}:1.` };
+    },
+  },
   // #3540 — the auth screen asserted "you accept the Terms and Privacy Policy" while NEITHER document
   // existed anywhere in the product and the sentence was not even a link. Consent collected against
   // something unreadable.
