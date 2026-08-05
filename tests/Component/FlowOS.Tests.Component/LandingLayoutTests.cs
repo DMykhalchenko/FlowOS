@@ -50,7 +50,7 @@ public sealed class LandingLayoutTests : FlowOSTestContext
 
         var brand = cut.Find("header.lp-nav a.lp-brand");
         Assert.Equal("/", brand.GetAttribute("href"));
-        Assert.NotEmpty(brand.GetAttribute("aria-label"));
+        Assert.False(string.IsNullOrWhiteSpace(brand.GetAttribute("aria-label")));
         Assert.Single(cut.FindAll("header.lp-nav a[href='/practitioners']"));
     }
 
