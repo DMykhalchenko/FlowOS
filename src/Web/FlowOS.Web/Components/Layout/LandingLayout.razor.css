@@ -6,3 +6,13 @@
     font-family: var(--sans);
     min-height: 100dvh;
 }
+
+/* Present on every LandingLayout page, not re-added per page (#3600) — Home's own in-nav
+   copy was removed in favour of this one. Most public pages have no header at all, so a
+   fixed corner tray is the one placement that reaches all of them, Home included. */
+.lp-lang-tray {
+    position: fixed;
+    top: max(env(safe-area-inset-top), 10px);
+    right: max(env(safe-area-inset-right), 10px);
+    z-index: 10;
+}
