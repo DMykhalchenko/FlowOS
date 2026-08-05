@@ -28,6 +28,12 @@ public sealed class FakeContentPageRepository : IContentPageRepository
         => Task.FromResult<IReadOnlyList<ContentPage>>(
             _pages.Where(p => p.TenantId == tenantId).OrderByDescending(p => p.UpdatedAt).ToList());
 
+    public Task<IReadOnlySet<TenantId>> ListTenantIdsWithPublishedPageAsync(IReadOnlyCollection<TenantId> candidateTenantIds, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlySet<TenantId>>(
+            _pages.Where(p => candidateTenantIds.Contains(p.TenantId) && p.Status == ContentPageStatus.Published)
+                  .Select(p => p.TenantId)
+                  .ToHashSet());
+
     public Task<(IReadOnlyList<ContentPage> Items, int TotalCount)> GetPagedAsync(
         TenantId tenantId, ContentPageStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
     {

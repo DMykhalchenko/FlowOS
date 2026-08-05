@@ -4,10 +4,12 @@
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Platform
 @using FlowOS.Web.Practitioner
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.Extensions.Localization
 @inject IDiscoverClient Discover
+@inject IPublicStudioDirectoryClient Studios
 @inject IDisciplineTaxonomyReader Taxonomy
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
@@ -116,6 +118,52 @@
             <button type="button" class="pd-more" @onclick="ShowMoreAsync">@Localizer["Directory.ShowMore"]</button>
         }
     }
+
+    @* #3610 — independent section: its own loading/ready/empty/error, unrelated to the Practitioners
+       state above (a slow studio read must not block rows that already landed, and vice versa). *@
+    <div class="pd-section">
+        <h2 class="pd-section-title">@Localizer["Directory.Studios.Title"]</h2>
+
+        @if (_studiosLoading)
+        {
+            <div aria-busy="true">
+                @for (var i = 0; i < SkeletonRows; i++)
+                {
+                    <div class="pd-skel">
+                        <div class="pd-skel-bar"></div>
+                        <div class="pd-skel-bar pd-skel-bar--sm"></div>
+                    </div>
+                }
+            </div>
+        }
+        else if (_studiosError)
+        {
+            <p class="pd-note" role="alert">@Localizer["Directory.Studios.Error"]</p>
+            <button type="button" class="pd-key" @onclick="ReloadStudiosAsync">@Localizer["Directory.TryAgain"]</button>
+        }
+        else if (_studios.Count == 0)
+        {
+            <p class="pd-note">@Localizer["Directory.Studios.Empty"]</p>
+        }
+        else
+        {
+            @foreach (var studio in _studios)
+            {
+                <a class="pd-row" href="@($"/s/{studio.Slug}/classes")">
+                    <span class="pd-row-name">@studio.Name</span>
+                    @if (!string.IsNullOrWhiteSpace(studio.AddressLocality))
+                    {
+                        <span class="pd-row-loc">@studio.AddressLocality</span>
+                    }
+                </a>
+            }
+
+            @if (_studiosHasMore)
+            {
+                <button type="button" class="pd-more" @onclick="ShowMoreStudiosAsync">@Localizer["Directory.ShowMore"]</button>
+            }
+        }
+    </div>
 </div>
 
 @code {
@@ -143,12 +191,24 @@
     private bool _error;
     private string _loadedKey = string.Empty;
 
+    // #3610 — Studios section state, independent of the Practitioners state above: no filter, no query
+    // params, loaded once and grown by "Show more" like the practitioner list's own PageStep window.
+    private IReadOnlyList<StudioDirectoryListItemDto> _studios = [];
+    private int _studiosPageSize = PageStep;
+    private bool _studiosHasMore;
+    private bool _studiosLoading = true;
+    private bool _studiosError;
+
     private bool HasFilter => _element is not null || _disciplines.Length > 0;
 
     private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/practitioners";
 
     private IEnumerable<DisciplineTaxonomyEntry> DisciplinesOfSelectedElement =>
         _taxonomy.Where(e => string.Equals(e.Element, _element, StringComparison.OrdinalIgnoreCase));
+
+    // #3610 — Studios has no query-param filter, so it loads once on init rather than on every
+    // OnParametersSetAsync (which would re-run for every Practitioners filter change too).
+    protected override async Task OnInitializedAsync() => await LoadStudiosAsync(showSkeleton: true);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -200,6 +260,35 @@
     {
         _pageSize += PageStep;
         await LoadAsync(showSkeleton: false);
+    }
+
+    private async Task LoadStudiosAsync(bool showSkeleton)
+    {
+        _studiosLoading = showSkeleton;
+        _studiosError = false;
+
+        try
+        {
+            var (items, hasMore) = await Studios.GetListableStudiosAsync(_studiosPageSize, CancellationToken.None);
+            _studios = items;
+            _studiosHasMore = hasMore;
+        }
+        catch (InvalidOperationException)
+        {
+            _studiosError = true;
+            _studios = [];
+            _studiosHasMore = false;
+        }
+
+        _studiosLoading = false;
+    }
+
+    private Task ReloadStudiosAsync() => LoadStudiosAsync(showSkeleton: true);
+
+    private async Task ShowMoreStudiosAsync()
+    {
+        _studiosPageSize += PageStep;
+        await LoadStudiosAsync(showSkeleton: false);
     }
 
     private static string Pressed(bool selected) => selected ? "true" : "false";

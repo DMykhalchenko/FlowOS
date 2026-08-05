@@ -2462,6 +2462,15 @@
   <data name="Directory.ShowMore" xml:space="preserve">
     <value>Показати ще</value>
   </data>
+  <data name="Directory.Studios.Title" xml:space="preserve">
+    <value>Студії</value>
+  </data>
+  <data name="Directory.Studios.Empty" xml:space="preserve">
+    <value>Жодна студія ще не відкрилась для публічного перегляду.</value>
+  </data>
+  <data name="Directory.Studios.Error" xml:space="preserve">
+    <value>Не вдалося завантажити студії.</value>
+  </data>
   <data name="Home.Practitioners" xml:space="preserve">
     <value>Практики</value>
   </data>

@@ -15,8 +15,14 @@ public interface IPublicStudioDirectoryClient
     // #3610 — the public studio directory. Owner ruling 2026-08-05: listing is DE-FACTO OPT-IN, not a
     // stored consent flag — a tenant that already has a public surface (a published Content Hub page,
     // or a bookable class) is listable. There is deliberately no separate "listed" field on Tenant.
-    Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, int TotalCount)> GetListableStudiosAsync(
-        int skip, int take, CancellationToken cancellationToken);
+    //
+    // `take` is the CANDIDATE window (how many Active tenants to consider), not a target listable-row
+    // count — the listability filter can shrink it, same "grow the window" paging as the practitioner
+    // section (spec.md → Paging). HasMore reports whether unexplored candidates remain beyond `take`,
+    // which is the only honest continuation signal here: there is no total-listable-count read, and a
+    // sparse or empty window does not by itself mean nothing further exists.
+    Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, bool HasMore)> GetListableStudiosAsync(
+        int take, CancellationToken cancellationToken);
 }
 
 public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
@@ -33,18 +39,20 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
 
     public PublicStudioDirectoryClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
-    public async Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, int TotalCount)> GetListableStudiosAsync(
-        int skip, int take, CancellationToken cancellationToken)
+    public async Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, bool HasMore)> GetListableStudiosAsync(
+        int take, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var sp = scope.ServiceProvider;
 
-        var (candidates, _) = await sp.GetRequiredService<ITenantRepository>()
-            .ListActiveAsync(skip, take, cancellationToken)
+        var (candidates, candidateTotal) = await sp.GetRequiredService<ITenantRepository>()
+            .ListActiveAsync(0, take, cancellationToken)
             .ConfigureAwait(false);
 
+        var hasMore = candidateTotal > take;
+
         if (candidates.Count == 0)
-            return ([], 0);
+            return ([], hasMore);
 
         var candidateIds = candidates.Select(t => t.Id).ToList();
 
@@ -64,10 +72,6 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
             .Select(t => new StudioDirectoryListItemDto(t.Name, t.Slug, t.AddressLocality))
             .ToList();
 
-        // #3610 — the listability filter narrows a page of Active tenants, so the count returned is
-        // this page's listable count, not a platform-wide total. Matches the practitioner search's own
-        // "count is this page's length, not a total" shape (docs/ui/pages/practitioners/spec.md) — there
-        // is no total-count read here either, deliberately.
-        return (listable, listable.Count);
+        return (listable, hasMore);
     }
 }

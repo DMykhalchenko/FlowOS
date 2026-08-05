@@ -2462,6 +2462,15 @@
   <data name="Directory.ShowMore" xml:space="preserve">
     <value>Show more</value>
   </data>
+  <data name="Directory.Studios.Title" xml:space="preserve">
+    <value>Studios</value>
+  </data>
+  <data name="Directory.Studios.Empty" xml:space="preserve">
+    <value>No studios have opened to the public yet.</value>
+  </data>
+  <data name="Directory.Studios.Error" xml:space="preserve">
+    <value>Could not load studios just now.</value>
+  </data>
   <data name="Home.Practitioners" xml:space="preserve">
     <value>Practitioners</value>
   </data>

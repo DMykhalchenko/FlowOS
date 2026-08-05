@@ -10,7 +10,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Canon** | page-canon §8 (required states) · §8a *Content Hub hosted page* (the discovery graph this page is the entry to) · component-canon §2 (discipline/element colour) |
-| **Status** | spec-first for #3599 (epic #3598) |
+| **Status** | spec-first for #3599 (epic #3598); studios section spec-first for #3610 |
 
 ## Purpose
 
@@ -18,19 +18,21 @@ The public **entry point** to the discovery graph. Before #3599 the homepage lin
 sign-in / register / legal / bring-flowos, so an anonymous visitor could reach a practitioner's
 `/p/{Slug}` **only by already holding the link** — the platform had a discovery API and no way in.
 This page is that way in: browse the active practitioners, narrow by element and discipline, open a
-profile.
+profile — and, since #3610, browse studios too.
 
 **It is not `/discover`.** `/discover` is an *authenticated* route that redirects into the Стрічка
 feed ring (#1986, [`../discover/spec.md`](../discover/spec.md)) — the ring is a projection of *your*
 world and presupposes a session. This page is the anonymous half, and the two do not merge: a visitor
 has no feed to project into. The distinguishing fact is auth, not vocabulary.
 
-**Scope — practitioners only.** The #3599 acceptance criteria also name studios (`/s/{Slug}/classes`).
-No cross-tenant studio read exists anywhere in the codebase, and adding one is not an implementation
-detail: `Tenant` carries no "listed in the public directory" flag, so listing tenants would publish
-every studio that exists, including one that never intended a public presence. Ruled by the owner
-(2026-08-05) to ship the practitioner half against the already-sanctioned anonymous API and carry the
-studio half to a follow-up **with the consent question attached**. See *Discrepancies / backlog*.
+**Scope — practitioners AND studios, two independent sections of one page (#3610).** #3599 shipped
+practitioners only, because listing a studio required an owner ruling first: `Tenant` carries no
+"listed in the public directory" flag, so a naive listing of Active tenants would publish every studio
+that exists, including one that never intended a public presence. **Owner ruling (2026-08-05):
+de-facto opt-in** — a tenant that already has a public surface (a published Content Hub page, or a
+bookable class) is treated as publicly listable. There is deliberately no separate consent flag on
+`Tenant` and no studio-settings toggle; listability is *derived* from existing published content, not
+*declared*. See *Domain grounding — studios* below.
 
 ## Domain grounding (verified against code 2026-08-05)
 
@@ -72,7 +74,44 @@ assume the page mirrors the endpoint:
 - **`count` in the `/search` envelope is the page's own length, not a total.** There is no total-count
   read, which is why this page pages by *growing the window* rather than showing "N of M" (below).
 
+## Domain grounding — studios (#3610)
+
+Also **in-process**, and also a fresh-scope Web composition (ADR-0014), matching `PublicScheduleClient`'s
+own shape rather than the practitioner side's single-handler call — the listability read genuinely spans
+three modules, so there is no one module's handler to call:
+
+- `IPublicStudioDirectoryClient.GetListableStudiosAsync(skip, take, ct)`
+  (`src/Web/FlowOS.Web/Platform/PublicStudioDirectoryClient.cs`) composes, in one DI child scope:
+  1. `ITenantRepository.ListActiveAsync(skip, take, ct)` — a page of **candidate** tenants (`Status ==
+     Active`). New method; no prior enumeration of all tenants existed.
+  2. `IContentPageRepository.ListTenantIdsWithPublishedPageAsync(candidateIds, ct)` — which of those
+     candidates has ≥1 `ContentPage` with `Status == Published`. New method, returns a set (membership
+     only — a tenant with 10 published pages must not count 10 times).
+  3. The existing `IScheduleSlotRepository.GetBookingOpenByTenantIdsAndDateRangeAsync(candidateIds, now,
+     now+90d, ct)` — which candidates have ≥1 `BookingOpen` slot starting in that window. No new
+     Scheduling method; this one already existed for the tenant-scoped calendar read and needed only a
+     wider `tenantIds` list. 90 days, not the 14-day discovery window `PublicScheduleClient` uses for
+     "what can I book this week" — this is a one-time listability signal, so it must not read a studio
+     that has only published next month's schedule as unlisted today.
+  4. `Listable(tenant) := tenant.Id ∈ publishedSet ∪ bookableSet` — the ruling above, expressed as a set
+     union over real data, not a stored flag.
+- Result: `StudioDirectoryListItemDto(Name, Slug, AddressLocality)` — the same public fields already
+  exposed via `/s/{Slug}/classes`'s `StudioNapProfile`; nothing new is leaked by this feature.
+- **Not platform-scoped like the practitioner read** — `ContentPage` and `ScheduleSlot` are
+  `ITenantOwned`, so the bulk queries filter by an explicit candidate `TenantId` list rather than
+  scanning cross-tenant; `Tenant` itself has no tenant marker (it *is* the tenant).
+- `GetListableStudiosAsync(take, ct)` returns `(Items, HasMore)`, not a count. `HasMore` compares the
+  **candidate** total (`ListActiveAsync`'s own `TotalCount`) against `take` — it answers "are there more
+  Active tenants beyond this window", not "are there more listable studios", because the latter has no
+  count to read. A window can therefore return zero rows and still report `HasMore: true`; see
+  *Discrepancies / backlog*.
+
 ## Filter model — two tiers, element then discipline
+
+The filter below applies to the **Practitioners** section only. Studios have no discipline taxonomy to
+filter by — listability is derived from published content, not tagged with a practice — so the Studios
+section (below) is an unfiltered list, same shape as the practitioner directory's own unfiltered
+landing state.
 
 37 disciplines across 5 elements. A flat 37-chip row is unusable at 390px, so the filter is two tiers
 and the second is revealed by the first:
@@ -135,17 +174,36 @@ remain correct for fills and hairlines and are wrong here.
 | **background refresh** | Re-filtering swaps rows without a full skeleton flash: skeletons only on first load. |
 | **unauthorized / forbidden / tenant** | N/A — the surface is anonymous and platform-scoped. Stating this is the point; a public page with a 403 branch is a page someone mis-scoped. |
 
+## Studios section (#3610)
+
+Rendered **below** the Practitioners section on the same page — one scroll, two independent lists, no
+new route and no new nav-dock decision (this page's own archetype: an anonymous public discovery list,
+`page-canon.md` §8). Each section owns its own loading/ready/empty/error state independently: a slow
+studio read must not block or flash the practitioner rows that already landed, and vice versa.
+
+| State | Behaviour |
+|---|---|
+| **initial loading** | Row skeletons at final row height, own heading already visible above them. |
+| **ready** | Studio rows: name + `AddressLocality` (when present), each linking to `/s/{Slug}/classes`. Repository order (by name) — no relevance ranking exists to prefer. |
+| **empty** | "No studios have opened to the public yet." No filter exists on this section, so there is only one empty state, unlike Practitioners' filtered/unfiltered split. |
+| **error** | Inline message + **Try again**, independent of the Practitioners section's own error state. |
+| **unauthorized / forbidden / tenant** | N/A — anonymous, and the read spans candidate tenants rather than being scoped to one. |
+
+Row shape deliberately carries **no discipline/element tags** — a studio is not tagged with a single
+practice the way a practitioner profile is, and the listability read has no taxonomy join. Showing
+`AddressLocality` (already public via `/s/{Slug}/classes`) gives the row *something* besides a bare
+name; a studio with no locality set shows only its name, same degrade-gracefully rule the practitioner
+row's "no disciplines" case already follows.
+
 ## Paging
 
-`pageSize` 24, and a **Show more** key that grows the window to the next 24 rather than fetching an
-offset page. `IDiscoverClient.SearchPractitionersAsync` exposes no offset, the repository already
-materialises every active profile in memory before paging
-(`EfPractitionerProfileRepository.SearchAsync:54`), and re-requesting a larger window cannot produce
-the duplicate-or-missing row that offset paging over an unordered read can. It is the honest shape at
-this scale and a wrong one at ten thousand profiles — see the backlog note.
+`pageSize` 24 for **both** sections independently, each with its own **Show more** key that grows that
+section's window to the next 24. Same "grow the window, no offset page" shape for Practitioners
+(above). The Studios section's `GetListableStudiosAsync` pages the **candidate** tenant window, not the
+listable result — see *Discrepancies / backlog* for why this can under-fill a page.
 
-There is no "N results" count, because there is no total-count read (above). A count that silently
-means "how many I have loaded so far" is a precise false fact.
+There is no "N results" count for either section, because neither has a total-count read. A count that
+silently means "how many I have loaded so far" is a precise false fact.
 
 ## Responsive
 
@@ -155,9 +213,10 @@ link, not just the name). Body ≥ 16px. No hover-only affordance — the row's 
 
 ## Localisation
 
-All copy via `IStringLocalizer<PublicResource>` (`Directory.*` keys), en + uk. Discipline **names**
-come from the taxonomy's `NameUk` when the culture is uk (`DisciplineDisplayName`), not from resx —
-the taxonomy owns them.
+All copy via `IStringLocalizer<PublicResource>` (`Directory.*` keys for Practitioners, `Directory.Studios.*`
+for the Studios section, #3610), en + uk. Discipline **names** come from the taxonomy's `NameUk` when
+the culture is uk (`DisciplineDisplayName`), not from resx — the taxonomy owns them. The Studios section
+has no discipline names to resolve, so it carries no taxonomy dependency of its own.
 
 **The locale switcher is not added here.** #3600 (in flight, PR #3608) moves `FlowLanguageSwitcher`
 into `LandingLayout` for every public page; adding a second one on this page would collide with it and
@@ -174,9 +233,16 @@ here in a second place.
 
 ## Discrepancies / backlog
 
-- **#3599 (this) ships practitioners only.** The studio half needs (a) an owner ruling on what makes a
-  studio publicly listable and (b) a `Tenant` listing flag + a cross-tenant read. Filed as a follow-up
-  under epic #3598.
+- **Studios: candidate-window paging can under-fill a page (#3610).** `GetListableStudiosAsync` pages
+  Active *candidate* tenants (24 at a time) then filters to listable ones — if most Active tenants have
+  neither a published page nor a bookable class, a page of 24 candidates can yield very few or zero
+  listable rows even though more exist further in the candidate set. Fine at current studio counts; the
+  fix (if it becomes visible) is a denormalized listable-tenant read updated by the outbox
+  (`ContentPagePublished`/`ContentPageUnpublished`/`BookingOpened`/`ClassCancelled`), not a bigger page.
+- **Studios: "bookable" does not consider `RecurringSchedule` materialisation (#3610).** The 90-day
+  window reads concrete `ScheduleSlot` rows only; a studio whose only classes are a recurring series not
+  yet materialised into that window will not count as listable from that alone. Matches how the
+  studio's own calendar reads behave elsewhere; not a new gap introduced here.
 - **No free-text search.** Requires a name predicate on `SearchPractitionersQuery`; today the repository
   filters in memory, so a `LIKE` would want a real index first.
 - **`SearchAsync` materialises every active profile** before filtering and paging — JSONB discipline
