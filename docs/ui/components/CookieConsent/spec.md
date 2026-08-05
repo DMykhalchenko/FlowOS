@@ -29,6 +29,14 @@ archetypes.
   including anonymous **static-SSR** public pages (landing, storefront, `/bring-flowos`, booking)
   where no interactive circuit exists. State is therefore owned by a first-party JS IIFE
   (`consent.js`), mirroring `attribution.js` / `theme.js` — never a Blazor circuit dependency.
+- **It yields to the dock, it never overlays it (#3623).** Both the notice and the shell's dock are
+  bottom-anchored fixed chrome, so on any authenticated surface they occupy the same band. The dock is
+  permanent and carries the shell's only navigation and — on a create/edit form (§4a) — the **Save**
+  key; the notice is transient and disappears on the first decision. So the notice moves: wherever a
+  dock is mounted (`body:has(.dock-wrap)`) it sits above it, offset by `--dock-h` plus an 8px gap.
+  Public surfaces mount no dock and keep the 12px floor. Being *above* the dock rather than merely
+  *behind* it is the point — a higher `z-index` alone left the dock unclickable and a host aiming for
+  Save pressed a consent key instead, recording a privacy choice they never made.
 - **First visit** (no stored decision): the collapsed notice is shown.
 - **After a decision**: hidden. Persisted in a cookie **and** localStorage (key `flowos-consent`), so
   a later page (JS or server) reads the same state.

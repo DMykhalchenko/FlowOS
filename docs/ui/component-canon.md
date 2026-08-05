@@ -230,6 +230,12 @@ Blueprint: [`blueprints/privacy-consent-legal-ux.md`](blueprints/privacy-consent
   localStorage, `window.flowosConsent`), the same first-party pattern as `attribution.js` / `theme.js`.
   The `.razor` half renders **static localized markup only** — no `@rendermode`, no inline handlers
   (CSP), scoped `.razor.css`.
+- **Bottom-anchored means ABOVE the dock, never over it (#3623).** Non-blocking is a *hit-test* claim,
+  not a z-order one: laid over the dock the notice covered every create form's **Save** key exactly, so
+  a host aiming for Save pressed a consent key and silently recorded a choice they never made. Where a
+  dock is mounted the notice offsets itself by `--dock-h`; public surfaces mount no dock and keep the
+  12px floor. Any other fixed bottom-anchored chrome added later inherits this rule — the dock is
+  permanent and carries the primary action, so the transient surface is the one that moves.
 - **No dark patterns (blueprint law).** Accept and reject keys carry **equal visual prominence**;
   category toggles are **never pre-checked**; the **essential** toggle is on-and-disabled
   (strictly-necessary is never gated).

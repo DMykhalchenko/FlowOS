@@ -16,6 +16,18 @@
     border-radius: var(--r-md);
 }
 
+/* The dock occupies the same bottom band, and the notice used to be laid straight over it: the overlap
+   equalled the dock's button area exactly on all 10 create-route × viewport combinations, so Save was
+   not merely hidden but unclickable — a host aiming for it pressed a CONSENT key and silently recorded
+   a privacy choice they never made (#3623). z-index alone cannot fix that; the notice has to move.
+   The dock is permanent chrome and carries the shell's only navigation plus every form's Save; the
+   notice is transient, so the notice yields. --dock-h is the dock's own footprint (pill + its floor,
+   safe-area included), so this needs no second env() term. Public surfaces mount no dock and keep the
+   12px floor above. */
+body:has(.dock-wrap) .cc {
+    bottom: calc(var(--dock-h) + 8px);
+}
+
 /* Single sanctioned entrance; nothing animates at rest. */
 @media (prefers-reduced-motion: no-preference) {
     .cc:not([hidden]) {

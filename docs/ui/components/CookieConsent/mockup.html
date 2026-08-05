@@ -68,6 +68,20 @@
   .sw.on::after { left:auto; right:2px; background:var(--ink-on-take); }
   .sw.locked { opacity:.6; cursor:not-allowed; }
   .cc-save { margin-top:14px; }
+
+  /* ── App-shell case (#3623): the notice yields to the dock ──
+     The dock is permanent chrome carrying the shell's only navigation and, on a create/edit form,
+     the Save key. The notice is transient, so the notice moves. Offset = --dock-h (the dock's own
+     footprint) + an 8px gap; public surfaces mount no dock and keep the 12px floor above. */
+  .frame.shell .cc { bottom:89px; }
+  .navdock { position:absolute; left:0; right:0; bottom:8px; display:flex; justify-content:center; }
+  .navdock .pill { display:flex; background:var(--paper-2); border:1px solid var(--line-1);
+                   border-radius:20px; padding:5px; }
+  .navdock .k { min-width:80px; padding:5px 4px; display:flex; flex-direction:column; align-items:center;
+                gap:2px; font:600 11px var(--sans); color:var(--sumi-3); border-radius:14px; }
+  .navdock .k.on { color:var(--sumi); background:var(--line); }
+  .navdock .k .g { width:19px; height:19px; border-radius:5px; background:var(--sumi-4); }
+  .navdock .k.on .g { background:var(--take); }
 </style>
 </head>
 <body>
@@ -113,6 +127,30 @@
         </div>
         <button class="cc-key primary cc-save">Зберегти вибір</button>
       </section>
+    </div>
+  </div>
+
+  <!-- Collapsed notice inside the app shell — the notice sits ABOVE the dock (#3623) -->
+  <div>
+    <p class="frame-note">Collapsed notice · app shell (dock mounted) · light · 390px</p>
+    <div class="frame shell" data-theme="light">
+      <div class="pagehint">Форма створення (/admin/schedule/new).<br>Save живе в доку — тому
+        сповіщення піднімається над ним, а не лягає зверху.</div>
+      <section class="cc" role="region" aria-label="Згода на файли cookie">
+        <p class="cc-copy">Ми використовуємо файли cookie для роботи сайту та, за вашою згодою, для
+          аналітики. <a href="/privacy">Політика приватності</a></p>
+        <div class="cc-keys">
+          <button class="cc-key primary">Прийняти всі</button>
+          <button class="cc-key">Відхилити необов'язкові</button>
+          <button class="cc-key ghost">Керувати</button>
+        </div>
+      </section>
+      <nav class="navdock" aria-label="Дії">
+        <div class="pill">
+          <div class="k"><span class="g"></span>Закрити</div>
+          <div class="k on"><span class="g"></span>Зберегти</div>
+        </div>
+      </nav>
     </div>
   </div>
 
