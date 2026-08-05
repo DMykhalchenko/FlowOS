@@ -28,6 +28,18 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         Assert.Null(cut.Find(".lp-root").GetAttribute("data-theme"));
     }
 
+    [Fact]
+    public void Exposes_Language_Switcher_On_Every_Public_Page()
+    {
+        // #3600 — every public page under LandingLayout, not just Home, needs a locale switch.
+        // Moved here from Home's own render because it is now the layout's responsibility, not
+        // each page's: a page-level render (`Render<Home>()`) no longer includes it.
+        var cut = RenderLayout(authenticated: false);
+
+        Assert.Single(cut.FindAll("form.flow-lang-switch"));
+        Assert.Single(cut.FindAll("button.flow-lang-cycle"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderLayout(bool authenticated)
     {
         var identity = authenticated

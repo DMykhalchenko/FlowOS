@@ -9,6 +9,9 @@
    of being unexpectedly flipped to light (#1990) — data-theme unset here lets it inherit the
    <html> theme set by theme.js normally. *@
 <div class="lp-root" data-public-surface data-theme="@(_authenticated ? null : _publicTheme)">
+    <div class="lp-lang-tray">
+        <FlowLanguageSwitcher />
+    </div>
     @Body
 </div>
 

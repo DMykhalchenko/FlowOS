@@ -81,6 +81,9 @@ Primary persona on the landing page: **Studio owner / operator**.
 | Nav links | Features · Pricing · For Studios · Login |
 | Primary CTA | "Request access" button (right-aligned) |
 
+The language switcher is not part of this page's own nav — `LandingLayout` renders it as a
+fixed top-right corner tray for every page it wraps, `/` included (page-canon.md → *Layout-selection matrix*, #3600).
+
 ### 3.2 Hero Section
 
 | Element | Content guidance |
