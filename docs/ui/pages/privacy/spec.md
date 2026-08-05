@@ -71,6 +71,10 @@ values render from the aggregate — never a hard-coded literal in the component
    `<h1>`, so body headings start at `<h2>`.
 4. The footer links to the sibling document (`/privacy` ⇄ `/terms`), so a reader who arrived at one
    can reach the other without returning to the auth screen.
+5. Once a document loads, a `<meta name="description">` names it (`{Document.Title} — FlowOS`) — the
+   gap flagged in #3606, where this page carried `<PageTitle>` only, unlike every other public page.
+   OG tags are not added: this page is not conversion-driving, so a rich social preview isn't worth
+   the upkeep two static documents don't otherwise need.
 
 ## Required states (page-canon §8)
 

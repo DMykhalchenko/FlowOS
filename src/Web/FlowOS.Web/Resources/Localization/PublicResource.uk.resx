@@ -613,6 +613,9 @@
   <data name="Booking.BreadcrumbBookPrefix" xml:space="preserve">
     <value>Запис: </value>
   </data>
+  <data name="Booking.MetaDescription" xml:space="preserve">
+    <value>Запишіться на «{0}» у {1} на FlowOS.</value>
+  </data>
   <data name="Booking.NotAvailableTitle" xml:space="preserve">
     <value>Заняття недоступне</value>
   </data>
@@ -2398,6 +2401,9 @@
   </data>
   <data name="Legal.SeeAlso.Terms" xml:space="preserve">
     <value>Читати Умови користування</value>
+  </data>
+  <data name="Legal.MetaDescription" xml:space="preserve">
+    <value>{0} — FlowOS</value>
   </data>
   <data name="Auth.Footer.TermsLink" xml:space="preserve">
     <value>Умови</value>
