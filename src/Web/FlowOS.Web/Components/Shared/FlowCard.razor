@@ -31,9 +31,12 @@
                 }
                 @if (!string.IsNullOrEmpty(Item.Location))
                 {
+                    @* #3589 — the location TEXT needs its own element to ellipsise. As a bare text node it
+                       is an anonymous flex item of .fc-loc, and `text-overflow: ellipsis` does not apply to
+                       one: it was clipped mid-glyph («Голов») with no ellipsis at 390px. *@
                     <span class="fc-loc">
                         <FlowIcon Name="location-pin" Size="12" />
-                        @Item.Location
+                        <span class="fc-loc-name">@Item.Location</span>
                     </span>
                 }
             </div>

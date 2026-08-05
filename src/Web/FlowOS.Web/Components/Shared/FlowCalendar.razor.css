@@ -453,6 +453,22 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
+    /* #3589 — min-width:0, and it is the whole fix for a horizontal scrollbar on mobile.
+       A grid item's AUTOMATIC MINIMUM SIZE is its min-content, so `grid-template-columns: 1fr` on
+       .fcal-shell cannot make this track narrower than what is inside it. What is inside it is a
+       FlowCard row whose .fc-title / .fc-studio are `white-space: nowrap` — nowrap makes min-content the
+       WHOLE string, and `overflow: hidden` only clips at paint time, so it does not shrink min-content.
+       Measured at 390px: .fc-body min-content 188 → .fc-card 369 → the 1fr track resolved to 380.203px
+       inside a 334px shell, every row's right edge landed at 408, and main.flow-content's overflow-x:auto
+       turned the 18px excess into a drag. With min-width:0 the track is the shell's 334px and the title
+       ellipsises — which is what the card was always designed to do when space is tight, and exactly how
+       the same card behaves in the feed at the same width.
+       Why the FEED never had this: .fd is a flex item of a COLUMN flex parent, where the automatic
+       minimum applies to the main (vertical) axis and the width is simply stretched. The bug needs a grid
+       track, which is why it is week-mode only — the month grid and the day panel were measured in the
+       same run and neither overflows (the panel is a full-width fixed sheet, not a track-constrained
+       item), so neither gets this line. */
+    min-width: 0;
     /* Long bottom lead-out so the last row can still roll to centre. */
     padding-block: 0 26vh;
     /* Bottom-only roll-off (#2962). The TOP fade is gone: #2938 pinned an opaque .fcal-header above this
