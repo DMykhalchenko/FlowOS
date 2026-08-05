@@ -50,6 +50,21 @@ public sealed class ContentPageRepository : IContentPageRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<IReadOnlySet<TenantId>> ListTenantIdsWithPublishedPageAsync(IReadOnlyCollection<TenantId> candidateTenantIds, CancellationToken cancellationToken)
+    {
+        if (candidateTenantIds.Count == 0)
+            return new HashSet<TenantId>();
+
+        var ids = await _db.ContentPages
+            .Where(p => candidateTenantIds.Contains(p.TenantId) && p.Status == ContentPageStatus.Published)
+            .Select(p => p.TenantId)
+            .Distinct()
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return ids.ToHashSet();
+    }
+
     public Task AddAsync(ContentPage page, CancellationToken cancellationToken)
     {
         _db.ContentPages.Add(page);
