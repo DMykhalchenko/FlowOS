@@ -99,7 +99,7 @@
 
 .fu-error {
     margin: 0;
-    color: var(--ouchre, #b3542f);
+    color: var(--ouchre-ink, #b3542f);
     font-size: .8125rem;
     line-height: 1.4;
 }

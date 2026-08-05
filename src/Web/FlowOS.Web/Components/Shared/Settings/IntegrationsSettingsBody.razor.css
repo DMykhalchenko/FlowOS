@@ -87,7 +87,7 @@
 }
 
 .isb-state.err {
-    color: var(--rose);
+    color: var(--rose-ink);
 }
 
 .isb-state.off {
@@ -101,5 +101,5 @@
 }
 
 .isb-meta-err {
-    color: var(--rose);
+    color: var(--rose-ink);
 }

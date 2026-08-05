@@ -259,7 +259,7 @@
     }
 
     .cls-spots--urgent {
-        color: var(--ouchre, #b8923c);
+        color: var(--ouchre-ink, #b8923c);
         font-weight: 600;
     }
 

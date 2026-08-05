@@ -14,7 +14,7 @@
 
 /* Error-tier crest icon — --ouchre carries the warning tone without a fill (status = colour + icon, §4). */
 .fer-icon {
-    color: var(--ouchre);
+    color: var(--ouchre-ink);
     margin-bottom: var(--space-1);
 }
 

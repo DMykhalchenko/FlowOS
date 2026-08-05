@@ -99,7 +99,7 @@
    take a tone — but muted, since a past row must not out-shout a live one, and never colour alone: each
    also differs by its word (✓ Відвідано / Пропущено / a count), so the tone is reinforcement (§9). */
 .fc-past-label--present { color: var(--take-ink); }
-.fc-past-label--missed { color: var(--ouchre); }
+.fc-past-label--missed { color: var(--ouchre-ink); }
 /* A count is informative, not semantic — neutral, so --sumi per §6a-ink (#3577). */
 .fc-past-label--count { color: var(--sumi); }
 
@@ -220,7 +220,7 @@
 
 .fc-cap-full {
     font: 600 var(--text-xs)/1 var(--sans);
-    color: var(--ouchre);
+    color: var(--ouchre-ink);
     background: var(--ouchre-lo);
     padding: 2px 6px;
     border-radius: 4px;

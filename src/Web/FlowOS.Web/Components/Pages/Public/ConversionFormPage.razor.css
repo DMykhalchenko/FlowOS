@@ -111,7 +111,7 @@
 }
 
 .cf-err {
-    color: var(--ouchre);
+    color: var(--ouchre-ink);
     font-size: 11px;
     margin: 5px 0 0;
 }

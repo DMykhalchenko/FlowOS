@@ -93,7 +93,7 @@
 }
 
 /* The word already names the state; these only reinforce it (never colour alone). */
-.fp-mk-owed { color: var(--ouchre); }
+.fp-mk-owed { color: var(--ouchre-ink); }
 .fp-mk-paid { color: var(--take-ink); }
 .fp-mk-comp { color: var(--sumi-2); }
 

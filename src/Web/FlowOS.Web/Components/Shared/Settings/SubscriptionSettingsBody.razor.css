@@ -73,7 +73,7 @@
     margin-top: 3px;
 }
 
-.sub-status-meta--warn { color: var(--ouchre); }
+.sub-status-meta--warn { color: var(--ouchre-ink); }
 
 /* past-due banner — ouchre wash, icon + text (not a bare pill) */
 .sub-banner {
@@ -89,7 +89,7 @@
     color: var(--sumi);
 }
 
-.sub-banner ::deep svg { color: var(--ouchre); flex: 0 0 auto; margin-top: 1px; }
+.sub-banner ::deep svg { color: var(--ouchre-ink); flex: 0 0 auto; margin-top: 1px; }
 
 /* assist row (§6a) — forward-nav, take-toned title, trailing chevron */
 .sub-assist {
@@ -174,7 +174,7 @@
     margin: 0;
 }
 
-.sub-error { color: var(--ouchre); }
+.sub-error { color: var(--ouchre-ink); }
 
 /* loading — line-skeletons reserving the final row dimensions (zero layout shift) */
 .sub-sk {

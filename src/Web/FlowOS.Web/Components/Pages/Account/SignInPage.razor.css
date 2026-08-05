@@ -17,7 +17,7 @@
     border-radius: 8px;
     background: rgba(180,35,24,.08);
     border: 1px solid rgba(180,35,24,.22);
-    color: var(--rose, #b42318);
+    color: var(--rose-ink, #b42318);
     font-size: 13px;
     line-height: 1.45;
 }

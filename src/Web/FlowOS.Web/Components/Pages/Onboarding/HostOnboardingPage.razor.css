@@ -157,7 +157,7 @@
         padding: 10px 14px;
         border-radius: 8px;
         background: var(--rose-lo, rgba(184,116,112,.08));
-        color: var(--rose, #b87470);
+        color: var(--rose-ink, #b87470);
         border: 1px solid rgba(184,116,112,.2);
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;

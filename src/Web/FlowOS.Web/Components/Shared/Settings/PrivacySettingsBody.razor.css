@@ -58,7 +58,7 @@
 }
 
 .prv-row-action.destructive {
-    color: var(--rose);
+    color: var(--rose-ink);
 }
 
 .prv-row-action:disabled {

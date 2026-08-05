@@ -55,7 +55,7 @@
 }
 
 .sec-edit--danger {
-    color: var(--rose);
+    color: var(--rose-ink);
 }
 
 .sec-edit--danger:hover {

@@ -98,7 +98,7 @@
         font-weight: 600;
     }
 
-    .cl-status-pill--invited { color: var(--ouchre, #b8923c); }
+    .cl-status-pill--invited { color: var(--ouchre-ink, #b8923c); }
     .cl-status-pill--active { color: var(--take-ink, #4b6132); }
 
     .cl-status-pill--paused,
@@ -139,8 +139,8 @@
     .cl-btn--primary { color: var(--take-ink, #4b6132); }
     .cl-btn--secondary { color: var(--sumi, #2a2620); }
     .cl-btn--ghost { color: var(--sumi-3, #897e6c); }
-    .cl-btn--danger { color: var(--rose, #b87470); }
-    .cl-btn--danger-fill { color: var(--rose, #b87470); font-weight: 600; }
+    .cl-btn--danger { color: var(--rose-ink, #b87470); }
+    .cl-btn--danger-fill { color: var(--rose-ink, #b87470); font-weight: 600; }
 
     .cl-end-form {
         display: flex;
@@ -190,7 +190,7 @@
 
     .cl-message--error {
         background: var(--rose-lo, rgba(184,116,112,.08));
-        color: var(--rose, #b87470);
+        color: var(--rose-ink, #b87470);
         border: 1px solid rgba(184,116,112,.2);
     }
 

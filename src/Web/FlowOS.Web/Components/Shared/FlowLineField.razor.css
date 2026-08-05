@@ -96,7 +96,7 @@
 
 .lf-invalid .lf-label,
 .lf-invalid .lf-input:focus ~ .lf-label {
-    color: var(--rose);
+    color: var(--rose-ink);
 }
 
 .lf-invalid .lf-bar {
@@ -107,7 +107,7 @@
 .lf-msg {
     margin: 5px 0 0;
     font-size: var(--text-xs, 11px);
-    color: var(--rose);
+    color: var(--rose-ink);
 }
 
 /* Password eye toggle — quiet, no volume */
