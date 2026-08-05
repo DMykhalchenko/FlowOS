@@ -5,29 +5,29 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Profile;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Feed;
 
 internal sealed class DiscoveryFeedSource
 {
-    private readonly GetPublicOpenSlotsHandler _handler;
-    private readonly ITenantRepository _tenants;
-    private readonly IHallRepository _halls;
-    private readonly GetOwnPractitionerProfileHandler _profiles;
+    // #3586 / #2721 / ADR-0014 — NOTHING circuit-lifetime is held here. The Discover cell resolves this
+    // source straight off the circuit, so its handler and repository reads would race the page's own
+    // queries on the one Scoped DbContext — the shape that produced #3396, and SafeLoadAsync degrades
+    // Discover to an empty cell rather than an error anyone can see. The followed-teacher /
+    // followed-studio / tracked-actor legs were already safe: they resolve this source from their own
+    // child scope (#3200), and that keeps working — a source resolved from a fresh scope simply opens
+    // a fresh one of its own. IPersonAvatarClient stays constructor-injected: it resolves its own child
+    // scope per operation (#2666).
     private readonly IPersonAvatarClient _personAvatar;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     public DiscoveryFeedSource(
-        GetPublicOpenSlotsHandler handler,
-        ITenantRepository tenants,
-        IHallRepository halls,
-        GetOwnPractitionerProfileHandler profiles,
-        IPersonAvatarClient personAvatar)
+        IPersonAvatarClient personAvatar,
+        IServiceScopeFactory scopeFactory)
     {
-        _handler = handler;
-        _tenants = tenants;
-        _halls = halls;
-        _profiles = profiles;
         _personAvatar = personAvatar;
+        _scopeFactory = scopeFactory;
     }
 
     // disciplineFilter is passed ONLY by the Discover cell (page-canon §6c A). The followed-teacher /
@@ -40,7 +40,12 @@ internal sealed class DiscoveryFeedSource
         IReadOnlySet<Guid>? studioFilter = null,
         IReadOnlyList<string>? disciplineFilter = null)
     {
-        var slots = await _handler
+        // ONE private scope for the whole load (unit-of-work granularity, ADR-0014): the slot read and
+        // the tenant / hall / profile hydration below are one logical cell build.
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<GetPublicOpenSlotsHandler>();
+
+        var slots = await handler
             .HandleAsync(new GetPublicOpenSlotsQuery(from, to, disciplineFilter), cancellationToken)
             .ConfigureAwait(false);
 
@@ -52,10 +57,14 @@ internal sealed class DiscoveryFeedSource
 
         if (slots.Count == 0) return [];
 
+        var tenants = scope.ServiceProvider.GetRequiredService<ITenantRepository>();
+        var halls = scope.ServiceProvider.GetRequiredService<IHallRepository>();
+        var profiles = scope.ServiceProvider.GetRequiredService<GetOwnPractitionerProfileHandler>();
+
         var tenantInfo = new Dictionary<Guid, (string Name, string Slug, string? City)>();
         foreach (var tenantId in slots.Select(s => s.TenantId).Distinct())
         {
-            var tenant = await _tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+            var tenant = await tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
             if (tenant is not null)
                 tenantInfo[tenantId] = (tenant.Name, tenant.Slug, tenant.AddressLocality);
         }
@@ -66,7 +75,7 @@ internal sealed class DiscoveryFeedSource
         var hallNames = new Dictionary<Guid, string>();
         foreach (var tenantId in slots.Where(s => s.HallId.HasValue).Select(s => s.TenantId).Distinct())
         {
-            foreach (var hall in await _halls.GetByTenantAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false))
+            foreach (var hall in await halls.GetByTenantAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false))
                 hallNames[hall.Id.Value] = hall.Name;
         }
 
@@ -88,7 +97,7 @@ internal sealed class DiscoveryFeedSource
         var teacherInfo = new Dictionary<Guid, (string? Element, string? AvatarRef)>();
         foreach (var actorId in teacherActorIds)
         {
-            var profile = await _profiles
+            var profile = await profiles
                 .HandleAsync(new GetOwnPractitionerProfileQuery(actorId), cancellationToken)
                 .ConfigureAwait(false);
             var primary = profile?.Disciplines.Count > 0 ? profile.Disciplines[0] : null;

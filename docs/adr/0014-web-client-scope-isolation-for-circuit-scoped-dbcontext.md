@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-07-11
 - Trace ID: TRC-ADR-0014
-- Related: FlowOS#2453 (instance fix), FlowOS#2454 (this decision; closed), FlowOS#3406 (the open rollout tracker — 17 clients remain), FlowOS#2015 (prior, narrower instance of the same hazard class — `EntityPickerLoadGate`), ADR-0001 (modular monolith)
+- Related: FlowOS#2453 (instance fix), FlowOS#2454 (this decision; closed), FlowOS#3406 (second rollout tracker; closed with three feed sources still listed), FlowOS#3586 (finished the rollout — both allowlists are now empty), FlowOS#2015 (prior, narrower instance of the same hazard class — `EntityPickerLoadGate`), ADR-0001 (modular monolith)
 
 ## Context
 
@@ -60,14 +60,33 @@ allowlist of not-yet-migrated client names that shrinks as each is migrated. The
 live immediately rather than blocking on full migration.
 
 A staged rollout only works while someone can see what is left, so the allowlist is the ledger and
-it has to be honest about two things (both corrected in #3406, which now owns the rollout — #2454
-closed while 17 clients were still on the list). First, **the tracker the file names must be open**,
-or the next reader lands on a finished issue and reads the remainder as done. Second, **the check
+it has to be honest about two things (both corrected in #3406). First, **the tracker the file names
+must be open**, or the next reader lands on a finished issue and reads the remainder as done — which
+happened twice: #2454 closed with 17 clients still listed, then #3406 itself closed with three feed
+sources still listed, found only by re-reading the file (#3586). Both allowlists are now empty, so the
+file names no tracker at all: the guards ARE the ledger, and an empty allowlist is a fact a test enforces
+rather than a claim a comment makes.
+
+Read that completeness precisely: **every client and feed source THIS DETECTOR CAN SEE is migrated**, which
+is a weaker claim than "the hazard is gone" and must not be quoted as the stronger one. Second, **the check
 must recognise the hazard however it is packaged**: matching the `*Repository`/`*Handler`/`*DbContext`
 suffix misses an unmigrated *client*, which is a Scoped object holding exactly those handlers behind
 a name ending in `Client` — `PaymentsFeedSource` and `SpacesFeedSource` were reported clean on that
 technicality while carrying the race onto the `/me/feed` ring. The detector therefore also treats an
 `I<Name>` whose `<Name>` is on the allowlist as circuit-lifetime.
+
+That rule has now been broken **three times by the same mechanism**, so it is worth stating what the
+pattern is rather than patching it again. `Client` slipped past in #3440; `Query` slipped past until
+#3586, where `AchievementsFeedSource` was found holding `IProEntitlementQuery` (`AddScoped` over
+`ISubscriptionRepository`) on the `/me/feed` ring while the guard reported it clean — and while the ring
+build three files away read that same dependency from a child scope (#3200). A name is not a lifetime,
+and every fix so far has been to add one more name. The standing obligation until #3587 replaces the
+detector with the real question (*is this parameter registered `Scoped` in the app's own
+`ServiceCollection`?*): **introducing a Scoped Web-layer abstraction whose type name does not end in
+`Repository`/`Handler`/`Query`/`DbContext` requires extending `IsCircuitLifetimeDependency`, or the guard
+will bless it.** `GamificationTriggerService` is outside both guards entirely today (it is neither a
+`*Client` nor a `*FeedSource`) and holds the same `IProEntitlementQuery` — recorded in #3587, not fixed
+here.
 
 ## Considered Options
 

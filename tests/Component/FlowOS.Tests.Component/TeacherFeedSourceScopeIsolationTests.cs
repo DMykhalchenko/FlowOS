@@ -22,15 +22,15 @@ namespace FlowOS.Tests.Component;
 // fix or after it — a guard that cannot fail reads exactly like a guard that passes (#3386). The
 // architecture guard next to this one reads constructor SHAPE and is blind to the race itself.
 //
-// The stand-in for EF's ConcurrencyDetector is ConcurrencyDetectingInstructorRepository: it throws if a
-// second operation starts on the SAME instance while one is in flight — same rule, same message shape,
-// and the same repository method the live stack trace names.
+// The stand-in for EF's ConcurrencyDetector is the shared ConcurrencyGate (ScopeIsolationProbe.cs): it
+// throws if a second operation starts on the SAME instance while one is in flight — same rule, same
+// message shape, armed on the same repository method the live stack trace names.
 public sealed class TeacherFeedSourceScopeIsolationTests
 {
     [Fact]
     public async Task ConcurrentLoads_EachGetTheirOwnScope_SoTheSharedRepositoryIsNeverUsedTwiceAtOnce()
     {
-        var probe = new ConcurrencyProbe(expectedParticipants: 2);
+        var probe = new ScopeIsolationProbe();
         var sut = Build(probe, ServiceLifetime.Scoped, out var provider);
         using var _ = provider;
 
@@ -51,7 +51,7 @@ public sealed class TeacherFeedSourceScopeIsolationTests
     [Fact]
     public async Task Control_WhenTheRepositoryIsSharedAcrossBothLoads_TheDetectorFires()
     {
-        var probe = new ConcurrencyProbe(expectedParticipants: 2);
+        var probe = new ScopeIsolationProbe();
         var sut = Build(probe, ServiceLifetime.Singleton, out var provider);
         using var _ = provider;
 
@@ -68,13 +68,10 @@ public sealed class TeacherFeedSourceScopeIsolationTests
     private static readonly DateTimeOffset To = DateTimeOffset.UtcNow.AddDays(7);
 
     private static TeacherFeedSource Build(
-        ConcurrencyProbe probe, ServiceLifetime repositoryLifetime, out ServiceProvider provider)
+        ScopeIsolationProbe probe, ServiceLifetime repositoryLifetime, out ServiceProvider provider)
     {
         var services = new ServiceCollection();
-        if (repositoryLifetime == ServiceLifetime.Singleton)
-            services.AddSingleton<IStudioInstructorRepository>(_ => new ConcurrencyDetectingInstructorRepository(probe));
-        else
-            services.AddScoped<IStudioInstructorRepository>(_ => new ConcurrencyDetectingInstructorRepository(probe));
+        services.AddWithLifetime<IStudioInstructorRepository>(repositoryLifetime, () => InstructorRepository(probe));
 
         services.AddScoped(_ => Substitute.For<IScheduleSlotRepository>());
         services.AddScoped(_ => Substitute.For<ITenantRepository>());
@@ -84,69 +81,12 @@ public sealed class TeacherFeedSourceScopeIsolationTests
         return new TeacherFeedSource(provider.GetRequiredService<IServiceScopeFactory>());
     }
 
-    private sealed class ConcurrencyProbe(int expectedParticipants)
+    private static IStudioInstructorRepository InstructorRepository(ScopeIsolationProbe probe)
     {
-        private readonly TaskCompletionSource _allArrived =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private int _arrived;
-
-        public int InstancesCreated;
-        public int ConcurrentUseDetected;
-
-        // Holds each caller until every expected participant has entered, so the loads genuinely overlap
-        // rather than merely being started together.
-        public async Task RendezvousAsync()
-        {
-            if (Interlocked.Increment(ref _arrived) >= expectedParticipants)
-                _allArrived.TrySetResult();
-
-            await _allArrived.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        }
-
-        // In the control case the second caller is rejected before it ever arrives, so the first would wait
-        // for a participant that is never coming. Releasing on detection keeps that test's failure the one
-        // it is about — the concurrency violation — instead of a timeout that merely looks like one.
-        public void ReleaseAll() => _allArrived.TrySetResult();
-    }
-
-    private sealed class ConcurrencyDetectingInstructorRepository : IStudioInstructorRepository
-    {
-        private readonly ConcurrencyProbe _probe;
-        private int _inFlight;
-
-        public ConcurrencyDetectingInstructorRepository(ConcurrencyProbe probe)
-        {
-            _probe = probe;
-            Interlocked.Increment(ref probe.InstancesCreated);
-        }
-
-        public async Task<IReadOnlyList<StudioInstructor>> GetByLinkedActorIdsAsync(
-            IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken)
-        {
-            if (Interlocked.Increment(ref _inFlight) > 1)
-            {
-                Interlocked.Increment(ref _probe.ConcurrentUseDetected);
-                Interlocked.Decrement(ref _inFlight);
-                _probe.ReleaseAll();
-                throw new InvalidOperationException(
-                    "A second operation was started on this context instance before a previous operation completed.");
-            }
-
-            try
-            {
-                await _probe.RendezvousAsync();
-                return [];
-            }
-            finally
-            {
-                Interlocked.Decrement(ref _inFlight);
-            }
-        }
-
-        public Task<StudioInstructor?> FindAsync(StudioInstructorId id, TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<IReadOnlyList<StudioInstructor>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<IReadOnlyList<StudioInstructor>> GetByIdsAsync(IReadOnlyList<StudioInstructorId> ids, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task AddAsync(StudioInstructor instructor, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        var repository = Substitute.For<IStudioInstructorRepository>();
+        var gate = new ConcurrencyGate(probe);
+        repository.GetByLinkedActorIdsAsync(Arg.Any<IReadOnlyList<PlatformActorId>>(), Arg.Any<CancellationToken>())
+            .ReturnsForAnyArgs(_ => gate.EnterAsync<StudioInstructor>());
+        return repository;
     }
 }

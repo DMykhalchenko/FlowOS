@@ -5,6 +5,7 @@ using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Localization;
 using FlowOS.Web.Profile;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Web.Feed;
 
@@ -13,32 +14,42 @@ namespace FlowOS.Web.Feed;
 // Each student profile is fetched individually; acceptable at MVP scale (Take = 20).
 internal sealed class NewStudentsFeedSource
 {
-    private readonly GetNewStudentsForTeacherHandler _edges;
-    private readonly GetOwnPractitionerProfileHandler _profiles;
+    // #3586 / #2721 / ADR-0014 — NOTHING circuit-lifetime is held here. This source loads on the same
+    // circuit as the rest of /me/feed, so its two handlers' reads would race the page's own queries on
+    // the one Scoped DbContext — the shape that produced #3396. The two dependencies that remain in the
+    // constructor are not circuit-lifetime: IPersonAvatarClient resolves its own child scope per
+    // operation (#2666), and IDisciplineTaxonomyReader is AddSingleton over an in-memory taxonomy.
     private readonly IPersonAvatarClient _personAvatar;
     private readonly IDisciplineTaxonomyReader _taxonomy;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     public NewStudentsFeedSource(
-        GetNewStudentsForTeacherHandler edges,
-        GetOwnPractitionerProfileHandler profiles,
         IPersonAvatarClient personAvatar,
-        IDisciplineTaxonomyReader taxonomy)
+        IDisciplineTaxonomyReader taxonomy,
+        IServiceScopeFactory scopeFactory)
     {
-        _edges = edges;
-        _profiles = profiles;
         _personAvatar = personAvatar;
         _taxonomy = taxonomy;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
         PlatformActorId teacherId, CancellationToken cancellationToken)
     {
-        var edges = await _edges
+        // ONE private scope for the whole load (unit-of-work granularity, ADR-0014): the edge read and
+        // the per-student profile reads below are one logical cell build, and the profile loop reads
+        // through the same context the edges came from.
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var edgeHandler = scope.ServiceProvider.GetRequiredService<GetNewStudentsForTeacherHandler>();
+
+        var edges = await edgeHandler
             .HandleAsync(new GetNewStudentsForTeacherQuery(teacherId), cancellationToken)
             .ConfigureAwait(false);
 
         if (edges.Count == 0)
             return [];
+
+        var profileHandler = scope.ServiceProvider.GetRequiredService<GetOwnPractitionerProfileHandler>();
 
         // #2681 — the face of a new student, in one call for the whole cell.
         //
@@ -53,7 +64,7 @@ internal sealed class NewStudentsFeedSource
         var items = new List<NewStudentFeedItem>(edges.Count);
         foreach (var edge in edges)
         {
-            var profile = await _profiles
+            var profile = await profileHandler
                 .HandleAsync(new GetOwnPractitionerProfileQuery(edge.StudentId), cancellationToken)
                 .ConfigureAwait(false);
 
