@@ -98,6 +98,18 @@ Order is the reading order on mobile; the web variant moves the last two into a 
 3. **Gallery** — the studio's own published images (drum), the same component as `/p/{slug}`.
 4. **Розклад** — the nearest booking-open slots: discipline · teacher, hall · free places, when,
    and a «Записатись» affordance per row. Each row leads to `/s/{Slug}/book/{SlotId}`.
+
+   > **Blocked field — the teacher.** The mockup's rows read «Хатха · Марія Савченко», but the
+   > public projection cannot supply that name today: `PublicClassSlot` carries
+   > `(Id, Title, StartUtc, EndUtc, Capacity, BookedCount, Status, PriceKopecks)` and nothing
+   > about the instructor (`classes/spec.md` → *Read contract*). Verified live on 2026-08-05:
+   > a slot created **with** a teacher and a hall renders on `/s/sintez/classes` as
+   > time · title · price · capacity, with neither name anywhere in the HTML.
+   >
+   > **#3635** adds the field. Until it lands, this page's rows show discipline · time · price ·
+   > capacity, exactly like `/s/{Slug}/classes` — the teacher line is **not** to be faked from
+   > another source, and the hall follows the same rule. Ship the page without it rather than
+   > wait: the front door is worth more than the field it is missing.
 5. **Викладачі** — the teachers of this studio, each row leading to `/p/{slug}` where one exists.
    This is the studio half of the discovery graph (§6: *a studio's page lists its teachers — and
    back*).
@@ -135,6 +147,9 @@ merely renders whatever those acts already made public.
 ## Discrepancies / backlog
 
 - #3629 — this page: read model, component, canon (this spec + mockup).
+- #3635 — the instructor is absent from the public class projection, so the Розклад rows here and
+  on `/s/{Slug}/classes` cannot name who teaches. Found while verifying this spec against the live
+  staging surface; the mockup draws the field, the model does not carry it.
 - #3610 — public studio directory; unblocked by the ruling above, ships after this page so that
   directory results have somewhere to land.
 - `/p/{slug}` still shows «Студії» as a disabled placeholder (see that page's spec → *Mockup vs
