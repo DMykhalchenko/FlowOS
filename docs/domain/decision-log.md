@@ -2350,6 +2350,59 @@ code-anchor) and are removed from that file as they are formalized.
 
 ---
 
+## DEC-076
+- Title: Cloudflare JS Detections is turned OFF at the zone rather than admitted through the CSP
+- Status: Decided
+- Priority: P3
+- Owner: Danylo (owner ruling, 2026-08-05, in response to #3626)
+- Decision Deadline: before the production cut — a zone setting applies to every environment sharing the
+  zone configuration, so it cannot be deferred per-environment
+- Context: Cloudflare injects JS Detections into every edge-served page: an inline bootstrap
+  (`window.__CF$cv$params`, loading `/cdn-cgi/challenge-platform/scripts/jsd/main.js`) plus a 1×1 hidden
+  iframe. Our CSP has `script-src 'self'` with no `'unsafe-inline'` and no nonce, and `frame-src 'none'`
+  where no map key is configured, so the browser refuses it twice over. The result is the worst of both:
+  an *Executing inline script violates CSP* error on every page for every visitor, and a bot-detection
+  layer that is believed to be on and **never executes**.
+- Attribution was measured, not inferred (#3626): `contentDocument` returns 0 at the origin and 1 through
+  Cloudflare, while the control string `blazor.web.js` returns 1 in **both** — so the origin fetch really
+  did return the page, and the 0 is a true absence rather than a failed request. Our own scripts are all
+  external files under `/js/`, so the app itself is CSP-clean and is not the source.
+- The second-order consequence is why this is not merely console noise, and is why #3626 hangs under the
+  verification epic #3386: **a CSP-violation count can never read zero on a Cloudflare-fronted
+  environment while this is on.** The `/verify` skill's worked example asserts *"0 CSP violations"*
+  alongside its positive halves precisely so a stray client call fails loudly instead of quietly
+  succeeding. With a permanent injected violation, that assertion reads 1 whether or not the thing under
+  test misbehaved — so anyone writing such a check either filters `/cdn-cgi/` out by hand or, far more
+  likely, sees 1, assumes the baseline is fine, and stops counting. At that point the check silently
+  stops protecting anything, which is the exact decay pattern the epic exists to name.
+- Options:
+  1. **Turn JS Detections off for the zone.** No code change, no CSP change. (Selected.)
+  2. **Admit it through the CSP** — `frame-src 'self'` for its same-origin iframe (small), plus an inline
+     allowance for the bootstrap: either `'unsafe-inline'` in `script-src` app-wide, or a nonce
+     architecture Cloudflare can propagate onto its injected tag.
+  3. **Leave it as is** — accept a permanent violation on every page and a security feature that does not
+     run.
+- Decision (variant 1): the feature does not execute today, so turning it off loses **nothing that
+  currently works** — it only stops us believing a bot-detection layer is on. It restores the
+  zero-violation baseline the harness is designed to lean on, at zero cost. Rejected 2: `'unsafe-inline'`
+  re-permits *every* inline script and gives up most of what this CSP buys against XSS, which is a
+  materially worse trade than a bot-detection layer we are not using; the nonce alternative is a real
+  change across our SSR pages and rests on a Cloudflare propagation behaviour that would have to be
+  verified before being promised. Rejected 3: it is the status quo, and the status quo is what silently
+  disarmed the assertion.
+- Constitutional alignment: a security control that is enabled and does not execute is worse than one
+  that is absent, because everyone believes it is there — the same failure shape as `canon-remind` before
+  #2545 and as an empty guard that cannot fail (`AGENTS.md` → *Evidence*).
+- Next Action: **operator step, not a code change** — Cloudflare dashboard → the zone for
+  `staging.mykhalchenko.org` (and any production zone sharing the configuration) → **Security → Bots →
+  JavaScript Detections: off**. Verify afterwards by loading a page through the edge and grepping the
+  served HTML for `challenge-platform`, with `blazor.web.js` as the positive control in the same fetch —
+  without that control a 0 also passes for a request that never reached the app. See
+  `docs/architecture/security.md` → *Rate Limiting and Cloudflare* for the standing constraint this
+  leaves behind.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
