@@ -172,10 +172,32 @@
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    flex-shrink: 0;
+    /* #3589 — the HALL yields before the PRACTICE NAME. This was `flex-shrink: 0`, so .fc-loc never gave
+       up a pixel and .fc-practice-name absorbed every bit of shrinking alone: at 390px in the week view
+       «Ранкова Хатха» rendered as «Ра…» while «Головний зал» kept its full width. That is backwards for
+       this row's own information order — the essence line is WHO and the practice is WHAT (§6
+       person-focus); which room it is in is the last detail you need to tell two rows apart. Both may
+       ellipsise now, and the practice name keeps priority by shrinking later (flex-shrink: 2 here vs the
+       default 1 on the name). Before #3589's min-width:0 this was invisible, because the row simply
+       extended past the viewport instead of shrinking — the text was intact and unreachable. */
+    flex-shrink: 2;
+    min-width: 0;
     font: var(--text-xs)/1 var(--sans);
     /* Neutral run — --sumi per §6a-ink (#3577). */
     color: var(--sumi);
+}
+
+/* The pin must not be the thing that survives a squeeze — a lone icon beside «Ра…» reads as noise. */
+.fc-loc ::deep svg {
+    flex-shrink: 0;
+}
+
+/* The text, not the flex container, is what ellipsises (#3589) — see the markup note in FlowCard.razor. */
+.fc-loc-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* ── Capacity ────────────────────────────────────────────────────────────── */

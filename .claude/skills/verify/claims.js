@@ -398,6 +398,99 @@ const CLAIMS = [
       return { verdict: 'PASS', evidence: `No ErrorBoundary fallback on ${ctx.route}.` };
     },
   },
+  // Regression claim for #3589: the calendar's WEEK view scrolled horizontally on mobile. The whole app
+  // is one mobile-width column (page-canon §1), so a page that drags sideways is always a defect.
+  //
+  // What this asserts, precisely: the PAGE'S OWN scroller must not scroll horizontally. Not "no element
+  // scrolls horizontally" — the feed ring is a legitimate horizontal swipe and a blanket rule would fail
+  // on it, which is how a guard gets switched off. The offender here was `main.flow-content` at 408 vs a
+  // 390 viewport.
+  //
+  // Note WHY this needs to be a live claim and not a static one: nothing in the CSS says 380. The width
+  // came from a grid item's automatic minimum size resolving to the min-content of a `white-space: nowrap`
+  // title — a number that only exists once real text is laid out at a real viewport width. A static reader
+  // sees `grid-template-columns: 1fr` and concludes the column fits.
+  //
+  // It also has to reach WEEK mode, which /calendar does not open in. A claim that measured the default
+  // month grid would have passed on the shipped defect — month mode was measured and never overflowed.
+  {
+    id: 'no-surface-scrolls-horizontally',
+    kind: 'page',
+    description: "The page's own scroll container never scrolls horizontally at mobile width (#3589)",
+    routes: ['/calendar', '/me/feed', '/admin/schedule', '/me/settings'],
+    account: 'studio',
+    routeAccounts: { '/me/feed': 'student', '/me/settings': 'student' },
+    type: 'multi-route',
+    async run(ctx) {
+      // /calendar opens in MONTH mode; the defect lives in WEEK. The segment's first item is Тиждень
+      // (FlowCalendar's _modeIndex: Week = 0), selected structurally so it survives localization.
+      if (ctx.route === '/calendar') {
+        if (!await ctx.click('.fcal-seg .seg-item', 0))
+          return { verdict: 'INCONCLUSIVE', evidence: 'Could not reach WEEK mode on /calendar — the Тиждень/Місяць segment was not clickable, so the mode this claim exists for was never measured.' };
+        await ctx.waitFor('false', 1500);
+        if (!await ctx.exists('.fcal-week'))
+          return { verdict: 'INCONCLUSIVE', evidence: 'WEEK mode did not render (.fcal-week absent) after clicking the segment — nothing to measure.' };
+      }
+
+      const probe = `(() => {
+        // The app's own scroller, then the document's. Either dragging sideways is the defect.
+        const scrollers = [document.querySelector('main.flow-content'), document.scrollingElement]
+          .filter(Boolean)
+          .map(el => ({
+            sel: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\\s+/)[0] : ''),
+            scrollW: el.scrollWidth, clientW: el.clientWidth, over: el.scrollWidth - el.clientWidth,
+          }));
+        const vw = document.documentElement.clientWidth;
+        // On failure, NAME the node — this bug was only diagnosable because the offender was identified
+        // rather than inferred from the page total.
+        const sticking = [];
+        for (const el of document.body.querySelectorAll('*')) {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 && r.height === 0) continue;
+          if (Math.round(r.right) <= vw + 1) continue;
+          sticking.push(el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\\s+/).slice(0, 2).join('.') : '')
+            + ' right=' + Math.round(r.right) + ' w=' + Math.round(r.width));
+        }
+        return JSON.stringify({ vw, scrollers, sticking: sticking.slice(0, 8), stickingCount: sticking.length });
+      })()`;
+
+      const r = JSON.parse(await ctx.evaluate(probe));
+
+      // The control, in the SAME run and in BOTH directions: plant a node wider than the viewport and
+      // confirm the probe reports the overflow, then remove it and confirm the reading returns. Without
+      // this, "no overflow" is equally satisfied by a probe that measured nothing — and this claim's whole
+      // subject is a measurement that only exists at layout time.
+      const control = JSON.parse(await ctx.evaluate(`(() => {
+        const host = document.querySelector('main.flow-content') || document.body;
+        const bait = document.createElement('div');
+        bait.id = 'h-overflow-control';
+        bait.setAttribute('style', 'width: 3000px; height: 4px;');
+        host.appendChild(bait);
+        const seen = host.scrollWidth > host.clientWidth + 1;
+        bait.remove();
+        const gone = host.scrollWidth <= host.clientWidth + 1;
+        return JSON.stringify({ seen, gone });
+      })()`));
+
+      if (!control.seen)
+        return { verdict: 'INCONCLUSIVE', evidence: `The probe's own control did not register a planted 3000px node on ${ctx.route} — the measurement is not trustworthy, so neither is a clean result.` };
+
+      const offenders = r.scrollers.filter(s => s.over > 1);
+      if (offenders.length > 0)
+        return {
+          verdict: 'FAIL',
+          evidence: `${ctx.route} scrolls horizontally at ${r.vw}px (#3589): `
+            + offenders.map(s => `${s.sel} scrollWidth ${s.scrollW} vs clientWidth ${s.clientW} (+${s.over})`).join('; ')
+            + (r.stickingCount ? `. ${r.stickingCount} nodes stick out past the viewport, first: ${r.sticking.join(' | ')}` : '. No node sticks out past the viewport, so the width comes from an inner scroller rather than an escaping child.'),
+        };
+
+      // A control that could not be UNDONE means the reading below is about a page this claim mutated.
+      if (!control.gone)
+        return { verdict: 'INCONCLUSIVE', evidence: `The control node could not be removed cleanly on ${ctx.route}, so the clean reading is about a mutated page.` };
+
+      return { verdict: 'PASS', evidence: `${ctx.route} does not scroll horizontally at ${r.vw}px (${r.scrollers.map(s => `${s.sel} ${s.scrollW}/${s.clientW}`).join(', ')}); the planted 3000px control was correctly detected and removed.` };
+    },
+  },
   // Regression claim for #2458: a selected DisciplineChips chip hardcoded per-element hex
   // literals, so it ignored the dark theme entirely — invisible to any single-theme check.
   {
