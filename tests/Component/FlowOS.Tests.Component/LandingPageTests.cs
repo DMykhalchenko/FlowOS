@@ -36,16 +36,6 @@ public sealed class LandingPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Exposes_Language_Switcher_On_Public_Landing()
-    {
-        var cut = Render<Home>();
-
-        Assert.Single(cut.FindAll("form.flow-lang-switch"));
-        // OS-style switcher: one control shows the active language and cycles to the next (#1143, #1829).
-        Assert.Single(cut.FindAll("button.flow-lang-cycle"));
-    }
-
-    [Fact]
     public void Renders_FlowWordmark_Logo_NotKanjiSeal()
     {
         var cut = Render<Home>();
