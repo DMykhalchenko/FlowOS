@@ -613,6 +613,9 @@
   <data name="Booking.BreadcrumbBookPrefix" xml:space="preserve">
     <value>Book: </value>
   </data>
+  <data name="Booking.MetaDescription" xml:space="preserve">
+    <value>Book {0} at {1} on FlowOS.</value>
+  </data>
   <data name="Booking.NotAvailableTitle" xml:space="preserve">
     <value>Class not available</value>
   </data>
@@ -2398,6 +2401,9 @@
   </data>
   <data name="Legal.SeeAlso.Terms" xml:space="preserve">
     <value>Read the Terms of Service</value>
+  </data>
+  <data name="Legal.MetaDescription" xml:space="preserve">
+    <value>{0} — FlowOS</value>
   </data>
   <data name="Auth.Footer.TermsLink" xml:space="preserve">
     <value>Terms</value>

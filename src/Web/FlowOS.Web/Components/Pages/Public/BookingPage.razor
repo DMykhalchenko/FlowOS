@@ -41,6 +41,7 @@
     {
         var studioUrl = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/classes";
         var eventUrl = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/book/" + SlotId;
+        <meta name="description" content="@Localizer["Booking.MetaDescription", Slot.Title, Slot.StudioName]" />
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Event(Slot.Title, Slot.StartUtc, Slot.EndUtc, eventUrl, Slot.StudioName, studioUrl))</script>
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["Booking.BreadcrumbHome"].Value, Nav.BaseUri), (Slot.StudioName + Localizer["Booking.BreadcrumbClassesSuffix"], studioUrl), (Localizer["Booking.BreadcrumbBookPrefix"] + Slot.Title, eventUrl)]))</script>
     }
