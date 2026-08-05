@@ -9,9 +9,13 @@ This is the single source of truth: the `.sh` / `.ps1` siblings are thin wrapper
 that just forward stdin here, so there is exactly one implementation (no parity
 drift). Parsing is done with `shlex`, which tokenises the way the shell does —
 respecting quotes and word boundaries — instead of regex-scanning raw text. That
-matters because a regex guard is trivially bypassed (`GH_TOKEN=x gh pr create`,
-`sudo …`, `(git commit --no-verify)`) and trivially false-positives on quoted data
-(a commit message that merely mentions `gh pr create`).
+matters because a regex guard is trivially bypassed by wrapping the real command
+(`sudo …`, `(git commit --no-verify)`, an unrelated env-assignment prefix) and
+trivially false-positives on quoted data (a commit message that merely mentions
+`gh pr create`). shlex resolves past any leading assignment either way, so the
+same `NAME=value` construct is not treated as suspicious by construction — rule 6
+below requires exactly that construct (`GH_TOKEN=… gh pr review`) as the
+*correct* form; see that rule's own docstring for why the two don't contradict.
 
 Design choices:
   • Fail-open. A guard must never wedge legitimate work: any parse problem, missing
@@ -20,12 +24,13 @@ Design choices:
     the agent is not adversarial, it just needs guidance on the common case.)
   • Escape hatch. Prefix a command with `FLOWOS_GUARD_OFF=1` (a real leading env
     assignment, not the token appearing anywhere as data) to override the gh rules —
-    for the documented daemon-down fallbacks (AGENTS.md → Daemon unavailable fallback).
+    for the documented daemon-down fallbacks (AGENTS.md → Daemon unavailable fallback)
+    and for a genuinely peer-unavailable self-review (rule 6).
   • `--no-verify` is absolute (AGENTS.md: "Never use --no-verify") — not overridable.
   • flowos-ops exemption is precise: only a `--repo …/flowos-ops` argument exempts
     the *create* rules (that repo legitimately uses raw gh for issue/PR creation).
-    A title/body that merely mentions the repo does NOT exempt. The CI-status and
-    merge rules are never exempt — their flowos equivalents are multi-repo.
+    A title/body that merely mentions the repo does NOT exempt. The CI-status,
+    merge, and review rules are never exempt — see each rule's own comment.
 
 Known limitation: sub-commands separated by a bare newline (no `;`/`&&`/`|`) are not
 split apart; this only ever under-blocks, never false-blocks.
@@ -84,6 +89,19 @@ protection at all (private, free plan), so the daemon gate is its ONLY gate.
 Override for a genuine exception: FLOWOS_GUARD_OFF=1 gh pr merge …"""
 
 
+GH_PR_REVIEW_SELF = """🚫 A bare `gh pr review` submits as the PR's own author — a silent self-review that
+releases auto-merge and prints nothing unusual (observed live on FlowOS#3555, flowos-ops#937/#938).
+Shell state doesn't persist between tool calls, so the second reviewer identity is passed PER COMMAND:
+  GH_TOKEN=$(cat ~/.flowos/review-token) gh pr review <N> --repo <owner/name> --approve --body-file <file>
+Verify which identity is active FIRST, not after:
+  GH_TOKEN=$(cat ~/.flowos/review-token) gh api user --jq .login
+
+Limitation: this guard can see THAT a token prefix is present, not WHICH account it resolves to — a
+prefix pointing at the wrong token still passes; that check would need a network call, the wrong thing
+to do inside a PreToolUse hook.
+Override for the documented peer-unavailable case: FLOWOS_GUARD_OFF=1 gh pr review …"""
+
+
 def _has_put_method(rest):
     """True if a `gh api` invocation names PUT — as `-X PUT`, `--method PUT`, or glued `-XPUT`."""
     for i, tok in enumerate(rest):
@@ -136,6 +154,18 @@ def _repo_targets_ops(rest):
     return False
 
 
+def _is_bare_pr_review(name, rest, has_gh_token_prefix):
+    """`gh pr review …` with no `GH_TOKEN=` prefix lands as the PR author (flowos-ops#937/#938).
+
+    Unlike the create/merge/CI-status rules above, a leading env-assignment here is not a
+    bypass attempt — it is the REQUIRED form, since the second reviewer identity has to be
+    passed per-command (shell state doesn't persist between tool calls). So this rule blocks
+    the *absence* of `GH_TOKEN=`, not its presence — the opposite polarity of every other rule
+    in this file, which is exactly the contradiction #938 exists to resolve.
+    """
+    return name == "gh" and rest[:2] == ["pr", "review"] and not has_gh_token_prefix
+
+
 def check(argv):
     """Return a guidance message if argv is a process violation, else None."""
     if not argv:
@@ -143,12 +173,15 @@ def check(argv):
 
     # Resolve the real command past leading env-assignments and wrapper words.
     override = False
+    has_gh_token_prefix = False
     i = 0
     while i < len(argv):
         tok = argv[i]
         if _ENV_ASSIGN.match(tok) and "=" in tok:
             if tok == "FLOWOS_GUARD_OFF=1":
                 override = True
+            if tok.split("=", 1)[0] == "GH_TOKEN":
+                has_gh_token_prefix = True
             i += 1
             continue
         if tok in _WRAPPERS:
@@ -189,12 +222,74 @@ def check(argv):
     if _is_raw_merge(name, rest):
         return GH_PR_MERGE
 
+    # 6. Reviewing with no GH_TOKEN= prefix → lands as the PR's own author (flowos-ops#938).
+    #    NOT exempt for flowos-ops: a self-review is exactly as silent there.
+    #    Note the inverted polarity vs rules 2-5: those block a token PREFIX as a bypass smell;
+    #    this one requires it. See _is_bare_pr_review's docstring for why that isn't a contradiction.
+    if _is_bare_pr_review(name, rest, has_gh_token_prefix):
+        return GH_PR_REVIEW_SELF
+
     return None
+
+
+def _mask_command_substitutions(command):
+    """Replace `$( … )` and `` `…` `` spans with opaque placeholders.
+
+    shlex's punctuation-char tokenizer has no notion of shell command substitution — it
+    splits the `(` and `)` inside `$(…)` as bare subshell operators, which shreds the
+    documented, CORRECT review-token form `GH_TOKEN=$(cat ~/.flowos/review-token) gh pr
+    review …` into unrelated fragments and strips the prefix off the command it belongs
+    to (found while adding rule 6's test coverage — the exact form AGENTS.md tells an
+    agent to run would otherwise be falsely blocked). Masking first keeps each
+    substitution as a single opaque token; callers unmask afterwards.
+    """
+    placeholders = {}
+    out = []
+    i, n, counter = 0, len(command), 0
+    while i < n:
+        ch = command[i]
+        if ch == "$" and i + 1 < n and command[i + 1] == "(":
+            depth, j = 0, i + 1
+            while j < n:
+                if command[j] == "(":
+                    depth += 1
+                elif command[j] == ")":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                j += 1
+            if j < n:
+                key = f"__CMDSUB{counter}__"
+                placeholders[key] = command[i:j + 1]
+                counter += 1
+                out.append(key)
+                i = j + 1
+                continue
+        elif ch == "`":
+            j = command.find("`", i + 1)
+            if j != -1:
+                key = f"__CMDSUB{counter}__"
+                placeholders[key] = command[i:j + 1]
+                counter += 1
+                out.append(key)
+                i = j + 1
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out), placeholders
+
+
+def _unmask(token, placeholders):
+    for key, original in placeholders.items():
+        if key in token:
+            token = token.replace(key, original)
+    return token
 
 
 def split_subcommands(command):
     """Tokenise with shlex and split into sub-commands on shell operators."""
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()<>")
+    masked, placeholders = _mask_command_substitutions(command)
+    lexer = shlex.shlex(masked, posix=True, punctuation_chars=";&|()<>")
     lexer.whitespace_split = True
     subcmds, cur = [], []
     for tok in lexer:  # raises ValueError on unbalanced quotes → caller fails open
@@ -203,7 +298,7 @@ def split_subcommands(command):
                 subcmds.append(cur)
                 cur = []
         else:
-            cur.append(tok)
+            cur.append(_unmask(tok, placeholders))
     if cur:
         subcmds.append(cur)
     return subcmds
