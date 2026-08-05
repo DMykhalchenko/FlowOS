@@ -395,6 +395,25 @@ public sealed class EventDetailClient : IEventDetailClient
             return null;
 
         var tenantId = new TenantId(detail.TenantId);
+
+        // #3637 — the caller's `bookingId` decides which order this checkout is FOR, and the handlers below
+        // authorize on (tenant, orderId) alone, so this is the only place the actor is tied to the booking.
+        // It mattered less before resume existed: an id that wasn't yours had no payment row, so the money
+        // gate refused it on its way past. Resume inverts that — a booking with an abandoned checkout is
+        // precisely the one that DOES have a row — and the refusal would become a signed checkout carrying
+        // another student's class title and amount. Ownership is asserted here rather than trusted from the
+        // two current call sites, both of which happen to derive the id from GetMyBookingIdAsync: a contract
+        // that holds only while every caller remembers it is not a contract.
+        var client = await sp.GetRequiredService<IClientRepository>()
+            .FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
+        if (client is null)
+            return null;
+
+        var myBookings = await sp.GetRequiredService<IBookingRepository>()
+            .GetByClientAsync(tenantId, new ClientId(client.Id.Value), 0, 200, cancellationToken).ConfigureAwait(false);
+        if (!myBookings.Any(b => b.Id.Value == bookingId && b.SlotId == new SlotId(slotId) && b.Status == BookingStatus.Confirmed))
+            return null;
+
         var orderId = BookingPaymentOrderId.For(bookingId);
 
         // The belt to NeedsPayment's suspenders, asking the same member so the two cannot drift: a key that

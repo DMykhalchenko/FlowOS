@@ -288,7 +288,10 @@ else
         // #3006 — named, not generic: "щось пішло не так" would read as a system fault on a refusal the
         // teacher can neither retry nor understand.
         "booking.instructor_cannot_book_own_class" => Localizer["Booking.Error.InstructorOwnClass"],
-        "payment.provider_not_connected" => Localizer["Booking.Error.PaymentUnavailable"],
+        // #3637 — a resumed checkout refuses on the studio's credential just as a fresh one does, and to
+        // the student the two are the same event: the studio cannot take the money online right now.
+        "payment.provider_not_connected" or "payment.liqpay_public_key_missing"
+            => Localizer["Booking.Error.PaymentUnavailable"],
         _ => Localizer["Booking.Error.Generic"]
     };
 
@@ -364,13 +367,27 @@ else
         if (payment is not { OwesPayment: true }) return false;
 
         var baseUrl = Nav.BaseUri.TrimEnd('/');
-        _checkout = await EventDetail.InitiateBookingPaymentAsync(
-            SlotId, booking, actor,
-            callbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
-            returnUrl: $"{baseUrl}/s/{Slug}/book/{SlotId}?booked={booking}",
-            CancellationToken.None);
+        try
+        {
+            _checkout = await EventDetail.InitiateBookingPaymentAsync(
+                SlotId, booking, actor,
+                callbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
+                returnUrl: $"{baseUrl}/s/{Slug}/book/{SlotId}?booked={booking}",
+                CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // #3408, again and worse. Opening a checkout depends on a THIRD PARTY's configuration, so it
+            // refuses for reasons no gate here could predict — and unlike the dock, this runs during the
+            // page's LOAD. Uncaught it takes the circuit down before anything renders, which would leave a
+            // studio with an incomplete credential unable to show its booking page AT ALL to every visitor
+            // holding an unpaid booking: strictly worse than the bug this fix exists for. Fall through to
+            // the ordinary flow and say why, exactly as the dock does (EventDetail.razor's PayFailureNotice).
+            _errorKey = ex.Message;
+            return false;
+        }
 
-        // NeedsPayment said the debt is payable and this is the call that acts on it, but the two ask
+        // OwesPayment said the debt is payable and this is the call that acts on it, but the two ask
         // separate scopes and a settlement can land between them. A null here is that race, not a bug —
         // fall through to the ordinary flow rather than render a pay state with no form in it.
         if (_checkout is null) return false;

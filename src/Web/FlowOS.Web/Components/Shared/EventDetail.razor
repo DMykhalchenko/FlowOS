@@ -499,7 +499,8 @@
     private BookingPayTiming? _payTiming;
 
     // #3402 — whether the existing booking still needs an online payment, and the checkout for it once
-    // generated. NeedsPayment drives the dock key; _checkout only exists while Step.Pay is open.
+    // generated. OwesPayment drives the dock key (#3637 — NeedsPayment did, and offering the key on a
+    // membership-drawn booking is what made the debt real); _checkout only exists while Step.Pay is open.
     private BookingPaymentState? _paymentState;
     private FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult? _checkout;
     private bool _payLoading;
