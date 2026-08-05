@@ -10,12 +10,20 @@ namespace FlowOS.Tests.Architecture.Web;
 /// muted body ink in ~1800 call sites. <c>--take</c> was 3.60:1 in light and used as status TEXT.
 ///
 /// This is a STATIC guard on purpose. The token file is checkable without a browser, so the rule
-/// fails on values rather than on a screenshot nobody re-takes. Two facts, because the ladder can
-/// break in two independent ways:
+/// fails on values rather than on a screenshot nobody re-takes. The ladder can break in independent
+/// ways, so there is one fact per way:
 /// <list type="bullet">
 ///   <item>a text token's VALUE drifts below AA (<see cref="TextInkTokens_ClearAaOnEveryPaperSurface"/>);</item>
-///   <item>a token that never clears AA is USED as a text colour (<see cref="NonTextInkTokens_AreNotUsedAsTextColour"/>).</item>
+///   <item>a token that never clears AA is USED as a text colour (<see cref="NonTextInkTokens_AreNotUsedAsTextColour"/>);</item>
+///   <item>a token is painted as foreground while belonging to NEITHER list, so no fact is about it
+///     (<see cref="EveryForegroundToken_IsClassified"/> — #3590, the hole the two facts above had).</item>
 /// </list>
+///
+/// The third one is the load-bearing addition, because the first two are only as complete as the lists
+/// somebody remembered to write. <c>--ouchre</c> sat in neither for months at 2.82:1 while carrying
+/// canon's validation messages, and the suite was green the whole time — not because the ink passed, but
+/// because nothing asked. A guard whose coverage is a hand-written membership list reports on its own
+/// memory, not on the code.
 ///
 /// A row-level <c>opacity</c> composites every ink beneath it and can take an AA-clearing token under
 /// 2:1 (on /platform/legal a superseded row measured 1.55:1, #3553). In the general case that is a
@@ -36,14 +44,56 @@ public sealed class InkContrastGuardTests
     private static readonly string[] PaperSurfaces = ["--paper", "--paper-1", "--paper-2", "--paper-3"];
 
     /// <summary>Tokens canon permits as text at body sizes — see docs/ui/design-tokens.md § Ink ladder.</summary>
-    private static readonly string[] TextInkTokens = ["--sumi", "--sumi-2", "--sumi-3", "--take-ink"];
+    private static readonly string[] TextInkTokens =
+        ["--sumi", "--sumi-2", "--sumi-3", "--take-ink", "--ouchre-ink", "--rose-ink"];
 
     /// <summary>
     /// Tokens that do not clear AA in at least one theme and are therefore NOT text colours.
     /// <c>--take</c> and its lighter siblings are fills, borders and glows; the text-safe green is
     /// <c>--take-ink</c> (#3393). <c>--sumi-4</c> is hairlines, disabled fills and decorative glyphs.
+    /// <c>--ouchre</c> and <c>--rose</c> joined them in #3590 — both are fill/line tones (between them 102
+    /// background/border/shadow uses) whose foreground twins are <c>--ouchre-ink</c> / <c>--rose-ink</c>.
     /// </summary>
-    private static readonly string[] NonTextInkTokens = ["--sumi-4", "--take", "--take-hi", "--take-dark"];
+    private static readonly string[] NonTextInkTokens =
+        ["--sumi-4", "--take", "--take-hi", "--take-dark", "--ouchre", "--rose"];
+
+    /// <summary>
+    /// Painted as foreground on a NON-paper fill, so its contrast is a question about a PAIR that no static
+    /// reader can answer — <c>--ink-on-take</c> sits on <c>--take-dark</c>, <c>--paper</c> sits on a take or
+    /// sumi plane. Measuring them against the paper family would report 1.00:1 and be confidently wrong.
+    /// The pair is checked live instead, by <c>claims.js muted-ink-clears-aa-when-composited</c>, which
+    /// reads the ACTUAL backdrop off the rendered page.
+    /// </summary>
+    private static readonly string[] InkOnFillTokens = ["--ink-on-take", "--paper"];
+
+    /// <summary>
+    /// Declared by something other than our palette, so their values are not ours to check: the
+    /// <c>--tg-*</c> family is the Telegram Mini-App palette (<c>wwwroot/telegram-miniapp/app.css</c> holds
+    /// fallbacks; the real values are injected by the Telegram client at runtime, per user theme).
+    /// </summary>
+    private static readonly string[] ExternallyThemedTokenPrefixes = ["--tg-"];
+
+    /// <summary>
+    /// Foreground tokens known to be UNDER AA, each with the issue tracking it. This exists so the guard's
+    /// silence has to be BOUGHT WITH A NUMBER: an unfixed token is recorded here and stays visible in the
+    /// suite's own source, instead of sitting in an allowlist that reads as approval. An entry without a
+    /// tracking issue fails <see cref="EveryForegroundToken_IsClassified"/>.
+    /// Measured light/dark on <c>--paper</c>: metal 2.21/7.78, earth 2.29/7.47, wood 2.88/6.56,
+    /// fire 3.52/5.02 — four of five fail in LIGHT only, which is why a single-theme pass never saw them.
+    /// <c>--water</c>, <c>--wave</c> and <c>--ai</c> clear <c>--paper</c> but not the raised
+    /// <c>--paper-3</c> in dark (3.70 / 3.70 / 3.85), so they are tracked on the same issue rather than
+    /// promoted on a surface-by-surface argument.
+    /// </summary>
+    private static readonly Dictionary<string, string> KnownUnderAaTokens = new(StringComparer.Ordinal)
+    {
+        ["--wood"] = "#3595",
+        ["--fire"] = "#3595",
+        ["--earth"] = "#3595",
+        ["--metal"] = "#3595",
+        ["--water"] = "#3595",
+        ["--wave"] = "#3595",
+        ["--ai"] = "#3595",
+    };
 
     /// <summary>
     /// Selectors that legitimately paint a non-text token onto <c>color</c>: a disabled control
@@ -109,6 +159,14 @@ public sealed class InkContrastGuardTests
 
     private static readonly Regex TextColourDeclaration =
         new(@"(?:^|[;{\s])color:\s*var\((?<token>--[a-z0-9-]+)", RegexOptions.Compiled);
+
+    /// <summary>Any foreground paint — <c>color:</c> or <c>stroke:</c> — however the token is reached.</summary>
+    private static readonly Regex ForegroundDeclaration =
+        new(@"(?:^|[;{\s])(?:color|stroke)\s*:\s*[^;}]*?var\(\s*(?<token>--[a-z0-9-]+)", RegexOptions.Compiled);
+
+    /// <summary>A local custom property that merely aliases another token: <c>--lp-rc-col: var(--fire)</c>.</summary>
+    private static readonly Regex LocalAliasDeclaration =
+        new(@"(--[a-z0-9-]+):\s*var\(\s*(--[a-z0-9-]+)\s*\)", RegexOptions.Compiled);
 
     /// <summary>An alias declaration — <c>--take-dark: var(--take-hi)</c> — which is themed iff its target is.</summary>
     private static readonly Regex TokenAlias =
@@ -285,6 +343,322 @@ public sealed class InkContrastGuardTests
 
         var tokenised = ".flow-notification-badge {\n    background: var(--take-dark);\n    color: var(--ink-on-take);\n}\n";
         Assert.DoesNotMatch(LiteralColourDeclaration, CssRule.Match(tokenised).Groups["body"].Value);
+    }
+
+    /// <summary>
+    /// #3590 — a status ink is almost never painted on plain paper. It sits on a WASH OF ITS OWN TONE:
+    /// <c>.auth-error</c> on an 8% red, <c>.ev-roster-badge--absent</c> and <c>.fc-cap-full</c> on
+    /// <c>--ouchre-lo</c>, the status badges on a 10% rose. That wash moves the backdrop, so a token that
+    /// clears AA against every paper can still fail where it is actually used.
+    ///
+    /// This fact exists because the live claim caught exactly that and this file did not: the first
+    /// <c>--rose-ink</c> measured 4.53:1 on paper and <c>claims.js validation-message-ink-clears-aa</c>
+    /// reported **4.01:1** on the real element. Rather than leave the pair to the live pass alone — which
+    /// only covers the surfaces it happens to visit — the tint is derived here from the token file, so
+    /// every <c>-ink</c>/<c>-lo</c> family is checked whether or not a claim visits it.
+    /// </summary>
+    [Fact]
+    public void TextInkTokens_ClearAaOnTheirOwnTintedPlane()
+    {
+        var failures = new List<string>();
+        var checkedPairs = 0;
+
+        foreach (var (theme, tokens) in ReadThemeTokens())
+        {
+            foreach (var ink in TextInkTokens)
+            {
+                if (!ink.EndsWith("-ink", StringComparison.Ordinal))
+                    continue;
+
+                var family = ink[..^"-ink".Length];
+                var tint = ReadTint($"{family}-lo", theme);
+                if (tint is null)
+                    continue;
+
+                foreach (var paper in PaperSurfaces)
+                {
+                    var backdrop = Composite(tint.Value.Colour, tokens[paper], tint.Value.Alpha);
+                    var ratio = CompositedContrastRatio(tokens[ink], backdrop, 1.0);
+                    checkedPairs++;
+                    if (ratio < AaNormalText)
+                        failures.Add($"{theme}: {ink} ({tokens[ink]}) on {family}-lo over {paper} = {ratio.ToString("F2", CultureInfo.InvariantCulture)}:1");
+                }
+            }
+        }
+
+        // An -ink token whose family has no -lo tint contributes nothing, so a rename could silently empty
+        // this fact. Both shipped families have one.
+        Assert.True(checkedPairs >= 8, $"Only {checkedPairs} ink/tint pairs were measured — a family's -lo token was probably renamed, which would leave this fact passing over an empty set.");
+
+        Assert.True(
+            failures.Count == 0,
+            $"A text ink is below WCAG AA on the tinted plane its own call sites paint it on (#3590) — clearing plain paper is not enough:{Environment.NewLine}{string.Join(Environment.NewLine, failures)}");
+    }
+
+    /// <summary>
+    /// The control for the fact above: the tint reader must actually resolve a wash, and the maths must
+    /// reject a pair that is genuinely too close. A silent null from <see cref="ReadTint"/> would leave the
+    /// fact green over nothing at all.
+    /// </summary>
+    [Fact]
+    public void TintReader_ResolvesAWash_AndTheMathsRejectsABadPair()
+    {
+        var themes = ReadThemeTokens();
+
+        var rose = ReadTint("--rose-lo", "light");
+        var ouchre = ReadTint("--ouchre-lo", "light");
+        Assert.NotNull(rose);
+        Assert.NotNull(ouchre);
+        Assert.InRange(rose!.Value.Alpha, 0.05, 0.25);
+        Assert.InRange(ouchre!.Value.Alpha, 0.05, 0.25);
+
+        // A wash makes the backdrop DIFFERENT from the paper — if it did not, this fact would be a duplicate
+        // of TextInkTokens_ClearAaOnEveryPaperSurface.
+        var paper = themes["light"]["--paper"];
+        var washed = Composite(rose.Value.Colour, paper, rose.Value.Alpha);
+        Assert.NotEqual(paper, washed, StringComparer.OrdinalIgnoreCase);
+
+        // And the maths must be able to say no: --sumi-4 on that wash is nowhere near AA.
+        Assert.True(CompositedContrastRatio(themes["light"]["--sumi-4"], washed, 1.0) < AaNormalText,
+            "--sumi-4 must fail on a tinted plane — if it passes, the compositing or the ratio is wrong.");
+        Assert.Null(ReadTint("--no-such-lo", "light"));
+    }
+
+    /// <summary>
+    /// A tint token as a colour + alpha. Handles both shipped forms: a literal
+    /// <c>rgba(184,115,51,.13)</c> and the <c>color-mix(in srgb, var(--rose) 13%, transparent)</c> that
+    /// <c>--rose-lo</c> uses. Returns null when the token is absent or in a form this cannot read —
+    /// an unreadable tint is skipped, never guessed.
+    /// </summary>
+    private static (string Colour, double Alpha)? ReadTint(string token, string theme)
+    {
+        var themes = ReadThemeTokens();
+        var css = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "radzen-theme.css"));
+        var blockStart = theme == "light" ? ":root," : "[data-theme=\"dark\"] {";
+        var start = css.IndexOf(blockStart, StringComparison.Ordinal);
+        var open = css.IndexOf('{', start);
+        var end = css.IndexOf("\n}", open, StringComparison.Ordinal);
+        var block = css[open..(end < 0 ? css.Length : end)];
+
+        var declaration = Regex.Match(block, $@"{Regex.Escape(token)}:\s*([^;]+);");
+        // The dark block does not redeclare every tint; fall back to :root exactly as CSS would.
+        if (!declaration.Success && theme != "light")
+            return ReadTint(token, "light");
+        if (!declaration.Success)
+            return null;
+
+        var value = declaration.Groups[1].Value.Trim();
+
+        var rgba = Regex.Match(value, @"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)");
+        if (rgba.Success)
+            return ($"#{int.Parse(rgba.Groups[1].Value):x2}{int.Parse(rgba.Groups[2].Value):x2}{int.Parse(rgba.Groups[3].Value):x2}",
+                    double.Parse(rgba.Groups[4].Value, CultureInfo.InvariantCulture));
+
+        var mix = Regex.Match(value, @"color-mix\(in srgb,\s*var\((--[a-z0-9-]+)\)\s*([\d.]+)%,\s*transparent\s*\)");
+        if (mix.Success && themes[theme].TryGetValue(mix.Groups[1].Value, out var baseColour))
+            return (baseColour, double.Parse(mix.Groups[2].Value, CultureInfo.InvariantCulture) / 100.0);
+
+        return null;
+    }
+
+    /// <summary>Flattens a translucent colour over an opaque one, returning the resulting hex.</summary>
+    private static string Composite(string foreground, string background, double alpha)
+    {
+        var (fr, fg, fb) = Rgb(foreground);
+        var (br, bg, bb) = Rgb(background);
+        return $"#{(int)Math.Round((fr * alpha) + (br * (1 - alpha))):x2}"
+             + $"{(int)Math.Round((fg * alpha) + (bg * (1 - alpha))):x2}"
+             + $"{(int)Math.Round((fb * alpha) + (bb * (1 - alpha))):x2}";
+    }
+
+    /// <summary>
+    /// #3590 — THE HOLE THIS FILE HAD. The two facts above check the tokens someone thought to list, so a
+    /// token in NEITHER list was never the subject of any assertion. <c>--ouchre</c> was exactly that: 2.82:1
+    /// on <c>--paper</c>, under AA for text and under even the 3:1 bar for a glyph, canon-mandated for
+    /// validation messages (§2) and the danger dock key (§4a), used as foreground in 25 places — and the
+    /// suite was green, not because the ink passed but because nothing asked. <c>--rose</c> was the same,
+    /// worse in DARK (3.23:1), carrying every field-validation message.
+    ///
+    /// So this fact inverts the direction: instead of measuring a list, it reads every token the CSS
+    /// actually paints as FOREGROUND and requires each to be CLASSIFIED. A new token cannot arrive
+    /// unexamined; the suite stops and asks which bucket it belongs to.
+    ///
+    /// Deliberately NOT "measure every foreground token against every paper" — that was tried while writing
+    /// this and reported 14 offenders out of 16, most of them false: <c>--ink-on-take</c> at 1.00:1 on paper
+    /// it never touches, <c>--sumi-4</c> on decorative glyphs the allowlist already covers. An over-blocking
+    /// guard gets switched off, which is worse than the narrow one it replaced. Classification is the honest
+    /// middle: it cannot say a pair is fine, but it can refuse to let a token through unnamed.
+    ///
+    /// LOCAL ALIASES ARE RESOLVED, because they are a bypass. <c>Home.razor.css</c> declares
+    /// <c>--lp-rc-col: var(--fire)</c> and paints text with the alias, so a scan that only looked at the
+    /// name in the <c>color:</c> declaration would classify <c>--lp-rc-col</c> (unknown, undeclared in the
+    /// palette) and never see <c>--fire</c> (tracked, under AA in light). Any token not declared in the
+    /// theme file is followed through the authored CSS until it reaches a palette token.
+    /// </summary>
+    [Fact]
+    public void EveryForegroundToken_IsClassified()
+    {
+        var webRoot = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
+        var aliases = ReadLocalAliases(webRoot);
+        var themeTokens = ReadThemeTokens()["light"];
+        var unclassified = new List<string>();
+        var untracked = new List<string>();
+        var seen = new SortedSet<string>(StringComparer.Ordinal);
+
+        foreach (var (token, site) in EnumerateForegroundTokens(webRoot))
+        {
+            foreach (var resolved in ResolveToPaletteTokens(token, aliases, themeTokens))
+            {
+                seen.Add(resolved);
+
+                if (ExternallyThemedTokenPrefixes.Any(p => resolved.StartsWith(p, StringComparison.Ordinal)))
+                    continue;
+                if (TextInkTokens.Contains(resolved) || NonTextInkTokens.Contains(resolved) || InkOnFillTokens.Contains(resolved))
+                    continue;
+                if (KnownUnderAaTokens.TryGetValue(resolved, out var issue))
+                {
+                    if (string.IsNullOrWhiteSpace(issue))
+                        untracked.Add($"{resolved} (first seen at {site})");
+                    continue;
+                }
+
+                unclassified.Add($"{resolved} at {site}" + (resolved == token ? "" : $" (via the local alias {token})"));
+            }
+        }
+
+        // A scan that found nothing would pass every assertion below. The palette has been well over a dozen
+        // foreground tokens for as long as this file has existed; a sudden collapse means the scanner broke.
+        Assert.True(seen.Count >= 10, $"Only {seen.Count} foreground tokens were found across src/Web — the scanner is measuring almost nothing, which would pass this guard for the wrong reason. Seen: {string.Join(", ", seen)}");
+
+        Assert.True(
+            untracked.Count == 0,
+            $"A token in {nameof(KnownUnderAaTokens)} carries no tracking issue — the guard's silence has to be bought with a number (#3590):{Environment.NewLine}{string.Join(Environment.NewLine, untracked)}");
+
+        Assert.True(
+            unclassified.Count == 0,
+            $"A token is painted as FOREGROUND but is classified nowhere, so no fact in this suite is about it — the exact hole that let --ouchre ship at 2.82:1 (#3590). Put it in one:{Environment.NewLine}"
+            + $"  · {nameof(TextInkTokens)} — body text on a paper surface; it must then clear AA on every paper.{Environment.NewLine}"
+            + $"  · {nameof(NonTextInkTokens)} — a fill/line tone that must not be foreground; add the call site to {nameof(DecorativeOrDisabledAllowlist)} only if the glyph is decorative or the control disabled.{Environment.NewLine}"
+            + $"  · {nameof(InkOnFillTokens)} — painted on a non-paper fill, so the pair is verified live by claims.js instead.{Environment.NewLine}"
+            + $"  · {nameof(KnownUnderAaTokens)} — under AA and not fixed yet; the entry must name the issue tracking it.{Environment.NewLine}"
+            + $"{string.Join(Environment.NewLine, unclassified.Distinct())}");
+    }
+
+    /// <summary>
+    /// The control for the fact above, in both directions. It must FIND a token nobody classified — else a
+    /// broken scanner leaves the guard green — and it must RESOLVE a local alias to its palette token, which
+    /// is the bypass the fact exists to close.
+    /// </summary>
+    [Fact]
+    public void ClassificationScanner_FindsAnUnclassifiedToken_AndResolvesAnAlias()
+    {
+        var found = ForegroundDeclaration.Matches(".x-planted {\n    color: var(--totally-unclassified);\n}\n")
+            .Select(m => m.Groups["token"].Value)
+            .ToArray();
+        Assert.Equal(["--totally-unclassified"], found);
+
+        // The looser composite form must be seen too — a token reached through color-mix() paints text
+        // exactly as much as a bare var() does.
+        var composite = ForegroundDeclaration.Matches(".y { color: color-mix(in srgb, var(--sneaky) 80%, transparent); }")
+            .Select(m => m.Groups["token"].Value)
+            .ToArray();
+        Assert.Equal(["--sneaky"], composite);
+
+        // And the alias hop: --lp-rc-col is declared as var(--fire) in Home.razor.css, so a foreground use of
+        // the alias must classify as --fire.
+        var webRoot = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
+        var aliases = ReadLocalAliases(webRoot);
+        var themeTokens = ReadThemeTokens()["light"];
+        Assert.True(aliases.ContainsKey("--lp-rc-col"), "The alias fixture this control depends on is gone from Home.razor.css — re-point the control at a live alias rather than deleting it.");
+        var viaAlias = ResolveToPaletteTokens("--lp-rc-col", aliases, themeTokens);
+
+        // BOTH, not either: the alias is redeclared per modifier, and an earlier draft of this resolver kept
+        // only the first mapping — classifying the innocent --sumi-3 and never seeing --fire reach text. This
+        // control is what caught that, so it asserts the whole set rather than one member.
+        Assert.Contains("--fire", viaAlias);
+        Assert.Contains("--sumi-3", viaAlias);
+
+        // A palette token resolves to itself, and an unknown name is returned unchanged rather than thrown
+        // away — an unknown must reach the verdict as "classify this", never vanish.
+        Assert.Equal(["--sumi"], ResolveToPaletteTokens("--sumi", aliases, themeTokens));
+        Assert.Equal(["--nope"], ResolveToPaletteTokens("--nope", aliases, themeTokens));
+    }
+
+    /// <summary>
+    /// Every <c>color:</c> / <c>stroke:</c> declaration in authored CSS, with the token it paints. Looser
+    /// than <see cref="TextColourDeclaration"/> on purpose: it also catches a token reached through
+    /// <c>color-mix()</c> or behind a fallback (<c>var(--x, #fff)</c>), because under-scanning here means a
+    /// token slips past classification, which is the whole defect.
+    /// </summary>
+    private static IEnumerable<(string Token, string Site)> EnumerateForegroundTokens(string webRoot)
+    {
+        foreach (var file in EnumerateAuthoredCss(webRoot))
+        {
+            var relative = Path.GetRelativePath(webRoot, file).Replace('\\', '/');
+            foreach (Match rule in CssRule.Matches(File.ReadAllText(file)))
+            {
+                var selector = LastSelectorLine(rule.Groups["selector"].Value);
+                foreach (Match declaration in ForegroundDeclaration.Matches(rule.Groups["body"].Value))
+                    yield return (declaration.Groups["token"].Value, $"{relative}|{selector}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Custom properties declared in authored CSS outside the theme file, mapped to EVERY token they alias.
+    /// Only <c>--x: var(--y)</c> forms matter here — a local property holding a literal is its own value and
+    /// cannot smuggle a palette token to a text run.
+    ///
+    /// A SET, not one value, and the control for this fact is what proved it necessary: <c>Home.razor.css</c>
+    /// declares <c>--lp-rc-col</c> five times — <c>var(--sumi-3)</c> on the base rule and <c>var(--fire)</c>,
+    /// <c>var(--water)</c>… on the modifiers. Keeping the first mapping classified the alias as the innocent
+    /// <c>--sumi-3</c> and never saw <c>--fire</c> reach text, which is precisely the bypass this resolver
+    /// exists to close. One alias, many inks, all of them checked.
+    /// </summary>
+    private static Dictionary<string, HashSet<string>> ReadLocalAliases(string webRoot)
+    {
+        var aliases = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (var file in EnumerateAuthoredCss(webRoot))
+        {
+            if (Path.GetFileName(file) == "radzen-theme.css")
+                continue;
+            foreach (Match match in LocalAliasDeclaration.Matches(File.ReadAllText(file)))
+            {
+                if (!aliases.TryGetValue(match.Groups[1].Value, out var targets))
+                    aliases[match.Groups[1].Value] = targets = new HashSet<string>(StringComparer.Ordinal);
+                targets.Add(match.Groups[2].Value);
+            }
+        }
+
+        return aliases;
+    }
+
+    /// <summary>
+    /// Every palette token a foreground name can reach. A name that is not an alias resolves to itself —
+    /// including an unknown one, which must arrive at the verdict as "classify this" rather than vanish.
+    /// </summary>
+    private static IReadOnlyCollection<string> ResolveToPaletteTokens(string token, Dictionary<string, HashSet<string>> aliases, Dictionary<string, string> themeTokens)
+    {
+        var resolved = new SortedSet<string>(StringComparer.Ordinal);
+        var pending = new Queue<(string Token, int Hop)>();
+        pending.Enqueue((token, 0));
+        var visited = new HashSet<string>(StringComparer.Ordinal) { token };
+
+        while (pending.Count > 0)
+        {
+            var (current, hop) = pending.Dequeue();
+            if (themeTokens.ContainsKey(current) || hop >= 4 || !aliases.TryGetValue(current, out var targets))
+            {
+                resolved.Add(current);
+                continue;
+            }
+
+            foreach (var target in targets)
+                if (visited.Add(target))
+                    pending.Enqueue((target, hop + 1));
+        }
+
+        return resolved;
     }
 
     /// <summary>

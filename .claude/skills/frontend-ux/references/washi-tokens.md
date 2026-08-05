@@ -29,10 +29,12 @@ Status: SETTLED values. Tenant may override --take with own primary (must pass W
 --take-lo:   rgba(94,122,63,.13);    /* fills, active nav, tier badge */
 --take-glow: rgba(94,122,63,.22);    /* CTA glow */
 
-/* 黄土 ouchre — warm secondary, tiger's coat */
---ouchre:    #b87333;
---ouchre-hi: #c9843f;
---ouchre-lo: rgba(184,115,51,.13);   /* top-3 ranks, streaks */
+/* 黄土 ouchre — warm secondary, tiger's coat. FILLS/LINES only — --ouchre is 2.82:1 on --paper,
+   under AA for text and under even the 3:1 glyph bar. Foreground uses --ouchre-ink (#3590). */
+--ouchre:     #b87333;
+--ouchre-hi:  #c9843f;
+--ouchre-lo:  rgba(184,115,51,.13);   /* top-3 ranks, streaks */
+--ouchre-ink: #8a5626;                /* warning/danger TEXT + icons on paper (4.54:1) */
 
 --ai:    #3a5466;   /* 藍 indigo — info accent, rare */
 --ai-lo: rgba(58,84,102,.1);
@@ -64,9 +66,10 @@ Status: SETTLED values. Tenant may override --take with own primary (must pass W
 --take-lo:   rgba(136,165,95,.14);
 --take-glow: rgba(136,165,95,.20);
 
---ouchre:    #c98843;
---ouchre-hi: #d89a52;
---ouchre-lo: rgba(201,136,67,.14);
+--ouchre:     #c98843;
+--ouchre-hi:  #d89a52;
+--ouchre-lo:  rgba(201,136,67,.14);
+--ouchre-ink: #c98843;                /* dark ouchre already clears 4.5:1 — same value, named twin */
 
 --ai:    #6a8aa0;
 --ai-lo: rgba(106,138,160,.12);

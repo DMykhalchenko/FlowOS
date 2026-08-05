@@ -76,13 +76,13 @@
 /* Invalid state (inside an EditForm) — line/label/bar tone to --rose + a message line. */
 .lfa-invalid .lfa-input { border-bottom-color: var(--rose); }
 .lfa-invalid .lfa-label,
-.lfa-invalid .lfa-input:focus ~ .lfa-label { color: var(--rose); }
+.lfa-invalid .lfa-input:focus ~ .lfa-label { color: var(--rose-ink); }
 .lfa-invalid .lfa-bar { background: var(--rose); box-shadow: none; }
 
 .lfa-msg {
     margin: 5px 0 0;
     font-size: var(--text-xs, 11px);
-    color: var(--rose);
+    color: var(--rose-ink);
 }
 
 .lfa-input:disabled {

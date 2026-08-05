@@ -58,7 +58,7 @@
 }
 
 .spm-row-action.destructive {
-    color: var(--rose);
+    color: var(--rose-ink);
 }
 
 .spm-row-action:disabled {

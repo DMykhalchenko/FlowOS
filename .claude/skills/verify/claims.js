@@ -491,6 +491,62 @@ const CLAIMS = [
       return { verdict: 'PASS', evidence: `${ctx.route} does not scroll horizontally at ${r.vw}px (${r.scrollers.map(s => `${s.sel} ${s.scrollW}/${s.clientW}`).join(', ')}); the planted 3000px control was correctly detected and removed.` };
     },
   },
+  // Regression claim for #3590 — the WORST instance of a status ink under AA, which is why it gets its own
+  // claim rather than relying on the page sweep: a validation message appears exactly when someone is
+  // already stuck, and it was painted in --rose (4.33:1 light, 3.23:1 DARK) on a faint red wash.
+  //
+  // Two halves, because either alone is satisfiable by a dead page. The message must BE THERE — the route
+  // renders it from the `error` query parameter, so absence means the fixture broke, not that contrast is
+  // fine — and it must clear AA against the backdrop it really composites onto, which is not plain paper:
+  // .auth-error sits on rgba(180,35,24,.08) over the page. A static token check cannot see that wash;
+  // this reads the computed backdrop off the element.
+  {
+    id: 'validation-message-ink-clears-aa',
+    kind: 'page',
+    description: 'The sign-in validation message renders and clears AA on its own tinted backdrop (#3590)',
+    route: '/account/sign-in?error=invalid',
+    account: 'public',
+    type: 'single',
+    async run(ctx) {
+      if (!await ctx.exists('.auth-error'))
+        return { verdict: 'INCONCLUSIVE', evidence: 'No .auth-error rendered on /account/sign-in?error=invalid — the ERROR MESSAGE this claim is about is absent, so a clean contrast reading would be about nothing. Check that the `error` query parameter still drives ErrorMessage.' };
+
+      const r = JSON.parse(await ctx.evaluate(`(() => {
+        const parse = (c) => { const m = String(c).match(/[\\d.]+/g); return m ? { r: +m[0], g: +m[1], b: +m[2], a: m.length > 3 ? +m[3] : 1 } : null; };
+        const lum = (c) => { const ch = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b); };
+        const ratio = (f, b) => { const [hi, lo] = lum(f) > lum(b) ? [lum(f), lum(b)] : [lum(b), lum(f)]; return (hi + 0.05) / (lo + 0.05); };
+        const over = (fg, bg, a) => ({ r: fg.r * a + bg.r * (1 - a), g: fg.g * a + bg.g * (1 - a), b: fg.b * a + bg.b * (1 - a) });
+        const el = document.querySelector('.auth-error');
+        const cs = getComputedStyle(el);
+        // The element's OWN background is a translucent wash, so the effective backdrop is that wash
+        // composited over the nearest opaque ancestor — exactly what a static token check cannot compute.
+        let opaque = null;
+        for (let n = el.parentElement; n; n = n.parentElement) {
+          const c = parse(getComputedStyle(n).backgroundColor);
+          if (c && c.a === 1) { opaque = c; break; }
+        }
+        opaque = opaque || parse(getComputedStyle(document.body).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 };
+        const own = parse(cs.backgroundColor);
+        const backdrop = own && own.a > 0 && own.a < 1 ? over(own, opaque, own.a) : (own && own.a === 1 ? own : opaque);
+        const fg = parse(cs.color);
+        return JSON.stringify({
+          text: el.textContent.trim().slice(0, 40),
+          color: cs.color, backdrop: [Math.round(backdrop.r), Math.round(backdrop.g), Math.round(backdrop.b)],
+          ratio: ratio(over(fg, backdrop, fg.a), backdrop),
+          // The control: the same maths on a deliberately terrible pair must come out under the floor.
+          control: ratio({ r: 179, g: 166, b: 141 }, { r: 232, g: 221, b: 200 }),
+        });
+      })()`));
+
+      if (!(r.control < 4.5))
+        return { verdict: 'INCONCLUSIVE', evidence: `The probe's own control did not fail: a known 1.78:1 pair measured ${r.control} — the arithmetic is wrong, so a clean result means nothing.` };
+      if (r.ratio < 4.5)
+        return { verdict: 'FAIL', evidence: `The validation message «${r.text}» reads ${r.ratio.toFixed(2)}:1 against its composited backdrop rgb(${r.backdrop.join(',')}) — under AA (#3590). Ink: ${r.color}.` };
+
+      return { verdict: 'PASS', evidence: `The validation message «${r.text}» reads ${r.ratio.toFixed(2)}:1 against its composited backdrop rgb(${r.backdrop.join(',')}) (ink ${r.color}); the control pair correctly measured ${r.control.toFixed(2)}:1.` };
+    },
+  },
   // Regression claim for #2458: a selected DisciplineChips chip hardcoded per-element hex
   // literals, so it ignored the dark theme entirely — invisible to any single-theme check.
   {

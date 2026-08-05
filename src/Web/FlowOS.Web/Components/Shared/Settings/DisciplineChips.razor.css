@@ -87,7 +87,7 @@
 .chip--on.chip--water { color: var(--water); background: color-mix(in srgb, var(--water) 14%, transparent); }
 
 .disc-gate-error {
-    color: var(--rose);
+    color: var(--rose-ink);
     font-size: 0.8125rem;
     padding: 4px 22px 0;
 }

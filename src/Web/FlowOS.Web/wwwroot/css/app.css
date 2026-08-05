@@ -317,11 +317,11 @@ a {
 
 /* Destructive primary (sign-out). */
 .auth-dock .adk-danger {
-    color: var(--ouchre);
+    color: var(--ouchre-ink);
     font-weight: 700;
 }
 
-.auth-dock .adk-danger svg { stroke: var(--ouchre); }
+.auth-dock .adk-danger svg { stroke: var(--ouchre-ink); }
 
 /* Shared auth util-row (language switcher, + forgot on sign-in) — every auth page carries the switcher
    here, not the layout (Smith 2026-07-07). */
@@ -362,7 +362,7 @@ a {
 .flow-btn-link:hover { opacity: .75; }
 .flow-btn-link:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 2px; }
 
-.flow-btn-link.flow-btn-danger { color: var(--ouchre); }
+.flow-btn-link.flow-btn-danger { color: var(--ouchre-ink); }
 .flow-btn-link.flow-btn-danger:focus-visible { outline-color: var(--ouchre); }
 
 /* ── Inline confirm block (edit cancel-event, #2173) — hairline-topped prompt + trailing actions ── */
@@ -374,7 +374,7 @@ a {
 .flow-confirm-text {
     margin: 0 0 10px;
     font: 400 13px/1.4 var(--sans);
-    color: var(--ouchre);
+    color: var(--ouchre-ink);
 }
 .flow-confirm-actions {
     display: flex;
@@ -387,7 +387,7 @@ a {
 .flow-badge-scheduled,
 .flow-btn-draft {
     background-color: var(--ouchre-lo) !important;
-    color: var(--ouchre) !important;
+    color: var(--ouchre-ink) !important;
     border-color: var(--ouchre) !important;
 }
 
@@ -861,7 +861,7 @@ a {
 .flow-status-badge-noshow,
 .flow-status-badge-no-show {
     background: rgba(180,35,24,.10);
-    color: var(--rose, #b42318);
+    color: var(--rose-ink, #b42318);
 }
 
 .flow-status-badge-requested {
@@ -871,7 +871,7 @@ a {
 
 .flow-status-badge-failed {
     background: rgba(180,35,24,.10);
-    color: var(--rose, #b42318);
+    color: var(--rose-ink, #b42318);
 }
 
 .flow-status-badge-sent {
@@ -1041,7 +1041,7 @@ a {
 /* destructive */
 .flow-button-destructive {
     background: transparent;
-    color: var(--ouchre, #b87333);
+    color: var(--ouchre-ink, #b87333);
     border-color: var(--ouchre, #b87333);
 }
 
@@ -1133,7 +1133,7 @@ a {
 .validation-message {
     display: block;
     font-size: var(--text-xs, 11px);
-    color: var(--ouchre, #b87333);
+    color: var(--ouchre-ink, #b87333);
     margin-top: 4px;
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
 }

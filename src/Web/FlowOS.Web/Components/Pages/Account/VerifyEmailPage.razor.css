@@ -35,7 +35,7 @@
         border-radius: 6px;
         background: rgba(180,35,24,.08);
         border: 1px solid rgba(180,35,24,.25);
-        color: var(--rose, #b42318);
+        color: var(--rose-ink, #b42318);
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
     }

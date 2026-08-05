@@ -169,7 +169,7 @@
 
 /* Morphed contextual key (#2004): danger action (e.g. Скасувати подію) reads --ouchre — the danger
    tone standardised on --ouchre in the ratified §4a create/edit form canon (2026-07-07). */
-.dk-act--danger { color: var(--ouchre); }
+.dk-act--danger { color: var(--ouchre-ink); }
 .dk-act--danger:disabled { color: var(--sumi-3); opacity: .5; }
 
 .dk-act ::deep svg { width: 19px; height: 19px; }

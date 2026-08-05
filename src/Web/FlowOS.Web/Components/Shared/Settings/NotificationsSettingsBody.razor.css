@@ -28,7 +28,7 @@
 }
 
 .ns-row-action.destructive {
-    color: var(--rose);
+    color: var(--rose-ink);
 }
 
 .ns-row-action:disabled {

@@ -103,12 +103,12 @@
 .ssb-field { position: relative; }
 
 .ssb-field--err ::deep .lf-input { border-bottom-color: var(--rose); }
-.ssb-field--err ::deep .lf-label { color: var(--rose); }
+.ssb-field--err ::deep .lf-label { color: var(--rose-ink); }
 
 .ssb-msg {
     margin: 5px 0 0;
     font-size: 11px;
-    color: var(--rose);
+    color: var(--rose-ink);
 }
 
 /* A rejection this surface cannot attribute to one field (#2648) — it belongs to the group, not to a
@@ -186,7 +186,7 @@
 .ssb-sel-value:focus ~ .ssb-sel-label { color: var(--take-ink); }
 
 .ssb-sel--err .ssb-sel-value { border-bottom-color: var(--rose); }
-.ssb-sel--err .ssb-sel-label { color: var(--rose); }
+.ssb-sel--err .ssb-sel-label { color: var(--rose-ink); }
 
 /* click-outside catcher */
 .ssb-sel-backdrop {

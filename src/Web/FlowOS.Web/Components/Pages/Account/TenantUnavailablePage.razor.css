@@ -24,7 +24,7 @@
 
 .tu-icon-wrap--setup-incomplete {
     background: color-mix(in srgb, var(--ouchre, #c87941) 12%, var(--paper));
-    color: var(--ouchre, #c87941);
+    color: var(--ouchre-ink, #c87941);
 }
 
 .tu-title {

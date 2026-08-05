@@ -216,6 +216,7 @@ Only tokens that change in dark mode are listed. Typography and spacing do not c
 | `--ouchre` | `#b87333` | `#c98843` |
 | `--ouchre-hi` | `#c9843f` | `#d89a52` |
 | `--ouchre-lo` | `rgba(184,115,51,.13)` | `rgba(201,136,67,.14)` |
+| `--ouchre-ink` | `#8a5626` | `#c98843` (= `--ouchre`, already ≥4.5:1 on dark paper) |
 
 ### Wave, AI, discipline elements (lightened)
 
@@ -249,7 +250,19 @@ that used to sit here documented them as "the recommended way to reference token
 long enough to contradict the ink rule above (it mapped `--color-text-link` to `--take`, which fails AA
 in light — #3571). Reference the primitives directly: `--sumi`/`--sumi-2`/`--sumi-3` for text,
 `--take-ink` for take-coloured text, `--take` for fills and borders, `--ink-on-take` (`#181712`) for text
-on a bamboo-green fill.
+on a bamboo-green fill, and `--ouchre-ink` / `--rose-ink` for warning and error text (#3590).
+
+**The pattern, so the next tone does not repeat it: a brand tone and its TEXT twin are different tokens.**
+`--take` → `--take-ink` (#3393), `--ouchre` → `--ouchre-ink` and `--rose` → `--rose-ink` (#3590). Each base
+tone stays what it always was — a fill, a border, a glow, a tinted plane — because darkening it to satisfy
+text would repaint every surface it paints (`--ouchre` alone is a background 13× and a border 8×). A new
+accent that will ever carry a word needs its twin computed at the same time, against **every** paper in
+**both** themes: `--rose` was the worse one in DARK (3.23:1) while `--ouchre` failed only in LIGHT (2.82:1),
+so a single-theme check finds one and misses the other.
+
+`InkContrastGuardTests.EveryForegroundToken_IsClassified` enforces this from the other side: any token the
+CSS paints as `color:`/`stroke:` must be classified as text ink, fill tone, ink-on-fill, externally themed,
+or a tracked gap. A token nobody classified used to be a token nobody measured.
 
 ---
 
@@ -264,7 +277,7 @@ Radzen component tokens are overridden in `radzen-theme.css` to mirror the washi
 A live scan found 33 custom properties used in component CSS but defined nowhere — a parallel `--color-*`/`--sp-*`/`--radius-*` vocabulary plus genuinely-missing families. The duplicate-naming bridges were migrated to washi at their call sites and removed (#1731); these genuine additions remain (enforced by `TokenAllowlistGuardTests`, baseline 0):
 
 - Radii: `--r-sm` 8 · `--r-md` 11 · `--r-lg` 14 · `--r-xl` 18 · `--r-pill` 100px.
-- `--rose` / `--rose-lo` / `--rose-line` — destructive/alert accent (`#a8472f` light, `#c25a40` dark).
+- `--rose` / `--rose-lo` / `--rose-line` — destructive/alert accent (`#a8472f` light, `#c25a40` dark) — fills and lines only; **`--rose-ink`** (`#a3452e` light, `#cf7d68` dark) is the text twin (#3590).
 - `--paper-3` — tone above `--paper-2`. `--space-7` 28px.
 - `--take-line` / `--take-dark` / `--ouchre-line` — accent hairlines (theme-aware via `color-mix`). `--take-dark` (`= var(--take-hi)`) is also the correct background for a filled take button carrying `--ink-on-take` text: plain `--take` behind that text is only 3.7:1 in light theme, fails WCAG AA; `--take-dark` clears 4.5:1 in both themes (#3393).
 

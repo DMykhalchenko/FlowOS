@@ -275,8 +275,10 @@
     --take-glow: rgba(94,122,63,.22);
     /* Text-safe take: --take itself is only 3.6:1 on --paper (fails WCAG AA 4.5:1 for normal text,
        #3393) — this is --take darkened for use as TEXT/link colour on a paper-family background.
-       Do not use for button fills/borders/underlines, where plain --take is correct. */
-    --take-ink:  #4b6132;
+       Do not use for button fills/borders/underlines, where plain --take is correct.
+       Retuned from #4b6132 in #3590: it cleared every plain paper but only 4.44:1 on --take-lo, and a
+       take-coloured label on a take-tinted plane is one of the commonest pairs in the app. */
+    --take-ink:  #495e30;
 
     /* 水 wave — water blue — brand flow motif */
     --wave:    #4a6075;
@@ -293,6 +295,16 @@
     --ouchre:    #b87333;
     --ouchre-hi: #c9843f;
     --ouchre-lo: rgba(184,115,51,.13);
+    /* Text-safe ouchre (#3590), the same split #3393 made for --take. --ouchre is 2.82:1 on --paper —
+       it fails AA 4.5:1 for text AND the 3:1 bar for a non-text glyph, while being canon-mandated for
+       validation messages (§2) and the danger dock key (§4a). It could not simply be retuned: it is also
+       a fill 13× and a border 8×, and darkening it would repaint every warning surface. So --ouchre stays
+       the FILL/LINE tone and this is the ink for anything painted as foreground — text or icon.
+       Measured against the papers AND against --ouchre-lo composited over each of them, because a warning
+       label is almost always painted on a wash of its own tone (.ev-roster-badge--absent, .fc-cap-full):
+       on plain paper #8a5626 was 4.54:1, but on the 13% wash only 4.02:1 — the pair, not the token, is what
+       a reader sees. Worst 4.54:1 across both. */
+    --ouchre-ink: #7e4e23;
 
     /* Accent — rare */
     --ai:    #3a5466;
@@ -375,6 +387,16 @@
     --rose: #a8472f;
     --rose-lo: color-mix(in srgb, var(--rose) 13%, transparent);
     --rose-line: color-mix(in srgb, var(--rose) 30%, transparent);
+    /* Text-safe rose (#3590) — same split as --take-ink/--ouchre-ink, and found the same way: --rose is
+       4.33:1 in LIGHT and 3.23:1 in DARK against the paper family, while carrying every field-validation
+       message and error line (21 of its 29 foreground call sites sit straight on paper). Dark was the worse
+       theme here, which is why a light-only eyeball never caught it. --rose stays the fill/line tone
+       (--rose-lo, --rose-line, --rz-danger derive from it); this is the foreground ink.
+       Measured against the papers AND against --rose-lo / the .auth-error wash composited over them — an
+       error message sits on a tint of itself, and on plain paper #a3452e read 4.53:1 while the live
+       .auth-error pair was 4.01:1. Caught by claims.js validation-message-ink-clears-aa, not by the token
+       check, which is the whole reason that claim exists. Worst 4.57:1 across both. */
+    --rose-ink: #903d29;
     --paper-3: #f8f2e6;
 
     /* Shadows — tone-step depth, no dramatic drop shadows */
@@ -424,6 +446,10 @@
 
     /* triage tokens — dark overrides (var()-aliases follow the theme automatically) */
     --rose: #c25a40;
+    /* Dark is the WORSE theme for rose — #c25a40 is 3.23:1 against the dark paper family, against 4.33:1
+       in light — so the foreground ink is lightened here rather than darkened (#3590). Includes its own
+       --rose-lo wash over the raised --paper-3, where #cf7d68 was 3.98:1. Worst 4.51:1. */
+    --rose-ink: #d58c79;
     --paper-3: #302b22;
 
     /* Button press feedback */
@@ -434,12 +460,17 @@
     --take-hi:   #9bb872;
     --take-lo:   rgba(136,165,95,.14);
     --take-glow: rgba(136,165,95,.20);
-    /* --take itself already clears 4.5:1 on dark paper — --take-ink only needs to differ in light. */
-    --take-ink:  #88a55f;
+    /* Was "--take-ink only needs to differ in light", which held only against PLAIN paper: on --take-lo
+       over the raised --paper-3 the old #88a55f read 4.05:1, so the dark ink is lightened too (#3590's
+       tint fact found #3393's own token in the same shape it was created to fix). */
+    --take-ink:  #95af71;
 
     --ouchre:    #c98843;
     --ouchre-hi: #d89a52;
     --ouchre-lo: rgba(201,136,67,.14);
+    /* Dark --ouchre clears the plain papers (4.74:1) but only 3.89:1 on its own --ouchre-lo wash over the
+       raised --paper-3, so the dark ink is lightened too rather than aliased to --ouchre (#3590). Worst 4.54:1. */
+    --ouchre-ink: #d19a60;
 
     /* 水 wave — water blue — brand flow motif */
     --wave:    #6a86a0;
