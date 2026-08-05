@@ -86,6 +86,21 @@ on it today).
 | `open()` | Re-shows the manager (used by the footer link + settings row) |
 | `accept(categories)` | Persists the given set, hides the notice, dispatches `flowos:consent-changed` |
 | event `flowos:consent-changed` | `CustomEvent` on `window`, `detail` = the new state. The tag layer subscribes to upgrade Consent Mode; **default is denied**, so a page that loads before consent fires no gated tag |
+| `v` (policy version) | The version a decision was given under. A stored state whose `v` differs from the current `VERSION` — including one written before versioning existed, which carries none — is **rejected on read**, so the visitor is asked again. This is the re-consent lever: bump `VERSION` in `consent.js` when the policy text changes, or when recorded decisions are known to be untrue. |
+
+**A bump re-asks everyone, and that is the intended semantics, not a side effect.** A stored
+`decided: true` says what someone agreed to; once the text changes it no longer says that, and nothing
+in the state distinguishes a considered accept-all from one that was not. #3623 is the worked example:
+the notice covered the save dock, so a host pressing «Створити слот» pressed «Прийняти всі», and those
+records are indistinguishable from genuine ones — so #3630 bumped `1 → 2` and asked everyone rather
+than guess which was which.
+
+Until #3630 the field was **written on every save and compared by nobody**: `normalize()` stamped the
+current `VERSION` onto whatever it read, erasing the difference, so a bump invalidated nothing. Worth
+naming because the failure mode is invisible — a lever that looks like it works is reached for at the
+next policy change and quietly keeps the old consents, where a missing lever would at least be noticed.
+`.claude/skills/verify/claims.js` seeds a decided state at `CONSENT_SEED_VERSION` and must be bumped
+in the same change; the `consent-version-bump-actually-re-asks` claim asserts the two agree.
 
 ## API (the `.razor` half)
 
