@@ -316,13 +316,13 @@
   <data name="Home.MetaTwitterDescription" xml:space="preserve">
     <value>FlowOS — платформа для студій, створена насамперед для практиків. Ваш бренд. Ваші клієнти. Ваша репутація.</value>
   </data>
-  <data name="Home.SkipToContent" xml:space="preserve">
+  <data name="PublicHeader.SkipToContent" xml:space="preserve">
     <value>Перейти до вмісту</value>
   </data>
   <data name="Home.HomeAriaLabel" xml:space="preserve">
     <value>Головна FlowOS</value>
   </data>
-  <data name="Home.NavPrimary" xml:space="preserve">
+  <data name="PublicHeader.NavPrimary" xml:space="preserve">
     <value>Основна</value>
   </data>
   <data name="Home.SignIn" xml:space="preserve">
@@ -331,7 +331,7 @@
   <data name="Home.BringToCity" xml:space="preserve">
     <value>Немає нас у вашому місті?</value>
   </data>
-  <data name="Home.GetStarted" xml:space="preserve">
+  <data name="PublicHeader.GetStarted" xml:space="preserve">
     <value>Почати</value>
   </data>
   <data name="Home.HeroEyebrow" xml:space="preserve">
@@ -2479,5 +2479,14 @@
   </data>
   <data name="Home.BrowsePractitioners" xml:space="preserve">
     <value>Переглянути практиків</value>
+  </data>
+  <data name="PublicHeader.HomeAriaLabel" xml:space="preserve">
+    <value>Головна FlowOS</value>
+  </data>
+  <data name="PublicHeader.Practitioners" xml:space="preserve">
+    <value>Практики</value>
+  </data>
+  <data name="PublicHeader.SignIn" xml:space="preserve">
+    <value>Увійти</value>
   </data>
 </root>

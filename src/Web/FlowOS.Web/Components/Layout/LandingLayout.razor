@@ -1,6 +1,8 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @using Microsoft.AspNetCore.Components.Authorization
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
 
 @* Public marketing surface — defaults to washi light for anonymous visitors, no studio chrome,
    UNLESS the visitor has an explicit stored choice (ThemeCookie, #2398 — resolved server-side so
@@ -8,11 +10,39 @@
    An authenticated visitor (e.g. confirming a booking mid-session) keeps their own theme instead
    of being unexpectedly flipped to light (#1990) — data-theme unset here lets it inherit the
    <html> theme set by theme.js normally. *@
+@* #3612 — the public surface's chrome belongs to the layout, once: skip link, one banner, one main
+   landmark. Before this, `/` authored its own header and every other public page had none, so a
+   visitor arriving on /p/{slug} or /practitioners from search had neither identity nor a way home.
+   The auth keys are anonymous-only: «Увійти»/«Почати» say nothing to a signed-in visitor who is
+   halfway through a booking, which is a real state on this layout ([Authorize] on /s/.../book). *@
 <div class="lp-root" data-public-surface data-theme="@(_authenticated ? null : _publicTheme)">
-    <div class="lp-lang-tray">
-        <FlowLanguageSwitcher />
-    </div>
-    @Body
+    <a class="lp-skip" href="#lp-main">@Localizer["PublicHeader.SkipToContent"]</a>
+    <header class="lp-nav washi-surface">
+        <div class="lp-nav-inner">
+            <a class="lp-brand" href="/" aria-label="@Localizer["PublicHeader.HomeAriaLabel"]">
+                @* Nav tier, not Header: at 56px the wordmark is 157px wide and the bar's own row
+                   (wordmark · Практики · Почати · UA) ran past 390px — the switcher's centre landed
+                   OUTSIDE the viewport, which the document's own overflow reads as 0 because the
+                   excess is clipped, not scrolled (#3589's lesson). Measured, then chosen: the Nav
+                   tier is the one named for a nav bar, so this is the tier system doing its job
+                   rather than a fourth size invented for one breakpoint. The landing's bar was
+                   Header-sized while it was that page's marketing header; it is chrome now. *@
+                <FlowWordmark Size="FlowWordmarkSize.Nav" />
+            </a>
+            <nav class="lp-nav-actions" aria-label="@Localizer["PublicHeader.NavPrimary"]">
+                <a class="lp-link lp-nav-browse" href="/practitioners">@Localizer["PublicHeader.Practitioners"]</a>
+                @if (!_authenticated)
+                {
+                    <a class="lp-link lp-nav-signin" href="/account/sign-in">@Localizer["PublicHeader.SignIn"]</a>
+                    <a class="lp-btn lp-btn-primary" href="/account/sign-in?mode=register">@Localizer["PublicHeader.GetStarted"]</a>
+                }
+                <FlowLanguageSwitcher />
+            </nav>
+        </div>
+    </header>
+    <main id="lp-main">
+        @Body
+    </main>
 </div>
 
 @code {

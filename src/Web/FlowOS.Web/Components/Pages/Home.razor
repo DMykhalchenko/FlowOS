@@ -20,23 +20,9 @@
     <link rel="canonical" href="@Navigation.BaseUri" />
 </HeadContent>
 
-<a class="lp-skip" href="#lp-main">@Localizer["Home.SkipToContent"]</a>
-
-<header class="lp-nav washi-surface">
-    <div class="lp-nav-inner">
-        <a class="lp-brand" href="/" aria-label="@Localizer["Home.HomeAriaLabel"]">
-            <FlowWordmark Size="FlowWordmarkSize.Header" />
-        </a>
-        <nav class="lp-nav-actions" aria-label="@Localizer["Home.NavPrimary"]">
-            <a class="lp-link lp-nav-browse" href="/practitioners">@Localizer["Home.Practitioners"]</a>
-            <a class="lp-link lp-nav-signin" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
-            <a class="lp-btn lp-btn-primary" href="/account/sign-in?mode=register">@Localizer["Home.GetStarted"]</a>
-        </nav>
-    </div>
-</header>
-
-<main id="lp-main">
-    <section class="lp-hero" aria-labelledby="lp-hero-title">
+@* #3612 — the banner and the #lp-main landmark are LandingLayout's, shared with every public page.
+   This page starts at the hero. *@
+<section class="lp-hero" aria-labelledby="lp-hero-title">
         <div class="lp-section-inner lp-hero-center">
             <p class="lp-eyebrow lp-reveal lp-d1">@Localizer["Home.HeroEyebrow"]</p>
             <h1 id="lp-hero-title" class="lp-reveal lp-d1">@Localizer["Home.HeroTitleLine1"]<br />@Localizer["Home.HeroTitleLine2"]<br />@Localizer["Home.HeroTitleLine3"]</h1>
@@ -50,7 +36,8 @@
             @* #3599 — the hero's two keys speak to someone who will HOST a practice; a visitor
                looking for a teacher is a different person and had no way in at all before this line.
                Deliberately quiet (a text link, not a third key) so it does not compete with the
-               primary CTA, and present at every width — unlike the nav link, which drops ≤480px. *@
+               primary CTA, and present at every width. The banner's own directory link now stays at
+               every width too (#3612): it is the only navigation the other public pages have. *@
             <p class="lp-hero-find lp-reveal lp-d4">
                 @Localizer["Home.LookingForTeacher"]
                 <a class="lp-link" href="/practitioners">@Localizer["Home.BrowsePractitioners"]</a>
@@ -186,7 +173,6 @@
             </div>
         </div>
     </section>
-</main>
 
 <footer class="lp-footer">
     <div class="lp-footer-inner">

@@ -7,18 +7,55 @@
     min-height: 100dvh;
 }
 
-/* Present on every LandingLayout page, not re-added per page (#3600) — Home's own in-nav
-   copy was removed in favour of this one. Most public pages have no header at all, so a
-   fixed corner tray is the one placement that reaches all of them, Home included.
+/* ── The public banner (#3612) ────────────────────────────────────────────────────────────────
+   Moved here from Home.razor.css, which is where it lived while `/` was the only public page
+   with any chrome. It now wraps every page on this layout, so it — not the page — owns the
+   sticky bar, and the locale switcher sits inside it rather than in the fixed corner tray #3600
+   needed when there was no bar to put it in (that tray, and the stacking defect it caused on
+   `/`, are both retired by this — see page-canon.md §8).
 
-   z-index must clear page-owned chrome, not merely match it: Home's `.lp-nav` is sticky at
-   z-index 10 and, being inside @Body, paints LATER in the same stacking order — so at an equal
-   index the header wins and the tray is unreachable on `/` at every width (hit-tested: the
-   topmost element at the switcher's own centre was `header.lp-nav`). The page that used to own
-   this control would have been the one page to lose it. */
-.lp-lang-tray {
-    position: fixed;
-    top: max(env(safe-area-inset-top), 10px);
-    right: max(env(safe-area-inset-right), 10px);
+   z-index 20 still matters and is not decoration: page content renders inside @Body and
+   therefore paints LATER, so layout chrome that must stay on top needs a strictly higher index
+   than anything a page can set. A page setting 20 itself would win, which is why the value is
+   documented rather than left to be re-derived. */
+.lp-nav {
+    position: sticky;
+    top: 0;
     z-index: 20;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line-1);
+}
+
+.lp-nav-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 64px;
+}
+
+/* The bar is the only row on the public surface that can run out of width: at 390px it carries
+   wordmark · Практики · Увійти · Почати · UA. The links wrap out first (the wordmark is the
+   identity and the locale control is the whole point of #3600), rather than the row overflowing
+   — a public page that scrolls sideways is the #3589 defect one layer up. */
+.lp-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+/* Home's old nav dropped BOTH «Увійти» and «Практики» here, on a rationale that was true only of
+   `/`: "the hero carries a full-width entry to /practitioners that the nav would only duplicate".
+   No other public page has that hero — on /privacy or /p/{slug} the directory link is the only
+   navigation there is, and hiding it would re-open the exact gap #3612 was filed for. So only
+   «Увійти» drops (it overflows below ~440px and «Почати» lands on the same sign-in screen). */
+@media (max-width: 480px) {
+    .lp-nav-inner { padding: 0 12px; }
+    .lp-nav-actions { gap: 10px; }
+    .lp-nav-signin { display: none; }
 }

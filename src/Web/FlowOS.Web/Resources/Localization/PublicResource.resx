@@ -316,13 +316,13 @@
   <data name="Home.MetaTwitterDescription" xml:space="preserve">
     <value>FlowOS is the practitioner-first studio platform. Your brand. Your clients. Your reputation.</value>
   </data>
-  <data name="Home.SkipToContent" xml:space="preserve">
+  <data name="PublicHeader.SkipToContent" xml:space="preserve">
     <value>Skip to content</value>
   </data>
   <data name="Home.HomeAriaLabel" xml:space="preserve">
     <value>FlowOS home</value>
   </data>
-  <data name="Home.NavPrimary" xml:space="preserve">
+  <data name="PublicHeader.NavPrimary" xml:space="preserve">
     <value>Primary</value>
   </data>
   <data name="Home.SignIn" xml:space="preserve">
@@ -331,7 +331,7 @@
   <data name="Home.BringToCity" xml:space="preserve">
     <value>Not in your city yet?</value>
   </data>
-  <data name="Home.GetStarted" xml:space="preserve">
+  <data name="PublicHeader.GetStarted" xml:space="preserve">
     <value>Get started</value>
   </data>
   <data name="Home.HeroEyebrow" xml:space="preserve">
@@ -2479,5 +2479,14 @@
   </data>
   <data name="Home.BrowsePractitioners" xml:space="preserve">
     <value>Browse practitioners</value>
+  </data>
+  <data name="PublicHeader.HomeAriaLabel" xml:space="preserve">
+    <value>FlowOS home</value>
+  </data>
+  <data name="PublicHeader.Practitioners" xml:space="preserve">
+    <value>Practitioners</value>
+  </data>
+  <data name="PublicHeader.SignIn" xml:space="preserve">
+    <value>Sign in</value>
   </data>
 </root>

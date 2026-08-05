@@ -73,16 +73,15 @@ Primary persona on the landing page: **Studio owner / operator**.
 
 ## 3. Page Structure
 
-### 3.1 Navigation (sticky)
+### 3.1 Navigation (sticky) — **not this page's, and not in this page's markup**
 
-| Element | Notes |
-|---------|-------|
-| Logo | Left-aligned |
-| Nav links | Features · Pricing · For Studios · Login |
-| Primary CTA | "Request access" button (right-aligned) |
+`LandingLayout` renders the sticky banner for every public page, `/` included: wordmark → `/`,
+**Практики**, and — anonymous visitors only — **Увійти** · **Почати**, then the language switcher
+(#3612, owner ruling 2026-08-05; page-canon.md → *Layout-selection matrix*). `Home.razor` renders no
+header of its own; it starts at the hero. Change the bar in the layout, never here.
 
-The language switcher is not part of this page's own nav — `LandingLayout` renders it as a
-fixed top-right corner tray for every page it wraps, `/` included (page-canon.md → *Layout-selection matrix*, #3600).
+The row this section used to specify (Features · Pricing · For Studios · Login + a "Request access"
+CTA) never matched the shipped page and is retired with it.
 
 ### 3.2 Hero Section
 
