@@ -80,13 +80,32 @@ pattern is rather than patching it again. `Client` slipped past in #3440; `Query
 #3586, where `AchievementsFeedSource` was found holding `IProEntitlementQuery` (`AddScoped` over
 `ISubscriptionRepository`) on the `/me/feed` ring while the guard reported it clean — and while the ring
 build three files away read that same dependency from a child scope (#3200). A name is not a lifetime,
-and every fix so far has been to add one more name. The standing obligation until #3587 replaces the
-detector with the real question (*is this parameter registered `Scoped` in the app's own
-`ServiceCollection`?*): **introducing a Scoped Web-layer abstraction whose type name does not end in
-`Repository`/`Handler`/`Query`/`DbContext` requires extending `IsCircuitLifetimeDependency`, or the guard
-will bless it.** `GamificationTriggerService` is outside both guards entirely today (it is neither a
-`*Client` nor a `*FeedSource`) and holds the same `IProEntitlementQuery` — recorded in #3587, not fixed
-here.
+and every fix so far had been to add one more name.
+
+**#3587 replaces the standing prose obligation with a mechanical rule**, because asking every author to
+remember to extend `IsCircuitLifetimeDependency` did not hold three times. The detector now captures the
+REAL `ServiceCollection` Program.cs fills (`WebApplicationFactory<Program>`, the same technique
+`ProductionServiceGraphTests` uses, #3450) and asks the real question directly: is this constructor
+parameter registered `Scoped`, and does it live outside `FlowOS.Web` — i.e. is it an Application/
+Infrastructure dependency (repository, handler, query, `DbContext`, whatever it is named) reached
+straight from the circuit rather than composition between two already-covered Web types? No suffix list
+survives this; there is nothing left to extend.
+
+The set of types checked is derived the same way, not guessed from a name: every Scoped Web type
+registered behind an interface that a `.razor` file actually `@inject`s (the shape every `I*Client`
+implementation has), plus every concrete type `DefaultActiveFeedStore`'s own constructor names (the
+shape every feed lens has). The `@inject` filter is what keeps the population bounded to types a
+component's circuit can actually resolve — a Scoped Web-assembly interface with no `@inject` site
+(`ITelegramSchedulePort`, the `IOutboxEventHandler` consumers, `IAchievementUnlockPort`/
+`IPointsAwardPort`) is resolved only inside a minimal-API endpoint's per-request scope or a hosted
+worker's per-tick scope, neither of which is the circuit this ADR is about.
+
+`GamificationTriggerService` — the case that named this gap — is a direct instance of that: it is
+registered Scoped and constructor-injects `IProEntitlementQuery`, but it is resolved only as a
+minimal-API endpoint delegate parameter (`AttendanceEndpoints`, `BookingEndpoints`), never `@inject`ed
+into a component, so it never shares a circuit's `DbContext` with anything. It is reasonedly outside the
+guard now, not invisible to it — see `WebClientScopeIsolationGuardTests` for where that reasoning is
+recorded next to the code it explains.
 
 ## Considered Options
 

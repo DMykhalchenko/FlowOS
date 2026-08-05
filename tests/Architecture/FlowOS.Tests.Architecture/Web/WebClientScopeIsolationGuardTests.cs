@@ -1,4 +1,10 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Architecture.Web;
 
@@ -6,20 +12,50 @@ namespace FlowOS.Tests.Architecture.Web;
 /// Regression guard for #2454: every EF DbContext is registered Scoped, and in Blazor Server a
 /// DI scope is the CIRCUIT — sharing one DbContext across a page and its children lets two
 /// overlapping component operations race on it and crash (#2453). Per ADR-0014, a migrated
-/// Web-layer I*Client implementation isolates each operation in its own DI child scope
-/// (IServiceScopeFactory, see StudioSettingsClient) instead of constructor-injecting a
-/// circuit-lifetime Scoped repository/handler/DbContext. This allowlist tracked clients not yet
-/// migrated; it is now EMPTY — every Web client is migrated, and both allowlists in this file were
-/// emptied by #3586, which finished the feed-source half. Do not add new names to either.
+/// Web-layer composition type (I*Client implementation, feed source, …) isolates each operation
+/// in its own DI child scope (IServiceScopeFactory, see StudioSettingsClient) instead of
+/// constructor-injecting a circuit-lifetime Scoped repository/handler/DbContext.
+///
+/// #3587 — the detector used to ask "does this constructor parameter's TYPE NAME end in
+/// Repository/Handler/Query/DbContext, or in Client?". A name is not a lifetime, and the list was
+/// extended three times, each time after the hazard had already shipped ("Client" → #3440,
+/// "Query" → #3586). It now asks the real question: is this parameter registered SCOPED in the
+/// app's own ServiceCollection (captured from the real Program.cs via WebApplicationFactory,
+/// same technique as ProductionServiceGraphTests), and does it live OUTSIDE FlowOS.Web — i.e. is
+/// it an Application/Infrastructure dependency reaching straight into the circuit, rather than
+/// composition between two already-covered Web types? No suffix list, no per-hazard patch.
+///
+/// The POPULATION checked no longer depends on a *Client / *FeedSource name either — it is
+/// derived from the registrations themselves: every Scoped Web type registered behind an
+/// interface (the shape every I*Client implementation has), plus every concrete type
+/// DefaultActiveFeedStore's own constructor names (the shape every feed lens has — see
+/// FeedLensTypes below for why that reflects the ring rather than guesses at it).
 ///
 /// The rollout lost its tracking issue twice — #2454 opened it and closed with 17 clients still
-/// listed; #3406 restored the tracking and closed with three feed sources still listed (#3586). Both
-/// times a reader following the pointer landed on a finished issue and read the remainder as done.
-/// That is why there is no issue pointer here any more: the guards below ARE the tracker, and an
-/// empty allowlist is a fact the test enforces rather than a claim a comment makes.
+/// listed; #3406 restored the tracking and closed with three feed sources still listed (#3586).
+/// Both allowlists below are EMPTY — every covered type is migrated — and stay that way; do not
+/// add a name back without also migrating the class it names.
 /// </summary>
-public sealed class WebClientScopeIsolationGuardTests
+public sealed class WebClientScopeIsolationGuardTests : IDisposable
 {
+    private static readonly Assembly WebAssembly = typeof(FlowOS.Web.Admin.IStudioSettingsClient).Assembly;
+
+    private readonly ScopeGraphWebFactory _factory = new();
+    private readonly Lazy<IReadOnlyDictionary<Type, ServiceLifetime>> _lifetimeByServiceType;
+
+    public WebClientScopeIsolationGuardTests()
+    {
+        _lifetimeByServiceType = new Lazy<IReadOnlyDictionary<Type, ServiceLifetime>>(() =>
+            // GroupBy + Last(): a service type registered more than once (IOutboxEventHandler,
+            // ISeedScenario, …) resolves to its LAST registration for a single-value injection —
+            // the same rule the DI container itself uses.
+            _factory.CapturedServices
+                .GroupBy(d => d.ServiceType)
+                .ToDictionary(g => g.Key, g => g.Last().Lifetime));
+    }
+
+    public void Dispose() => _factory.Dispose();
+
     private static readonly HashSet<string> NotYetMigrated = new(StringComparer.Ordinal)
     {
         // CrmAdminClient migrated (#2168): it raced the circuit's CrmDbContext and the «Клієнти» cell's own
@@ -129,168 +165,57 @@ public sealed class WebClientScopeIsolationGuardTests
         // StudioInstructorClient already resolved it per-operation, so those paths were already safe —
         // this was the last direct constructor-injection of it. Every method now opens its own
         // IServiceScopeFactory child scope.
-    };
-
-    // "Query" joined this list in #3586, and how it got there is the point. AchievementsFeedSource
-    // constructor-injected IProEntitlementQuery — AddScoped over ISubscriptionRepository, so the circuit's
-    // PlatformDbContext — and sat on the /me/feed ring reported CLEAN, because the detector matched names
-    // and that name ends in Query. The ring build beside it already read the SAME dependency from a child
-    // scope (#3200), so the codebase knew the dependency was hazardous while the guard blessed it.
-    //
-    // That is the THIRD suffix to slip past (Client → #3440, Query → here), which says the shape of this
-    // check is wrong rather than its contents: a name is not a lifetime. #3587 replaces it with the real
-    // question — is this parameter registered Scoped in the app's own ServiceCollection? — which needs no
-    // list at all. Until then, adding a suffix here is a patch on a detector that will be blind again.
-    private static readonly string[] CircuitLifetimeSuffixes = ["Repository", "Handler", "Query"];
-
-    [Fact]
-    public void MigratedWebClients_DoNotConstructorInjectCircuitLifetimeDependencies()
-    {
-        var offenders = new List<string>();
-
-        foreach (var type in WebClientTypes())
-        {
-            if (NotYetMigrated.Contains(type.Name))
-                continue;
-
-            var ctor = type
-                .GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
-                .OrderByDescending(c => c.GetParameters().Length)
-                .FirstOrDefault();
-            if (ctor is null)
-                continue;
-
-            var bad = ctor.GetParameters()
-                .Select(p => p.ParameterType)
-                .Where(IsCircuitLifetimeDependency)
-                .Select(p => p.Name)
-                .ToArray();
-
-            if (bad.Length > 0)
-                offenders.Add($"{type.Name}({string.Join(", ", bad)})");
-        }
-
-        Assert.True(
-            offenders.Count == 0,
-            "These migrated Web clients still constructor-inject a circuit-lifetime Scoped dependency " +
-            "(repository/handler/DbContext) instead of resolving it per-operation via IServiceScopeFactory " +
-            $"(ADR-0014): {string.Join("; ", offenders)}");
-    }
-
-    // DORMANT while the allowlist is empty (#3586) — with no names on it this can never fail, so do not
-    // read it as live protection. It guards the one thing the check above cannot: a name left on the list
-    // after its class was renamed or deleted, which would silently exempt nothing while looking like it
-    // exempts something. It wakes up only if a name is ever added back, which the rule above forbids.
-    [Fact]
-    public void NotYetMigratedAllowlist_HasNoStaleEntries()
-    {
-        var knownClientNames = WebClientTypes().Select(t => t.Name).ToHashSet(StringComparer.Ordinal);
-        var stale = NotYetMigrated.Where(name => !knownClientNames.Contains(name)).ToArray();
-
-        Assert.True(
-            stale.Length == 0,
-            $"Allowlist names no longer match any I*Client implementation (renamed, removed, or migrated — " +
-            $"drop them from NotYetMigrated): {string.Join(", ", stale)}");
-    }
-
-    // #3406 — the hazard also travels wrapped. An UNMIGRATED client is a Scoped object holding
-    // circuit-lifetime handlers, so injecting it is injecting them; but its type name ends in
-    // "Client", which the suffix list above does not recognise. That blind spot was not theoretical:
-    // PaymentsFeedSource (IHostPaymentClient) and SpacesFeedSource (ICollaborationClient,
-    // IPractitionerScheduleClient) PASSED this guard while carrying the whole race onto the /me/feed
-    // ring — the same surface and the same shape as #3396. A guard that reads the suffix rather than
-    // the lifetime blesses whatever renames itself.
-    // DORMANT while NotYetMigrated is empty (#3586) — with no names on the list this can never return true,
-    // so the third clause of IsCircuitLifetimeDependency below is a no-op today. Do not read it as live
-    // protection for the wrapped case; the live protection is that no unmigrated client exists to wrap.
-    private static bool IsUnmigratedClientInterface(Type type) =>
-        type.Name.StartsWith('I') && NotYetMigrated.Contains(type.Name[1..]);
-
-    private static bool IsCircuitLifetimeDependency(Type type) =>
-        CircuitLifetimeSuffixes.Any(suffix => type.Name.EndsWith(suffix, StringComparison.Ordinal))
-        || type.Name.Contains("DbContext", StringComparison.Ordinal)
-        || IsUnmigratedClientInterface(type);
-
-    private static IEnumerable<Type> WebClientTypes() =>
-        typeof(FlowOS.Web.Admin.IStudioSettingsClient).Assembly.GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract && t.Name.EndsWith("Client", StringComparison.Ordinal))
-            .Where(t => t.GetInterfaces().Any(i => i.Name.EndsWith("Client", StringComparison.Ordinal)));
-
-    // #2721 — a feed source is the same hazard wearing a different suffix, and this guard did not look at
-    // one of them. They constructor-inject Application handlers, they live on the circuit, and they load
-    // while the components around them are loading: TrustReflectionFeedSource lost that race against the
-    // circuit's AttendanceDbContext, SafeLoadAsync swallowed the crash, and the feed rendered calmly
-    // WITHOUT the pending-reflection row — the only door to /me/reflection/{id}, inside a 24h window.
-    // The ones below are not yet migrated. The list is here so the remaining hazard is a ledger anyone can
-    // read, not a silence: remove a name when its source resolves per-operation, never add one.
-    private static readonly HashSet<string> FeedSourcesNotYetMigrated = new(StringComparer.Ordinal)
-    {
+        //
+        // #2721 — a feed source is the same hazard wearing a different suffix, and the guard did not look
+        // at one of them until #3406/#3440. They constructor-inject Application handlers, live on the
+        // circuit, and load while the components around them are loading:
         // PractitionerDiscoveryFeedSource migrated (#3069): it held FIVE circuit-lifetime dependencies and
         // lost the race on the demo seed every time — 12-38 "A second operation was started on this
-        // context instance" per load, and Discover rendered an empty cell rather than an error, exactly
-        // as the note above predicts. Found while trying to SCREENSHOT a change to that cell (#2818):
-        // the surface would not load, and the log said why. No suite reaches this — a component test
-        // runs no circuit and no database.
+        // context instance" per load, and Discover rendered an empty cell rather than an error. Found
+        // while trying to SCREENSHOT a change to that cell (#2818): the surface would not load, and the
+        // log said why. No suite reaches this — a component test runs no circuit and no database.
         // HostCommitmentFeedSource / TeacherCommitmentFeedSource / FollowedStudiosFeedSource /
         // FollowedActorsIntentFeedSource migrated (#3200): they are the three facet arms of «Актуальне» and
         // its tracked legs, and they lost the race against the ring build — which since #3181 reads the
         // studio's Pro entitlement off the circuit PlatformDbContext — so the active feed's own commitments
         // and followed sources vanished into SafeLoadAsync's empty degrade. Found live via Serilog while
-        // verifying #3191; a component test runs no circuit and no database, so no suite reached it. Each now
-        // opens its own IServiceScopeFactory child scope per load (the followed legs resolve DiscoveryFeedSource
-        // from that scope too, isolating it for this path).
+        // verifying #3191. Each now opens its own IServiceScopeFactory child scope per load.
         // TeacherFeedSource migrated (#3574): it held GetTeacherFeedHandler + ITenantRepository +
-        // IHallRepository and backs the teacher's «Розклад» group on the /me/feed ring, so its read raced
-        // the page's own queries on the circuit's DbContext — reproduced live on a dev server against clean
-        // main: «A second operation was started on this context instance» out of
-        // StudioInstructorRepository.GetByLinkedActorIdsAsync, degraded by SafeLoadAsync into an empty
-        // cell. Each load now opens its own IServiceScopeFactory child scope; the race itself is covered
-        // behaviourally by TeacherFeedSourceScopeIsolationTests (the shape guard here cannot see a race).
-        // DiscoveryFeedSource migrated (#3586): it held GetPublicOpenSlotsHandler + ITenantRepository +
-        // IHallRepository + GetOwnPractitionerProfileHandler and backs the Discover cell straight off the
-        // circuit. Its followed-teacher / followed-studio / tracked-actor legs were already safe — they
-        // resolve it from their own child scope (#3200) — so only the direct Discover path carried the
-        // race. IPersonAvatarClient stays constructor-injected: it opens its own scope per operation.
-        // HostFeedSource migrated (#3586): it held GetHostFeedHandler + ITenantRepository +
-        // IHallRepository and backs the «Студія» ring cell — the exact twin of TeacherFeedSource (#3574).
-        // NewStudentsFeedSource migrated (#3586): it held GetNewStudentsForTeacherHandler +
-        // GetOwnPractitionerProfileHandler and backs the «Нові учні» ring cell. IPersonAvatarClient and
-        // IDisciplineTaxonomyReader stay constructor-injected — the first opens its own scope per
-        // operation, the second is AddSingleton over an in-memory taxonomy, so neither is circuit-lifetime.
-        //
-        // These last three differ from the earlier entries in ONE way worth recording, so nobody copies
-        // the wrong narrative onto them: the two ring cells are NOT wrapped in SafeLoadAsync
-        // (DefaultActiveFeedStore line ~118 — a dedicated lens that fails should surface its own error),
-        // so a lost race there was loud, not the calm empty cell of #3396. Fixed on shape, not on a
-        // captured live exception.
-        // #3406 — these were never migrated; they were INVISIBLE. Both inject an unmigrated client
-        // rather than a bare handler, and until #3440 the check read the type-name suffix, so
-        // "Client" slipped past a list of Repository/Handler/DbContext and the guard reported them clean.
-        // Both are on the ring that DefaultActiveFeedStore fans out — the /me/feed surface where the same
-        // race produced 31 «A second operation was started on this context instance» in five minutes
-        // (#3396). They come off this list when their client comes off NotYetMigrated, not before: the
-        // entry exists only because the client does.
-        // PaymentsFeedSource migrated (#3453): its only dependency, IHostPaymentClient, is migrated —
-        // the source now resolves through an already scope-isolated client, so it carries no hazard.
+        // IHallRepository and backs the teacher's «Розклад» group on the /me/feed ring, reproduced live on
+        // a dev server against clean main. Each load now opens its own IServiceScopeFactory child scope;
+        // the race itself is covered behaviourally by TeacherFeedSourceScopeIsolationTests (the shape
+        // guard here cannot see a race).
+        // DiscoveryFeedSource / HostFeedSource / NewStudentsFeedSource migrated (#3586): the direct-Discover,
+        // «Студія», and «Нові учні» ring cells — the exact twins of TeacherFeedSource (#3574) and the
+        // AchievementsFeedSource IProEntitlementQuery hole that gave #3587 its name.
+        // PaymentsFeedSource migrated (#3453): its only dependency, IHostPaymentClient, is migrated — the
+        // source now resolves through an already scope-isolated client, so it carries no hazard.
         // SpacesFeedSource migrated (#3457): both its dependencies (ICollaborationClient,
-        // IPractitionerScheduleClient) are now migrated, so it resolves through already
-        // scope-isolated clients and carries no hazard.
+        // IPractitionerScheduleClient) are now migrated, so it resolves through already scope-isolated
+        // clients and carries no hazard.
+        //
+        // #3587 — GamificationTriggerService is registered Scoped and constructor-injects
+        // IProEntitlementQuery (the same Scoped Platform dependency AchievementsFeedSource carried until
+        // #3586), yet it is deliberately NOT in this allowlist and not covered by the guard above. It is
+        // resolved only as a minimal-API endpoint delegate parameter (AttendanceEndpoints,
+        // BookingEndpoints) — ASP.NET Core opens a fresh DI scope per HTTP request for that path, which is
+        // not the Blazor circuit scope ADR-0014 is about, so it never shares a DbContext with a concurrently
+        // open component. It is reasonedly outside this guard, not invisible to it: it is neither
+        // interface-backed nor named by DefaultActiveFeedStore's constructor, so
+        // CircuitScopedWebCompositionTypes() correctly does not enumerate it.
     };
 
     [Fact]
-    public void MigratedFeedSources_DoNotConstructorInjectCircuitLifetimeDependencies()
+    public void CircuitScopedWebCompositionTypes_DoNotConstructorInjectApplicationOrInfrastructureScopedDependencies()
     {
         var offenders = new List<string>();
 
-        foreach (var type in FeedSourceTypes())
+        foreach (var type in CircuitScopedWebCompositionTypes())
         {
-            if (FeedSourcesNotYetMigrated.Contains(type.Name))
+            if (NotYetMigrated.Contains(type.Name))
                 continue;
 
-            var ctor = type
-                .GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
-                .OrderByDescending(c => c.GetParameters().Length)
-                .FirstOrDefault();
+            var ctor = LargestConstructorOf(type);
             if (ctor is null)
                 continue;
 
@@ -306,25 +231,214 @@ public sealed class WebClientScopeIsolationGuardTests
 
         Assert.True(
             offenders.Count == 0,
-            "These feed sources constructor-inject a circuit-lifetime Scoped dependency instead of resolving " +
-            "it per-operation via IServiceScopeFactory (#2721, ADR-0014). A feed source that loses this race " +
-            "does not crash the page — SafeLoadAsync degrades it to empty and the cell lies quietly: " +
-            $"{string.Join("; ", offenders)}");
+            "These circuit-scoped Web composition types still constructor-inject a Scoped Application/" +
+            "Infrastructure dependency (repository/handler/DbContext) instead of resolving it per-operation " +
+            $"via IServiceScopeFactory (ADR-0014): {string.Join("; ", offenders)}");
     }
 
-    // DORMANT while the allowlist is empty (#3586) — same reading as NotYetMigratedAllowlist_HasNoStaleEntries.
+    // DORMANT while the allowlist is empty — with no names on it this can never fail, so do not read it as
+    // live protection. It guards the one thing the check above cannot: a name left on the list after its
+    // class was renamed or deleted, which would silently exempt nothing while looking like it exempts
+    // something. It wakes up only if a name is ever added back, which the rule above forbids.
     [Fact]
-    public void FeedSourceAllowlist_HasNoStaleEntries()
+    public void NotYetMigratedAllowlist_HasNoStaleEntries()
     {
-        var known = FeedSourceTypes().Select(t => t.Name).ToHashSet(StringComparer.Ordinal);
-        var stale = FeedSourcesNotYetMigrated.Where(name => !known.Contains(name)).ToArray();
+        var known = CircuitScopedWebCompositionTypes().Select(t => t.Name).ToHashSet(StringComparer.Ordinal);
+        var stale = NotYetMigrated.Where(name => !known.Contains(name)).ToArray();
 
         Assert.True(
             stale.Length == 0,
-            $"Allowlist names no longer match any feed source (renamed or removed — drop them): {string.Join(", ", stale)}");
+            $"Allowlist names no longer match any circuit-scoped Web composition type (renamed, removed, or " +
+            $"migrated — drop them from NotYetMigrated): {string.Join(", ", stale)}");
     }
 
-    private static IEnumerable<Type> FeedSourceTypes() =>
-        typeof(FlowOS.Web.Admin.IStudioSettingsClient).Assembly.GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract && t.Name.EndsWith("FeedSource", StringComparison.Ordinal));
+    // #3587 controls — the suffix guard was verified the same way in #3586, and a detector that has
+    // never answered "no" is not evidence (AGENTS.md → Evidence). These prove IsCircuitLifetimeDependency
+    // actually discriminates on the real ServiceCollection rather than always agreeing.
+    [Fact]
+    public void Control_ARegisteredScopedApplicationHandler_IsFlagged()
+    {
+        // FlowOS.Modules.Platform.Application types are Scoped-registered by AddPlatformInfrastructure and
+        // live outside FlowOS.Web — exactly the shape #3586's IProEntitlementQuery slipped past as.
+        var handlerType = typeof(FlowOS.Modules.Platform.Application.Subscriptions.GrandfatherProTrialHandler);
+
+        Assert.True(_lifetimeByServiceType.Value.TryGetValue(handlerType, out var lifetime), "control handler must be registered");
+        Assert.Equal(ServiceLifetime.Scoped, lifetime);
+        Assert.True(IsCircuitLifetimeDependency(handlerType));
+    }
+
+    [Fact]
+    public void Control_ASingletonDependency_IsNotFlagged()
+    {
+        var singletonType = typeof(FlowOS.Web.Scheduling.StudioTime);
+
+        Assert.True(_lifetimeByServiceType.Value.TryGetValue(singletonType, out var lifetime), "control singleton must be registered");
+        Assert.Equal(ServiceLifetime.Singleton, lifetime);
+        Assert.False(IsCircuitLifetimeDependency(singletonType));
+    }
+
+    private bool IsCircuitLifetimeDependency(Type type) =>
+        _lifetimeByServiceType.Value.TryGetValue(type, out var lifetime)
+        && lifetime == ServiceLifetime.Scoped
+        // Composition BETWEEN two Web types (a feed source held by DefaultActiveFeedStore, a migrated
+        // client held by another migrated client) is not the hazard — the composed type is itself part
+        // of CircuitScopedWebCompositionTypes() and gets its OWN constructor checked below. What this
+        // guards is a Web composition type reaching straight past that layer into an Application/
+        // Infrastructure Scoped dependency (repository, handler, query, DbContext — whatever it is
+        // named), which is exactly the shape a name-suffix list kept missing.
+        && type.Assembly != WebAssembly;
+
+    /// <summary>
+    /// Every Scoped Web-assembly type reachable as a circuit composition root, discovered from the real
+    /// registrations rather than guessed from a name:
+    ///  - interface-backed AND actually @injected into a component: registered `AddScoped&lt;IFoo, Foo&gt;()`
+    ///    where a .razor file names IFoo on an `@inject` line — the shape every I*Client implementation has
+    ///    (and also IActiveFeedStore/DefaultActiveFeedStore, IActiveFacetClient, …). The `@inject` filter is
+    ///    what tells a genuine circuit-facing composition type (ICrmAdminClient) apart from an
+    ///    interface-backed Scoped adapter that is never resolved by a component at all — TelegramScheduleAdapter,
+    ///    the outbox IOutboxEventHandler consumers, GamificationTriggerService's own Achievement/Points ports —
+    ///    which resolve only inside a minimal-API endpoint's per-REQUEST scope or a hosted worker's per-TICK
+    ///    scope, neither of which is the Blazor circuit ADR-0014 is about. Without it, EVERY Scoped interface
+    ///    in FlowOS.Web (there are dozens — see the #3587 PR description) would need its own migration or
+    ///    allowlist entry for a hazard it cannot have.
+    ///  - feed lenses: see <see cref="FeedLensTypes"/> — the concrete, self-registered
+    ///    (`AddScoped&lt;Foo&gt;()`) types DefaultActiveFeedStore's own constructor names, which is the ring
+    ///    itself telling us its members rather than a suffix guessing at them.
+    /// </summary>
+    private IEnumerable<Type> CircuitScopedWebCompositionTypes() =>
+        InterfaceBackedWebTypes().Concat(FeedLensTypes()).Distinct();
+
+    private IEnumerable<Type> InterfaceBackedWebTypes()
+    {
+        var injectedTypeNames = RazorInjectedTypeNames();
+
+        return _factory.CapturedServices
+            .Where(d => d.Lifetime == ServiceLifetime.Scoped)
+            .Where(d => d.ImplementationType is not null && d.ImplementationType.Assembly == WebAssembly)
+            .Where(d => d.ServiceType != d.ImplementationType)
+            .Where(d => injectedTypeNames.Contains(d.ServiceType.Name))
+            .Select(d => d.ImplementationType!)
+            .Distinct();
+    }
+
+    /// <summary>
+    /// The short type names named on an `@inject` line across every .razor file — i.e. every type a live
+    /// component can actually resolve from the circuit's own scope. Read from source rather than compiled
+    /// into a fixture list, so a new page's `@inject` is covered the moment it is written.
+    /// </summary>
+    private static HashSet<string> RazorInjectedTypeNames()
+    {
+        var webRoot = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web");
+        var names = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var file in Directory.EnumerateFiles(webRoot, "*.razor", SearchOption.AllDirectories))
+        {
+            foreach (Match match in InjectDirective.Matches(File.ReadAllText(file)))
+            {
+                var type = match.Groups["type"].Value;
+                var genericStart = type.IndexOf('<');
+                if (genericStart >= 0)
+                    type = type[..genericStart];
+
+                var dotIndex = type.LastIndexOf('.');
+                names.Add(dotIndex >= 0 ? type[(dotIndex + 1)..] : type);
+            }
+        }
+
+        return names;
+    }
+
+    private static readonly Regex InjectDirective = new(
+        @"^@inject\s+(?<type>[\w\.<>,\s]+?)\s+\w+\s*$", RegexOptions.Multiline | RegexOptions.Compiled);
+
+    private static string FindRepoRoot()
+    {
+        // Honour REPO_ROOT first: under the CI container's --artifacts-path the test binaries live
+        // outside the source tree, so walking up from BaseDirectory can't find FlowOS.sln (#918).
+        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
+        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
+            return envRoot;
+
+        var current = AppContext.BaseDirectory;
+        while (!string.IsNullOrWhiteSpace(current))
+        {
+            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
+                return current;
+
+            current = Directory.GetParent(current)?.FullName ?? string.Empty;
+        }
+
+        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
+    }
+
+    /// <summary>
+    /// #2721 — a feed source is the same hazard wearing a different suffix, and the guard used to find
+    /// them by matching "FeedSource" on the type name. DefaultActiveFeedStore's own constructor already
+    /// names every lens it composes (see the class itself) — reading that constructor is the mechanical
+    /// equivalent with no suffix and no separate list to keep in sync: add a lens to the ring by adding
+    /// it to that constructor, and it is covered here the same day.
+    /// </summary>
+    private IEnumerable<Type> FeedLensTypes()
+    {
+        var ctor = LargestConstructorOf(typeof(FlowOS.Web.Feed.DefaultActiveFeedStore));
+        if (ctor is null)
+            return [];
+
+        return ctor.GetParameters()
+            .Select(p => p.ParameterType)
+            .Where(t => t.IsClass && t.Assembly == WebAssembly)
+            .Where(t => _lifetimeByServiceType.Value.TryGetValue(t, out var lifetime) && lifetime == ServiceLifetime.Scoped)
+            .Distinct();
+    }
+
+    private static ConstructorInfo? LargestConstructorOf(Type type) =>
+        type
+            .GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            .OrderByDescending(c => c.GetParameters().Length)
+            .FirstOrDefault();
+}
+
+/// <summary>
+/// Captures the ServiceCollection Program.cs actually fills — same technique as
+/// ProductionServiceGraphTests (#3450) — so the guard above reads real registered lifetimes instead of
+/// reconstructing a parallel container by hand (which would drift from Program.cs the first time either
+/// one changed without the other).
+/// </summary>
+internal sealed class ScopeGraphWebFactory : WebApplicationFactory<Program>
+{
+    private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
+    {
+        ["ConnectionStrings:Platform"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Attendance"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Booking"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:CRM"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:ContentHub"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Gamification"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Integrations"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:LearningPaths"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Memberships"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Notifications"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Payments"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Scheduling"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Shop"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+        ["ConnectionStrings:Telegram"] = "Host=localhost;Database=test;Username=flowos;Password=flowos_dev",
+    };
+
+    private IServiceCollection? _captured;
+
+    public IServiceCollection CapturedServices
+    {
+        get
+        {
+            _ = Services; // forces the host to build, which runs the capture below
+            return _captured ?? throw new InvalidOperationException("service collection was not captured");
+        }
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Test");
+        builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(FakeConnectionStrings));
+        builder.ConfigureTestServices(services => _captured = services);
+    }
 }
