@@ -202,6 +202,14 @@ A guard that pattern-matches text tends to count a **mention** of a thing as an 
 
 **Prefer failing loudly over skipping.** When a positional parser cannot read its target, it must report that, not continue. Silence in a guard reads as a pass, so a reformatted file would otherwise switch the check off with nothing to show for it.
 
+**A guard may also be RIGHT about the text and wrong about the rule.** Trace: `#3631`. `PageSpecRouteGuardTests` reported `docs/ui/pages/s/[Slug]/spec.md` for declaring a route with no `@page` — correctly, by its own terms. But `AGENTS.md` requires canon to be written **spec-first, before the code**, so the first spec of any new page has no route yet *by design*. The guard and the rule contradicted each other and the guard won silently: a canon-only PR could not go green, so canon would have had to arrive with the code it exists to precede. Two claims that look identical to a regex — *this spec drifted* and *this page is not built yet* — are opposite facts.
+
+The exception that resolves it is worth copying, because "add an escape hatch" is normally how a guard becomes advisory:
+
+1. **It costs something.** The `**Page file**` cell must name the issue that builds the page (`— not yet created (#N)`), the same discipline the repo already requires of `[Fact(Skip=…)]`. A bare keyword would be the opt-out this guard was written to refuse.
+2. **It is positional, like the rule above.** Read from that cell only — prose elsewhere in the spec saying some page is unbuilt exempts nothing.
+3. **It is SELF-CLEARING, and this is the load-bearing half.** Once the route exists, the marker is itself an offence. Without that, a page built and later deleted keeps its exemption and the guard goes quiet about exactly the drift it is for. An exception that outlives its reason is how a guard turns advisory with nobody deciding that it should.
+
 ## A registration is proven by BUILDING the container, not by finding its text
 
 Trace: `#3450`. Guard: `ProductionServiceGraphTests` (`tests/Integration/FlowOS.Tests.Integration.Web/`).
