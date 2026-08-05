@@ -8,9 +8,15 @@ namespace FlowOS.Tests.Architecture.Web;
 /// overlapping component operations race on it and crash (#2453). Per ADR-0014, a migrated
 /// Web-layer I*Client implementation isolates each operation in its own DI child scope
 /// (IServiceScopeFactory, see StudioSettingsClient) instead of constructor-injecting a
-/// circuit-lifetime Scoped repository/handler/DbContext. This allowlist tracks clients not yet
-/// migrated (#3406 tracks the rollout; #2454 opened it and is closed) — remove a name only once
-/// its class stops constructor-injecting a circuit-lifetime dependency; do not add new names to it.
+/// circuit-lifetime Scoped repository/handler/DbContext. This allowlist tracked clients not yet
+/// migrated; it is now EMPTY — every Web client is migrated, and both allowlists in this file were
+/// emptied by #3586, which finished the feed-source half. Do not add new names to either.
+///
+/// The rollout lost its tracking issue twice — #2454 opened it and closed with 17 clients still
+/// listed; #3406 restored the tracking and closed with three feed sources still listed (#3586). Both
+/// times a reader following the pointer landed on a finished issue and read the remainder as done.
+/// That is why there is no issue pointer here any more: the guards below ARE the tracker, and an
+/// empty allowlist is a fact the test enforces rather than a claim a comment makes.
 /// </summary>
 public sealed class WebClientScopeIsolationGuardTests
 {
@@ -125,7 +131,17 @@ public sealed class WebClientScopeIsolationGuardTests
         // IServiceScopeFactory child scope.
     };
 
-    private static readonly string[] CircuitLifetimeSuffixes = ["Repository", "Handler"];
+    // "Query" joined this list in #3586, and how it got there is the point. AchievementsFeedSource
+    // constructor-injected IProEntitlementQuery — AddScoped over ISubscriptionRepository, so the circuit's
+    // PlatformDbContext — and sat on the /me/feed ring reported CLEAN, because the detector matched names
+    // and that name ends in Query. The ring build beside it already read the SAME dependency from a child
+    // scope (#3200), so the codebase knew the dependency was hazardous while the guard blessed it.
+    //
+    // That is the THIRD suffix to slip past (Client → #3440, Query → here), which says the shape of this
+    // check is wrong rather than its contents: a name is not a lifetime. #3587 replaces it with the real
+    // question — is this parameter registered Scoped in the app's own ServiceCollection? — which needs no
+    // list at all. Until then, adding a suffix here is a patch on a detector that will be blind again.
+    private static readonly string[] CircuitLifetimeSuffixes = ["Repository", "Handler", "Query"];
 
     [Fact]
     public void MigratedWebClients_DoNotConstructorInjectCircuitLifetimeDependencies()
@@ -158,9 +174,13 @@ public sealed class WebClientScopeIsolationGuardTests
             offenders.Count == 0,
             "These migrated Web clients still constructor-inject a circuit-lifetime Scoped dependency " +
             "(repository/handler/DbContext) instead of resolving it per-operation via IServiceScopeFactory " +
-            $"(#3406, ADR-0014): {string.Join("; ", offenders)}");
+            $"(ADR-0014): {string.Join("; ", offenders)}");
     }
 
+    // DORMANT while the allowlist is empty (#3586) — with no names on it this can never fail, so do not
+    // read it as live protection. It guards the one thing the check above cannot: a name left on the list
+    // after its class was renamed or deleted, which would silently exempt nothing while looking like it
+    // exempts something. It wakes up only if a name is ever added back, which the rule above forbids.
     [Fact]
     public void NotYetMigratedAllowlist_HasNoStaleEntries()
     {
@@ -180,6 +200,9 @@ public sealed class WebClientScopeIsolationGuardTests
     // IPractitionerScheduleClient) PASSED this guard while carrying the whole race onto the /me/feed
     // ring — the same surface and the same shape as #3396. A guard that reads the suffix rather than
     // the lifetime blesses whatever renames itself.
+    // DORMANT while NotYetMigrated is empty (#3586) — with no names on the list this can never return true,
+    // so the third clause of IsCircuitLifetimeDependency below is a no-op today. Do not read it as live
+    // protection for the wrapped case; the live protection is that no unmigrated client exists to wrap.
     private static bool IsUnmigratedClientInterface(Type type) =>
         type.Name.StartsWith('I') && NotYetMigrated.Contains(type.Name[1..]);
 
@@ -223,9 +246,23 @@ public sealed class WebClientScopeIsolationGuardTests
         // StudioInstructorRepository.GetByLinkedActorIdsAsync, degraded by SafeLoadAsync into an empty
         // cell. Each load now opens its own IServiceScopeFactory child scope; the race itself is covered
         // behaviourally by TeacherFeedSourceScopeIsolationTests (the shape guard here cannot see a race).
-        "DiscoveryFeedSource",
-        "HostFeedSource",
-        "NewStudentsFeedSource",
+        // DiscoveryFeedSource migrated (#3586): it held GetPublicOpenSlotsHandler + ITenantRepository +
+        // IHallRepository + GetOwnPractitionerProfileHandler and backs the Discover cell straight off the
+        // circuit. Its followed-teacher / followed-studio / tracked-actor legs were already safe — they
+        // resolve it from their own child scope (#3200) — so only the direct Discover path carried the
+        // race. IPersonAvatarClient stays constructor-injected: it opens its own scope per operation.
+        // HostFeedSource migrated (#3586): it held GetHostFeedHandler + ITenantRepository +
+        // IHallRepository and backs the «Студія» ring cell — the exact twin of TeacherFeedSource (#3574).
+        // NewStudentsFeedSource migrated (#3586): it held GetNewStudentsForTeacherHandler +
+        // GetOwnPractitionerProfileHandler and backs the «Нові учні» ring cell. IPersonAvatarClient and
+        // IDisciplineTaxonomyReader stay constructor-injected — the first opens its own scope per
+        // operation, the second is AddSingleton over an in-memory taxonomy, so neither is circuit-lifetime.
+        //
+        // These last three differ from the earlier entries in ONE way worth recording, so nobody copies
+        // the wrong narrative onto them: the two ring cells are NOT wrapped in SafeLoadAsync
+        // (DefaultActiveFeedStore line ~118 — a dedicated lens that fails should surface its own error),
+        // so a lost race there was loud, not the calm empty cell of #3396. Fixed on shape, not on a
+        // captured live exception.
         // #3406 — these were never migrated; they were INVISIBLE. Both inject an unmigrated client
         // rather than a bare handler, and until #3440 the check read the type-name suffix, so
         // "Client" slipped past a list of Repository/Handler/DbContext and the guard reported them clean.
@@ -275,6 +312,7 @@ public sealed class WebClientScopeIsolationGuardTests
             $"{string.Join("; ", offenders)}");
     }
 
+    // DORMANT while the allowlist is empty (#3586) — same reading as NotYetMigratedAllowlist_HasNoStaleEntries.
     [Fact]
     public void FeedSourceAllowlist_HasNoStaleEntries()
     {

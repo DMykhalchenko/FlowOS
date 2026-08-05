@@ -5,6 +5,7 @@ using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using FlowOS.Web.Gamification;
 using FlowOS.Web.Localization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Xunit;
 
@@ -105,8 +106,18 @@ public sealed class AchievementsFeedSourceTests
     private static AchievementsFeedSource Source(params TenantAchievementView[] views) =>
         Source(true, views);
 
-    private static AchievementsFeedSource Source(bool isPro, params TenantAchievementView[] views) =>
-        new(new FakeGamificationAdminClient(views), Localizer(), new FakeProEntitlement(isPro));
+    // #3586 — the Pro gate is resolved per load from a child scope (ADR-0014), not constructor-injected,
+    // so the double now has to be reached through a container rather than handed straight in.
+    private static AchievementsFeedSource Source(bool isPro, params TenantAchievementView[] views)
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IProEntitlementQuery>(_ => new FakeProEntitlement(isPro));
+        var provider = services.BuildServiceProvider();
+        return new AchievementsFeedSource(
+            new FakeGamificationAdminClient(views),
+            Localizer(),
+            provider.GetRequiredService<IServiceScopeFactory>());
+    }
 
     // The REAL resource set (same ResourcesPath the app configures — the "Localization" segment comes from
     // PublicResource's own namespace), so a missing or renamed key fails this test rather than passing

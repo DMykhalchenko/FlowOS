@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Gamification;
 using FlowOS.Web.Localization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
 namespace FlowOS.Web.Feed;
@@ -16,15 +17,24 @@ namespace FlowOS.Web.Feed;
 // «зараз». That is not a degenerate feed; it is what a projection of facts looks like on a time axis.
 internal sealed class AchievementsFeedSource
 {
+    // #3586 / ADR-0014 — IProEntitlementQuery is registered AddScoped over ISubscriptionRepository, so
+    // constructor-injecting it bound this source to the circuit's PlatformDbContext and raced the rest of
+    // the /me/feed ring on it. The ring build already reads the SAME dependency from its own child scope
+    // (DefaultActiveFeedStore, #3200); this source did not, and the guard beside it could not say so,
+    // because its detector matches the type-name suffixes Repository/Handler/DbContext and this one ends
+    // in Query. That blind spot is the third of its kind (Client → #3440) and is what #3587 is about.
     private readonly IGamificationAdminClient _achievements;
     private readonly IStringLocalizer<PublicResource> _localizer;
-    private readonly IProEntitlementQuery _entitlement;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public AchievementsFeedSource(IGamificationAdminClient achievements, IStringLocalizer<PublicResource> localizer, IProEntitlementQuery entitlement)
+    public AchievementsFeedSource(
+        IGamificationAdminClient achievements,
+        IStringLocalizer<PublicResource> localizer,
+        IServiceScopeFactory scopeFactory)
     {
         _achievements = achievements;
         _localizer = localizer;
-        _entitlement = entitlement;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<IReadOnlyList<IEventFeedItem>> GetAsync(
@@ -33,8 +43,12 @@ internal sealed class AchievementsFeedSource
         // #3182 — Gamification is a Pro feature: a non-Pro studio has no «Досягнення» cell. Returning empty
         // drops the cell from the ring (the feed omits an empty source), so nav follows automatically — the
         // studio never accrued anything either (the trigger is gated too), so this is not hiding real data.
-        if (!await _entitlement.IsProAsync(tenantId, cancellationToken).ConfigureAwait(false))
-            return [];
+        await using (var scope = _scopeFactory.CreateAsyncScope())
+        {
+            var entitlement = scope.ServiceProvider.GetRequiredService<IProEntitlementQuery>();
+            if (!await entitlement.IsProAsync(tenantId, cancellationToken).ConfigureAwait(false))
+                return [];
+        }
 
         var achievements = await _achievements
             .GetInWindowAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
