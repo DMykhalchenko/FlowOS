@@ -145,12 +145,13 @@
     }
 
     /* Selected rows tone in their element colour (theme-aware washi tokens, #2458 — mirrors
-       DisciplineChips). An unrecognized element falls back to the plain .on tone above. */
-    .ob-disc-row.on.el-wood  { color: var(--wood);  background: color-mix(in srgb, var(--wood) 8%, transparent); }
-    .ob-disc-row.on.el-fire  { color: var(--fire);  background: color-mix(in srgb, var(--fire) 8%, transparent); }
-    .ob-disc-row.on.el-earth { color: var(--earth); background: color-mix(in srgb, var(--earth) 8%, transparent); }
-    .ob-disc-row.on.el-metal { color: var(--metal); background: color-mix(in srgb, var(--metal) 8%, transparent); }
-    .ob-disc-row.on.el-water { color: var(--water); background: color-mix(in srgb, var(--water) 8%, transparent); }
+       DisciplineChips). An unrecognized element falls back to the plain .on tone above.
+       #3595 — plane in the element tone, label in its -ink twin, same as the chips. */
+    .ob-disc-row.on.el-wood  { color: var(--wood-ink);  background: color-mix(in srgb, var(--wood) 8%, transparent); }
+    .ob-disc-row.on.el-fire  { color: var(--fire-ink);  background: color-mix(in srgb, var(--fire) 8%, transparent); }
+    .ob-disc-row.on.el-earth { color: var(--earth-ink); background: color-mix(in srgb, var(--earth) 8%, transparent); }
+    .ob-disc-row.on.el-metal { color: var(--metal-ink); background: color-mix(in srgb, var(--metal) 8%, transparent); }
+    .ob-disc-row.on.el-water { color: var(--water-ink); background: color-mix(in srgb, var(--water) 8%, transparent); }
 
     .ob-error {
         margin: 0;

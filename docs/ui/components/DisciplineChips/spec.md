@@ -22,8 +22,9 @@ Discipline category body: **line-field search + canon chips + error**. Extracted
 
 ## Behaviour (§2)
 
-- **No per-chip подложка.** Unselected = plain text tap-target (no box). **Selected = a tonal plane + text in the discipline's у-сін element colour** (`--wood/--fire/--earth/--metal/--water`).
-- **The element is never labelled — colour is the only signal.** Flat, logically-ordered wrap.
+- **No per-chip подложка.** Unselected = plain text tap-target (no box). **Selected = a tonal plane in the discipline's у-сін element colour** (`--wood/--fire/--earth/--metal/--water`) **+ the label in that element's `-ink` twin** (`--wood-ink/--fire-ink/--earth-ink/--metal-ink/--water-ink`, #3595).
+- **Why the label is not the base tone.** The plane is a 14% wash of the element, so the label sits on something within a hair of plain paper — and the base tones measure 2.01–3.01:1 there in light (`--metal` 2.01, `--earth` 2.06, `--wood` 2.53, `--fire` 3.01, `--water` 4.05). Every one of them passes in **dark**, which is why a single-theme look never caught it. The twin holds the **same hue** (drift ≤ 0.7°) and moves only lightness/saturation, so the label still reads as the same element as its aura — the owner's explicit condition when ruling this on 2026-08-05.
+- **The element is never labelled — colour is the only signal.** Flat, logically-ordered wrap. That rule is about never *spelling out* the element in words; it is not a licence for text under AA.
 - Search = the ratified line-field with a leading icon.
 
 ## Composition

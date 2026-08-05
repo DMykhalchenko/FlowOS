@@ -94,7 +94,7 @@
 
 .auth-forgot {
     font-size: var(--text-sm, 13px);
-    color: var(--wave);
+    color: var(--wave-ink);
     text-decoration: underline;
     text-underline-offset: 2px;
 }

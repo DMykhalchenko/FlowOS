@@ -118,7 +118,7 @@
 .tr-note {
     display: flex; gap: 9px; align-items: flex-start;
     padding: 11px 13px; border-radius: 12px;
-    background: var(--ai-lo); color: var(--ai);
+    background: var(--ai-lo); color: var(--ai-ink);
 }
 .tr-note-ic { flex-shrink: 0; display: inline-flex; margin-top: 1px; }
 .tr-note-tx { font-size: 11.5px; line-height: 1.5; }

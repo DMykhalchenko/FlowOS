@@ -283,13 +283,31 @@
     /* 水 wave — water blue — brand flow motif */
     --wave:    #4a6075;
     --wave-lo: rgba(74,96,117,.14);
+    /* Light --wave clears the plain papers (4.85:1) and fails only on its own --wave-lo wash (4.07:1) —
+       the same shape as --rose-ink in #3590, and the reason the twin is measured against the PAIR and
+       not the token: 4.72:1 worst (#3595). */
+    --wave-ink: #425669;
 
-    /* Washi discipline elements — mastery-map palette */
+    /* Washi discipline elements — mastery-map palette.
+       The base tone is the PLANE, the aura and the line. The -ink twin is the LABEL: on the 14% chip
+       plane in light these read 2.01-4.05:1, so a discipline's own name was the least readable word on
+       the surface (#3595, owner ruling 2026-08-05 — option (a) of three). Each twin holds the SAME HUE
+       (drift <= 0.7 degrees) and moves only lightness/saturation, so the label and the aura beside it
+       still read as one element; that was the explicit condition of the ruling. Worst measured pair,
+       across the paper family and the 8%/14% element planes: wood 4.78, fire 4.72, earth 4.76,
+       metal 4.84, water 4.72 — headroom over 4.50 on purpose, a value landing on the floor flips on a
+       rounding difference between two implementations (#3590). */
     --wood:  #6f8a4e;
     --fire:  #b25a42;
     --earth: #bb8a3e;
     --metal: #9a958c;
     --water: #4a6075;
+
+    --wood-ink:  #4a5c34;
+    --fire-ink:  #8d3d28;
+    --earth-ink: #705325;
+    --metal-ink: #5b5750;
+    --water-ink: #425669;
 
     /* 黄土 ouchre — warm secondary */
     --ouchre:    #b87333;
@@ -309,6 +327,10 @@
     /* Accent — rare */
     --ai:    #3a5466;
     --ai-lo: rgba(58,84,102,.10);
+    /* --ai text almost always sits on an --ai-lo/12%/18% wash of itself, where light measured 4.58:1 —
+       over the bar but with no headroom. The twin adds it (4.78:1 worst); dark is the real failure and
+       is fixed below (#3595). */
+    --ai-ink: #385163;
     --sakura:#c08a7a;
 
     /* Qualitative series — categorical, no inherent meaning (e.g. distinguishing
@@ -475,16 +497,33 @@
     /* 水 wave — water blue — brand flow motif */
     --wave:    #6a86a0;
     --wave-lo: rgba(106,134,160,.16);
+    /* Dark --wave clears the base paper (4.73:1) but only 3.70:1 on the raised --paper-3 a sheet or an
+       auth card actually paints on — and links are exactly what sits there; worse still on its own
+       --wave-lo wash. Worst pair after the lift: 4.76:1 (#3595). */
+    --wave-ink: #96a9bc;
 
-    /* Washi discipline elements — mastery-map palette */
+    /* Washi discipline elements — mastery-map palette. The -ink twins are the LABEL (see the light
+       block for the ruling). Dark is NOT the failing theme for the elements — all five clear plain
+       dark paper — but four of them drop under 4.50 on their own 8%/14% plane over the raised papers,
+       so the twins are lightened here rather than aliased to the base tone, the same call as
+       --ouchre-ink/--take-ink in #3590. Worst pair: wood 4.81, fire 4.73, earth 4.77, metal 4.76,
+       water 4.72. */
     --wood:  #8ba566;
     --fire:  #ca6e54;
     --earth: #cf9f54;
     --metal: #b0aaa0;
     --water: #6a86a0;
 
+    --wood-ink:  #8eb754;
+    --fire-ink:  #dc927d;
+    --earth-ink: #daa149;
+    --metal-ink: #b4ab9c;
+    --water-ink: #8aa7c3;
+
     --ai:    #6a8aa0;
     --ai-lo: rgba(106,138,160,.12);
+    /* 3.05:1 on its own 18% wash over the raised paper — the CRM avatar's initials (#3595). */
+    --ai-ink: #96acbc;
     --sakura:#c08a7a;
 
     /* Qualitative series — dark lightens, same as --take/--ouchre above */

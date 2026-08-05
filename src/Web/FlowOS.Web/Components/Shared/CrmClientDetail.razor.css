@@ -16,7 +16,7 @@
     border-radius: 50%;
     background: color-mix(in srgb, var(--ai) 18%, var(--paper-1));
     border: 1.5px solid var(--ai);
-    color: var(--ai);
+    color: var(--ai-ink);
     display: flex;
     align-items: center;
     justify-content: center;
