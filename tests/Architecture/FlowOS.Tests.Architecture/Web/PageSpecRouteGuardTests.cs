@@ -42,6 +42,30 @@ namespace FlowOS.Tests.Architecture.Web;
 /// A cell that declares neither a route nor <c>none</c> is reported rather than skipped.
 /// Position-based parsing fails silently when the position changes, and silence in a
 /// guard reads as a pass — so reformatting the table cannot quietly switch it off.</para>
+///
+/// <para><b>#3631 — CANON IS WRITTEN BEFORE CODE, AND THIS GUARD FORBADE THE FIRST HALF.</b>
+/// <c>AGENTS.md</c> requires the canon spec to be updated <i>spec-first, BEFORE writing code</i>,
+/// and a new page's spec therefore lands with no <c>@page</c> anywhere — which read here as the
+/// drift the guard exists to catch. The two are not the same thing at all: one is a spec whose
+/// route was renamed or deleted out from under it, the other is a spec whose route has not been
+/// built <i>yet</i>, deliberately, as a tracked step. The rule and the guard disagreed, and the
+/// guard won by default; the price was that a canon-only PR could not go green, so the canon
+/// would have had to arrive with the code it is supposed to precede.
+///
+/// So a spec may declare its page <c>not yet created</c> — in the <c>**Page file**</c> cell, which
+/// is the metadata position that describes the code artifact, and only with the issue that builds
+/// it: <c>| **Page file** | `…/StudioPublicHomePage.razor` — **not yet created** (#3629) |</c>. That
+/// is where an author writes it unprompted, which is how this spec already read before the guard was
+/// consulted at all. Same discipline as a
+/// <c>[Fact(Skip=…)]</c>, which the repository already requires to carry a <c>#N</c>: a bare
+/// keyword would be the "any spec may opt out" escape hatch this guard was written to refuse,
+/// and a number makes the exception answerable to something.
+///
+/// It is also SELF-CLEARING, which is what keeps it from becoming a permanent silencer: once
+/// the route exists, the marker is itself an offence. Without that half, a page built and later
+/// deleted would keep its marker and the guard would stay quiet about exactly the drift it is
+/// for — the exception outliving its reason, which is how a guard goes advisory without anyone
+/// deciding that it should.</para>
 /// </summary>
 public sealed class PageSpecRouteGuardTests
 {
@@ -70,6 +94,18 @@ public sealed class PageSpecRouteGuardTests
 
     private static readonly Regex Param =
         new(@"\{[^}]*\}", RegexOptions.Compiled);
+
+    // #3631: the **Page file** cell — the metadata position that already describes the code artifact,
+    // which is where an author writes this without being told to (Yoda had written exactly this line
+    // in the /s/{Slug} spec before the guard was ever consulted). Read positionally, like the route
+    // itself: only this cell's own text, never the rest of the row.
+    private static readonly Regex PageFileCellBody =
+        new(@"\*\*Page file\*\*\s*\|([^|]*)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    // "not yet created"/"not built yet" AND the issue that builds it. Both halves are required: the
+    // words alone would be the keyword escape hatch this guard refuses, and a bare number is prose.
+    private static readonly Regex PlannedMarker =
+        new(@"not\s+(?:yet\s+created|built\s+yet)\b[^#|]*#(\d+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     [Fact]
     public void EveryPageSpecRoute_ExistsInCode()
@@ -118,7 +154,10 @@ public sealed class PageSpecRouteGuardTests
         string specLabel, IEnumerable<string> lines, Func<string, bool> routeExists)
     {
         var offenders = new List<string>();
-        foreach (var line in lines.Where(l => RouteMetaLine.IsMatch(l)))
+        var all = lines as IReadOnlyList<string> ?? lines.ToList();
+        var plannedBy = PlannedBy(all);
+
+        foreach (var line in all.Where(l => RouteMetaLine.IsMatch(l)))
         {
             var declared = DeclaredRoute(line);
             if (declared is null)
@@ -133,10 +172,45 @@ public sealed class PageSpecRouteGuardTests
             }
 
             if (!routeExists(declared))
-                offenders.Add($"{specLabel}: declares `{declared}` (no matching @page, and no static bundle under wwwroot)");
+            {
+                // #3631: not built YET is a different claim from drifted, and only when it names the
+                // issue that builds it.
+                if (plannedBy is null)
+                    offenders.Add(
+                        $"{specLabel}: declares `{declared}` (no matching @page, and no static bundle under wwwroot). "
+                        + "If the canon is deliberately ahead of the code, say so in the **Page file** cell and name "
+                        + "the issue that builds it: `… — not yet created (#N)`.");
+            }
+            else if (plannedBy is not null)
+            {
+                // The self-clearing half. An exception that outlives its reason silences the guard for
+                // the route it was granted to, forever.
+                offenders.Add(
+                    $"{specLabel}: declares `{declared}` as not built yet (#{plannedBy}), but the route EXISTS — "
+                    + "drop the marker, or the guard stays quiet about this route if it is ever removed.");
+            }
         }
 
         return offenders;
+    }
+
+    /// <summary>
+    /// The issue a spec names as the one that will create its page file, or null when it makes no
+    /// such claim. Read from the <c>**Page file**</c> cell only, and only when the words and a
+    /// <c>#N</c> appear together in it.
+    /// </summary>
+    internal static string? PlannedBy(IEnumerable<string> lines)
+    {
+        foreach (var line in lines)
+        {
+            var cell = PageFileCellBody.Match(line);
+            if (!cell.Success) continue;
+
+            var m = PlannedMarker.Match(cell.Groups[1].Value);
+            if (m.Success) return m.Groups[1].Value;
+        }
+
+        return null;
     }
 
     [Theory]
@@ -181,6 +255,60 @@ public sealed class PageSpecRouteGuardTests
 
         Assert.Single(offenders);
         Assert.Contains("UNCHECKED", offenders[0]);
+    }
+
+    // ---- #3631: canon ahead of code ----
+
+    private static readonly string[] SpecAheadOfCode =
+    [
+        "| **Route** | `/s/{Slug}` |",
+        "| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor` — **not yet created** (#3629) |",
+    ];
+
+    [Fact]
+    public void ARouteNotBuiltYet_IsAllowedWhenTheSpecNamesTheIssueThatBuildsIt()
+        => Assert.Empty(Offenders("fixture/spec.md", SpecAheadOfCode, _ => false));
+
+    [Fact]
+    public void ARouteNotBuiltYet_WithNoIssueNamed_IsStillReported()
+    {
+        // The control on the exception itself: the words alone are the keyword escape hatch this
+        // guard refuses, so without a #N nothing changes and the route is still an offence.
+        var offenders = Offenders(
+            "fixture/spec.md",
+            ["| **Route** | `/s/{Slug}` |", "| **Page file** | `StudioPublicHomePage.razor` — not yet created |"],
+            _ => false);
+
+        Assert.Single(offenders);
+        Assert.Contains("/s/{Slug}", offenders[0]);
+    }
+
+    [Fact]
+    public void TheMarker_ExpiresOnceTheRouteExists()
+    {
+        // Self-clearing: an exception that survives its reason would silence the guard for this
+        // route permanently — including the day the page is deleted.
+        var offenders = Offenders("fixture/spec.md", SpecAheadOfCode, _ => true);
+
+        Assert.Single(offenders);
+        Assert.Contains("EXISTS", offenders[0]);
+    }
+
+    [Fact]
+    public void TheMarkerIsReadFromThePageFileCellOnly_NotFromProseElsewhereInTheSpec()
+    {
+        // The same declaration-vs-mention rule #3063 established for the route itself: a sentence in
+        // the body saying some page is not yet created must not exempt this spec's own route.
+        var offenders = Offenders(
+            "fixture/spec.md",
+            [
+                "| **Route** | `/admin/never-built` |",
+                "The sibling studio page is not yet created (#3629), so this cell links nowhere for now.",
+            ],
+            _ => false);
+
+        Assert.Single(offenders);
+        Assert.Contains("/admin/never-built", offenders[0]);
     }
 
     /// <summary>
