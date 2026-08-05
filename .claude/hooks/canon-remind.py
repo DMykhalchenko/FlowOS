@@ -7,15 +7,30 @@ canon-check (which catches drift at commit time) by surfacing the canon at edit 
 This is a reactive SAFETY NET, not the preventive gate: PostToolUse fires *after* the edit,
 so it can't enforce read-canon-first — that stays the frontend-ux skill's job. It just makes
 sure the right canon is in view. Non-blocking, deduped per surface per session, fail-open.
+
+READ-BACK (flowos-ops#955). The #916 decision kept this hook on a raw fire count (1 firing /
+2 sessions) — evidence it SPOKE, not that it REACHED anyone, which is the exact standard that
+let it stay mute for months before #2545. It now names a concrete canon spec.md path per
+firing (when one resolves) and records whether a later Read lands on it, using the same
+mechanism `context-surface` proved out (flowos-ops#3028) — see hook_readback.py.
 """
 import json
 import os
 import re
 import sys
 
+import hook_readback as rb
+
+HOOK_NAME = "canon-remind"
+
 
 def resolve_canon(root, fp):
-    """Return the canon reminder for a src/Web UI surface, or None if not applicable.
+    """Return (message, canon_path) for a src/Web UI surface, or (None, None) if not applicable.
+
+    canon_path is the concrete docs/ui spec.md this firing names, when one is resolvable — the
+    path record_read compares a later Read against. It is None when the surface resolves to no
+    single file (route unresolved, or the surface is a best-effort pointer only): such a firing
+    is still real and still counted, just not folded into the read-rate ratio (see hook_readback).
 
     Component (docs/ui/components/<Name>/ exists) → the concrete component canon path.
     Page → resolve the canon by the file's own `@page "/route"` directive (a class name like
@@ -23,12 +38,15 @@ def resolve_canon(root, fp):
     """
     fp = fp.replace("\\", "/")
     if "src/Web/" not in fp or not (fp.endswith(".razor") or fp.endswith(".razor.css")):
-        return None
+        return None, None
     stem = os.path.basename(fp).removesuffix(".css").removesuffix(".razor")
     if not stem:
-        return None
+        return None, None
 
     if os.path.isdir(os.path.join(root, "docs/ui/components", stem)):
+        canon_path = f"docs/ui/components/{stem}/spec.md"
+        if not os.path.isfile(os.path.join(root, canon_path)):
+            canon_path = None  # the component dir exists, but not (yet) its spec.md
         canon = f"docs/ui/components/{stem}/ (spec.md + mockup.html + component-canon.md §)"
         resolve = f"flowos canon {stem}"
     else:
@@ -41,20 +59,53 @@ def resolve_canon(root, fp):
         except Exception:
             pass
         if route:
+            canon_path = f"docs/ui/pages{route}/spec.md"
+            if not os.path.isfile(os.path.join(root, canon_path)):
+                canon_path = None  # route resolved, but no spec.md sits at the expected path
             canon = f"its page canon at docs/ui/pages/… for route {route}"
             resolve = f"flowos canon {route}"
         else:
+            canon_path = None
             canon = f"docs/ui/components/{stem}/ (if a component) or its page canon via the file's @page route"
             resolve = f"flowos canon {stem}  # or the @page route"
 
-    return (
+    message = (
         f"📐 docs/ui canon-check ({stem}): read {canon} for this surface. "
         f"If the design changes, update the canon SPEC-FIRST (mockup + spec + §) — never a parallel mockup "
         f"(AGENTS.md hard gate). Resolve with '{resolve}'."
     )
+    return message, canon_path
 
 
-def main():
+def main(argv=None):
+    argv = argv if argv is not None else sys.argv
+
+    # PostToolUse(Read) mode: mark a previously-surfaced canon path as opened. Prints nothing —
+    # a PostToolUse hook's stdout never reaches the agent anyway (#2545); this is a measurement
+    # sink, read back later via --report.
+    if len(argv) > 1 and argv[1] == "--record-read":
+        try:
+            payload = json.load(sys.stdin)
+        except Exception:
+            return 0
+        root = os.environ.get("CLAUDE_PROJECT_DIR", ".")
+        session_id = str(payload.get("session_id") or "")
+        read_path = str((payload.get("tool_input") or {}).get("file_path") or "")
+        path = rb.state_path(HOOK_NAME, session_id)
+        state = rb.load_state(path)
+        if rb.record_read(state, read_path, root):
+            rb.save_state(path, state)
+        return 0
+
+    if len(argv) > 1 and argv[1] == "--report":
+        if len(argv) > 2:
+            state, scope = rb.load_state(rb.state_path(HOOK_NAME, argv[2])), f"session {argv[2]}"
+        else:
+            states = rb.all_session_states(HOOK_NAME)
+            state, scope = rb.merge_states(states), f"all {len(states)} recorded session(s)"
+        sys.stdout.write(rb.format_report(state, scope, "canon-remind") + "\n")
+        return 0
+
     try:
         payload = json.load(sys.stdin)
         ti = payload.get("tool_input") or {}
@@ -63,7 +114,7 @@ def main():
 
     fp = ti.get("file_path") or ti.get("notebook_path") or ""
     root = os.environ.get("CLAUDE_PROJECT_DIR", ".")
-    message = resolve_canon(root, fp)
+    message, canon_path = resolve_canon(root, fp)
     if not message:
         return 0
 
@@ -71,18 +122,26 @@ def main():
 
     # Dedupe per session + surface so the reminder lands once per surface, not per keystroke.
     session = str(payload.get("session_id") or "s")
-    state = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"flowos-canon-remind-{session}.seen")
+    seen_file = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"flowos-canon-remind-{session}.seen")
     try:
-        seen = set(open(state, encoding="utf-8").read().split("\n")) if os.path.exists(state) else set()
+        seen = set(open(seen_file, encoding="utf-8").read().split("\n")) if os.path.exists(seen_file) else set()
     except Exception:
         seen = set()
     if stem in seen:
         return 0
     try:
-        with open(state, "a", encoding="utf-8") as fh:
+        with open(seen_file, "a", encoding="utf-8") as fh:
             fh.write(stem + "\n")
     except Exception:
         pass
+
+    rb_path = rb.state_path(HOOK_NAME, session)
+    rb_state = rb.load_state(rb_path)
+    if canon_path:
+        rb.record_surfaced(rb_state, canon_path)
+    else:
+        rb.record_untracked(rb_state, "no concrete spec.md resolved (route/component unresolved)")
+    rb.save_state(rb_path, rb_state)
 
     # A PostToolUse hook's plain stdout does NOT reach the agent — it is shown to the user and
     # dropped (proved live, #2545: the hook printed correctly by hand and the agent received
@@ -96,4 +155,11 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except BaseException:
+        # A reminder hook must never fail a tool result — not a corrupt state file, not an
+        # unreadable payload, nothing (same fail-open contract as context-surface.py).
+        sys.exit(0)

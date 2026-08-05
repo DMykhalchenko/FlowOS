@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Tests for diagram-remind.py — run: python3 .claude/hooks/diagram-remind.test.py"""
 import importlib.util
+import json
 import os
+import pathlib
+import subprocess
 import sys
+import tempfile
 
 spec = importlib.util.spec_from_file_location(
     "diagram_remind", os.path.join(os.path.dirname(__file__), "diagram-remind.py"))
@@ -91,6 +95,68 @@ payload = _json.loads(buf.getvalue())
 check("emits json, not bare text", isinstance(payload, dict))
 check("addresses PostToolUse", payload["hookSpecificOutput"]["hookEventName"] == "PostToolUse")
 check("delivers as additionalContext", payload["hookSpecificOutput"]["additionalContext"] == "hello")
+
+# --- read-back (flowos-ops#955), driven as real SUBPROCESSES ---------------------------------
+# So the fail-open guard inside `if __name__ == "__main__"` is actually reached — importlib
+# never executes that block (same reasoning as context-surface.test.py's delivery section).
+HOOK = pathlib.Path(__file__).with_name("diagram-remind.py")
+
+with tempfile.TemporaryDirectory() as root:
+    state_home = os.path.join(root, "tmp")
+    os.makedirs(state_home, exist_ok=True)
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=root, TMPDIR=state_home)
+    domain_file = "src/Modules/Scheduling/FlowOS.Modules.Scheduling.Domain/Entities/ScheduleSlot.cs"
+    os.makedirs(os.path.join(root, os.path.dirname(domain_file)), exist_ok=True)
+    pathlib.Path(root, domain_file).write_text("class ScheduleSlot {}", encoding="utf-8")
+
+    def hook(session, fp, argv_extra=None, input_override=None):
+        payload = {"session_id": session, "tool_input": {"file_path": fp}}
+        return subprocess.run(
+            [sys.executable, str(HOOK), *(argv_extra or [])],
+            input=input_override if input_override is not None else json.dumps(payload),
+            capture_output=True, text=True, env=env)
+
+    # Structural half, diagram NOT YET generated → untracked (no file exists to read).
+    hook("s-notgen", domain_file)
+    report = hook("s-notgen", "", ["--report", "s-notgen"]).stdout
+    check("structural half before generation → untracked, not a guessed path",
+          "firing(s) named no trackable file" in report and "structural half fired before" in report)
+
+    # Structural half, diagram GENERATED → trackable, and the marker is load-bearing.
+    diagram_dir = os.path.join(root, ".tmp/flowos/diagrams/modules")
+    os.makedirs(diagram_dir, exist_ok=True)
+    pathlib.Path(diagram_dir, "Scheduling.mmd").write_text("classDiagram", encoding="utf-8")
+
+    hook("s-gen", domain_file)
+    report = hook("s-gen", "", ["--report", "s-gen"]).stdout
+    check("structural half after generation → trackable path surfaced",
+          ".tmp/flowos/diagrams/modules/Scheduling.mmd" in report and "READ " not in report)
+
+    r = hook("s-gen", os.path.join(root, ".tmp/flowos/diagrams/modules/Scheduling.mmd"), ["--record-read"])
+    check("--record-read subprocess exits clean", r.returncode == 0)
+    report = hook("s-gen", "", ["--report", "s-gen"]).stdout
+    check("--report reflects the read after --record-read", "READ " in report)
+
+    # CONTROL (acceptance criterion: "removing the recording call and the test goes red") — an
+    # otherwise-identical firing with NO --record-read call must stay unread in the report.
+    hook("s-unread", domain_file)
+    report = hook("s-unread", "", ["--report", "s-unread"]).stdout
+    check("without --record-read the diagram path stays unread",
+          "READ " not in report and ".tmp/flowos/diagrams/modules/Scheduling.mmd" in report)
+
+    # Behaviour half names no file at all — must be counted as fired, never folded into the ratio.
+    surface_file = "src/Web/FlowOS.Web/Feed/DiscoveryFeedSource.cs"
+    os.makedirs(os.path.join(root, os.path.dirname(surface_file)), exist_ok=True)
+    pathlib.Path(root, surface_file).write_text("class DiscoveryFeedSource {}", encoding="utf-8")
+    hook("behaviour", surface_file)
+    report = hook("behaviour", "", ["--report", "behaviour"]).stdout
+    check("behaviour half is counted as an untracked firing, honestly labelled",
+          "behaviour half (no file to name" in report and "no trackable path was ever named" in report)
+
+    # Fail-open, reached only via the real __main__ guard (importlib never executes it).
+    r = subprocess.run([sys.executable, str(HOOK), "--record-read"], input="{ not json",
+                       capture_output=True, text=True, env=env)
+    check("fail-open: malformed --record-read payload → exit 0", r.returncode == 0)
 
 if FAILED:
     print("FAILED:", ", ".join(FAILED))
