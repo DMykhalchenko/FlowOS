@@ -80,6 +80,19 @@ finds `challenge-platform` and concludes the injection is live, when what was ac
 Cloudflare's own interstitial. Always carry a positive control — `blazor.web.js` must appear in the
 same fetch — and treat its absence as "this response is not our page", not as evidence about the app.
 
+**That 403 is a property of the VPS, not of the method.** From a dev host the same fetch returns 200
+and the control passes, so the edge *is* verifiable — the first version of this note generalised one
+host's result into a limitation and very nearly left the fix with no acceptance criterion at all:
+
+```bash
+B=$(curl -s -m 20 -A "Mozilla/5.0 (X11; Linux x86_64) Chrome/151.0.0.0" https://staging.mykhalchenko.org/)
+printf "%s" "$B" | grep -c blazor.web.js      # must stay 1 — the control
+printf "%s" "$B" | grep -c challenge-platform # 1 = JS Detections is injected; 0 = clean
+```
+
+Both numbers are the reading. `0` on the second line with `0` on the first is a request that never
+reached the app, and passes for the wrong reason.
+
 ## Attack Surfaces
 
 - auth endpoints
