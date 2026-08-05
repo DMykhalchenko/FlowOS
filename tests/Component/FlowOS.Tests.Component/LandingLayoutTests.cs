@@ -40,6 +40,53 @@ public sealed class LandingLayoutTests : FlowOSTestContext
         Assert.Single(cut.FindAll("button.flow-lang-cycle"));
     }
 
+    // #3612 — the banner is the layout's, so every public page inherits identity and a way home.
+    // Asserted on the LAYOUT with an arbitrary body: a page-level render would prove only that
+    // whichever page was picked has a header, which is the state this issue was filed about.
+    [Fact]
+    public void Renders_The_Public_Banner_With_A_Way_Home()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        var brand = cut.Find("header.lp-nav a.lp-brand");
+        Assert.Equal("/", brand.GetAttribute("href"));
+        Assert.NotEmpty(brand.GetAttribute("aria-label"));
+        Assert.Single(cut.FindAll("header.lp-nav a[href='/practitioners']"));
+    }
+
+    [Fact]
+    public void Wraps_The_Body_In_The_Skip_Link_Target()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        // The skip link is useless without the landmark it names — assert the pair, not the link.
+        Assert.Equal("#lp-main", cut.Find("a.lp-skip").GetAttribute("href"));
+        Assert.Contains("Page body", cut.Find("main#lp-main").TextContent);
+    }
+
+    [Fact]
+    public void AnonymousVisitor_IsOfferedSignInAndRegister()
+    {
+        var cut = RenderLayout(authenticated: false);
+
+        Assert.Single(cut.FindAll("header.lp-nav a[href='/account/sign-in']"));
+        Assert.Single(cut.FindAll("header.lp-nav a[href='/account/sign-in?mode=register']"));
+    }
+
+    [Fact]
+    public void AuthenticatedVisitor_IsOfferedNeitherSignInNorRegister()
+    {
+        // A signed-in visitor reaches this layout mid-booking (/s/{slug}/book is [Authorize]);
+        // «Увійти»/«Почати» are nonsense to them. The rest of the bar must survive the trim —
+        // asserting only the absence would pass just as well on a banner that failed to render.
+        var cut = RenderLayout(authenticated: true);
+
+        Assert.Empty(cut.FindAll("header.lp-nav a[href^='/account/sign-in']"));
+        Assert.Single(cut.FindAll("header.lp-nav a.lp-brand"));
+        Assert.Single(cut.FindAll("header.lp-nav a[href='/practitioners']"));
+        Assert.Single(cut.FindAll("header.lp-nav button.flow-lang-cycle"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderLayout(bool authenticated)
     {
         var identity = authenticated

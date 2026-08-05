@@ -108,6 +108,68 @@ html:has(body .lp-root), body:has(.lp-root) {
     overscroll-behavior: auto;
 }
 
+/* ── Public surface (.lp-*) shared primitives ────────────────────────────────────────────────
+   #3612 — these lived in Home.razor.css while `/` was the only public page with chrome. The
+   banner now belongs to LandingLayout, so the same link/button/brand primitives are needed by
+   two scoped stylesheets; Blazor's per-component isolation would make that a verbatim copy in
+   each, and copies drift. They are namespaced `lp-` and reach only the public surface. */
+.lp-skip {
+    position: absolute;
+    left: -999px;
+    top: 8px;
+    background: var(--take-dark);
+    color: var(--ink-on-take);
+    padding: 8px 14px;
+    border-radius: 6px;
+    z-index: 30;
+}
+.lp-skip:focus { left: 12px; }
+
+.lp-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+
+.lp-link {
+    color: var(--sumi-2);
+    font-size: var(--text-md);
+    font-weight: 500;
+    text-decoration: none;
+    border-radius: 6px;
+    padding: 6px 4px;
+}
+.lp-link:hover { color: var(--take-ink); }
+/* The cookie-settings re-entry is a <button> (calls consent.js, not a nav href) — strip button chrome
+   so it reads identically to the sibling footer links. */
+button.lp-link { background: none; border: 0; cursor: pointer; font-family: inherit; }
+
+.lp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--sans);
+    font-size: var(--text-md);
+    font-weight: 400;
+    text-decoration: none;
+    border-radius: 6px;
+    padding: 9px 14px;
+    transition: background-color .15s ease, transform .1s ease;
+}
+.lp-btn-lg { padding: 13px 20px; font-size: var(--text-lg); }
+
+/* component-canon.md §3 "Buttons (NO fill)": primary is distinguished from secondary purely by
+   take colour at normal weight — no bold, no glow, no fill, no underline; press is a sunken
+   tonal shift (§1), never a shadow. The landing's CTAs predate that law (#3393 still assumed a
+   filled background) while the rest of the product has since moved to text-only keys, which is
+   what made the landing read as an older, different product (#3513). */
+.lp-btn-primary { color: var(--take-ink); }
+.lp-btn-ghost   { color: var(--sumi-2); }
+
+.lp-btn:hover  { background: var(--key-press); }
+.lp-btn:active { background: var(--key-press); transform: translateY(1px); }
+
+.lp-root :where(a, .lp-btn):focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
 input, textarea, button, select, p, span, h1, h2, h3, h4 {
     line-height: 1.35;
     letter-spacing: -0.01em;

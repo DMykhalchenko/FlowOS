@@ -2,99 +2,19 @@
    Scoped CSS. Base state fully visible — motion is purely additive (reduced-motion
    and non-supporting browsers always see content). .lp-root in LandingLayout.razor.css. */
 
-.lp-skip {
-    position: absolute;
-    left: -999px;
-    top: 8px;
-    background: var(--take-dark);
-    color: var(--ink-on-take);
-    padding: 8px 14px;
-    border-radius: 6px;
-    z-index: 20;
-}
-.lp-skip:focus { left: 12px; }
+/* #3612 — the banner, the skip link and the shared `.lp-*` link/button primitives left this file:
+   the chrome is LandingLayout's, and the primitives are now used by two scoped stylesheets, so they
+   live in app.css rather than being duplicated per scope. What stays here is the landing's own page
+   body, hero downward. */
 
 :where(h1, h2, h3) { font-family: var(--serif); color: var(--sumi); margin: 0; }
 p { margin: 0; }
 
-/* ── Nav ── */
-.lp-nav {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    background: color-mix(in srgb, var(--paper) 88%, transparent);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--line-1);
-}
-
-.lp-nav-inner,
 .lp-section-inner,
 .lp-footer-inner {
     max-width: 1080px;
     margin: 0 auto;
     padding: 0 20px;
-}
-.lp-nav-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 64px;
-    position: relative;
-    z-index: 1;
-}
-/* #3600 — the language switcher moved out of this nav into LandingLayout's fixed corner tray
-   (~50px of the top-right, safe-area aside). This nav is the only public page with chrome up
-   there, so it is the only one that has to keep clear of it. Above ~1200px the centred 1080
-   track already leaves more slack than the tray occupies; below it the CTA lands underneath —
-   measured, not assumed: at 390px the tray sat squarely over «Почати». */
-@media (max-width: 1200px) {
-    .lp-nav-inner { padding-right: 60px; }
-}
-
-.lp-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
-.lp-nav-actions { display: flex; align-items: center; gap: 14px; }
-
-/* ── Links & buttons ── */
-.lp-link {
-    color: var(--sumi-2);
-    font-size: var(--text-md);
-    font-weight: 500;
-    text-decoration: none;
-    border-radius: 6px;
-    padding: 6px 4px;
-}
-.lp-link:hover { color: var(--take-ink); }
-/* The cookie-settings re-entry is a <button> (calls consent.js, not a nav href) — strip button chrome
-   so it reads identically to the sibling footer links. */
-button.lp-link { background: none; border: 0; cursor: pointer; font-family: inherit; }
-.lp-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-family: var(--sans);
-    font-size: var(--text-md);
-    font-weight: 400;
-    text-decoration: none;
-    border-radius: 6px;
-    padding: 9px 14px;
-    transition: background-color .15s ease, transform .1s ease;
-}
-.lp-btn-lg { padding: 13px 20px; font-size: var(--text-lg); }
-
-/* component-canon.md §3 "Buttons (NO fill)": primary is distinguished from secondary purely by
-   take colour at normal weight — no bold, no glow, no fill, no underline; press is a sunken
-   tonal shift (§1), never a shadow. This page's CTAs predate that law (#3393 still assumed a
-   filled background) while the rest of the product has since moved to text-only keys, which is
-   what made the landing read as an older, different product (#3513). */
-.lp-btn-primary { color: var(--take-ink); }
-.lp-btn-ghost   { color: var(--sumi-2); }
-
-.lp-btn:hover  { background: var(--key-press); }
-.lp-btn:active { background: var(--key-press); transform: translateY(1px); }
-
-:where(a, .lp-btn):focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: 2px;
 }
 
 /* ── Tonal zones ── */
@@ -362,15 +282,6 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
 }
 .lp-footer-links { display: flex; gap: 18px; }
 .lp-copy { font-family: var(--num); font-size: var(--text-sm); color: var(--sumi-3); width: 100%; }
-
-/* On phones the top-nav "Sign in" link is redundant and overflows below ~440px. The directory link
-   (#3599) drops with it for the same reason — the hero carries a full-width entry to /practitioners
-   that the nav would only duplicate. */
-@media (max-width: 480px) {
-    .lp-nav-signin,
-    .lp-nav-browse { display: none; }
-    .lp-nav-actions { gap: 10px; }
-}
 
 /* ── Responsive ── */
 @media (min-width: 880px) {
