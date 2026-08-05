@@ -1,15 +1,37 @@
 // Raw CDP screenshot — version-independent (bypasses the playwright/chromium version drift).
-// Usage: node cdpshot.js <wsPort> <baseUrl> <email> <password> <outDir> <W>x<H> <route1> <route2> ...
+// Usage: node cdpshot.js <wsPort> <baseUrl> <email> <password> <outDir> <W>x<H> [--theme=light|dark] <route1> ...
 // Launch chromium first:  chromium --headless=new --no-sandbox --remote-debugging-port=<wsPort> --user-data-dir=/tmp/cdp about:blank &
+//
+// --theme (#3577) — the self-review checklist has always demanded "both themes", and until now this
+// shooter could not set one: the two-carrier logic lived only inside claims.js, so every "both themes"
+// screenshot taken with cdpshot.js was actually two shots of whatever theme the reused browser profile
+// happened to be holding. Omit the flag to shoot in the profile's current theme (the old behaviour);
+// pass it and the run ASSERTS the theme took effect and aborts rather than mislabelling a shot.
 const fs = require('fs');
-const { connect, setup, nav, sleep, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics } = require('./_cdp');
+const { connect, setup, nav, sleep, fillAndSubmitLogin, isDisciplinesGateActive, passDisciplinesGate, setDeviceMetrics, setTheme } = require('./_cdp');
 
-const [port, base, email, pass, outDir, vp, ...routes] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const themeArg = args.find(a => a.startsWith('--theme='));
+const theme = themeArg ? themeArg.slice('--theme='.length) : null;
+const [port, base, email, pass, outDir, vp, ...routes] = args.filter(a => a !== themeArg);
 const [W, H] = vp.split('x').map(Number);
 
+if (theme !== null && theme !== 'light' && theme !== 'dark') {
+  console.error(`ERR --theme must be light or dark, got "${theme}"`);
+  process.exit(1);
+}
+
 async function main() {
+  // The shooter used to require the caller to have created outDir, and failed at WRITE time with a bare
+  // ENOENT after doing the whole login + navigation — the work was done and thrown away.
+  fs.mkdirSync(outDir, { recursive: true });
+
   const { ws, send } = await connect(port);
   await setup(send);
+
+  let readTheme = null;
+  if (theme !== null)
+    readTheme = await setTheme(send, base, theme);
 
   // 1) go somewhere that requires auth → app redirects to the login page
   await nav(send, base + '/me/feed');
@@ -32,9 +54,26 @@ async function main() {
   for (const route of routes) {
     await nav(send, base + route);
     await sleep(1800);
+
+    // Assert the theme BEFORE capturing, per route — a redirect (the disciplines gate, an admin
+    // tenant gate) reloads the document, and this is the only moment the claim "this PNG is dark" can
+    // still be checked against the page it is about. A run that cannot confirm the state it claims to
+    // be testing must abort, not shoot: a mislabelled screenshot gets cited as evidence later.
+    if (readTheme !== null) {
+      const t = JSON.parse(await readTheme());
+      // An authed shell carries the theme on documentElement; a public surface renders it onto
+      // .lp-root server-side, and an AUTHED landing page leaves .lp-root unset on purpose (#1990) —
+      // so either carrier agreeing is enough, and neither agreeing is a failure.
+      if (t.documentElement !== theme && t.lpRoot !== theme) {
+        console.error(`ERR theme not applied on ${route}: asked ${theme}, documentElement=${t.documentElement}, .lp-root=${t.lpRoot} — refusing to shoot a mislabelled screenshot`);
+        process.exit(1);
+      }
+      console.log(`theme ok on ${route}: ${theme} (documentElement=${t.documentElement}, .lp-root=${t.lpRoot})`);
+    }
+
     const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     const name = route.replace(/\//g, '-').replace(/^-/, '') || 'root';
-    const out = `${outDir}/live-${name}.png`;
+    const out = `${outDir}/live-${name}${theme ? `-${theme}` : ''}.png`;
     fs.writeFileSync(out, Buffer.from(shot.data, 'base64'));
     console.log('captured', out);
   }

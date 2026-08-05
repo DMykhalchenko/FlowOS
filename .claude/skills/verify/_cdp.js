@@ -118,6 +118,50 @@ async function evaluate(send, expr, opts = {}) {
   return r?.result?.value;
 }
 
+// setTheme(send, baseUrl, theme) — set BOTH theme carriers, then REPORT which one took effect.
+//
+// The theme has two carriers and neither alone is the answer (#3543): an authenticated shell reads
+// localStorage['flowos-theme'] (wwwroot/js/theme.js runs an IIFE on every load and overwrites
+// <html data-theme> from it), while a PUBLIC surface renders server-side from the flowos-theme COOKIE
+// (ThemeCookie.cs, LandingLayout). Set only localStorage and a public page is photographed in the
+// other theme while documentElement still reports the one you asked for — a mislabelled screenshot,
+// which is worse than a missing one because it gets cited as evidence later.
+//
+// Worse, the CDP profile is REUSED across runs and keeps localStorage, so a run that sets no theme
+// inherits the previous run's. cdpshot.js clears cookies on start, not localStorage — so after a dark
+// pass the next "light" shot is still dark and looks entirely normal.
+//
+// So: cookie via Network.setCookie, localStorage via addScriptToEvaluateOnNewDocument (it must run
+// BEFORE theme.js on the next document, so it cannot be a post-load evaluate), then hand the caller
+// the effective values off BOTH elements and let it assert. Returns
+// {requested, documentElement, lpRoot} — read documentElement for an authed shell, .lp-root for a
+// public surface, and remember an AUTHED landing page deliberately leaves .lp-root unset so the shell
+// wins (#1990), so `lpRoot: null` is correct there rather than a failure.
+//
+// NOTE: claims.js carries its own older copy of this logic; converge them when next touching either —
+// two copies is the exact drift this module exists to prevent (see the header).
+async function setTheme(send, baseUrl, theme) {
+  const url = new URL(baseUrl);
+  await send('Network.setCookie', { name: 'flowos-theme', value: theme, domain: url.hostname, path: '/' });
+
+  // Each call registers a new script and they accumulate; drop the previous one so a light run after a
+  // dark run is not racing two setters on the same document.
+  if (setTheme._script)
+    await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: setTheme._script }).catch(() => {});
+  const r = await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `localStorage.setItem('flowos-theme', ${JSON.stringify(theme)});`,
+  });
+  setTheme._script = r?.identifier;
+
+  return async function effective() {
+    return await evaluate(send, `JSON.stringify({
+      requested: ${JSON.stringify(theme)},
+      documentElement: document.documentElement.getAttribute('data-theme'),
+      lpRoot: document.querySelector('.lp-root') ? document.querySelector('.lp-root').getAttribute('data-theme') : null,
+    })`);
+  };
+}
+
 // clickSelector(send, selector, nth) — a REAL CDP mouse event at the nth matching element's centre.
 // Blazor Server ignores a synthetic `el.click()` that carries no trusted event; a dispatched
 // mousePressed/mouseReleased pair is trusted. Filters on `offsetParent !== null` so a hidden match
@@ -185,7 +229,7 @@ async function setDeviceMetrics(send, w, h, opts = {}) {
 
 module.exports = {
   httpGet, wsConnect, connect, sleep, evaluate,
-  enableDomains, neverCache, clearCookies, setup,
+  enableDomains, neverCache, clearCookies, setup, setTheme,
   nav, clickSelector, fillAndSubmitLogin,
   isDisciplinesGateActive, passDisciplinesGate,
   setDeviceMetrics,
