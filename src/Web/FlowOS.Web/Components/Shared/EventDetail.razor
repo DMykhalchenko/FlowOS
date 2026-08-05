@@ -789,10 +789,14 @@
                     keys.Add(new DockKey(Localizer["Detail.Reschedule"].Value, "schedule", OpenRescheduleFromDock, DockKeyKind.Primary, Enabled: !_busy));
 
                 // #3402 — the key this whole fix exists for: an in-app booking that still needs an online
-                // payment gets a real route back to it. NeedsPayment already checked the domain guard
-                // (a payment row that exists in ANY status refuses a second checkout), so this never
-                // offers an action GenerateLiqPayCheckoutHandler would reject.
-                if (_paymentState is { NeedsPayment: true } payment)
+                // payment gets a real route back to it.
+                //
+                // #3637 — asks OwesPayment, not NeedsPayment, and the difference is a double charge. The
+                // latter reads a MISSING order as "may be owed", which is how a booking drawn from a
+                // membership — which provisions no order at all — was offered «Сплатити» for a class the
+                // membership had already covered. Taking that key provisioned the order and made the debt
+                // real. The key now appears only against a debt the system can actually name.
+                if (_paymentState is { OwesPayment: true } payment)
                 {
                     var priceDisplay = Money.FromKopecks(payment.PriceKopecks).ToDisplay();
                     keys.Add(new DockKey(Localizer["Detail.Pay", priceDisplay].Value, "check", OpenPayFromDock, DockKeyKind.Primary, Enabled: !_busy));
