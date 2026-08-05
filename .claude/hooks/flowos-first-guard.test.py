@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
 """Regression tests for flowos-first-guard.py. Run: python3 flowos-first-guard.test.py
 
-Each case feeds a command through the guard's check() pipeline and asserts whether it
-blocks (True) or allows (False). Cases marked `# review:` reproduce a defect found in
-the flowos-ops #2238 code review — they must stay green.
+Two layers:
+  (1) unit cases against check()/split_subcommands() (import), covering the per-rule logic; and
+  (2) a SUBPROCESS layer (added for flowos-ops#938's rule 6) that pipes the real hook JSON to
+      flowos-first-guard.py and asserts the exit code — the only way to exercise main() and the
+      fail-open guard in `if __name__ == "__main__"`, which an import-only suite can never reach
+      (the #2545 shape).
+
+Cases marked `# review:` reproduce a defect found in the flowos-ops #2238 code review — they
+must stay green.
 """
 import importlib.util
+import json
 import pathlib
+import subprocess
 import sys
 
-_spec = importlib.util.spec_from_file_location(
-    "flowos_first_guard", pathlib.Path(__file__).with_name("flowos-first-guard.py")
-)
+_HOOK = pathlib.Path(__file__).with_name("flowos-first-guard.py")
+_spec = importlib.util.spec_from_file_location("flowos_first_guard", _HOOK)
 guard = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(guard)
 
@@ -55,6 +62,13 @@ CASES = [
     ("FLOWOS_GUARD_OFF=1 gh pr view 441 --json statusCheckRollup", False),
     ("FLOWOS_GUARD_OFF=1 git commit --no-verify", True),  # --no-verify is absolute
     ('gh pr create --title "update flowos-ops docs"', True),  # review: title mention ≠ exemption
+    # #938: a bare `gh pr review` submits as the PR's own author
+    ("gh pr review 441 --approve", True),
+    ('gh pr review 441 --request-changes --body "needs work"', True),
+    ("gh pr review 441 --repo Ligare-Method/flowos-ops --approve", True),  # ops is NOT exempt
+    ("echo hi && gh pr review 441 --approve", True),  # chained command
+    ("sudo gh pr review 441 --approve", True),  # wrapper bypass
+    ("gh pr review 441 --approve --help", True),  # still bare regardless of trailing flags
 
     # --- must ALLOW ---
     ('git commit -m "refactor: gh pr create; gh issue create too"', False),  # review: quoted separators
@@ -80,7 +94,24 @@ CASES = [
     ("git switch -c feat/cleanup-2024", False),               # review: year-suffixed branch not blocked
     ('git commit -m "fix: thing"', False),
     ("git push -u origin task/foo-2238", False),
+    # #938: the correct, token-prefixed form must pass — the inverted-polarity rule
+    ("GH_TOKEN=$(cat ~/.flowos/review-token) gh pr review 441 --approve", False),
+    ("GH_TOKEN=$T gh pr review 441 --repo Ligare-Method/flowos-ops --approve", False),
+    ("FLOWOS_GUARD_OFF=1 gh pr review 441 --approve", False),  # documented override
+    ("gh pr list --search review", False),  # `review` as a search term, not the verb
+    # $(...) command substitution must not shred the token it's inside of
+    ("GH_TOKEN=`cat ~/.flowos/review-token` gh pr review 441 --approve", False),  # backtick form
+    ('git commit -m "$(git log -1 --format=%s)"', False),  # $(...) inside an unrelated quoted arg
 ]
+
+
+def _run_subprocess(command):
+    """Drive the real hook as the harness does: JSON on stdin, read the exit code."""
+    payload = json.dumps({"tool_input": {"command": command}})
+    proc = subprocess.run(
+        [sys.executable, str(_HOOK)], input=payload, capture_output=True, text=True
+    )
+    return proc.returncode
 
 
 def run():
@@ -92,10 +123,37 @@ def run():
         print(f"  {mark} [{verb}] {command}")
         if actual != expected:
             failures.append((command, expected, actual))
-    print(f"\n{len(CASES) - len(failures)}/{len(CASES)} passed")
+
+    # Subprocess layer (#938 / #2545) — exit 2 blocks, exit 0 allows.
+    print("\n  -- subprocess (main + fail-open) --")
+    sub_cases = [
+        ("gh pr review 441 --approve", 2),
+        ("GH_TOKEN=$(cat ~/.flowos/review-token) gh pr review 441 --approve", 0),
+        ("FLOWOS_GUARD_OFF=1 gh pr review 441 --approve", 0),
+        ("gh pr merge 2351 --squash", 2),
+        ("flowos pr merge 472", 0),
+        ('git commit --no-verify -m "x"', 2),
+    ]
+    for command, expected_code in sub_cases:
+        code = _run_subprocess(command)
+        mark = "✓" if code == expected_code else "✗"
+        print(f"  {mark} exit={code} (want {expected_code})  {command}")
+        if code != expected_code:
+            failures.append((command, f"exit {expected_code}", f"exit {code}"))
+
+    # Malformed / empty stdin must never wedge a tool call (fail-open).
+    for bad in ["not json at all", "", "{}", '{"tool_input": {}}']:
+        proc = subprocess.run([sys.executable, str(_HOOK)], input=bad, capture_output=True, text=True)
+        mark = "✓" if proc.returncode == 0 else "✗"
+        print(f"  {mark} fail-open exit={proc.returncode}  stdin={bad!r}")
+        if proc.returncode != 0:
+            failures.append((bad, "exit 0 (fail-open)", f"exit {proc.returncode}"))
+
+    total = len(CASES) + len(sub_cases) + 4
+    print(f"\n{total - len(failures)}/{total} passed")
     if failures:
         for command, expected, actual in failures:
-            print(f"  FAIL: {command!r} expected block={expected} got {actual}")
+            print(f"  FAIL: {command!r} expected {expected} got {actual}")
         return 1
     return 0
 
