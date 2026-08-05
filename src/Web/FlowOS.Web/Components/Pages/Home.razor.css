@@ -42,6 +42,15 @@ p { margin: 0; }
     position: relative;
     z-index: 1;
 }
+/* #3600 — the language switcher moved out of this nav into LandingLayout's fixed corner tray
+   (~50px of the top-right, safe-area aside). This nav is the only public page with chrome up
+   there, so it is the only one that has to keep clear of it. Above ~1200px the centred 1080
+   track already leaves more slack than the tray occupies; below it the CTA lands underneath —
+   measured, not assumed: at 390px the tray sat squarely over «Почати». */
+@media (max-width: 1200px) {
+    .lp-nav-inner { padding-right: 60px; }
+}
+
 .lp-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
 .lp-nav-actions { display: flex; align-items: center; gap: 14px; }
 
