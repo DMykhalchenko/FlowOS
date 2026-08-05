@@ -21,6 +21,12 @@ public interface IContentPageRepository
     // a cap that silently drops the 21st page is not a bound, it is a lie.
     Task<IReadOnlyList<ContentPage>> GetAllByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
 
+    // #3610 — the public studio directory's listability check: which of a CANDIDATE set of tenants
+    // already has at least one Published page. A set, not a list of pages — the directory only needs
+    // membership, and a tenant with 10 published pages must not count 10 times or require the caller
+    // to de-duplicate.
+    Task<IReadOnlySet<TenantId>> ListTenantIdsWithPublishedPageAsync(IReadOnlyCollection<TenantId> candidateTenantIds, CancellationToken cancellationToken);
+
     Task AddAsync(ContentPage page, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

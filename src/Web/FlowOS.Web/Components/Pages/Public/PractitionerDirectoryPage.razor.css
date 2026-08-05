@@ -192,3 +192,23 @@
     color: var(--sumi-2);
     font-size: var(--text-sm);
 }
+
+/* Studios section (#3610) — its own heading below Practitioners, own independent load state. */
+.pd-section {
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line-1);
+}
+
+.pd-section-title {
+    font-family: var(--serif);
+    font-size: var(--text-lg);
+    margin: 0 0 4px;
+}
+
+.pd-row-loc {
+    margin-top: 4px;
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--sumi-2);
+}

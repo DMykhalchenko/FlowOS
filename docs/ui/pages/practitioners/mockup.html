@@ -1,5 +1,8 @@
 <!-- Mockup for docs/ui/pages/practitioners/spec.md — /practitioners
-     Layout: LandingLayout. Anonymous discovery entry point (#3599, epic #3598). -->
+     Layout: LandingLayout. Anonymous discovery entry point (#3599, epic #3598).
+     Studios section added #3610 — independent load state from Practitioners; state tabs below
+     therefore include studios-only variants (the Studios list stays "ready" in every practitioner-state
+     tab, and vice versa, to show each section's states without a combinatorial tab explosion). -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -59,6 +62,11 @@ body { margin:0; font-family: var(--sans); }
 .pd-skel-bar--sm { width:28%; height:10px; margin:0; }
 .pd-note { color:var(--sumi-2); font-size:var(--text-sm); }
 .pd-key { background:none; border:0; color:var(--take-ink); font:14px var(--sans); cursor:pointer; min-height:44px; padding:0; }
+
+/* Studios section (#3610) — its own heading + rows, no filter, no discipline tags. */
+.pd-section { margin-top:40px; padding-top:24px; border-top:1px solid var(--line-1); }
+.pd-section-title { font-family:var(--serif); font-size:var(--text-lg); margin:0 0 4px; }
+.pd-row-loc { margin-top:4px; display:block; font-size:var(--text-xs); color:var(--sumi-2); }
 </style>
 </head>
 <body>
@@ -71,6 +79,9 @@ body { margin:0; font-family: var(--sans); }
       <button data-state="empty" aria-pressed="false" onclick="showState('empty')">Empty — no filter</button>
       <button data-state="emptyfiltered" aria-pressed="false" onclick="showState('emptyfiltered')">Empty — filtered</button>
       <button data-state="error" aria-pressed="false" onclick="showState('error')">Error</button>
+      <button data-state="studiosloading" aria-pressed="false" onclick="showState('studiosloading')">Studios: loading</button>
+      <button data-state="studiosempty" aria-pressed="false" onclick="showState('studiosempty')">Studios: empty</button>
+      <button data-state="studioserror" aria-pressed="false" onclick="showState('studioserror')">Studios: error</button>
     </div>
 
     <header class="pd-header">
@@ -106,6 +117,19 @@ body { margin:0; font-family: var(--sans); }
         <span class="pd-row-disc"><span class="pd-disc pd-disc--metal">Breathwork</span><span class="pd-disc pd-disc--water">Yin</span></span>
       </a>
       <button class="pd-more">Show more</button>
+
+      <div class="pd-section">
+        <h2 class="pd-section-title">Studios</h2>
+        <a class="pd-row" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-name">Sunrise Yoga Studio</span>
+          <span class="pd-row-loc">Kyiv</span>
+        </a>
+        <a class="pd-row" href="/s/riverside-pilates/classes">
+          <span class="pd-row-name">Riverside Pilates</span>
+          <span class="pd-row-loc">Lviv</span>
+        </a>
+        <button class="pd-more">Show more</button>
+      </div>
     </div>
 
     <!-- FILTERED — tier 1 chosen, tier 2 revealed. URL: ?element=Wood&disciplines=Vinyasa,Flow -->
@@ -134,6 +158,19 @@ body { margin:0; font-family: var(--sans); }
         <span class="pd-row-name">Iryna Shevchuk</span>
         <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Flow</span></span>
       </a>
+
+      <div class="pd-section">
+        <h2 class="pd-section-title">Studios</h2>
+        <a class="pd-row" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-name">Sunrise Yoga Studio</span>
+          <span class="pd-row-loc">Kyiv</span>
+        </a>
+        <a class="pd-row" href="/s/riverside-pilates/classes">
+          <span class="pd-row-name">Riverside Pilates</span>
+          <span class="pd-row-loc">Lviv</span>
+        </a>
+        <button class="pd-more">Show more</button>
+      </div>
     </div>
 
     <!-- INITIAL LOADING — filter bar already live above skeletons at the final row height. -->
@@ -152,6 +189,19 @@ body { margin:0; font-family: var(--sans); }
         <div class="pd-skel"><div class="pd-skel-bar"></div><div class="pd-skel-bar pd-skel-bar--sm"></div></div>
         <div class="pd-skel"><div class="pd-skel-bar"></div><div class="pd-skel-bar pd-skel-bar--sm"></div></div>
       </div>
+
+      <div class="pd-section">
+        <h2 class="pd-section-title">Studios</h2>
+        <a class="pd-row" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-name">Sunrise Yoga Studio</span>
+          <span class="pd-row-loc">Kyiv</span>
+        </a>
+        <a class="pd-row" href="/s/riverside-pilates/classes">
+          <span class="pd-row-name">Riverside Pilates</span>
+          <span class="pd-row-loc">Lviv</span>
+        </a>
+        <button class="pd-more">Show more</button>
+      </div>
     </div>
 
     <!-- EMPTY, NO FILTER — nothing the visitor can do about it, so nothing is offered. -->
@@ -164,6 +214,19 @@ body { margin:0; font-family: var(--sans); }
         <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
       </div></div>
       <p class="pd-note">No practitioners have published a profile yet.</p>
+
+      <div class="pd-section">
+        <h2 class="pd-section-title">Studios</h2>
+        <a class="pd-row" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-name">Sunrise Yoga Studio</span>
+          <span class="pd-row-loc">Kyiv</span>
+        </a>
+        <a class="pd-row" href="/s/riverside-pilates/classes">
+          <span class="pd-row-name">Riverside Pilates</span>
+          <span class="pd-row-loc">Lviv</span>
+        </a>
+        <button class="pd-more">Show more</button>
+      </div>
     </div>
 
     <!-- EMPTY, FILTERED — a different fact about the world, and one the visitor CAN act on. -->
@@ -184,6 +247,19 @@ body { margin:0; font-family: var(--sans); }
       </div>
       <p class="pd-note">No practitioners match this filter.</p>
       <button class="pd-key">Clear filter</button>
+
+      <div class="pd-section">
+        <h2 class="pd-section-title">Studios</h2>
+        <a class="pd-row" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-name">Sunrise Yoga Studio</span>
+          <span class="pd-row-loc">Kyiv</span>
+        </a>
+        <a class="pd-row" href="/s/riverside-pilates/classes">
+          <span class="pd-row-name">Riverside Pilates</span>
+          <span class="pd-row-loc">Lviv</span>
+        </a>
+        <button class="pd-more">Show more</button>
+      </div>
     </div>
 
     <!-- ERROR — filter bar stays usable; the key re-runs the same query. -->
@@ -197,6 +273,89 @@ body { margin:0; font-family: var(--sans); }
       </div></div>
       <p class="pd-note" role="alert">Could not load practitioners just now.</p>
       <button class="pd-key">Try again</button>
+
+      <div class="pd-section">
+        <h2 class="pd-section-title">Studios</h2>
+        <a class="pd-row" href="/s/sunrise-yoga/classes">
+          <span class="pd-row-name">Sunrise Yoga Studio</span>
+          <span class="pd-row-loc">Kyiv</span>
+        </a>
+        <a class="pd-row" href="/s/riverside-pilates/classes">
+          <span class="pd-row-name">Riverside Pilates</span>
+          <span class="pd-row-loc">Lviv</span>
+        </a>
+        <button class="pd-more">Show more</button>
+      </div>
+    </div>
+
+    <!-- STUDIOS: INITIAL LOADING (#3610) — practitioners already loaded (ready), studios independently loading. -->
+    <div class="state-panel" data-state="studiosloading">
+      <div class="pd-filter">
+        <div class="pd-chips">
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Wood</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Fire</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+        </div>
+      </div>
+      <a class="pd-row" href="/p/olena-kravets">
+        <span class="pd-row-name">Olena Kravets</span>
+        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+      </a>
+
+      <div class="pd-section">
+        <h2 class="pd-section-title">Studios</h2>
+        <div aria-busy="true">
+          <div class="pd-skel"><div class="pd-skel-bar"></div><div class="pd-skel-bar pd-skel-bar--sm"></div></div>
+          <div class="pd-skel"><div class="pd-skel-bar"></div><div class="pd-skel-bar pd-skel-bar--sm"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STUDIOS: EMPTY (#3610) — one empty state, no filter exists on this section. -->
+    <div class="state-panel" data-state="studiosempty">
+      <div class="pd-filter">
+        <div class="pd-chips">
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Wood</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Fire</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+        </div>
+      </div>
+      <a class="pd-row" href="/p/olena-kravets">
+        <span class="pd-row-name">Olena Kravets</span>
+        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+      </a>
+
+      <div class="pd-section">
+        <h2 class="pd-section-title">Studios</h2>
+        <p class="pd-note">No studios have opened to the public yet.</p>
+      </div>
+    </div>
+
+    <!-- STUDIOS: ERROR (#3610) — independent of the Practitioners error state above. -->
+    <div class="state-panel" data-state="studioserror">
+      <div class="pd-filter">
+        <div class="pd-chips">
+          <button class="pd-chip pd-chip--wood"  aria-pressed="false">Wood</button>
+          <button class="pd-chip pd-chip--fire"  aria-pressed="false">Fire</button>
+          <button class="pd-chip pd-chip--earth" aria-pressed="false">Earth</button>
+          <button class="pd-chip pd-chip--metal" aria-pressed="false">Metal</button>
+          <button class="pd-chip pd-chip--water" aria-pressed="false">Water</button>
+        </div>
+      </div>
+      <a class="pd-row" href="/p/olena-kravets">
+        <span class="pd-row-name">Olena Kravets</span>
+        <span class="pd-row-disc"><span class="pd-disc pd-disc--wood">Vinyasa</span><span class="pd-disc pd-disc--wood">Flow</span></span>
+      </a>
+
+      <div class="pd-section">
+        <h2 class="pd-section-title">Studios</h2>
+        <p class="pd-note" role="alert">Could not load studios just now.</p>
+        <button class="pd-key">Try again</button>
+      </div>
     </div>
   </div>
 </div>

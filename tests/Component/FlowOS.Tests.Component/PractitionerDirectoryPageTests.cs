@@ -1,7 +1,9 @@
+using Bunit;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.Platform;
 using FlowOS.Web.Practitioner;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,13 +17,27 @@ namespace FlowOS.Tests.Component;
 public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 {
     private readonly FakeDiscoverClient _discover = new();
+    // #3610 — defaults to a non-empty ready state so tests that don't care about Studios (most of the
+    // pre-existing Practitioners suite) don't collide with its own empty/error notes and keys. Tests
+    // that DO care about Studios override Items/Throws explicitly.
+    private readonly FakeStudioDirectoryClient _studios = new()
+    {
+        Items = [new StudioDirectoryListItemDto("Unrelated Studio", "unrelated-studio", null)],
+    };
 
     private NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
+
+    // #3610 — the Studios section reuses the same `.pd-row` class as Practitioners (same row shape by
+    // design), so a plain `.pd-row` count now includes both sections. Every PRE-#3610 assertion means
+    // "practitioner rows" specifically; this scopes to that.
+    private static IReadOnlyList<AngleSharp.Dom.IElement> PractitionerRows(IRenderedComponent<PractitionerDirectoryPage> cut) =>
+        [.. cut.FindAll(".pd-row").Where(e => e.Closest(".pd-section") is null)];
 
     public PractitionerDirectoryPageTests()
     {
         Services.AddSingleton<IDisciplineTaxonomyReader>(new StubTaxonomyReader());
         Services.AddSingleton<IDiscoverClient>(_discover);
+        Services.AddSingleton<IPublicStudioDirectoryClient>(_studios);
     }
 
     [Fact]
@@ -35,9 +51,9 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         var cut = Render<PractitionerDirectoryPage>();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-row").Count));
-        Assert.Equal("/p/olena-kravets", cut.FindAll(".pd-row")[0].GetAttribute("href"));
-        Assert.Equal("/p/andriy-bondar", cut.FindAll(".pd-row")[1].GetAttribute("href"));
+        cut.WaitForAssertion(() => Assert.Equal(2, PractitionerRows(cut).Count));
+        Assert.Equal("/p/olena-kravets", PractitionerRows(cut)[0].GetAttribute("href"));
+        Assert.Equal("/p/andriy-bondar", PractitionerRows(cut)[1].GetAttribute("href"));
     }
 
     // The element colour must come from the ink twin (#3595), never the raw fill token: --metal is
@@ -121,7 +137,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         _discover.Results = [.. Enumerable.Range(0, 24).Select(i => Result($"P{i}", $"p{i}", ("Vinyasa", "Wood")))];
 
         var exactlyFull = Render<PractitionerDirectoryPage>();
-        exactlyFull.WaitForAssertion(() => Assert.Equal(24, exactlyFull.FindAll(".pd-row").Count));
+        exactlyFull.WaitForAssertion(() => Assert.Equal(24, PractitionerRows(exactlyFull).Count));
         Assert.Empty(exactlyFull.FindAll(".pd-more"));
 
         _discover.Results = [.. Enumerable.Range(0, 25).Select(i => Result($"P{i}", $"p{i}", ("Vinyasa", "Wood")))];
@@ -129,7 +145,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         overfull.WaitForAssertion(() => Assert.Single(overfull.FindAll(".pd-more")));
         // The 25th row was the probe, not content — it must not be rendered.
-        Assert.Equal(24, overfull.FindAll(".pd-row").Count);
+        Assert.Equal(24, PractitionerRows(overfull).Count);
     }
 
     [Fact]
@@ -171,6 +187,72 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         // 5 element chips + the 2 Wood disciplines the stub taxonomy carries (Fire's is not shown).
         cut.WaitForAssertion(() => Assert.Equal(7, cut.FindAll(".pd-chip").Count));
+    }
+
+    // #3610 — the Studios section is independent of Practitioners: an empty practitioner search must
+    // not prevent studio rows from rendering, and vice versa (each section owns its own load state).
+    [Fact]
+    public void Studios_RenderOneRowPerStudio_LinkingToItsClassesPage()
+    {
+        _discover.Results = [];
+        _studios.Items =
+        [
+            new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv"),
+            new StudioDirectoryListItemDto("Riverside Pilates", "riverside-pilates", null),
+        ];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-section .pd-row").Count));
+        var rows = cut.FindAll(".pd-section .pd-row");
+        Assert.Equal("/s/sunrise-yoga/classes", rows[0].GetAttribute("href"));
+        Assert.Equal("/s/riverside-pilates/classes", rows[1].GetAttribute("href"));
+        // A studio with no locality set shows only its name — the row must not blow up or show an
+        // empty <span>.
+        Assert.Single(cut.FindAll(".pd-row-loc"));
+    }
+
+    [Fact]
+    public void Studios_Empty_ShowsItsOwnMessage_NoActionOffered()
+    {
+        _discover.Results = [];
+        _studios.Items = [];
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".pd-section .pd-note")));
+        Assert.Empty(cut.FindAll(".pd-section .pd-key"));
+    }
+
+    [Fact]
+    public void Studios_Error_IsIndependentOfPractitionersState()
+    {
+        _discover.Results = [Result("Olena Kravets", "olena-kravets", ("Vinyasa", "Wood"))];
+        _studios.Throws = new InvalidOperationException("studio.directory_unavailable");
+
+        var cut = Render<PractitionerDirectoryPage>();
+
+        // Practitioners still rendered despite the Studios section failing.
+        cut.WaitForAssertion(() => Assert.Single(PractitionerRows(cut)));
+        Assert.Single(cut.FindAll(".pd-section [role=alert]"));
+        Assert.DoesNotContain("studio.directory_unavailable", cut.Markup);
+        Assert.Single(cut.FindAll(".pd-section .pd-key"));
+    }
+
+    [Fact]
+    public void Studios_ShowMore_GrowsTheRequestedWindow()
+    {
+        _discover.Results = [];
+        _studios.Items = [new StudioDirectoryListItemDto("Sunrise Yoga Studio", "sunrise-yoga", "Kyiv")];
+        _studios.HasMore = true;
+
+        var cut = Render<PractitionerDirectoryPage>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".pd-section .pd-more")));
+        Assert.Equal(24, _studios.LastTake);
+
+        cut.Find(".pd-section .pd-more").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(48, _studios.LastTake));
     }
 
     private static PractitionerSearchResultReadModel Result(
@@ -222,5 +304,24 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
         public Task<IReadOnlyList<SpaceSearchResultDto>> SearchSpacesAsync(
             IReadOnlyList<string>? disciplineNames, CancellationToken ct)
             => throw new NotSupportedException();
+    }
+
+    private sealed class FakeStudioDirectoryClient : IPublicStudioDirectoryClient
+    {
+        public IReadOnlyList<StudioDirectoryListItemDto> Items { get; set; } = [];
+        public bool HasMore { get; set; }
+        public Exception? Throws { get; set; }
+        public int LastTake { get; private set; }
+
+        public Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, bool HasMore)> GetListableStudiosAsync(
+            int take, CancellationToken cancellationToken)
+        {
+            LastTake = take;
+
+            if (Throws is not null)
+                throw Throws;
+
+            return Task.FromResult((Items, HasMore));
+        }
     }
 }

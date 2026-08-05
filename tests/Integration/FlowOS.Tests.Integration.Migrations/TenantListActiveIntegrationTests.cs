@@ -1,0 +1,92 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Infrastructure.Tenants;
+using Microsoft.EntityFrameworkCore;
+using Testcontainers.PostgreSql;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Migrations;
+
+// #3610 — the public studio directory's candidate window (ListActiveAsync). The listability filter
+// downstream only matters if the candidate set is already Active-only: a Suspended or Deactivated
+// tenant reaching the directory would be listed regardless of published content or open classes.
+[Trait("Category", "RequiresContainer")]
+public sealed class TenantListActiveIntegrationTests : IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
+        .WithImage("postgres:16-alpine")
+        .WithDatabase("flowos_tenant_list_active_test")
+        .WithUsername("test")
+        .WithPassword("test")
+        .Build();
+
+    public Task InitializeAsync() => _postgres.StartAsync();
+    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+
+    private DbContextOptions<PlatformDbContext> Options() =>
+        new DbContextOptionsBuilder<PlatformDbContext>()
+            .UseNpgsql(_postgres.GetConnectionString())
+            .Options;
+
+    // Should-succeed control alongside the refusal: Active is asserted present BY NAME, not merely
+    // inferred from a count, and Suspended/Deactivated are asserted absent — a query that returned
+    // nothing at all would satisfy "excludes suspended" without proving it includes anything real.
+    [Fact]
+    public async Task ListActiveAsync_ReturnsOnlyActiveTenants()
+    {
+        await using (var ctx = new PlatformDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var active = Tenant.Create(new TenantId(Guid.NewGuid()), "Active Studio", "active-studio");
+        var suspended = Tenant.Create(new TenantId(Guid.NewGuid()), "Suspended Studio", "suspended-studio");
+        suspended.Suspend("owner", "test", DateTimeOffset.UtcNow);
+        var deactivated = Tenant.Create(new TenantId(Guid.NewGuid()), "Deactivated Studio", "deactivated-studio");
+        deactivated.Deactivate("owner", "test", DateTimeOffset.UtcNow);
+
+        await using (var ctx = new PlatformDbContext(Options()))
+        {
+            ctx.Tenants.AddRange(active, suspended, deactivated);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new PlatformDbContext(Options()))
+        {
+            var repo = new TenantRepository(ctx);
+            var (items, total) = await repo.ListActiveAsync(0, 10, CancellationToken.None);
+
+            Assert.Equal(1, total);
+            Assert.Single(items);
+            Assert.Equal(active.Id, items[0].Id);
+        }
+    }
+
+    [Fact]
+    public async Task ListActiveAsync_SkipAndTake_PageThroughActiveTenantsByName()
+    {
+        await using (var ctx = new PlatformDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var a = Tenant.Create(new TenantId(Guid.NewGuid()), "Alpha Studio", "alpha-studio");
+        var b = Tenant.Create(new TenantId(Guid.NewGuid()), "Bravo Studio", "bravo-studio");
+        var c = Tenant.Create(new TenantId(Guid.NewGuid()), "Charlie Studio", "charlie-studio");
+
+        await using (var ctx = new PlatformDbContext(Options()))
+        {
+            ctx.Tenants.AddRange(a, b, c);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new PlatformDbContext(Options()))
+        {
+            var repo = new TenantRepository(ctx);
+            var (page1, total1) = await repo.ListActiveAsync(0, 2, CancellationToken.None);
+            var (page2, total2) = await repo.ListActiveAsync(2, 2, CancellationToken.None);
+
+            Assert.Equal(3, total1);
+            Assert.Equal(3, total2);
+            Assert.Equal(["Alpha Studio", "Bravo Studio"], page1.Select(t => t.Name));
+            Assert.Equal(["Charlie Studio"], page2.Select(t => t.Name));
+        }
+    }
+}
