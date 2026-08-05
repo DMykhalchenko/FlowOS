@@ -7,7 +7,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (block-editor render, not the practitioner-profile hero) |
-| **Mockup** | *(none yet — companion to the hosted-page visual canon `pages/s/[Slug]/mockup.html`)* |
+| **Mockup** | [`mockup.html`](mockup.html) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 (Content Hub) |
 | **Status** | scaffolded — spec pending → this pass |
 
