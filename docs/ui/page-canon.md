@@ -239,6 +239,8 @@ Every page must handle all of the following states. No raw status text, no expos
 > The public funnel (`/p`, `/s/{slug}/classes`, `/s/{slug}/book`, `/pages/…`) is served on `LandingLayout` — enforced by `PublicFunnelLandingLayoutGuardTests`. Auth stance: browsing is anonymous; **booking** (`/s/.../book/...`) is `[Authorize]` (the conversion point), with the sign-in `ReturnUrl` returning to the booking after login.
 
 > `LandingLayout` itself renders `FlowLanguageSwitcher` as a fixed top-right corner tray (`.lp-lang-tray`), so every page under it — including `/` — gets the control once, from the layout, rather than each page re-adding its own copy (#3600). Most public pages have no header of their own for it to sit in; the fixed tray is the one placement that reaches all of them uniformly.
+>
+> **A page with its own top chrome owes the tray two things**, and both were live defects on the first cut of #3600. The tray sits at `z-index: 20`, above page chrome — an *equal* index is not enough, because page content lives inside `@Body` and therefore paints later, which made `/` the one page where the shared control could not be tapped. And the page must keep its own controls clear of the tray's ~50px top-right corner (`Home.razor.css` reserves it below 1200px), or the tray wins the stacking order and hides a control instead. Neither is visible to a component test — bUnit has no layout engine — nor to a screenshot, where an absent switcher reads as a design choice; the live guard is the `locale-switcher-reachable-on-every-public-page` claim, which hit-tests the switcher's own centre and checks it overlaps no header control.
 
 ## 8a. Transactional, management & marketing surfaces (visual canon)
 

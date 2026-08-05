@@ -23,7 +23,8 @@ No parameters — self-contained (reads `CultureInfo.CurrentUICulture`, posts th
 
 ## Composition
 
-- **Composed by:** auth/landing chrome, top-bar (Вигляд moved out of settings entirely per decision #2132 — `AppearanceSettingsBody` was the settings-surface composer and has since been deleted).
+- **Composed by:** auth chrome, top-bar (Вигляд moved out of settings entirely per decision #2132 — `AppearanceSettingsBody` was the settings-surface composer and has since been deleted).
+- **On the public surface, `LandingLayout` composes it — once, for every page it wraps** (#3600, `.lp-lang-tray`); pages under that layout must not add their own. It is therefore the *only* locale control an anonymous visitor has, which is what makes its placement load-bearing: the tray is `position: fixed` at `z-index: 20`, and a page with its own top chrome both has to lose to it in the stacking order and keep its own controls out of its ~50px corner. Shipping it at an equal index left the homepage — the page that used to own this control — unable to switch language at all (#3614). Rules in [`../../page-canon.md`](../../page-canon.md) → *Layout-selection matrix*; guarded live by the `locale-switcher-reachable-on-every-public-page` claim, since neither failure is observable to a component test.
 
 ## Discrepancies / backlog
 

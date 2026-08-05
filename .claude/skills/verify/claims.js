@@ -500,6 +500,82 @@ const CLAIMS = [
   // fine — and it must clear AA against the backdrop it really composites onto, which is not plain paper:
   // .auth-error sits on rgba(180,35,24,.08) over the page. A static token check cannot see that wash;
   // this reads the computed backdrop off the element.
+  // #3600 — the locale switcher moved from Home's own nav into a LandingLayout corner tray, so ONE
+  // control now serves every public page. That makes it a shared single point of failure: the tray is
+  // `position: fixed`, and a fixed overlay is only as reachable as the page chrome it competes with.
+  //
+  // Both halves of this were live on the first push, and neither is visible to the tests that guard it.
+  // A bUnit test asserting the layout renders the switcher passed throughout — bUnit has no layout
+  // engine, so "in the DOM" is the most it can ever say. And a screenshot showed a homepage that looked
+  // entirely normal: the switcher was simply absent from the picture, which reads as a design choice.
+  //   1. Painted under: `.lp-nav` is sticky at z-index 10 and, living inside @Body, paints later in the
+  //      same stacking order — at an equal index the header wins and the tray is untappable on `/`.
+  //   2. Parked over: raise it and it lands on top of the nav's own CTA at narrow widths.
+  // The verdict must therefore be a HIT-TEST plus a collision check, not the presence of an element.
+  {
+    id: 'locale-switcher-reachable-on-every-public-page',
+    kind: 'page',
+    description: 'LandingLayout\'s locale tray is tappable and clear of page chrome on every public page (#3600)',
+    routes: ['/', '/privacy', '/practitioners'],
+    account: 'public',
+    type: 'multi-route',
+    viewports: ['mobile', 'desktop'],
+    async run(ctx) {
+      if (!await ctx.exists('.lp-lang-tray button.flow-lang-cycle'))
+        return { verdict: 'FAIL', evidence: 'No locale switcher in the DOM on this public page — LandingLayout is supposed to render one for every page it wraps (#3600).' };
+
+      const probe = `(() => {
+        const btn = document.querySelector('.lp-lang-tray button.flow-lang-cycle');
+        const b = btn.getBoundingClientRect();
+        if (!b.width || !b.height) return JSON.stringify({ ok: false, why: 'the switcher has a zero-sized box' });
+
+        const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        const desc = el => el ? el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\\s+/).slice(0, 2).join('.') : '') : 'nothing';
+        if (!(hit === btn || btn.contains(hit)))
+          return JSON.stringify({ ok: false, why: 'painted under ' + desc(hit) + ' — a tap at the switcher reaches that instead' });
+
+        // The mirror failure: on top, but sitting over a control it now hides.
+        const over = [...document.querySelectorAll('header a, header button, nav a, nav button')].filter(el => {
+          const q = el.getBoundingClientRect();
+          return q.width && q.height && q.left < b.right && q.right > b.left && q.top < b.bottom && q.bottom > b.top;
+        }).map(el => (el.innerText || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 30));
+        if (over.length) return JSON.stringify({ ok: false, why: 'parked over page chrome: ' + over.join(' | ') });
+
+        return JSON.stringify({ ok: true, at: desc(hit) });
+      })()`;
+
+      const r = JSON.parse(await ctx.evaluate(probe));
+
+      // The control, in the same run: an "it is on top" verdict passes just as happily when the hit-test
+      // is measuring nothing at all. Cover the switcher deliberately and require the probe to NOTICE —
+      // an instrument that cannot return a failure is not evidence of a success (AGENTS.md → Evidence).
+      //
+      // It asserts the reading CHANGES and comes back, never that the switcher is topmost: the first
+      // version demanded exactly that, and so went INCONCLUSIVE on the very defect this claim exists to
+      // catch — where the baseline hit is the nav, not the button. Caught by re-running the claim against
+      // a build with the z-index reverted; an INCONCLUSIVE does not fail a run, so the guard would have
+      // sat there green-adjacent and silent. A control must be independent of the verdict it guards.
+      const control = JSON.parse(await ctx.evaluate(`(() => {
+        const btn = document.querySelector('.lp-lang-tray button.flow-lang-cycle');
+        const b = btn.getBoundingClientRect();
+        const at = () => document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        const before = at();
+        const lid = document.createElement('div');
+        lid.setAttribute('style', 'position:fixed;z-index:2147483647;left:' + b.left + 'px;top:' + b.top + 'px;width:' + b.width + 'px;height:' + b.height + 'px;');
+        document.body.appendChild(lid);
+        const blocked = at() === lid;
+        lid.remove();
+        return JSON.stringify({ blocked, restored: at() === before });
+      })()`));
+      if (!control.blocked || !control.restored)
+        return { verdict: 'INCONCLUSIVE', evidence: `The hit-test could not be shown to respond: covering the switcher ${control.blocked ? 'was' : 'was NOT'} detected, and uncovering it ${control.restored ? 'restored the previous reading' : 'did NOT restore the previous reading'}. A verdict from an instrument that cannot answer "no" would mean nothing, so none is given.` };
+
+      return r.ok
+        ? { verdict: 'PASS', evidence: `The locale switcher is the topmost element at its own centre (${r.at}) and overlaps no page chrome.` }
+        : { verdict: 'FAIL', evidence: `The locale switcher cannot be used on this page: ${r.why}. Since #3600 this is the ONLY locale control on the public surface, so this page has no way to switch language.` };
+    },
+  },
+
   {
     id: 'validation-message-ink-clears-aa',
     kind: 'page',

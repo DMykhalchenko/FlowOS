@@ -9,10 +9,16 @@
 
 /* Present on every LandingLayout page, not re-added per page (#3600) — Home's own in-nav
    copy was removed in favour of this one. Most public pages have no header at all, so a
-   fixed corner tray is the one placement that reaches all of them, Home included. */
+   fixed corner tray is the one placement that reaches all of them, Home included.
+
+   z-index must clear page-owned chrome, not merely match it: Home's `.lp-nav` is sticky at
+   z-index 10 and, being inside @Body, paints LATER in the same stacking order — so at an equal
+   index the header wins and the tray is unreachable on `/` at every width (hit-tested: the
+   topmost element at the switcher's own centre was `header.lp-nav`). The page that used to own
+   this control would have been the one page to lose it. */
 .lp-lang-tray {
     position: fixed;
     top: max(env(safe-area-inset-top), 10px);
     right: max(env(safe-area-inset-right), 10px);
-    z-index: 10;
+    z-index: 20;
 }
