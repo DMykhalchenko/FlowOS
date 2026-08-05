@@ -114,9 +114,27 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         },
     };
 
+    // #3644 — a REQUESTED key is channel-agnostic; a TEMPLATE key here is not. `RequestNotificationCommand`
+    // is raised once and may be delivered on whichever channel can reach the person, so its key is the
+    // taxonomy's (`booking.confirmed`): `NotificationTaxonomy` classifies by it, `EmailTemplateResolver`
+    // builds `Email.<key>.Subject` from it, and the inbox labels by it. This dictionary, written for the bot's
+    // own replies, keys everything `telegram.*`. The booking confirmation was requested as `booking.confirmed`
+    // and looked up here verbatim, so it resolved to null, was marked DeliveryFailed, retried three times and
+    // died — a client booked a class and was told nothing, on every tenant.
+    //
+    // So a bare key also finds this channel's template. Deliberately one narrow step and not a general
+    // fuzzy match: exactly one prefix, this channel's own name, tried only after the exact key misses. An
+    // unknown key still returns null, which is what makes the sender's "no template registered" a real
+    // signal rather than a shape nothing can produce.
+    //
+    // The reverse spelling stays valid because it is already in the data: `telegram.waitlist.promoted` is
+    // registered in `NotificationTaxonomy` under that prefixed name (its own comment says renaming it is
+    // delivery-affecting and out of scope), and `WaitlistPromotedNotificationHandler` requests it that way.
+    // Both spellings therefore reach a template, and neither handler had to change to make the other work.
     public string? Resolve(string templateKey, string locale)
     {
-        if (!Templates.TryGetValue(templateKey, out var byLocale))
+        if (!Templates.TryGetValue(templateKey, out var byLocale)
+            && !Templates.TryGetValue(ChannelPrefixed(templateKey), out byLocale))
             return null;
 
         if (byLocale.TryGetValue(locale, out var exact))
@@ -128,4 +146,9 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
 
         return byLocale.TryGetValue("en", out var fallback) ? fallback : null;
     }
+
+    private static string ChannelPrefixed(string templateKey) =>
+        templateKey.StartsWith(ChannelPrefix, StringComparison.Ordinal) ? templateKey : ChannelPrefix + templateKey;
+
+    private const string ChannelPrefix = "telegram.";
 }

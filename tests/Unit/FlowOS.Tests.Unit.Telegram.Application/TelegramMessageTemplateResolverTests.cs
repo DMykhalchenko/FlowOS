@@ -1,0 +1,43 @@
+using FlowOS.Modules.Telegram.Application;
+using FlowOS.Modules.Telegram.Infrastructure;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Telegram.Application;
+
+// #3644. A notification is REQUESTED once with a channel-agnostic key and delivered on whichever channel
+// can reach the person; this resolver's own dictionary is keyed `telegram.*`. The booking confirmation was
+// requested as `booking.confirmed`, missed here, and died after three retries — a client booked a class and
+// heard nothing back.
+public sealed class TelegramMessageTemplateResolverTests
+{
+    private readonly ITelegramMessageTemplateResolver _resolver = new TelegramMessageTemplateResolver();
+
+    [Fact]
+    public void TheKeyTheBookingHandlerActuallyRequests_Resolves()
+        => Assert.NotNull(_resolver.Resolve("booking.confirmed", "uk"));
+
+    // The other spelling must keep working: `telegram.waitlist.promoted` is the name this notification is
+    // registered under in NotificationTaxonomy, and its handler requests it that way.
+    [Fact]
+    public void TheAlreadyPrefixedKey_StillResolves()
+        => Assert.NotNull(_resolver.Resolve(TelegramTemplateKeys.WaitlistPromoted, "uk"));
+
+    // The control. Without it, "the key resolves" would also pass for a resolver that returns a template
+    // for anything — and the sender's "no template registered" warning would be a shape nothing produces.
+    [Fact]
+    public void AnUnknownKey_StillResolvesToNothing()
+        => Assert.Null(_resolver.Resolve("booking.invented", "uk"));
+
+    // One prefix, once. `telegram.telegram.booking.confirmed` is not a key anyone should be able to reach.
+    [Fact]
+    public void ThePrefixIsNotAppliedTwice()
+        => Assert.Null(_resolver.Resolve("telegram.booking.invented", "uk"));
+
+    // Locale fallback is unchanged by the lookup change: a bare key must land on the same template the
+    // prefixed one does, in the same language.
+    [Fact]
+    public void BothSpellingsOfTheSameKey_ResolveToTheSameText()
+        => Assert.Equal(
+            _resolver.Resolve(TelegramTemplateKeys.BookingConfirmed, "uk"),
+            _resolver.Resolve("booking.confirmed", "uk"));
+}
