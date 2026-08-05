@@ -2408,4 +2408,67 @@
   <data name="Auth.Footer.PrivacyLink" xml:space="preserve">
     <value>Privacy Policy</value>
   </data>
+  <data name="Directory.PageTitle" xml:space="preserve">
+    <value>Practitioners — FlowOS</value>
+  </data>
+  <data name="Directory.MetaDescription" xml:space="preserve">
+    <value>Browse practitioners on FlowOS and find a teacher by discipline and element.</value>
+  </data>
+  <data name="Directory.Title" xml:space="preserve">
+    <value>Practitioners</value>
+  </data>
+  <data name="Directory.Subtitle" xml:space="preserve">
+    <value>Teachers publishing their practice on FlowOS.</value>
+  </data>
+  <data name="Directory.FilterByElement" xml:space="preserve">
+    <value>Filter by element</value>
+  </data>
+  <data name="Directory.FilterByDiscipline" xml:space="preserve">
+    <value>Filter by discipline</value>
+  </data>
+  <data name="Directory.Element.Wood" xml:space="preserve">
+    <value>Wood</value>
+  </data>
+  <data name="Directory.Element.Fire" xml:space="preserve">
+    <value>Fire</value>
+  </data>
+  <data name="Directory.Element.Earth" xml:space="preserve">
+    <value>Earth</value>
+  </data>
+  <data name="Directory.Element.Metal" xml:space="preserve">
+    <value>Metal</value>
+  </data>
+  <data name="Directory.Element.Water" xml:space="preserve">
+    <value>Water</value>
+  </data>
+  <data name="Directory.Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Directory.ClearFilter" xml:space="preserve">
+    <value>Clear filter</value>
+  </data>
+  <data name="Directory.Empty" xml:space="preserve">
+    <value>No practitioners have published a profile yet.</value>
+  </data>
+  <data name="Directory.EmptyFiltered" xml:space="preserve">
+    <value>No practitioners match this filter.</value>
+  </data>
+  <data name="Directory.Error" xml:space="preserve">
+    <value>Could not load practitioners just now.</value>
+  </data>
+  <data name="Directory.TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Directory.ShowMore" xml:space="preserve">
+    <value>Show more</value>
+  </data>
+  <data name="Home.Practitioners" xml:space="preserve">
+    <value>Practitioners</value>
+  </data>
+  <data name="Home.LookingForTeacher" xml:space="preserve">
+    <value>Looking for a teacher?</value>
+  </data>
+  <data name="Home.BrowsePractitioners" xml:space="preserve">
+    <value>Browse practitioners</value>
+  </data>
 </root>

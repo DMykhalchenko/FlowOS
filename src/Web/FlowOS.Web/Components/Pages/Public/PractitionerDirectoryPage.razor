@@ -1,0 +1,248 @@
+@page "/practitioners"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Practitioner
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Localization
+@inject IDiscoverClient Discover
+@inject IDisciplineTaxonomyReader Taxonomy
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+
+<PageTitle>@Localizer["Directory.PageTitle"]</PageTitle>
+<HeadContent>
+    <meta name="description" content="@Localizer["Directory.MetaDescription"]" />
+    @* Canonical is the UNFILTERED route on purpose: the filter permutations are views of one page,
+       not pages of their own (spec.md → SEO). *@
+    <link rel="canonical" href="@CanonicalUrl" />
+</HeadContent>
+
+<div class="pd-shell">
+    <header class="pd-header">
+        <h1 class="pd-title">@Localizer["Directory.Title"]</h1>
+        <p class="pd-sub">@Localizer["Directory.Subtitle"]</p>
+    </header>
+
+    <div class="pd-filter">
+        <div class="pd-chips" role="group" aria-label="@Localizer["Directory.FilterByElement"]">
+            @foreach (var element in Elements)
+            {
+                @* aria-pressed takes a STRING, never a bool: Blazor renders a bool attribute value as a
+                   valueless `aria-pressed` when true and omits the attribute entirely when false, so
+                   `[aria-pressed="true"]` matches nothing and a screen reader is handed an invalid
+                   value. Both the visible selected state and the accessible one were silently dead
+                   until a live screenshot showed the selected chip looking identical to the rest. *@
+                <button type="button"
+                        class="pd-chip pd-chip--@element.ToLowerInvariant()"
+                        aria-pressed="@Pressed(IsElementSelected(element))"
+                        @onclick="() => SelectElement(element)">
+                    @Localizer[$"Directory.Element.{element}"]
+                </button>
+            }
+        </div>
+
+        @if (_element is not null)
+        {
+            <div class="pd-chips" role="group" aria-label="@Localizer["Directory.FilterByDiscipline"]">
+                @foreach (var entry in DisciplinesOfSelectedElement)
+                {
+                    <button type="button"
+                            class="pd-chip pd-chip--@entry.Element.ToLowerInvariant()"
+                            aria-pressed="@Pressed(IsDisciplineSelected(entry.Name))"
+                            @onclick="() => ToggleDiscipline(entry.Name)">
+                        @DisciplineDisplayName.Resolve(entry)
+                    </button>
+                }
+                <button type="button" class="pd-clear" @onclick="ClearFilter">@Localizer["Directory.Clear"]</button>
+            </div>
+        }
+    </div>
+
+    @if (_loading)
+    {
+        <div aria-busy="true">
+            @for (var i = 0; i < SkeletonRows; i++)
+            {
+                <div class="pd-skel">
+                    <div class="pd-skel-bar"></div>
+                    <div class="pd-skel-bar pd-skel-bar--sm"></div>
+                </div>
+            }
+        </div>
+    }
+    else if (_error)
+    {
+        <p class="pd-note" role="alert">@Localizer["Directory.Error"]</p>
+        <button type="button" class="pd-key" @onclick="ReloadAsync">@Localizer["Directory.TryAgain"]</button>
+    }
+    else if (_results.Count == 0)
+    {
+        @* Two different facts about the world, and only one of them is the visitor's to fix. *@
+        @if (HasFilter)
+        {
+            <p class="pd-note">@Localizer["Directory.EmptyFiltered"]</p>
+            <button type="button" class="pd-key" @onclick="ClearFilter">@Localizer["Directory.ClearFilter"]</button>
+        }
+        else
+        {
+            <p class="pd-note">@Localizer["Directory.Empty"]</p>
+        }
+    }
+    else
+    {
+        @foreach (var practitioner in _results)
+        {
+            <a class="pd-row" href="@($"/p/{practitioner.ProfileSlug}")">
+                <span class="pd-row-name">@practitioner.DisplayName</span>
+                @if (practitioner.Disciplines.Count > 0)
+                {
+                    <span class="pd-row-disc">
+                        @foreach (var discipline in practitioner.Disciplines)
+                        {
+                            <span class="pd-disc pd-disc--@discipline.Element.ToLowerInvariant()">
+                                @DisciplineDisplayName.Resolve(discipline.Name, _taxonomy)
+                            </span>
+                        }
+                    </span>
+                }
+            </a>
+        }
+
+        @if (_hasMore)
+        {
+            <button type="button" class="pd-more" @onclick="ShowMoreAsync">@Localizer["Directory.ShowMore"]</button>
+        }
+    }
+</div>
+
+@code {
+    private const int PageStep = 24;
+    private const int SkeletonRows = 4;
+
+    // The у-сін elements, in the canon order. Fixed set, not derived from the taxonomy: an element
+    // with no discipline behind it must still offer its chip (and answer "nobody teaches this yet")
+    // rather than vanish from the filter.
+    private static readonly string[] Elements = ["Wood", "Fire", "Earth", "Metal", "Water"];
+
+    [SupplyParameterFromQuery(Name = "element")]
+    public string? ElementQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "disciplines")]
+    public string? DisciplinesQuery { get; set; }
+
+    private IReadOnlyList<PractitionerSearchResultReadModel> _results = [];
+    private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
+    private string? _element;
+    private string[] _disciplines = [];
+    private int _pageSize = PageStep;
+    private bool _hasMore;
+    private bool _loading = true;
+    private bool _error;
+    private string _loadedKey = string.Empty;
+
+    private bool HasFilter => _element is not null || _disciplines.Length > 0;
+
+    private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/practitioners";
+
+    private IEnumerable<DisciplineTaxonomyEntry> DisciplinesOfSelectedElement =>
+        _taxonomy.Where(e => string.Equals(e.Element, _element, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _taxonomy = Taxonomy.GetAll();
+        _element = Elements.FirstOrDefault(e => string.Equals(e, ElementQuery, StringComparison.OrdinalIgnoreCase));
+        _disciplines = ParseDisciplines(DisciplinesQuery);
+
+        // The window is a property of the filter, not of the address: a new filter starts at one page.
+        var key = $"{_element}|{string.Join(',', _disciplines)}";
+        if (key != _loadedKey)
+        {
+            _pageSize = PageStep;
+            _loadedKey = key;
+            await LoadAsync(showSkeleton: _results.Count == 0);
+        }
+    }
+
+    private async Task LoadAsync(bool showSkeleton)
+    {
+        _loading = showSkeleton;
+        _error = false;
+
+        try
+        {
+            // One row beyond the window answers "is there more?" without a total-count read
+            // (there isn't one — spec.md → Paging).
+            var page = await Discover.SearchPractitionersAsync(
+                _element is null ? null : [_element],
+                _disciplines.Length > 0 ? _disciplines : null,
+                _pageSize + 1,
+                CancellationToken.None);
+
+            _hasMore = page.Count > _pageSize;
+            _results = _hasMore ? page.Take(_pageSize).ToList() : page;
+        }
+        catch (InvalidOperationException)
+        {
+            _error = true;
+            _results = [];
+            _hasMore = false;
+        }
+
+        _loading = false;
+    }
+
+    private Task ReloadAsync() => LoadAsync(showSkeleton: true);
+
+    private async Task ShowMoreAsync()
+    {
+        _pageSize += PageStep;
+        await LoadAsync(showSkeleton: false);
+    }
+
+    private static string Pressed(bool selected) => selected ? "true" : "false";
+
+    private bool IsElementSelected(string element) =>
+        string.Equals(_element, element, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsDisciplineSelected(string discipline) =>
+        _disciplines.Contains(discipline, StringComparer.OrdinalIgnoreCase);
+
+    private void SelectElement(string element)
+    {
+        // Selecting the active element clears it — the chip row is its own toggle, with no separate
+        // "All" chip to keep in sync with it.
+        var next = IsElementSelected(element) ? null : element;
+        Navigate(next, []);
+    }
+
+    private void ToggleDiscipline(string discipline)
+    {
+        var next = IsDisciplineSelected(discipline)
+            ? _disciplines.Where(d => !string.Equals(d, discipline, StringComparison.OrdinalIgnoreCase)).ToArray()
+            : [.. _disciplines, discipline];
+
+        Navigate(_element, next);
+    }
+
+    private void ClearFilter() => Navigate(null, []);
+
+    private void Navigate(string? element, string[] disciplines)
+    {
+        var query = new Dictionary<string, object?>
+        {
+            ["element"] = element,
+            ["disciplines"] = disciplines.Length > 0 ? string.Join(',', disciplines) : null,
+        };
+
+        // replace: true — filtering is not a place a visitor should have to press Back through.
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(query), replace: true);
+    }
+
+    private static string[] ParseDisciplines(string? raw) =>
+        string.IsNullOrWhiteSpace(raw)
+            ? []
+            : raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}

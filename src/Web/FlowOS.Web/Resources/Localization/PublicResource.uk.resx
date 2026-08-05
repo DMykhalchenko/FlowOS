@@ -2408,4 +2408,67 @@
   <data name="Auth.Footer.PrivacyLink" xml:space="preserve">
     <value>Політику приватності</value>
   </data>
+  <data name="Directory.PageTitle" xml:space="preserve">
+    <value>Практики — FlowOS</value>
+  </data>
+  <data name="Directory.MetaDescription" xml:space="preserve">
+    <value>Перегляньте практиків на FlowOS і знайдіть вчителя за дисципліною та стихією.</value>
+  </data>
+  <data name="Directory.Title" xml:space="preserve">
+    <value>Практики</value>
+  </data>
+  <data name="Directory.Subtitle" xml:space="preserve">
+    <value>Вчителі, які ведуть свою практику на FlowOS.</value>
+  </data>
+  <data name="Directory.FilterByElement" xml:space="preserve">
+    <value>Фільтр за стихією</value>
+  </data>
+  <data name="Directory.FilterByDiscipline" xml:space="preserve">
+    <value>Фільтр за дисципліною</value>
+  </data>
+  <data name="Directory.Element.Wood" xml:space="preserve">
+    <value>Дерево</value>
+  </data>
+  <data name="Directory.Element.Fire" xml:space="preserve">
+    <value>Вогонь</value>
+  </data>
+  <data name="Directory.Element.Earth" xml:space="preserve">
+    <value>Земля</value>
+  </data>
+  <data name="Directory.Element.Metal" xml:space="preserve">
+    <value>Метал</value>
+  </data>
+  <data name="Directory.Element.Water" xml:space="preserve">
+    <value>Вода</value>
+  </data>
+  <data name="Directory.Clear" xml:space="preserve">
+    <value>Очистити</value>
+  </data>
+  <data name="Directory.ClearFilter" xml:space="preserve">
+    <value>Очистити фільтр</value>
+  </data>
+  <data name="Directory.Empty" xml:space="preserve">
+    <value>Ще ніхто не опублікував свій профіль.</value>
+  </data>
+  <data name="Directory.EmptyFiltered" xml:space="preserve">
+    <value>Немає практиків за цим фільтром.</value>
+  </data>
+  <data name="Directory.Error" xml:space="preserve">
+    <value>Не вдалося завантажити практиків.</value>
+  </data>
+  <data name="Directory.TryAgain" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="Directory.ShowMore" xml:space="preserve">
+    <value>Показати ще</value>
+  </data>
+  <data name="Home.Practitioners" xml:space="preserve">
+    <value>Практики</value>
+  </data>
+  <data name="Home.LookingForTeacher" xml:space="preserve">
+    <value>Шукаєте вчителя?</value>
+  </data>
+  <data name="Home.BrowsePractitioners" xml:space="preserve">
+    <value>Переглянути практиків</value>
+  </data>
 </root>

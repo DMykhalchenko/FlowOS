@@ -134,6 +134,7 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
 }
 .lp-hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
 .lp-hero-note { margin-top: 12px; font-size: var(--text-sm); color: var(--sumi-2); }
+.lp-hero-find { margin-top: 8px; font-size: var(--text-sm); color: var(--sumi-2); }
 
 /* ── B2 — event-wheel section ── */
 .lp-b2 { padding: 40px 0 48px; }
@@ -353,9 +354,12 @@ button.lp-link { background: none; border: 0; cursor: pointer; font-family: inhe
 .lp-footer-links { display: flex; gap: 18px; }
 .lp-copy { font-family: var(--num); font-size: var(--text-sm); color: var(--sumi-3); width: 100%; }
 
-/* On phones the top-nav "Sign in" link is redundant and overflows below ~440px. */
+/* On phones the top-nav "Sign in" link is redundant and overflows below ~440px. The directory link
+   (#3599) drops with it for the same reason — the hero carries a full-width entry to /practitioners
+   that the nav would only duplicate. */
 @media (max-width: 480px) {
-    .lp-nav-signin { display: none; }
+    .lp-nav-signin,
+    .lp-nav-browse { display: none; }
     .lp-nav-actions { gap: 10px; }
 }
 
