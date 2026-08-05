@@ -899,6 +899,96 @@ const CLAIMS = [
       });
     },
   },
+  // #3623 — "non-blocking" is a HIT-TEST claim, not a z-order one. The notice was laid straight over
+  // the dock: the overlap equalled the dock's button area exactly on all 10 create-route × viewport
+  // combinations, so Save was not merely hidden but UNCLICKABLE — a host aiming for it pressed a
+  // CONSENT key and silently recorded a privacy choice they never made.
+  //
+  // Both surfaces are asserted in the same run, and that pairing is the whole point: a "fix" that
+  // merely raised the dock above the banner would satisfy a one-sided «Save is reachable» check while
+  // burying the consent keys instead — the identical defect facing the other way. Reachability is read
+  // with elementFromPoint at each control's own centre, never from rects: a rect comparison cannot
+  // tell «behind» from «beside», and the overlap figure below is carried as evidence only.
+  //
+  // The hit is required to land anywhere inside .dock-wrap, not on .dk-act--save itself, because a
+  // form opens with Save DISABLED and .dk-act:disabled carries pointer-events:none — a claim keyed to
+  // the button would fail on an untouched form for a reason that has nothing to do with the banner.
+  //
+  // Every OTHER claim in this file runs with a decided consent seeded precisely because this banner
+  // used to eat dock clicks (see withConsentBanner). So this one lifts the seed — and then has to
+  // prove the banner is really on screen with a NON-ZERO rect: a dismissed banner stays in the DOM at
+  // 0×0 (#3624), so element presence is true for a state that never existed, and the occlusion
+  // arithmetic then returns a confident 0 for a measurement that never happened.
+  {
+    id: 'consent-banner-does-not-capture-the-save-dock',
+    kind: 'component',
+    description: 'While the consent notice is displayed, both the save dock and the notice keys stay hit-testable',
+    route: '/admin/schedule/new',
+    account: 'studio',
+    type: 'single',
+    themes: ['light'],
+    async run(ctx) {
+      return ctx.withConsentBanner(async () => {
+        const reset = `(() => {
+          try { localStorage.removeItem('flowos-consent'); } catch (e) {}
+          document.cookie = 'flowos-consent=; Max-Age=0; path=/';
+          location.replace('/admin/schedule/new');
+          return true;
+        })()`;
+        await ctx.evaluate(reset);
+
+        if (!await ctx.waitFor(`!!document.querySelector('.dk-act--save')`, 12000))
+          return { verdict: 'INCONCLUSIVE', evidence: 'The create form never rendered its save dock, so there was nothing for the banner to cover. Check that the studio account still reaches /admin/schedule/new.' };
+        if (!await ctx.waitFor(`(() => { const n = document.querySelector('[data-cc-notice]'); return !!n && !n.hidden && n.getBoundingClientRect().height > 0; })()`, 8000))
+          return { verdict: 'INCONCLUSIVE', evidence: 'The consent notice never appeared with a non-zero rect, so the collision this claim is about never existed in this run. Both consent carriers must be clear — localStorage AND the cookie mirror (#3624).' };
+
+        const probe = `(() => {
+          const rect = el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; };
+          const name = el => el ? (el.tagName + (el.className && el.className.baseVal === undefined ? '.' + String(el.className).trim().split(/\\s+/).join('.') : '')) : null;
+          // Reaches: does a click at this control's own centre land anywhere inside the chrome it
+          // belongs to? closest(), not identity — the top element is legitimately an inner span, and
+          // a disabled key legitimately passes the hit through to its own pill.
+          const reaches = (sel, ownerSel) => {
+            const el = document.querySelector(sel);
+            if (!el) return { ok: false, why: 'missing' };
+            const r = el.getBoundingClientRect();
+            if (!(r.width > 0 && r.height > 0)) return { ok: false, why: 'zero-rect', rect: rect(el) };
+            const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return { ok: !!top && !!top.closest(ownerSel), rect: rect(el), hit: name(top) };
+          };
+          const banner = document.querySelector('[data-cookie-consent]');
+          const save = document.querySelector('.dk-act--save');
+          let overlapPct = null;
+          if (banner && save) {
+            const a = banner.getBoundingClientRect(), b = save.getBoundingClientRect();
+            const w = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+            const h = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+            overlapPct = (b.width && b.height) ? Math.round((w * h) / (b.width * b.height) * 100) : null;
+          }
+          return JSON.stringify({
+            dock: reaches('.dk-act--save', '.dock-wrap'),
+            consent: reaches('[data-cc-accept-all]', '[data-cookie-consent]'),
+            overlapPct
+          });
+        })()`;
+
+        let m;
+        try { m = JSON.parse(String(await ctx.evaluate(probe))); }
+        catch (e) { return { verdict: 'INCONCLUSIVE', evidence: 'The hit-test probe returned nothing readable, so neither surface was measured.' }; }
+
+        if (m.consent.why === 'missing')
+          return { verdict: 'INCONCLUSIVE', evidence: 'The notice was on screen but rendered no accept key, so its own reachability could not be read.' };
+
+        const where = `dock rect ${JSON.stringify(m.dock.rect)}, consent rect ${JSON.stringify(m.consent.rect)}, dock/banner overlap ${m.overlapPct}% of the save key`;
+        if (!m.dock.ok)
+          return { verdict: 'FAIL', evidence: `A click at the save dock's centre lands on ${m.dock.hit || 'nothing'}, not the dock — the consent notice is capturing the primary action of every create form, so pressing Save records a consent choice instead (#3623). ${where}.` };
+        if (!m.consent.ok)
+          return { verdict: 'FAIL', evidence: `The dock is reachable but the consent notice is not: a click at «Прийняти всі» lands on ${m.consent.hit || 'nothing'}. The two surfaces must BOTH be operable — burying the banner under the dock is the same defect facing the other way (#3623). ${where}.` };
+
+        return { verdict: 'PASS', evidence: `Both surfaces reachable with the notice displayed — ${where}.` };
+      });
+    },
+  },
   // General-purpose instance of the same defect class (#2459's lesson generalized): a themed
   // surface token (--plate) must actually change with the theme, not just render *something*.
   {
