@@ -59,6 +59,20 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         if (payload.MembershipId is not null)
             return;
 
+        // #3674 — a trial booking owes nothing either, for the same reason: creating an order here would
+        // invent a debt the student does not owe. Before IsTrial rode the event, this handler had no way to
+        // see it and billed the slot's full price on a trial booking.
+        //
+        // This guard is unconditional on IsTrial, not on TrialPricingMode.Free — Booking has no notion of
+        // pricing modes, only "was this claimed as a trial". It is correct today only because
+        // TrialEligibilityLookup:48 is the sole place IsTrial=true gets requested, and it honours Free only
+        // (Discounted is stored but not applied until Feature B, #3643). If Feature B ever marks a
+        // Discounted-mode booking as trial too, this guard would silently stop billing its nonzero
+        // discounted price — the same class of bug #3674 fixed, mirrored. A Discounted trial must carry its
+        // own signal on the event (the discounted amount, not a reused IsTrial), not reuse this one.
+        if (payload.IsTrial)
+            return;
+
         var tenantId = new TenantId(payload.TenantId.Value);
         var slot = await _slots
             .FindAsync(new ScheduleSlotId(payload.SlotId.Value), tenantId, cancellationToken)
@@ -107,6 +121,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         GuidValue ClientId,
         GuidValue SlotId,
         Guid? MembershipId,
+        bool IsTrial,
         DateTimeOffset OccurredAtUtc);
 
     private sealed record GuidValue(Guid Value);

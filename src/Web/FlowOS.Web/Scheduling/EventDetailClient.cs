@@ -103,6 +103,15 @@ public interface IEventDetailClient
     Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken);
     // The actor's active booking for this slot (read-only — does not create a CRM client), or null.
     Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken);
+
+    // #3674 — is the booking behind this reference itself a free trial? Distinct from
+    // GetTrialEligibilityAsync, which asks whether a NEW trial could still be claimed: eligibility rightly
+    // flips false the moment the trial is used (a returning student has a prior confirmed booking in the
+    // discipline), but the booking that used it stays a trial, and the price row must keep saying so —
+    // otherwise a student who paid nothing sees the slot's full price with no word telling them it is
+    // free. Ownership is asserted the same way InitiateBookingPaymentAsync does: read-only, never mints a
+    // CRM client, and false for a booking the actor does not own.
+    Task<bool> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken);
     Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken);
     // #3259 — is this slot a FREE TRIAL for this viewer (an eligible newcomer)? Read-only: never mints a CRM
     // client just to show a badge (mirrors HasUsableMembershipAsync). False when the class is not priced, has
@@ -321,6 +330,36 @@ public sealed class EventDetailClient : IEventDetailClient
 
         var active = bookings.FirstOrDefault(b => b.SlotId == new SlotId(slotId) && b.Status == BookingStatus.Confirmed);
         return active?.Id.Value;
+    }
+
+    public async Task<bool> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var tenantId = await ResolveTenantIdAsync(sp, slotId, cancellationToken).ConfigureAwait(false);
+        if (tenantId is null)
+            return false;
+
+        var client = await sp.GetRequiredService<IClientRepository>()
+            .FindByLinkedActorAsync(tenantId.Value, actor, cancellationToken).ConfigureAwait(false);
+        if (client is null)
+            return false;
+
+        var bookings = await sp.GetRequiredService<IBookingRepository>()
+            .GetByClientAsync(tenantId.Value, new ClientId(client.Id.Value), 0, 200, cancellationToken)
+            .ConfigureAwait(false);
+
+        return bookings.Any(b =>
+            b.Id.Value == bookingId && b.SlotId == new SlotId(slotId)
+            && b.Status == BookingStatus.Confirmed && b.IsTrial);
+    }
+
+    private static async Task<TenantId?> ResolveTenantIdAsync(IServiceProvider sp, Guid slotId, CancellationToken cancellationToken)
+    {
+        var detail = await sp.GetRequiredService<GetEventDetailHandler>()
+            .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        return detail is null ? null : new TenantId(detail.TenantId);
     }
 
     public async Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)

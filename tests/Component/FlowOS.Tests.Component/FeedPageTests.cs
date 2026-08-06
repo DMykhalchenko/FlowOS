@@ -912,6 +912,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
             => Task.FromResult<Guid?>(null);
         public Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task<FlowOS.Web.Scheduling.CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Web.Scheduling.CancelOutcome.Cancelled);
         public Task<FlowOS.Web.Scheduling.BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken)

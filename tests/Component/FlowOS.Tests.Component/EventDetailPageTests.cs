@@ -38,9 +38,11 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
     private readonly FakeAttendanceAdminClient _attendanceClient = new();
 
-    private void UseClient(EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false)
+    private void UseClient(
+        EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
+        bool myBookingIsTrial = false)
     {
-        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible));
+        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model, myBooking, hasMembership, trialEligible, myBookingIsTrial));
         Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
         Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
     }
@@ -397,6 +399,26 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("ev-row--price", cut.Markup));
         Assert.DoesNotContain("ev-trial-badge", cut.Markup);
+    }
+
+    // #3674 — the badge must NOT vanish the moment the trial is used. GetTrialEligibilityAsync correctly
+    // goes false once the viewer holds a confirmed booking in the discipline (no NEW trial to offer), but
+    // the booking that used it is still a trial, and the viewer must not be left staring at «350.00 UAH»
+    // with no word telling them it cost nothing.
+    [Fact]
+    public void TrialBadge_OwnBookingIsATrial_PersistsAfterEligibilityIsUsedUp()
+    {
+        var id = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        UseClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 35000),
+            myBooking: bookingId, trialEligible: false, myBookingIsTrial: true);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        cut.WaitForAssertion(() => Assert.Contains("ev-trial-badge", cut.Markup));
     }
 
     // #2247 — a described slot renders the blurb paragraph; a slot with no description renders no ev-desc.
@@ -867,6 +889,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult<Guid?>(null);
         public Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(false);
+        public Task<bool> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(false);
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
             => Task.FromResult(CancelOutcome.Cancelled);
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken ct)
@@ -895,6 +918,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         private readonly Guid? _myBooking;
         private readonly bool _hasMembership;
         private readonly bool _trialEligible;
+        // #3674 — the viewer's OWN confirmed booking is itself a trial, distinct from _trialEligible (can a
+        // NEW one still be claimed).
+        private readonly bool _myBookingIsTrial;
         public bool Registered { get; private set; }
         // #3402
         public BookingPaymentState? PaymentState { get; set; }
@@ -903,8 +929,10 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         // #3408 — the studio's provider credential can refuse at the moment the key is pressed, which no
         // dock-key gate can predict from the aggregate.
         public string? CheckoutRefusal { get; set; }
-        public FakeEventDetailClient(EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false)
-        { _model = model; _myBooking = myBooking; _hasMembership = hasMembership; _trialEligible = trialEligible; }
+        public FakeEventDetailClient(
+            EventDetailViewModel? model, Guid? myBooking = null, bool hasMembership = false, bool trialEligible = false,
+            bool myBookingIsTrial = false)
+        { _model = model; _myBooking = myBooking; _hasMembership = hasMembership; _trialEligible = trialEligible; _myBookingIsTrial = myBookingIsTrial; }
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => Task.FromResult(_model);
         public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken ct)
         {
@@ -916,6 +944,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
             => Task.FromResult(_myBooking);
         public Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(_trialEligible);
+        public Task<bool> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken ct) => Task.FromResult(_myBookingIsTrial);
         public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
             => Task.FromResult(CancelOutcome.Cancelled);
         public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken ct)
