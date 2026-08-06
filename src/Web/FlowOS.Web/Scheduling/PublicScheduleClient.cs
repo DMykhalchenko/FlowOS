@@ -23,12 +23,20 @@ public sealed record PublicSlotDetail(
     // #3257 — the slot's discipline slug, for per-discipline free-trial eligibility; null = no discipline.
     string? Discipline = null);
 
+// #3745 — IsBookingOpen/BookingOpensAtUtc read the SAME field Tenant.IsBookingOpen decides on: the
+// storefront's honest "Запис відкриється <дата>" string and the server refusal cannot drift apart because
+// both derive from one value (owner ruling 2026-08-06 — a bool + a separate announcement string is two
+// sources of truth, and the text has already outlived the behaviour five times in one day).
 public sealed record StudioNapProfile(
     string Name,
     string? StreetAddress,
     string? AddressLocality,
     string? Telephone,
-    string? GoogleBusinessProfileUrl);
+    string? GoogleBusinessProfileUrl,
+    // Trailing and defaulted to "open": every construction site that predates the gate (mostly component
+    // tests fixturing an address, not the gate) keeps compiling as an ungated tenant, the correct default.
+    bool IsBookingOpen = true,
+    DateTimeOffset? BookingOpensAtUtc = null);
 
 public interface IPublicScheduleClient
 {
@@ -111,6 +119,12 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         if (tenant is null)
             return null;
 
+        // #3745 — the launch gate: a direct visit to /s/{slug}/book/{slotId} must refuse server-side, not
+        // merely lose the button that would have led here. Folded into the same "nothing to book" null
+        // BookingPage already treats as NotFound — a gated tenant reads exactly like an unbookable slot.
+        if (!tenant.IsBookingOpen(DateTimeOffset.UtcNow))
+            return null;
+
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindAsync(new ScheduleSlotId(slotId), tenant.Id, cancellationToken).ConfigureAwait(false);
         if (slot is null || !slot.IsBookableAt(DateTimeOffset.UtcNow))
             return null;
@@ -129,11 +143,14 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         if (tenant is null)
             return null;
 
+        var now = DateTimeOffset.UtcNow;
         return new StudioNapProfile(
             tenant.Name,
             tenant.StreetAddress,
             tenant.AddressLocality,
             tenant.Telephone,
-            tenant.GoogleBusinessProfileUrl);
+            tenant.GoogleBusinessProfileUrl,
+            tenant.IsBookingOpen(now),
+            tenant.BookingOpensAtUtc);
     }
 }

@@ -11,6 +11,7 @@ public static class DomainErrorCodes
         public const string ContextRequired = "tenant.context_required";
         public const string SlugNotFound = "tenant.slug_not_found";
         public const string InvalidTelephone = "tenant.invalid_telephone";
+        public const string BookingNotOpen = "tenant.booking_not_open";
     }
 
     public static class Place

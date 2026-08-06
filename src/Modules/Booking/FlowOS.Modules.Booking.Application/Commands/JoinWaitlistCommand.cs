@@ -11,7 +11,9 @@ public sealed record JoinWaitlistCommand(
     SlotId SlotId,
     int SlotCapacity,
     // #3067 — REQUIRED and positional; see CreateBookingCommand.SlotStartUtc for why it carries no default.
-    DateTimeOffset SlotStartUtc);
+    DateTimeOffset SlotStartUtc,
+    // #3745 — see WaitlistEntry.Join's tenantBookingClosed for why this trails and defaults false.
+    bool TenantBookingClosed = false);
 
 public sealed class JoinWaitlistHandler
 {
@@ -45,7 +47,7 @@ public sealed class JoinWaitlistHandler
         var entry = WaitlistEntry.Join(
             command.TenantId, command.ClientId, command.SlotId,
             slotAtCapacity, duplicate is not null, nextPosition,
-            command.SlotStartUtc, _clock.GetUtcNow());
+            command.SlotStartUtc, _clock.GetUtcNow(), command.TenantBookingClosed);
 
         await _waitlist.AddAsync(entry, cancellationToken).ConfigureAwait(false);
         await _waitlist.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

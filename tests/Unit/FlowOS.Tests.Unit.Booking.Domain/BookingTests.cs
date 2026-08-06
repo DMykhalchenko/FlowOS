@@ -19,6 +19,27 @@ public sealed class BookingTests
         Assert.Equal("tenant.suspended", ex.Message);
     }
 
+    // #3745 — the tenant's booking-acceptance gate. A caller that resolved the gate as closed must be
+    // refused regardless of every other guard — mirrors the tenantSuspended test above.
+    [Fact]
+    public void Create_WhenTenantBookingClosed_ThrowsBookingNotOpen()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, tenantBookingClosed: true));
+
+        Assert.Equal("tenant.booking_not_open", ex.Message);
+    }
+
+    // Control: a caller that never resolves the gate (every pre-#3745 call site) must keep booking
+    // exactly as before — the trailing default must not silently start refusing everyone.
+    [Fact]
+    public void Create_WhenTenantBookingClosedOmitted_CreatesTheBooking()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+
+        Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
+    }
+
     // #3006 — the teacher of a class cannot take a seat in it. The scenario that proved this hole runs
     // against a real database and is therefore RequiresContainer, which the fast and ci gates skip — so
     // without this test the rule would be unguarded in every run that actually gates a merge.

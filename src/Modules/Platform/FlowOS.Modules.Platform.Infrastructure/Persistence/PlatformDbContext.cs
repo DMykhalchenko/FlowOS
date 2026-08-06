@@ -83,6 +83,7 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             });
             b.Property(t => t.Telephone).HasColumnName("telephone").HasMaxLength(50);
             b.Property(t => t.GoogleBusinessProfileUrl).HasColumnName("google_business_profile_url").HasMaxLength(2048);
+            b.Property(t => t.BookingOpensAtUtc).HasColumnName("booking_opens_at_utc");
             b.Ignore(t => t.DomainEvents);
             b.HasIndex(t => t.Slug).IsUnique().HasDatabaseName("ix_tenants_slug");
         });

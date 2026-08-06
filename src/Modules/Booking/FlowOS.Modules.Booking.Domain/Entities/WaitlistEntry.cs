@@ -72,11 +72,18 @@ public sealed class WaitlistEntry : ITenantOwned, IHasDomainEvents
     //
     // Queueing for a class that has begun is nonsense one step removed: the queue exists to fill a seat
     // someone vacates, and nobody vacates a seat in a class that is over.
+    // #3745 — `tenantBookingClosed` trails and defaults false, mirroring Booking.Create's own gate param:
+    // only a caller that resolves the tenant's booking-acceptance gate (Platform.Tenant.IsBookingOpen —
+    // WaitlistEntry cannot reference Platform) passes the real fact; a host/staff caller managing the
+    // queue by hand keeps working unchanged.
     public static WaitlistEntry Join(
         TenantId tenantId, ClientId clientId, SlotId slotId,
         bool slotAtCapacity, bool duplicateWaitlistEntry, int nextPosition,
-        DateTimeOffset slotStartUtc, DateTimeOffset nowUtc)
+        DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, bool tenantBookingClosed = false)
     {
+        if (tenantBookingClosed)
+            throw new InvalidOperationException("tenant.booking_not_open");
+
         if (!slotAtCapacity)
             throw new InvalidOperationException("booking.slot_not_at_capacity");
 

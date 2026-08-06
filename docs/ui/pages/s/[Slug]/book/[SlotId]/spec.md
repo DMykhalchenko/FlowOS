@@ -38,7 +38,7 @@ Two things specific to this page:
 ## Behaviour — state machine (`BookState`: Loading → Ready | NotFound → Success | PayRedirect | Returned)
 
 1. **Loading** — initial slot fetch in flight.
-2. **NotFound** — slot doesn't resolve (deleted, wrong studio, bad id) → error box + "back to classes" link, no retry.
+2. **NotFound** — slot doesn't resolve (deleted, wrong studio, bad id) → error box + "back to classes" link, no retry. As of #3745, a tenant whose booking-acceptance gate (`Tenant.BookingOpensAtUtc`) has not yet passed reads the same way: `PublicScheduleClient.GetSlotDetailAsync` returns `null` for a gated tenant, so a direct visit to this route (a shared link, a stale bookmark) refuses server-side identically to a deleted slot — the page cannot distinguish "no such slot" from "not open yet", by design, the same one-message posture the studio 404 already uses.
 3. **Ready** — slot card + availability copy (same urgent-threshold rule as the classes-listing page, `Available <= 2`), the pay-timing step when one applies, and a single Confirm button. On tap:
    - Resolves the current user id off the cascading auth state (guard: no-op if `null` — meaning an unauthenticated hit is only possible if the `[Authorize]` gate itself is somehow bypassed; this is a defensive check, not the primary auth boundary).
    - Queries live tenant status, resolves the tenant's CRM client for this actor (DEC-032/#2965 — never the raw actor id), then calls `CreateBookingHandler`.

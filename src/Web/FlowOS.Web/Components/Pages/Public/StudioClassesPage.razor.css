@@ -167,6 +167,14 @@
         color: var(--sumi-2, #574f43);
     }
 
+    /* #3745 — the launch-gate line, same --sumi-2 AA floor as .cls-empty-msg above (#3438). */
+    .cls-booking-opens-at {
+        margin: 0 0 12px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-2, #574f43);
+    }
+
     .cls-empty-action {
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;

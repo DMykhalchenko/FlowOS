@@ -70,6 +70,20 @@ public sealed class SetFacebookSignInEnabledHandler
     }
 }
 
+public sealed class SetTenantBookingGateHandler
+{
+    private readonly ITenantRepository _repository;
+    public SetTenantBookingGateHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(SetTenantBookingGateCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.SetBookingOpensAt(command.BookingOpensAtUtc);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
 public sealed class UpdateStudioSettingsHandler
 {
     private readonly ITenantRepository _repository;

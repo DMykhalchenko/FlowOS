@@ -302,6 +302,14 @@ public sealed class EventDetailClient : IEventDetailClient
             return RegisterOutcome.NotFound;
 
         var tenantId = new TenantId(detail.TenantId);
+
+        // #3745 — the launch gate: joining a waitlist is a commitment the studio makes to a person, the
+        // same class of thing #3671/#3672/#3684/#3655 are still not ready to honour before 28.08.
+        var bookingOpen = await sp.GetRequiredService<ITenantStatusQuery>()
+            .IsBookingOpenAsync(tenantId, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
+        if (!bookingOpen)
+            return RegisterOutcome.Failed;
+
         var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)
             .ConfigureAwait(false);

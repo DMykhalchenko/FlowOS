@@ -64,6 +64,26 @@ Placement: on the card's footer line with the capacity state — price first (it
 
 The month day-cell aggregate shows density only, not price; the price appears in the tap-day agenda panel, which renders the same agenda card.
 
+## Booking gate (#3745, owner ruling 2026-08-06)
+
+Independent of any slot's own `ScheduleSlotStatus` (which this page already reads via
+`PublicClassStatus.Open`/`Cancelled`), `Tenant.BookingOpensAtUtc` gates whether the studio accepts
+**any** booking at all — null (default) means always open. `sintez` carries the gate until 28.08:
+the storefront opens 15.08 with a schedule and no booking.
+
+- **The schedule still renders in full** — every capacity state above, every view. The gate hides
+  no data; it removes one affordance.
+- **No card's `.cls-book-btn` renders** while gated, in every branch that would otherwise show it
+  (Spots left / Filling up / Full · join waitlist) — a card reads as informational only. Cancelled
+  stays inert exactly as it does today (nothing to gate there).
+- **An honest line** — «Запис на заняття відкриється <дата>» (`Schedule.BookingOpensAt`, studio-local
+  date, sourced from the SAME field the gate itself reads) — appears once, near the schedule, not
+  per-card: a per-card repeat of the same date would be noise the visitor has to filter.
+- **Server refuses regardless of what this page shows.** `PublicScheduleClient.GetSlotDetailAsync`
+  returns `null` (the same "nothing to book" contract a missing/suspended tenant already uses) for a
+  gated tenant, so a stale cached page, a shared link, or a client that ignores this page's own state
+  cannot reach a booking. See `../book/[SlotId]/spec.md` for the booking page's own required state.
+
 ## Map (#3518, TRC-GOOGLE-MAPS-002)
 
 Below the studio header, a Google **Maps Embed API** iframe (`https://www.google.com/maps/embed/v1/place?key=…&q=<street>, <locality>`) shows the studio's location — a live map, not only the existing "View on Google Maps" GBP text-link (which stays, unchanged, as a separate affordance when a `GoogleBusinessProfileUrl` is configured).
@@ -142,7 +162,7 @@ So S3 builds bespoke public `week`/`month` grids that reuse the **S2 agenda card
 
 1. Resolve studio by `Slug`; `null` name → not-found branch (unchanged).
 2. Load the window via the new `GetPublicCalendarAsync` (default window: the current week for week-view, the current month for month-view, next ~30 days for agenda). Group agenda by local day, ascending; "Today"/"Tomorrow" special-casing, else weekday + date.
-3. Each slot shows time range · title · price · capacity state (above). Bookable states link to `/s/{Slug}/book/{slotId}`; cancelled is inert and priceless.
+3. Each slot shows time range · title · price · capacity state (above). Bookable states link to `/s/{Slug}/book/{slotId}`; cancelled is inert and priceless. While the tenant's booking gate (#3745, above) is closed, no state links — the schedule stays informational.
 4. Rich SEO head unchanged (meta/OG/Twitter/canonical + JSON-LD `LocalBusiness`, `BreadcrumbList`, `ServiceList`), sourced from the visible slots.
 
 ## Required states (page-canon §8)
@@ -153,6 +173,7 @@ So S3 builds bespoke public `week`/`month` grids that reuse the **S2 agenda card
 | empty data | Studio resolves, zero slots in the window → a friendly empty message **plus the one relevant next action** (e.g. jump to the next window that has classes, or the studio's public profile) — fixes the pre-#2846 actionless-empty gap. |
 | not found | Slug doesn't resolve → dedicated not-found branch + link home. |
 | all-cancelled window | Cancelled slots still render (inert, struck) — the window is not "empty", it shows what was planned and won't happen. |
+| booking gate closed (#3745) | Schedule renders in full; no card's book affordance renders; one honest «Запис відкриється <дата>» line appears near the schedule. Distinct from *all-cancelled* — the classes ARE open, only the tenant-level acceptance gate is not. |
 
 No mutation states — booking happens on the child route.
 
@@ -164,6 +185,7 @@ No mutation states — booking happens on the child route.
 - Mobile width collapses week/month to agenda (CSS-driven; assert the agenda list renders and the switcher is hidden).
 - A bookable slot card's affordance deep-links to `/s/{slug}/book/{slotId}`; a cancelled card has none.
 - Not-found + empty-with-action + loading-skeleton states.
+- Booking gate closed (#3745): no card in any capacity state renders a book affordance; the honest «Запис відкриється <дата>» line renders; the gate-open control case (a tenant with no gate) renders book affordances exactly as before.
 
 ## Slice plan (#2846 → S1–S3, proposed)
 
@@ -173,6 +195,7 @@ No mutation states — booking happens on the child route.
 
 ## Discrepancies / backlog
 
+- #3745 — the tenant-level booking-acceptance gate: schedule stays visible, book affordances drop, honest date line, above.
 - The blueprint's "Implemented today → Public read endpoints" table is stale (the calendar/slots HTTP endpoints don't exist); reconciling that doc is epic #2845 AC 1 (sibling task), noted here so the read contract above is understood as **to be built**, not merely wired.
 - Waitlist join UX (the "Full" state's affordance) is owned by the booking flow doc (`booking-flow-waitlist-availability.md`); this page only routes into it.
 - **The mockup's card is not the shipped card's shape** (pre-#3391 drift, recorded here rather than silently extended). `mockup.html` draws `.cls-card` as two columns — title left, right-aligned stacked meta — while the shipped card is time/title/footer stacked with a **horizontal** footer, which is the "footer line" the *Price* section above describes. #3391's price was authored into the mockup's older shape, so the mockup is locally consistent and globally stale. A drifted mockup is trusted and therefore misleads (the same rule AGENTS.md states for stale diagrams) — reconcile it in the next change that touches this card's layout.

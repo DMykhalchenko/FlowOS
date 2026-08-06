@@ -195,6 +195,37 @@ public sealed class StudioPublicHomeClientTests
         Assert.Empty(page.UpcomingSlots);
     }
 
+    // #3745 — the booking-acceptance gate is read straight off the SAME tenant this client already loads,
+    // not a second lookup that could disagree with it.
+    [Fact]
+    public async Task GatedTenant_ReportsClosedWithTheSameOpensAtDate()
+    {
+        var tenant = ActiveTenant();
+        var opensAt = DateTimeOffset.UtcNow.AddDays(10);
+        tenant.SetBookingOpensAt(opensAt);
+        using var harness = Build(tenant);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.False(page.IsBookingOpen);
+        Assert.Equal(opensAt, page.BookingOpensAtUtc);
+    }
+
+    // Control: a tenant nobody gated (every tenant that predates #3745) must report open with no date,
+    // exactly the shape every pre-existing test above already asserts implicitly by never checking it.
+    [Fact]
+    public async Task UngatedTenant_ReportsOpen()
+    {
+        using var harness = Build(ActiveTenant());
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.True(page.IsBookingOpen);
+        Assert.Null(page.BookingOpensAtUtc);
+    }
+
     private static Tenant ActiveTenant()
     {
         var tenant = Tenant.Create(TenantId.New(), "Сінтез", Slug);

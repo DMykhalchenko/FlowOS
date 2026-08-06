@@ -429,6 +429,10 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("address_locality");
 
+                    b.Property<DateTimeOffset?>("BookingOpensAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("booking_opens_at_utc");
+
                     b.Property<string>("GoogleBusinessProfileUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)")
@@ -439,14 +443,6 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsGoogleSignInEnabled")
                         .HasColumnType("boolean");
-
-                    b.Property<double?>("Latitude")
-                        .HasColumnType("double precision")
-                        .HasColumnName("latitude");
-
-                    b.Property<double?>("Longitude")
-                        .HasColumnType("double precision")
-                        .HasColumnName("longitude");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -481,6 +477,17 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasDefaultValue("UTC")
                         .HasColumnName("time_zone_id");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Coordinates", "FlowOS.Modules.Platform.Domain.Tenants.Tenant.Coordinates#GeoCoordinates", b1 =>
+                        {
+                            b1.Property<double>("Latitude")
+                                .HasColumnType("double precision")
+                                .HasColumnName("latitude");
+
+                            b1.Property<double>("Longitude")
+                                .HasColumnType("double precision")
+                                .HasColumnName("longitude");
+                        });
 
                     b.HasKey("Id");
 

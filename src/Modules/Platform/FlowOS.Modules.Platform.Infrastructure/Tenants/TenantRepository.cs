@@ -38,6 +38,12 @@ public sealed class TenantRepository : ITenantRepository, ITenantStatusQuery
               .Select(t => (TenantStatus?)t.Status)
               .FirstOrDefaultAsync(cancellationToken);
 
+    public async Task<bool> IsBookingOpenAsync(TenantId tenantId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+    {
+        var tenant = await FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        return tenant is not null && tenant.IsBookingOpen(nowUtc);
+    }
+
     public Task AddAsync(Tenant tenant, CancellationToken cancellationToken)
     {
         _db.Tenants.Add(tenant);

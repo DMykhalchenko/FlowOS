@@ -97,11 +97,20 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     // and the domain decides — the eligibility rule (owner ruling 2026-07-22: one trial per discipline,
     // any prior CONFIRMED booking in it disqualifies) is enforced here so no caller can bypass it. The
     // provider-enabled + priced-class preconditions are resolved before a trial is ever requested (A3/Web).
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false)
+    // #3745 — `tenantBookingClosed` trails and defaults false, the same shape as trialRequested below:
+    // only the public entry points (the storefront's own HTTP API, the Telegram bot) resolve the tenant's
+    // booking-acceptance gate and pass the real fact; an admin/host/seed caller that never computes it
+    // books exactly as before.
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false)
     {
         if (tenantSuspended)
         {
             throw new InvalidOperationException("tenant.suspended");
+        }
+
+        if (tenantBookingClosed)
+        {
+            throw new InvalidOperationException("tenant.booking_not_open");
         }
 
         if (bookerIsSlotInstructor)

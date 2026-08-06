@@ -27,7 +27,12 @@ public sealed record CreateBookingCommand(
     // priced-class preconditions and the per-discipline newcomer check, then reports the two raw facts.
     // Trailing and defaulted so the non-trial callers stay unchanged; Booking.Create re-guards them.
     bool TrialRequested = false,
-    bool HasPriorConfirmedBookingInDiscipline = false);
+    bool HasPriorConfirmedBookingInDiscipline = false,
+    // #3745 — the tenant's booking-acceptance gate (Tenant.IsBookingOpen), resolved by the caller: Booking
+    // cannot reference Platform. Trailing and defaulted like the trial facts above, for the same reason —
+    // only a caller that actually resolves the gate (the public storefront's HTTP API, the Telegram bot)
+    // passes true; every other caller books exactly as it did before this field existed.
+    bool TenantBookingClosed = false);
 
 public sealed class CreateBookingHandler
 {
@@ -64,7 +69,7 @@ public sealed class CreateBookingHandler
         // #3106 — the membership travels the last step. It was validated above and then dropped; the
         // booking now REMEMBERS which one admitted this person, so consumption (#3104) spends from the
         // same one rather than resolving a second time against a later state of the data.
-        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline);
+        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed);
         booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
 
         await _repository.AddAsync(booking, cancellationToken).ConfigureAwait(false);

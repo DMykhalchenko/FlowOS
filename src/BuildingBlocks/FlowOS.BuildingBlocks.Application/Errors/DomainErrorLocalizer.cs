@@ -16,6 +16,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.ContextRequired] = "Контекст тенанта не визначено.",
         [DomainErrorCodes.Tenant.SlugNotFound] = "Студію не знайдено.",
         [DomainErrorCodes.Tenant.InvalidTelephone] = "Номер телефону студії недійсний.",
+        [DomainErrorCodes.Tenant.BookingNotOpen] = "Запис на заняття ще не відкрито.",
         [DomainErrorCodes.Place.DisciplineUnknown] = "Один із напрямів більше не існує. Зніміть його й збережіть ще раз.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "Часовий діапазон слота недійсний.",
@@ -149,6 +150,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.ContextRequired] = "Tenant context is required.",
         [DomainErrorCodes.Tenant.SlugNotFound] = "Studio not found.",
         [DomainErrorCodes.Tenant.InvalidTelephone] = "Studio phone number is not valid.",
+        [DomainErrorCodes.Tenant.BookingNotOpen] = "Booking is not open yet.",
         [DomainErrorCodes.Place.DisciplineUnknown] = "One of these disciplines no longer exists. Remove it and save again.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "The slot time range is invalid.",
@@ -316,6 +318,7 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Tenant.Suspended => 403,
         DomainErrorCodes.Tenant.ContextRequired => 401,
         DomainErrorCodes.Tenant.SlugNotFound => 404,
+        DomainErrorCodes.Tenant.BookingNotOpen => 403,
         DomainErrorCodes.Booking.NotFound => 404,
         DomainErrorCodes.Crm.ClientNotFound => 404,
         DomainErrorCodes.Schedule.SlotNotFound => 404,

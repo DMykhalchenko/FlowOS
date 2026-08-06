@@ -73,6 +73,7 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         }
 
         await TopUpStudioSettingsAsync(services, tenantRepository, cancellationToken).ConfigureAwait(false);
+        await TopUpBookingGateAsync(services, tenantRepository, cancellationToken).ConfigureAwait(false);
         await SeedStudioAboutPageAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         await SeedFounderBioPageAsync(services, hostActorId, cancellationToken).ConfigureAwait(false);
     }
@@ -136,6 +137,44 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
 
     private static string FillIfMissing(string? current, string seeded)
         => string.IsNullOrWhiteSpace(current) ? seeded : current;
+
+    // #3745 — the owner ruling of 2026-08-06: the storefront shows the schedule from 15.08, but booking
+    // acceptance opens on 28.08, studio-local midnight.
+    private static readonly DateOnly BookingOpensDate = new(2026, 8, 28);
+
+    // Fill-if-missing, the same discipline TopUpStudioSettingsAsync follows (#3721/#3724): once the gate
+    // is set — by this seed or later by hand — a re-run must never revert it back to a past run's value.
+    private static async Task TopUpBookingGateAsync(
+        IServiceProvider services, ITenantRepository tenantRepository, CancellationToken cancellationToken)
+    {
+        var tenant = await tenantRepository.FindBySlugAsync(Slug, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(
+                $"reference-syntez seed: tenant '{Slug}' is missing immediately after provisioning");
+
+        if (BookingGateTopUpFor(tenant) is not { } command)
+            return;
+
+        await services.GetRequiredService<SetTenantBookingGateHandler>()
+            .HandleAsync(command, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The top-up decision for one tenant's booking gate — <c>null</c> once the field is set, by this seed
+    /// or later by hand. Public because it is the part worth testing, the same shape as
+    /// <see cref="StudioSettingsTopUpFor"/>.
+    /// </summary>
+    public static SetTenantBookingGateCommand? BookingGateTopUpFor(Tenant tenant)
+    {
+        if (tenant.BookingOpensAtUtc is not null)
+            return null;
+
+        var studioTz = TimeZoneInfo.FindSystemTimeZoneById(
+            tenant.TimeZoneId == Tenant.DefaultTimeZoneId ? TimeZoneId : tenant.TimeZoneId);
+        var localMidnight = BookingOpensDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+        var opensAtUtc = TimeZoneInfo.ConvertTimeToUtc(localMidnight, studioTz);
+
+        return new SetTenantBookingGateCommand(tenant.Id, opensAtUtc);
+    }
 
     private static async Task<(TenantId TenantId, PlatformActorId HostActorId)> ProvisionIdentityAsync(
         IServiceProvider services, ITenantRepository tenantRepository, CancellationToken cancellationToken)

@@ -88,6 +88,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<UpdateStudioSettingsHandler>();
         services.AddScoped<SetGoogleSignInEnabledHandler>();
         services.AddScoped<SetFacebookSignInEnabledHandler>();
+        services.AddScoped<SetTenantBookingGateHandler>();
 
         services.AddScoped<IPlaceCharacteristicsRepository, PlaceCharacteristicsRepository>();
         services.AddScoped<SetDisciplinesWelcomedHandler>();

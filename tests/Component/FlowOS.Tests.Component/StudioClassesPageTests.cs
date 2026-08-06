@@ -81,6 +81,51 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.cls-book-btn"));                            // inert — no book affordance
     }
 
+    // ── #3745: the tenant-level booking-acceptance gate, independent of any slot's own status ──
+
+    [Fact]
+    public void BookingGateClosed_NoStateRendersABookLink()
+    {
+        var opensAt = DateTimeOffset.UtcNow.AddDays(5);
+        var nap = new StudioNapProfile("Demo Studio", null, null, null, null, IsBookingOpen: false, BookingOpensAtUtc: opensAt);
+
+        var cut = RenderPageWithNap(
+            nap, mapsApiKey: null,
+            Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open),
+            Slot(FullId, capacity: 10, booked: 10, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cls-card").Count));
+        // The schedule stays informational: capacity text still renders...
+        Assert.Contains("7 / 10", cut.Markup);
+        Assert.Single(cut.FindAll(".cls-spots--full"));
+        // ...but no card, in any capacity state, offers a book affordance the server would refuse.
+        Assert.Empty(cut.FindAll("a.cls-book-btn"));
+    }
+
+    [Fact]
+    public void BookingGateClosed_ShowsTheHonestOpensAtLine()
+    {
+        var opensAt = new DateTimeOffset(2026, 8, 28, 0, 0, 0, TimeSpan.Zero);
+        var nap = new StudioNapProfile("Demo Studio", null, null, null, null, IsBookingOpen: false, BookingOpensAtUtc: opensAt);
+
+        var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-booking-opens-at")));
+    }
+
+    // Control: a tenant nobody gated (the default on every existing StudioNapProfile construction, and
+    // production behaviour for every tenant that predates #3745) must keep booking exactly as before.
+    [Fact]
+    public void BookingGateOpen_BookLinksRenderAsBefore()
+    {
+        var nap = new StudioNapProfile("Demo Studio", null, null, null, null);
+
+        var cut = RenderPageWithNap(nap, mapsApiKey: null, Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.cls-book-btn")));
+        Assert.Empty(cut.FindAll(".cls-booking-opens-at"));
+    }
+
     // ── #3391: the price the visitor needs BEFORE opening the booking flow ──
 
     [Fact]
