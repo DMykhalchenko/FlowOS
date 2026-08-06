@@ -223,10 +223,6 @@
                 <p class="ev-cancel-warn">@Localizer["Detail.CancelWarning"]</p>
                 <input class="ev-reason" type="text" maxlength="200" placeholder="@Localizer["Detail.CancelReasonPlaceholder"]"
                        value="@_cancelReason" @oninput="OnReasonInput" />
-                <label class="ev-notify">
-                    <input type="checkbox" checked="@_notify" @onchange="@(e => _notify = (bool)(e.Value ?? false))" />
-                    <span>@Localizer["Detail.NotifyTeacher"]</span>
-                </label>
             </div>
         }
 
@@ -543,7 +539,6 @@
 
     private Guid? _myBookingId;
     private string _cancelReason = string.Empty;
-    private bool _notify = true;
 
     // #2847 — reschedule step state: the tenant's candidate slots to move to, and the one picked.
     private IReadOnlyList<AvailableSlotDto> _rescheduleCandidates = [];
@@ -935,7 +930,6 @@
         if (step == Step.Cancel)
         {
             _cancelReason = string.Empty;
-            _notify = true;
         }
         _step = step;
         RefreshDock();
@@ -1145,7 +1139,7 @@
         _busy = false;
         _notice = outcome switch
         {
-            CancelOutcome.Cancelled => _notify ? Localizer["Detail.CancelledNotified"].Value : Localizer["Detail.Cancelled"].Value,
+            CancelOutcome.Cancelled => Localizer["Detail.Cancelled"].Value,
             CancelOutcome.WindowClosed => Localizer["Detail.CancelWindowClosed"].Value,
             _ => Localizer["Detail.CancelFailed"].Value,
         };

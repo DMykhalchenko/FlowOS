@@ -1954,9 +1954,6 @@ If it wasn't you, you can ignore this message — your password stays as it is.<
   <data name="Detail.ActionFailed" xml:space="preserve">
     <value>Couldn't complete that.</value>
   </data>
-  <data name="Detail.CancelledNotified" xml:space="preserve">
-    <value>Booking cancelled, the teacher was notified.</value>
-  </data>
   <data name="Detail.Cancelled" xml:space="preserve">
     <value>Booking cancelled.</value>
   </data>
@@ -2027,10 +2024,7 @@ If it wasn't you, you can ignore this message — your password stays as it is.<
     <value>Booking requires no payment — presence is the act.</value>
   </data>
   <data name="Detail.CancelWarning" xml:space="preserve">
-    <value>Cancelling without a reason may affect trust. Give a reason — the teacher will be notified.</value>
-  </data>
-  <data name="Detail.NotifyTeacher" xml:space="preserve">
-    <value>Notify the teacher</value>
+    <value>Cancelling without a reason may affect trust. Give a reason — it stays on the booking's record.</value>
   </data>
   <data name="Detail.ClassNotStarted" xml:space="preserve">
     <value>The class hasn't started yet.</value>

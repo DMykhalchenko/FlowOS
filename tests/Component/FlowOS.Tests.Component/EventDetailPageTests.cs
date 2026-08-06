@@ -1329,6 +1329,45 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains(dock.Current!.Keys!, k => k.Label == "Back" && k.IconName == "back-arrow");   // always a way back to the feed
     }
 
+    // #3683 — the cancel step used to carry a «notify the teacher» checkbox that controlled nothing:
+    // CancelAsync never took it, so no notification was ever sent whichever way it was checked, while the
+    // outcome message claimed «викладача повідомлено» regardless. The product must not claim a delivery it
+    // did not perform, so the toggle is gone and the message names only what actually happened.
+    [Fact]
+    public async Task CancelStep_HasNoNotifyToggle_AndTheOutcomeNeverClaimsNotification()
+    {
+        var id = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null),
+            myBooking: bookingId);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var cut = Render<EventDetailPage>(ps => ps
+            .AddCascadingValue(Task.FromResult(new AuthenticationState(user)))
+            .Add(p => p.SlotId, id));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Cancel").OnClick());
+
+        // No notify-teacher control renders at all — the product offers consent only where sending exists.
+        Assert.Empty(cut.FindAll(".ev-notify"));
+        Assert.DoesNotContain("Notify the teacher", cut.Markup);
+
+        // Confirm stays disabled until a reason is given (the domain requires one on the record), then
+        // cancelling never claims the teacher was notified.
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Confirm" && !k.Enabled);
+        cut.Find(".ev-reason").Input("Change of plans");
+        cut.WaitForAssertion(() => Assert.Contains(dock.Current!.Keys!, k => k.Label == "Confirm" && k.Enabled));
+
+        await cut.InvokeAsync(() => dock.Current!.Keys!.First(k => k.Label == "Confirm").OnClick());
+
+        cut.WaitForAssertion(() => Assert.Contains("Booking cancelled.", cut.Markup));
+        Assert.DoesNotContain("notified", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
     // #3402 — a booking that still needs an online payment gets a real «Оплатити» dock key, and clicking
     // it generates an actual LiqPay checkout (not the transient, page-local state the defect was named
     // for). Guards both halves: the key appears, and clicking it produces the real form the student pays
