@@ -12,19 +12,24 @@ using Microsoft.Extensions.Options;
 namespace FlowOS.Modules.Messenger.Infrastructure;
 
 // Adapter boundary rule: the only place a Graph API request/response shape is known. Application never
-// sees a template's Meta-side name, a provider error code, or the raw HTTP response.
+// sees a provider error code or the raw HTTP response.
 //
-// Modelled on Meta's template-message contract (name + language, no free-text body from the caller —
-// Meta serves the approved copy) because that is the only shape consistent with IMessengerSender's own
-// signature: templateKey + userLocale and nothing else. Per the issue's own caveat, this should be
-// confirmed against the live Meta App's actual template-approval model before this schema is treated
-// as final; the error-code mapping below uses Meta's real WhatsApp Cloud API codes (131047 / 132001)
-// specifically so that confirmation is a verification step, not a rewrite.
+// Corrected post-review (#3725): the first version of this adapter sent a WhatsApp Cloud API payload
+// (messaging_product: "whatsapp", WhatsApp's 131047/132001 error codes) despite the task, its parent
+// #3680 ("Connect Facebook/Instagram"), and meta-social-blueprint.md all naming Facebook/Instagram
+// Messenger — a different Graph API surface with a different request/response shape and no
+// provider-hosted template copy. This version targets the actual Messenger Send API: recipient by
+// PSID, a Message Tag (IMessengerTemplateRegistry.Resolve) to cross the 24h window, and FlowOS's own
+// rendered text as the message body.
 public sealed class MetaGraphMessengerSender : IMessengerSender
 {
-    // Meta/WhatsApp Cloud API error codes — see developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes.
-    private const int ErrorCodeOutsideWindow = 131047; // re-engagement message outside the 24h window
-    private const int ErrorCodeTemplateNotApproved = 132001; // template name does not exist / not approved
+    // Messenger Platform error codes — see
+    // developers.facebook.com/docs/messenger-platform/reference/send-api/error-codes. Code 10 covers
+    // both "outside the standard messaging window" and "message tag does not permit this send", which
+    // is the closest fit to OutsideWindow this port has; unmapped codes fall through to ProviderError.
+    // Verify against the live Meta App at the #3710 App Review checkpoint before treating this mapping
+    // as final.
+    private const int ErrorCodeOutsideWindow = 10;
 
     private readonly HttpClient _http;
     private readonly IMessengerPageConnectionRepository _connections;
@@ -55,8 +60,8 @@ public sealed class MetaGraphMessengerSender : IMessengerSender
         string? userLocale,
         CancellationToken cancellationToken)
     {
-        var templateName = _templates.Resolve(templateKey);
-        if (templateName is null)
+        var template = _templates.Resolve(templateKey, userLocale ?? "en");
+        if (template is null)
             return MessengerSendResult.Failed(MessengerSendFailureReason.TemplateNotApproved);
 
         var connection = await _connections.FindConnectedByTenantAsync(tenantId, surface, cancellationToken).ConfigureAwait(false);
@@ -67,11 +72,10 @@ public sealed class MetaGraphMessengerSender : IMessengerSender
 
         var payload = new
         {
-            messaging_product = "whatsapp",
-            recipient_type = "individual",
-            to = psid,
-            type = "template",
-            template = new { name = templateName, language = new { code = userLocale ?? "en_US" } },
+            recipient = new { id = psid },
+            messaging_type = "MESSAGE_TAG",
+            tag = template.MessageTag,
+            message = new { text = template.Text },
         };
 
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{_options.GraphApiBaseUrl}/{pageId.Value}/messages")
@@ -108,7 +112,6 @@ public sealed class MetaGraphMessengerSender : IMessengerSender
             return code switch
             {
                 ErrorCodeOutsideWindow => MessengerSendResult.Failed(MessengerSendFailureReason.OutsideWindow),
-                ErrorCodeTemplateNotApproved => MessengerSendResult.Failed(MessengerSendFailureReason.TemplateNotApproved),
                 _ => MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError),
             };
         }
@@ -116,12 +119,7 @@ public sealed class MetaGraphMessengerSender : IMessengerSender
         if (!response.IsSuccessStatusCode)
             return MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError);
 
-        var providerMessageId = root.TryGetProperty("messages", out var messages)
-            && messages.ValueKind == JsonValueKind.Array
-            && messages.GetArrayLength() > 0
-            && messages[0].TryGetProperty("id", out var idProp)
-                ? idProp.GetString()
-                : null;
+        var providerMessageId = root.TryGetProperty("message_id", out var idProp) ? idProp.GetString() : null;
 
         return providerMessageId is null
             ? MessengerSendResult.Failed(MessengerSendFailureReason.ProviderError)

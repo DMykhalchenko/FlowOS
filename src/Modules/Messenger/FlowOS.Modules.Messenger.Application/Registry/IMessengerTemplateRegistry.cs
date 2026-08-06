@@ -1,12 +1,20 @@
 namespace FlowOS.Modules.Messenger.Application.Registry;
 
 // Platform-level, not per-tenant (#3707 — confirmed against meta-integration-blueprint.md's DEC-064:
-// all tenants authorize through the ONE shared FlowOS Meta App, and Meta approves message templates
-// against an App/WABA, not against an individual studio's Page — a studio has no Meta-side surface to
-// register its own template on. A per-tenant table would model a choice no tenant actually has.
-// Resolve returns null for an unknown/unapproved key so the caller reports TemplateNotApproved rather
-// than sending a name Meta has never seen.
+// all tenants authorize through the ONE shared FlowOS Meta App). A per-tenant table would model a
+// choice no tenant actually has.
+//
+// Corrected post-review (#3725): the Facebook/Instagram Messenger Send API has no WhatsApp-style
+// "provider-hosted approved copy" concept — Meta never renders template text for Messenger, the
+// sender always supplies it. What Messenger DOES require is a Message Tag (a small fixed enum —
+// see MessengerMessageTags) selected per template, which governs whether the message is allowed
+// outside the 24h standard messaging window. So this registry, like
+// TelegramMessageTemplateResolver, owns the rendered copy itself (locale-resolved, FlowOS-side) and
+// additionally resolves the Message Tag the send must declare. Resolve returns null for an unknown
+// templateKey so the caller reports TemplateNotApproved rather than sending untranslated content.
 public interface IMessengerTemplateRegistry
 {
-    string? Resolve(string templateKey);
+    MessengerTemplate? Resolve(string templateKey, string locale);
 }
+
+public sealed record MessengerTemplate(string Text, string MessageTag);
