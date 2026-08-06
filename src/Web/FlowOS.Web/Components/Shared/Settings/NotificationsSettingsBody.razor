@@ -63,9 +63,10 @@ else
         </AssistRow>
 
         @* #2677 — THE OTHER PLACE A NOTIFICATION CAN GO, and until #1967 there was no such place.
-           Email is the channel that takes a PERSON's own address, which is why it is the only one that can
-           reach a teacher or a host at all (Telegram delivery refuses any recipient that is not a
-           `client:<guid>`, and staff are not clients of the studio — #2671).
+           Email is the channel that takes a PERSON's own address, reaching a teacher or a host with no
+           setup at all. (Telegram ALSO reaches staff, via an actor-keyed binding — #2671 fixed the old
+           `client:<guid>`-only restriction; see TelegramNotificationDispatchWorker.ResolveActorAsync — but
+           that still requires the person to have connected Telegram via the row above, which Email does not.)
            It has no «connect» action and never will: nothing to bind, nothing to authorise. The address is
            the one they signed in with. So the row states where mail goes, and that is the whole of it — a
            row with no action is not an unfinished row when there is no action to take. *@
@@ -311,13 +312,14 @@ else
         // So: offer the delivered set, keyed exactly as the sender addresses it — the same tenant, the same
         // recipient ref, the same channel — or the toggle is decoration again.
         //
-        // #2677 — A TEACHER OR HOST IS REACHABLE NOW, and gets no TOGGLE here, which is a different claim.
+        // #2677 — A TEACHER OR HOST IS REACHABLE NOW, and gets no TOGGLE here (yet), which is a different
+        // claim.
         //
-        // Telegram still cannot reach them: delivery resolves a recipient through `TelegramIdentityBinding`,
-        // keyed to a CRM **ClientId**, and staff are not clients of the studio — so no binding can exist
-        // (#2671, awaiting the owner's call). Email can, and does: it takes the person's own address, which is
-        // why #1967 is the first channel in the product that reaches a practitioner at all. The Email row
-        // above says so.
+        // Email reaches them with no setup: it takes the person's own address, which is why #1967 was the
+        // first channel in the product that reached a practitioner at all. Telegram also reaches them, once
+        // connected — delivery resolves an `actor:<guid>` recipient directly (#2671), not only through a CRM
+        // client — but until #3645 nothing was ever REQUESTED for a teacher or host, so there was no toggle
+        // to offer either channel for. See booking.host_notified below.
         //
         // #2678 — AND NOW THEY HAVE THE SWITCH.
         //
@@ -343,6 +345,22 @@ else
                 "Notifications.Type.CollaborationInvited",
                 NotificationChannel.Email,
                 IsPlatformScoped: true));
+        }
+
+        // #3645 — «someone booked your class», addressed to the instructor (if assigned and linked) or the
+        // tenant's Host account (fallback, ITenantHostResolver). Person-addressed (`actor:<guid>`), same
+        // reasoning as collaboration.invited above: the effect follows the person across whichever studio
+        // resolved them, not the currently-active facet, so this gates on FACET MEMBERSHIP (#2762 rule).
+        // Shown to Host or Teacher — the only facets the resolved recipient can actually be.
+        if (await FacetRoles.HoldsAsync(state.User, AppFacet.Host)
+            || await FacetRoles.HoldsAsync(state.User, AppFacet.Teacher))
+        {
+            _types.Add(new NotificationTypeOption(
+                "booking.host_notified",
+                "Notifications.Type.BookingHostNotified",
+                NotificationChannel.Email,
+                IsPlatformScoped: true,
+                SecondaryChannel: NotificationChannel.Telegram));
         }
 
         var studios = await Crm.GetStudiosWhereActorIsClientAsync(_actorId, CancellationToken.None);

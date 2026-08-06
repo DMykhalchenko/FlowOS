@@ -52,6 +52,14 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         },
         // The seat is NOT held for them (owner ruling 2026-07-12): whoever books first takes it. The
         // wording says so plainly rather than promising a reservation the domain does not make.
+        // #3645 — addressed to the instructor/host, resolved via the same actor-keyed binding as any other
+        // staff notification (ResolveActorAsync below, ITelegramIdentityBindingRepository.FindActiveByActorIdAsync).
+        [TelegramTemplateKeys.BookingHostNotified] = new()
+        {
+            ["en"] = "New booking for your class.",
+            ["uk"] = "Новий запис на ваше заняття.",
+            ["uk-UA"] = "Новий запис на ваше заняття.",
+        },
         [TelegramTemplateKeys.WaitlistPromoted] = new()
         {
             ["en"] = "A place has opened up and you are next in the queue — book it before someone else does.",

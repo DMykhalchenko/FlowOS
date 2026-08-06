@@ -1,0 +1,181 @@
+using System.Text.Json;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Attendance;
+using FlowOS.Web.Notifications;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace FlowOS.Tests.Component;
+
+// #3645 — the studio side of BookingCreated: nobody was told a booking happened until this handler.
+// Covers the domain decision recorded in the handler's own header: recipient resolution is a QUERY at
+// handler time (SlotId → instructor → linked actor, falling back to the tenant's Host account), not a
+// change to the event's payload.
+public sealed class BookingHostNotifiedNotificationHandlerTests
+{
+    private static readonly TimeRange AFutureRange = new(
+        DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1));
+
+    private sealed record Built(
+        BookingHostNotifiedNotificationHandler Handler,
+        List<(NotificationChannel Channel, string RecipientRef)> Attempted);
+
+    private static Built Build(
+        ScheduleSlot? slot,
+        StudioInstructor? instructor,
+        PlatformActorId? hostFallback,
+        Func<NotificationChannel, bool> tryAddSucceeds)
+    {
+        var attempted = new List<(NotificationChannel, string)>();
+
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(slot));
+
+        var instructors = Substitute.For<IStudioInstructorRepository>();
+        instructors.FindAsync(Arg.Any<StudioInstructorId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(instructor));
+
+        var hostResolver = Substitute.For<ITenantHostResolver>();
+        hostResolver.ResolveHostActorAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(hostFallback));
+
+        var notifications = Substitute.For<INotificationRepository>();
+        notifications.ExistsForCorrelationAsync(
+            Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<NotificationChannel>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+        notifications.TryAddAsync(Arg.Any<NotificationRequest>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                var request = ci.ArgAt<NotificationRequest>(0);
+                attempted.Add((request.Channel, request.RecipientRef));
+                return Task.FromResult(tryAddSucceeds(request.Channel));
+            });
+
+        var request = new RequestNotificationHandler(
+            notifications,
+            Substitute.For<INotificationPreferenceRepository>(),
+            Substitute.For<IPlatformNotificationPreferenceRepository>(),
+            Substitute.For<IQuietHoursRepository>(),
+            Substitute.For<IDigestPreferenceRepository>(),
+            Substitute.For<ITenantNotificationDefaultsRepository>());
+
+        var handler = new BookingHostNotifiedNotificationHandler(
+            slots, instructors, hostResolver, request,
+            NullLogger<BookingHostNotifiedNotificationHandler>.Instance);
+
+        return new Built(handler, attempted);
+    }
+
+    private static OutboxMessage ABookingCreatedMessage(TenantId tenantId, Guid bookingId, Guid slotId) =>
+        OutboxMessage.For(
+            tenantId,
+            "FlowOS.Modules.Booking.Domain.Events.BookingCreated",
+            JsonSerializer.Serialize(new
+            {
+                TenantId = new { Value = tenantId.Value },
+                BookingId = new { Value = bookingId },
+                ClientId = new { Value = Guid.NewGuid() },
+                SlotId = new { Value = slotId },
+                OccurredAtUtc = DateTimeOffset.UtcNow,
+            }),
+            DateTimeOffset.UtcNow);
+
+    [Fact]
+    public async Task HandleAsync_LinkedInstructor_AddressesTheInstructorsActor_OnBothChannels()
+    {
+        var tenantId = TenantId.New();
+        var bookingId = Guid.NewGuid();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+
+        var instructor = StudioInstructor.Create(tenantId, "Instructor Name");
+        instructor.LinkActor(actorId);
+        var slot = ScheduleSlot.Create(
+            tenantId, "Class", AFutureRange, capacity: 10, discipline: "yoga", HallId.New(), instructor.Id);
+
+        var built = Build(slot, instructor, hostFallback: null, _ => true);
+
+        await built.Handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, slot.Id.Value), CancellationToken.None);
+
+        Assert.Equal(2, built.Attempted.Count);
+        Assert.All(built.Attempted, a => Assert.Equal($"actor:{actorId.Value}", a.RecipientRef));
+        Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Email);
+        Assert.Contains(built.Attempted, a => a.Channel == NotificationChannel.Telegram);
+    }
+
+    [Fact]
+    public async Task HandleAsync_InstructorAssignedButNotLinked_FallsBackToHostResolver()
+    {
+        var tenantId = TenantId.New();
+        var bookingId = Guid.NewGuid();
+        var hostActorId = new PlatformActorId(Guid.NewGuid());
+
+        // DEC-032: an instructor's actor id is only set once they accept the collaboration.
+        var instructor = StudioInstructor.Create(tenantId, "Unlinked Instructor");
+        var slot = ScheduleSlot.Create(
+            tenantId, "Class", AFutureRange, capacity: 10, discipline: "yoga", HallId.New(), instructor.Id);
+
+        var built = Build(slot, instructor, hostFallback: hostActorId, _ => true);
+
+        await built.Handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, slot.Id.Value), CancellationToken.None);
+
+        Assert.Equal(2, built.Attempted.Count);
+        Assert.All(built.Attempted, a => Assert.Equal($"actor:{hostActorId.Value}", a.RecipientRef));
+    }
+
+    [Fact]
+    public async Task HandleAsync_NoInstructorAssigned_FallsBackToHostResolver()
+    {
+        var tenantId = TenantId.New();
+        var bookingId = Guid.NewGuid();
+        var hostActorId = new PlatformActorId(Guid.NewGuid());
+
+        var slot = ScheduleSlot.Create(
+            tenantId, "Class", AFutureRange, capacity: 10, discipline: "yoga", HallId.New());
+
+        var built = Build(slot, instructor: null, hostFallback: hostActorId, _ => true);
+
+        await built.Handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, slot.Id.Value), CancellationToken.None);
+
+        Assert.Equal(2, built.Attempted.Count);
+        Assert.All(built.Attempted, a => Assert.Equal($"actor:{hostActorId.Value}", a.RecipientRef));
+    }
+
+    [Fact]
+    public async Task HandleAsync_NobodyResolvable_RequestsNothing_DoesNotThrow()
+    {
+        // A studio with no linked instructor and no Host-role account at all — nobody to notify. Not a
+        // bug in this event's handling; logged and skipped, same shape as a swallowed domain rejection.
+        var tenantId = TenantId.New();
+        var bookingId = Guid.NewGuid();
+
+        var slot = ScheduleSlot.Create(
+            tenantId, "Class", AFutureRange, capacity: 10, discipline: "yoga", HallId.New());
+
+        var built = Build(slot, instructor: null, hostFallback: null, _ => true);
+
+        await built.Handler.HandleAsync(ABookingCreatedMessage(tenantId, bookingId, slot.Id.Value), CancellationToken.None);
+
+        Assert.Empty(built.Attempted);
+    }
+
+    [Fact]
+    public async Task HandleAsync_UnreadablePayload_ThrowsRatherThanSwallow()
+    {
+        var built = Build(slot: null, instructor: null, hostFallback: null, _ => true);
+        var message = OutboxMessage.For(
+            TenantId.New(), "FlowOS.Modules.Booking.Domain.Events.BookingCreated", "{}", DateTimeOffset.UtcNow);
+
+        await Assert.ThrowsAnyAsync<Exception>(
+            () => built.Handler.HandleAsync(message, CancellationToken.None));
+    }
+}

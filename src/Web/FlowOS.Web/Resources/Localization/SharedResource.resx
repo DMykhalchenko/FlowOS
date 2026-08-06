@@ -652,6 +652,9 @@
   <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
     <value>A seat freed up for you</value>
   </data>
+  <data name="Notifications.Type.BookingHostNotified" xml:space="preserve">
+    <value>Someone booked your class</value>
+  </data>
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Class closed</value>
   </data>
@@ -777,6 +780,12 @@
   </data>
   <data name="Email.booking.confirmed.Body" xml:space="preserve">
     <value>Your place is confirmed. See the details in FlowOS.</value>
+  </data>
+  <data name="Email.booking.host_notified.Subject" xml:space="preserve">
+    <value>New booking for your class</value>
+  </data>
+  <data name="Email.booking.host_notified.Body" xml:space="preserve">
+    <value>Someone just booked a spot in one of your classes. See the details in FlowOS.</value>
   </data>
   <data name="Email.attendance.class.closed.Subject" xml:space="preserve">
     <value>Your class has closed — confirm you were there</value>
