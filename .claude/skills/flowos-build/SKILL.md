@@ -84,6 +84,26 @@ The `integration` stage does not write a stamp — it is a developer convenience
 
 **`FLOWOS_HOOK_COMPONENT=1`** — a targeted, diff-routed **Component-project** gate on pre-push, much lighter than `FLOWOS_HOOK_CI=1` (the full suite) for UI work (flowos-ops#644). When set, and only when the push's diff vs `origin/main` touches `src/Web/**` or `tests/Component/**`, the hook runs `tests/Component/FlowOS.Tests.Component` and **blocks** on failure — catching the bUnit/Component red class that `./dev.ps1 fast` (pre-commit) routes around and the daemon CI otherwise catches minutes later. It is **opt-in, not default-on**: `dotnet test` on the Component project first builds all of `FlowOS.Web`, ~10s warm but minutes cold, so a default run would make some pushes slow and unpredictable — the exact thing `FLOWOS_HOOK_CI=0` avoids. Unset skips it silently.
 
+## Reading a run's result — a green is not a suite
+
+A gate's exit code answers the question the gate asked, which is rarely the one you are about to report (`AGENTS.md` → *Evidence*). Concretely, on this repo:
+
+- **`fast` exits 0 having only BUILT.** No test runs in it at all. Grep the log for an actual `Passed! - Failed: 0, Passed: N` line before claiming a suite ran — absence of `[FAIL]` is not presence of a pass. `fast` also builds **Debug without `-warnaserror`**, so a `CS8625` that fails CI passes here; run `dotnet build <testproj> -warnaserror` before pushing new code in a test project.
+- **The exit code discriminates in ONE direction.** Non-zero proves something went wrong; zero proves nothing. Observed 2026-08-06: `pwsh ./dev.ps1 ci` exited **0** with `dotnet format --verify-no-changes` failing inside it — a step that emits neither `Passed!` nor `Failed!`. After any `ci` run, read the stage lines and the tail, not `$?`:
+  `grep -aE "Stage |==>|Failed!|error [A-Z0-9]+" <log> | tail`
+- **126/127 mean the tool never ran** — `dev.ps1` has no exec bit on some hosts, so `./dev.ps1 ci` yields `Permission denied`, exit 126, an empty log, and a companion `grep -c '[FAIL]'` of `0` that is indistinguishable from a clean run. Invoke it as **`pwsh ./dev.ps1 …`**.
+- **`--no-build` runs the assembly compiled from the PREVIOUS tree.** After any rebase/merge/checkout that alters source, rebuild — file-scanning guards (touch-target, token-allowlist, page-spec-route) read source off disk and throw `FileNotFound` on files a stale test list still names. A test *count* that differs from a known-good baseline (302 vs 361) is the tell.
+
+## "Is this my change?" — one host, two commits, a separate worktree
+
+Not "green on mine, red on yours": same machine, same noise, only the disputed subject differs.
+
+```bash
+git worktree add /tmp/base origin/main && cd /tmp/base && pwsh ./dev.ps1 ci
+```
+
+Then the same full run on your branch and compare **counts**, not impressions (`7/3` against `7/3` settled a `main.red` ownership dispute in two minutes). The separate worktree is not optional: the first attempt did a `checkout` in the shared tree, the run returned **empty output, and empty output reads exactly like a result**. Drop it afterwards with `git worktree remove /tmp/base`.
+
 ## Offloading verbose output
 
 Build and test runs are the noisiest commands in this repo. Two mechanisms keep their bulk out of the main context:
