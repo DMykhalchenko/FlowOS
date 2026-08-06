@@ -24,6 +24,10 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     public long AmountDueKopecks { get; private set; }
     public string Description { get; private set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset? VoidedAt { get; private set; }
+    public string? VoidReason { get; private set; }
+
+    public bool IsVoided => VoidedAt is not null;
 
     public IReadOnlyList<string> SubjectRefs => _subjectRefs;
 
@@ -101,11 +105,39 @@ public sealed class Order : ITenantOwned, IHasDomainEvents
     // The balance, computed from the settlement rows the caller loaded for this order. Deliberately a
     // parameter and not a navigation: a Payment is its own aggregate, so the order does not own the rows
     // and must not be able to load them.
+    //
+    // A voided order reads zero regardless of AmountDueKopecks — voiding IS the statement that the
+    // obligation it once named no longer exists (#3684); every caller of this member (checkout-open gate,
+    // the host debt feed) must see that without adding its own IsVoided check.
     public long OutstandingKopecks(IEnumerable<SettlementLine> settlements)
-        => AmountDueKopecks - settlements.Sum(s => s.SettledKopecks);
+        => IsVoided ? 0 : AmountDueKopecks - settlements.Sum(s => s.SettledKopecks);
 
     // "Is this paid?" — the derived answer, stored on neither side. Less-or-equal rather than equal so an
     // over-settled order (a comp recorded on top of a charge that then landed) still reads as settled
     // instead of as a debt.
     public bool IsSettled(IEnumerable<SettlementLine> settlements) => OutstandingKopecks(settlements) <= 0;
+
+    // #3684 — the obligation this order named is gone (its booking was cancelled before anything was
+    // collected against it). Idempotent no-op if already voided: this is called from an outbox consumer
+    // under at-least-once delivery, and a replay must not raise a second event or overwrite the first
+    // reason.
+    //
+    // Refuses on an order that already has money collected — Completed/Accepted settlements mean the debt
+    // was real and paid; that money is owed BACK, not voided away, and PaymentRefundOwedOnBookingCancellationHandler
+    // records that on the Payment side. Voiding here would make a paid order silently stop reading as a
+    // debt-that-was-paid, which is a different fact.
+    public void Void(IEnumerable<SettlementLine> settlements, string reason, DateTimeOffset now)
+    {
+        if (IsVoided)
+            return;
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+
+        if (settlements.Any(s => s.Status is PaymentStatus.Completed or PaymentStatus.Accepted))
+            throw new InvalidOperationException("payment.order_has_settlements");
+
+        VoidedAt = now;
+        VoidReason = reason;
+        _events.Add(new OrderVoided(TenantId, Id, reason, now));
+    }
 }
