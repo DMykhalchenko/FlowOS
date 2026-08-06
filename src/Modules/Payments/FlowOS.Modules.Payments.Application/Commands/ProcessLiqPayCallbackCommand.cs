@@ -22,17 +22,19 @@ public sealed record ProcessLiqPayCallbackCommand(
 public sealed class ProcessLiqPayCallbackHandler
 {
     private readonly IPaymentRepository _repository;
+    private readonly IOrderRepository _orders;
     private readonly ILiqPaySignatureService _signatureService;
     private readonly IPaymentProviderCredentialResolver _credentialResolver;
     private readonly SaveStoredPaymentMethodHandler _saveStoredPaymentMethod;
     private readonly IPaymentProviderConnectionRepository _connections;
 
     public ProcessLiqPayCallbackHandler(
-        IPaymentRepository repository, ILiqPaySignatureService signatureService,
+        IPaymentRepository repository, IOrderRepository orders, ILiqPaySignatureService signatureService,
         IPaymentProviderCredentialResolver credentialResolver, SaveStoredPaymentMethodHandler saveStoredPaymentMethod,
         IPaymentProviderConnectionRepository connections)
     {
         _repository = repository;
+        _orders = orders;
         _signatureService = signatureService;
         _credentialResolver = credentialResolver;
         _saveStoredPaymentMethod = saveStoredPaymentMethod;
@@ -77,7 +79,18 @@ public sealed class ProcessLiqPayCallbackHandler
         }
 
         if (command.Status is "success" or "sandbox")
+        {
             payment.MarkCompleted(command.Data, now);
+
+            // #3699 — the callback can outlive the booking: a cancellation before the callback landed
+            // already voided the Order (Order.Void refuses on a settled order, so a void here means
+            // nothing had settled it YET). The money this callback just collected is real and owed back,
+            // not absorbed — same bookkeeping as PaymentRefundOwedOnBookingCancellationHandler, applied
+            // immediately instead of waiting for a cancellation that already happened.
+            var order = await _orders.FindAsync(payment.OrderId, command.TenantId, cancellationToken).ConfigureAwait(false);
+            if (order is { IsVoided: true })
+                payment.MarkRefundOwed("payment.completed_against_voided_order", now);
+        }
         else
             payment.MarkFailed(command.FailureCode ?? "payment.provider_failed", command.Data, now);
 

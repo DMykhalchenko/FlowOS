@@ -221,6 +221,7 @@ public sealed class PaymentHandoffScenario
         var data = EncodeCallback(orderId, status);
         var handler = new ProcessLiqPayCallbackHandler(
             new PaymentRepository(db),
+            new OrderRepository(db),
             new LiqPaySignatureService(),
             new StaticLiqPayCredential(),
             // The saved-card path (#2296/DEC-067) is a real collaborator of the callback handler, so it
