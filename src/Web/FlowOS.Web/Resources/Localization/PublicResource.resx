@@ -169,6 +169,17 @@
   <data name="ForgotPassword.Sent" xml:space="preserve">
     <value>If an account exists for that email, a reset link has been sent. Check your inbox.</value>
   </data>
+  <data name="Email.PasswordReset.Subject" xml:space="preserve">
+    <value>Reset your FlowOS password</value>
+  </data>
+  <data name="Email.PasswordReset.Body" xml:space="preserve">
+    <value>Someone asked to reset the password for this FlowOS account.
+
+Open this link to choose a new one:
+{0}
+
+If it wasn't you, you can ignore this message — your password stays as it is.</value>
+  </data>
   <data name="ForgotPassword.Hint" xml:space="preserve">
     <value>Enter your email and we'll send you a reset link.</value>
   </data>

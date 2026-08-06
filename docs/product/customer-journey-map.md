@@ -45,6 +45,18 @@ A single hard gate sits between stages, settled in onboarding-spec:
 So the funnel deliberately keeps friction near-zero at Contact→Registration and raises it only
 where commitment begins. Instrument the verification step as a distinct conversion point.
 
+> **This gate is INTENT, not current behaviour (#3640).** Nothing enforces it today: `BookingPage` carries
+> only `[Authorize]`, and there is no `RequireConfirmedAccount` anywhere. A signed-in person books without a
+> verified address. What "verified" even means splits by sign-up path, and the split is easy to misread:
+> the Google and Facebook paths set `EmailConfirmed = true` deliberately and correctly (the provider owns
+> the mailbox and already checked it), while **password registration leaves it `false` forever** —
+> `HandleRegister` never sets it and nothing ever sends a confirmation link. The consuming half exists
+> (`HandleVerifyEmail` confirms a token properly); `GenerateEmailConfirmationTokenAsync` appears nowhere in
+> the repository, so nothing was ever built to send one. The line is kept because the gate is still the intended design — but it is written
+> here in the present tense, and #3640 was filed as an S1 funnel blocker on the strength of reading it
+> that way. Whether to build the gate or drop the promise is an open product decision; until it is made,
+> do not infer enforced behaviour from this section. Verify against the code before acting on it.
+
 ---
 
 ## Student journey
