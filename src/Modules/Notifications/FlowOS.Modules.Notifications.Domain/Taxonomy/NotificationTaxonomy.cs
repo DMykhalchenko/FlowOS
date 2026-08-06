@@ -21,6 +21,11 @@ public static class NotificationTaxonomy
         // today's three: you should not be able to book a class and then not be told it went through.
         ["booking.confirmed"] = new(NotificationCategory.Transactional, NotificationPriority.Normal),
 
+        // #3645 — a booking on your class, addressed to the studio side (instructor if linked, else the
+        // Host-role account). Useful, not a receipt of the host's own action, so Operational (opt-out-able)
+        // like the other studio-facing pings, not Transactional like the client's own booking.confirmed.
+        ["booking.host_notified"] = new(NotificationCategory.Operational, NotificationPriority.Normal),
+
         // You were invited to collaborate — addressed to you, but a person may reasonably mute collaboration
         // invites, so it is Operational (opt-out-able), not a non-negotiable receipt. (#2860 split ruling.)
         ["collaboration.invited"] = new(NotificationCategory.Operational, NotificationPriority.Normal),

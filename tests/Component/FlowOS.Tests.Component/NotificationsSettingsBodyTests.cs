@@ -32,7 +32,14 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Services.AddSingleton<INotificationsAdminClient>(_client);
         Services.RemoveAll<IAuthorizationService>();
         Services.AddAuthorizationCore(options =>
-            options.AddPolicy(AuthorizationPolicies.Practitioner, p => p.RequireRole(FlowOSRoles.Teacher)));
+        {
+            options.AddPolicy(AuthorizationPolicies.Practitioner, p => p.RequireRole(FlowOSRoles.Teacher));
+            // #3645 — the booking.host_notified row gates on FacetRoles.HoldsAsync(Host) too, which
+            // resolves through this policy. Missing it made every HoldsAsync(Host) call in this suite
+            // throw "No policy found" — caught nowhere, so it looked like an unrelated assertion failure
+            // rather than the real cause.
+            options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireRole(FlowOSRoles.Host));
+        });
         // #2861 — the body reads the browser timezone via JS in OnAfterRenderAsync; in loose mode the call
         // returns default (null) and the component keeps its loaded timezone, which is all these tests need.
         JSInterop.Mode = JSRuntimeMode.Loose;
@@ -81,7 +88,10 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: true, isClient: false);
 
-        Assert.Single(cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]"));
+        // #3645 — a Teacher also holds a live switch for booking.host_notified now (they can be the
+        // resolved instructor), so this asserts the collaboration.invited switch exists rather than
+        // asserting it is the ONLY one.
+        Assert.NotEmpty(cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]"));
         Assert.Contains("someone@flowos.ua", cut.Markup);
         Assert.DoesNotContain("No channel can reach you", cut.Markup);
     }
@@ -150,6 +160,52 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
         Assert.False(_client.LastSetIsEnabled);
     }
 
+    // #3645 — a Host holds the new booking.host_notified switch even though they are nobody's client and
+    // hold no Teacher facet; before this, that combination saw no switches at all.
+    [Fact]
+    public void AHostWithNoTeacherFacet_StillGetsTheBookingHostNotifiedSwitch()
+    {
+        var cut = RenderFor(teacher: false, isClient: false, host: true);
+
+        Assert.Contains("Someone booked your class", cut.Markup);
+        Assert.NotEmpty(cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]"));
+    }
+
+    // The mirror of the Host case: a Teacher — nobody's client either — gets the same switch, because the
+    // resolved recipient of booking.host_notified can be either facet (#3645 domain decision).
+    [Fact]
+    public void ATeacherWithNoHostFacet_AlsoGetsTheBookingHostNotifiedSwitch()
+    {
+        var cut = RenderFor(teacher: true, isClient: false);
+
+        Assert.Contains("Someone booked your class", cut.Markup);
+    }
+
+    // A person who is neither Host nor Teacher, and nobody's client, still sees nothing for this type —
+    // the empty-state note stays honest for exactly the population it now describes.
+    [Fact]
+    public void NeitherHostNorTeacher_DoesNotSeeTheBookingHostNotifiedSwitch()
+    {
+        var cut = RenderFor(teacher: false, isClient: false, host: false);
+
+        Assert.DoesNotContain("Someone booked your class", cut.Markup);
+    }
+
+    [Fact]
+    public void HostTogglingTheBookingHostNotifiedSwitch_SavesItAgainstThePersonPlatformScoped()
+    {
+        var actorId = Guid.NewGuid();
+
+        var cut = RenderFor(teacher: false, isClient: false, host: true, actorId: actorId);
+        cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]")[0].Change(false);
+
+        Assert.Equal(actorId, _client.LastPlatformSetActorId);
+        Assert.Equal("booking.host_notified", _client.LastPlatformSetNotificationType);
+        Assert.Equal(NotificationChannel.Email, _client.LastPlatformSetChannel);
+        Assert.False(_client.LastPlatformSetIsEnabled);
+        Assert.Equal(Guid.Empty, _client.LastSetTenantId);
+    }
+
     // #2860 — booking.confirmed is Transactional: always-on, shown with the always-on indicator and NO
     // toggle, so a person cannot turn off the receipt of a booking they made.
     [Fact]
@@ -183,8 +239,12 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
     {
         var cut = RenderFor(teacher: true, isClient: false, telegramConnected: false);
 
-        var toggle = cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]").Single();
-        Assert.False(toggle.HasAttribute("disabled"));
+        // #3645 — a Teacher also gets the booking.host_notified row now (Email + Telegram-once-connected);
+        // its Telegram half is unreachable here (disconnected), but the row's PRIMARY gate is Email, which
+        // is never disconnected — so every checkbox on this surface stays live, none disabled.
+        var toggles = cut.FindAll(".ns-list:not(.ns-quiet-hours):not(.ns-digest) input[type=checkbox]");
+        Assert.NotEmpty(toggles);
+        Assert.All(toggles, t => Assert.False(t.HasAttribute("disabled")));
         Assert.Empty(cut.FindAll(".ns-gate-hint"));
     }
 
@@ -271,7 +331,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(
         bool teacher, bool isClient = false, Guid? actorId = null, Guid? tenantId = null,
-        bool telegramConnected = true)
+        bool telegramConnected = true, bool host = false)
     {
         Services.AddSingleton<FlowOS.Web.CRM.ICrmAdminClient>(new FakeCrm(isClient ? ClientId : null));
         // #2860 — a Telegram-delivered row's toggle is live only when Telegram is connected. The base context
@@ -290,6 +350,7 @@ public sealed class NotificationsSettingsBodyTests : FlowOSTestContext
             new("tenant_id", (tenantId ?? Guid.NewGuid()).ToString()),
         };
         if (teacher) claims.Add(new Claim(ClaimTypes.Role, FlowOSRoles.Teacher));
+        if (host) claims.Add(new Claim(ClaimTypes.Role, FlowOSRoles.Host));
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
         var authState = Task.FromResult(new AuthenticationState(user));

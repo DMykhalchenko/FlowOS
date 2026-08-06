@@ -289,6 +289,9 @@ builder.Services.AddDbContext<OutboxDbContext>(options => options.UseNpgsql(
 builder.Services.AddScoped<OutboxDrainer>();
 builder.Services.AddHostedService<OutboxDrainWorker>();
 builder.Services.AddScoped<IOutboxEventHandler, BookingConfirmedNotificationHandler>();
+// #3645 — the studio side of the same event: nobody on the host/instructor side was told a booking
+// happened until this. Second subscriber to BookingCreated, alongside the client's own receipt.
+builder.Services.AddScoped<IOutboxEventHandler, BookingHostNotifiedNotificationHandler>();
 // #2559 — a cancelled booking offers its seat to the queue, and the person it went to is told. Two
 // reactions, not one: a failed message must not un-promote them, and must not promote the next one.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.WaitlistPromotionOnCancellationHandler>();

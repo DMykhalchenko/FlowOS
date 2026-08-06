@@ -652,6 +652,9 @@
   <data name="Notifications.Type.WaitlistPromoted" xml:space="preserve">
     <value>Для вас звільнилося місце</value>
   </data>
+  <data name="Notifications.Type.BookingHostNotified" xml:space="preserve">
+    <value>Хтось записався на ваше заняття</value>
+  </data>
   <data name="Notifications.Type.ClassClosed" xml:space="preserve">
     <value>Заняття завершено</value>
   </data>
@@ -777,6 +780,12 @@
   </data>
   <data name="Email.booking.confirmed.Body" xml:space="preserve">
     <value>Ваше місце підтверджено. Деталі — у FlowOS.</value>
+  </data>
+  <data name="Email.booking.host_notified.Subject" xml:space="preserve">
+    <value>Новий запис на ваше заняття</value>
+  </data>
+  <data name="Email.booking.host_notified.Body" xml:space="preserve">
+    <value>Хтось щойно записався на одне з ваших занять. Деталі — у FlowOS.</value>
   </data>
   <data name="Email.attendance.class.closed.Subject" xml:space="preserve">
     <value>Заняття завершено — підтвердіть, що ви були</value>

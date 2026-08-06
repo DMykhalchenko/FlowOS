@@ -46,6 +46,14 @@ Order, top to bottom:
    - **Operational / Marketing** rows show a `FlowCheckbox` toggle that persists via the existing
      preference command (opt-out for Operational; opt-in for Marketing). *collaboration.invited* and
      *telegram.waitlist.promoted* are Operational (opt-out-able).
+   - **`booking.host_notified` (#3645) is the second type on >1 channel**, following the same composed-label
+     form `booking.confirmed` established (#3671): Email unconditional, "· Telegram" appended once
+     connected. Person-addressed (`actor:<guid>`, platform-scoped preference, same reasoning as
+     *collaboration.invited* — the studio side of a booking reaches the instructor or the tenant's Host
+     account regardless of which studio they're currently viewing). Shown to a person who holds the **Host**
+     or **Teacher** facet — the two facets the resolved recipient can actually be (assigned, linked
+     instructor or Host-role fallback); a Student-only person never receives this type and gets no row for
+     it.
 
 ## Connected-channel gating (#2860 AC)
 
