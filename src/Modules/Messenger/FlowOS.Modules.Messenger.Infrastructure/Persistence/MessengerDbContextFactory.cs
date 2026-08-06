@@ -1,0 +1,16 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+
+namespace FlowOS.Modules.Messenger.Infrastructure.Persistence;
+
+internal sealed class MessengerDbContextFactory : IDesignTimeDbContextFactory<MessengerDbContext>
+{
+    public MessengerDbContext CreateDbContext(string[] args)
+    {
+        var options = new DbContextOptionsBuilder<MessengerDbContext>()
+            .UseNpgsql("Host=localhost;Database=flowos_platform;Username=flowos;Password=flowos_dev")
+            .Options;
+
+        return new MessengerDbContext(options);
+    }
+}
