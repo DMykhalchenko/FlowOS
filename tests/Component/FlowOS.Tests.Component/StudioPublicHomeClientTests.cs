@@ -1,0 +1,280 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+
+namespace FlowOS.Tests.Component;
+
+// #3704 — the decisions behind /s/{Slug} (#3629). The client answers two questions the page cannot ask
+// again: WHO is owed a page at all, and WHICH five classes a stranger sees first. Both are invisible in a
+// rendered card — a page that quietly stopped showing classes, or one that showed a suspended studio,
+// renders without error either way.
+//
+// Every negative here carries its control in the SAME test: an assertion that something is absent passes
+// for every reason it could be absent, including a client that returned nothing at all.
+public sealed class StudioPublicHomeClientTests
+{
+    private const string Slug = "sintez";
+
+    [Fact]
+    public async Task ActiveTenant_ReturnsThePage_WithTheStudioContactFieldsMappedOneToOne()
+    {
+        using var harness = Build(ActiveTenant());
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.Equal("Сінтез", page.Name);
+        Assert.Equal(Slug, page.Slug);
+        // Street and locality are two separate lines on the page and are trivially swappable in a mapping.
+        Assert.Equal("вул. Прикладна, 1", page.StreetAddress);
+        Assert.Equal("Київ", page.AddressLocality);
+        Assert.Equal("+380501234567", page.Telephone);
+    }
+
+    // One tenant instance, one harness: only Status changes between the two calls, so a page that appears
+    // and then does not cannot be explained by a different fixture.
+    [Theory]
+    [InlineData(TenantStatus.Suspended)]
+    [InlineData(TenantStatus.Deactivated)]
+    public async Task InactiveTenant_ReturnsNull_WhileTheSameTenantActiveReturnedAPage(TenantStatus status)
+    {
+        var tenant = ActiveTenant();
+        using var harness = Build(tenant);
+
+        Assert.NotNull(await harness.Client.GetAsync(Slug, CancellationToken.None));
+
+        var now = DateTimeOffset.UtcNow;
+        if (status == TenantStatus.Suspended)
+            tenant.Suspend("test", "unpaid", now);
+        else
+            tenant.Deactivate("test", "closed", now);
+
+        Assert.Null(await harness.Client.GetAsync(Slug, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task UnknownSlug_ReturnsNull_WhileTheKnownOneOnTheSameHarnessReturnsAPage()
+    {
+        using var harness = Build(ActiveTenant());
+
+        Assert.Null(await harness.Client.GetAsync("no-such-studio", CancellationToken.None));
+        Assert.NotNull(await harness.Client.GetAsync(Slug, CancellationToken.None));
+    }
+
+    // A blank slug is refused before the lookup, not by it. Asserting only the null would pass for a client
+    // that asked the repository and got nothing back, so the control is that a real slug DOES reach it.
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task BlankSlug_ReturnsNullWithoutAskingTheTenantRepository(string slug)
+    {
+        using var harness = Build(ActiveTenant());
+
+        Assert.Null(await harness.Client.GetAsync(slug, CancellationToken.None));
+        await harness.Tenants.DidNotReceiveWithAnyArgs().FindBySlugAsync(default!, default);
+
+        Assert.NotNull(await harness.Client.GetAsync(Slug, CancellationToken.None));
+        await harness.Tenants.ReceivedWithAnyArgs(1).FindBySlugAsync(default!, default);
+    }
+
+    // Seeded out of order on purpose: a client that simply took the repository's first five would pass an
+    // ordered fixture and ship a front door whose «nearest classes» are not the nearest.
+    [Fact]
+    public async Task Upcoming_TakesTheFiveNearestByStart_InAscendingOrder_AndDropsTheRest()
+    {
+        var tenant = ActiveTenant();
+        var now = DateTimeOffset.UtcNow;
+        var hoursOut = new[] { 5, 1, 7, 3, 2, 6, 4 };
+        var slots = hoursOut.Select(h => Slot(tenant.Id, now.AddHours(h))).ToList();
+
+        using var harness = Build(tenant, slots);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        var shown = page.UpcomingSlots.Select(s => s.StartUtc).ToList();
+        Assert.Equal(5, shown.Count);
+        Assert.Equal(new[] { 1, 2, 3, 4, 5 }.Select(h => now.AddHours(h)), shown);
+        Assert.DoesNotContain(now.AddHours(6), shown);
+        Assert.DoesNotContain(now.AddHours(7), shown);
+    }
+
+    // The window is the same fourteen days /s/{Slug}/classes draws from — the front door and the class list
+    // disagreeing about what is «open right now» is the defect this pins.
+    [Fact]
+    public async Task Upcoming_IsDrawnFromAFourteenDayWindowStartingNow()
+    {
+        using var harness = Build(ActiveTenant());
+
+        var before = DateTimeOffset.UtcNow;
+        Assert.NotNull(await harness.Client.GetAsync(Slug, CancellationToken.None));
+        var after = DateTimeOffset.UtcNow;
+
+        Assert.NotNull(harness.WindowFrom);
+        Assert.NotNull(harness.WindowTo);
+        Assert.InRange(harness.WindowFrom.Value, before, after);
+        Assert.Equal(TimeSpan.FromDays(14), harness.WindowTo.Value - harness.WindowFrom.Value);
+    }
+
+    [Fact]
+    public async Task FullSlot_IsAbsent_WhileASlotWithOneFreePlaceIsShown()
+    {
+        var tenant = ActiveTenant();
+        var now = DateTimeOffset.UtcNow;
+        var full = Slot(tenant.Id, now.AddHours(1), capacity: 5);
+        var oneFree = Slot(tenant.Id, now.AddHours(2), capacity: 5);
+
+        using var harness = Build(tenant, [full, oneFree], confirmed: new Dictionary<Guid, int>
+        {
+            [full.Id.Value] = 5,
+            [oneFree.Id.Value] = 4,
+        });
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        var shown = Assert.Single(page.UpcomingSlots);
+        Assert.Equal(oneFree.Id.Value, shown.Id);
+        Assert.Equal(1, shown.Available);
+
+        // The occupancy question must be asked for THIS studio: counting another tenant's confirmations
+        // would read as free places here and open a class that is full.
+        Assert.All(harness.CountedForTenants, id => Assert.Equal(tenant.Id, id));
+        Assert.Equal(2, harness.CountedForTenants.Count);
+    }
+
+    [Fact]
+    public async Task Teachers_MapThroughWithTheirLinkAndAvatar()
+    {
+        var tenant = ActiveTenant();
+        var linked = StudioInstructor.Create(tenant.Id, "Маргарита", "/media/marharyta.jpg");
+        var actor = new PlatformActorId(Guid.NewGuid());
+        linked.LinkActor(actor);
+        var unlinked = StudioInstructor.Create(tenant.Id, "Олена");
+
+        using var harness = Build(tenant, roster: [linked, unlinked]);
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.Equal(2, page.Teachers.Count);
+
+        var first = page.Teachers[0];
+        Assert.Equal(linked.Id.Value, first.Id);
+        Assert.Equal("Маргарита", first.DisplayName);
+        Assert.Equal(actor.Value, first.LinkedActorId);
+        Assert.Equal("/media/marharyta.jpg", first.AvatarUrl);
+
+        var second = page.Teachers[1];
+        Assert.Equal("Олена", second.DisplayName);
+        Assert.Null(second.LinkedActorId);
+        Assert.Null(second.AvatarUrl);
+    }
+
+    // A studio with no roster yet is an ordinary state on launch day, not an error: the page renders
+    // without the «хто веде» region rather than failing on a null.
+    [Fact]
+    public async Task EmptyRoster_IsAnEmptyList_NotNull()
+    {
+        using var harness = Build(ActiveTenant());
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.Empty(page.Teachers);
+        Assert.Empty(page.UpcomingSlots);
+    }
+
+    private static Tenant ActiveTenant()
+    {
+        var tenant = Tenant.Create(TenantId.New(), "Сінтез", Slug);
+        tenant.UpdateStudioSettings(
+            "test", "вул. Прикладна, 1", "Київ", "+380501234567", null,
+            Tenant.DefaultTimeZoneId, null, DateTimeOffset.UtcNow);
+        return tenant;
+    }
+
+    private static ScheduleSlot Slot(TenantId tenantId, DateTimeOffset start, int capacity = 10) =>
+        ScheduleSlot.Create(
+            tenantId, "Ранкова практика", new TimeRange(start, start.AddHours(1)),
+            capacity, "yoga", HallId.New());
+
+    private static Harness Build(
+        Tenant tenant,
+        IReadOnlyList<ScheduleSlot>? slots = null,
+        IReadOnlyList<StudioInstructor>? roster = null,
+        IReadOnlyDictionary<Guid, int>? confirmed = null) => new(tenant, slots, roster, confirmed);
+
+    // The client resolves everything it needs from a child scope (ADR-0014), so the doubles are wired
+    // through a real ServiceProvider and it is handed the scope factory — the pattern StudentBookingClient
+    // and EventDetailClient are tested with.
+    private sealed class Harness : IDisposable
+    {
+        private readonly ServiceProvider _provider;
+
+        public StudioPublicHomeClient Client { get; }
+        public ITenantRepository Tenants { get; }
+        public DateTimeOffset? WindowFrom { get; private set; }
+        public DateTimeOffset? WindowTo { get; private set; }
+        public List<TenantId> CountedForTenants { get; } = [];
+
+        public Harness(
+            Tenant tenant,
+            IReadOnlyList<ScheduleSlot>? slots,
+            IReadOnlyList<StudioInstructor>? roster,
+            IReadOnlyDictionary<Guid, int>? confirmed)
+        {
+            Tenants = Substitute.For<ITenantRepository>();
+            Tenants.FindBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(call => Task.FromResult((string)call[0] == tenant.Slug ? tenant : null));
+
+            var slotRepository = Substitute.For<IScheduleSlotRepository>();
+            slotRepository.GetBookingOpenByDateRangeAsync(
+                    Arg.Any<TenantId>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+                .Returns(call =>
+                {
+                    WindowFrom = (DateTimeOffset)call[1];
+                    WindowTo = (DateTimeOffset)call[2];
+                    return Task.FromResult<IReadOnlyList<ScheduleSlot>>(slots ?? []);
+                });
+
+            var instructors = Substitute.For<IStudioInstructorRepository>();
+            instructors.GetByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<IReadOnlyList<StudioInstructor>>(roster ?? []));
+
+            var bookings = Substitute.For<IBookingRepository>();
+            bookings.CountConfirmedForSlotAsync(
+                    Arg.Any<TenantId>(), Arg.Any<BookingSlotId>(), Arg.Any<CancellationToken>())
+                .Returns(call =>
+                {
+                    CountedForTenants.Add((TenantId)call[0]);
+                    var slotId = ((BookingSlotId)call[1]).Value;
+                    return Task.FromResult(
+                        confirmed is not null && confirmed.TryGetValue(slotId, out var count) ? count : 0);
+                });
+
+            var services = new ServiceCollection();
+            services.AddScoped(_ => Tenants);
+            services.AddScoped(_ => slotRepository);
+            services.AddScoped(_ => instructors);
+            services.AddScoped(_ => bookings);
+            services.AddScoped<GetAvailableSlotsHandler>();
+            services.AddScoped<GetStudioInstructorsHandler>();
+
+            _provider = services.BuildServiceProvider();
+            Client = new StudioPublicHomeClient(_provider.GetRequiredService<IServiceScopeFactory>());
+        }
+
+        public void Dispose() => _provider.Dispose();
+    }
+}
