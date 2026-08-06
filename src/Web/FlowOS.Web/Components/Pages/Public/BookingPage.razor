@@ -19,6 +19,7 @@
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.SEO
 @inject IPublicScheduleClient Schedule
+@inject IEventDetailClient EventDetail
 @inject NavigationManager Nav
 @inject CreateBookingHandler BookingHandler
 @inject GenerateLiqPayCheckoutHandler CheckoutHandler
@@ -287,7 +288,10 @@ else
         // #3006 — named, not generic: "щось пішло не так" would read as a system fault on a refusal the
         // teacher can neither retry nor understand.
         "booking.instructor_cannot_book_own_class" => Localizer["Booking.Error.InstructorOwnClass"],
-        "payment.provider_not_connected" => Localizer["Booking.Error.PaymentUnavailable"],
+        // #3637 — a resumed checkout refuses on the studio's credential just as a fresh one does, and to
+        // the student the two are the same event: the studio cannot take the money online right now.
+        "payment.provider_not_connected" or "payment.liqpay_public_key_missing"
+            => Localizer["Booking.Error.PaymentUnavailable"],
         _ => Localizer["Booking.Error.Generic"]
     };
 
@@ -325,9 +329,71 @@ else
             return;
         }
 
+        // #3637 — a seat already reserved with money still owed on it re-enters the pay state. Until this,
+        // BookState.PayRedirect was assigned in exactly one place — inside ConfirmAsync — so the LiqPay form
+        // lived only in the memory of one component instance: a reload, a back-navigation, a dropped circuit
+        // or a phone call mid-checkout lost it for good, and the student was shown the ordinary booking form
+        // as if nothing had happened while the seat stayed held and the order stayed owed.
+        if (await TryResumeOwedPaymentAsync())
+            return;
+
         _trialEligible = await ResolveTrialEligibilityAsync();
 
         _state = BookState.Ready;
+    }
+
+    // Reuses the three calls /me/event/{SlotId} already makes for the same question (#3402) rather than
+    // restating them here: the two surfaces must not be able to answer "does this booking still owe money"
+    // differently, and IEventDetailClient resolves its handlers per-operation from a fresh DI scope
+    // (ADR-0014), so this cannot race the page's other loads on the circuit-scoped DbContext (#2453).
+    //
+    // Returns false — leaving the ordinary flow untouched — for every booking that owes nothing: a free or
+    // trial class, one drawn from a membership, one settled at the studio, and one already paid. Only a real
+    // outstanding debt with a usable checkout diverts the page.
+    private async Task<bool> TryResumeOwedPaymentAsync()
+    {
+        if (Slot is null || AuthenticationStateTask is null) return false;
+
+        var auth = await AuthenticationStateTask;
+        var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
+            ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid)) return false;
+
+        var actor = new PlatformActorId(actorGuid);
+        var bookingId = await EventDetail.GetMyBookingIdAsync(SlotId, actor, CancellationToken.None);
+        if (bookingId is not { } booking) return false;
+
+        var payment = await EventDetail.GetBookingPaymentStateAsync(SlotId, booking, CancellationToken.None);
+        if (payment is not { OwesPayment: true }) return false;
+
+        var baseUrl = Nav.BaseUri.TrimEnd('/');
+        try
+        {
+            _checkout = await EventDetail.InitiateBookingPaymentAsync(
+                SlotId, booking, actor,
+                callbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
+                returnUrl: $"{baseUrl}/s/{Slug}/book/{SlotId}?booked={booking}",
+                CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // #3408, again and worse. Opening a checkout depends on a THIRD PARTY's configuration, so it
+            // refuses for reasons no gate here could predict — and unlike the dock, this runs during the
+            // page's LOAD. Uncaught it takes the circuit down before anything renders, which would leave a
+            // studio with an incomplete credential unable to show its booking page AT ALL to every visitor
+            // holding an unpaid booking: strictly worse than the bug this fix exists for. Fall through to
+            // the ordinary flow and say why, exactly as the dock does (EventDetail.razor's PayFailureNotice).
+            _errorKey = ex.Message;
+            return false;
+        }
+
+        // OwesPayment said the debt is payable and this is the call that acts on it, but the two ask
+        // separate scopes and a settlement can land between them. A null here is that race, not a bug —
+        // fall through to the ordinary flow rather than render a pay state with no form in it.
+        if (_checkout is null) return false;
+
+        _state = BookState.PayRedirect;
+        return true;
     }
 
     // #3269 — the free-trial badge for an eligible newcomer on the public booking page, mirroring EventDetail

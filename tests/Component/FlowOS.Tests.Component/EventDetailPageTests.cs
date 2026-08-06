@@ -1313,7 +1313,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
             myBooking: bookingId)
         {
-            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, 25000, CanOpenCheckout: true),
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, 25000, CanPay: true, HasOutstandingDebt: true),
             Checkout = new FlowOS.Modules.Payments.Application.Commands.LiqPayCheckoutResult("encoded-data", "sig", bookingId),
         };
         Services.AddScoped<IEventDetailClient>(_ => client);
@@ -1335,6 +1335,40 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("https://www.liqpay.ua/api/3/checkout", cut.Markup);
     }
 
+    // #3637/#3656 — the negative half of the test above, and the one that actually guards the money. The
+    // domain still PERMITS a second charge against a booking drawn from a membership (#3656 tracks that);
+    // until it refuses there, this dock condition is the only thing standing between a student and paying
+    // for a class their membership already covered. `CanPay` alone is true here — it reads a missing order
+    // as "may be owed" — so a revert of OwesPayment to NeedsPayment offers «Оплатити», and taking that key
+    // PROVISIONS the order and makes the debt real. Without this case the guard passes for the wrong
+    // reason: every other pay test seeds HasOutstandingDebt: true, so deleting the guard fails nothing.
+    [Fact]
+    public void MembershipDrawnBooking_WithdrawsThePayKey_EvenThoughCanPayIsTrue()
+    {
+        var id = Guid.NewGuid();
+        var client = new FakeEventDetailClient(
+            new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
+            myBooking: Guid.NewGuid())
+        {
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, 25000, CanPay: true, HasOutstandingDebt: false),
+        };
+        Services.AddScoped<IEventDetailClient>(_ => client);
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+        Services.AddScoped<FlowOS.Web.Attendance.IAttendanceAdminClient>(_ => _attendanceClient);
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser(Guid.NewGuid()))))
+            .AddChildContent<EventDetailPage>(cps => cps.Add(p => p.SlotId, id)));
+
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        // Asserted against a dock that DID render keys, so an empty result cannot pass for the wrong reason.
+        Assert.DoesNotContain(dock.Current!.Keys!, k => k.Label == "Pay 250.00 UAH");
+        Assert.Contains(dock.Current!.Keys!, k => k.Label == "Back");
+        Assert.False(client.PaymentInitiated);
+    }
+
     // #3408 — the studio's LiqPay credential predates the public-key split, so pressing the key refuses.
     // Uncaught, that took the whole circuit down: the student saw a crashed page, and the studio owner —
     // the only person who could fix it — was told nothing. The refusal must arrive as a notice naming the
@@ -1348,7 +1382,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             new EventDetailViewModel(id, "Ранкова Hatha", Upcoming, Upcoming.AddHours(1), "My Studio", Guid.NewGuid(), "Олена", null, 8, 4, "BookingOpen", null, 25000),
             myBooking: bookingId)
         {
-            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, 25000, CanOpenCheckout: true),
+            PaymentState = new FlowOS.Web.Scheduling.BookingPaymentState(FlowOS.Web.Payments.BookingPayFlow.OnlineRequired, 25000, CanPay: true, HasOutstandingDebt: true),
             CheckoutRefusal = "payment.liqpay_public_key_missing",
         };
         Services.AddScoped<IEventDetailClient>(_ => client);

@@ -70,9 +70,24 @@ public enum CancelOutcome { Cancelled, WindowClosed, Failed }
 // `Status` used to ride along here as the thing NeedsPayment read; it is gone because nothing reads it
 // now, and a field that only looks load-bearing is worse than none. PaymentStatusView still carries it for
 // the surface that genuinely displays a payment's state (BookingPage's post-checkout return).
-public sealed record BookingPaymentState(BookingPayFlow Flow, long PriceKopecks, bool CanOpenCheckout)
+// #3637 — `CanPay`, not `CanOpenCheckout`: there are TWO routes to a working checkout now (open a first one,
+// or resume the one already opened and abandoned), and a surface offering the key must not implement half of
+// them. Naming the field after one route is what made the key vanish the moment a student left the page.
+public sealed record BookingPaymentState(BookingPayFlow Flow, long PriceKopecks, bool CanPay, bool HasOutstandingDebt)
 {
-    public bool NeedsPayment => Flow != BookingPayFlow.StudioOnly && CanOpenCheckout;
+    public bool NeedsPayment => Flow != BookingPayFlow.StudioOnly && CanPay;
+
+    // #3637 — what anything that OFFERS a pay key, or diverts a page to one, must ask instead of
+    // NeedsPayment. The difference is a real double charge, not a nicety.
+    //
+    // `CanPay` reads a missing order as "may be owed", because the caller is the one who knows the price.
+    // That is right for a payer who has already declared intent, and wrong for deciding whether to raise
+    // the subject at all — the commonest reason an order is missing is that NOTHING is owed: a booking
+    // drawn from a membership provisions no order (OrderOnBookingConfirmedHandler returns early on
+    // MembershipId), and neither does a free or trial class. Offering «Сплатити» there tells a student
+    // they owe money for a class their membership already covered, and taking it provisions the order that
+    // makes the debt real.
+    public bool OwesPayment => NeedsPayment && HasOutstandingDebt;
 }
 
 public interface IEventDetailClient
@@ -99,11 +114,12 @@ public interface IEventDetailClient
     // there is no active booking to ask about (mirrors GetMyBookingIdAsync's null-means-nothing shape).
     Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken);
 
-    // #3402 — generates a real LiqPay checkout for an EXISTING booking that was never taken to payment
-    // (the defect this closes: the in-app booking flow never called this at all). Returns null when the
-    // class isn't priced or the order behind it cannot be charged (settled already, or a checkout already
-    // opened under this booking's reference) — the caller should have checked
-    // BookingPaymentState.NeedsPayment first; this is the belt to that suspenders.
+    // #3402 — gets a real LiqPay checkout for an EXISTING booking (the defect that closed: the in-app booking
+    // flow never called this at all). #3637 — it now also RESUMES: a booking whose checkout was opened and
+    // abandoned gets that same checkout back, rather than the dead end it used to be. Returns null when the
+    // class isn't priced or the debt behind it cannot be charged — settled already, or the existing attempt
+    // is no longer resumable. The caller should have checked BookingPaymentState.NeedsPayment first; this is
+    // the belt to that suspenders.
     Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
         Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken cancellationToken);
 }
@@ -364,7 +380,7 @@ public sealed class EventDetailClient : IEventDetailClient
             .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, BookingPaymentOrderId.For(bookingId)), cancellationToken)
             .ConfigureAwait(false);
 
-        return new BookingPaymentState(flow, detail.PriceKopecks ?? 0, status.CanOpenCheckout);
+        return new BookingPaymentState(flow, detail.PriceKopecks ?? 0, status.CanPay, status.HasOutstandingDebt);
     }
 
     public async Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
@@ -379,6 +395,25 @@ public sealed class EventDetailClient : IEventDetailClient
             return null;
 
         var tenantId = new TenantId(detail.TenantId);
+
+        // #3637 — the caller's `bookingId` decides which order this checkout is FOR, and the handlers below
+        // authorize on (tenant, orderId) alone, so this is the only place the actor is tied to the booking.
+        // It mattered less before resume existed: an id that wasn't yours had no payment row, so the money
+        // gate refused it on its way past. Resume inverts that — a booking with an abandoned checkout is
+        // precisely the one that DOES have a row — and the refusal would become a signed checkout carrying
+        // another student's class title and amount. Ownership is asserted here rather than trusted from the
+        // two current call sites, both of which happen to derive the id from GetMyBookingIdAsync: a contract
+        // that holds only while every caller remembers it is not a contract.
+        var client = await sp.GetRequiredService<IClientRepository>()
+            .FindByLinkedActorAsync(tenantId, actor, cancellationToken).ConfigureAwait(false);
+        if (client is null)
+            return null;
+
+        var myBookings = await sp.GetRequiredService<IBookingRepository>()
+            .GetByClientAsync(tenantId, new ClientId(client.Id.Value), 0, 200, cancellationToken).ConfigureAwait(false);
+        if (!myBookings.Any(b => b.Id.Value == bookingId && b.SlotId == new SlotId(slotId) && b.Status == BookingStatus.Confirmed))
+            return null;
+
         var orderId = BookingPaymentOrderId.For(bookingId);
 
         // The belt to NeedsPayment's suspenders, asking the same member so the two cannot drift: a key that
@@ -387,6 +422,18 @@ public sealed class EventDetailClient : IEventDetailClient
         // one of them belongs to the previous booking's key (#3443).
         var existing = await sp.GetRequiredService<GetPaymentStatusByOrderIdQueryHandler>()
             .HandleAsync(new GetPaymentStatusByOrderIdQuery(tenantId, orderId), cancellationToken).ConfigureAwait(false);
+
+        // #3637 — an attempt already opened under this reference is not a dead end, it is the checkout the
+        // payer walked away from. Hand THAT one back: the provider-facing reference is unique per tenant, so
+        // a second one cannot be created for this booking anyway, and re-deriving the same payload keeps this
+        // the same charge rather than a second aimed at the same debt.
+        if (existing.CanResumeCheckout)
+        {
+            return await sp.GetRequiredService<ResumeLiqPayCheckoutHandler>().HandleAsync(
+                new ResumeLiqPayCheckoutQuery(tenantId, orderId, callbackUrl, returnUrl),
+                cancellationToken).ConfigureAwait(false);
+        }
+
         if (!existing.CanOpenCheckout)
             return null;
 

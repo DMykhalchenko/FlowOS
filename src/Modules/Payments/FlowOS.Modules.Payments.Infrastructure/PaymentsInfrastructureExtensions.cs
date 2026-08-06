@@ -119,6 +119,10 @@ public static class PaymentsInfrastructureExtensions
         // #2982 — reading one payment's state by order id, for the return-from-hosted-checkout surface.
         services.AddScoped<GetPaymentStatusByOrderIdQueryHandler>();
 
+        // #3637 — handing that same checkout back to a payer who left the page. Registered next to the query
+        // above because the two are asked in sequence: CanResumeCheckout decides, this one delivers.
+        services.AddScoped<ResumeLiqPayCheckoutHandler>();
+
         services.AddScoped<IStoredPaymentMethodRepository, StoredPaymentMethodRepository>();
         services.AddScoped<IProviderTokenHasher, Sha256ProviderTokenHasher>();
         services.AddScoped<SaveStoredPaymentMethodHandler>();
