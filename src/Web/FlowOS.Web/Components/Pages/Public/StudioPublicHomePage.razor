@@ -1,0 +1,166 @@
+@page "/s/{Slug}"
+@layout LandingLayout
+@attribute [AllowAnonymous]
+@using System.Globalization
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Scheduling
+@using FlowOS.Web.SEO
+@inject IStudioPublicHomeClient StudioHome
+@inject StudioTime StudioTime
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+
+@* #3629 — the studio's public front door: the link a studio puts in its Instagram bio.
+   Read-only over existing projections; no aggregate, no command, no tenant-scoped mutation.
+   Canon: docs/ui/pages/s/[Slug]/spec.md (эталон TRC-UI-PUBLIC-PAGE-001). *@
+
+<PageTitle>@(_home is not null ? _home.Name + Localizer["StudioHome.PageTitleSuffix"] : Localizer["StudioClasses.NotFoundPageTitle"])</PageTitle>
+<HeadContent>
+    @if (_home is not null)
+    {
+        var description = _home.Name + Localizer["StudioHome.MetaDescriptionSuffix"];
+        var title = _home.Name + Localizer["StudioHome.PageTitleSuffix"];
+        <meta name="description" content="@description" />
+        <meta property="og:title" content="@title" />
+        <meta property="og:description" content="@description" />
+        <meta property="og:url" content="@CanonicalUrl" />
+        <meta property="og:type" content="website" />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="@title" />
+        <meta name="twitter:description" content="@description" />
+        <link rel="canonical" href="@CanonicalUrl" />
+    }
+</HeadContent>
+
+@if (_loading)
+{
+    <p class="sh-loading" aria-busy="true">@Localizer["StudioClasses.Loading"]</p>
+}
+else if (_home is null)
+{
+    @* One message for every reason the studio is not there — a suspended tenant must not be
+       distinguishable from a slug that never existed (spec → Required states). *@
+    <div class="sh-not-found">
+        <p>@Localizer["StudioClasses.NotFound"]</p>
+        <a href="/">@Localizer["StudioClasses.BackToHome"]</a>
+    </div>
+}
+else
+{
+    <div class="sh-shell">
+
+        <header class="sh-hero">
+            <p class="sh-kind">@Localizer["StudioHome.StudioLabel"]</p>
+            <h1 class="sh-name">@_home.Name</h1>
+            @if (!string.IsNullOrWhiteSpace(_home.AddressLocality) || !string.IsNullOrWhiteSpace(_home.StreetAddress))
+            {
+                <p class="sh-where">
+                    @AddressLine
+                    @if (!string.IsNullOrWhiteSpace(_home.GoogleBusinessProfileUrl))
+                    {
+                        <a class="sh-map" href="@_home.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer">@Localizer["StudioClasses.MapLabel"]</a>
+                    }
+                </p>
+            }
+            @* The phone is the studio's own published contact. It is shown only when there is one —
+               a «Call» affordance with nothing behind it is worse than none (#3662). *@
+            @if (!string.IsNullOrWhiteSpace(_home.Telephone))
+            {
+                <p class="sh-tel"><a href="tel:@_home.Telephone">@Localizer["StudioHome.CallLabel"] @_home.Telephone</a></p>
+            }
+        </header>
+
+        @* The CTA never hides, even with nothing bookable today: a visitor who cannot book now may
+           still want the schedule (spec → Required states). It leads to the class list, never straight
+           into a booking — choosing a class is the visitor's step. *@
+        <a class="sh-cta" href="/s/@Slug/classes">@Localizer["StudioHome.PrimaryCta"]</a>
+
+        <section class="sh-section">
+            <h2 class="sh-section-title">@Localizer["StudioHome.ScheduleHeading"]</h2>
+            @if (_home.UpcomingSlots.Count == 0)
+            {
+                <p class="sh-empty">@Localizer["StudioHome.ScheduleEmpty"]</p>
+            }
+            else
+            {
+                <ul class="sh-rows">
+                    @foreach (var slot in _home.UpcomingSlots)
+                    {
+                        @* No teacher and no hall on these rows: PublicClassSlot carries neither, and the
+                           spec forbids faking either from another source until #3635 lands. *@
+                        <li class="sh-row">
+                            <a class="sh-row-link" href="/s/@Slug/book/@slot.Id">
+                                <span class="sh-row-title">@slot.Title</span>
+                                <span class="sh-row-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                                <span class="sh-row-seats">@SeatsLabel(slot.Available)</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+                <a class="sh-more" href="/s/@Slug/classes">@Localizer["StudioHome.ScheduleAll"]</a>
+            }
+        </section>
+
+        <section class="sh-section">
+            <h2 class="sh-section-title">@Localizer["StudioHome.TeachersHeading"]</h2>
+            @if (_home.Teachers.Count == 0)
+            {
+                <p class="sh-empty">@Localizer["StudioHome.TeachersEmpty"]</p>
+            }
+            else
+            {
+                <ul class="sh-teachers">
+                    @foreach (var teacher in _home.Teachers)
+                    {
+                        @* A studio may employ someone with no FlowOS profile. Inventing a dead link for
+                           them would be worse than no link, so an unlinked teacher is a plain row. *@
+                        <li class="sh-teacher">
+                            <span class="sh-teacher-name">@teacher.DisplayName</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+    </div>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = string.Empty;
+
+    private StudioPublicHome? _home;
+    private bool _loading = true;
+
+    private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/s/" + Slug;
+
+    private string AddressLine =>
+        string.Join(", ", new[] { _home?.StreetAddress, _home?.AddressLocality }
+            .Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _home = await StudioHome.GetAsync(Slug, CancellationToken.None);
+        _loading = false;
+    }
+
+    private string WhenLabel(DateTimeOffset startUtc)
+    {
+        var local = StudioTime.ToDisplay(startUtc);
+        var today = StudioTime.Today;
+        var day = local.Date;
+
+        if (day == today) return Localizer["StudioClasses.Today"];
+        if (day == today.AddDays(1)) return Localizer["StudioClasses.Tomorrow"];
+        return local.ToString("d MMMM", CultureInfo.CurrentCulture);
+    }
+
+    // Capacity is a fact about the slot; who booked it is not, and never appears here
+    // (spec → Public vs private).
+    private string SeatsLabel(int available) => available switch
+    {
+        <= 0 => Localizer["StudioClasses.FullJoinWaitlist"],
+        1 => Localizer["StudioClasses.SpotLeftSingular"],
+        _ => string.Format(CultureInfo.CurrentCulture, Localizer["StudioClasses.SpotsLeftPlural"], available)
+    };
+}
