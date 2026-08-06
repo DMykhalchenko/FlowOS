@@ -99,6 +99,72 @@ public sealed class EventDetailClientTests
         Assert.Empty(notifications.Added);
     }
 
+    // #3745 — caught in review on PR #3759 (Yoda): this path is reachable from /calendar, /me/event/{id},
+    // /me/feed — every one [Authorize] only, none scoped to the public storefront — so it reaches
+    // CreateBookingCommand independently of the storefront's own refusal and must carry the same gate.
+    [Fact]
+    public async Task RegisterAsync_TenantBookingClosed_ReturnsFailed_MintsNoClient_NoNotificationRaised()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        var client = BuildClient(slots, clients, bookings, notifications, bookingOpen: false);
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Failed, outcome);
+        Assert.Empty(bookings.Added);
+        // The gate is checked BEFORE a CRM client is minted — a refused visitor leaves no trace, the
+        // same rule #3006 applies to the instructor-books-own-class refusal.
+        Assert.Empty(clients.Added);
+        Assert.Empty(notifications.Added);
+    }
+
+    // Control: a tenant nobody gated must keep booking exactly as before — RegisterAsync_Confirmed above
+    // already asserts this, but restated here with the same fake to make the pairing explicit.
+    [Fact]
+    public async Task RegisterAsync_TenantBookingOpen_CreatesTheBooking()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        var client = BuildClient(slots, clients, bookings, notifications, bookingOpen: true);
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Booked, outcome);
+        Assert.Single(bookings.Added);
+    }
+
+    [Fact]
+    public async Task JoinWaitlistAsync_TenantBookingClosed_ReturnsFailed_MintsNoClient()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        var client = BuildClient(slots, clients, bookings, notifications, bookingOpen: false);
+
+        var outcome = await client.JoinWaitlistAsync(slotId.Value, actorId, "student@example.com", CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Failed, outcome);
+        Assert.Empty(clients.Added);
+    }
+
     private static ScheduleSlot SeedSlot(TenantId tenantId, ScheduleSlotId slotId, int capacity = 10)
     {
         var slot = ScheduleSlot.Create(
@@ -124,13 +190,15 @@ public sealed class EventDetailClientTests
         IScheduleSlotRepository slots,
         IClientRepository clients,
         IBookingRepository bookings,
-        INotificationRepository notifications)
+        INotificationRepository notifications,
+        bool bookingOpen = true)
     {
         var services = new ServiceCollection();
         services.AddScoped<GetEventDetailHandler>(_ =>
             new GetEventDetailHandler(slots, new ThrowingStudioInstructorRepository(), new ThrowingHallRepository()));
         services.AddScoped<IBookingRepository>(_ => bookings);
         services.AddScoped<ITenantRepository>(_ => new ThrowingTenantRepository());
+        services.AddScoped<ITenantStatusQuery>(_ => new FakeTenantStatusQuery(bookingOpen));
         services.AddScoped<ResolveOrCreateLinkedClientHandler>(_ => new ResolveOrCreateLinkedClientHandler(clients));
         services.AddScoped<CreateBookingHandler>(_ => new CreateBookingHandler(bookings));
         services.AddScoped<JoinWaitlistHandler>(_ => new JoinWaitlistHandler(new ThrowingWaitlistRepository(), bookings));
@@ -241,6 +309,14 @@ public sealed class EventDetailClientTests
         public Task<(IReadOnlyList<Tenant> Items, int TotalCount)> ListActiveAsync(int skip, int take, CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(Tenant tenant, CancellationToken ct) => throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    // #3745 — the booking-acceptance gate. Bool-driven, matching every other fake in this file: default
+    // true so the pre-#3745 tests above keep exercising the same "gate open" path they always did.
+    private sealed class FakeTenantStatusQuery(bool isBookingOpen) : ITenantStatusQuery
+    {
+        public Task<TenantStatus?> GetStatusAsync(TenantId tenantId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> IsBookingOpenAsync(TenantId tenantId, DateTimeOffset nowUtc, CancellationToken ct) => Task.FromResult(isBookingOpen);
     }
 
     private sealed class FakeClientRepository : IClientRepository

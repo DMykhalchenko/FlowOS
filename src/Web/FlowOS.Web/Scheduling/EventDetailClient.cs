@@ -235,6 +235,18 @@ public sealed class EventDetailClient : IEventDetailClient
             return RegisterOutcome.NotFound;
 
         var tenantId = new TenantId(detail.TenantId);
+
+        // #3745 — the launch gate. This path is reachable from /calendar, /me/event/{id}, /me/feed —
+        // every one of them [Authorize] only, none scoped to the public storefront — so a signed-in
+        // visitor reaches CreateBookingCommand here independently of the storefront's own refusal
+        // (PublicScheduleClient.GetSlotDetailAsync). Caught in review on PR #3759 (Yoda): this POST is a
+        // door of its own, the same reasoning PublicBookingEndpoints' POST /book already applies to
+        // itself even though its sibling GET /slots refuses first.
+        var bookingOpen = await sp.GetRequiredService<ITenantStatusQuery>()
+            .IsBookingOpenAsync(tenantId, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
+        if (!bookingOpen)
+            return RegisterOutcome.Failed;
+
         // DEC-032: booking the slot resolves/creates the CRM client linked to this actor (consent).
         var crmClientId = await sp.GetRequiredService<ResolveOrCreateLinkedClientHandler>()
             .HandleAsync(new ResolveOrCreateLinkedClientCommand(tenantId, actor, email), cancellationToken)
