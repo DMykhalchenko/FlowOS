@@ -24,6 +24,13 @@ public sealed class Tenant : IHasDomainEvents
     public bool IsGoogleSignInEnabled { get; private set; } = true;
     public bool IsFacebookSignInEnabled { get; private set; } = true;
 
+    // #3745 — the booking-acceptance gate. Null (default, every existing tenant) = booking has always been
+    // open; a value in the future = the public storefront shows the schedule but refuses every booking path
+    // (server-side, not merely a hidden button) until this moment passes. A date rather than a bool: the
+    // studio-facing string that announces the date and the check that enforces it read the SAME field, so
+    // moving the date is a one-value edit that keeps the announcement and the behaviour in sync.
+    public DateTimeOffset? BookingOpensAtUtc { get; private set; }
+
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
 
@@ -132,6 +139,16 @@ public sealed class Tenant : IHasDomainEvents
     {
         IsFacebookSignInEnabled = enabled;
     }
+
+    public void SetBookingOpensAt(DateTimeOffset? bookingOpensAtUtc)
+    {
+        BookingOpensAtUtc = bookingOpensAtUtc;
+    }
+
+    // The single check every booking path (public storefront, direct URL, HTTP API, Telegram, waitlist)
+    // must call before it lets a visitor take an action — never re-derive this from BookingOpensAtUtc at
+    // the call site, or a caller that forgets ">= " vs "> " silently disagrees with this one.
+    public bool IsBookingOpen(DateTimeOffset nowUtc) => BookingOpensAtUtc is null || nowUtc >= BookingOpensAtUtc;
 
     private static bool IsValidGbpUrl(string url)
     {

@@ -16,6 +16,9 @@ namespace FlowOS.Web.Scheduling;
 // PublicScheduleClient exists at all (#1904).
 public sealed record StudioPublicTeacher(Guid Id, string DisplayName, Guid? LinkedActorId, string? AvatarUrl);
 
+// #3745 — IsBookingOpen/BookingOpensAtUtc, same pair PublicScheduleClient's StudioNapProfile carries: one
+// field behind the front door's honest string and its dropped booking links, so a moved gate date cannot
+// leave the two disagreeing.
 public sealed record StudioPublicHome(
     string Name,
     string Slug,
@@ -24,7 +27,9 @@ public sealed record StudioPublicHome(
     string? Telephone,
     string? GoogleBusinessProfileUrl,
     IReadOnlyList<AvailableSlotDto> UpcomingSlots,
-    IReadOnlyList<StudioPublicTeacher> Teachers);
+    IReadOnlyList<StudioPublicTeacher> Teachers,
+    bool IsBookingOpen = true,
+    DateTimeOffset? BookingOpensAtUtc = null);
 
 public interface IStudioPublicHomeClient
 {
@@ -88,6 +93,8 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             tenant.Telephone,
             tenant.GoogleBusinessProfileUrl,
             slots.OrderBy(s => s.StartUtc).Take(UpcomingSlotLimit).ToList(),
-            teachers.Select(t => new StudioPublicTeacher(t.Id, t.DisplayName, t.LinkedActorId, t.AvatarUrl)).ToList());
+            teachers.Select(t => new StudioPublicTeacher(t.Id, t.DisplayName, t.LinkedActorId, t.AvatarUrl)).ToList(),
+            tenant.IsBookingOpen(now),
+            tenant.BookingOpensAtUtc);
     }
 }

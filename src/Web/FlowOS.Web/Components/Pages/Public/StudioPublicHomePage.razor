@@ -74,8 +74,10 @@ else
 
         @* The CTA never hides, even with nothing bookable today: a visitor who cannot book now may
            still want the schedule (spec → Required states). It leads to the class list, never straight
-           into a booking — choosing a class is the visitor's step. *@
-        <a class="sh-cta" href="/s/@Slug/classes">@Localizer["StudioHome.PrimaryCta"]</a>
+           into a booking — choosing a class is the visitor's step.
+           #3745 — before the launch gate opens, the promise changes: the page cannot offer to book what
+           it refuses server-side, so the CTA reads as a look, not an ask (syntez-rnd copy, #3745). *@
+        <a class="sh-cta" href="/s/@Slug/classes">@(_home.IsBookingOpen ? Localizer["StudioHome.PrimaryCta"] : Localizer["StudioHome.PrimaryCtaPreview"])</a>
 
         <section class="sh-section">
             <h2 class="sh-section-title">@Localizer["StudioHome.ScheduleHeading"]</h2>
@@ -89,16 +91,33 @@ else
                     @foreach (var slot in _home.UpcomingSlots)
                     {
                         @* No teacher and no hall on these rows: PublicClassSlot carries neither, and the
-                           spec forbids faking either from another source until #3635 lands. *@
-                        <li class="sh-row">
-                            <a class="sh-row-link" href="/s/@Slug/book/@slot.Id">
+                           spec forbids faking either from another source until #3635 lands.
+                           #3745 — gated: the row is no longer a link into a booking flow the server
+                           refuses (a hidden button is not the DoD; PublicScheduleClient.GetSlotDetailAsync
+                           refuses server-side too, but the row must not offer what it cannot deliver). *@
+                        @if (_home.IsBookingOpen)
+                        {
+                            <li class="sh-row">
+                                <a class="sh-row-link" href="/s/@Slug/book/@slot.Id">
+                                    <span class="sh-row-title">@slot.Title</span>
+                                    <span class="sh-row-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
+                                    <span class="sh-row-seats">@SeatsLabel(slot.Available)</span>
+                                </a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="sh-row sh-row--inert">
                                 <span class="sh-row-title">@slot.Title</span>
                                 <span class="sh-row-when">@WhenLabel(slot.StartUtc) · @StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm", CultureInfo.CurrentCulture)</span>
-                                <span class="sh-row-seats">@SeatsLabel(slot.Available)</span>
-                            </a>
-                        </li>
+                            </li>
+                        }
                     }
                 </ul>
+                @if (!_home.IsBookingOpen && _home.BookingOpensAtUtc is { } opensAtUtc)
+                {
+                    <p class="sh-booking-opens-at">@Localizer["Schedule.BookingOpensAt", StudioTime.ToDisplay(opensAtUtc).ToString("d MMMM", CultureInfo.CurrentCulture)]</p>
+                }
                 <a class="sh-more" href="/s/@Slug/classes">@Localizer["StudioHome.ScheduleAll"]</a>
             }
         </section>

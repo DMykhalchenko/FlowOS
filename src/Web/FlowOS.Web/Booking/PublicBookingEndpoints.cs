@@ -47,14 +47,20 @@ internal static class PublicBookingEndpoints
             IBookingRepository bookingRepo,
             CancellationToken ct) =>
         {
-            var tenantId = await ResolveTenantAsync(tenantRepo, tenantSlug, ct);
-            if (tenantId is null) return Results.NotFound(new { error = "tenant.slug_not_found" });
+            var tenant = await tenantRepo.FindBySlugAsync(tenantSlug, ct).ConfigureAwait(false);
+            if (tenant is null) return Results.NotFound(new { error = "tenant.slug_not_found" });
 
-            var slot = await slotRepo.FindAsync(new ScheduleSlotId(id), tenantId.Value, ct);
+            // #3745 — the launch gate: the storefront shows the schedule, but this HTTP API is a live
+            // door around it (nothing in Web calls it — an external client could). Refused with a named
+            // reason, not folded into the generic "not bookable" 404 below.
+            if (!tenant.IsBookingOpen(DateTimeOffset.UtcNow))
+                return Results.NotFound(new { error = "tenant.booking_not_open" });
+
+            var slot = await slotRepo.FindAsync(new ScheduleSlotId(id), tenant.Id, ct);
             if (slot is null || !slot.IsBookableAt(DateTimeOffset.UtcNow))
                 return Results.NotFound();
 
-            var confirmed = await bookingRepo.CountConfirmedForSlotAsync(tenantId.Value, new SlotId(id), ct);
+            var confirmed = await bookingRepo.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), ct);
             var available = slot.Capacity - confirmed;
 
             return Results.Ok(new SlotDetailDto(
@@ -147,7 +153,11 @@ internal static class PublicBookingEndpoints
                         // point: the rule now holds even for a caller that forgets, which is precisely how
                         // the in-app path came to book classes that had already happened.
                         SlotStartUtc: slot.TimeRange.StartUtc,
-                        MembershipId: membershipId),
+                        MembershipId: membershipId,
+                        // #3745 — the launch gate, checked again here even though a gated tenant already
+                        // 404s on GET /slots/{id} above: this POST is a door of its own, and the aggregate
+                        // guard is the one lock a caller cannot forget to check.
+                        TenantBookingClosed: !tenant.IsBookingOpen(DateTimeOffset.UtcNow)),
                     ct).ConfigureAwait(false);
 
                 return Results.Ok(new BookingConfirmedResponse(booking.Id, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc));

@@ -242,4 +242,56 @@ public sealed class TenantTests
 
         Assert.Equal("tenant.coordinates_require_address", ex.Message);
     }
+
+    // #3745 — the booking-acceptance gate. The control case: a tenant nobody ever gated must keep
+    // behaving exactly as every tenant did before this field existed.
+    [Fact]
+    public void IsBookingOpen_NoGateSet_IsAlwaysOpen()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        Assert.Null(tenant.BookingOpensAtUtc);
+        Assert.True(tenant.IsBookingOpen(Now));
+        Assert.True(tenant.IsBookingOpen(Now.AddYears(-10)));
+    }
+
+    [Fact]
+    public void IsBookingOpen_GateInTheFuture_IsClosed()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        tenant.SetBookingOpensAt(Now.AddDays(7));
+
+        Assert.False(tenant.IsBookingOpen(Now));
+    }
+
+    [Fact]
+    public void IsBookingOpen_AtTheGateInstant_IsOpen()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        var opensAt = Now.AddDays(7);
+        tenant.SetBookingOpensAt(opensAt);
+
+        Assert.True(tenant.IsBookingOpen(opensAt));
+    }
+
+    [Fact]
+    public void IsBookingOpen_AfterTheGateInstant_IsOpen()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        tenant.SetBookingOpensAt(Now.AddDays(-1));
+
+        Assert.True(tenant.IsBookingOpen(Now));
+    }
+
+    [Fact]
+    public void SetBookingOpensAt_Null_ReopensBooking()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        tenant.SetBookingOpensAt(Now.AddDays(7));
+
+        tenant.SetBookingOpensAt(null);
+
+        Assert.Null(tenant.BookingOpensAtUtc);
+        Assert.True(tenant.IsBookingOpen(Now));
+    }
 }

@@ -96,9 +96,24 @@ Order is the reading order on mobile; the web variant moves the last two into a 
 2. **CTA — «Записатись на заняття»** — the primary action, in the thumb zone. It leads to
    `/s/{Slug}/classes`, never directly into a booking: choosing a class is the visitor's step,
    not ours.
+
+   > **Booking gate (#3745, owner ruling 2026-08-06).** `Tenant.BookingOpensAtUtc` (null = always
+   > open) gates whether the studio accepts a booking at all — independent of any slot's own
+   > `BookingOpen` status. While gated, the CTA reads **«Переглянути розклад»**
+   > (`StudioHome.PrimaryCtaPreview`) instead — same target (`/s/{Slug}/classes`), a different
+   > promise: the page cannot offer to book what the server refuses. `sintez` carries the gate
+   > until 28.08.
 3. **Gallery** — the studio's own published images (drum), the same component as `/p/{slug}`.
 4. **Розклад** — the nearest booking-open slots: discipline · teacher, hall · free places, when,
    and a «Записатись» affordance per row. Each row leads to `/s/{Slug}/book/{SlotId}`.
+
+   > **Gated (#3745).** While `Tenant.BookingOpensAtUtc` is in the future, a row is not a link:
+   > it shows title + when only (no seats count, no `/book/{SlotId}` href) — the schedule stays
+   > visible, the booking affordance does not, because the server refuses that route too
+   > (`PublicScheduleClient.GetSlotDetailAsync`). Below the list, an honest line reads
+   > «Запис на заняття відкриється <дата>» (`Schedule.BookingOpensAt`, the tenant's studio-local
+   > date), sourced from the same field the gate itself reads — moving the date is a one-value
+   > edit that keeps text and behaviour together.
 
    > **Blocked field — the teacher.** The mockup's rows read «Хатха · Марія Савченко», but the
    > public projection cannot supply that name today: `PublicClassSlot` carries
@@ -167,6 +182,7 @@ The §8 table applies in full. Four are page-specific and must be designed, not 
 | **nothing published yet** | Hero renders; empty regions state so plainly («Розклад ще не опубліковано») instead of rendering empty section headers. A studio that has published nothing is a legitimate state, not an error. |
 | **no published content pages** (#3720) | The **Сторінки** region does not render — no heading, no empty message. This is the one region that differs from *nothing published yet* above: an absent schedule is worth stating («Розклад ще не опубліковано») because a visitor came to find out when they can come, and silence would read as a broken page. Nobody arrives at a front door looking for an "about" page they have no reason to think exists, so an empty one announces a hole instead of filling it. |
 | **no bookable slots, but classes exist** | The CTA still leads to `/s/{Slug}/classes`; the Розклад region says there is nothing open right now. Never hide the CTA — a visitor who cannot book today may want the schedule anyway. |
+| **booking not yet open (#3745)** | Distinct from the state above — classes ARE open (`ScheduleSlotStatus.BookingOpen`) but the tenant-level gate is not. Schedule renders; every row is inert; the CTA reads «Переглянути розклад»; an honest «Запис відкриється <дата>» line appears. Server refuses the booking route regardless of what the UI shows (`PublicBookingEndpoints`, `PublicScheduleClient.GetSlotDetailAsync`). |
 
 ## Chrome, locale, SEO
 
@@ -189,6 +205,7 @@ merely renders whatever those acts already made public.
 
 ## Discrepancies / backlog
 
+- #3745 — booking-acceptance gate (`Tenant.BookingOpensAtUtc`): CTA/Розклад rows/honest string, above.
 - #3629 — this page: read model, component, canon (this spec + mockup).
 - #3635 — the instructor is absent from the public class projection, so the Розклад rows here and
   on `/s/{Slug}/classes` cannot name who teaches. Found while verifying this spec against the live

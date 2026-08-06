@@ -2512,11 +2512,17 @@ If it wasn't you, you can ignore this message — your password stays as it is.<
   <data name="StudioHome.PrimaryCta" xml:space="preserve">
     <value>Book a class</value>
   </data>
+  <data name="StudioHome.PrimaryCtaPreview" xml:space="preserve">
+    <value>View schedule</value>
+  </data>
   <data name="StudioHome.ScheduleHeading" xml:space="preserve">
     <value>Schedule</value>
   </data>
   <data name="StudioHome.ScheduleEmpty" xml:space="preserve">
     <value>No classes are open for booking right now.</value>
+  </data>
+  <data name="Schedule.BookingOpensAt" xml:space="preserve">
+    <value>Booking opens {0}</value>
   </data>
   <data name="StudioHome.ScheduleAll" xml:space="preserve">
     <value>See the full schedule</value>

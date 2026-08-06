@@ -96,6 +96,21 @@
     min-height: 2.75rem;
 }
 
+/* #3745 — the gated row: same box as .sh-row-link, no link, no touch-target rule (nothing to tap). */
+.sh-row--inert {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    padding: 0.75rem 0.9rem;
+}
+
+.sh-booking-opens-at {
+    margin: 0;
+    font-size: 0.875rem;
+    opacity: 0.75;
+}
+
 .sh-row-title {
     flex: 1 1 auto;
     font-weight: 600;

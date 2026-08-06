@@ -48,6 +48,31 @@ public sealed class WaitlistEntryTests
         Assert.Equal(3, ev.Position);
     }
 
+    // #3745 — the tenant's booking-acceptance gate applies to the waitlist too: joining a queue is a
+    // commitment the studio is not ready to make before the gate opens.
+    [Fact]
+    public void Join_WhenTenantBookingClosed_ThrowsBookingNotOpen()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, tenantBookingClosed: true));
+
+        Assert.Equal("tenant.booking_not_open", ex.Message);
+    }
+
+    // Control: a caller that never resolves the gate (every pre-#3745 call site, e.g. host-side queue
+    // management) must keep joining exactly as before.
+    [Fact]
+    public void Join_WhenTenantBookingClosedOmitted_CreatesQueuedEntry()
+    {
+        var (tenantId, clientId, slotId) = Ids();
+
+        var entry = WaitlistEntry.Join(tenantId, clientId, slotId, slotAtCapacity: true, duplicateWaitlistEntry: false, nextPosition: 1, slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow);
+
+        Assert.Equal(WaitlistStatus.Queued, entry.Status);
+    }
+
     [Fact]
     public void TryPromote_WhenMembershipValid_PromotesAndEmitsEvent()
     {

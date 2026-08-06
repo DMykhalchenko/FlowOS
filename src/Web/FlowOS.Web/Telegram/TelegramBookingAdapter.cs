@@ -7,6 +7,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -29,6 +30,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
     private readonly IsActorSlotInstructorHandler _isSlotInstructor;
     private readonly UserManager<FlowOSUser> _users;
     private readonly FlowOS.Web.Booking.UsableMembershipLookup _usableMembership;
+    private readonly ITenantStatusQuery _tenantStatus;
 
     public TelegramBookingAdapter(
         CreateBookingHandler createBooking,
@@ -40,7 +42,8 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         ResolveOrCreateLinkedClientHandler resolveClient,
         IsActorSlotInstructorHandler isSlotInstructor,
         UserManager<FlowOSUser> users,
-        FlowOS.Web.Booking.UsableMembershipLookup usableMembership)
+        FlowOS.Web.Booking.UsableMembershipLookup usableMembership,
+        ITenantStatusQuery tenantStatus)
     {
         _createBooking = createBooking;
         _cancelBooking = cancelBooking;
@@ -52,6 +55,7 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         _isSlotInstructor = isSlotInstructor;
         _users = users;
         _usableMembership = usableMembership;
+        _tenantStatus = tenantStatus;
     }
 
     public async Task<TelegramBookingResult> RequestBookingAsync(
@@ -66,6 +70,13 @@ internal sealed class TelegramBookingAdapter : ITelegramBookingPort
         // already-started class. A non-bookable slot is unavailable, same as a missing one → NotFound.
         if (!slot.IsBookableAt(DateTimeOffset.UtcNow))
             return new TelegramBookingResult(TelegramBookingOutcome.NotFound);
+
+        // #3745 — the launch gate: the bot is a booking path exactly like the storefront's own, and
+        // reaches CreateBookingCommand independently of it. Refused before any CRM client is minted.
+        var bookingOpen = await _tenantStatus
+            .IsBookingOpenAsync(tenantId, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
+        if (!bookingOpen)
+            return new TelegramBookingResult(TelegramBookingOutcome.Refused);
 
         // Resolve-or-CREATE, the same three-step the web booking path takes (EventDetailClient, DEC-032).
         //
