@@ -21,6 +21,20 @@ namespace FlowOS.Web.Scheduling;
 /// render sites: while one zone holds, "the studio's zone" and "the viewer's zone" are the same answer,
 /// and the simpler one is the one that cannot drift out of sync with itself.</para>
 ///
+/// <para><b>#3750 — a FORM FIELD is a display site, and that is the one #3058 missed.</b> It swept every
+/// place that renders a time to a reader, but prefilling an edit form reads like loading data, not like
+/// rendering, so <c>CreateSlotPage</c> wrote raw UTC into a field that <see cref="TryParseWallClock"/>
+/// then read back as wall-clock. The two halves disagreed, so every save subtracted the offset — and
+/// kept subtracting it, once per save, with no error and nothing on screen to notice. A default value
+/// is the same trap (<c>SetDefaultTimes</c> offered "the next hour" three hours in the past). The rule:
+/// <b>anything that ends up inside an input goes through <see cref="ToDisplay"/>, and everything that
+/// comes back out goes through <see cref="TryParseWallClock"/></b> — both ends, or neither.</para>
+///
+/// <para>Not every field is an instant, though, and assuming so breaks a different thing: a membership's
+/// validity window is a DATE (its guard compares <c>.Date</c>, #3077), so converting it to a studio
+/// wall-clock instant moves a one-day pass onto the previous UTC day. Ask what the field MEANS before
+/// applying the rule above — an instant, or a day.</para>
+///
 /// <para><see cref="FlowOS.Modules.Platform.Domain.Tenants.Tenant.TimeZoneId"/> already exists per tenant
 /// and is the right home when a second zone becomes real. It is deliberately not used here yet: reading
 /// it correctly means resolving the tenant at every display site, which is the machinery the ruling

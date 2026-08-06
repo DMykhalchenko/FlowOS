@@ -617,6 +617,73 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             Assert.Equal("A gentle morning practice.", cut.Find("textarea[name=slot-description]").TextContent));
     }
 
+    // #3750 — the SHAPE of this test is the point, and it is not "19:00 is stored as 16:00Z".
+    //
+    // The create path is correct and has been since #3058, so an end-to-end assertion about a typed time
+    // passes both before and after the fix — it walks straight past the defect. What was broken is
+    // reading an EXISTING instant back into the form: the prefill wrote raw UTC into a field that the
+    // save path parses as studio wall-clock, so every save silently subtracted the zone offset, again
+    // and again. The only formulation that catches an asymmetry between a read and a write is to do
+    // both and compare: load, save WITHOUT TOUCHING A SINGLE FIELD, and require the instant to survive.
+    [Fact]
+    public void Edit_SaveWithoutChangingAnything_DoesNotMoveTheClass()
+    {
+        var id = Guid.NewGuid();
+        // Summer, so Kyiv is +03:00 and a mislabelled instant moves by a visible three hours. A winter
+        // date would still fail, by two — but this is the offset the live report measured (#3750).
+        var start = new DateTimeOffset(2026, 8, 5, 16, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
+
+        var cut = RenderEditPage(id);
+        cut.WaitForAssertion(() =>
+            Assert.Equal("Morning Flow", cut.Find("input[name=slot-title]").GetAttribute("value")));
+
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.UpdateCalled);
+        Assert.Equal(start, _scheduleClient.LastUpdateStartUtc);
+        Assert.Equal(start.AddHours(1), _scheduleClient.LastUpdateEndUtc);
+    }
+
+    // The half that separates "it moved once" from "it moves every time". The defect is cumulative —
+    // each open-and-save subtracts the offset again — so a single round trip cannot tell a one-off
+    // conversion mistake from a ratchet, and the ratchet is what makes this S2: a class edited three
+    // times is nine hours from where the host put it, with no error and no trace.
+    [Fact]
+    public void Edit_SavingTwiceInARow_DoesNotMoveTheClassTwice()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 8, 5, 16, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
+
+        var cut = RenderEditPage(id);
+        cut.WaitForAssertion(() =>
+            Assert.Equal("Morning Flow", cut.Find("input[name=slot-title]").GetAttribute("value")));
+
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+        var afterFirstSave = _scheduleClient.LastUpdateStartUtc;
+
+        // Re-open the form on what the first save produced — which is what the host's second edit does.
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", afterFirstSave, afterFirstSave.AddHours(1), 12, null, null, null, "Draft");
+        var second = RenderEditPage(id);
+        second.WaitForAssertion(() =>
+            Assert.Equal("Morning Flow", second.Find("input[name=slot-title]").GetAttribute("value")));
+
+        SelectDiscipline(second);
+        SelectSpace(second);
+        SelectInstructor(second);
+        second.Find("form").Submit();
+
+        Assert.Equal(start, afterFirstSave);
+        Assert.Equal(start, _scheduleClient.LastUpdateStartUtc);
+    }
+
     [Fact]
     public void Edit_Save_Calls_UpdateSlot_WithEditedFields()
     {
@@ -1392,6 +1459,11 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public ClassAvailabilityDto? Availability { get; set; }
 
         public bool UpdateCalled { get; private set; }
+        // #3750 — the fake captured title, capacity, hall, discipline and price, but never the INSTANTS.
+        // That gap is why no component test could have caught a form that loads a time and saves a
+        // different one: the one value the bug moves was the one value nothing looked at.
+        public DateTimeOffset LastUpdateStartUtc { get; private set; }
+        public DateTimeOffset LastUpdateEndUtc { get; private set; }
         public Guid? LastUpdateSlotId { get; private set; }
         public string? LastUpdateTitle { get; private set; }
         public int LastUpdateCapacity { get; private set; }
@@ -1416,6 +1488,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             ScheduleEventType? eventType = null)
         {
             UpdateCalled = true;
+            LastUpdateStartUtc = startUtc;
+            LastUpdateEndUtc = endUtc;
             LastUpdateInstructorId = instructorId;
             LastUpdateSlotId = slotId;
             LastUpdateTitle = title;

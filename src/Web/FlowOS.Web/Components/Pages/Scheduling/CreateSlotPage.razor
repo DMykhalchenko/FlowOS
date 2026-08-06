@@ -369,9 +369,11 @@
     // #3351 — picker-level courtesy for the domain's future-start guard on a NEW slot; null on Edit, where
     // backdating an existing slot is untouched by this rule. Day granularity (today 00:00 UTC), not
     // minute: the domain guard (schedule.slot_start_in_past) is the actual enforcement if bypassed.
+    // #3750 — the studio's today, not UTC's. For three hours every evening they are different days, so a
+    // UTC-derived floor rejects tonight's class as "in the past" exactly when someone is scheduling it.
     private string? MinStart => IsEdit
         ? null
-        : new DateTimeOffset(DateTimeOffset.UtcNow.Date, TimeSpan.Zero).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        : StudioTime.Today.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
 
     // #3230 — «Скасувати подію» is offered only for a class still ahead: ScheduleSlot.Cancel refuses a
     // started/past class (schedule.slot_already_started), and an offered key the aggregate refuses is a lie.
@@ -787,8 +789,12 @@
         // class has begun, because ScheduleSlot.Cancel refuses a started class. Gating on the loaded value,
         // not _model.Start, so typing a future time into the form cannot re-offer an action the domain refuses.
         _loadedStartUtc = slot.StartUtc;
-        _model.Start = slot.StartUtc.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-        _model.End = slot.EndUtc.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        // #3750 — a form field is a DISPLAY site, even though it reads like data loading, and that is
+        // exactly why #3058 swept every other render site and missed this one. The field is parsed back
+        // as studio wall-clock (TryParseUtc → StudioTime.TryParseWallClock), so writing raw UTC into it
+        // made every save subtract the zone offset — silently, and again on each subsequent save.
+        _model.Start = StudioTime.ToDisplay(slot.StartUtc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        _model.End = StudioTime.ToDisplay(slot.EndUtc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
         _model.Capacity = slot.Capacity.ToString(CultureInfo.InvariantCulture);
         _selectedHallId = slot.HallId?.ToString() ?? string.Empty;
         _selectedDiscipline = slot.Discipline ?? string.Empty;
@@ -892,8 +898,12 @@
     // Prefill the pickers: Start = the next full hour (UTC), End = Start + 1h (typical session).
     private void SetDefaultTimes()
     {
-        var now = DateTimeOffset.UtcNow;
-        var start = new DateTimeOffset(now.Date, TimeSpan.Zero).AddHours(now.Hour + 1);
+        // #3750 — "the next hour" has to be the next hour IN THE STUDIO, because that is what the field
+        // means. Built from UtcNow it offered a time three hours in the past: at 20:25 in Kyiv the form
+        // proposed 18:00. Same mismatch as the edit prefill, on the create path — which is why "the
+        // create path is correct" held only for a time the host typed, never for the one we suggested.
+        var studioNow = StudioTime.ToDisplay(DateTimeOffset.UtcNow);
+        var start = studioNow.Date.AddHours(studioNow.Hour + 1);
         _model.Start = start.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
         _model.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
