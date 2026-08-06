@@ -389,6 +389,12 @@ else
         <div class="cls-card @(cancelled ? "cls-card--cancelled" : urgent ? "cls-card--urgent" : "")">
             <div class="cls-card-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(slot.EndUtc).ToString("HH:mm")</div>
             <div class="cls-card-title">@slot.Title</div>
+            @* #3635 — who teaches. Rendered only when the projection can name them: a class with no
+               instructor, or one whose roster entry is gone, shows nothing rather than a placeholder. *@
+            @if (!string.IsNullOrWhiteSpace(slot.InstructorName))
+            {
+                <div class="cls-card-teacher">@slot.InstructorName</div>
+            }
             <div class="cls-card-footer">@Price(slot)@Capacity(slot)</div>
         </div>
     </text>;
