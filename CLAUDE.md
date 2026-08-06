@@ -161,10 +161,9 @@ So:
   a poll of external state nobody will notify you about → `Monitor`. Using `Monitor` for a single
   completion arms a task that keeps polling after the answer has arrived. (The `Monitor` tool's own
   documentation says this; 29 of 29 ignored it.)
-- **Values that compute lazily are a wait, even when the command returns instantly.** GitHub's `mergeable`
-  answers `UNKNOWN` until it is computed, so a single call is not an answer — and collapsing `UNKNOWN`
-  into "clean" manufactures the false green this whole section is about. Poll it in the background across
-  the three states, or ask again later; do not stall the session in front of it.
+- **A value that computes lazily is a wait, even when the command returns instantly** (GitHub's
+  `mergeable: UNKNOWN`) — poll it in the background across the three states, or ask again later; do not
+  stall the session in front of it. Why one read is not an answer: `AGENTS.md` → *Evidence*.
 - **A second `Monitor` needs a reason you can state** — a genuine event stream nobody else publishes. If
   the reason is "I want to know when X finishes", it is the previous bullet.
 - Start each implementation or PM session by reading `.tmp/flowos/context-index/flowos-context-guide.md`. See the `flowos-tooling` skill for the full table of daemon-maintained context files kept fresh by the `flowos-ops` daemon and when to read each one. The guide is regenerated host-local by `flowos context rebuild` (pre-commit hook) and by `flowos sync`. The same rebuild writes a *diagram index* covering two kinds of diagram: hand-authored mermaid/plantuml blocks in `docs/**` (indexed as pointers, never rendered) and **derived** diagrams under `.tmp/flowos/diagrams/` — the cross-module dependency graph and one class diagram per module — which `flowos diagram generate` writes as `.mmd` and renders to `.svg` when mermaid-cli is available.
