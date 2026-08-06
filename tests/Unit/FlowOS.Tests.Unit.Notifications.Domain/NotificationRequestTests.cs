@@ -142,4 +142,47 @@ public sealed class NotificationRequestTests
         "booking:7:telegram",
         channelConfigured: true,
         duplicateRequest: false);
+
+    // #3679 — an in-app notification is delivered by EXISTING: no transport, no dispatcher, nothing that
+    // could ever advance it later. Leaving it Requested is what made the old Messenger channel a row that
+    // no status could reach, and after #3672 the centre would render it as «Sending…» forever.
+    [Fact]
+    public void ANewInAppRequest_IsAlreadyDelivered()
+    {
+        var notification = NotificationRequest.Create(
+            TenantId.New(), NotificationChannel.InApp, "onboarding.first_booking",
+            "actor:9", "first-run", channelConfigured: true, duplicateRequest: false);
+
+        Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
+        Assert.NotNull(notification.DeliveredAtUtc);
+    }
+
+    // The control that makes the case above mean something: a DISPATCHED channel must still start at
+    // Requested and wait for its worker. Without this, marking every channel Sent on creation would pass.
+    [Theory]
+    [InlineData(NotificationChannel.Telegram)]
+    [InlineData(NotificationChannel.Email)]
+    [InlineData(NotificationChannel.Messenger)]
+    public void ANewRequestOnADispatchedChannel_StillWaitsForItsWorker(NotificationChannel channel)
+    {
+        var notification = NotificationRequest.Create(
+            TenantId.New(), channel, "booking.confirmed",
+            "client:9", "booking:9", channelConfigured: true, duplicateRequest: false);
+
+        Assert.Equal(NotificationDeliveryStatus.Requested, notification.Status);
+        Assert.Null(notification.DeliveredAtUtc);
+    }
+
+    // The ordinal trap, pinned. `channel` is persisted as the integer, so inserting a value in the middle
+    // silently relabels rows already in the database — no exception, no migration to point at (AGENTS.md;
+    // it cost us OccurrenceStatus, #3087). This asserts the NUMBERS, not the order of declaration, so a
+    // reordering that looks harmless in the source fails here instead of in production data.
+    [Fact]
+    public void NotificationChannelOrdinals_AreFixed()
+    {
+        Assert.Equal(1, (int)NotificationChannel.Telegram);
+        Assert.Equal(2, (int)NotificationChannel.Email);
+        Assert.Equal(3, (int)NotificationChannel.Messenger);
+        Assert.Equal(4, (int)NotificationChannel.InApp);
+    }
 }

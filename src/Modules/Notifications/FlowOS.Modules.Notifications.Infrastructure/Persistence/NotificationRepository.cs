@@ -56,18 +56,32 @@ public sealed class NotificationRepository : INotificationRepository
 
     public Task<bool> ExistsForCorrelationAsync(
         TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken)
-        // Only a still-pending (Requested) row counts as a duplicate — a terminal Sent/Failed row
-        // must not permanently block a later, deliberate resend under the same correlation key.
-        // This in-memory check is a fast-path only; the DB's filtered unique index is the real guard
+        // On a DISPATCHED channel only a still-pending (Requested) row counts as a duplicate — a terminal
+        // Sent/Failed row must not permanently block a later, deliberate resend under the same correlation
+        // key. This in-memory check is a fast-path only; the DB's filtered unique index is the real guard
         // against two concurrent requests both passing this check (#1966 code review).
-        => _db.Notifications.AnyAsync(n =>
-            n.TenantId == tenantId
-            && n.RecipientRef == recipientRef
-            && n.CorrelationKey == correlationKey
-            && n.Channel == channel
-            && n.TemplateKey == templateKey
-            && n.Status == NotificationDeliveryStatus.Requested,
-            cancellationToken);
+        //
+        // #3679 — in-app is the exception, and it must mirror `ux_notification_requests_inapp_correlation`
+        // exactly or the two disagree: there, uniqueness ignores status, because an in-app row is the
+        // notification rather than an attempt to deliver one and a display marks it Sent. A fast path that
+        // still asked for Requested would report "not a duplicate" for a nudge already shown, and the
+        // caller would then hit the index and surface a DuplicateRequest error instead of quietly skipping.
+        => channel == NotificationChannel.InApp
+            ? _db.Notifications.AnyAsync(n =>
+                n.TenantId == tenantId
+                && n.RecipientRef == recipientRef
+                && n.CorrelationKey == correlationKey
+                && n.Channel == channel
+                && n.TemplateKey == templateKey,
+                cancellationToken)
+            : _db.Notifications.AnyAsync(n =>
+                n.TenantId == tenantId
+                && n.RecipientRef == recipientRef
+                && n.CorrelationKey == correlationKey
+                && n.Channel == channel
+                && n.TemplateKey == templateKey
+                && n.Status == NotificationDeliveryStatus.Requested,
+                cancellationToken);
 
     public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken cancellationToken)
         => _db.Notifications

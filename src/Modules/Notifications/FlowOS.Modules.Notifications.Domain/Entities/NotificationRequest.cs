@@ -110,6 +110,22 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         notification.AddDomainEvent(new NotificationRequested(
             tenantId, notification.Id, channel, templateKey, recipientRef, requestedAtUtc, correlationKey));
 
+        // #3679 — an in-app notification is delivered by EXISTING. There is no transport, no dispatcher and
+        // no failure mode: the row is the notification, and the moment it is committed the person can open
+        // the centre and read it. Leaving it Requested would mean carrying a status that nothing can ever
+        // advance — which is precisely how the old Messenger channel behaved, and how #3672's centre came to
+        // show delivery states that no longer meant anything.
+        //
+        // `Requested → Sent` is set here rather than at render time on purpose: marking it on display would
+        // make a read path write, and the thing a render could honestly record — "this person looked at it"
+        // — is what `IsRead` already carries. Two markers, two questions: `Sent` says it reached them,
+        // `IsRead` says they engaged with it.
+        if (channel == NotificationChannel.InApp)
+        {
+            notification.Status = NotificationDeliveryStatus.Sent;
+            notification.DeliveredAtUtc = requestedAtUtc;
+        }
+
         return notification;
     }
 
