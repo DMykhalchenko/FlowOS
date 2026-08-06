@@ -103,6 +103,9 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<ITenantPaymentPolicyRepository, TenantPaymentPolicyRepository>();
         services.AddScoped<SetPaymentTimingPolicyHandler>();
         services.AddScoped<GetPaymentTimingPolicyQueryHandler>();
+        // #3639 — the payment-expiry seat policy, second field on the same aggregate.
+        services.AddScoped<SetPaymentExpirySeatPolicyHandler>();
+        services.AddScoped<GetPaymentExpirySeatPolicyQueryHandler>();
         // #3239/#3257 — the per-studio trial-class policy. A3 (Web trial eligibility) is the first consumer,
         // of the GET side, so the repo + Get handler are registered here alongside their caller
         // (TrialEligibilityLookup). The Set handler stays unregistered until A4 registers it with its
