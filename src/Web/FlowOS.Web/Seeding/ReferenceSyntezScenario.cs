@@ -75,10 +75,18 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         // The house number was the one disputed fact of this seed: the founder's materials never named it,
         // so it sat here unconfirmed. Confirmed by the owner on 2026-08-06 — the seed had it right.
         //
-        // Telephone (#3662) — the studio's own published number, given by the owner on 2026-08-06. It is
-        // not decoration: `/s/{Slug}` renders the call affordance from THIS field, and the launch storefront
-        // names calling as the primary way to reach the studio, because booking does not open until 28.08.
-        // Left null, the front door would offer a route it cannot walk.
+        // Telephone (#3662) — the studio's own published number, given by the owner on 2026-08-06.
+        //
+        // TODAY it reaches a visitor only through the `LocalBusiness` JSON-LD on `/s/{Slug}/classes`
+        // (StudioClassesPage) — there is no visible `tel:` link on any public page yet. The one that
+        // renders it, `StudioPublicHomePage` at `/s/{Slug}`, ships in #3629; until that merges, this
+        // value is structured data for search engines and nothing a person can tap.
+        //
+        // The sentence here previously said `/s/{Slug}` renders it, in the present tense, and that was
+        // false in the place people consult — caught in review on #3700. Kept as a corrected statement
+        // rather than a deleted one: the launch storefront names calling as the primary way to reach the
+        // studio (booking does not open until 28.08), so the value must be right BEFORE the page that
+        // shows it, and the next reader needs to know which half is already here.
         await services.GetRequiredService<UpdateStudioSettingsHandler>()
             .HandleAsync(new UpdateStudioSettingsCommand(
                 tenantId, Actor: "seed", StreetAddress: "вул. Юрківська, 28", AddressLocality: "Київ",
