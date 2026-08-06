@@ -68,6 +68,12 @@ public sealed class PaymentTimingPolicyApplicationTests
 // ReleaseOnExpiry (owner ruling 2026-08-05), not Off — a studio that never touches this setting still
 // gets the seat released once it opts into Required prepay, because the alternative (silently holding
 // a seat forever) is the bug this field exists to fix.
+//
+// Read-only for now (Get, no Set): this PR adds no admin surface to configure the policy, only
+// ReleaseSeatOnPaymentExpiryHandler consumes it. A Set command/handler and its tests land together
+// with a settings surface for this field, not five months before one (caught in review — an unwired
+// Set handler was written, tripped OrphanedHandlerGuardTests, and simply unregistering it would have
+// left the exact dead-code-that-misleads-a-future-reader problem #2559 exists to prevent).
 public sealed class PaymentExpirySeatPolicyApplicationTests
 {
     private static readonly TenantId Tenant = TenantId.New();
@@ -82,47 +88,4 @@ public sealed class PaymentExpirySeatPolicyApplicationTests
 
         Assert.Equal(PaymentExpirySeatPolicy.ReleaseOnExpiry, policy);
     }
-
-    [Fact]
-    public async Task Set_NoRow_CreatesIt()
-    {
-        var repo = new FakeTenantPaymentPolicyRepository();
-
-        await new SetPaymentExpirySeatPolicyHandler(repo)
-            .HandleAsync(new SetPaymentExpirySeatPolicyCommand(Tenant, PaymentExpirySeatPolicy.HoldUntilClassStart), CancellationToken.None);
-
-        Assert.Equal(1, repo.Count);
-        Assert.Equal(PaymentExpirySeatPolicy.HoldUntilClassStart, await Read(repo));
-    }
-
-    [Fact]
-    public async Task Set_ExistingRow_UpdatesInPlace_NoDuplicate()
-    {
-        var repo = new FakeTenantPaymentPolicyRepository();
-        var set = new SetPaymentExpirySeatPolicyHandler(repo);
-
-        await set.HandleAsync(new SetPaymentExpirySeatPolicyCommand(Tenant, PaymentExpirySeatPolicy.NotifyHostOnly), CancellationToken.None);
-        await set.HandleAsync(new SetPaymentExpirySeatPolicyCommand(Tenant, PaymentExpirySeatPolicy.ReleaseOnExpiry), CancellationToken.None);
-
-        Assert.Equal(1, repo.Count);
-        Assert.Equal(PaymentExpirySeatPolicy.ReleaseOnExpiry, await Read(repo));
-    }
-
-    // Setting one field must not disturb the other's independent default — they live on the same row
-    // but answer unrelated questions (owner ruling: ExpirySeatPolicy is meaningless outside Required).
-    [Fact]
-    public async Task SettingSeatPolicy_LeavesTimingPolicyAtItsOwnDefault()
-    {
-        var repo = new FakeTenantPaymentPolicyRepository();
-
-        await new SetPaymentExpirySeatPolicyHandler(repo)
-            .HandleAsync(new SetPaymentExpirySeatPolicyCommand(Tenant, PaymentExpirySeatPolicy.HoldUntilClassStart), CancellationToken.None);
-
-        var timing = await new GetPaymentTimingPolicyQueryHandler(repo)
-            .HandleAsync(new GetPaymentTimingPolicyQuery(Tenant), CancellationToken.None);
-        Assert.Equal(PaymentTimingPolicy.Off, timing);
-    }
-
-    private static Task<PaymentExpirySeatPolicy> Read(ITenantPaymentPolicyRepository repo)
-        => new GetPaymentExpirySeatPolicyQueryHandler(repo).HandleAsync(new GetPaymentExpirySeatPolicyQuery(Tenant), CancellationToken.None);
 }
