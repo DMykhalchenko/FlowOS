@@ -34,6 +34,12 @@ public sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
 
     public string EventType => "FlowOS.Modules.Booking.Domain.Events.BookingCreated";
 
+    // Email is the always-works channel (#3671 — PO decision): it needs no binding, so it is requested
+    // unconditionally. Telegram is requested alongside it when the client has an active binding, but is
+    // no longer the only path — a tenant with no Telegram bot configured previously left the client with
+    // zero working channels and no way to find out.
+    private static readonly NotificationChannel[] Channels = [NotificationChannel.Email, NotificationChannel.Telegram];
+
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
         var payload = JsonSerializer.Deserialize<BookingCreatedPayload>(message.Payload)
@@ -45,37 +51,44 @@ public sealed class BookingConfirmedNotificationHandler : IOutboxEventHandler
         // (tenant, recipient, correlation, channel, template) behind a filtered unique index, and the
         // correlation key is the booking's own id — so a replay collides with the row the first
         // attempt wrote and is refused by the database, not by a check that races.
-        try
-        {
-            await _requestNotification.HandleAsync(
-                new RequestNotificationCommand(
-                    new TenantId(payload.TenantId.Value),
-                    NotificationChannel.Telegram,
-                    "booking.confirmed",
-                    $"client:{payload.ClientId.Value}",
-                    payload.BookingId.Value.ToString()),
-                cancellationToken).ConfigureAwait(false);
-        }
-        catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
-        {
-            // Exactly the replay case above. The student already has the message; saying nothing is
-            // the correct outcome, and letting this bubble would make the drain retry an event that
-            // has, in fact, been fully handled.
-        }
-        // #2708 — ANY OTHER DOMAIN REJECTION IS PERMANENT FOR THIS EVENT.
         //
-        // A rejection is the domain saying no, and it will say no again: the channel is not configured, the
-        // recipient names nobody, a rule refuses this notification. Letting it bubble makes the drain retry
-        // an event that can never succeed — forever — and one poisoned message then sits at the head of an
-        // ordered queue. So it is swallowed, and LOGGED: silence is what made the class invisible in the
-        // first place (#2648, #2705). A non-domain fault (a NullReference, a broken DB) still bubbles, and
-        // must: that one is a bug, and a retry can genuinely fix it.
-        catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+        // Each channel is requested independently: one channel's domain rejection (e.g. Telegram with no
+        // bot configured) must not prevent the other (Email) from being requested at all.
+        foreach (var channel in Channels)
         {
-            _logger.LogWarning(
-                "Domain refused the booking.confirmed notification for outbox message {OutboxId}: {Code}. "
-                + "Not retried — a rejection does not become acceptance.",
-                message.Id, ex.Message);
+            try
+            {
+                await _requestNotification.HandleAsync(
+                    new RequestNotificationCommand(
+                        new TenantId(payload.TenantId.Value),
+                        channel,
+                        "booking.confirmed",
+                        $"client:{payload.ClientId.Value}",
+                        payload.BookingId.Value.ToString()),
+                    cancellationToken).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException ex) when (ex.Message == DomainErrorCodes.Notification.DuplicateRequest)
+            {
+                // Exactly the replay case above. The student already has the message; saying nothing is
+                // the correct outcome, and letting this bubble would make the drain retry an event that
+                // has, in fact, been fully handled.
+            }
+            // #2708 — ANY OTHER DOMAIN REJECTION IS PERMANENT FOR THIS EVENT, FOR THIS CHANNEL.
+            //
+            // A rejection is the domain saying no, and it will say no again: the channel is not configured, the
+            // recipient names nobody, a rule refuses this notification. Letting it bubble makes the drain retry
+            // an event that can never succeed — forever — and one poisoned message then sits at the head of an
+            // ordered queue. So it is swallowed, and LOGGED: silence is what made the class invisible in the
+            // first place (#2648, #2705). A non-domain fault (a NullReference, a broken DB) still bubbles, and
+            // must: that one is a bug, and a retry can genuinely fix it. Swallowing per-channel, rather than
+            // for the whole loop, is what lets Telegram's rejection leave Email untouched.
+            catch (InvalidOperationException ex) when (DomainErrorLocalizer.IsDomainErrorCode(ex.Message))
+            {
+                _logger.LogWarning(
+                    "Domain refused the booking.confirmed notification on channel {Channel} for outbox message {OutboxId}: {Code}. "
+                    + "Not retried — a rejection does not become acceptance.",
+                    channel, message.Id, ex.Message);
+            }
         }
     }
 

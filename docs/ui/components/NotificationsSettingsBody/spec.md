@@ -36,6 +36,13 @@ Order, top to bottom:
    - **Transactional** rows show an **always-on** indicator in the trailing slot (not a toggle) —
      transparency, never editable off (blueprint line 46; taxonomy `IsOptOutable == false`). *booking.confirmed*
      is the one always-on receipt today (#2860 split ruling).
+   - **`booking.confirmed` is the first type delivered on more than one channel (#3671).** A studio
+     without a working Telegram bot previously left the client with zero delivered channels for their own
+     booking receipt. Email now has no binding precondition, so it is requested unconditionally alongside
+     Telegram; the row's channel label reads **"Email"**, and **"Email · Telegram"** once the person's
+     Telegram is connected. This is the composed-label form the *Layout* note above reserves for a type on
+     >1 channel — full per-channel cells remain deferred until a second such type exists; one label
+     concatenating both channel names is the honest minimum for exactly one type on exactly two channels.
    - **Operational / Marketing** rows show a `FlowCheckbox` toggle that persists via the existing
      preference command (opt-out for Operational; opt-in for Marketing). *collaboration.invited* and
      *telegram.waitlist.promoted* are Operational (opt-out-able).
@@ -47,7 +54,11 @@ person. A Telegram-delivered row whose Telegram is **not connected** renders its
 "connect Telegram first" hint (`.ns-gate-hint`) — the setting is not lost, it simply cannot take effect
 until the channel exists, and the Connect action is the delivery row directly above. Email is always
 reachable (the person's own address), so Email rows never gate. A **Transactional** row on an unconnected
-channel still shows always-on, plus the same connect hint (it *will* arrive once connected).
+channel still shows always-on, plus the same connect hint (it *will* arrive once connected) — **unless the
+row's primary channel is already reachable regardless of Telegram**, which is exactly `booking.confirmed`
+since #3671: its gate is keyed on Email (always connected), so the hint never renders for it, and the
+top Telegram delivery row's own "studio has no working bot" detail is no longer a verdict on whether this
+receipt arrives — it still will, by email.
 
 ## States
 
