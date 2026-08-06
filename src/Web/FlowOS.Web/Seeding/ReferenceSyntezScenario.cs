@@ -32,6 +32,18 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
     private const string HostName = "Маргарита Михальченко";
     private const string Slug = "sintez";
 
+    // вул. Юрківська, 28, Київ — a real address so every class in the feed happens somewhere (#2530).
+    // The house number was the one disputed fact of this seed: the founder's materials never named it,
+    // so it sat here unconfirmed. Confirmed by the owner on 2026-08-06 — the seed had it right.
+    private const string StreetAddress = "вул. Юрківська, 28";
+    private const string AddressLocality = "Київ";
+    private const string TimeZoneId = "Europe/Kyiv";
+
+    // The studio's own published number (#3662), given by the owner on 2026-08-06. The launch storefront
+    // names calling as the primary way to reach the studio — booking does not open until 28.08 — so this
+    // is the single contact path of the launch, not a detail.
+    private const string Telephone = "+380633401101";
+
     public string Name => "reference-syntez";
 
     // #3653 — the identity half (tenant/host/hall/instructor) is provisioned once and never revisited:
@@ -60,9 +72,70 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
             hostActorId = new PlatformActorId(host.Id);
         }
 
+        await TopUpStudioSettingsAsync(services, tenantRepository, cancellationToken).ConfigureAwait(false);
         await SeedStudioAboutPageAsync(services, tenantId, cancellationToken).ConfigureAwait(false);
         await SeedFounderBioPageAsync(services, hostActorId, cancellationToken).ConfigureAwait(false);
     }
+
+    // #3721 — the studio settings are topped up on EVERY run, not only when the tenant is created.
+    // They used to live inside ProvisionIdentityAsync, which `SeedAsync` calls only when the tenant is
+    // absent: `sintez` has existed on staging for months, so the phone added by #3700 was deployed and
+    // never applied, and the storefront rendered no call affordance — silently, because the block only
+    // appears when the field is non-empty. The same shape #3653 already fixed one line down for the
+    // content pages. A fact added to this seed must reach the reference tenant on the next run.
+    //
+    // Fill-if-missing, never overwrite: the owner edits these fields in /admin/settings, and a seed that
+    // reasserted its own values on every boot would quietly revert them. Every field the command carries
+    // is passed through — omitting one wipes the stored value (#3519), which is the trap this method
+    // would otherwise walk into while fixing its twin.
+    private static async Task TopUpStudioSettingsAsync(
+        IServiceProvider services, ITenantRepository tenantRepository, CancellationToken cancellationToken)
+    {
+        var tenant = await tenantRepository.FindBySlugAsync(Slug, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException(
+                $"reference-syntez seed: tenant '{Slug}' is missing immediately after provisioning");
+
+        if (StudioSettingsTopUpFor(tenant) is not { } command)
+            return;
+
+        await services.GetRequiredService<UpdateStudioSettingsHandler>()
+            .HandleAsync(command, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The top-up decision for one tenant: which command to issue, or <c>null</c> when every field this
+    /// seed owns is already filled. Public because it is the part worth testing — the surrounding method
+    /// is a repository read and a handler call, and the decision table (fill a gap, preserve an edit,
+    /// write nothing) is what a regression would land in.
+    /// </summary>
+    public static UpdateStudioSettingsCommand? StudioSettingsTopUpFor(Tenant tenant)
+    {
+        var telephone = FillIfMissing(tenant.Telephone, Telephone);
+        var streetAddress = FillIfMissing(tenant.StreetAddress, StreetAddress);
+        var addressLocality = FillIfMissing(tenant.AddressLocality, AddressLocality);
+        // TimeZoneId is non-nullable and starts at the platform default, so "missing" means "still UTC".
+        var timeZoneId = tenant.TimeZoneId == Tenant.DefaultTimeZoneId ? TimeZoneId : tenant.TimeZoneId;
+
+        if (telephone == tenant.Telephone
+            && streetAddress == tenant.StreetAddress
+            && addressLocality == tenant.AddressLocality
+            && timeZoneId == tenant.TimeZoneId)
+        {
+            return null;
+        }
+
+        return new UpdateStudioSettingsCommand(
+            tenant.Id, Actor: "seed", StreetAddress: streetAddress, AddressLocality: addressLocality,
+            Telephone: telephone, GoogleBusinessProfileUrl: tenant.GoogleBusinessProfileUrl,
+            TimeZoneId: timeZoneId,
+            // No coordinates of its own: the seed types an address, it does not pick a Places suggestion,
+            // and a hand-written lat/lng would be fabricated precision (backfill is #3520). Whatever the
+            // tenant already holds is passed back rather than wiped.
+            Coordinates: tenant.Coordinates);
+    }
+
+    private static string FillIfMissing(string? current, string seeded)
+        => string.IsNullOrWhiteSpace(current) ? seeded : current;
 
     private static async Task<(TenantId TenantId, PlatformActorId HostActorId)> ProvisionIdentityAsync(
         IServiceProvider services, ITenantRepository tenantRepository, CancellationToken cancellationToken)
@@ -71,30 +144,9 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         await tenantRepository.AddAsync(Tenant.Create(tenantId, "Сінтез", Slug), cancellationToken).ConfigureAwait(false);
         await tenantRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        // вул. Юрківська, 28, Київ — a real address so every class in the feed happens somewhere (#2530).
-        // The house number was the one disputed fact of this seed: the founder's materials never named it,
-        // so it sat here unconfirmed. Confirmed by the owner on 2026-08-06 — the seed had it right.
-        //
-        // Telephone (#3662) — the studio's own published number, given by the owner on 2026-08-06.
-        //
-        // TODAY it reaches a visitor only through the `LocalBusiness` JSON-LD on `/s/{Slug}/classes`
-        // (StudioClassesPage) — there is no visible `tel:` link on any public page yet. The one that
-        // renders it, `StudioPublicHomePage` at `/s/{Slug}`, ships in #3629; until that merges, this
-        // value is structured data for search engines and nothing a person can tap.
-        //
-        // The sentence here previously said `/s/{Slug}` renders it, in the present tense, and that was
-        // false in the place people consult — caught in review on #3700. Kept as a corrected statement
-        // rather than a deleted one: the launch storefront names calling as the primary way to reach the
-        // studio (booking does not open until 28.08), so the value must be right BEFORE the page that
-        // shows it, and the next reader needs to know which half is already here.
-        await services.GetRequiredService<UpdateStudioSettingsHandler>()
-            .HandleAsync(new UpdateStudioSettingsCommand(
-                tenantId, Actor: "seed", StreetAddress: "вул. Юрківська, 28", AddressLocality: "Київ",
-                Telephone: "+380633401101", GoogleBusinessProfileUrl: null, TimeZoneId: "Europe/Kyiv",
-                // No coordinates: the seed types an address, it does not pick a Places suggestion, and a
-                // hand-written lat/lng would be fabricated precision. Backfilling existing rows is #3520.
-                Coordinates: null), cancellationToken)
-            .ConfigureAwait(false);
+        // The studio settings (address, phone, time zone) are NOT set here — `TopUpStudioSettingsAsync`
+        // applies them on every run, so they reach a tenant that already exists too (#3721). Setting them
+        // here as well would work on a fresh database and hide that this branch is the rare one.
 
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
         var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
