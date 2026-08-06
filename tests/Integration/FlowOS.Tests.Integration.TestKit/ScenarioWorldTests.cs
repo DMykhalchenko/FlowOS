@@ -1,5 +1,6 @@
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
+using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
@@ -43,6 +44,38 @@ public sealed class ScenarioWorldTests
 
         await using (var payments = new PaymentsDbContext(world.OptionsFor<PaymentsDbContext>()))
             Assert.Empty(await payments.Payments.ToListAsync());
+    }
+
+    // #3692 — the assertion the world had no way to make about itself.
+    //
+    // Notifications is the module that proved the world could stand a context up and leave it EMPTY:
+    // it shares the migration id `20260602192611_InitialSchema` with CRM, so under one shared history
+    // table its schema was skipped rather than applied.
+    //
+    // What this test can and cannot do, measured rather than assumed. Putting BOTH colliding contexts
+    // back on one history table reproduces the bug — and it takes down the whole assembly, this test
+    // included, because the world is a collection fixture and a later Notifications migration throws
+    // while altering the table that was never created. So here it is one red among five, not the
+    // diagnosis. Its own worth is the quieter case: a module whose skipped migrations never alter
+    // anything afterwards migrates in SILENCE, and then only a read distinguishes an applied schema
+    // from an absent one — `MigrateAsync` returns happily either way, and so does `CanConnectAsync`,
+    // because the database is fine; it is one module's tables that are missing.
+    //
+    // Moving only ONE of the two back leaves the suite GREEN, which is worth knowing before trusting a
+    // mutation here: the defect is two contexts sharing a history table, not any single wrong schema.
+    [Fact]
+    public async Task World_AppliesEachModulesOwnMigrations_EvenWhenTwoShareAMigrationId()
+    {
+        var world = _world;
+
+        await using var notifications = new NotificationsDbContext(world.OptionsFor<NotificationsDbContext>());
+        Assert.Empty(await notifications.Notifications.ToListAsync());
+
+        // The control: CRM carries the colliding id and is migrated FIRST, so it stays readable in the
+        // broken state too. Asserting only Notifications would pass for a world that had quietly stopped
+        // migrating CRM instead.
+        await using var crm = new CrmDbContext(world.OptionsFor<CrmDbContext>());
+        Assert.Empty(await crm.Clients.ToListAsync());
     }
 
     // The ordering trap this kit exists to hide (#2579): the outbox table must exist before any module

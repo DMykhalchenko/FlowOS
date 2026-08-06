@@ -1,5 +1,6 @@
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
+using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
@@ -29,7 +30,8 @@ namespace FlowOS.Tests.TestKit;
 //
 //   2. FlowOS is one database with a schema per module, not a database per module. So a single
 //      connection string serves every context, and a scenario that needs another module adds its
-//      context to `Migrate` rather than standing up a second container.
+//      context to `Migrate` rather than standing up a second container — naming that module's
+//      migrations-history schema as it does, which `MigrateAsync` explains at length (#3692).
 // USE IT AS A CLASS FIXTURE (`IClassFixture<ScenarioWorld>`), not per test method. Standing up a
 // Postgres container costs seconds and real memory, and xUnit runs test CLASSES in parallel — so a world
 // per `[Fact]` multiplies quietly: three scenario files at six facts each is fifteen concurrent
@@ -79,12 +81,13 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
         await postgres.StartAsync(cancellationToken).ConfigureAwait(false);
         var connectionString = postgres.GetConnectionString();
 
-        await MigrateAsync<PlatformDbContext>(connectionString, o => new PlatformDbContext(o)).ConfigureAwait(false);
-        await MigrateAsync<PractitionerDbContext>(connectionString, o => new PractitionerDbContext(o)).ConfigureAwait(false);
-        await MigrateAsync<SchedulingDbContext>(connectionString, o => new SchedulingDbContext(o)).ConfigureAwait(false);
-        await MigrateAsync<BookingDbContext>(connectionString, o => new BookingDbContext(o)).ConfigureAwait(false);
-        await MigrateAsync<CrmDbContext>(connectionString, o => new CrmDbContext(o)).ConfigureAwait(false);
-        await MigrateAsync<PaymentsDbContext>(connectionString, o => new PaymentsDbContext(o)).ConfigureAwait(false);
+        await MigrateAsync<PlatformDbContext>(connectionString, o => new PlatformDbContext(o), "public").ConfigureAwait(false);
+        await MigrateAsync<PractitionerDbContext>(connectionString, o => new PractitionerDbContext(o), "public").ConfigureAwait(false);
+        await MigrateAsync<SchedulingDbContext>(connectionString, o => new SchedulingDbContext(o), "public").ConfigureAwait(false);
+        await MigrateAsync<BookingDbContext>(connectionString, o => new BookingDbContext(o), "public").ConfigureAwait(false);
+        await MigrateAsync<CrmDbContext>(connectionString, o => new CrmDbContext(o), "crm").ConfigureAwait(false);
+        await MigrateAsync<PaymentsDbContext>(connectionString, o => new PaymentsDbContext(o), "public").ConfigureAwait(false);
+        await MigrateAsync<NotificationsDbContext>(connectionString, o => new NotificationsDbContext(o), "notifications").ConfigureAwait(false);
 
         // After migrations, unconditionally (#2995). Platform's migration has already created the table
         // in this world, so this is a no-op here — but calling it keeps one rule for every world.
@@ -108,10 +111,35 @@ public sealed class ScenarioWorld : IAsyncLifetime, IAsyncDisposable
     public DbContextOptions<TContext> OptionsFor<TContext>() where TContext : DbContext
         => new DbContextOptionsBuilder<TContext>().UseNpgsql(ConnectionString).Options;
 
-    private static async Task MigrateAsync<TContext>(string connectionString, Func<DbContextOptions<TContext>, TContext> factory)
+    // `historySchema` has NO default, and that is the fix for #3692 rather than an inconvenience.
+    //
+    // Three modules ship a migration with the SAME id — `20260602192611_InitialSchema` (CRM,
+    // Notifications, Attendance). Production keeps them apart by pinning each context's history table to
+    // its own schema (#1101, and `MigrationHistoryPinnedGuardTests` enforces that every DI registration
+    // does so). This world built its options by hand and pinned nothing, so every context shared
+    // `public.__EFMigrationsHistory` — which worked only for as long as no two of those three were in it.
+    //
+    // Adding Notifications seventh made the collision real, and the way it failed is the reason this
+    // parameter is required. EF found the shared id already recorded — by CRM, migrated two lines above —
+    // and SKIPPED Notifications' InitialSchema without a word. The tables were never created; the next
+    // Notifications migration then tried to alter one, and the world threw. Because the world is a
+    // COLLECTION fixture, that throw is a fixture-initialisation failure, so it fails every test in the
+    // assembly — scenarios that never heard of Notifications reported
+    // `42P01: relation "notifications.notification_requests" does not exist`, which names a module they
+    // do not use and points nowhere near the fixture that actually broke.
+    //
+    // A default of "public" would have made the next context added silently re-enter exactly that state.
+    // So the caller states the schema, and the answer must match what the module's own
+    // `Add<Module>Infrastructure` pins.
+    private static async Task MigrateAsync<TContext>(
+        string connectionString,
+        Func<DbContextOptions<TContext>, TContext> factory,
+        string historySchema)
         where TContext : DbContext
     {
-        var options = new DbContextOptionsBuilder<TContext>().UseNpgsql(connectionString).Options;
+        var options = new DbContextOptionsBuilder<TContext>()
+            .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", historySchema))
+            .Options;
         await using var context = factory(options);
         await context.Database.MigrateAsync().ConfigureAwait(false);
     }
