@@ -23,6 +23,21 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
     public string? FailureCode { get; private set; }
     public string? ProviderMessageId { get; private set; }
     public int RetryCount { get; private set; }
+
+    // #3672 — is another delivery attempt coming? `Status == Failed` alone cannot answer that: it is set on
+    // EVERY failed attempt, retryable or not, so a row reading `Failed` may be a minute from succeeding.
+    // Whether it is the LAST attempt depends on a per-channel retry ceiling that lives in the Web workers
+    // (Telegram 3, Email 5) and is invisible from here — so no reader could derive this, and any surface
+    // trying would have to hard-code both numbers and drift from them.
+    //
+    // The dispatcher already knows: it passes `willRetry` into MarkFailed and, until now, that truth went
+    // only into the domain event and was discarded from the row. That is why the notification centre could
+    // not tell a dead delivery from a live one and showed both as ordinary notifications (#3672) — the
+    // information existed at the moment of failure and nothing kept it.
+    //
+    // False on a row that never failed, which is why the terminal question is asked as
+    // `Status == Failed && !WillRetry` rather than off this flag alone.
+    public bool WillRetry { get; private set; }
     public bool IsRead { get; private set; }
     public DateTimeOffset? ReadAtUtc { get; private set; }
 
@@ -110,6 +125,9 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         DeliveredAtUtc = deliveredAtUtc;
         FailedAtUtc = null;
         FailureCode = null;
+        // Cleared with the rest of the failure state: a delivery that eventually succeeded must not leave
+        // behind a flag saying an attempt is still owed (#3672).
+        WillRetry = false;
         ProviderMessageId = providerMessageId;
 
         AddDomainEvent(new NotificationSent(TenantId, Id, Channel, deliveredAtUtc, providerMessageId, attemptKey));
@@ -128,6 +146,10 @@ public sealed class NotificationRequest : ITenantOwned, IHasDomainEvents
         FailedAtUtc = failedAtUtc;
         FailureCode = failureCode;
         RetryCount += 1;
+        // #3672 — kept on the row, not only announced in the event below. A reader of this notification
+        // cannot otherwise tell "failed, trying again" from "failed for good", and the person the
+        // notification is FOR is exactly such a reader.
+        WillRetry = willRetry;
 
         AddDomainEvent(new NotificationFailed(TenantId, Id, Channel, failureCode, failedAtUtc, attemptKey, RetryCount, willRetry));
         return true;

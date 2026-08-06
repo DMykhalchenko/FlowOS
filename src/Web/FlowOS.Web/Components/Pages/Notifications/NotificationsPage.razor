@@ -52,8 +52,36 @@
                             <span class="mn-card-header">
                                 <span class="mn-template">@LabelResolver.Label(notification.TemplateKey)</span>
                             </span>
+                            @* #3672 — the delivery state, stated. This row used to carry the channel NAME on
+                               its own, which a reader takes as «we sent you this on Telegram» — and it read
+                               exactly the same when Telegram was precisely what had failed. Seven dead
+                               booking.confirmed notifications sat here unnoticed because there was nothing
+                               here to notice them with. The caption now says what happened to the delivery,
+                               and names the channel INSIDE that sentence rather than beside it. *@
                             <span class="mn-card-meta">
-                                <span class="mn-channel">@notification.Channel</span>
+                                @if (notification.DeliveryFailedForGood)
+                                {
+                                    <span class="mn-delivery mn-delivery--failed" role="status">
+                                        @Localizer["MyNotifications.Delivery.Failed", notification.Channel]
+                                    </span>
+                                }
+                                else if (notification.DeliveryRetrying)
+                                {
+                                    <span class="mn-delivery mn-delivery--retrying">
+                                        @Localizer["MyNotifications.Delivery.Retrying", notification.Channel]
+                                    </span>
+                                }
+                                else if (notification.DeliveryConfirmed)
+                                {
+                                    <span class="mn-delivery">@Localizer["MyNotifications.Delivery.Sent", notification.Channel]</span>
+                                }
+                                else
+                                {
+                                    @* Requested: the record exists and no dispatcher has reported yet. Said as
+                                       pending rather than as delivered — the whole defect was a surface that
+                                       answered an unknown with a confident one. *@
+                                    <span class="mn-delivery">@Localizer["MyNotifications.Delivery.Pending", notification.Channel]</span>
+                                }
                                 <span class="mn-time">@notification.RequestedAtUtc.ToLocalTime().ToString("t", CultureInfo.CurrentCulture)</span>
                             </span>
                         </button>
