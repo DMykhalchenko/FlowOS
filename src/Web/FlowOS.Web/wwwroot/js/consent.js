@@ -12,7 +12,20 @@
 (function () {
     var STORAGE_KEY = 'flowos-consent';
     var COOKIE_NAME = 'flowos-consent';
-    var VERSION = 1;
+
+    // The policy version a decision was given under. Bumping it re-asks EVERY visitor, which is the only
+    // honest option when a policy changes: a stored `decided:true` says what someone agreed to, and after
+    // the text changes it no longer says that. It is also the lever for invalidating decisions that were
+    // never really made — #3623 covered the save dock with this banner, so a host pressing «Створити слот»
+    // pressed «Прийняти всі», and nothing distinguishes those records from a genuine accept-all.
+    //
+    // 1 → 2 (#3630) invalidates every decision taken before that fix shipped.
+    //
+    // KEEP IN SYNC: .claude/skills/verify/claims.js seeds a decided state at CONSENT_SEED_VERSION so the
+    // banner does not sit over the dock for every claim. A bump here without one there re-breaks the whole
+    // harness — the claim `consent-version-bump-actually-re-asks` asserts the two match, so the drift
+    // fails loudly instead of quietly eating dock clicks.
+    var VERSION = 2;
 
     function denied() {
         return { essential: true, analytics: false, marketing: false, decided: false, v: VERSION };
@@ -29,14 +42,28 @@
         };
     }
 
+    // A decision is only valid for the version it was given under, so the version is COMPARED here —
+    // before normalize(), which stamps the current VERSION onto whatever it is handed and would erase the
+    // very difference being tested. That erasure is why the field used to be inert: it was written on
+    // every save and read by nobody, so bumping VERSION invalidated nothing and the notice never
+    // re-appeared (#3630). A lever that looks like it works and does nothing is worse than no lever —
+    // the next privacy-policy change would have used it and silently kept the old consents.
+    //
+    // A state stored before versioning existed carries no `v` at all, so it is rejected too. That is
+    // correct: an unknown version is not the current one, and re-asking is the safe direction.
+    function acceptedForThisVersion(raw) {
+        if (!raw || typeof raw !== 'object' || raw.v !== VERSION) return null;
+        return normalize(raw);
+    }
+
     function readStored() {
         try {
             var raw = localStorage.getItem(STORAGE_KEY);
-            if (raw) return normalize(JSON.parse(raw));
+            if (raw) return acceptedForThisVersion(JSON.parse(raw));
         } catch (e) { /* fall through to cookie */ }
         try {
             var match = document.cookie.match(/(?:^|;\s*)flowos-consent=([^;]+)/);
-            if (match) return normalize(JSON.parse(decodeURIComponent(match[1])));
+            if (match) return acceptedForThisVersion(JSON.parse(decodeURIComponent(match[1])));
         } catch (e) { /* ignore */ }
         return null;
     }

@@ -1054,6 +1054,76 @@ const CLAIMS = [
       });
     },
   },
+  // #3630 — the consent state carried a `v` that was WRITTEN on every save and COMPARED by nobody:
+  // normalize() stamped the current VERSION onto whatever it read, erasing the difference. So bumping
+  // VERSION invalidated nothing, the notice never re-appeared, and the one lever the product has for
+  // "the policy changed, ask again" was inert. That is worse than having no lever — an absent mechanism
+  // is visible, while this one would have been reached for at the next privacy-policy change and would
+  // have silently kept every old consent.
+  //
+  // The claim asserts BOTH directions in one run, because either alone is satisfied by a broken banner:
+  // "an old version re-asks" also passes for a notice that shows unconditionally, and "the current
+  // version does not re-ask" also passes for a notice that never shows at all. Only the pair pins it.
+  //
+  // Third assertion, guarding the harness against itself: the app's live VERSION must equal the
+  // CONSENT_SEED_VERSION this runner seeds. They are in different files, and a bump on one side alone
+  // silently un-seeds every other claim — the banner returns over the dock and unrelated claims start
+  // failing far from the edit that caused it (#3623/#3384). Checked here so the drift is named.
+  {
+    id: 'consent-version-bump-actually-re-asks',
+    kind: 'component',
+    description: 'A decision stored under an older policy version re-shows the notice; one under the current version does not',
+    route: '/',
+    account: 'public',
+    type: 'single',
+    viewports: ['mobile'],
+    themes: ['light'],
+    async run(ctx) {
+      return ctx.withConsentBanner(async () => {
+        // consent.js having run at all is the precondition for every verdict below: without it, both
+        // halves would read "no notice" and the claim would report a working mechanism from a page whose
+        // script never executed.
+        if (!await ctx.waitFor(`!!(window.flowosConsent && window.flowosConsent.get)`, 8000))
+          return { verdict: 'INCONCLUSIVE', evidence: 'consent.js never exposed window.flowosConsent, so nothing about versioning could be observed on this page.' };
+
+        const live = Number(await ctx.evaluate(`(window.flowosConsent.get() || {}).v`));
+        if (!Number.isFinite(live))
+          return { verdict: 'FAIL', evidence: 'The consent state carries no version at all, so a policy change has no way to invalidate a stored decision (#3630).' };
+        if (live !== ctx.consentSeedVersion)
+          return { verdict: 'FAIL', evidence: `The app is on consent VERSION ${live} but this harness seeds v${ctx.consentSeedVersion} (CONSENT_SEED_VERSION in claims.js). The seed is therefore rejected as stale, the banner returns over the dock, and unrelated dock-clicking claims will fail for a reason nowhere near themselves. Bump both together (#3630).` };
+
+        // Direction 1 — a decision from an older policy version must be re-asked.
+        const seed = v => `(() => {
+          const s = JSON.stringify({ essential: true, analytics: true, marketing: true, decided: true, v: ${v} });
+          try { localStorage.setItem('flowos-consent', s); } catch (e) {}
+          document.cookie = 'flowos-consent=' + encodeURIComponent(s) + '; Path=/; Max-Age=15552000; SameSite=Lax';
+          location.replace('/');
+          return true;
+        })()`;
+        const noticeShown = `(() => { const n = document.querySelector('[data-cc-notice]'); return !!n && !n.hidden && n.getBoundingClientRect().height > 0; })()`;
+
+        await ctx.evaluate(seed(live - 1));
+        if (!await ctx.waitFor(`!!(window.flowosConsent && window.flowosConsent.get)`, 8000))
+          return { verdict: 'INCONCLUSIVE', evidence: 'The page did not come back after seeding an old-version decision.' };
+        if (!await ctx.waitFor(noticeShown, 6000))
+          return { verdict: 'FAIL', evidence: `A decision stored under v${live - 1} did NOT re-show the notice under v${live} — the version field is inert, so a privacy-policy change cannot invalidate a stored consent (#3630).` };
+
+        // Direction 2 — and a current-version decision must be left alone, or the "fix" is just a banner
+        // that always shows, which asks for consent already given and reads as a broken product.
+        await ctx.evaluate(seed(live));
+        if (!await ctx.waitFor(`!!(window.flowosConsent && window.flowosConsent.get)`, 8000))
+          return { verdict: 'INCONCLUSIVE', evidence: 'The page did not come back after seeding a current-version decision.' };
+        const decided = String(await ctx.evaluate(`String(!!(window.flowosConsent.get() || {}).decided)`)) === 'true';
+        const shownAgain = String(await ctx.evaluate(noticeShown)) === 'true';
+        if (!decided)
+          return { verdict: 'FAIL', evidence: `A decision stored under the CURRENT version v${live} was not read back as decided — the version check is rejecting valid state (#3630).` };
+        if (shownAgain)
+          return { verdict: 'FAIL', evidence: `The notice re-appeared for a decision stored under the current version v${live}. The notice is showing unconditionally rather than on a version mismatch, which would re-ask every visitor on every visit (#3630).` };
+
+        return { verdict: 'PASS', evidence: `Consent VERSION ${live} (harness seed agrees): a v${live - 1} decision re-shows the notice, a v${live} decision does not.` };
+      });
+    },
+  },
   // General-purpose instance of the same defect class (#2459's lesson generalized): a themed
   // surface token (--plate) must actually change with the theme, not just render *something*.
   {
@@ -2119,7 +2189,16 @@ async function main() {
   // and NOTHING came back» and «confirm was pressed and nothing had happened 12s later» actually were:
   // the harness never reached the app's control. Seed a decided state before the FIRST navigation —
   // same technique as setTheme's registered script — so the banner never has anything to intercept.
-  const CONSENT_SEED = `try { localStorage.setItem('flowos-consent', JSON.stringify({ essential: true, analytics: false, marketing: false, decided: true, v: 1 })); } catch (e) {}`;
+  //
+  // #3630 — the seed must carry the CURRENT policy version. consent.js now compares the stored `v`
+  // against its own VERSION and rejects a mismatch, so a seed left on an old version is silently no
+  // seed at all: the banner returns, sits over the dock, and every claim that clicks a dock key starts
+  // failing for a reason nowhere near itself — the exact regression this seed exists to prevent, now
+  // reachable by editing an unrelated file. It is exposed on `ctx` so a claim can ASSERT the two agree
+  // (`consent-version-bump-actually-re-asks`), turning that drift from a silent breakage into a named
+  // failure. Bump this whenever `VERSION` in wwwroot/js/consent.js is bumped.
+  const CONSENT_SEED_VERSION = 2;
+  const CONSENT_SEED = `try { localStorage.setItem('flowos-consent', JSON.stringify({ essential: true, analytics: false, marketing: false, decided: true, v: ${CONSENT_SEED_VERSION} })); } catch (e) {}`;
   let consentSeedId = (await send('Page.addScriptToEvaluateOnNewDocument', { source: CONSENT_SEED }))?.identifier ?? null;
 
   // …with one exception: a claim ABOUT the banner has to be able to see it. The seed above re-runs on
@@ -2334,7 +2413,7 @@ async function main() {
             await setTheme(theme);
             await setViewport(vp);
             await nav(claim.route);
-            const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, waitFor, reachable, withConsentBanner });
+            const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, waitFor, reachable, withConsentBanner, consentSeedVersion: CONSENT_SEED_VERSION });
             await record(claim, vp, theme, verdict, evidence, claim.route);
           } catch (e) {
             await record(claim, vp, theme, 'INCONCLUSIVE', `Harness error: ${e.message}`, claim.route);
@@ -2351,7 +2430,7 @@ async function main() {
               await setTheme(theme);
               await setViewport(vp);
               await nav(route);
-              const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, waitFor, reachable, withConsentBanner, route });
+              const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, waitFor, reachable, withConsentBanner, consentSeedVersion: CONSENT_SEED_VERSION, route });
               await record(claim, vp, theme, verdict, evidence, route);
             } catch (e) {
               await record(claim, vp, theme, 'INCONCLUSIVE', `Harness error: ${e.message}`, route);
