@@ -128,6 +128,7 @@ public sealed class TrialEligibilityLookupTests
 
         Assert.True(result.TrialApplies);
         Assert.True(result.IsDiscounted);
+        Assert.Equal(15000, result.DiscountedPriceKopecks);
     }
 
     [Fact]
@@ -137,6 +138,7 @@ public sealed class TrialEligibilityLookupTests
             .ResolveAsync(Tenant, Client, Discipline, slotPriced: true, CancellationToken.None);
 
         Assert.False(result.IsDiscounted);
+        Assert.Null(result.DiscountedPriceKopecks);
     }
 
     [Fact]

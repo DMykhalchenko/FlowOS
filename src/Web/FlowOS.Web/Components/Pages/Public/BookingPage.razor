@@ -474,25 +474,33 @@ else
                 Slot.Capacity, suspended, bookerIsSlotInstructor, Slot.StartUtc,
                 MembershipId: membershipId, Attribution: attribution,
                 TrialRequested: trial.TrialApplies,
-                HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline), CancellationToken.None);
+                HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
+                TrialIsDiscounted: trial.IsDiscounted), CancellationToken.None);
 
-            // A trial is never charged (Feature A reuses the StudioOnly no-charge flow, #2981): it takes the
-            // same success branch a free/StudioOnly booking does and never reaches the LiqPay checkout below.
-            if (!payOnline || trial.TrialApplies)
+            // #3643 — a Free trial is never charged (Feature A reuses the StudioOnly no-charge flow, #2981):
+            // it takes the same success branch a free/StudioOnly booking does and never reaches the LiqPay
+            // checkout below. A DISCOUNTED trial is NOT exempt — it owes the studio's configured price, same
+            // as any other priced booking, so only a trial that is both claimed AND not discounted skips this.
+            if (!payOnline || (trial.TrialApplies && !trial.IsDiscounted))
             {
                 _state = BookState.Success;
                 return;
             }
 
-            // Online prepay: generate a LiqPay checkout for the class price against the studio's connected
-            // credential; the callback (POST /payments/callback) settles the payment. The spot is already
-            // held, so a paid class is booked-and-paid; an abandoned payment leaves a booking to collect at
-            // the studio (Required-policy prepay-enforcement — auto-releasing an unpaid hold — is #2951 follow-up).
+            // Online prepay: generate a LiqPay checkout against the studio's connected credential; the
+            // callback (POST /payments/callback) settles the payment. The spot is already held, so a paid
+            // class is booked-and-paid; an abandoned payment leaves a booking to collect at the studio
+            // (Required-policy prepay-enforcement — auto-releasing an unpaid hold — is #2951 follow-up).
+            // #3643 — a discounted-trial claim charges TRIAL.DiscountedPriceKopecks, resolved from the SAME
+            // TrialEligibility read that decided this is a discounted trial, never Slot.PriceKopecks (the
+            // class's full price): the two now diverge for exactly this claim, and pricing off the slot
+            // would silently overcharge the newcomer this feature exists to protect.
+            var amountDueKopecks = trial.IsDiscounted ? trial.DiscountedPriceKopecks!.Value : Slot.PriceKopecks!.Value;
             var baseUrl = Nav.BaseUri.TrimEnd('/');
             var orderId = BookingPaymentOrderId.For(booking.Id);
             _checkout = await CheckoutHandler.HandleAsync(new GenerateLiqPayCheckoutCommand(
                 Slot.TenantId, new PaymentClientId(actorGuid), orderId,
-                Slot.PriceKopecks!.Value, Slot.Title,
+                amountDueKopecks, Slot.Title,
                 CallbackUrl: $"{baseUrl}/payments/callback?tenantId={Slot.TenantId.Value}",
                 // #2982 — return to THIS page carrying the booking, not to the class list. The old
                 // ReturnUrl pointed at /s/{slug}/classes, so a student who had just paid on a third-party
