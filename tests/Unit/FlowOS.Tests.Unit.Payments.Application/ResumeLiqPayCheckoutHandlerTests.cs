@@ -5,6 +5,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Payments.Application;
@@ -47,7 +48,7 @@ public sealed class ResumeLiqPayCheckoutHandlerTests
         ResumeCredentialResolver Credential)
     {
         public GenerateLiqPayCheckoutHandler Generate =>
-            new(Payments, new OrderProvisioner(Orders), Signature, Credential);
+            new(Payments, new OrderProvisioner(Orders), Signature, Credential, NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
 
         public ResumeLiqPayCheckoutHandler Resume =>
             new(Payments, Orders, Signature, Credential);
