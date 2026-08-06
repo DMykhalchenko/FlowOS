@@ -72,10 +72,17 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         await tenantRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         // вул. Юрківська, 28, Київ — a real address so every class in the feed happens somewhere (#2530).
+        // The house number was the one disputed fact of this seed: the founder's materials never named it,
+        // so it sat here unconfirmed. Confirmed by the owner on 2026-08-06 — the seed had it right.
+        //
+        // Telephone (#3662) — the studio's own published number, given by the owner on 2026-08-06. It is
+        // not decoration: `/s/{Slug}` renders the call affordance from THIS field, and the launch storefront
+        // names calling as the primary way to reach the studio, because booking does not open until 28.08.
+        // Left null, the front door would offer a route it cannot walk.
         await services.GetRequiredService<UpdateStudioSettingsHandler>()
             .HandleAsync(new UpdateStudioSettingsCommand(
                 tenantId, Actor: "seed", StreetAddress: "вул. Юрківська, 28", AddressLocality: "Київ",
-                Telephone: null, GoogleBusinessProfileUrl: null, TimeZoneId: "Europe/Kyiv",
+                Telephone: "+380633401101", GoogleBusinessProfileUrl: null, TimeZoneId: "Europe/Kyiv",
                 // No coordinates: the seed types an address, it does not pick a Places suggestion, and a
                 // hand-written lat/lng would be fabricated precision. Backfilling existing rows is #3520.
                 Coordinates: null), cancellationToken)
