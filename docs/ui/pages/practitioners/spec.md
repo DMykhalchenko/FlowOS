@@ -184,10 +184,23 @@ studio read must not block or flash the practitioner rows that already landed, a
 | State | Behaviour |
 |---|---|
 | **initial loading** | Row skeletons at final row height, own heading already visible above them. |
-| **ready** | Studio rows: name + `AddressLocality` (when present), each linking to `/s/{Slug}/classes`. Repository order (by name) — no relevance ranking exists to prefer. |
+| **ready** | Studio rows: name + `AddressLocality` (when present), each linking to **`/s/{Slug}`** — the studio's front door, not its schedule (see *Where a studio row lands* below). Repository order (by name) — no relevance ranking exists to prefer. |
 | **empty** | "No studios have opened to the public yet." No filter exists on this section, so there is only one empty state, unlike Practitioners' filtered/unfiltered split. |
 | **error** | Inline message + **Try again**, independent of the Practitioners section's own error state. |
 | **unauthorized / forbidden / tenant** | N/A — anonymous, and the read spans candidate tenants rather than being scoped to one. |
+
+### Where a studio row lands (#3720)
+
+The row points at **`/s/{Slug}`**. It pointed at `/s/{Slug}/classes` because, when this section was
+written, the bare route did not exist — `s/[Slug]/spec.md` says so in its own Purpose («until #3629
+the route did not exist, so that link had to point at `/s/{slug}/classes`») and lists this directory
+as shipping *"after this page so that directory results have somewhere to land"*. #3629 shipped the
+front door; the row was never repointed, so all 12 listed studios still landed inside a schedule.
+
+The front door is the correct target for the same reason the row exists: a directory answers *which
+studio*, and the studio's own page answers *what it is, where it is, who teaches, and when* — the
+schedule is one of those four, and it is one tap further on. A row that skips it also skips the only
+route to the studio's published content pages, which is precisely why some studios are listable at all.
 
 Row shape deliberately carries **no discipline/element tags** — a studio is not tagged with a single
 practice the way a practitioner profile is, and the listability read has no taxonomy join. Showing

@@ -111,7 +111,8 @@ const I={pin:'<svg viewBox="0 0 24 24"><path d="M12 22s7-6 7-12a7 7 0 10-14 0c0 
   cls:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
   cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>',
-  people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0112 0"/><path d="M16 6.5a3 3 0 010 5.5M21 20a5.5 5.5 0 00-4-5.3"/></svg>'};
+  people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0112 0"/><path d="M16 6.5a3 3 0 010 5.5M21 20a5.5 5.5 0 00-4-5.3"/></svg>',
+  doc:'<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/></svg>'};
 function pubbar(){return `<div class="pub">${LOGO}<span class="sp"></span><span class="signin">Увійти ›</span></div><div class="pub-edge"></div>`;}
 function nebula(){return `radial-gradient(ellipse 44% 36% at 32% 36%, rgba(var(--wood),.42) 0%, transparent 60%),radial-gradient(ellipse 34% 40% at 70% 32%, rgba(var(--fire),.36) 0%, transparent 58%),radial-gradient(ellipse 46% 34% at 54% 72%, rgba(var(--water),.34) 0%, transparent 58%)`;}
 function gallery(){const t=['--wood','--water','--fire','--wood','--water'];let h='';for(let i=0;i<5;i++){const o=i-2,ad=Math.min(Math.abs(o),2);const sc=(1-ad*0.12).toFixed(3),op=(1-ad*0.32).toFixed(2),lw=(86-ad*16)+'%',lh=o===0?'1.6px':'1px';
@@ -130,21 +131,26 @@ function teacherBody(){return `<div class="hero"><div class="nebula" style="back
   schedRow('М','--take','Vinyasa · потік','«My Studio» · 6 вільних','чт, 19:30')+
   `<div class="eb">Студії, де викладає</div>`+
   linkRow('home','«My Studio»','Поділ, Київ · 2 зали')+
-  linkRow('home','«Простір»','Центр · 1 зал');}
+  linkRow('home','«Простір»','Центр · 1 зал')+
+  `<div class="eb">Сторінки</div>`+
+  linkRow('doc','Про засновницю','');}
 function studioBody(){return studioHero()+
   `<div class="eb">Розклад</div>`+
   schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв, 08:00')+
   schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв, 19:30')+
   `<div class="eb">Викладачі</div>`+
   linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')+
-  linkRow('people','Олег Кравець','Ashtanga · Mysore');}
+  linkRow('people','Олег Кравець','Ashtanga · Mysore')+
+  `<div class="eb">Сторінки</div>`+
+  linkRow('doc','Про студію','')+
+  linkRow('doc','Правила та ціни','');}
 
 function mob(theme,label,kind){return `<div class="col"><div class="cl">${label}</div><div class="dev mob t-${theme}">${pubbar()}<div class="body">${kind==='studio'?studioBody():teacherBody()}</div></div></div>`;}
 function studioHero(){return `<div class="hero"><div class="nebula" style="background:${nebula()}"></div><div class="avw"><div class="disc studio">M</div></div>`+
   `<div class="name">«My Studio»</div><div class="who">Студія<span class="d">·</span>йога-простір</div>`+
   `<div class="meta"><span>${I.pin}Поділ, Київ</span><span class="mlink">на карті ↗</span></div></div>`+
   bookCta('Записатись на заняття')+gallery();}
-function web(theme,label){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body"><div class="lcol">${studioHero()}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}<div class="eb">Викладачі</div>${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}</div></div></div></div>`;}
+function web(theme,label){return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${pubbar()}<div class="body"><div class="lcol">${studioHero()}</div><div class="rcol"><div class="eb">Розклад</div>${schedRow('М','--take','Hatha · Марія Савченко','зал 1 · 4 вільних','зв 08:00')}${schedRow('О','--ai','Ashtanga · Олег Кравець','зал 2 · 3 вільних','зв 19:30')}<div class="eb">Викладачі</div>${linkRow('people','Марія Савченко','Hatha · Vinyasa · Yin')}${linkRow('people','Олег Кравець','Ashtanga · Mysore')}<div class="eb">Сторінки</div>${linkRow('doc','Про студію','')}${linkRow('doc','Правила та ціни','')}</div></div></div></div>`;}
 
 document.getElementById('stage').innerHTML =
   mob('light','和紙 · студія, мобільний','studio') +

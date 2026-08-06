@@ -132,7 +132,30 @@ studios right. CTA returns to bounded width.
 | About | The practitioner's «Про себе» bio (`.pub-bio`, under the identity cluster, centred, preserves line breaks). Built #2773 — `PublicPractitionerProfileDto.Bio` ← `PractitionerProfile.Bio`. Absent (no empty box) when unset. | profile projection |
 | Sessions | Upcoming bookable sessions across all studios — class name, time (num font), studio label, availability indicator, capacity | Scheduling read model via projection |
 | Where I teach | Studios the practitioner actively collaborates with (label only) | `StudioCollaboration` (Active) via projection |
+| Сторінки (#3720) | The practitioner's **published** platform Content Hub pages, one row each (title only), leading to `/p/{Slug}/pages/{PageSlug}`. Absent entirely when there are none — no heading, no empty message. | `GetPlatformContentPagesQuery` (status `Published`), read through `IPublicPlatformContentClient` |
 | Primary CTA | "Book a session" — scrolls to / opens the soonest bookable session, routing into `/book/{sessionId}` | — |
+
+### Сторінки — why this region, and why not a toolbar key (#3720)
+
+Measured on staging, on a real founder's profile: the page's entire link list was `/`,
+`/practitioners`, sign-in, register, `/privacy` — **not one link to her own published page**, while
+that page rendered fine and carried real content (a cardiologist's bio, ten years of clinical
+practice). The material existed, was published, and was unreachable except by typing its URL.
+
+The obvious-looking fix is to light up one of the toolbar's reserved-disabled keys. It is the wrong
+slot: the keys are **Заняття** and **Студії**, and neither means "pages" — Yoda's measurement noted
+there is no «про себе» tab at all, so the bio is not hidden behind a control, it has no control. A
+disabled key is a promise about a *different* feature; overloading it would ship the link and lose
+both meanings. Заняття and Студії stay disabled and out of scope here.
+
+The region takes the same shape as the studio front door's (`s/[Slug]/spec.md` → *Page regions* §6)
+and for the same reason — the two public pages are deliberately one design language. Same two rules
+on the read: filter `Published` explicitly, and take a bound (the list handler is paged).
+
+**This half of the graph is already asymmetric and stays that way, correctly**: the practitioner's
+content page carries a back-link to its author (`p/[ActorSlug]/pages/[PageSlug]/spec.md` →
+*Component inventory*, "back-to-author link"), so once this region exists the practitioner edge is
+closed in both directions.
 
 Session availability uses the washi indicator rule (`archetypes.md` §3.2,
 `calendar-hoteling-spec.md`): text + colour, never colour alone — `--take`

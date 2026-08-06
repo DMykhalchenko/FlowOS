@@ -192,7 +192,7 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
     // #3610 — the Studios section is independent of Practitioners: an empty practitioner search must
     // not prevent studio rows from rendering, and vice versa (each section owns its own load state).
     [Fact]
-    public void Studios_RenderOneRowPerStudio_LinkingToItsClassesPage()
+    public void Studios_RenderOneRowPerStudio_LinkingToItsFrontDoor()
     {
         _discover.Results = [];
         _studios.Items =
@@ -205,8 +205,12 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".pd-section .pd-row").Count));
         var rows = cut.FindAll(".pd-section .pd-row");
-        Assert.Equal("/s/sunrise-yoga/classes", rows[0].GetAttribute("href"));
-        Assert.Equal("/s/riverside-pilates/classes", rows[1].GetAttribute("href"));
+        // #3720 — the FRONT DOOR, not the schedule. This assertion read "/s/{slug}/classes" until the
+        // row was repointed: the bare route did not exist when this section shipped, #3629 built it,
+        // and nothing repointed the row — so every listed studio skipped the page that says what the
+        // studio is, and the only route to its published content pages with it.
+        Assert.Equal("/s/sunrise-yoga", rows[0].GetAttribute("href"));
+        Assert.Equal("/s/riverside-pilates", rows[1].GetAttribute("href"));
         // A studio with no locality set shows only its name — the row must not blow up or show an
         // empty <span>.
         Assert.Single(cut.FindAll(".pd-row-loc"));

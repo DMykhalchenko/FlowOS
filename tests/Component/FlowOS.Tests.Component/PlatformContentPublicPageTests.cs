@@ -96,9 +96,13 @@ public sealed class PlatformContentPublicPageTests : FlowOSTestContext
     private sealed class FakePublicPlatformContentClient : IPublicPlatformContentClient
     {
         public PublicContentPageDto? Page { get; set; }
+        public IReadOnlyList<PublicContentPageLink> Links { get; set; } = [];
 
         public Task<PublicContentPageDto?> GetPublishedPageAsync(PlatformActorId actorId, string pageSlug, CancellationToken ct)
             => Task.FromResult(Page);
+
+        public Task<IReadOnlyList<PublicContentPageLink>> ListPublishedPagesAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult(Links);
     }
 
     private sealed class FakePractitionerClient : IPractitionerClient

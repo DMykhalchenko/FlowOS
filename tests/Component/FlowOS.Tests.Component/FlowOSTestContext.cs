@@ -185,6 +185,13 @@ public abstract class FlowOSTestContext : BunitContext
         Services.AddSingleton<FlowOS.Modules.Payments.Application.Registry.IPaymentProviderRegistry>(
             new FlowOS.Modules.Payments.Application.Registry.PaymentProviderRegistry(new AllEnabledPaymentFeatureFlags()));
 
+        // #3720 — the two storefront pages now list their published Content Hub pages, so they inject a
+        // public content client. Registered here for the same reason as the two above: a new @inject on a
+        // rendered page breaks every test that renders it. The default answers "nothing published", the
+        // quiet state — the region renders nothing, so no existing test starts seeing a new section.
+        Services.AddSingleton<FlowOS.Web.ContentHub.IPublicContentClient, NoPublishedPagesContentClient>();
+        Services.AddSingleton<FlowOS.Web.ContentHub.IPublicPlatformContentClient, NoPublishedPagesPlatformContentClient>();
+
         // MainLayout injects ShellGateState (drives the dock hard-gate lock). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
         // FlowDock injects ShellDockState (drives the contextual dock). Concrete, no deps.
@@ -458,6 +465,30 @@ public abstract class FlowOSTestContext : BunitContext
     private sealed class AllEnabledPaymentFeatureFlags : FlowOS.Modules.Payments.Application.Registry.IPaymentFeatureFlags
     {
         public bool IsProviderEnabled(PaymentProvider provider) => true;
+    }
+
+    // #3720 — "this studio/practitioner has published nothing", the quiet default. A page's own suite
+    // overrides these when it is testing the Сторінки region.
+    private sealed class NoPublishedPagesContentClient : FlowOS.Web.ContentHub.IPublicContentClient
+    {
+        public Task<FlowOS.Modules.ContentHub.Application.Queries.PublicContentPageDto?> GetPublishedPageBySlugAsync(
+            string tenantSlug, string slug, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Modules.ContentHub.Application.Queries.PublicContentPageDto?>(null);
+
+        public Task<IReadOnlyList<FlowOS.Web.ContentHub.PublicContentPageLink>> ListPublishedPagesAsync(
+            string tenantSlug, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.ContentHub.PublicContentPageLink>>([]);
+    }
+
+    private sealed class NoPublishedPagesPlatformContentClient : FlowOS.Web.ContentHub.IPublicPlatformContentClient
+    {
+        public Task<FlowOS.Modules.ContentHub.Application.Queries.PublicContentPageDto?> GetPublishedPageAsync(
+            PlatformActorId actorId, string pageSlug, CancellationToken ct)
+            => Task.FromResult<FlowOS.Modules.ContentHub.Application.Queries.PublicContentPageDto?>(null);
+
+        public Task<IReadOnlyList<FlowOS.Web.ContentHub.PublicContentPageLink>> ListPublishedPagesAsync(
+            PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<FlowOS.Web.ContentHub.PublicContentPageLink>>([]);
     }
 
     private sealed class NullPaymentProviderConnectionsClient : IPaymentProviderConnectionsClient

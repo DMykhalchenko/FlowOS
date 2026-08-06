@@ -98,7 +98,15 @@ public sealed class PublicContentPageTests : FlowOSTestContext
             .Add(c => c.Slug, "about"));
 
         cut.WaitForAssertion(() =>
-            Assert.Equal("Zen Studio", cut.Find(".pub-content-eyebrow").TextContent));
+        {
+            var eyebrow = cut.Find(".pub-content-eyebrow");
+            // #3720 — the eyebrow is now the page's back-link to its studio, prefixed «← ». It asserted
+            // the bare name until then, when it was a <p>: a label, and this page's only route to the
+            // studio whose page it is did not exist.
+            Assert.Contains("Zen Studio", eyebrow.TextContent);
+            Assert.StartsWith("←", eyebrow.TextContent.Trim(), StringComparison.Ordinal);
+            Assert.Equal("/s/studio1", eyebrow.GetAttribute("href"));
+        });
     }
 
     [Fact]
@@ -162,6 +170,7 @@ public sealed class PublicContentPageTests : FlowOSTestContext
         public PublicContentPageDto? Page { get; set; }
         public bool Throw { get; set; }
         public TaskCompletionSource? Gate { get; set; }
+        public IReadOnlyList<PublicContentPageLink> Links { get; set; } = [];
 
         public async Task<PublicContentPageDto?> GetPublishedPageBySlugAsync(
             string tenantSlug, string slug, CancellationToken cancellationToken)
@@ -170,5 +179,9 @@ public sealed class PublicContentPageTests : FlowOSTestContext
             if (Throw) throw new InvalidOperationException("content lookup failed");
             return Page;
         }
+
+        public Task<IReadOnlyList<PublicContentPageLink>> ListPublishedPagesAsync(
+            string tenantSlug, CancellationToken cancellationToken)
+            => Task.FromResult(Links);
     }
 }

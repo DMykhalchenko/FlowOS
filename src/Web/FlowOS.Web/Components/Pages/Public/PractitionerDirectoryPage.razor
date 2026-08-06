@@ -149,7 +149,11 @@
         {
             @foreach (var studio in _studios)
             {
-                <a class="pd-row" href="@($"/s/{studio.Slug}/classes")">
+                @* The row lands on the studio's FRONT DOOR, not its schedule (#3720). It pointed at
+                   /classes because when this section shipped the bare /s/{slug} route did not exist;
+                   #3629 built it and nothing repointed the row, so all 12 listed studios skipped the
+                   page that says what the studio is. *@
+                <a class="pd-row" href="@($"/s/{studio.Slug}")">
                     <span class="pd-row-name">@studio.Name</span>
                     @if (!string.IsNullOrWhiteSpace(studio.AddressLocality))
                     {

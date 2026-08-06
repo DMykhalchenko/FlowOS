@@ -3,9 +3,11 @@
 @attribute [AllowAnonymous]
 @using System.Globalization
 @using FlowOS.Web.Localization
+@using FlowOS.Web.ContentHub
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.SEO
 @inject IStudioPublicHomeClient StudioHome
+@inject IPublicContentClient PublicContent
 @inject StudioTime StudioTime
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
@@ -122,6 +124,37 @@ else
             }
         </section>
 
+        @* Сторінки (#3720) — the studio's published Content Hub pages. Last region: it answers
+           "read more about us", after what/where, when, and who.
+
+           It renders ONLY when there is something published. This is the one region here that does
+           not state its own emptiness: an absent schedule is worth saying out loud, because the
+           visitor came to find out when they can come. Nobody arrives at a front door looking for an
+           "about" page they have no reason to think exists, so an empty region would announce a hole
+           instead of filling one. *@
+        @if (_pages.Count > 0)
+        {
+            <section class="sh-section">
+                <h2 class="sh-section-title">@Localizer["StudioHome.PagesHeading"]</h2>
+                <ul class="sh-pages">
+                    @* The loop variable is NOT called `page`: inside an interpolated href the Razor
+                       parser reads `{page.Slug}` as the `@page` directive and fails the build. *@
+                    @foreach (var link in _pages)
+                    {
+                        <li>
+                            @* The chevron is the affordance, not decoration: without it the row reads as
+                               plain text beside the unlinked teacher rows above it, which is exactly what
+                               a first render showed. The mockup draws it. *@
+                            <a class="sh-page" href="@($"/pages/{Slug}/{link.Slug}")">
+                                <span class="sh-page-title">@link.Title</span>
+                                <span class="sh-page-chevron" aria-hidden="true">›</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
     </div>
 }
 
@@ -129,6 +162,7 @@ else
     [Parameter] public string Slug { get; set; } = string.Empty;
 
     private StudioPublicHome? _home;
+    private IReadOnlyList<PublicContentPageLink> _pages = [];
     private bool _loading = true;
 
     private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/s/" + Slug;
@@ -141,6 +175,14 @@ else
     {
         _loading = true;
         _home = await StudioHome.GetAsync(Slug, CancellationToken.None);
+
+        // Sequential, and only once the studio resolved. Both clients open their own DI child scope
+        // (ADR-0014), so running them together would be safe — but a suspended or unknown tenant
+        // renders the public 404, and listing its pages would be a read the page never shows.
+        _pages = _home is null
+            ? []
+            : await PublicContent.ListPublishedPagesAsync(Slug, CancellationToken.None);
+
         _loading = false;
     }
 

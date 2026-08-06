@@ -171,6 +171,60 @@
     padding: 20px 0 0;
 }
 
+/* Сторінки (#3720) — the practitioner's published pages, below the gallery. */
+.pub-pages-section {
+    padding: 20px 0 0;
+}
+
+.pub-pages-heading {
+    margin: 0 0 6px;
+    padding: 0 16px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sumi-3, #6a6153);
+}
+
+.pub-pages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pub-page-title {
+    flex: 1 1 auto;
+}
+
+/* The chevron is the affordance — without it the row reads as plain text (verified live, #3720). */
+.pub-page-chevron {
+    flex: 0 0 auto;
+    color: var(--sumi-3, #6a6153);
+}
+
+.pub-page-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line, rgba(42, 38, 32, .10));
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 14px;
+    color: var(--sumi, #2a2620);
+    text-decoration: none;
+}
+
+.pub-page-row:hover {
+    background: var(--key-press, rgba(42, 38, 32, .07));
+}
+
+.pub-page-row:focus-visible {
+    outline: 2px solid var(--sumi, #2a2620);
+    outline-offset: -2px;
+}
+
 .pub-gallery {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

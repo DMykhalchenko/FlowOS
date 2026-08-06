@@ -114,6 +114,47 @@ Order is the reading order on mobile; the web variant moves the last two into a 
 5. **Викладачі** — the teachers of this studio, each row leading to `/p/{slug}` where one exists.
    This is the studio half of the discovery graph (§6: *a studio's page lists its teachers — and
    back*).
+6. **Сторінки** (#3720) — the studio's **published** Content Hub pages, one row each (title only),
+   leading to `/pages/{Slug}/{PageSlug}`. Last, because it answers *read more about us* — the
+   question a visitor asks after *what/where*, *when*, and *who*. Absent entirely when the studio
+   has published no pages (see Required states).
+
+   > **Why a region and not one link into a hub.** The front door shipped (#3629) with no route to
+   > the studio's content pages at all, while the directory lists a studio *precisely because* it
+   > published some (#3610 — a published page is one of the two listability signals). So a visitor
+   > could be sent to a studio **on the strength of pages the studio's own page did not link to**.
+   > The smaller alternative — a single «Про студію» link into a tenant page-index route — was
+   > considered and rejected: it requires a **new route** that does not exist, to hold a list that
+   > is typically two or three rows. A region needs no route and shows the titles themselves, which
+   > is the information the visitor is choosing between.
+   >
+   > **Cost was measured, not assumed** (#3720): `GetTenantContentPagesQueryHandler` already exists,
+   > is already DI-registered, and honours a `ContentPageStatus` filter in SQL
+   > (`ContentPageRepository`). No domain or infrastructure query is added — only a Web-layer read
+   > on `IPublicContentClient`, the same shape as the existing `GetPublishedPageBySlugAsync`.
+   >
+   > **Order is `UpdatedAt` descending**, inherited from the repository rather than chosen here — so
+   > the list reorders itself when the studio edits a page, and what survives the bound is what they
+   > last worked on. That is a defensible order for a doorway (freshest first) but it is *inherited*,
+   > and it is written down so the next reader does not mistake it for a decision. If a stable order
+   > is ever wanted, it costs a new query — which is exactly what this region avoided.
+   >
+   > **Two rules the read must obey.** (a) Filter **`Published`** explicitly — the unpaged
+   > `GetAllTenantContentPagesQuery` carries no filter and would put drafts on a public page.
+   > (b) The list path is **paged**, so this region takes a bound (the same posture as Розклад's
+   > nearest-few): it is a doorway into the studio's content, not its archive.
+   >
+   > **The 15.08 ruling makes this region load-bearing, not decorative** (owner, 2026-08-06): the
+   > storefront opens on 15.08 **without booking** — pages, a schedule to look at, and contact; open
+   > booking not before 28.08. So for that fortnight a studio's published pages are the only content
+   > behind its front door, *and* the only thing making it listable at all (verified on staging: Сінтез
+   > appears in `/practitioners` with zero booking-open classes, on the published-pages half of the
+   > listability predicate). A front door that does not link them would, in that window, be a page with
+   > nothing behind it.
+   >
+   > **Open for review** — this region is the one part of #3720 that adds a *region* to a spec
+   > ratified two days ago, rather than an `href`. If review prefers the single-link form, it is
+   > the same PR.
 
 ## Required states
 
@@ -124,6 +165,7 @@ The §8 table applies in full. Four are page-specific and must be designed, not 
 | **slug not found** | The studio 404 is a *public* 404 — it must not disclose whether a tenant with that slug exists in a non-public state. One message for "no such studio", whatever the underlying reason. |
 | **tenant suspended / setup incomplete** | Same public 404. A suspended studio is not a broken page; it is a studio that is not there right now, and the visitor is not owed its operational state. |
 | **nothing published yet** | Hero renders; empty regions state so plainly («Розклад ще не опубліковано») instead of rendering empty section headers. A studio that has published nothing is a legitimate state, not an error. |
+| **no published content pages** (#3720) | The **Сторінки** region does not render — no heading, no empty message. This is the one region that differs from *nothing published yet* above: an absent schedule is worth stating («Розклад ще не опубліковано») because a visitor came to find out when they can come, and silence would read as a broken page. Nobody arrives at a front door looking for an "about" page they have no reason to think exists, so an empty one announces a hole instead of filling it. |
 | **no bookable slots, but classes exist** | The CTA still leads to `/s/{Slug}/classes`; the Розклад region says there is nothing open right now. Never hide the CTA — a visitor who cannot book today may want the schedule anyway. |
 
 ## Chrome, locale, SEO
@@ -152,7 +194,10 @@ merely renders whatever those acts already made public.
   on `/s/{Slug}/classes` cannot name who teaches. Found while verifying this spec against the live
   staging surface; the mockup draws the field, the model does not carry it.
 - #3610 — public studio directory; unblocked by the ruling above, ships after this page so that
-  directory results have somewhere to land.
+  directory results have somewhere to land. **It shipped pointing at `/s/{Slug}/classes` anyway** —
+  every one of the 12 listed studios skipped this page — and #3720 repointed the row. The intent was
+  written here (Purpose, above) and in that page's own spec; nothing enforced it, and a link that
+  goes *somewhere real* raises no error.
 - `/p/{slug}` still shows «Студії» as a disabled placeholder (see that page's spec → *Mockup vs
   this spec*). The teacher half of the same discovery graph is therefore still open; this page
   should not wait for it.
