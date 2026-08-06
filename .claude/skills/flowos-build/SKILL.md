@@ -91,18 +91,25 @@ A gate's exit code answers the question the gate asked, which is rarely the one 
 - **`fast` exits 0 having only BUILT.** No test runs in it at all. Grep the log for an actual `Passed! - Failed: 0, Passed: N` line before claiming a suite ran — absence of `[FAIL]` is not presence of a pass. `fast` also builds **Debug without `-warnaserror`**, so a `CS8625` that fails CI passes here; run `dotnet build <testproj> -warnaserror` before pushing new code in a test project.
 - **The exit code discriminates in ONE direction.** Non-zero proves something went wrong; zero proves nothing. Observed 2026-08-06: `pwsh ./dev.ps1 ci` exited **0** with `dotnet format --verify-no-changes` failing inside it — a step that emits neither `Passed!` nor `Failed!`. After any `ci` run, read the stage lines and the tail, not `$?`:
   `grep -aE "Stage |==>|Failed!|error [A-Z0-9]+" <log> | tail`
+- **A filter that matches nothing prints no verdict at all** — not a green `Passed! … Passed: 0`, which is what most people expect. Measured on two hosts and two runners: `--filter FullyQualifiedName~ZzzNoSuchTestExists` emits `A total of 1 test files matched the specified pattern.` and then **nothing**, exit **0**. Read as "the project does not exist" once already; it existed.
 - **126/127 mean the tool never ran** — `dev.ps1` has no exec bit on some hosts, so `./dev.ps1 ci` yields `Permission denied`, exit 126, an empty log, and a companion `grep -c '[FAIL]'` of `0` that is indistinguishable from a clean run. Invoke it as **`pwsh ./dev.ps1 …`**.
 - **`--no-build` runs the assembly compiled from the PREVIOUS tree.** After any rebase/merge/checkout that alters source, rebuild — file-scanning guards (touch-target, token-allowlist, page-spec-route) read source off disk and throw `FileNotFound` on files a stale test list still names. A test *count* that differs from a known-good baseline (302 vs 361) is the tell.
 
-## "Is this my change?" — one host, two commits, a separate worktree
+## "Is this mine?" — vary exactly one thing, and read the count
 
-Not "green on mine, red on yours": same machine, same noise, only the disputed subject differs.
+Two different disputes hide under one question, and they need **opposite** controls. Pick by what is in doubt.
+
+**"Is it my commit, or was it already broken?" → one host, two commits.** Same machine, same noise, only the code differs:
 
 ```bash
 git worktree add /tmp/base origin/main && cd /tmp/base && pwsh ./dev.ps1 ci
 ```
 
-Then the same full run on your branch and compare **counts**, not impressions (`7/3` against `7/3` settled a `main.red` ownership dispute in two minutes). The separate worktree is not optional: the first attempt did a `checkout` in the shared tree, the run returned **empty output, and empty output reads exactly like a result**. Drop it afterwards with `git worktree remove /tmp/base`.
+Then the same full run on your branch and compare **counts**, not impressions (`7/3` against `7/3` settled a `main.red` ownership dispute in two minutes). The separate worktree is not optional: the first attempt did a `checkout` in the shared tree, the run returned **empty output, and empty output reads exactly like a result**. Drop it with `git worktree remove /tmp/base`.
+
+**"Is it the code, or is it my machine?" → one commit, two hosts.** Here an identical host is useless — the second host *is* the instrument. A peer's 147 Component failures were pinned this way: the same `3830d3ff`, a second host, `57/57` against their `32/57`, then `1367/1367` against `147` — and the cause was finally named by varying **only the culture** on one host, `LANG=uk_UA.UTF-8` turning 0 failures into exactly their 147 (FlowOS#3717).
+
+Both forms share one precondition: **confirm the same tests ran before comparing verdicts.** The denominator does it — `57` on both hosts, `1367` on both runs. A comparison against a different denominator is two measurements of two things.
 
 ## Offloading verbose output
 

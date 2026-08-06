@@ -199,7 +199,8 @@ A GitHub MCP server (`mcp__github__*`) is available alongside the `gh` CLI and `
 - **CI status of a PR** — **`flowos pr checks <N>`**, never `gh api repos/…/commits/<sha>/status` or `gh pr view --json statusCheckRollup`. It reads the checks on the PR's **head** commit and names that sha. GitHub reports `pending` for a commit with no statuses at all — the same word it uses for a run in flight — so a follow-up push that never triggered CI leaves a rollup showing the *previous* commit's green. `pr checks` calls that "no check has reported on `<sha>`" and exits non-zero. For why a step failed: **`flowos pipeline status <run-id>`**, which prints the steps and the failing step's captured output.
 
   **A check names a sha; the run's own sha is the only authority** — `flowos pipeline status <run-id>`
-  prints it alongside the steps. Statuses posted before flowos-ops#934/#940 still sit where they landed
+  prints it alongside the steps. Since flowos-ops#934/#940 the status goes to the sha the run built, but
+  statuses posted before that fix still sit where they landed
   (they went to the branch head *at post time*, so a force-push inside a run's window published its green
   onto a commit the run never saw), and a run that executed nothing reports `pending`/*abandoned* rather
   than a failure (flowos-ops#914) — so read the steps before treating a red as a code defect.
@@ -217,11 +218,13 @@ Figma (`mcp__claude_ai_Figma__*`) is project-relevant for design-linked UI work 
 
 ## Evidence — the claim reaches further than the command did
 
-> **Name the subject of the measurement, out loud, before writing the conclusion.** Not *"the test fails"* but *"the test fails on this host, at this commit, in this configuration."*
+> **A claim is settled by a SECOND MEASUREMENT, never by a more careful phrasing.** Vary the one thing in dispute — the commit, the host, the culture, the minute — and read the number again.
 
-Because the measurements are not the problem. Six confident-and-wrong conclusions in one shift (2026-08-06), **not one bad command among them**: merge times measured → run times claimed; one Windows host → `main`; `Messenger` in one file → a forgotten consumer; a click did nothing → the button is dead (it was `disabled`). The substitution is invisible because both ends are called by the same word — `main`, `the button`, `absent` — and saying the full sentence exposes it for free.
+Because the measurements are not the problem. Six confident-and-wrong conclusions in one shift, **not one bad command among them** (all six enumerated with their measurements in FlowOS#3703): merge times measured → run times claimed; one Windows host → `main`; `Messenger` in one file → a forgotten consumer (FlowOS#3639); a click did nothing → the button is dead (it was `disabled`). The substitution is invisible because both ends are called by the same word — `main`, `the button`, `absent`.
 
-**This is not a request to be careful.** Five of the six were caught by a *second measurement* and none by attentiveness; the same people were no less attentive when they were wrong. Each rule below is therefore a command to run or a sentence to write, at a named point.
+**Five of the six were caught by a second measurement and none by attentiveness**, which is why the epigraph is a command and not an exhortation: the same people were no less attentive when they were wrong. The same day, a peer's 147 failing tests stood until the identical commit was run on a second host and returned 57/57 — no formulation would have produced that; a second run did (FlowOS#3717).
+
+The cheap first step is still worth its two seconds: **say the subject of the measurement out loud** — not *"the test fails"* but *"the test fails on this host, at this commit, in this configuration"* — because half the errors above die in the saying, before any second run is needed. It is the filter, not the gate.
 
 - **A command answers the question NEXT to yours — name the ref, then diff against it.** `--no-build` measures the previous binary; `git fetch` without a `pull` greps yesterday's tree; a project-level `dotnet build` says nothing about the solution CI builds (reported "it builds", CI failed at **build**). Empty output is the sharpest case: a `dotnet test` filter that matched nothing printed nothing, and that nothing was read as "the project does not exist" — it exists. **No `Passed!`/`Failed!` line means no measurement happened**, exactly as exit 126/127 does.
 - **An instrument is not evidence until it has shown it can answer "no"** — and that cuts both ways. "The key is gone" passes for every reason it could be gone, including a query that never ran; "symbol found" passes when you grepped the wrong image or with a pattern matching anything. Grepping the live daemon for `QueueAllowance` (flowos-ops#951) proved something only because a bogus symbol came back `0` in the same sweep, and FlowOS#3559's repeat-suppression test **passed with its mechanism deleted** — its second load returned empty for the wrong reason.
