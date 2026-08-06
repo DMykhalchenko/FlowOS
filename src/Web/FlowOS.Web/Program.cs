@@ -302,6 +302,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefun
 // #3478 — the order exists from the moment the obligation does (a confirmed booking on a priced,
 // non-membership class), not from the first attempt to pay it.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.OrderOnBookingConfirmedHandler>();
+// #3639 — the first Payments-to-Booking reaction: an expired online payment (tenant policy Required +
+// ReleaseOnExpiry) releases the seat it was holding instead of leaving it occupied forever.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnPaymentExpiryHandler>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();

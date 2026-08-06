@@ -227,6 +227,7 @@ public sealed class PaymentsDbContext : DbContext
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
             b.Property(p => p.TimingPolicy).HasColumnName("timing_policy");
+            b.Property(p => p.ExpirySeatPolicy).HasColumnName("expiry_seat_policy");
             b.Property(p => p.UpdatedAt).HasColumnName("updated_at");
         });
 
