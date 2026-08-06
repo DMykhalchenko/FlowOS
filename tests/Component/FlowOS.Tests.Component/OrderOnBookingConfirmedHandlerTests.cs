@@ -63,6 +63,34 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         await orders.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // #3674 — a free trial owes nothing either, and the two commented guards above this handler (membership,
+    // zero price) said nothing about it: IsTrial was not even in the event, so a trial on a priced class
+    // passed both and got billed the slot's full price. The control is the same class, same price, without
+    // the trial marker — an order MUST still be provisioned there, or a fix that made order creation silently
+    // stop altogether would pass this test for the wrong reason.
+    [Fact]
+    public async Task TrialBooking_OnAPricedSlot_OwesNothing()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(35000)).HandleAsync(Message(isTrial: true), CancellationToken.None);
+
+        await orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+        await orders.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task NonTrialBooking_OnTheSamePricedSlot_StillProvisionsAnOrder()
+    {
+        var orders = OrderRepository();
+
+        await Handler(orders, PricedSlot(35000)).HandleAsync(Message(isTrial: false), CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Equal(35000, order.AmountDueKopecks);
+        await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(0L)]
@@ -119,7 +147,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         Assert.Equal(_clientId, Captured(orders).ClientId.Value);
     }
 
-    private OutboxMessage Message(Guid? membershipId = null) =>
+    private OutboxMessage Message(Guid? membershipId = null, bool isTrial = false) =>
         OutboxMessage.For(
             _tenant,
             "FlowOS.Modules.Booking.Domain.Events.BookingConfirmed",
@@ -129,6 +157,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
                 new BookingClientId(_clientId),
                 new BookingSlotId(_slotId),
                 membershipId,
+                isTrial,
                 DateTimeOffset.UtcNow)),
             DateTimeOffset.UtcNow);
 

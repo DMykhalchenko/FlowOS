@@ -9,10 +9,17 @@ namespace FlowOS.Modules.Booking.Domain.Events;
 // consumer that must re-read the aggregate to understand its own event is an event that did not say
 // what happened. The class PRICE is deliberately not here: it belongs to Scheduling, and an event must
 // not carry another module's state.
+//
+// #3674 — IsTrial added for the same reason MembershipId is here: a consumer deciding whether this
+// booking owes money cannot see the aggregate's own trial marker unless the event carries it.
+// OrderOnBookingConfirmedHandler had two commented guards (membership, zero price) and no way to
+// express a third — the field did not exist in the payload, so a free trial on a priced class passed
+// both guards and got billed in full.
 public sealed record BookingConfirmed(
     TenantId TenantId,
     BookingId BookingId,
     ClientId ClientId,
     SlotId SlotId,
     Guid? MembershipId,
+    bool IsTrial,
     DateTimeOffset OccurredAtUtc);

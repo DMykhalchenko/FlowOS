@@ -134,7 +134,7 @@
                     <span class="ev-row-tx">@(priceKopecks == 0 ? Localizer["Detail.Free"].Value : Money.FromKopecks(priceKopecks).ToDisplay())</span>
                     @* #3259 — free-trial offer for an eligible newcomer, on a priced class. Outlined badge (§ spec),
                        never competes with the dock's «Записатися». *@
-                    @if (_trialEligible && priceKopecks > 0)
+                    @if ((_trialEligible || _myBookingIsTrial) && priceKopecks > 0)
                     {
                         <span class="ev-trial-badge">@Localizer["Detail.TrialBadge"]</span>
                     }
@@ -480,6 +480,11 @@
     private PlatformActorId? _actor;
     // #3259 — this viewer is an eligible newcomer for a free trial on this (priced) slot; drives the price-row badge.
     private bool _trialEligible;
+    // #3674 — the viewer's OWN confirmed booking on this slot is a trial. Distinct from _trialEligible,
+    // which asks whether a NEW trial could still be claimed and rightly goes false the moment this one was
+    // used — without this flag the badge simply vanished after booking, leaving the raw slot price on
+    // screen with no word telling the student it was free.
+    private bool _myBookingIsTrial;
     private bool _isFollowing;
     private bool _isFollowingStudio;
     private string _email = string.Empty;
@@ -647,6 +652,10 @@
                 : null;
             var trialEligible = model is not null && _actor is not null
                 && await Client.GetTrialEligibilityAsync(SlotId, _actor.Value, CancellationToken.None);
+            // #3674 — whether the viewer's OWN booking (if any) is itself a trial, so the badge survives
+            // past the point where GetTrialEligibilityAsync correctly stops offering a new one.
+            var myBookingIsTrial = bookingId is { } bidForTrial && _actor is not null
+                && await Client.IsMyBookingTrialAsync(SlotId, bidForTrial, _actor.Value, CancellationToken.None);
             var following = model?.InstructorActorId is { } tid && _actor is not null
                 && await Follow.IsFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), CancellationToken.None);
             var followingStudio = model is not null && _actor is not null
@@ -658,6 +667,7 @@
             _myBookingId = bookingId;
             _paymentState = paymentState;
             _trialEligible = trialEligible;
+            _myBookingIsTrial = myBookingIsTrial;
             _isFollowing = following;
             _isFollowingStudio = followingStudio;
 

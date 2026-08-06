@@ -139,6 +139,27 @@ public sealed class BookingTests
         Assert.Equal(membershipId, confirmed.MembershipId);
     }
 
+    // #3674 — IsTrial must ride the event, or a consumer deciding whether a confirmed booking owes money
+    // cannot see it at all: OrderOnBookingConfirmedHandler billed the slot's full price on a trial booking
+    // because the field simply did not exist in BookingConfirmed. The control is the same booking made
+    // WITHOUT trialRequested — IsTrial must come back false there, or a fix that hardcoded `true` would
+    // pass the first half of this test for the wrong reason.
+    [Fact]
+    public void BookingConfirmed_CarriesIsTrial()
+    {
+        var trial = BookingAggregate.Create(
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, trialRequested: true);
+        trial.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        Assert.True(trial.DomainEvents.OfType<BookingConfirmed>().Single().IsTrial);
+
+        var ordinary = BookingAggregate.Create(
+            TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow, trialRequested: false);
+        ordinary.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+        Assert.False(ordinary.DomainEvents.OfType<BookingConfirmed>().Single().IsTrial);
+    }
+
     // The membership-covered case is what the order consumer branches on, so the ABSENCE has to be
     // carried just as faithfully as the presence: a null that arrived as an empty Guid would provision a
     // debt for a visit a membership already paid for.

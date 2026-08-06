@@ -59,6 +59,12 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         if (payload.MembershipId is not null)
             return;
 
+        // #3674 — a free trial (TenantTrialPolicy, TrialPricingMode.Free) owes nothing either, for the same
+        // reason: creating an order here would invent a debt the student does not owe. Before IsTrial rode
+        // the event, this handler had no way to see it and billed the slot's full price on a trial booking.
+        if (payload.IsTrial)
+            return;
+
         var tenantId = new TenantId(payload.TenantId.Value);
         var slot = await _slots
             .FindAsync(new ScheduleSlotId(payload.SlotId.Value), tenantId, cancellationToken)
@@ -107,6 +113,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         GuidValue ClientId,
         GuidValue SlotId,
         Guid? MembershipId,
+        bool IsTrial,
         DateTimeOffset OccurredAtUtc);
 
     private sealed record GuidValue(Guid Value);
