@@ -1954,9 +1954,6 @@
   <data name="Detail.ActionFailed" xml:space="preserve">
     <value>Не вдалося.</value>
   </data>
-  <data name="Detail.CancelledNotified" xml:space="preserve">
-    <value>Запис скасовано, викладача повідомлено.</value>
-  </data>
   <data name="Detail.Cancelled" xml:space="preserve">
     <value>Запис скасовано.</value>
   </data>
@@ -2027,10 +2024,7 @@
     <value>Бронь не вимагає оплати — присутність робить акт.</value>
   </data>
   <data name="Detail.CancelWarning" xml:space="preserve">
-    <value>Скасування без причини може вплинути на довіру. Вкажіть причину — викладач отримає сповіщення.</value>
-  </data>
-  <data name="Detail.NotifyTeacher" xml:space="preserve">
-    <value>Повідомити викладача</value>
+    <value>Скасування без причини може вплинути на довіру. Вкажіть причину — вона зберігається в записі про бронювання.</value>
   </data>
   <data name="Detail.ClassNotStarted" xml:space="preserve">
     <value>Заняття ще не розпочато.</value>
