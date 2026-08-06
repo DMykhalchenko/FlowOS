@@ -389,9 +389,12 @@ public static class AccountEndpoints
     }
 
     private static async Task<IResult> HandleForgotPassword(
+        HttpContext ctx,
         UserManager<FlowOSUser> userManager,
         IPasswordResetMailer mailer,
-        [Microsoft.AspNetCore.Mvc.FromForm] ForgotPasswordRequest request)
+        IConfiguration configuration,
+        [Microsoft.AspNetCore.Mvc.FromForm] ForgotPasswordRequest request,
+        CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(request.Email))
         {
@@ -399,12 +402,27 @@ public static class AccountEndpoints
             if (user is not null)
             {
                 var token = await userManager.GeneratePasswordResetTokenAsync(user);
-                await mailer.SendAsync(user.Email!, token);
+                await mailer.SendAsync(user.Email!, token, ResolveAccountBaseUrl(ctx.Request, configuration), cancellationToken);
             }
         }
 
-        // Always redirect to the same "sent" state to avoid user enumeration.
+        // Always redirect to the same "sent" state to avoid user enumeration — INCLUDING when the send
+        // failed. The answer the page gives is deliberately independent of whether the address exists and
+        // of whether the mail left the building; branching on either would turn this form into an oracle
+        // for which addresses are registered. The failure is recorded in the log by the mailer, which is
+        // where an operator can act on it, and is not surfaced here.
         return Results.Redirect("/account/forgot-password?sent=true");
+    }
+
+    // Same shape as the Telegram webhook base URL (TelegramAdminEndpoints): configuration wins, the request
+    // is the fallback. It matters more here than there — a reset link is followed by a person, not a server,
+    // so behind a proxy that rewrites Host the configured value is the only one that reaches them.
+    private static string ResolveAccountBaseUrl(HttpRequest request, IConfiguration configuration)
+    {
+        var configured = configuration["Account:BaseUrl"];
+        return string.IsNullOrWhiteSpace(configured)
+            ? $"{request.Scheme}://{request.Host}"
+            : configured;
     }
 
     // #2649 — CHANGE **OR SET**. A person who signed in with Google has no password at all, so "change" is a
