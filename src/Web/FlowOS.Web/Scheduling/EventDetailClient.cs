@@ -82,11 +82,18 @@ public sealed record BookingPaymentState(BookingPayFlow Flow, long PriceKopecks,
     //
     // `CanPay` reads a missing order as "may be owed", because the caller is the one who knows the price.
     // That is right for a payer who has already declared intent, and wrong for deciding whether to raise
-    // the subject at all — the commonest reason an order is missing is that NOTHING is owed: a booking
-    // drawn from a membership provisions no order (OrderOnBookingConfirmedHandler returns early on
-    // MembershipId), and neither does a free or trial class. Offering «Сплатити» there tells a student
-    // they owe money for a class their membership already covered, and taking it provisions the order that
-    // makes the debt real.
+    // the subject at all — the commonest reason an order is missing is that NOTHING is owed:
+    // `OrderOnBookingConfirmedHandler` returns early on a membership, on an unpriced or zero-priced class,
+    // and (since #3674) on a trial. Offering «Сплатити» there tells a student they owe money for a class
+    // their membership already covered, and taking it provisions the order that makes the debt real.
+    //
+    // #3678 — that trial clause was written HERE before it was true in the handler, and the sentence is
+    // the reason #3674 went unnoticed. `BookingConfirmed` carried no trial marker at all, so the handler
+    // could not have skipped a trial however much this comment said it did: a free trial on a priced class
+    // passed both guards and was billed the full price. The membership half had been read off the code;
+    // the trial half was added because it sounded symmetrical, and a plausible sentence in the place
+    // people consult is worse than no sentence — it answers the question and stops the reading.
+    // Every clause in this list is now one that `OrderOnBookingConfirmedHandler` actually implements.
     public bool OwesPayment => NeedsPayment && HasOutstandingDebt;
 }
 
