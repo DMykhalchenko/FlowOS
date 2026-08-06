@@ -12,5 +12,9 @@ public interface IPlatformContentPageRepository
     Task<bool> SlugExistsAsync(PlatformActorId actorId, Slug slug, CancellationToken ct);
     Task AddAsync(PlatformContentPage page, CancellationToken ct);
     Task<PagedResult<ContentPageListItemDto>> GetPagedAsync(PlatformActorId actorId, ContentPageStatus? status, PageRequest page, CancellationToken ct);
+
+    // #3726 — every Published actor page, across all actors, for /sitemap.xml. See the twin on
+    // IContentPageRepository for why this one read is not actor-scoped and why it is unpaged.
+    Task<IReadOnlyList<PublishedPlatformContentPageRef>> ListPublishedPagesAsync(CancellationToken ct);
     Task SaveChangesAsync(CancellationToken ct);
 }

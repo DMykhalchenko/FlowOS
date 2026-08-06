@@ -65,6 +65,23 @@ public sealed class ContentPageRepository : IContentPageRepository
         return ids.ToHashSet();
     }
 
+    public async Task<IReadOnlyList<PublishedContentPageRef>> ListPublishedPagesAsync(CancellationToken cancellationToken)
+    {
+        // `Slug` is a value object mapped by a CONVERTER, so `p.Slug.Value` cannot be translated and the
+        // provider throws — the exact defect that made /sitemap.xml answer 500 (#3658). The property
+        // itself IS the column and projects fine; `.Value` is read in memory afterwards.
+        var rows = await _db.ContentPages
+            .Where(p => p.Status == ContentPageStatus.Published)
+            .Select(p => new { p.TenantId, p.Slug })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows
+            .Where(row => !string.IsNullOrWhiteSpace(row.Slug.Value))
+            .Select(row => new PublishedContentPageRef(row.TenantId, row.Slug.Value))
+            .ToList();
+    }
+
     public Task AddAsync(ContentPage page, CancellationToken cancellationToken)
     {
         _db.ContentPages.Add(page);

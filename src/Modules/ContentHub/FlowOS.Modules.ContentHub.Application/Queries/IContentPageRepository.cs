@@ -27,6 +27,16 @@ public interface IContentPageRepository
     // to de-duplicate.
     Task<IReadOnlySet<TenantId>> ListTenantIdsWithPublishedPageAsync(IReadOnlyCollection<TenantId> candidateTenantIds, CancellationToken cancellationToken);
 
+    // #3726 — every Published page on the platform, across all tenants, for /sitemap.xml. The one read
+    // here that is deliberately NOT tenant-scoped: a sitemap is a cross-tenant document by definition,
+    // and a per-tenant loop would issue one query per studio to build one file.
+    //
+    // Unpaged for the same reason GetAllByTenantAsync is (#2510): the sitemap protocol's own bound is
+    // 50,000 URLs per file, so a cap below that would silently drop pages from the index while the file
+    // still looked valid — the failure this issue exists to fix, reintroduced one layer down. When the
+    // platform approaches that bound the answer is a sitemap index, not a LIMIT.
+    Task<IReadOnlyList<PublishedContentPageRef>> ListPublishedPagesAsync(CancellationToken cancellationToken);
+
     Task AddAsync(ContentPage page, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

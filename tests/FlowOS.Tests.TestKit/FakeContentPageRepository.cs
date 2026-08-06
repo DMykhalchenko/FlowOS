@@ -34,6 +34,12 @@ public sealed class FakeContentPageRepository : IContentPageRepository
                   .Select(p => p.TenantId)
                   .ToHashSet());
 
+    public Task<IReadOnlyList<PublishedContentPageRef>> ListPublishedPagesAsync(CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<PublishedContentPageRef>>(
+            _pages.Where(p => p.Status == ContentPageStatus.Published)
+                  .Select(p => new PublishedContentPageRef(p.TenantId, p.Slug.Value))
+                  .ToList());
+
     public Task<(IReadOnlyList<ContentPage> Items, int TotalCount)> GetPagedAsync(
         TenantId tenantId, ContentPageStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
     {

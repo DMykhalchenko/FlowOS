@@ -22,6 +22,13 @@ internal sealed class FakePractitionerProfileRepository : IPractitionerProfileRe
         return Task.FromResult(profile);
     }
 
+    public Task<IReadOnlyList<PublicPractitionerRef>> ListPublicProfilesAsync(CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<PublicPractitionerRef>>(
+            _store.Values
+                .Where(p => p.Status == PractitionerStatus.Active)
+                .Select(p => new PublicPractitionerRef(p.ActorId, p.Slug.Value))
+                .ToList());
+
     public Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(
         string disciplineName, int skip, int take, CancellationToken cancellationToken)
     {

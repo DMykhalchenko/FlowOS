@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace FlowOS.Tests.Architecture.Web;
 
 /// <summary>
@@ -30,12 +28,6 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </remarks>
 public sealed class StorefrontDiscoveryGraphCoverageTests
 {
-    private static readonly string PublicPagesDir = Path.Combine(
-        FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Public");
-
-    private static readonly Regex AllowAnonymous = new(@"@attribute\s+\[AllowAnonymous\]", RegexOptions.Compiled);
-    private static readonly Regex PageRoute = new(@"@page\s+""", RegexOptions.Compiled);
-
     /// Storefront pages that carry the visitor onward, with the edge each owes (page-canon §6 table).
     private static readonly Dictionary<string, string> EdgesOwed = new(StringComparer.Ordinal)
     {
@@ -69,7 +61,6 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
     public void EveryAnonymousStorefrontPage_HasADiscoveryGraphDecisionRecorded()
     {
         var unclassified = AnonymousPublicPages()
-            .Select(page => page.Name)
             .Where(name => !EdgesOwed.ContainsKey(name) && !Terminal.ContainsKey(name))
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
@@ -94,7 +85,7 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
     [Fact]
     public void Guard_SeesTheStorefrontItPolices()
     {
-        var pages = AnonymousPublicPages().Select(page => page.Name).ToArray();
+        var pages = AnonymousPublicPages().ToArray();
 
         Assert.Contains("StudioPublicHomePage.razor", pages);
         Assert.Contains("PublicContentPage.razor", pages);
@@ -114,24 +105,11 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
             + "Delete the entry, or fix the sweep.");
     }
 
-    private static IEnumerable<(string Name, string Markup)> AnonymousPublicPages() =>
-        Directory
-            .EnumerateFiles(PublicPagesDir, "*.razor", SearchOption.AllDirectories)
-            .Select(file => (Name: Path.GetFileName(file), Markup: File.ReadAllText(file)))
-            .Where(page => PageRoute.IsMatch(page.Markup) && AllowAnonymous.IsMatch(page.Markup));
-
-    private static string FindRepoRoot()
-    {
-        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
-        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
-            return envRoot;
-        var current = AppContext.BaseDirectory;
-        while (!string.IsNullOrWhiteSpace(current))
-        {
-            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
-                return current;
-            current = Directory.GetParent(current)?.FullName ?? string.Empty;
-        }
-        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
-    }
+    // #3726 — the sweep moved to PublicPageSweep, shared with SitemapCoverageTests. It had been copied
+    // verbatim into that guard, which meant the instrument BOTH guards depend on existed twice: each
+    // one's "does the sweep still see the surface" control vouched only for its own copy, so a moved
+    // directory could blind one while the other stayed green. Scoped to the storefront folder here
+    // deliberately — this guard is about the funnel, not about every anonymous page.
+    private static IEnumerable<string> AnonymousPublicPages() =>
+        PublicPageSweep.AnonymousPageFiles(PublicPageSweep.StorefrontRoot);
 }

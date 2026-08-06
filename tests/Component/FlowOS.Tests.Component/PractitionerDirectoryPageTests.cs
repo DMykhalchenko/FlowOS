@@ -1,5 +1,6 @@
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
@@ -326,6 +327,16 @@ public sealed class PractitionerDirectoryPageTests : FlowOSTestContext
                 throw Throws;
 
             return Task.FromResult((Items, HasMore));
+        }
+
+        public Task<IReadOnlyList<ListableStudioRef>> GetAllListableStudiosAsync(
+            CancellationToken cancellationToken)
+        {
+            if (Throws is not null)
+                throw Throws;
+
+            return Task.FromResult<IReadOnlyList<ListableStudioRef>>(
+                Items.Select(item => new ListableStudioRef(TenantId.New(), item.Slug)).ToList());
         }
     }
 }

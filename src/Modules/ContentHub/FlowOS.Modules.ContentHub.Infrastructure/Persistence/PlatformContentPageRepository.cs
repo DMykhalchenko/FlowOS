@@ -25,6 +25,22 @@ public sealed class PlatformContentPageRepository : IPlatformContentPageReposito
     public Task<bool> SlugExistsAsync(PlatformActorId actorId, Slug slug, CancellationToken ct)
         => _db.PlatformContentPages.AnyAsync(p => p.ActorId == actorId && p.Slug == slug, ct);
 
+    public async Task<IReadOnlyList<PublishedPlatformContentPageRef>> ListPublishedPagesAsync(CancellationToken ct)
+    {
+        // `Slug` is converter-mapped; project the property, read `.Value` in memory. See the twin on
+        // ContentPageRepository and the #3658 note in SitemapEndpoints for what happens otherwise.
+        var rows = await _db.PlatformContentPages
+            .Where(p => p.Status == ContentPageStatus.Published)
+            .Select(p => new { p.ActorId, p.Slug })
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+
+        return rows
+            .Where(row => !string.IsNullOrWhiteSpace(row.Slug.Value))
+            .Select(row => new PublishedPlatformContentPageRef(row.ActorId, row.Slug.Value))
+            .ToList();
+    }
+
     public async Task<PagedResult<ContentPageListItemDto>> GetPagedAsync(
         PlatformActorId actorId, ContentPageStatus? statusFilter, PageRequest page, CancellationToken ct)
     {

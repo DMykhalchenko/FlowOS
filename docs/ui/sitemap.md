@@ -33,11 +33,19 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | Route | Page | Kind | Layout | Auth |
 |---|---|---|---|---|
 | `/` | `Home.razor` | `page` | LandingLayout | anon |
+| `/practitioners` | `Public/PractitionerDirectoryPage.razor` | `page` | LandingLayout | anon |
 | `/p/{Slug}` | `Public/PractitionerPublicProfilePage.razor` | `page` | LandingLayout | anon |
 | `/p/{ActorSlug}/pages/{PageSlug}` | `Public/PlatformContentPublicPage.razor` | `drill-in` | LandingLayout | anon |
 | `/pages/{TenantSlug}/{Slug}` | `Public/PublicContentPage.razor` | `drill-in` | LandingLayout | anon |
+| `/s/{Slug}` | `Public/StudioPublicHomePage.razor` | `page` | LandingLayout | anon |
 | `/s/{Slug}/classes` | `Public/StudioClassesPage.razor` | `page` | LandingLayout | anon |
 | `/s/{Slug}/book/{SlotId:guid}` | `Public/BookingPage.razor` | `drill-in` | LandingLayout | **auth** |
+| `/bring-flowos` | `Public/ConversionFormPage.razor` | `page` | LandingLayout | anon |
+| `/privacy` · `/terms` | `Public/LegalDocumentPage.razor` | `page` | LandingLayout | anon |
+
+> This table is the **route surface**; it is not the same list as what `/sitemap.xml` advertises, and
+> conflating the two is how four of these routes stayed out of search (#3726). Which routes are
+> advertised, and under which predicate, is ratified in `page-canon.md` §6.
 
 > The public funnel is served on `LandingLayout` (page-canon §130/§137); a guard
 > (`PublicFunnelLandingLayoutGuardTests`) keeps `/p` · `/s` · `/pages` off the authenticated

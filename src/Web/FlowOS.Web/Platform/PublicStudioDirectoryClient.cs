@@ -1,5 +1,7 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -23,7 +25,27 @@ public interface IPublicStudioDirectoryClient
     // sparse or empty window does not by itself mean nothing further exists.
     Task<(IReadOnlyList<StudioDirectoryListItemDto> Items, bool HasMore)> GetListableStudiosAsync(
         int take, CancellationToken cancellationToken);
+
+    // #3726 — every listable studio, unwindowed, for /sitemap.xml. It exists so that the sitemap and the
+    // catalog cannot disagree about which studios are public: before this, the catalog applied the
+    // listability rule above while the sitemap enumerated every Active tenant, so a studio the catalog
+    // deliberately withheld was still handed to search engines. An opt-in that one public surface of two
+    // honours is not an opt-in, so the predicate lives in ONE place and both callers reach it here.
+    Task<IReadOnlyList<ListableStudioRef>> GetAllListableStudiosAsync(CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// A listable studio, reduced to what a public URL needs (#3726): the slug builds the address, and the
+/// tenant id is the join key for anything the studio owns — a published content page carries its owner's
+/// <c>TenantId</c>, so <c>/pages/{tenantSlug}/{pageSlug}</c> cannot be built without both halves.
+/// </summary>
+/// <remarks>
+/// Carrying the id here is what keeps the listability rule in ONE place. The first version of this fix
+/// returned slugs only, so the caller had to re-query the tenant table to map ids to slugs and then
+/// intersect the two results on a string — which restated "a tenant is Active" a third time and made the
+/// shared predicate true only for the studio URLs, not for the pages hanging off them.
+/// </remarks>
+public sealed record ListableStudioRef(TenantId TenantId, string Slug);
 
 public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
 {
@@ -54,24 +76,58 @@ public sealed class PublicStudioDirectoryClient : IPublicStudioDirectoryClient
         if (candidates.Count == 0)
             return ([], hasMore);
 
+        var listable = await SelectListableAsync(sp, candidates, cancellationToken).ConfigureAwait(false);
+        return (listable.Select(t => new StudioDirectoryListItemDto(t.Name, t.Slug, t.AddressLocality)).ToList(), hasMore);
+    }
+
+    public async Task<IReadOnlyList<ListableStudioRef>> GetAllListableStudiosAsync(
+        CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        // Unpaged, in one read. A sitemap wants the whole set by definition, and asking for more rows
+        // than exist costs nothing — whereas a page size below the total would silently truncate the
+        // index, which is the very defect #3726 exists to fix, reintroduced one layer down.
+        var (candidates, _) = await sp.GetRequiredService<ITenantRepository>()
+            .ListActiveAsync(0, int.MaxValue, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (candidates.Count == 0)
+            return [];
+
+        var listable = await SelectListableAsync(sp, candidates, cancellationToken).ConfigureAwait(false);
+
+        return listable
+            .Where(t => !string.IsNullOrWhiteSpace(t.Slug))
+            .Select(t => new ListableStudioRef(t.Id, t.Slug))
+            .ToList();
+    }
+
+    /// <summary>
+    /// The listability rule itself — the single place it is expressed (#3726). Both public surfaces that
+    /// answer "which studios are public" route through here, so neither can drift from the other.
+    /// </summary>
+    private static async Task<IReadOnlyList<Tenant>> SelectListableAsync(
+        IServiceProvider sp, IReadOnlyList<Tenant> candidates, CancellationToken cancellationToken)
+    {
+        var pages = sp.GetRequiredService<IContentPageRepository>();
+        var slots = sp.GetRequiredService<IScheduleSlotRepository>();
         var candidateIds = candidates.Select(t => t.Id).ToList();
 
-        var publishedTenantIds = await sp.GetRequiredService<IContentPageRepository>()
+        var publishedTenantIds = await pages
             .ListTenantIdsWithPublishedPageAsync(candidateIds, cancellationToken)
             .ConfigureAwait(false);
 
         var now = DateTimeOffset.UtcNow;
-        var bookableTenantIds = (await sp.GetRequiredService<IScheduleSlotRepository>()
+        var bookableTenantIds = (await slots
                 .GetBookingOpenByTenantIdsAndDateRangeAsync(candidateIds, now, now.Add(BookableHorizon), cancellationToken)
                 .ConfigureAwait(false))
             .Select(s => s.TenantId)
             .ToHashSet();
 
-        var listable = candidates
+        return candidates
             .Where(t => publishedTenantIds.Contains(t.Id) || bookableTenantIds.Contains(t.Id))
-            .Select(t => new StudioDirectoryListItemDto(t.Name, t.Slug, t.AddressLocality))
             .ToList();
-
-        return (listable, hasMore);
     }
 }

@@ -240,9 +240,10 @@ dependency direction.
 
 `<PageTitle>` + meta description + `<link rel="canonical" href="{BaseUri}practitioners">` — canonical
 is **unfiltered**, so the 37 filter permutations do not present themselves as 37 pages of near-identical
-content. `JsonLdSchemas` carries no `ItemList` today; emitting one for the result set, and the
-sitemap entry for this route, belong to the epic's own SEO sweep (#3606) rather than being invented
-here in a second place.
+content. `JsonLdSchemas` carries no `ItemList` today; emitting one for the result set belongs to the epic's own
+SEO sweep (#3606) rather than being invented here in a second place. The **sitemap entry for this route
+now exists** (#3726) — `/practitioners` is advertised as a static entry; which routes are advertised is
+ratified in `page-canon.md` §6, not per page, because it is a property of the surface.
 
 ## Discrepancies / backlog
 
