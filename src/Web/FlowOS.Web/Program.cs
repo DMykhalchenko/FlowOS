@@ -369,6 +369,15 @@ builder.Services.AddOutputCache(options =>
             ?? "anon";
         return new KeyValuePair<string, string>("tenant", tenantId);
     }));
+    // #3726 — /sitemap.xml is anonymous and identical for every caller, so it varies by nothing a user
+    // carries. It does vary by HOST: `Seo:BaseUrl` is configured in staging and production, but falls
+    // back to the request's own scheme and host when it is not, and a cache that ignored that would serve
+    // one host's absolute URLs to another. Fifteen minutes because the underlying facts — a published
+    // page, a studio becoming listable — change on the order of hours, and a crawler that re-fetches
+    // sooner is re-fetching for its own reasons, not because we changed.
+    options.AddPolicy("sitemap", p => p
+        .Expire(TimeSpan.FromMinutes(15))
+        .VaryByValue(ctx => new KeyValuePair<string, string>("host", ctx.Request.Host.Value ?? string.Empty)));
 });
 
 // #3345 — staging and prod run behind a Cloudflare Tunnel that terminates TLS and forwards plain

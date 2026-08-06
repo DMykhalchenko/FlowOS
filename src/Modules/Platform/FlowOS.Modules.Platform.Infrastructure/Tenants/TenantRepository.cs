@@ -23,7 +23,11 @@ public sealed class TenantRepository : ITenantRepository, ITenantStatusQuery
 
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
         var items = await query
-            .OrderBy(t => t.Name)
+            // #3726 — `Name` alone is not a total order, and this method is PAGED: rows with equal names
+            // can come back in a different order between two queries, so the catalog can show a studio
+            // twice or skip it entirely between pages. Adding the id makes the ordering total, which is
+            // the property every paged caller was already assuming.
+            .OrderBy(t => t.Name).ThenBy(t => t.Id)
             .Skip(skip)
             .Take(take)
             .ToListAsync(cancellationToken)

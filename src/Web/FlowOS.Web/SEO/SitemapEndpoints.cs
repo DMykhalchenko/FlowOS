@@ -1,7 +1,6 @@
-using FlowOS.Modules.Platform.Domain.Tenants;
-using FlowOS.Modules.Platform.Infrastructure.Persistence;
-using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Web.Platform;
 using System.Text;
 using System.Xml;
 
@@ -11,41 +10,107 @@ internal static class SitemapEndpoints
 {
     internal static IEndpointRouteBuilder MapSitemapEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/sitemap.xml", HandleAsync).AllowAnonymous();
+        // Cached because this is an anonymous URL that robots.txt actively points crawlers at, and every
+        // hit runs four unpaged cross-tenant reads. The content changes when a studio publishes a page or
+        // opens a class — hours apart at best — so a short window costs nothing in freshness and takes the
+        // endpoint off the "one crawler, N queries" path entirely.
+        endpoints.MapGet("/sitemap.xml", HandleAsync).AllowAnonymous().CacheOutput("sitemap");
         return endpoints;
     }
 
+    /// <summary>
+    /// Builds the advertised public surface (#3726).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The rule this method exists to keep: <b>every URL listed here must render real content.</b> A
+    /// sitemap is a recommendation to a search engine, and a recommended address that answers with a
+    /// "not found" body is a soft-404 — worse than an omission, because the crawler indexes it as a real
+    /// page. That is not hypothetical here: a missing slug on the public surface still answers HTTP 200
+    /// (#3719), so an over-broad sitemap and that defect compound into "we hand search engines empty
+    /// pages", each half looking like cosmetics on its own.
+    /// </para>
+    /// <para>
+    /// So each enumeration below carries the SAME predicate as the page it advertises: a studio must be
+    /// listable by the catalog's rule, a content page must be Published, a practitioner profile must be
+    /// Active. Before #3726 none of the three held — the sitemap listed every Active tenant, no content
+    /// pages at all, and every practitioner profile regardless of status, including Draft, Suspended and
+    /// Deleted ones that <c>/p/{slug}</c> itself hides.
+    /// </para>
+    /// </remarks>
     private static async Task HandleAsync(
         HttpRequest request,
-        PlatformDbContext platform,
-        PractitionerDbContext practitioner,
+        IPublicStudioDirectoryClient studios,
+        IContentPageRepository tenantPages,
+        IPlatformContentPageRepository actorPages,
+        IPractitionerProfileRepository practitioners,
         IConfiguration configuration,
         CancellationToken ct)
     {
         var baseUrl = ResolveBaseUrl(request, configuration);
 
-        var tenantSlugs = await platform.Tenants
-            .Where(t => t.Status == TenantStatus.Active && t.Slug != string.Empty)
-            .Select(t => t.Slug)
-            .ToListAsync(ct);
+        // Each of the four reads applies its own module's public-visibility rule, and none of them
+        // restates one here. That is the whole design: a predicate copied into this file is a predicate
+        // that will not be updated when the page's own changes.
+        var studioSlugByTenantId = (await studios.GetAllListableStudiosAsync(ct))
+            .ToDictionary(studio => studio.TenantId, studio => studio.Slug);
 
-        // #3658 — `Slug` is a value object mapped by a CONVERTER (`slug => slug.Value`,
-        // PractitionerProfileConfiguration), so EF maps the property as a whole and cannot translate
-        // `p.Slug.Value` inside a predicate or projection: the provider threw and every request to
-        // /sitemap.xml answered 500, while robots.txt kept pointing crawlers at it.
-        //
-        // The property itself translates — it is the column. So the read selects `p.Slug`, and the
-        // emptiness guard (defensive: the domain type does not permit a blank slug) runs in memory,
-        // over a set that is bounded by the number of public profiles and was being materialised whole
-        // anyway. Do not "simplify" this back to `.Where(p => p.Slug.Value != ...)`.
-        var practitionerSlugs = (await practitioner.PractitionerProfiles
-                .Select(p => p.Slug)
-                .ToListAsync(ct))
-            .Select(slug => slug.Value)
-            .Where(value => !string.IsNullOrWhiteSpace(value))
-            .ToList();
+        var publicPractitioners = await practitioners.ListPublicProfilesAsync(ct);
+        var practitionerSlugByActorId = publicPractitioners.ToDictionary(p => p.ActorId, p => p.Slug);
 
-        var xml = SitemapGenerator.Build(baseUrl, tenantSlugs, practitionerSlugs);
+        var publishedTenantPages = await tenantPages.ListPublishedPagesAsync(ct);
+        var publishedActorPages = await actorPages.ListPublishedPagesAsync(ct);
+
+        var entries = new List<SitemapEntry>
+        {
+            new("/", "weekly", "1.0"),
+
+            // The catalog — the one entry point to everything below, and the page whose own spec defers
+            // its sitemap entry to the SEO sweep (#3606). This closes that deferral.
+            new("/practitioners", "daily", "0.9"),
+
+            new("/privacy", "yearly", "0.1"),
+            new("/terms", "yearly", "0.1"),
+        };
+
+        foreach (var slug in studioSlugByTenantId.Values)
+        {
+            // The storefront front door FIRST, and at a higher priority than the schedule. Before #3726
+            // the sitemap pointed search at /s/{slug}/classes and never at /s/{slug} — so the address we
+            // advertised for a studio was its class list, which on 15.08 opens without booking and may be
+            // empty, rather than the page that says who the studio is.
+            entries.Add(new($"/s/{slug}", "weekly", "0.8"));
+            entries.Add(new($"/s/{slug}/classes", "daily", "0.7"));
+        }
+
+        foreach (var page in publishedTenantPages)
+        {
+            // A page whose studio the catalog withholds must not reach search through this door instead —
+            // and because the dictionary IS the listable set, that is one lookup rather than a second
+            // predicate.
+            if (studioSlugByTenantId.TryGetValue(page.TenantId, out var tenantSlug))
+                entries.Add(new($"/pages/{tenantSlug}/{page.Slug}", "monthly", "0.6"));
+        }
+
+        foreach (var practitioner in publicPractitioners)
+            entries.Add(new($"/p/{practitioner.Slug}", "weekly", "0.7"));
+
+        foreach (var page in publishedActorPages)
+        {
+            // An actor page's URL needs the author's slug, which lives in the Practitioner module. An
+            // actor with no public profile has no address to advertise — skipping is the correct outcome,
+            // not a guessed segment.
+            if (practitionerSlugByActorId.TryGetValue(page.ActorId, out var actorSlug))
+                entries.Add(new($"/p/{actorSlug}/pages/{page.Slug}", "monthly", "0.6"));
+        }
+
+        // Sorted once, at the point the list is finished. Crawlers do not care about order, but a stable
+        // document makes a diff between two fetches readable — and sorting each enumeration separately
+        // would have sorted content pages by PAGE slug while the URL leads with the TENANT slug, which
+        // looks ordered and is not.
+        var xml = SitemapGenerator.Build(
+            baseUrl,
+            entries.OrderBy(entry => entry.Path, StringComparer.Ordinal).ToList());
         request.HttpContext.Response.ContentType = "application/xml; charset=utf-8";
         await request.HttpContext.Response.WriteAsync(xml, ct);
     }
@@ -61,7 +126,7 @@ internal static class SitemapEndpoints
 
 internal static class SitemapGenerator
 {
-    internal static string Build(string baseUrl, IReadOnlyList<string> tenantSlugs, IReadOnlyList<string> practitionerSlugs)
+    internal static string Build(string baseUrl, IReadOnlyList<SitemapEntry> entries)
     {
         baseUrl = baseUrl.TrimEnd('/');
         var sb = new StringBuilder();
@@ -79,13 +144,8 @@ internal static class SitemapGenerator
         writer.WriteStartDocument();
         writer.WriteStartElement("urlset", "http://www.sitemaps.org/schemas/sitemap/0.9");
 
-        WriteUrl(writer, baseUrl.TrimEnd('/') + "/", "weekly", "1.0");
-
-        foreach (var slug in tenantSlugs)
-            WriteUrl(writer, $"{baseUrl}/s/{slug}/classes", "daily", "0.8");
-
-        foreach (var slug in practitionerSlugs)
-            WriteUrl(writer, $"{baseUrl}/p/{slug}", "weekly", "0.7");
+        foreach (var entry in entries)
+            WriteUrl(writer, baseUrl + entry.Path, entry.ChangeFrequency, entry.Priority);
 
         writer.WriteEndElement();
         writer.WriteEndDocument();

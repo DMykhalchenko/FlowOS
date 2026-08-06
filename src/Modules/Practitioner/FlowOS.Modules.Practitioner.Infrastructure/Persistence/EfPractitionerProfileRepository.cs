@@ -41,6 +41,24 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
             .Take(take)];
     }
 
+    public async Task<IReadOnlyList<PublicPractitionerRef>> ListPublicProfilesAsync(CancellationToken cancellationToken)
+    {
+        // `Slug` is a value object mapped by a CONVERTER, so `p.Slug.Value` cannot be translated and the
+        // provider throws — the defect that made /sitemap.xml answer 500 for as long as #3658 lasted.
+        // The property itself IS the column and projects fine; `.Value` is read in memory afterwards.
+        // `Status` has no converter, so that half of the predicate runs in SQL.
+        var rows = await _db.PractitionerProfiles
+            .Where(p => p.Status == PractitionerStatus.Active)
+            .Select(p => new { p.ActorId, p.Slug })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows
+            .Where(row => !string.IsNullOrWhiteSpace(row.Slug.Value))
+            .Select(row => new PublicPractitionerRef(row.ActorId, row.Slug.Value))
+            .ToList();
+    }
+
     public async Task<IReadOnlyList<PractitionerProfile>> SearchAsync(
         IReadOnlyList<string>? disciplineNames,
         string? elementCluster,

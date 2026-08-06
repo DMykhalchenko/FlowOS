@@ -3,49 +3,67 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.Web.Middleware;
 
+/// <summary>
+/// The generator's own contract: render a decided list of entries as a valid sitemap document.
+/// </summary>
+/// <remarks>
+/// Since #3726 it no longer decides anything — it took two lists of slugs and built the paths itself,
+/// which is precisely why it could only emit the two URL shapes written into it. What is public is now
+/// decided in <c>SitemapEndpoints.HandleAsync</c>, where the predicates live; these tests can therefore
+/// only prove the rendering is correct, and deliberately say nothing about the URL SET. That claim needs
+/// a database and belongs to <c>SitemapEndpointTests</c> — a distinction worth keeping, because this
+/// suite was fully green while the endpoint it covers was answering 500 to every request (#3658).
+/// </remarks>
 public sealed class SitemapGeneratorTests
 {
     private const string BaseUrl = "https://studio.example.com";
 
-    [Fact]
-    public void Always_includes_home_url()
-    {
-        var xml = SitemapGenerator.Build(BaseUrl, [], []);
+    private static SitemapEntry Entry(string path) => new(path, "weekly", "0.5");
 
-        Assert.Contains($"{BaseUrl}/", xml);
+    [Fact]
+    public void Renders_one_url_element_per_entry()
+    {
+        var xml = SitemapGenerator.Build(BaseUrl, [Entry("/"), Entry("/practitioners"), Entry("/s/yoga")]);
+
+        var document = System.Xml.Linq.XDocument.Parse(xml);
+        System.Xml.Linq.XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
+
+        Assert.Equal(3, document.Root!.Elements(ns + "url").Count());
     }
 
     [Fact]
-    public void Includes_tenant_classes_url_for_each_studio_slug()
+    public void Prefixes_every_path_with_the_base_url()
     {
-        var xml = SitemapGenerator.Build(BaseUrl, ["yoga-studio", "pilates-hub"], []);
+        var xml = SitemapGenerator.Build(BaseUrl, [Entry("/s/yoga-studio"), Entry("/p/anna-yoga")]);
 
-        Assert.Contains($"{BaseUrl}/s/yoga-studio/classes", xml);
-        Assert.Contains($"{BaseUrl}/s/pilates-hub/classes", xml);
-    }
-
-    [Fact]
-    public void Includes_practitioner_profile_url_for_each_slug()
-    {
-        var xml = SitemapGenerator.Build(BaseUrl, [], ["anna-yoga", "boris-pilates"]);
-
+        Assert.Contains($"{BaseUrl}/s/yoga-studio", xml);
         Assert.Contains($"{BaseUrl}/p/anna-yoga", xml);
-        Assert.Contains($"{BaseUrl}/p/boris-pilates", xml);
     }
 
     [Fact]
-    public void Entry_count_matches_one_plus_tenant_plus_practitioner()
+    public void Carries_the_changefreq_and_priority_of_each_entry()
     {
-        var xml = SitemapGenerator.Build(BaseUrl, ["s1", "s2"], ["p1"]);
+        var xml = SitemapGenerator.Build(BaseUrl, [new SitemapEntry("/s/yoga", "daily", "0.8")]);
 
-        var count = xml.Split("<url>", StringSplitOptions.None).Length - 1;
-        Assert.Equal(4, count); // home + 2 studios + 1 practitioner
+        Assert.Contains("<changefreq>daily</changefreq>", xml);
+        Assert.Contains("<priority>0.8</priority>", xml);
+    }
+
+    [Fact]
+    public void An_empty_entry_list_still_produces_a_valid_empty_urlset()
+    {
+        var xml = SitemapGenerator.Build(BaseUrl, []);
+
+        var document = System.Xml.Linq.XDocument.Parse(xml);
+        System.Xml.Linq.XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
+
+        Assert.Empty(document.Root!.Elements(ns + "url"));
     }
 
     [Fact]
     public void Output_is_valid_sitemap_xml_with_correct_namespace()
     {
-        var xml = SitemapGenerator.Build(BaseUrl, [], []);
+        var xml = SitemapGenerator.Build(BaseUrl, [Entry("/")]);
 
         Assert.Contains("http://www.sitemaps.org/schemas/sitemap/0.9", xml);
         Assert.StartsWith("<?xml", xml.TrimStart());
@@ -54,7 +72,7 @@ public sealed class SitemapGeneratorTests
     [Fact]
     public void Trailing_slash_on_base_url_is_normalised()
     {
-        var xml = SitemapGenerator.Build(BaseUrl + "/", ["yoga"], []);
+        var xml = SitemapGenerator.Build(BaseUrl + "/", [Entry("/s/yoga/classes")]);
 
         Assert.Contains($"{BaseUrl}/s/yoga/classes", xml);
         Assert.DoesNotContain($"{BaseUrl}//s/yoga/classes", xml);
@@ -69,24 +87,9 @@ public sealed class SitemapGeneratorTests
     [Fact]
     public void Xml_declaration_states_utf8_to_match_the_bytes_that_are_served()
     {
-        var xml = SitemapGenerator.Build(BaseUrl, ["yoga"], ["anna-yoga"]);
+        var xml = SitemapGenerator.Build(BaseUrl, [Entry("/s/yoga"), Entry("/p/anna-yoga")]);
 
         Assert.Contains("encoding=\"utf-8\"", xml, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("utf-16", xml, StringComparison.OrdinalIgnoreCase);
-    }
-
-    // The control for the test above: a document that declares the right encoding is worth nothing if it
-    // does not parse. Without this, deleting the declaration entirely would satisfy "does not contain
-    // utf-16" and still ship a broken sitemap.
-    [Fact]
-    public void Output_parses_as_xml_and_carries_one_url_element_per_entry()
-    {
-        var xml = SitemapGenerator.Build(BaseUrl, ["yoga", "pilates"], ["anna-yoga"]);
-
-        var document = System.Xml.Linq.XDocument.Parse(xml);
-        System.Xml.Linq.XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
-
-        // home + two studios + one practitioner
-        Assert.Equal(4, document.Root!.Elements(ns + "url").Count());
     }
 }

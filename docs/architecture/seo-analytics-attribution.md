@@ -16,8 +16,16 @@ Define the growth architecture for FlowOS public properties and tenant public pa
 ## SEO Architecture
 
 - **Indexing model:** public pages (platform marketing + tenant storefronts/content) are indexable; authenticated app routes are excluded. Canonical URLs follow the tenant public-namespace slug structure (`content-hub-ux-blueprint.md`).
-- **Sitemap:** a generated sitemap (per-tenant sections) lists indexable public URLs; regenerated on content change.
-- **Robots:** a robots policy allows public pages and disallows app/admin/auth paths; per-tenant indexing opt-out is honored (tenant SEO setting, `settings-ux.md`).
+- **Sitemap:** `/sitemap.xml` is generated **per request** from the live public surface — one flat
+  `urlset`, no per-tenant sections and no regeneration step, so there is nothing to invalidate on a
+  content change. What it advertises, and the predicate behind each enumeration, is ratified in
+  `docs/ui/page-canon.md` §6 (#3726). A studio appears only if the public catalog would also list it:
+  the listability rule lives in one place and both surfaces read it, because an opt-in honoured by one
+  public surface of two is not an opt-in.
+- **Robots:** a robots policy allows public pages and disallows app/admin/auth paths
+  (`/admin/`, `/api/`, `/account/`, `/s/*/book/`) and points crawlers at the sitemap. **Per-tenant
+  indexing opt-out is NOT implemented** — `RobotsTxtEndpoints` reads no tenant setting; the sitemap's
+  listability predicate is the only thing that currently keeps a studio out of search.
 - **Structured data:** offerings expose schema.org markup (Organization/LocalBusiness, Service, Event) so they are eligible for rich results.
 - **Social previews:** public/shareable URLs carry Open Graph + Twitter card metadata for branded link previews (shareable-link UX in `public-storefront-discovery-ux.md`).
 - **Webmaster tools:** Google Search Console and Bing Webmaster verification + sitemap submission are supported via site-level configuration.

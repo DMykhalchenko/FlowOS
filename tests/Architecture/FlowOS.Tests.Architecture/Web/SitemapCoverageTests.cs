@@ -1,0 +1,137 @@
+namespace FlowOS.Tests.Architecture.Web;
+
+/// <summary>
+/// Every anonymous, routable page has a decision recorded about whether <c>/sitemap.xml</c> advertises
+/// it (#3726) — the sibling of <see cref="StorefrontDiscoveryGraphCoverageTests"/>, one layer out.
+/// </summary>
+/// <remarks>
+/// <para>
+/// That guard asks "can a visitor who LANDED here get anywhere?"; this one asks "can a visitor ARRIVE
+/// here at all?". They fail apart: at the time this was written, the discovery graph was complete and
+/// accepted live while the sitemap advertised three URLs, none of which was the storefront the platform
+/// opens on 15.08. A page can be perfectly woven into the graph and still be unreachable from search.
+/// </para>
+/// <para>
+/// It exists for the same structural reason: <b>inclusion in the sitemap is not a property of a page.</b>
+/// Nothing about <c>PublicContentPage.razor</c> read in isolation looks unindexed — the fact lives in a
+/// different file entirely, in whichever enumerations <c>SitemapEndpoints</c> happens to run. So a
+/// per-page review cannot catch an omission, and did not: four public routes were missing from the
+/// sitemap for as long as they had existed.
+/// </para>
+/// <para>
+/// Keyed on ROUTE, not on file. <c>LegalDocumentPage.razor</c> already serves two routes, so a
+/// file-keyed table cannot say whether a decision was recorded about the second — and a third
+/// <c>@page</c> added to any classified file would leave this green with the route unadvertised, which
+/// is the exact failure it is written to prevent, reachable without touching a name it lists.
+/// </para>
+/// <para>
+/// What this does NOT check is that each enumeration is correct — that its predicate matches the page's
+/// own, and that every advertised URL renders real content. Those need a database and live in
+/// <c>SitemapEndpointTests</c>. What this checks is that nobody added an anonymous page without anyone
+/// deciding whether search should know about it.
+/// </para>
+/// </remarks>
+public sealed class SitemapCoverageTests
+{
+    /// Routes the sitemap advertises, each with HOW its URLs are enumerated. The predicate named here
+    /// must be the page's own — a sitemap entry whose predicate is broader than the page's recommends an
+    /// address that renders "not found", and because a missing slug still answers HTTP 200 (#3719) a
+    /// search engine indexes that as a real page rather than dropping it.
+    private static readonly Dictionary<string, string> Indexed = new(StringComparer.Ordinal)
+    {
+        ["/"] = "static, one entry",
+        ["/practitioners"] = "static — the catalog",
+        ["/privacy"] = "static",
+        ["/terms"] = "static",
+        ["/s/{Slug}"] = "one per LISTABLE studio — the catalog's own predicate, shared in code via IPublicStudioDirectoryClient.GetAllListableStudiosAsync",
+        ["/s/{Slug}/classes"] = "one per listable studio, same predicate",
+        ["/pages/{TenantSlug}/{Slug}"] = "one per Published ContentPage whose tenant is listable (IContentPageRepository.ListPublishedPagesAsync)",
+        ["/p/{Slug}"] = "one per PUBLIC profile (IPractitionerProfileRepository.ListPublicProfilesAsync — Draft/Suspended/Deleted are hidden by the page, so they are not advertised)",
+        ["/p/{ActorSlug}/pages/{PageSlug}"] = "one per Published PlatformContentPage whose author has a public profile",
+    };
+
+    /// Anonymous routes deliberately NOT advertised, each with the reason.
+    private static readonly Dictionary<string, string> Excluded = new(StringComparer.Ordinal)
+    {
+        // Not "it is unimportant" — the page is live and anonymous. The reason is that whether it belongs
+        // on the public surface at all is an OPEN question (#3727: nothing reads what its form collects,
+        // `ConversionLeadCaptured` having no subscriber). Advertising a page whose public status is under
+        // review would settle that question by accident, in the direction that is harder to undo — a URL
+        // in a search index outlives the decision that put it there. If #3727 resolves by keeping the
+        // page public with a read path, move this entry to Indexed.
+        ["/bring-flowos"] = "public status unresolved pending #3727; not advertised until it is",
+
+        // Anonymous because they must be reachable without a session, which is not the same as wanting
+        // them in an index: they carry no content, and a credential flow is not a landing page.
+        ["/account/sign-in"] = "authentication surface — no content to index",
+        ["/account/register"] = "authentication surface — no content to index",
+        ["/account/forgot-password"] = "authentication surface — no content to index",
+        ["/account/reset-password"] = "authentication surface, reached only by an emailed token",
+        ["/account/verify-email"] = "authentication surface, reached only by an emailed token",
+        ["/account/complete-facebook-signup-form"] = "authentication surface, reached only mid-signup",
+
+        // Advertising an error page is the soft-404 problem inverted: it asks a crawler to index, as
+        // content, a page whose entire purpose is to report that there is none.
+        ["/error/403"] = "error page — never a destination",
+        ["/error/404"] = "error page — never a destination",
+        ["/error/500"] = "error page — never a destination",
+    };
+
+    // Not here, and needing no entry: the booking route (`/s/{Slug}/book/{SlotId}`, BookingPage.razor) is
+    // [Authorize], so the sweep does not see it. robots.txt independently disallows `/s/*/book/`.
+
+    [Fact]
+    public void EveryAnonymousRoute_HasASitemapDecisionRecorded()
+    {
+        var unclassified = PublicPageSweep.AnonymousRoutes(PublicPageSweep.PagesRoot)
+            .Where(page => !Indexed.ContainsKey(page.Route) && !Excluded.ContainsKey(page.Route))
+            .Select(page => $"{page.Route} ({page.File})")
+            .ToArray();
+
+        Assert.True(
+            unclassified.Length == 0,
+            "An anonymous route exists with no decision recorded about whether /sitemap.xml advertises it "
+            + "(#3726). A public page absent from the sitemap is not findable by search, and nothing about "
+            + "the page itself shows that — the fact lives in SitemapEndpoints.\n"
+            + "Add each route below either to Indexed (naming how its URLs are enumerated, and adding the "
+            + "enumeration to SitemapEndpoints.HandleAsync plus a case in SitemapEndpointTests) or to "
+            + "Excluded (with the reason it is deliberately not advertised).\n"
+            + $"Unclassified: {string.Join(", ", unclassified)}.");
+    }
+
+    /// <summary>
+    /// The control. The guard above passes when it inspects nothing at all — a moved directory, a renamed
+    /// attribute, a regex that stopped matching — and an empty sweep is indistinguishable from a fully
+    /// classified one. This asserts the instrument still sees the surface it polices, and that both
+    /// tables describe routes that exist.
+    /// </summary>
+    [Fact]
+    public void Guard_SeesThePublicSurfaceItPolices()
+    {
+        var routes = PublicPageSweep.AnonymousRoutes(PublicPageSweep.PagesRoot)
+            .Select(page => page.Route)
+            .ToArray();
+
+        // One from each folder the sweep must reach. `/` matters most: it is advertised at priority 1.0
+        // and lives OUTSIDE Pages/Public, so a sweep scoped to the storefront folder — the obvious scope,
+        // and this guard's first one — would have covered neither it nor any /account or /error route,
+        // while its own control passed.
+        Assert.Contains("/", routes);
+        Assert.Contains("/s/{Slug}", routes);
+        Assert.Contains("/account/sign-in", routes);
+        Assert.Contains("/error/404", routes);
+
+        // Both halves must be populated BY THE SWEEP, not by the tables: an entry naming a route that no
+        // longer exists is a decision nobody can violate, and it would quietly shrink what this covers
+        // while staying green.
+        var stale = Indexed.Keys.Concat(Excluded.Keys)
+            .Where(route => !routes.Contains(route))
+            .OrderBy(route => route, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(
+            stale.Length == 0,
+            $"Named in the sitemap-coverage tables but not found on the public surface: {string.Join(", ", stale)}. "
+            + "Delete the entry, or fix the sweep.");
+    }
+}

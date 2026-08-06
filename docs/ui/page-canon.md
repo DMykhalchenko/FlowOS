@@ -166,6 +166,33 @@ spec may say how an edge is drawn, never whether it exists.
 | `/p/{slug}` | `/p/{slug}/pages/{page}` | the **Сторінки** region (published pages only) |
 | `/p/{slug}/pages/{page}` | `/p/{slug}` | the back-to-author link |
 
+**`/sitemap.xml` is this graph's other half, not a separate concern (#3726).** The table above answers
+*"a visitor who landed here can get anywhere"*; it says nothing about how they landed, and the two fail
+apart. When the graph above was completed and accepted live, the sitemap advertised three URLs — the
+home page, one studio's class list, one practitioner — so four of the six public routes were, to a
+search engine, unreachable. Every edge was correct and the front door was not on the map.
+
+So the same rule applies one layer out: **whether a route is advertised is a property of the surface,
+not of a page**, and it is ratified here rather than in each page's spec.
+
+| route | advertised | enumerated by |
+|---|---|---|
+| `/` , `/practitioners` , `/privacy` , `/terms` | yes | static |
+| `/s/{slug}` , `/s/{slug}/classes` | yes | one per **listable** studio — the catalog's own predicate, shared in code |
+| `/pages/{tenant}/{page}` | yes | one per **Published** page whose tenant is listable |
+| `/p/{slug}` | yes | one per **Active** profile |
+| `/p/{slug}/pages/{page}` | yes | one per **Published** page whose author has an Active profile |
+| `/bring-flowos` | **no** | public status unresolved — see #3727 |
+| `/s/{slug}/book/{id}` | **no** | `[Authorize]`; also disallowed in `robots.txt` |
+| `/account/*` (6 routes) | **no** | anonymous so they are reachable without a session, which is not the same as wanting them indexed — a credential flow is not a landing page |
+| `/error/{403,404,500}` | **no** | asking a crawler to index, as content, a page whose purpose is to report that there is none |
+
+The predicate column is the load-bearing part. An advertised URL that renders "not found" is a
+**soft-404**, and because a missing slug still answers HTTP 200 (#3719), a crawler indexes it as a real
+page instead of discarding it — so advertising too much is not a gentler error than advertising too
+little, it is a worse one. Each predicate above is therefore the same one the page itself applies.
+`StorefrontDiscoveryGraphCoverageTests` guards the edges; `SitemapCoverageTests` guards this table.
+
 **A sixth edge, found by the sweep that verified the other five — and still open.** `/s/{slug}` →
 `/p/{slug}` is written in `pages/s/[Slug]/spec.md` (*Page regions* §5, "each row leading to `/p/{slug}`
 where one exists") and it is **not built**: `StudioPublicHomePage.razor` renders every teacher as a
