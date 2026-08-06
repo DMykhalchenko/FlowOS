@@ -2503,4 +2503,34 @@
   <data name="PublicHeader.SignIn" xml:space="preserve">
     <value>Увійти</value>
   </data>
+  <data name="StudioHome.PageTitleSuffix" xml:space="preserve">
+    <value> — студія</value>
+  </data>
+  <data name="StudioHome.MetaDescriptionSuffix" xml:space="preserve">
+    <value> — простір йоги та відновлення: заняття, викладачі, як нас знайти.</value>
+  </data>
+  <data name="StudioHome.StudioLabel" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="StudioHome.PrimaryCta" xml:space="preserve">
+    <value>Записатись на заняття</value>
+  </data>
+  <data name="StudioHome.ScheduleHeading" xml:space="preserve">
+    <value>Розклад</value>
+  </data>
+  <data name="StudioHome.ScheduleEmpty" xml:space="preserve">
+    <value>Зараз немає занять, відкритих до запису.</value>
+  </data>
+  <data name="StudioHome.ScheduleAll" xml:space="preserve">
+    <value>Повний розклад</value>
+  </data>
+  <data name="StudioHome.TeachersHeading" xml:space="preserve">
+    <value>Викладачі</value>
+  </data>
+  <data name="StudioHome.TeachersEmpty" xml:space="preserve">
+    <value>Викладачів ще не опубліковано.</value>
+  </data>
+  <data name="StudioHome.CallLabel" xml:space="preserve">
+    <value>Зателефонувати</value>
+  </data>
 </root>

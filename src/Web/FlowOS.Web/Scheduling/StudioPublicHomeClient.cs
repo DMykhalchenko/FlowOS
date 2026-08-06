@@ -1,0 +1,93 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Scheduling;
+
+// #3629 — the read model behind `/s/{Slug}`, the studio's public front door.
+//
+// It is assembled HERE, in the Web layer, and not in a module: the page needs Platform (the tenant's
+// name, locality, phone) and Scheduling (its teachers and nearest open classes) in one view, and those
+// two must not meet at the database level — the same rule `/p/{slug}` obeys and the reason
+// PublicScheduleClient exists at all (#1904).
+public sealed record StudioPublicTeacher(Guid Id, string DisplayName, Guid? LinkedActorId, string? AvatarUrl);
+
+public sealed record StudioPublicHome(
+    string Name,
+    string Slug,
+    string? StreetAddress,
+    string? AddressLocality,
+    string? Telephone,
+    string? GoogleBusinessProfileUrl,
+    IReadOnlyList<AvailableSlotDto> UpcomingSlots,
+    IReadOnlyList<StudioPublicTeacher> Teachers);
+
+public interface IStudioPublicHomeClient
+{
+    // Returns null for every reason a visitor is not owed a page — no such slug, suspended, deactivated.
+    // ONE null, deliberately: the spec's required-states table makes the studio 404 a *public* 404, so the
+    // caller cannot tell "no such studio" from "a studio that is not there right now", and neither can a
+    // stranger probing slugs.
+    Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken);
+}
+
+public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
+{
+    // How many schedule rows the front door shows. The full list is what `/s/{Slug}/classes` is for —
+    // duplicating it here would give the visitor two schedules that can disagree (spec → Page regions).
+    private const int UpcomingSlotLimit = 5;
+
+    // The window the "nearest" rows are drawn from. Same 14 days GetPublicClassesAsync uses, so the front
+    // door and the class list cannot disagree about what "open right now" means.
+    private static readonly TimeSpan UpcomingWindow = TimeSpan.FromDays(14);
+
+    // ADR-0014 (#2454/#3152): one child scope per operation, never constructor-injected repositories —
+    // a Blazor circuit shares one DbContext across every component on screen, and overlapping reads on it
+    // throw (#2453). Everything this call composes resolves from the SAME scope, so the tenant lookup and
+    // the reads that follow it share one context within the call.
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    public StudioPublicHomeClient(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    public async Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(tenantSlug))
+            return null;
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        var tenant = await sp.GetRequiredService<ITenantRepository>()
+            .FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
+
+        // Anything but Active is the public 404 above. Reading this as "show a maintenance page" would
+        // disclose that the tenant exists, which is exactly what the one-message rule forbids.
+        if (tenant is null || tenant.Status != TenantStatus.Active)
+            return null;
+
+        var bookings = sp.GetRequiredService<IBookingRepository>();
+        var now = DateTimeOffset.UtcNow;
+
+        var slots = await sp.GetRequiredService<GetAvailableSlotsHandler>().HandleAsync(
+            new GetAvailableSlotsQuery(tenant.Id, now, now + UpcomingWindow),
+            id => bookings.CountConfirmedForSlotAsync(tenant.Id, new SlotId(id), cancellationToken),
+            cancellationToken).ConfigureAwait(false);
+
+        var teachers = await sp.GetRequiredService<GetStudioInstructorsHandler>()
+            .HandleAsync(new GetStudioInstructorsQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
+
+        return new StudioPublicHome(
+            tenant.Name,
+            tenant.Slug,
+            tenant.StreetAddress,
+            tenant.AddressLocality,
+            tenant.Telephone,
+            tenant.GoogleBusinessProfileUrl,
+            slots.OrderBy(s => s.StartUtc).Take(UpcomingSlotLimit).ToList(),
+            teachers.Select(t => new StudioPublicTeacher(t.Id, t.DisplayName, t.LinkedActorId, t.AvatarUrl)).ToList());
+    }
+}

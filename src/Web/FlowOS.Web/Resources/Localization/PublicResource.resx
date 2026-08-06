@@ -2503,4 +2503,34 @@ If it wasn't you, you can ignore this message — your password stays as it is.<
   <data name="PublicHeader.SignIn" xml:space="preserve">
     <value>Sign in</value>
   </data>
+  <data name="StudioHome.PageTitleSuffix" xml:space="preserve">
+    <value> — studio</value>
+  </data>
+  <data name="StudioHome.MetaDescriptionSuffix" xml:space="preserve">
+    <value> — yoga and wellness studio: classes, teachers, how to find us.</value>
+  </data>
+  <data name="StudioHome.StudioLabel" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="StudioHome.PrimaryCta" xml:space="preserve">
+    <value>Book a class</value>
+  </data>
+  <data name="StudioHome.ScheduleHeading" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="StudioHome.ScheduleEmpty" xml:space="preserve">
+    <value>No classes are open for booking right now.</value>
+  </data>
+  <data name="StudioHome.ScheduleAll" xml:space="preserve">
+    <value>See the full schedule</value>
+  </data>
+  <data name="StudioHome.TeachersHeading" xml:space="preserve">
+    <value>Teachers</value>
+  </data>
+  <data name="StudioHome.TeachersEmpty" xml:space="preserve">
+    <value>Teachers have not been published yet.</value>
+  </data>
+  <data name="StudioHome.CallLabel" xml:space="preserve">
+    <value>Call</value>
+  </data>
 </root>
