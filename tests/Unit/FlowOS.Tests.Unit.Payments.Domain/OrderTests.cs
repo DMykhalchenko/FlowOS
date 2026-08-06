@@ -246,6 +246,66 @@ public sealed class OrderTests
         Assert.Equal("payment.amount_invalid", error.Message);
     }
 
+    // #3684 — cancelling a booking that never had money collected against it removes the obligation
+    // entirely: the order reads settled and owes nothing, regardless of its stated AmountDueKopecks.
+    [Fact]
+    public void Void_ClearsTheDebt_WhenNothingWasCollected()
+    {
+        var order = NewOrder();
+
+        order.Void([], "booking.cancelled", Now);
+
+        Assert.True(order.IsVoided);
+        Assert.Equal(0, order.OutstandingKopecks([]));
+        Assert.True(order.IsSettled([]));
+        Assert.Equal("booking.cancelled", order.VoidReason);
+        Assert.Equal(Now, order.VoidedAt);
+    }
+
+    [Fact]
+    public void Void_RaisesOrderVoided()
+    {
+        var order = NewOrder();
+        order.ClearDomainEvents();
+
+        order.Void([], "booking.cancelled", Now);
+
+        var voided = Assert.Single(order.DomainEvents.OfType<OrderVoided>());
+        Assert.Equal(order.Id, voided.OrderId);
+        Assert.Equal("booking.cancelled", voided.Reason);
+    }
+
+    // At-least-once delivery of whatever triggers a void must not raise a second event or overwrite the
+    // first reason.
+    [Fact]
+    public void Void_IsIdempotentOnRepeat()
+    {
+        var order = NewOrder();
+        order.Void([], "booking.cancelled", Now);
+        order.ClearDomainEvents();
+
+        order.Void([], "some.other.reason", Now);
+
+        Assert.Equal("booking.cancelled", order.VoidReason);
+        Assert.Empty(order.DomainEvents.OfType<OrderVoided>());
+    }
+
+    // The debt was real and paid; that money is owed BACK on the Payment side, not voided away here — a
+    // paid order must not silently stop reading as settled-and-paid.
+    [Theory]
+    [InlineData(PaymentStatus.Completed)]
+    [InlineData(PaymentStatus.Accepted)]
+    public void Void_RefusesAnOrderWithSettledMoney(PaymentStatus status)
+    {
+        var order = NewOrder();
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => order.Void([Line(SettlementKind.Charge, 30000, status)], "booking.cancelled", Now));
+
+        Assert.Equal("payment.order_has_settlements", error.Message);
+        Assert.False(order.IsVoided);
+    }
+
     // The ledger's own line, read off a real Payment rather than hand-built — so a change to how a
     // settlement row reports itself cannot pass this suite while breaking the balance.
     [Fact]

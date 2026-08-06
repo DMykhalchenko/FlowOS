@@ -55,11 +55,26 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
             return;
 
         var settlements = await _payments.GetByOrderAsync(order.Id, tenantId, cancellationToken).ConfigureAwait(false);
+        var now = DateTimeOffset.UtcNow;
 
-        // Only a Completed/Accepted row has money to owe back — and only a Charge/Cash one moved actual
-        // money. A Comp or WriteOff row settles the order with no money changing hands (ADR-0017); flagging
-        // it RefundOwed would tell the host to hand back money that was never collected in the first place,
-        // assuming the full order price instead of what was actually received (#3444).
+        // #3684 — nothing has ever settled this order (no Completed/Accepted row of ANY kind — a Comp or
+        // WriteOff row already closes the order legitimately with no money involved, and that is a
+        // different, already-correct fact this handler must leave alone). Cancelling the booking removes
+        // the obligation entirely: void it rather than leaving a debt behind that no live checkout can
+        // settle and no client owes. `Void` mirrors this same check, so it never refuses here; it is itself
+        // idempotent, so a replay is safe.
+        var everSettled = settlements.Any(p => p.Status is PaymentStatus.Completed or PaymentStatus.Accepted);
+        if (!everSettled)
+        {
+            order.Void(settlements.Select(SettlementLine.From), "booking.cancelled", now);
+            await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        // Only a Charge/Cash row moved actual money. A Comp or WriteOff row settles the order with no money
+        // changing hands (ADR-0017); flagging it RefundOwed would tell the host to hand back money that
+        // was never collected in the first place, assuming the full order price instead of what was
+        // actually received (#3444).
         // This also makes the handler safe under at-least-once delivery: a replay finds each row already
         // RefundOwed (or since moved on to Refunded/Failed by a later action) and the guard skips it.
         var owed = settlements
@@ -70,7 +85,6 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandler : IOutboxEvent
         if (owed.Count == 0)
             return;
 
-        var now = DateTimeOffset.UtcNow;
         foreach (var payment in owed)
             payment.MarkRefundOwed("booking.cancelled", now);
 

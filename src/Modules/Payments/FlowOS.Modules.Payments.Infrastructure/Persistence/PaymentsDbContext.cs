@@ -153,6 +153,8 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(o => o.AmountDueKopecks).HasColumnName("amount_due_kopecks");
             b.Property(o => o.Description).HasColumnName("description").HasMaxLength(512);
             b.Property(o => o.CreatedAt).HasColumnName("created_at");
+            b.Property(o => o.VoidedAt).HasColumnName("voided_at");
+            b.Property(o => o.VoidReason).HasColumnName("void_reason").HasMaxLength(256);
 
             // The append-only subject list, stored as a PostgreSQL text[] from the aggregate's private
             // backing field. The aggregate exposes it read-only, so the mapping addresses the field.

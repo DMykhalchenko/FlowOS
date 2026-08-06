@@ -104,21 +104,25 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
     }
 
     // An order with no settlement row against it — a host-added participant nobody has recorded a payment
-    // for yet. There is an order, but no money to owe back.
+    // for yet. #3684 — no money was ever collected, so the obligation is gone entirely: void it.
     [Fact]
-    public async Task OrderWithNoSettlement_DoesNothing()
+    public async Task OrderWithNoSettlement_VoidsTheOrder()
     {
         var (payments, orders) = RepositoriesReturning();
 
         await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
+        Assert.True(_order.IsVoided);
+        await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await payments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
-    // A Pending payment (never completed) has no money to owe back.
+    // A Pending payment (never completed) has no money to owe back. #3684 — the live regression: the
+    // order still owes on its own, so cancelling the booking must void it rather than leave the debt
+    // (and its Pending checkout) alive.
     [Fact]
-    public async Task PendingPayment_DoesNothing()
+    public async Task PendingPayment_VoidsTheOrder()
     {
         var payment = NewPayment();
         var (payments, orders) = RepositoriesReturning(payment);
@@ -127,6 +131,8 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Pending, payment.Status);
+        Assert.True(_order.IsVoided);
+        await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await payments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -165,7 +171,9 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
         Assert.Equal(PaymentStatus.Accepted, comp.Status);
     }
 
-    // A settlement made up ENTIRELY of comp/write-off rows owed nothing back in the first place.
+    // A settlement made up ENTIRELY of comp/write-off rows owed nothing back in the first place — and
+    // #3684's void branch must also leave it alone: the order is already correctly closed by the comp,
+    // which is a different fact than "nothing was ever collected".
     [Fact]
     public async Task OnlyCompRows_DoesNothing()
     {
@@ -176,6 +184,8 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.Accepted, comp.Status);
+        Assert.False(_order.IsVoided);
+        await orders.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
         await payments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -192,6 +202,21 @@ public sealed class PaymentRefundOwedOnBookingCancellationHandlerTests
             .HandleAsync(CancellationMessage(), CancellationToken.None);
 
         Assert.Equal(PaymentStatus.RefundOwed, payment.Status);
+    }
+
+    // #3684 — delivery is at-least-once: a replay of the same cancellation against an order already
+    // voided must not throw.
+    [Fact]
+    public async Task ReplayingAVoid_DoesNotThrow()
+    {
+        var payment = NewPayment();
+        var (payments, orders) = RepositoriesReturning(payment);
+        _order.Void([], "booking.cancelled", DateTimeOffset.UtcNow);
+
+        await new PaymentRefundOwedOnBookingCancellationHandler(payments, orders)
+            .HandleAsync(CancellationMessage(), CancellationToken.None);
+
+        Assert.True(_order.IsVoided);
     }
 
     private Payment NewPayment(string? providerOrderRef = null)
