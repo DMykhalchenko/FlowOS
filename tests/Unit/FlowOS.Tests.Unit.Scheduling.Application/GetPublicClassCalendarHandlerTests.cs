@@ -36,7 +36,7 @@ public sealed class GetPublicClassCalendarHandlerTests
         await repo.AddAsync(open, default);
         await repo.AddAsync(cancelled, default);
 
-        var handler = new GetPublicClassCalendarHandler(repo);
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository());
         var result = await handler.HandleAsync(
             new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
             id => Task.FromResult(id == open.Id.Value ? 4 : 0),            // 4 confirmed on the open slot
@@ -76,7 +76,7 @@ public sealed class GetPublicClassCalendarHandlerTests
         await repo.AddAsync(unpriced, default);
         await repo.AddAsync(free, default);
 
-        var handler = new GetPublicClassCalendarHandler(repo);
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository());
         var result = await handler.HandleAsync(
             new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
             _ => Task.FromResult(0), default);
@@ -100,7 +100,7 @@ public sealed class GetPublicClassCalendarHandlerTests
         await repo.AddAsync(inWindow, default);
         await repo.AddAsync(otherTenant, default);
 
-        var handler = new GetPublicClassCalendarHandler(repo);
+        var handler = new GetPublicClassCalendarHandler(repo, new FakeStudioInstructorRepository());
         var result = await handler.HandleAsync(
             new GetPublicClassCalendarQuery(Tenant, Now, Now.AddDays(1)),
             _ => Task.FromResult(0), default);
