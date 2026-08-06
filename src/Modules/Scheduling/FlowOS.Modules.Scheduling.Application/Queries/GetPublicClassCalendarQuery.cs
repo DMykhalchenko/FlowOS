@@ -14,8 +14,13 @@ public sealed record GetPublicClassCalendarQuery(TenantId TenantId, DateTimeOffs
 public sealed class GetPublicClassCalendarHandler
 {
     private readonly IScheduleSlotRepository _repository;
+    private readonly IStudioInstructorRepository _instructors;
 
-    public GetPublicClassCalendarHandler(IScheduleSlotRepository repository) => _repository = repository;
+    public GetPublicClassCalendarHandler(IScheduleSlotRepository repository, IStudioInstructorRepository instructors)
+    {
+        _repository = repository;
+        _instructors = instructors;
+    }
 
     public async Task<IReadOnlyList<PublicClassSlot>> HandleAsync(
         GetPublicClassCalendarQuery query,
@@ -25,6 +30,11 @@ public sealed class GetPublicClassCalendarHandler
         var slots = await _repository
             .GetInWindowAsync(query.TenantId, query.From, query.To, cancellationToken)
             .ConfigureAwait(false);
+
+        // #3635 — read the roster ONCE per call, not per slot: a window of classes is many slots over a
+        // handful of teachers. Same module owns both, so this crosses no boundary.
+        var namesById = await GetAvailableSlotsHandler
+            .InstructorNamesAsync(query.TenantId, _instructors, cancellationToken).ConfigureAwait(false);
 
         var result = new List<PublicClassSlot>();
         foreach (var slot in slots)
@@ -39,7 +49,8 @@ public sealed class GetPublicClassCalendarHandler
                 : PublicClassStatus.Open;
             result.Add(new PublicClassSlot(
                 slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc,
-                slot.Capacity, booked, status, slot.PriceKopecks));
+                slot.Capacity, booked, status, slot.PriceKopecks,
+                GetAvailableSlotsHandler.InstructorName(slot.InstructorId, namesById)));
         }
 
         return result;
@@ -58,6 +69,11 @@ public enum PublicClassStatus
 // keys off `PriceKopecks is > 0`, so a slot the host never priced is booked with no payment at all. The view
 // therefore renders BOTH as «Безкоштовно» and never as a blank; the read hands the raw nullable through so
 // the distinction stays available to a consumer that has a reason to care.
+// InstructorName (#3635) — who teaches this class, the field a client actually chooses by and the one
+// this projection carried nothing about. LAST and OPTIONAL: a positional record is a public contract, so
+// every existing construction site keeps compiling. Null means the row cannot name a teacher — no
+// instructor on the slot, or the roster entry is gone — and the view then shows nothing rather than a
+// guess, the same rule the price follows.
 public sealed record PublicClassSlot(
     Guid Id,
     string Title,
@@ -66,4 +82,5 @@ public sealed record PublicClassSlot(
     int Capacity,
     int BookedCount,
     PublicClassStatus Status,
-    long? PriceKopecks);
+    long? PriceKopecks,
+    string? InstructorName = null);

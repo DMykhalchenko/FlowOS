@@ -213,6 +213,14 @@
         line-height: 1.3;
     }
 
+    /* #3635 — who teaches. Subordinate to the title: the class is what the row is about, the teacher is
+       how a returning client picks between two of them. Same muted tone as the time label above. */
+    .cls-card-teacher {
+        font-size: 13px;
+        color: var(--sumi-2, #574f43);
+        line-height: 1.3;
+    }
+
     /* wrap, not overflow: the footer now carries three children and its widest uk case («залишилось місць:
        12» + a 4-digit price + «Записатися») clears 375px — the stated lower bound — by very little, and a
        user font-scale erases that margin. Wrapping degrades; overflow does not (#3391). */
