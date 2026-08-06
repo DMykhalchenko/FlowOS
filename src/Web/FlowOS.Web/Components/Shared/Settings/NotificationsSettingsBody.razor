@@ -121,7 +121,7 @@ else
             {
                 var classification = Classify(type);
                 var connected = IsChannelConnected(type.Channel);
-                <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value" Detail="@ChannelLabel(type.Channel)">
+                <AssistRow Icon="bell" Title="@Shared[type.LabelKey].Value" Detail="@ChannelLabel(type)">
                     <Trailing>
                         @if (!classification.IsOptOutable)
                         {
@@ -356,9 +356,14 @@ else
             _tenantId = tenant.Value;
             _recipientId = $"client:{clientId}";
 
+            // #3671 — booking.confirmed is now requested on Email unconditionally (PO decision: the
+            // transactional receipt must have a channel that works with no binding), with Telegram
+            // alongside it once connected. Channel is Email here — not Telegram — so this row's gate
+            // (IsChannelConnected) reads reachable regardless of Telegram, matching what actually happens:
+            // the receipt arrives even when no bot is configured.
             _types.Add(new NotificationTypeOption(
                 "booking.confirmed", "Notifications.Type.BookingConfirmed",
-                NotificationChannel.Telegram, IsPlatformScoped: false));
+                NotificationChannel.Email, IsPlatformScoped: false, SecondaryChannel: NotificationChannel.Telegram));
             _types.Add(new NotificationTypeOption(
                 "telegram.waitlist.promoted", "Notifications.Type.WaitlistPromoted",
                 NotificationChannel.Telegram, IsPlatformScoped: false));
@@ -439,7 +444,18 @@ else
     // No explicit preference row = enabled (opt-out model), mirroring RequestNotificationHandler's own default.
     private bool GetEnabled(string type) => !_enabled.TryGetValue(type, out var value) || value;
 
-    private string ChannelLabel(NotificationChannel channel) => channel switch
+    // #3671 — a type's label composes both channels when it carries a SecondaryChannel that is reachable.
+    // booking.confirmed is the only such type today (Email always, Telegram once connected); everything
+    // else keeps its single-channel label unchanged.
+    private string ChannelLabel(NotificationTypeOption type)
+    {
+        var label = ChannelName(type.Channel);
+        if (type.SecondaryChannel is { } secondary && IsChannelConnected(secondary))
+            label = $"{label} · {ChannelName(secondary)}";
+        return label;
+    }
+
+    private string ChannelName(NotificationChannel channel) => channel switch
     {
         NotificationChannel.Email => Shared["Notifications.Channel.Email"].Value,
         _ => Shared["Notifications.Channel.Telegram"].Value,
@@ -539,5 +555,6 @@ else
         string Key,
         string LabelKey,
         NotificationChannel Channel,
-        bool IsPlatformScoped);
+        bool IsPlatformScoped,
+        NotificationChannel? SecondaryChannel = null);
 }

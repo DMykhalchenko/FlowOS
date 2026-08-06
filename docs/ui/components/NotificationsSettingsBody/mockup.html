@@ -47,7 +47,7 @@
 <body>
 <div class="wrap">
   <h1>Сповіщення — preference center (#2860)</h1>
-  <p class="sub">Category-grouped rows, one delivery channel each. Left: Telegram connected. Right: Telegram not connected (gated).</p>
+  <p class="sub">Category-grouped rows, one delivery channel each — except booking.confirmed (#3671), which composes Email · Telegram once both are reachable. Left: Telegram connected. Right: Telegram not connected (gated).</p>
 
   <div class="two">
     <!-- ===== Telegram CONNECTED ===== -->
@@ -60,7 +60,7 @@
 
       <div class="cat">Транзакційні · завжди увімкнено</div>
       <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Бронювання підтверджено</div><div class="detail">Telegram</div></div><div class="trail"><span class="alwayson">Завжди</span></div></div>
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Бронювання підтверджено</div><div class="detail">Email · Telegram</div></div><div class="trail"><span class="alwayson">Завжди</span></div></div>
       </div>
 
       <div class="cat">Операційні</div>
@@ -78,9 +78,12 @@
         <div class="row"><div class="ico">✉︎</div><div class="body"><div class="title">Email</div><div class="detail">s2.student@demo.flowos.ua</div></div></div>
       </div>
 
+      <!-- #3671 — Email has no binding precondition, so this row's gate reads reachable regardless of
+           Telegram: no "connect Telegram first" hint here anymore, and the label names only the channel
+           that is actually reachable right now. -->
       <div class="cat">Транзакційні · завжди увімкнено</div>
       <div class="list">
-        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Бронювання підтверджено</div><div class="detail">Telegram</div><div class="hint">Під’єднайте Telegram, щоб отримувати</div></div><div class="trail"><span class="alwayson">Завжди</span></div></div>
+        <div class="row"><div class="ico">🔔</div><div class="body"><div class="title">Бронювання підтверджено</div><div class="detail">Email</div></div><div class="trail"><span class="alwayson">Завжди</span></div></div>
       </div>
 
       <div class="cat">Операційні</div>
