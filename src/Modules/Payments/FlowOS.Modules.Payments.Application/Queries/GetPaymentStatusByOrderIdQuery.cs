@@ -75,8 +75,9 @@ public sealed record PaymentStatusView(
     // #3656 closed that hole rather than only documenting it. `OrderOnBookingConfirmedHandler` now
     // provisions a ZERO-debt order for exactly those cases instead of leaving no row, so `OutstandingKopecks`
     // reads `0`, not `null`, and `HasOutstandingDebt` names them correctly without help from this comment.
-    // A missing order today means the `BookingConfirmed` outbox event has not drained yet — a genuine
-    // "may be owed" case — so anything unattended must still ask THIS, not `CanPay`.
+    // A missing order today means the `BookingConfirmed` outbox event has not drained yet, or the booking
+    // was confirmed before #3656 shipped — both genuine "may be owed" cases — so anything unattended must
+    // still ask THIS, not `CanPay`.
     public bool HasOutstandingDebt => OutstandingKopecks is > 0;
 }
 
