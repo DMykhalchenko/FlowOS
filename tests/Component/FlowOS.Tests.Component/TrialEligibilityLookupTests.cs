@@ -116,14 +116,41 @@ public sealed class TrialEligibilityLookupTests
         Assert.False(result.TrialApplies);
     }
 
+    // #3643 (Feature B) — Discounted mode is now honoured the same way Free is: a newcomer to the discipline
+    // is offered the trial, and the result also says which mode it would be claimed under.
     [Fact]
-    public async Task DiscountedMode_IsNotAppliedThisSlice()
+    public async Task Newcomer_PricedClass_DiscountedPolicy_IsATrial_AndReportsDiscounted()
     {
         var discounted = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, 15000, DateTimeOffset.UtcNow);
 
         var result = await Build(discounted)
             .ResolveAsync(Tenant, Client, Discipline, slotPriced: true, CancellationToken.None);
 
+        Assert.True(result.TrialApplies);
+        Assert.True(result.IsDiscounted);
+    }
+
+    [Fact]
+    public async Task Newcomer_PricedClass_FreePolicy_ReportsNotDiscounted()
+    {
+        var result = await Build(FreeEnabled())
+            .ResolveAsync(Tenant, Client, Discipline, slotPriced: true, CancellationToken.None);
+
+        Assert.False(result.IsDiscounted);
+    }
+
+    [Fact]
+    public async Task ReturningStudentInDiscipline_UnderDiscountedPolicy_IsNotATrial()
+    {
+        var discounted = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, 15000, DateTimeOffset.UtcNow);
+
+        var result = await Build(
+                discounted,
+                confirmedSlotIds: [new BookingSlotId(Guid.NewGuid())],
+                confirmedSlots: [SlotIn(Discipline)])
+            .ResolveAsync(Tenant, Client, Discipline, slotPriced: true, CancellationToken.None);
+
         Assert.False(result.TrialApplies);
+        Assert.True(result.HasPriorInDiscipline);
     }
 }

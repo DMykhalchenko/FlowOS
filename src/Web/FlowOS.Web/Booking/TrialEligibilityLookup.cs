@@ -44,8 +44,10 @@ public sealed class TrialEligibilityLookup
         var policy = await _policy
             .HandleAsync(new GetTrialClassPolicyQuery(tenantId), cancellationToken)
             .ConfigureAwait(false);
-        // This slice honours Free only; Discounted is stored but not applied until Feature B.
-        if (!policy.Enabled || policy.Mode != TrialPricingMode.Free)
+        // #3643 (Feature B) — both modes are honoured now. TenantTrialPolicy's own Validate invariant
+        // already guarantees Discounted always carries a positive DiscountedPriceKopecks, so no further
+        // null-check is needed here.
+        if (!policy.Enabled)
             return TrialEligibility.None;
 
         var confirmedSlotIds = await _bookings
@@ -62,13 +64,16 @@ public sealed class TrialEligibilityLookup
         }
 
         // A newcomer in this discipline is offered the trial; a returning student books normally.
-        return new TrialEligibility(TrialApplies: !hasPrior, HasPriorInDiscipline: hasPrior);
+        return new TrialEligibility(
+            TrialApplies: !hasPrior,
+            HasPriorInDiscipline: hasPrior,
+            IsDiscounted: policy.Mode == TrialPricingMode.Discounted);
     }
 }
 
-/// The two facts the booking flow needs: whether this booking should be a free trial, and the raw
-/// per-discipline history flag <c>Booking.Create</c> re-guards.
-public readonly record struct TrialEligibility(bool TrialApplies, bool HasPriorInDiscipline)
+/// The facts the booking flow needs: whether this booking should be a trial, which billing mode it would
+/// be claimed under, and the raw per-discipline history flag <c>Booking.Create</c> re-guards.
+public readonly record struct TrialEligibility(bool TrialApplies, bool HasPriorInDiscipline, bool IsDiscounted)
 {
-    public static TrialEligibility None { get; } = new(false, false);
+    public static TrialEligibility None { get; } = new(false, false, false);
 }

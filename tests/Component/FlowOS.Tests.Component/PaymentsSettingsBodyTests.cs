@@ -175,8 +175,8 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
             Assert.Contains("in progress", cut.Markup, StringComparison.OrdinalIgnoreCase));
     }
 
-    // #3262 — the provider free-trial toggle, alongside the payment-timing control. Enabling stores a Free
-    // policy (no price this slice); disabling turns the offer off.
+    // #3262/#3643 — the provider trial toggle, alongside the payment-timing control. Off/Free/Discounted;
+    // the Save button commits the choice (Discounted also requires a price before Save is enabled).
     [Fact]
     public async Task TrialToggle_Enable_PersistsAFreePolicy()
     {
@@ -184,6 +184,7 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         var cut = RenderWith(client);
 
         await cut.InvokeAsync(() => cut.Find("#trial-class").Change("1"));
+        await ClickTrialSaveAsync(cut);
 
         cut.WaitForAssertion(() => Assert.True(client.TrialEnabled));
         Assert.Equal(TrialPricingMode.Free, client.TrialMode);
@@ -197,8 +198,41 @@ public sealed class PaymentsSettingsBodyTests : FlowOSTestContext
         var cut = RenderWith(client);
 
         await cut.InvokeAsync(() => cut.Find("#trial-class").Change("0"));
+        await ClickTrialSaveAsync(cut);
 
         cut.WaitForAssertion(() => Assert.False(client.TrialEnabled));
+    }
+
+    // #3643 (Feature B) — Discounted mode reveals a price field; Save is disabled until it holds a positive
+    // number, and the committed policy carries the price in kopecks (UAH → kopecks, same conversion
+    // CreateProductPage uses).
+    [Fact]
+    public async Task TrialToggle_Discounted_RevealsPriceField_AndPersistsThePriceInKopecks()
+    {
+        var client = new FakePaymentProviderConnectionsClient([]);
+        var cut = RenderWith(client);
+
+        await cut.InvokeAsync(() => cut.Find("#trial-class").Change("2"));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("input[name='trial-price']")));
+        var saveButton = cut.FindAll("button").First(b => b.TextContent.Contains("Save", StringComparison.Ordinal));
+        Assert.True(saveButton.HasAttribute("disabled"));
+
+        await cut.InvokeAsync(() => cut.Find("input[name='trial-price']").Change("150"));
+        cut.WaitForAssertion(() =>
+            Assert.False(cut.FindAll("button").First(b => b.TextContent.Contains("Save", StringComparison.Ordinal)).HasAttribute("disabled")));
+
+        await ClickTrialSaveAsync(cut);
+
+        cut.WaitForAssertion(() => Assert.True(client.TrialEnabled));
+        Assert.Equal(TrialPricingMode.Discounted, client.TrialMode);
+        Assert.Equal(15000, client.TrialPrice);
+    }
+
+    private static async Task ClickTrialSaveAsync(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        var saveButton = cut.FindAll("button").First(b => b.TextContent.Contains("Save", StringComparison.Ordinal));
+        await cut.InvokeAsync(() => saveButton.Click());
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(FakePaymentProviderConnectionsClient client)
