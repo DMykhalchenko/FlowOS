@@ -51,7 +51,14 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
     private static readonly Dictionary<string, string> Terminal = new(StringComparer.Ordinal)
     {
         ["LegalDocumentPage.razor"] = "/privacy — a platform instrument, not a storefront page: it belongs to no studio or practitioner, so there is no 'back' that is anywhere in particular",
-        ["ConversionFormPage.razor"] = "/bring-flowos — a conversion form addressed to a prospective HOST, not a visitor browsing the storefront. Its onward movement is the submission; it links home when done",
+        // Terminal because of WHO it addresses — a prospective host, not a visitor browsing the
+        // storefront — and NOT because "the submission is the onward movement", which was this entry's
+        // first justification and rested on a mechanism that does not exist: `ConversionLeadCaptured`
+        // has zero `IOutboxEventHandler` subscribers, so nothing reads what the form collects (#3727,
+        // found by this guard surfacing the page as unclassified). Caught in review on #3743. If #3727
+        // resolves by taking the page off the public surface, delete this entry; if it resolves by
+        // building a read path, the classification stands and this note can lose the caveat.
+        ["ConversionFormPage.razor"] = "/bring-flowos — addressed to a prospective HOST, not a storefront visitor: it belongs to no studio or practitioner, so there is no onward edge it owes. See #3727 for the separate question of whether it should be publicly reachable at all",
     };
 
     // Note on what is NOT here: the booking route (`/s/{Slug}/book/{SlotId}`, BookingPage.razor) is
