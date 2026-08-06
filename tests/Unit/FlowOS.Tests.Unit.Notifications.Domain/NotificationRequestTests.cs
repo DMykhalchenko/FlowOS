@@ -82,4 +82,64 @@ public sealed class NotificationRequestTests
         Assert.False(second);
         Assert.Single(notification.DomainEvents.OfType<NotificationFailed>());
     }
+
+    // #3672 — the row must say whether another attempt is coming, because Status cannot: MarkFailed sets
+    // Failed on EVERY failed attempt. Before this, `willRetry` was passed in, announced in the event, and
+    // dropped — so a reader (including the person the notification is for) could not tell a dead delivery
+    // from a live one, and the notification centre showed both as ordinary notifications.
+    //
+    // The two cases are asserted together on purpose. Either alone passes for a flag that is stuck: with
+    // only the true case, `WillRetry = true` always would pass; with only the false case, so would a field
+    // that is never written at all.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MarkFailed_KeepsTheDispatchersRetryVerdictOnTheRow(bool willRetry)
+    {
+        var notification = NewRequest();
+
+        notification.MarkFailed("attempt-1", "notification.recipient_not_resolved", DateTimeOffset.UtcNow, willRetry);
+
+        Assert.Equal(NotificationDeliveryStatus.Failed, notification.Status);
+        Assert.Equal(willRetry, notification.WillRetry);
+    }
+
+    // A delivery that failed and then succeeded must not leave a flag claiming an attempt is still owed —
+    // MarkSent already clears FailedAtUtc and FailureCode, and this belongs with them.
+    [Fact]
+    public void MarkSent_AfterAFailedAttempt_ClearsTheRetryVerdict()
+    {
+        var notification = NewRequest();
+        notification.MarkFailed("attempt-1", "provider.timeout", DateTimeOffset.UtcNow, willRetry: true);
+
+        // Control: the flag really was set, so the assertion below cannot pass on a field that was never
+        // written in the first place.
+        Assert.True(notification.WillRetry);
+
+        notification.MarkSent("attempt-2", "provider-message-123", DateTimeOffset.UtcNow.AddMinutes(1));
+
+        Assert.False(notification.WillRetry);
+        Assert.Equal(NotificationDeliveryStatus.Sent, notification.Status);
+    }
+
+    // A row that never failed is not "not retrying" in any interesting sense — it simply has no verdict.
+    // Pinned so the terminal question stays `Status == Failed && !WillRetry` rather than `!WillRetry`,
+    // which would read every freshly created notification as a failed delivery.
+    [Fact]
+    public void ANewRequest_HasNoRetryVerdict_AndIsNotFailed()
+    {
+        var notification = NewRequest();
+
+        Assert.False(notification.WillRetry);
+        Assert.NotEqual(NotificationDeliveryStatus.Failed, notification.Status);
+    }
+
+    private static NotificationRequest NewRequest() => NotificationRequest.Create(
+        TenantId.New(),
+        NotificationChannel.Telegram,
+        "booking.confirmed",
+        "client:7",
+        "booking:7:telegram",
+        channelConfigured: true,
+        duplicateRequest: false);
 }

@@ -46,6 +46,10 @@ public sealed class NotificationsDbContext : DbContext
             b.Property(n => n.FailureCode).HasColumnName("failure_code").HasMaxLength(128);
             b.Property(n => n.ProviderMessageId).HasColumnName("provider_message_id").HasMaxLength(256);
             b.Property(n => n.RetryCount).HasColumnName("retry_count");
+            // #3672 — defaults false, which reads correctly for every row written before this shipped: those
+            // rows carry no answer, and "no further attempt is scheduled" is the truthful reading of a
+            // notification whose dispatcher stopped touching it long ago.
+            b.Property(n => n.WillRetry).HasColumnName("will_retry").HasDefaultValue(false);
             b.Property(n => n.IsRead).HasColumnName("is_read").HasDefaultValue(false);
             b.Property(n => n.ReadAtUtc).HasColumnName("read_at_utc");
             b.Property(n => n.DeferUntilUtc).HasColumnName("defer_until_utc");

@@ -409,6 +409,18 @@
   <data name="MyNotifications.MarkRead" xml:space="preserve">
     <value>Прочитано</value>
   </data>
+  <data name="MyNotifications.Delivery.Sent" xml:space="preserve">
+    <value>Надіслано через {0}</value>
+  </data>
+  <data name="MyNotifications.Delivery.Failed" xml:space="preserve">
+    <value>Не доставлено через {0}</value>
+  </data>
+  <data name="MyNotifications.Delivery.Retrying" xml:space="preserve">
+    <value>Доставка через {0} не вдалася — повторюємо</value>
+  </data>
+  <data name="MyNotifications.Delivery.Pending" xml:space="preserve">
+    <value>Надсилаємо через {0}…</value>
+  </data>
   <data name="MyNotifications.Today" xml:space="preserve">
     <value>Сьогодні</value>
   </data>

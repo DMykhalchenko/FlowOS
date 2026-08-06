@@ -165,6 +165,23 @@
     color: var(--sumi-3, #897e6c);
 }
 
+/* #3672 — a dead delivery must not read as ordinary meta text. Uses the same --rose-ink the rest of the
+   app spends on a refusal (app.css, BookingPage's error box) rather than a colour invented here, so one
+   theme change moves all of them together. Colour is the emphasis, never the message: the sentence says
+   «Not delivered via Telegram» in words, because a reader who cannot distinguish this hue — or is looking
+   at a greyscale screenshot — must still get the fact. */
+.mn-delivery--failed {
+    color: var(--rose-ink, #b42318);
+    font-weight: 600;
+}
+
+/* Retrying is not news to act on yet, so it stays in the meta ink and only loses its weight to the
+   failed state above. */
+.mn-delivery--retrying {
+    color: var(--sumi-3, #897e6c);
+    font-style: italic;
+}
+
 @media (max-width: 480px) {
     .mn-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
 }

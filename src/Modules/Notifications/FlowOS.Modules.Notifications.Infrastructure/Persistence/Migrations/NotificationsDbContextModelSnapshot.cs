@@ -335,6 +335,12 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<bool>("WillRetry")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("will_retry");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId")

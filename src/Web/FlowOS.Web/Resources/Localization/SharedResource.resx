@@ -409,6 +409,18 @@
   <data name="MyNotifications.MarkRead" xml:space="preserve">
     <value>Mark read</value>
   </data>
+  <data name="MyNotifications.Delivery.Sent" xml:space="preserve">
+    <value>Sent via {0}</value>
+  </data>
+  <data name="MyNotifications.Delivery.Failed" xml:space="preserve">
+    <value>Not delivered via {0}</value>
+  </data>
+  <data name="MyNotifications.Delivery.Retrying" xml:space="preserve">
+    <value>{0} delivery failed — trying again</value>
+  </data>
+  <data name="MyNotifications.Delivery.Pending" xml:space="preserve">
+    <value>Sending via {0}…</value>
+  </data>
   <data name="MyNotifications.Today" xml:space="preserve">
     <value>Today</value>
   </data>
