@@ -27,6 +27,30 @@ services:
     ports:
       - "18888:18888"
 
+  # Mail sink for local development (#3690). SMTP on 1025, inbox UI on http://localhost:8025.
+  #
+  # It exists because `Email:Host` in appsettings.Development.json already pointed at 127.0.0.1:1025
+  # and NOTHING listened there: the address named a service the stack did not contain. Every
+  # transactional message the product sends — password reset (#3640), address confirmation (#3665),
+  # booking confirmation (#3671) — failed for that reason alone, which is indistinguishable from the
+  # code being broken. A sink makes the difference visible.
+  #
+  # NOT a solution for staging or production, and must never be read as one: Mailpit ACCEPTS mail and
+  # keeps it — no message reaches a real person. Those environments need a real sender configured
+  # through `Email__Host` (#3676); the deploy env reference documents every `Email__*` value.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   web:
     build:
       context: .
@@ -40,10 +64,17 @@ services:
       ConnectionStrings__Integrations: "Host=db;Port=5432;Database=flowos;Username=flowos;Password=flowos_dev"
       # Export OpenTelemetry (traces now; metrics/logs after #1002) to the Aspire dashboard.
       Observability__OtlpEndpoint: "http://aspire-dashboard:18889"
+      # Overrides appsettings.Development.json's 127.0.0.1 — inside the network the sink is a service
+      # name, not localhost. No credentials and no TLS: the sink accepts anything, which is the point.
+      Email__Host: "mailpit"
+      Email__Port: "1025"
+      Email__UseSsl: "false"
     depends_on:
       db:
         condition: service_healthy
       aspire-dashboard:
+        condition: service_started
+      mailpit:
         condition: service_started
 
 volumes:
