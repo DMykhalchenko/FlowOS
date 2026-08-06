@@ -540,6 +540,9 @@ If it wasn't you, you can ignore this message — your password stays as it is.<
   <data name="StudioClasses.NotFound" xml:space="preserve">
     <value>Studio not found.</value>
   </data>
+  <data name="StudioClasses.BackToStudio" xml:space="preserve">
+    <value>Back to the studio</value>
+  </data>
   <data name="StudioClasses.BackToHome" xml:space="preserve">
     <value>Back to home</value>
   </data>
@@ -2526,5 +2529,11 @@ If it wasn't you, you can ignore this message — your password stays as it is.<
   </data>
   <data name="StudioHome.CallLabel" xml:space="preserve">
     <value>Call</value>
+  </data>
+  <data name="StudioHome.PagesHeading" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="PractitionerPublic.PagesHeading" xml:space="preserve">
+    <value>Pages</value>
   </data>
 </root>

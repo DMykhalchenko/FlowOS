@@ -65,7 +65,11 @@ else
         <header class="cls-header">
             <div class="cls-studio-avatar" aria-hidden="true">@StudioInitials</div>
             <div class="cls-studio-info">
-                <h1 class="cls-studio-name">@StudioName</h1>
+                @* The name is the back-edge to the studio's front door (#3720). This page is a child of
+                   /s/{Slug}, but a visitor can land here directly — an old Instagram link, a search
+                   result, a shared schedule — and until #3720 its only links were / and /practitioners:
+                   from a studio's schedule there was no way to the studio. *@
+                <h1 class="cls-studio-name"><a class="cls-studio-home" href="@($"/s/{Slug}")">@StudioName</a></h1>
                 <p class="cls-subtitle">@Localizer["StudioClasses.Subtitle"]</p>
                 @* #3522 — the header's secondary link row. Directions hangs off the ADDRESS, deliberately
                    not off the map below: the map also needs a platform Maps key, which is configured
@@ -113,9 +117,14 @@ else
         <div class="cls-view cls-view--agenda">
             @if (AgendaGroups.Count == 0)
             {
+                @* #3720 — an EMPTY schedule sends the visitor to the studio, not to the platform root.
+                   The studio exists and has a front door; «Назад на головну» here walked a visitor who
+                   came for this studio out of it entirely, and on an empty page it was the only visible
+                   way onward (the header's name-link carries no affordance at rest). The not-found
+                   branch above still goes to `/`, correctly — there no studio exists to return to. *@
                 <div class="cls-empty">
                     <p class="cls-empty-msg">@Localizer["StudioClasses.Empty"]</p>
-                    <a class="cls-empty-action" href="/">@Localizer["StudioClasses.BackToHome"]</a>
+                    <a class="cls-empty-action" href="@($"/s/{Slug}")">@Localizer["StudioClasses.BackToStudio"]</a>
                 </div>
             }
             else

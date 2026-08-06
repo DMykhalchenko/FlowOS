@@ -22,7 +22,29 @@ The **studio/tenant-scoped** counterpart to [`../../p/[ActorSlug]/pages/[PageSlu
 
 ## Component inventory
 
-Header (**tenant-name eyebrow** → studio `Tenant.Name` surfaced through `PublicContentPageDto.TenantName`, composed in `PublicContentClient`; + title + optional published date, `<time>` with machine-readable `datetime`) + linear block stack. No `AuthDock`. Logo/brand-colour chrome is deferred (Tenant carries only Name/Slug today).
+Header (**tenant-name eyebrow, a LINK to `/s/{TenantSlug}`** → studio `Tenant.Name` surfaced through `PublicContentPageDto.TenantName`, composed in `PublicContentClient`; + title + optional published date, `<time>` with machine-readable `datetime`) + linear block stack. No `AuthDock`. Logo/brand-colour chrome is deferred (Tenant carries only Name/Slug today).
+
+### The eyebrow is a back-link (#3720)
+
+It was plain text until #3720, which made this page a **dead end**: its only links were `/` and
+`/practitioners`, so a visitor who arrived here from search could reach the whole platform and never
+the studio whose page they were reading. The sibling actor-scoped route
+[`../../p/[ActorSlug]/pages/[PageSlug]/spec.md`](../../p/[ActorSlug]/pages/[PageSlug]/spec.md) has
+carried a *back-to-author link* in the same header slot since it was built; the asymmetry was written
+down but not intended — the two hosted-content routes are deliberately the same design, and this is
+the second entry (after SEO metadata, below) where one of them is simply less finished than the other.
+
+Nothing moves: the eyebrow keeps its position, type and tone, and becomes an `<a>` with the header's
+standard hover/`focus-visible` treatment and a ≥44px hit area (padding, with a matching negative top
+margin so the target grows without pushing the title down). `TenantSlug` is already a route parameter,
+so the link needs no new read.
+
+It is prefixed **`← `**, matching the sibling actor-scoped route. This was not in the first draft of
+this spec — *"the back-edge should not announce itself as a new control"* — and the live render showed
+why that was half a rule: the eyebrow was a link that read as a label, indistinguishable from the
+static text it had been the hour before. **A back-edge nobody recognises as one is not much better
+than a missing edge**; the arrow, not the underline, is what this design uses to say so, which is
+exactly why the sibling has carried it since it was built.
 
 ## Behaviour
 

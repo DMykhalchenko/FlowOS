@@ -142,9 +142,50 @@ Five practitioner routes were found reachable only by typed URL (zero inbound li
 
 ### Content Hub: hosted pages (teacher/studio)
 
-There is no separate "public profile" concept. The **Profile** (§5a) is a role-projection rendered by viewing angle. The anonymous public page — `/p/{slug}` for practitioners, `/s/{slug}` for studios — is the **Content Hub hosted page**: the rendered output of what the role owner published via their Content Hub. It follows the same profile-projection shape (nebula aura hero, FlowPlate actions, gallery) but is served on `LandingLayout`, anonymous, without the authenticated shell. Visual canon: `pages/p/[slug]/mockup.html` — the practitioner route, shipped as `PractitionerPublicProfilePage.razor`. No bare `/s/{slug}` studio route exists in code (only `/s/{Slug}/classes` and `/s/{Slug}/book/{SlotId}`) — the studio-hosted-page half of this design is unbuilt (#3604).
+There is no separate "public profile" concept. The **Profile** (§5a) is a role-projection rendered by viewing angle. The anonymous public page — `/p/{slug}` for practitioners, `/s/{slug}` for studios — is the **Content Hub hosted page**: the rendered output of what the role owner published via their Content Hub. It follows the same profile-projection shape (nebula aura hero, FlowPlate actions, gallery) but is served on `LandingLayout`, anonymous, without the authenticated shell. Visual canon: `pages/p/[slug]/mockup.html` — the practitioner route, shipped as `PractitionerPublicProfilePage.razor`. The studio half **shipped in #3629** as `StudioPublicHomePage.razor` (`pages/s/[Slug]/spec.md` + `mockup.html`); the line that stood here until #3720 — *"no bare `/s/{slug}` studio route exists in code … the studio-hosted-page half of this design is unbuilt (#3604)"* — is retired.
 
 **Cross-navigation:** a teacher's hosted page links to the studios where they hold slots; a studio's page lists its teachers — and back. This is the public discovery graph (person ↔ place) that lets anonymous users find related practitioners without an account.
+
+#### The graph is the canon; the individual page specs are not (#3720)
+
+Every storefront page is a **landing page** — a visitor arrives from Instagram, from search, or from
+`/practitioners`, never by walking inward from a home. So a storefront page that cannot hand the
+visitor onward is a dead end for whoever landed on it, and *which* page is the dead end depends only
+on where the visitor came from. The graph below is one design decision, ratified as a whole; a page
+spec may say how an edge is drawn, never whether it exists.
+
+| from | to | edge |
+|---|---|---|
+| `/practitioners` (studio row) | `/s/{slug}` | the row leads to the **front door**, not to the schedule |
+| `/s/{slug}` | `/s/{slug}/classes` | the primary CTA |
+| `/s/{slug}` | `/pages/{slug}/{page}` | the **Сторінки** region (published pages only) |
+| `/s/{slug}` | `/p/{slug}` | the **Викладачі** region, where a teacher has a public page — **SPECIFIED, NOT BUILT** (see below) |
+| `/s/{slug}/classes` | `/s/{slug}` | studio name in the header is a back-link |
+| `/pages/{tenant}/{page}` | `/s/{tenant}` | the tenant-name eyebrow is a back-link |
+| `/practitioners` (practitioner row) | `/p/{slug}` | the row |
+| `/p/{slug}` | `/p/{slug}/pages/{page}` | the **Сторінки** region (published pages only) |
+| `/p/{slug}/pages/{page}` | `/p/{slug}` | the back-to-author link |
+
+**A sixth edge, found by the sweep that verified the other five — and still open.** `/s/{slug}` →
+`/p/{slug}` is written in `pages/s/[Slug]/spec.md` (*Page regions* §5, "each row leading to `/p/{slug}`
+where one exists") and it is **not built**: `StudioPublicHomePage.razor` renders every teacher as a
+plain `<span>`, never an `<a>`, although `StudioPublicTeacher` carries `LinkedActorId`. It is left
+here rather than fixed inside #3720 because closing it needs a read-model change — the client carries
+an actor id, and the link needs that actor's profile *slug*. Tracked as **#3728**.
+
+Note **why the live sweep could not have found it**: `/s/demo-studio` renders no Викладачі region at
+all (that studio has zero instructors), so its empty link list is explained by the fixture, not by the
+code. Measured again on `/s/demo-flow-kyiv` — 4 teacher rows, one with a linked actor, **zero** links
+to `/p/` — which is what makes this a claim about the code. An absence read off the first studio would
+have been true by accident.
+
+**Why this table exists at all.** Five of those nine edges were missing simultaneously (#3720), on
+pages that each rendered correctly and each passed their own review. Four were missing **from the
+specs too** — only the directory row contradicted something written down. A per-page spec cannot
+catch a missing edge, because an edge is not a property of a page: nothing about `/pages/{tenant}/{page}`
+in isolation looks incomplete, and the same page is a dead end or not depending on a *different*
+page's link list. The measurement that found them read the **rendered link list of every storefront
+page in one sweep** — which is also how to check this table has not decayed again.
 
 ## 6c. Discipline → space → event: the qualification chain (#2498)
 
@@ -257,7 +298,7 @@ Patterns locked from the ratified per-page/per-component mockups (illustrations,
 - **Spaces** (was "Studio venues" — renamed per §6c B: one word, *простір*): the places a human is responsible for. List with **space photos** → editing-surface (photo «Замінити фото» + Назва + Місткість slider + Обладнання + **Локація** + **Дисципліни, які тут вітаються**) + contextual dock. A **teacher's own place** (a park, a rented room) is authored on the same surface — it is a space with no studio behind it, not a lesser thing. Feeds the space picker on session-create; capacity caps class capacity; the welcomed-discipline list produces a **mismatch hint** on session-create, never a blocked save (§6c C).
 - **«Нові учні»**: a **relationship feed** (not a time-axis) — newest joiners on top; next action «Привітати»; welcomed sink with ✓.
 - **Role profile hero** (`pages/me/profile/mockup.html` · `pages/practitioner/profile/mockup.html`, §5a): centred hero — nebula aura (discipline-colour radial clouds, blur), nebula avatar ring, name, role badge, discipline list; gallery drum. **No button row** — ratified #2131 (smith, 2026-07-07): the profile is identity + a role-scoped event list, not an action surface (the former per-role FlowPlate actions are retired). **Довіра never shown.** The authenticated surface is the ratified `pages/{me,practitioner}/profile`; the anonymous hosted surface (`/p/{slug}`, `/s/{slug}`) follows the same hero shape.
-- **Content Hub hosted page** (`pages/p/[slug]/mockup.html`): anonymous render of a teacher's Content Hub content (`/p/{slug}`, LandingLayout). Same profile-hero shape + cross-navigation (teacher → studios; studio → teachers) + book action. Discovery graph entry point; see §6. The studio-side `/s/{slug}` equivalent named in §6 has no bare route in code — only `/s/{slug}/classes` and `/s/{slug}/book/{SlotId}` ship today.
+- **Content Hub hosted page** (`pages/p/[slug]/mockup.html`): anonymous render of a teacher's Content Hub content (`/p/{slug}`, LandingLayout). Same profile-hero shape + cross-navigation (teacher → studios; studio → teachers) + book action. Discovery graph entry point; see §6 — including the **edge table** that governs which links a storefront page owes its visitor. The studio-side `/s/{slug}` equivalent shipped in #3629 (`pages/s/[Slug]/mockup.html`).
 - **Feed projections** (`pages/me/feed/mockup.html`): illustrates the projection contract — domain events (booking · payment · new-student · CRM) rendered as Стрічка cards in the z2 grid (Контекст · Суть · Подробиці), with «next move» assist actions. Modules are projection providers, not standalone screens (§6, §7).
 - **Landing** (`pages/index/mockup.html`, Public-Marketing): hero = the **enlarged barrel** cycling the three-role promise (гостинність · знання · допитливість); a **zoomed/cropped event-wheel** block (focus card sharp, periphery blurred — studios/teachers showing through) + side text; a **per-role value** block; on narrow the wheel/devices collapse to one phone. **The top bar is not page-owned content and no longer lives here** — the wordmark, the nav links, the auth keys and the language switcher are all `LandingLayout`'s banner, shared with every public page (#3612, owner ruling 2026-08-05; see the `LandingLayout` note in §8). This bullet described that bar as the landing's own until then, which is exactly how `/` came to be the only public page with identity and a way home. What remains page-owned here is the hero downward.
 

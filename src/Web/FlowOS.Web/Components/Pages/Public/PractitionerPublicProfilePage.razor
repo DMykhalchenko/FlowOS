@@ -9,6 +9,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Components
+@using FlowOS.Web.ContentHub
 @using FlowOS.Web.Errors
 @using FlowOS.Web.Student
 @using FlowOS.Web.Profile
@@ -17,6 +18,7 @@
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject IPersonAvatarClient PersonAvatar
 @inject IFollowClient FollowClient
+@inject IPublicPlatformContentClient PublicContent
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IJSRuntime JS
@@ -142,6 +144,32 @@ else
             </section>
         }
 
+        @* Сторінки (#3720). Deliberately NOT one of the toolbar's reserved-disabled keys: those are
+           «Заняття» and «Студії», and neither means "pages" — lighting one up would ship this link at
+           the cost of the meaning that key is holding. They stay disabled.
+
+           Absent entirely when nothing is published — same reasoning as the studio front door's
+           region: an empty "Сторінки" heading announces a hole rather than filling one. *@
+        @if (_pages.Count > 0)
+        {
+            <section class="pub-pages-section" aria-label="@Localizer["PractitionerPublic.PagesHeading"]">
+                <h2 class="pub-pages-heading">@Localizer["PractitionerPublic.PagesHeading"]</h2>
+                <ul class="pub-pages">
+                    @* The loop variable is NOT called `page`: inside an interpolated href the Razor
+                       parser reads `{page.Slug}` as the `@page` directive and fails the build. *@
+                    @foreach (var link in _pages)
+                    {
+                        <li>
+                            <a class="pub-page-row" href="@($"/p/{Slug}/pages/{link.Slug}")">
+                                <span class="pub-page-title">@link.Title</span>
+                                <span class="pub-page-chevron" aria-hidden="true">›</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
     </div>
 }
 
@@ -158,6 +186,11 @@ else
     // page still shows one: resolved here, in the Web layer, by the profile's actor id. Practitioner does
     // not reference Platform, and this page is the seam where the two are allowed to meet.
     private string? _avatarRef;
+
+    // Сторінки (#3720) — the practitioner's own published pages. Measured on staging: a founder's
+    // bio page was live, published, and reachable only by typing its URL, because this page linked
+    // to nothing of hers at all.
+    private IReadOnlyList<PublicContentPageLink> _pages = [];
 
     // Follow (#2189): shown only to an authenticated viewer who is not the profile owner.
     private PlatformActorId? _viewerId;
@@ -178,6 +211,10 @@ else
         _avatarRef = Profile is null
             ? null
             : await PersonAvatar.GetAsync(new PlatformActorId(Profile.ActorId), CancellationToken.None);
+
+        _pages = Profile is null
+            ? []
+            : await PublicContent.ListPublishedPagesAsync(new PlatformActorId(Profile.ActorId), CancellationToken.None);
 
         var css = NebulaCss;
         _nebulaAttrs = css.Length > 0

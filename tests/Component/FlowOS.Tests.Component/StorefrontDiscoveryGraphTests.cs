@@ -1,0 +1,295 @@
+using Bunit;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.ContentHub;
+using FlowOS.Web.Practitioner;
+using FlowOS.Web.Profile;
+using FlowOS.Web.Scheduling;
+using FlowOS.Web.Student;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #3720 — the public discovery graph (page-canon.md §6 → "The graph is the canon").
+//
+// Five edges were missing AT THE SAME TIME, on four pages that each rendered correctly and each
+// passed their own review. That is the shape of the defect and it dictates the shape of this suite:
+//
+// · The assertions read the page's COMPLETE LINK LIST, not a selector. A test that asserts
+//   `.sh-page` exists passes only for the markup written today and says nothing about whether a
+//   visitor can get anywhere; the live measurement that found all five read every rendered <a href>
+//   on each page, which is why it found them at once. Restructure the markup freely — these hold.
+// · Every "the link is there" assertion carries the list it was found in, so a failure prints where
+//   the visitor could actually go instead of just "expected true".
+// · An edge is not a property of one page, so these live together rather than one per page suite.
+//   The coverage guard in tests/Architecture (StorefrontDiscoveryGraphCoverageTests) fails when a
+//   new storefront route appears that this file does not name.
+//
+// The directory → front-door edge is asserted in PractitionerDirectoryPageTests
+// (Studios_RenderOneRowPerStudio_LinkingToItsFrontDoor) where that page's harness already lives.
+public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
+{
+    private const string StudioSlug = "demo-studio";
+    private const string ActorSlug = "marharyta-mykhalchenko";
+
+    private static IReadOnlyList<string> LinkList<T>(IRenderedComponent<T> cut) where T : Microsoft.AspNetCore.Components.IComponent =>
+        [.. cut.FindAll("a[href]").Select(a => a.GetAttribute("href")!)];
+
+    private static void AssertLinks(IReadOnlyList<string> links, string expected, string edge)
+        => Assert.True(
+            links.Contains(expected),
+            $"Missing discovery edge — {edge}.\nExpected an <a href> to: {expected}\nThe page's whole link list was:\n  {string.Join("\n  ", links)}");
+
+    private static void AssertDoesNotLink(IReadOnlyList<string> links, string unexpected, string why)
+        => Assert.False(
+            links.Contains(unexpected),
+            $"{why}\nUnexpectedly found: {unexpected}\nThe page's whole link list was:\n  {string.Join("\n  ", links)}");
+
+    // ── studio front door → its published pages ────────────────────────────────────────────────
+
+    [Fact]
+    public void StudioFrontDoor_LinksToEachPublishedContentPage()
+    {
+        var content = new FakePublicContentClient
+        {
+            Links = [new PublicContentPageLink("about", "Про студію"), new PublicContentPageLink("rules", "Правила")],
+        };
+        Services.AddSingleton<IStudioPublicHomeClient>(new FakeStudioPublicHomeClient());
+        Services.AddSingleton<IPublicContentClient>(content);
+
+        var cut = Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, StudioSlug));
+
+        cut.WaitForAssertion(() =>
+        {
+            var links = LinkList(cut);
+            AssertLinks(links, $"/pages/{StudioSlug}/about", "the studio front door owes a link to each page it has published");
+            AssertLinks(links, $"/pages/{StudioSlug}/rules", "the studio front door owes a link to each page it has published");
+        });
+    }
+
+    // The control for the test above: the region is absent because there is nothing published, NOT
+    // because the page failed to render its content regions at all. Without this, "no page links" would
+    // pass for a page that rendered nothing.
+    [Fact]
+    public void StudioFrontDoor_WithNoPublishedPages_RendersNoPagesRegion_WhileStillRenderingItsOtherEdges()
+    {
+        Services.AddSingleton<IStudioPublicHomeClient>(new FakeStudioPublicHomeClient());
+        Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient { Links = [] });
+
+        var cut = Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, StudioSlug));
+
+        cut.WaitForAssertion(() =>
+        {
+            var links = LinkList(cut);
+            // The page IS alive and IS linking onward — so the absence below is about publication state.
+            AssertLinks(links, $"/s/{StudioSlug}/classes", "the front door's primary CTA");
+            Assert.Empty(cut.FindAll(".sh-pages"));
+            Assert.DoesNotContain(links, l => l.StartsWith($"/pages/{StudioSlug}/", StringComparison.Ordinal));
+        });
+    }
+
+    // ── class list → studio front door ────────────────────────────────────────────────────────
+
+    [Fact]
+    public void StudioClassList_LinksBackToTheStudioFrontDoor()
+    {
+        Services.AddSingleton<IPublicScheduleClient>(ScheduleWithOneOpenClass());
+
+        var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, StudioSlug));
+
+        cut.WaitForAssertion(() =>
+            AssertLinks(LinkList(cut), $"/s/{StudioSlug}",
+                "a visitor can land on the schedule directly (an old Instagram link, a search result) and must be able to reach the studio"));
+    }
+
+    // The empty schedule is where this edge matters most and was least visible: with no classes the
+    // header's name-link is the only carrier, and it has no decoration at rest, so the empty state's
+    // own action was a visitor's only visible way onward — and it pointed at the platform root.
+    [Fact]
+    public void StudioClassList_WhenEmpty_SendsTheVisitorToTheStudio_NotToThePlatformRoot()
+    {
+        Services.AddSingleton<IPublicScheduleClient>(ScheduleWithNoClasses());
+
+        var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, StudioSlug));
+
+        cut.WaitForAssertion(() =>
+        {
+            var action = cut.Find(".cls-empty-action");
+            Assert.Equal($"/s/{StudioSlug}", action.GetAttribute("href"));
+            AssertDoesNotLink([action.GetAttribute("href")!], "/",
+                "an empty schedule must not walk a visitor who came for this studio out of it.");
+        });
+    }
+
+    // ── tenant content page → studio front door ───────────────────────────────────────────────
+
+    [Fact]
+    public void TenantContentPage_LinksBackToTheStudioItBelongsTo()
+    {
+        Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient
+        {
+            Page = ContentPage("about", "Про студію") with { TenantName = "Demo Studio" },
+        });
+
+        var cut = Render<PublicContentPage>(p => p
+            .Add(c => c.TenantSlug, StudioSlug)
+            .Add(c => c.Slug, "about"));
+
+        cut.WaitForAssertion(() =>
+            AssertLinks(LinkList(cut), $"/s/{StudioSlug}",
+                "the tenant-name eyebrow is this page's only route to the studio whose page it is"));
+    }
+
+    // The eyebrow is the carrier of that edge, so a page whose tenant name is missing must not silently
+    // lose the way back — this records what today's behaviour actually is (the edge goes with it).
+    [Fact]
+    public void TenantContentPage_WithoutATenantName_HasNoEyebrow_AndSoNoBackEdge()
+    {
+        Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient
+        {
+            Page = ContentPage("about", "Про студію"),
+        });
+
+        var cut = Render<PublicContentPage>(p => p
+            .Add(c => c.TenantSlug, StudioSlug)
+            .Add(c => c.Slug, "about"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(cut.FindAll(".pub-content-eyebrow"));
+            AssertDoesNotLink(LinkList(cut), $"/s/{StudioSlug}",
+                "documented, not desired: the back-edge rides on the tenant-name eyebrow, so a page with no tenant name has none.");
+        });
+    }
+
+    // ── practitioner profile → their published pages ──────────────────────────────────────────
+
+    [Fact]
+    public void PractitionerProfile_LinksToEachPublishedPage()
+    {
+        var profile = Profile();
+        Services.AddSingleton<IPractitionerClient>(PractitionerReturning(profile));
+        Services.AddSingleton<IPersonAvatarClient>(Substitute.For<IPersonAvatarClient>());
+        Services.AddSingleton<IFollowClient>(new NullFollowClientForGraph());
+        Services.AddSingleton<IPublicPlatformContentClient>(new FakePublicPlatformContentClient
+        {
+            Links = [new PublicContentPageLink("pro-zasnovnytsyu", "Про засновницю")],
+        });
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, ActorSlug));
+
+        cut.WaitForAssertion(() =>
+            AssertLinks(LinkList(cut), $"/p/{ActorSlug}/pages/pro-zasnovnytsyu",
+                "measured live on staging: a founder's published bio was reachable only by typing its URL"));
+    }
+
+    // The two reserved-disabled toolbar keys are «Заняття» and «Студії» — neither means "pages". This
+    // pins that the pages edge did NOT get shipped by lighting one of them up, which would have spent a
+    // slot that is holding a different feature's meaning.
+    [Fact]
+    public void PractitionerProfile_PagesEdge_DoesNotConsumeTheReservedToolbarKeys()
+    {
+        Services.AddSingleton<IPractitionerClient>(PractitionerReturning(Profile()));
+        Services.AddSingleton<IPersonAvatarClient>(Substitute.For<IPersonAvatarClient>());
+        Services.AddSingleton<IFollowClient>(new NullFollowClientForGraph());
+        Services.AddSingleton<IPublicPlatformContentClient>(new FakePublicPlatformContentClient
+        {
+            Links = [new PublicContentPageLink("pro-zasnovnytsyu", "Про засновницю")],
+        });
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, ActorSlug));
+
+        cut.WaitForAssertion(() =>
+        {
+            // The edge is live...
+            AssertLinks(LinkList(cut), $"/p/{ActorSlug}/pages/pro-zasnovnytsyu", "the pages edge");
+            // ...and the reserved keys are still reserved.
+            var disabled = cut.FindAll(".pub-ak[disabled]");
+            Assert.Equal(2, disabled.Count);
+        });
+    }
+
+    private static PublicContentPageDto ContentPage(string slug, string title)
+        => new(slug, title, [], null, null, null, DateTimeOffset.UtcNow);
+
+    private static PublicPractitionerProfileDto Profile()
+        => new(Guid.NewGuid(), Guid.NewGuid(), "Marharyta Mykhalchenko", ActorSlug, [], [], null);
+
+    // NSubstitute rather than a hand-written double for these two: both interfaces are broad, and every
+    // member this suite does not call would be a NotSupportedException stub adding nothing.
+    private static IPractitionerClient PractitionerReturning(PublicPractitionerProfileDto profile)
+    {
+        var client = Substitute.For<IPractitionerClient>();
+        client.GetPublicProfileBySlugAsync(ActorSlug, Arg.Any<CancellationToken>()).Returns(profile);
+        return client;
+    }
+
+    private static IPublicScheduleClient ScheduleWithNoClasses()
+    {
+        var client = Substitute.For<IPublicScheduleClient>();
+        client.GetPublicCalendarAsync(StudioSlug, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(("Demo Studio", (IReadOnlyList<PublicClassSlot>)[]));
+        return client;
+    }
+
+    private static IPublicScheduleClient ScheduleWithOneOpenClass()
+    {
+        var client = Substitute.For<IPublicScheduleClient>();
+        var slot = new PublicClassSlot(
+            Guid.NewGuid(), "Hatha", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 2, PublicClassStatus.Open, 50_000);
+        client.GetPublicCalendarAsync(StudioSlug, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(("Demo Studio", (IReadOnlyList<PublicClassSlot>)[slot]));
+        return client;
+    }
+
+    private sealed class FakePublicContentClient : IPublicContentClient
+    {
+        public PublicContentPageDto? Page { get; set; }
+        public IReadOnlyList<PublicContentPageLink> Links { get; set; } = [];
+
+        public Task<PublicContentPageDto?> GetPublishedPageBySlugAsync(
+            string tenantSlug, string slug, CancellationToken cancellationToken) => Task.FromResult(Page);
+
+        public Task<IReadOnlyList<PublicContentPageLink>> ListPublishedPagesAsync(
+            string tenantSlug, CancellationToken cancellationToken) => Task.FromResult(Links);
+    }
+
+    private sealed class FakePublicPlatformContentClient : IPublicPlatformContentClient
+    {
+        public IReadOnlyList<PublicContentPageLink> Links { get; set; } = [];
+
+        public Task<PublicContentPageDto?> GetPublishedPageAsync(
+            PlatformActorId actorId, string pageSlug, CancellationToken ct)
+            => Task.FromResult<PublicContentPageDto?>(null);
+
+        public Task<IReadOnlyList<PublicContentPageLink>> ListPublishedPagesAsync(
+            PlatformActorId actorId, CancellationToken ct) => Task.FromResult(Links);
+    }
+
+    private sealed class FakeStudioPublicHomeClient : IStudioPublicHomeClient
+    {
+        public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
+            => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
+                "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", null, null, [], []));
+    }
+
+    private sealed class NullFollowClientForGraph : IFollowClient
+    {
+        public Task<bool> IsFollowingTeacherAsync(PlatformActorId s, PlatformActorId t, CancellationToken c) => Task.FromResult(false);
+        public Task SetFollowingTeacherAsync(PlatformActorId s, PlatformActorId t, bool f, CancellationToken c) => Task.CompletedTask;
+        public Task<bool> IsFollowingStudioAsync(PlatformActorId s, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId t, CancellationToken c) => Task.FromResult(false);
+        public Task SetFollowingStudioAsync(PlatformActorId s, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId t, bool f, CancellationToken c) => Task.CompletedTask;
+        public Task<bool> IsFollowingActorAsync(PlatformActorId f, PlatformActorId d, CancellationToken c) => Task.FromResult(false);
+        public Task SetFollowingActorAsync(PlatformActorId f, PlatformActorId d, bool follow, CancellationToken c) => Task.CompletedTask;
+        public Task<bool> FollowsAnyoneAsync(PlatformActorId f, CancellationToken c) => Task.FromResult(false);
+    }
+}

@@ -60,6 +60,29 @@
         line-height: 1.2;
     }
 
+    /* The name links to the front door (#3720). It carries no link decoration at rest: it is the page's
+       own heading first, and a back-edge second — underlining it would read as a stray control in the
+       header. Padding buys the 44px target, the negative margin keeps the heading where it was. */
+    .cls-studio-home {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin: -11px 0;
+        padding: 11px 0;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .cls-studio-home:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .cls-studio-home:focus-visible {
+        outline: 2px solid var(--sumi, #2a2620);
+        outline-offset: 2px;
+    }
+
     /* --sumi-2, not --sumi-3 (#3438) — measured 2.96:1 on light --paper, ~3.25:1 on dark --paper-2,
        both under AA for this 13px text. Same fix as .cls-day-label below. */
     .cls-subtitle {

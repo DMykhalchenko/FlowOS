@@ -540,6 +540,9 @@
   <data name="StudioClasses.NotFound" xml:space="preserve">
     <value>Студію не знайдено.</value>
   </data>
+  <data name="StudioClasses.BackToStudio" xml:space="preserve">
+    <value>До сторінки студії</value>
+  </data>
   <data name="StudioClasses.BackToHome" xml:space="preserve">
     <value>Назад на головну</value>
   </data>
@@ -2526,5 +2529,11 @@
   </data>
   <data name="StudioHome.CallLabel" xml:space="preserve">
     <value>Зателефонувати</value>
+  </data>
+  <data name="StudioHome.PagesHeading" xml:space="preserve">
+    <value>Сторінки</value>
+  </data>
+  <data name="PractitionerPublic.PagesHeading" xml:space="preserve">
+    <value>Сторінки</value>
   </data>
 </root>

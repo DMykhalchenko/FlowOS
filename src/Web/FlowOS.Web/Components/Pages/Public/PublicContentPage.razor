@@ -63,9 +63,16 @@ else if (Page is not null)
 {
     <article class="pub-content">
         <header class="pub-content-header">
+            @* The eyebrow is the page's back-link to the studio it belongs to (#3720). Until then this
+               page's only links were / and /practitioners: a visitor arriving from search could reach
+               the whole platform and never the studio whose page they were reading. The actor-scoped
+               sibling route has carried a back-to-author link here since it was built. *@
             @if (!string.IsNullOrWhiteSpace(Page.TenantName))
             {
-                <p class="pub-content-eyebrow">@Page.TenantName</p>
+                @* The ← is the affordance. Without it the eyebrow is a link that reads as a label —
+                   verified live: the row was indistinguishable from static text. The actor-scoped
+                   sibling route has always prefixed its back-link this way; this is that pattern. *@
+                <a class="pub-content-eyebrow" href="@($"/s/{TenantSlug}")">← @Page.TenantName</a>
             }
             <h1 class="pub-content-title">@Page.Title</h1>
             @if (Page.PublishedAt is not null)

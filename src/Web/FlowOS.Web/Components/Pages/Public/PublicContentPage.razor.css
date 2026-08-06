@@ -24,12 +24,32 @@
     white-space: pre-wrap;
 }
 
+/* A link since #3720 — resting appearance is unchanged (same type, tone and position it had as a
+   <p>), because the back-edge should not announce itself as a new control. The block display plus
+   the padded hit area is what makes a 0.8rem line reach the 44px touch target. */
 .pub-content-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     font: 600 0.8rem/1.2 var(--sans);
     text-transform: uppercase;
     letter-spacing: .08em;
     color: var(--sumi-3, #6b6560);
-    margin: 0 0 0.4rem;
+    text-decoration: none;
+    /* The padding buys the touch target; the matching negative top margin gives back the space it
+       would otherwise push into the layout, so the text sits exactly where the <p> did. */
+    padding: 0.75rem 0;
+    margin: -0.75rem 0 0.4rem;
+}
+
+.pub-content-eyebrow:hover {
+    color: var(--sumi, #2a2620);
+}
+
+.pub-content-eyebrow:focus-visible {
+    color: var(--sumi, #2a2620);
+    outline: 2px solid var(--sumi, #2a2620);
+    outline-offset: 2px;
 }
 
 /* Shared state surface — not-found / error, mirrors the /error/404 look inside the public shell (#2227). */
