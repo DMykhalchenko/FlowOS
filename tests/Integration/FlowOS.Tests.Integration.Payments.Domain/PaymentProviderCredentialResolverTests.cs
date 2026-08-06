@@ -97,4 +97,68 @@ public sealed class PaymentProviderCredentialResolverTests : IAsyncLifetime
         Assert.Equal("platform-fallback-token", result.PlaintextCredential);
         Assert.True(result.IsPlatformFallback);
     }
+
+    // #3668 — a LiqPay connection MUST be stored as the two-key JSON pair (LiqPayCredential.Encode), the
+    // same shape ConnectPaymentProviderCommand's real callers (the settings UI, and now the demo seed) are
+    // required to produce. A connection stored as a bare private-key string — the pre-#3392 legacy shape,
+    // or a caller that regresses back to it — resolves with an empty PublicKey, which
+    // GenerateLiqPayCheckoutHandler correctly refuses; this test pins the shape that must NOT regress.
+    [Fact]
+    public async Task Resolve_LiqPayConnectionEncodedAsTwoKeyPair_ReturnsBothKeys()
+    {
+        await using (var ctx = new PaymentsDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var tenant = TenantId.New();
+        var encoded = LiqPayCredential.Create("sandbox_private_abc", "sandbox_public_xyz").Encode();
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            var repo = new PaymentProviderConnectionRepository(ctx);
+            var connection = PaymentProviderConnection.Connect(
+                tenant, PaymentProvider.LiqPay, new ProviderCredential($"enc:{encoded}"), null, Guid.NewGuid(), DateTimeOffset.UtcNow);
+            await repo.AddAsync(connection, CancellationToken.None);
+            await repo.SaveChangesAsync(CancellationToken.None);
+        }
+
+        await using var readCtx = new PaymentsDbContext(Options());
+        var resolver = new PaymentProviderCredentialResolver(
+            new PaymentProviderConnectionRepository(readCtx), new FakeEncryptionService(),
+            ConfigWith("platform-fallback-token"), new FakeHostEnvironment(), NullLogger<PaymentProviderCredentialResolver>.Instance);
+
+        var result = await resolver.ResolveAsync(tenant, PaymentProvider.LiqPay, CancellationToken.None);
+
+        Assert.Equal("sandbox_private_abc", result.PlaintextCredential);
+        Assert.Equal("sandbox_public_xyz", result.PublicKey);
+        Assert.False(result.IsPlatformFallback);
+    }
+
+    // The regression this whole issue was about: a connection stored the OLD, wrong way (bare private-key
+    // string, no Encode) resolves with an empty PublicKey — exactly what made demo-s10 look Connected while
+    // checkout silently refused it.
+    [Fact]
+    public async Task Resolve_LiqPayConnectionStoredAsBareString_ResolvesWithNoPublicKey()
+    {
+        await using (var ctx = new PaymentsDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var tenant = TenantId.New();
+        await using (var ctx = new PaymentsDbContext(Options()))
+        {
+            var repo = new PaymentProviderConnectionRepository(ctx);
+            var connection = PaymentProviderConnection.Connect(
+                tenant, PaymentProvider.LiqPay, new ProviderCredential("enc:sandbox_demo_s10_private_key"), null, Guid.NewGuid(), DateTimeOffset.UtcNow);
+            await repo.AddAsync(connection, CancellationToken.None);
+            await repo.SaveChangesAsync(CancellationToken.None);
+        }
+
+        await using var readCtx = new PaymentsDbContext(Options());
+        var resolver = new PaymentProviderCredentialResolver(
+            new PaymentProviderConnectionRepository(readCtx), new FakeEncryptionService(),
+            ConfigWith("platform-fallback-token"), new FakeHostEnvironment(), NullLogger<PaymentProviderCredentialResolver>.Instance);
+
+        var result = await resolver.ResolveAsync(tenant, PaymentProvider.LiqPay, CancellationToken.None);
+
+        Assert.Equal("sandbox_demo_s10_private_key", result.PlaintextCredential);
+        Assert.Equal(string.Empty, result.PublicKey);
+    }
 }

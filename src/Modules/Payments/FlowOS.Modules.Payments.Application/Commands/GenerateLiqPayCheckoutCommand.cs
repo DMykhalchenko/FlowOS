@@ -5,6 +5,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Modules.Payments.Application.Commands;
 
@@ -26,15 +27,17 @@ public sealed class GenerateLiqPayCheckoutHandler
     private readonly OrderProvisioner _orders;
     private readonly ILiqPaySignatureService _signature;
     private readonly IPaymentProviderCredentialResolver _credentialResolver;
+    private readonly ILogger<GenerateLiqPayCheckoutHandler> _logger;
 
     public GenerateLiqPayCheckoutHandler(
         IPaymentRepository repository, OrderProvisioner orders, ILiqPaySignatureService signature,
-        IPaymentProviderCredentialResolver credentialResolver)
+        IPaymentProviderCredentialResolver credentialResolver, ILogger<GenerateLiqPayCheckoutHandler> logger)
     {
         _repository = repository;
         _orders = orders;
         _signature = signature;
         _credentialResolver = credentialResolver;
+        _logger = logger;
     }
 
     public async Task<LiqPayCheckoutResult> HandleAsync(GenerateLiqPayCheckoutCommand command, CancellationToken cancellationToken)
@@ -52,7 +55,15 @@ public sealed class GenerateLiqPayCheckoutHandler
         // silently could not be paid, and reconnecting the provider did not clear it.
         var credential = await _credentialResolver.ResolveAsync(command.TenantId, PaymentProvider.LiqPay, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(credential.PublicKey))
+        {
+            // The UI shows this refusal with the same copy as "never connected" (EventDetail.razor) — a
+            // connection row that IS Connected but stores an incomplete/legacy-shape credential is
+            // otherwise indistinguishable from that, and would leave no trace to tell them apart (#3668).
+            _logger.LogWarning(
+                "Payments: tenant {TenantId} has a Connected LiqPay connection with no public key in its stored credential — refusing checkout",
+                command.TenantId.Value);
             throw new InvalidOperationException("payment.liqpay_public_key_missing");
+        }
 
         // The order is provisioned only after the credential check above has passed, for the same reason
         // the payment row is (#3408): a refusal must leave nothing behind for the next attempt to trip on.

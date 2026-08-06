@@ -166,12 +166,17 @@ internal sealed class DemoTrialClassScenario : ISeedScenario
         // than on a flag, and the callback path already treats status `sandbox` as a success alongside
         // `success` (ProcessLiqPayCallbackCommand). These are placeholders, not credentials: they let the
         // checkout form generate and post, and no real money can move through them.
+        //
+        // Both keys, packed the way the real settings UI packs them (#3392) — a bare private-key string
+        // decodes as the pre-#3392 legacy shape with an empty PublicKey, which GenerateLiqPayCheckoutHandler
+        // then correctly refuses as `payment.liqpay_public_key_missing`, indistinguishable in the UI from a
+        // studio that never connected a provider at all (found via #3668).
         await services.GetRequiredService<ConnectPaymentProviderHandler>()
             .HandleAsync(
                 new ConnectPaymentProviderCommand(
                     tenantId,
                     PaymentProvider.LiqPay,
-                    "sandbox_demo_s10_private_key",
+                    LiqPayCredential.Create("sandbox_demo_s10_private_key", "sandbox_demo_s10_public_key").Encode(),
                     new PayoutDestination("IBAN •• 0000 · Demo S10", "ФОП Демо С10"),
                     hostUserId),
                 cancellationToken)
