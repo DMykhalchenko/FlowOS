@@ -50,33 +50,42 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
-    // A membership already paid for this visit, once, when it was bought. An order here would invent a
-    // debt the student does not owe and file them in a money view as someone who has not paid.
+    // #3656 — a membership already paid for this visit, once, when it was bought, so this booking owes
+    // ZERO — but zero is not the same as NO ORDER AT ALL. A tombstone order must exist, or a later caller
+    // (GenerateLiqPayCheckoutHandler, a monobank invoice) that finds no row under this subject ref will
+    // provision a brand-new one at whatever price it is given, inventing the exact debt this test exists to
+    // rule out.
     [Fact]
-    public async Task MembershipCoveredBooking_OwesNothing()
+    public async Task MembershipCoveredBooking_GetsAZeroDebtOrder_NotNoOrderAtAll()
     {
         var orders = OrderRepository();
 
         await Handler(orders, PricedSlot(25000)).HandleAsync(Message(membershipId: Guid.NewGuid()), CancellationToken.None);
 
-        await orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
-        await orders.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        var order = Captured(orders);
+        Assert.Equal(0, order.AmountDueKopecks);
+        Assert.True(order.IsSettled([]));
+        await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     // #3674 — a free trial owes nothing either, and the two commented guards above this handler (membership,
     // zero price) said nothing about it: IsTrial was not even in the event, so a trial on a priced class
     // passed both and got billed the slot's full price. The control is the same class, same price, without
-    // the trial marker — an order MUST still be provisioned there, or a fix that made order creation silently
-    // stop altogether would pass this test for the wrong reason.
+    // the trial marker — a NONZERO order MUST still be provisioned there, or a fix that made order creation
+    // silently stop altogether would pass this test for the wrong reason. #3656 tightened "owes nothing" from
+    // "no order row" to "a zero-debt order row" — see MembershipCoveredBooking_GetsAZeroDebtOrder_NotNoOrderAtAll
+    // for why the row itself matters.
     [Fact]
-    public async Task TrialBooking_OnAPricedSlot_OwesNothing()
+    public async Task TrialBooking_OnAPricedSlot_GetsAZeroDebtOrder_NotNoOrderAtAll()
     {
         var orders = OrderRepository();
 
         await Handler(orders, PricedSlot(35000)).HandleAsync(Message(isTrial: true), CancellationToken.None);
 
-        await orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
-        await orders.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        var order = Captured(orders);
+        Assert.Equal(0, order.AmountDueKopecks);
+        Assert.True(order.IsSettled([]));
+        await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -94,13 +103,15 @@ public sealed class OrderOnBookingConfirmedHandlerTests
     [Theory]
     [InlineData(null)]
     [InlineData(0L)]
-    public async Task UnpricedOrFreeClass_OwesNothing(long? priceKopecks)
+    public async Task UnpricedOrFreeClass_GetsAZeroDebtOrder_NotNoOrderAtAll(long? priceKopecks)
     {
         var orders = OrderRepository();
 
         await Handler(orders, PricedSlot(priceKopecks)).HandleAsync(Message(), CancellationToken.None);
 
-        await orders.DidNotReceive().AddAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+        var order = Captured(orders);
+        Assert.Equal(0, order.AmountDueKopecks);
+        Assert.True(order.IsSettled([]));
     }
 
     // Outbox delivery is at-least-once, so this handler WILL see the same confirmation twice. A replay

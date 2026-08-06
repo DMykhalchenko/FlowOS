@@ -53,39 +53,45 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         var payload = JsonSerializer.Deserialize<BookingConfirmedPayload>(message.Payload)
             ?? throw new InvalidOperationException("outbox.booking_confirmed_unreadable");
 
-        // A membership already paid for this visit, in one payment made earlier for the membership itself.
-        // Creating an order here would invent a debt the student does not owe and put them in a money view
-        // as someone who has not paid.
-        if (payload.MembershipId is not null)
-            return;
-
-        // #3674 — a trial booking owes nothing either, for the same reason: creating an order here would
-        // invent a debt the student does not owe. Before IsTrial rode the event, this handler had no way to
-        // see it and billed the slot's full price on a trial booking.
-        //
-        // This guard is unconditional on IsTrial, not on TrialPricingMode.Free — Booking has no notion of
-        // pricing modes, only "was this claimed as a trial". It is correct today only because
-        // TrialEligibilityLookup:48 is the sole place IsTrial=true gets requested, and it honours Free only
-        // (Discounted is stored but not applied until Feature B, #3643). If Feature B ever marks a
-        // Discounted-mode booking as trial too, this guard would silently stop billing its nonzero
-        // discounted price — the same class of bug #3674 fixed, mirrored. A Discounted trial must carry its
-        // own signal on the event (the discounted amount, not a reused IsTrial), not reuse this one.
-        if (payload.IsTrial)
-            return;
-
         var tenantId = new TenantId(payload.TenantId.Value);
-        var slot = await _slots
-            .FindAsync(new ScheduleSlotId(payload.SlotId.Value), tenantId, cancellationToken)
-            .ConfigureAwait(false);
 
-        // No slot (deleted between confirm and drain) or no price: an unpriced class owes nothing, and a
-        // zero price is a free class, not a debt of zero.
-        if (slot?.PriceKopecks is not { } priceKopecks || priceKopecks <= 0)
-            return;
+        // #3656 — a membership visit, a trial, an unpriced class and a deleted slot all owe ZERO, not
+        // NOTHING. Early-returning here (the previous shape) left no order row at all under this booking's
+        // subject ref, and OrderProvisioner.EnsureAsync cannot tell "never touched" from "deliberately not
+        // owed" — any later caller (GenerateLiqPayCheckoutHandler, a monobank invoice, a POS charge) would
+        // provision a brand-new order at whatever price IT was given, inventing a debt the student does not
+        // owe. A zero-amount order with no settlements already reads IsSettled == true (Order.cs), so
+        // provisioning one here — the same tombstone RecordCompCommand uses for a comp — closes that gap at
+        // the domain level: any later provision attempt finds the existing order and every settled-check
+        // refuses it, with Payments never needing to see MembershipId or IsTrial itself.
+        //
+        // The membership and trial guards are unconditional on IsTrial, not on TrialPricingMode.Free —
+        // Booking has no notion of pricing modes, only "was this claimed as a trial". Correct today only
+        // because TrialEligibilityLookup:48 is the sole place IsTrial=true gets requested, and it honours
+        // Free only (Discounted is stored but not applied until Feature B, #3643). If Feature B ever marks a
+        // Discounted-mode booking as trial too, this would silently zero out its nonzero discounted price —
+        // the same class of bug #3674 fixed, mirrored. A Discounted trial must carry its own signal on the
+        // event (the discounted amount, not a reused IsTrial), not reuse this one.
+        var amountDueKopecks = 0L;
+        var description = "Booking";
 
-        // The price is read HERE, at confirmation, and fixed on the order. A later edit to the class price
-        // must not silently restate what someone already owes — OrderProvisioner returns an existing order
-        // as it stands for exactly that reason.
+        if (payload.MembershipId is null && !payload.IsTrial)
+        {
+            var slot = await _slots
+                .FindAsync(new ScheduleSlotId(payload.SlotId.Value), tenantId, cancellationToken)
+                .ConfigureAwait(false);
+
+            // The price is read HERE, at confirmation, and fixed on the order. A later edit to the class
+            // price must not silently restate what someone already owes — OrderProvisioner returns an
+            // existing order as it stands for exactly that reason. No slot (deleted between confirm and
+            // drain) or no price falls through as the zero-debt default above.
+            if (slot?.PriceKopecks is { } priceKopecks && priceKopecks > 0)
+            {
+                amountDueKopecks = priceKopecks;
+                description = slot.Title;
+            }
+        }
+
         var payer = await ResolvePayerAsync(tenantId, payload.ClientId.Value, cancellationToken).ConfigureAwait(false);
 
         // Idempotent under at-least-once delivery: EnsureAsync keys on the subject reference and returns
@@ -94,15 +100,15 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
             tenantId,
             new PaymentClientId(payer),
             BookingPaymentOrderId.For(payload.BookingId.Value),
-            priceKopecks,
-            slot.Title,
+            amountDueKopecks,
+            description,
             cancellationToken).ConfigureAwait(false);
 
         await _orders.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         _logger.LogInformation(
             "Order provisioned for confirmed booking {BookingId} on slot {SlotId}: {AmountKopecks} kopecks owed.",
-            payload.BookingId.Value, payload.SlotId.Value, priceKopecks);
+            payload.BookingId.Value, payload.SlotId.Value, amountDueKopecks);
     }
 
     // Payments bills the claimed platform actor when the CRM client has one — the id the student's own

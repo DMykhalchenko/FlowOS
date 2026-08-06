@@ -390,6 +390,33 @@ public sealed class PaymentApplicationTests
         Assert.Null(await payments.FindByProviderOrderRefAsync(Tenant, "order-new", CancellationToken.None));
     }
 
+    // #3656 — the domain-level half of the fix. OrderOnBookingConfirmedHandler now provisions a zero-debt
+    // "tombstone" order for a membership-drawn booking instead of leaving no row at all (see
+    // OrderOnBookingConfirmedHandlerTests.MembershipCoveredBooking_GetsAZeroDebtOrder_NotNoOrderAtAll). This
+    // is the other end of that fix: once that tombstone exists, GenerateLiqPayCheckoutHandler — called
+    // directly, with no Web-layer affordance in front of it — must refuse on its own via
+    // Order.IsSettled (0 due, 0 settled), the same guard #3443 already relies on for a repointed order.
+    // Payments never has to see MembershipId; it only has to see the order that already exists.
+    [Fact]
+    public async Task GenerateCheckout_OnAMembershipTombstoneOrder_RefusesAtTheDomainLevel_NotOnlyInTheUI()
+    {
+        var payments = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+
+        var tombstone = Order.Create(Tenant, Client, "booking-membership-1", amountDueKopecks: 0, "Booking", DateTimeOffset.UtcNow);
+        await orders.AddAsync(tombstone, CancellationToken.None);
+
+        var handler = new GenerateLiqPayCheckoutHandler(
+            payments, new OrderProvisioner(orders), new FakeSignatureService(), new FakePaymentProviderCredentialResolver(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, Client, "booking-membership-1", 25000, "Ранкова практика", "https://cb", "https://ret"),
+            CancellationToken.None));
+
+        Assert.Equal("payment.order_already_settled", ex.Message);
+        Assert.Null(await payments.FindByProviderOrderRefAsync(Tenant, "booking-membership-1", CancellationToken.None));
+    }
+
     // The control the refusal above is worthless without: the same repointed order, still OWING, must
     // charge normally under its new reference. A guard that refused both would read as "safe" and would
     // have left a student unable to pay for the class they moved to.
