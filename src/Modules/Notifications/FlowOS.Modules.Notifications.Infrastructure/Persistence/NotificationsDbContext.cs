@@ -72,6 +72,35 @@ public sealed class NotificationsDbContext : DbContext
              .IsUnique()
              .HasFilter("status = 1")
              .HasDatabaseName("ux_notification_requests_pending_correlation");
+
+            // #3679 — the same guard for the in-app channel, WITHOUT the status filter, and the difference
+            // is the whole point rather than an optimisation.
+            //
+            // The filtered index above deliberately stops guarding once a row reaches a terminal status, so
+            // a deliberate resend under the same correlation stays possible. For a DISPATCHED channel that
+            // is right. For in-app it is wrong: the row IS the notification, not an attempt to deliver one,
+            // so "resend" has no meaning — and since #3679 marks an in-app record Sent the moment it is
+            // displayed, the filtered index would stop deduplicating it at exactly that moment.
+            //
+            // That is not a hypothetical regression, it is the mechanism FirstRunNudgeService currently
+            // rests on. Its "exactly once, ever" needs no marker table only because a nudge sits on a
+            // channel with no dispatcher and therefore never leaves Requested — the filtered index then
+            // dedups it permanently as a side effect. Give that channel a dispatcher (or, here, a display
+            // that marks it Sent) and every login starts creating another nudge. This index replaces that
+            // accident with a rule that says what it means, and it lands in the SAME change as the status
+            // transition rather than after it — between the two there would be a window with no dedup at all.
+            // DO NOT DELETE THIS INDEX WITHOUT REPLACING WHAT IT DOES. It has no BEHAVIOURAL test — the
+            // one that would insert twice and watch the second fail needs a real database, and
+            // ScenarioWorld cannot currently migrate this context without breaking every scenario in that
+            // assembly (#3692, measured). `InAppDedupIndexGuardTests` asserts only that it EXISTS with this
+            // shape; that catches "someone removed it", which is the likely failure, and cannot catch a
+            // subtly wrong filter. The behavioural test is tracked and blocked on #3692.
+            b.HasIndex(
+                nameof(NotificationRequest.TenantId), nameof(NotificationRequest.RecipientRef),
+                nameof(NotificationRequest.CorrelationKey), nameof(NotificationRequest.TemplateKey))
+             .IsUnique()
+             .HasFilter($"channel = {(int)NotificationChannel.InApp}")
+             .HasDatabaseName("ux_notification_requests_inapp_correlation");
         });
 
         builder.Entity<NotificationPreference>(b =>

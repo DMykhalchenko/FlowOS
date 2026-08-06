@@ -22,10 +22,17 @@ namespace FlowOS.Web.Notifications;
 // studio (a student has no home tenant), so it is filed under TenantId.Platform and addressed to the actor.
 public sealed class FirstRunNudgeService
 {
-    // The nudge is in-app only. Messenger is the one channel with no dispatch worker, so a request on it
-    // is recorded in the centre and never attempts external delivery — and never leaves status Requested,
-    // which is what makes the pending-correlation index a permanent dedup (see class remark).
-    private const NotificationChannel InAppChannel = NotificationChannel.Messenger;
+    // #3679 — the nudge is in-app only, and now says so with the channel's own name instead of borrowing
+    // Messenger. It used to sit on Messenger for a reason that was true and is about to stop being true:
+    // that channel had no dispatch worker, so the request never left Requested, and the pending-correlation
+    // index therefore deduplicated it permanently as a SIDE EFFECT. #3680 gives Messenger a real
+    // Facebook/Instagram transport — leaving these rows there would have made internal first-run hints
+    // candidates for external sending, retroactively.
+    //
+    // The dedup no longer rests on a status that never moves: `ux_notification_requests_inapp_correlation`
+    // is unique on (tenant, recipient, correlation, template) for this channel regardless of status. That
+    // matters here more than anywhere, because an in-app record is now marked Sent as soon as it exists.
+    private const NotificationChannel InAppChannel = NotificationChannel.InApp;
 
     // Stable, non-blank correlation for every nudge. The unique index already includes the template key
     // (distinct per nudge), so one constant here dedups per (actor, nudge) without ever colliding across

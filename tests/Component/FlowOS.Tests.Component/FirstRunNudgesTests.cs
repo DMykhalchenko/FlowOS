@@ -74,8 +74,8 @@ public sealed class FirstRunNudgesTests : FlowOSTestContext
         _notificationsClient.NotificationsByActor[actorId] =
         [
             new NotificationDto(
-                notificationId, NotificationChannel.Messenger.ToString(), NudgeTemplateKeys.StudentFindClass,
-                $"actor:{actorId}", "first-run", "Requested", DateTimeOffset.UtcNow, IsRead: false)
+                notificationId, NotificationChannel.InApp.ToString(), NudgeTemplateKeys.StudentFindClass,
+                $"actor:{actorId}", "first-run", "Sent", DateTimeOffset.UtcNow, IsRead: false)
         ];
 
         var cut = RenderStudentPage(actorId);
