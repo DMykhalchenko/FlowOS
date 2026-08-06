@@ -3,13 +3,13 @@
 | field | value |
 |---|---|
 | **Route** | `/s/{Slug}` |
-| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor` — **not yet created** (#3629) |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/StudioPublicHomePage.razor` |
 | **Layout** | LandingLayout |
 | **Auth** | anon (`[AllowAnonymous]`) |
 | **Archetype** | Tenant-Mobile — see [`archetypes.md`](../../../archetypes.md) |
 | **Mockup** | [`mockup.html`](mockup.html) — see [Mockup provenance](#mockup-provenance) |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
-| **Status** | spec-first; page unbuilt |
+| **Status** | built (#3629) |
 
 ---
 
@@ -69,10 +69,11 @@ the same sections the mobile variant stacks below the fold.
 - **Schedule rows** are booking-open slots, the same source `/s/{Slug}/classes` reads. The page
   shows the nearest few, not the full schedule — the full list is what `/s/{Slug}/classes` is
   for, and duplicating it here would give the visitor two schedules that can disagree.
-- **The read model does not exist yet.** `/p/{slug}` is served by the `PractitionerPublicPage`
-  projection; there is no studio equivalent, and this spec deliberately does not pretend
-  otherwise. Building it is part of #3629 — and it must be assembled by the same rule the
-  practitioner page obeys: the page never joins Platform ↔ Scheduling at the database level.
+- **The read model is `StudioPublicHomeClient`** (`src/Web/FlowOS.Web/Scheduling/`), built in #3629.
+  It is assembled in the Web layer, not in a module, by the same rule the practitioner page obeys:
+  the page needs Platform (name, locality, phone) and Scheduling (roster, open classes) in one view
+  and **never joins them at the database level**. One DI child scope per call (ADR-0014), so the
+  tenant lookup and the reads it composes share one `DbContext` and cannot race the circuit's.
 
 ### Public vs private — the boundary
 
