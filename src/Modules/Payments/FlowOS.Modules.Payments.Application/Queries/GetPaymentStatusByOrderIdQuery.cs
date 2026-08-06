@@ -69,11 +69,14 @@ public sealed record PaymentStatusView(
     // reads as "may be owed" because the caller is the one who knows the price.
     //
     // That reading is right for a payer who PRESSED a pay key — they are telling you they intend to pay. It
-    // is wrong for anything that acts on its own, because the commonest reason an order is missing is that
-    // nothing is owed at all: a booking drawn from a membership provisions NO order
-    // (OrderOnBookingConfirmedHandler returns early on MembershipId), and neither does a free or trial
-    // class. A surface that pushed such a student into a checkout would charge them a second time for a
-    // class their membership already covered — so anything unattended must ask THIS, not CanPay.
+    // was wrong for anything that acts on its own, because the commonest reason an order used to be
+    // missing was that nothing was owed at all: a booking drawn from a membership, a free class, a trial.
+    //
+    // #3656 closed that hole rather than only documenting it. `OrderOnBookingConfirmedHandler` now
+    // provisions a ZERO-debt order for exactly those cases instead of leaving no row, so `OutstandingKopecks`
+    // reads `0`, not `null`, and `HasOutstandingDebt` names them correctly without help from this comment.
+    // A missing order today means the `BookingConfirmed` outbox event has not drained yet — a genuine
+    // "may be owed" case — so anything unattended must still ask THIS, not `CanPay`.
     public bool HasOutstandingDebt => OutstandingKopecks is > 0;
 }
 

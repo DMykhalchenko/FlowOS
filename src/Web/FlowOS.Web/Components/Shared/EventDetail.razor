@@ -804,9 +804,11 @@
                 //
                 // #3637 — asks OwesPayment, not NeedsPayment, and the difference is a double charge. The
                 // latter reads a MISSING order as "may be owed", which is how a booking drawn from a
-                // membership — which provisions no order at all — was offered «Сплатити» for a class the
-                // membership had already covered. Taking that key provisioned the order and made the debt
-                // real. The key now appears only against a debt the system can actually name.
+                // membership — which used to provision no order at all — was offered «Сплатити» for a class
+                // the membership had already covered. Taking that key provisioned the order and made the
+                // debt real. #3656 closed the underlying hole (such a booking now gets a zero-debt order,
+                // so OwesPayment reads it correctly on its own), but the key still asks OwesPayment rather
+                // than NeedsPayment: it names the intent this dock key exists for, not just today's data.
                 if (_paymentState is { OwesPayment: true } payment)
                 {
                     var priceDisplay = Money.FromKopecks(payment.PriceKopecks).ToDisplay();
