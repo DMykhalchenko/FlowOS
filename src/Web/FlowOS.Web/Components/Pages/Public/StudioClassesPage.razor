@@ -308,6 +308,12 @@ else
     // Open spots, derived — never a backend status (#2846). Clamped at 0 (an over-booked open slot is Full).
     private static int Available(PublicClassSlot slot) => Math.Max(0, slot.Capacity - slot.BookedCount);
 
+    // #3747 — week/month load a full day/week/month window, unlike the agenda's `from: UtcNow` query, so a
+    // BookingOpen slot that already started still comes back. `IsBookableAt` (ScheduleSlot.cs) — the domain's
+    // own "has it started" guard — was never asked here; the host feed asks the equivalent question
+    // (SlotsFeedSource.StatusKey) and shows «Запис закрито» instead of a live book button once a slot starts.
+    private static bool Started(PublicClassSlot slot) => slot.StartUtc <= DateTimeOffset.UtcNow;
+
     private string StudioInitials => string.Concat(
         (StudioName ?? "?")
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
@@ -429,7 +435,7 @@ else
         @{
             var cancelled = slot.Status == PublicClassStatus.Cancelled;
             var available = Available(slot);
-            var urgent = !cancelled && available <= FillingUpThreshold;
+            var urgent = !cancelled && !Started(slot) && available <= FillingUpThreshold;
         }
         <div class="cls-card @(cancelled ? "cls-card--cancelled" : urgent ? "cls-card--urgent" : "")">
             <div class="cls-card-time">@StudioTime.ToDisplay(slot.StartUtc).ToString("HH:mm") – @StudioTime.ToDisplay(slot.EndUtc).ToString("HH:mm")</div>
@@ -478,17 +484,25 @@ else
     // to the book route (which owns the waitlist branch); filling-up and open link to book.
     // #3745 — the launch gate: while the tenant is not accepting bookings, no state renders a book link at
     // all (the server refuses the route regardless, but a live key that goes nowhere is still a lie).
+    // #3747 — a slot that has already started is checked next: its remaining-capacity number is no longer
+    // actionable either way, and offering a book link an anonymous visitor then has to sign in just to
+    // learn is worse than the host feed's own copy for the exact same fact (SlotsFeedSource.StatusKey).
     private RenderFragment Capacity(PublicClassSlot slot) => @<text>
         @{
             var cancelled = slot.Status == PublicClassStatus.Cancelled;
+            var started = !cancelled && Started(slot);
             var available = Available(slot);
-            var full = !cancelled && available == 0;
-            var fillingUp = !cancelled && available > 0 && available <= FillingUpThreshold;
+            var full = !cancelled && !started && available == 0;
+            var fillingUp = !cancelled && !started && available > 0 && available <= FillingUpThreshold;
             var bookingOpen = _nap?.IsBookingOpen ?? true;
         }
         @if (cancelled)
         {
             <span class="cls-spots cls-spots--cancelled">@Localizer["StudioClasses.Cancelled"]</span>
+        }
+        else if (started)
+        {
+            <span class="cls-spots">@Localizer["SlotStatus.BookingClosed"]</span>
         }
         else if (full)
         {
