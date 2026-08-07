@@ -154,6 +154,7 @@ Event rules:
 - Required Data: TenantId, BookingId, ClientId, SlotId, CreatedAtUtc
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by BookingId or unique booking key
+- Cross-module addressing (#3648/#3645): Booking must not reference Scheduling, so the event does not carry instructor/studio identity directly. A consumer that needs to address the studio side (`BookingHostNotifiedNotificationHandler`) resolves it at handler time by joining the event's own `SlotId` against `ScheduleSlot.InstructorId` → `StudioInstructor.LinkedActorId`, falling back to `ITenantHostResolver` (DEC-032). `SlotId` already present on `BookingCreated`/`BookingCancelled` is the only join key this pattern needs — do not extend the payload with a foreign module's identity space to solve a new addressing need; resolve it by query instead.
 
 ### BookingConfirmed
 - Classification: Integration Event
