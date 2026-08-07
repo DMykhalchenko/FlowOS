@@ -182,7 +182,27 @@ curl -s http://127.0.0.1:9222/json/version   # → "Browser":"Chrome/151…"
 
 ## Login credentials
 
-Default dev seed (from `DevAdminSeeder.cs`, overridable via `appsettings`):
+> **EVERY ACCOUNT ON THIS PAGE IS LOCAL. None of them exists on staging (#3667).** They are written by
+> `FLOWOS_SEED_PROFILE=demo` against a **local dev server**; staging runs the **`reference`** profile, whose
+> only accounts are the reference studio's. Measured 2026-08-06 on the staging DB, with controls:
+> `AspNetUsers LIKE '%demo.flowos.ua'` = **0** against `AspNetUsers` = 4 overall, so the query ran and the
+> zero was real. The page read for a year as though these logins worked everywhere, and a sign-in failure
+> on staging reads as a broken auth flow rather than as a user who was never seeded.
+>
+> **What DOES exist on staging** is the #3667 stand — its own demo tenant (`/s/demo-stand`), deliberately
+> not «Синтез», carrying upcoming **paid**, booking-open classes that are topped up from *today* on every
+> boot rather than seeded once, so the stand cannot age out from under a walk-through:
+>
+> | Setting | Value |
+> |---|---|
+> | Host | `stand.host@demo.flowos.ua` |
+> | Student (throwaway) | `stand.student@demo.flowos.ua` |
+> | Password (both) | `Demo!Stand#2026` |
+>
+> «Синтез» itself still carries **no seeded schedule** — that is #3356's ruling, not an omission: its owner
+> authors it, or we never learn whether she can.
+
+Default dev seed (from `DevAdminSeeder.cs`, overridable via `appsettings`) — **local only**, as above:
 
 | Setting | Value |
 |---------|-------|

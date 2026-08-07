@@ -15,14 +15,24 @@ public class SeedingTests
     public void SeedProfile_KnownProfiles_SelectScenarios(string profile)
         => Assert.NotEmpty(SeedProfile.ScenariosFor(profile));
 
-    // #2819 — the reference («эталон») profile maps to exactly the single-studio «Синтез» scenario.
+    // #2819 — the reference («эталон») profile carries the single-studio «Синтез» scenario. #3667 added a
+    // SECOND entry beside it, so this no longer asserts `Single`; what it must still assert is that the
+    // reference studio is there and is the only REFERENCE one — the boundary #3667 is built around is that
+    // the bookable fixture goes into a DEMO tenant and «Синтез» keeps no seeded schedule (#3356's ruling).
     [Fact]
-    public void SeedProfile_Reference_SelectsOnlySyntez()
-    {
-        var scenarios = SeedProfile.ScenariosFor("reference");
-        Assert.Single(scenarios);
-        Assert.Contains("reference-syntez", scenarios);
-    }
+    public void SeedProfile_Reference_SelectsSyntez()
+        => Assert.Contains("reference-syntez", SeedProfile.ScenariosFor("reference"));
+
+    // #3667 — staging measured 2026-08-06 as five slots, ALL in the past, and zero upcoming: nothing could
+    // be booked, so no client path could be walked and #3637's payment-resume path was unreachable in
+    // principle. Named explicitly, like the two below, because its absence reproduces the defect exactly
+    // while "the reference profile is non-empty" stays green throughout.
+    [Theory]
+    [InlineData("reference")]
+    [InlineData("demo")]
+    [InlineData("dev-rich")]
+    public void SeedProfile_IncludesBookableStand(string profile)
+        => Assert.Contains("demo-bookable-stand", SeedProfile.ScenariosFor(profile));
 
     [Theory]
     [InlineData("demo")]

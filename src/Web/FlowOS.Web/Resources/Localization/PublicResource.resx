@@ -588,6 +588,12 @@ Submitted: {4:u}</value>
   <data name="StudioClasses.Empty" xml:space="preserve">
     <value>No upcoming classes scheduled.</value>
   </data>
+  <data name="StudioClasses.WeekEmpty" xml:space="preserve">
+    <value>No classes this week. Try the next one.</value>
+  </data>
+  <data name="StudioClasses.MonthEmpty" xml:space="preserve">
+    <value>No classes this month. Try the next one.</value>
+  </data>
   <data name="StudioClasses.SpotLeftSingular" xml:space="preserve">
     <value>{0} spot left</value>
   </data>

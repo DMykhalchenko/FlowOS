@@ -305,6 +305,60 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".cls-month-panel .cls-price"));
     }
 
+    // ── #3667: an empty WEEK and an empty MONTH say so, like the agenda already did ──
+    //
+    // The empty state existed in one view of three. A desktop visitor lands on week/month, and there an
+    // empty period rendered seven columns of aria-hidden middots, or a grid of disabled cells, with no
+    // message at all — indistinguishable from broken booking, which is what raised #3667 (staging held
+    // five slots, every one in the past). `EmptyWindow_ShowsMessageWithAction_NotABlankList` above stayed
+    // green throughout, because it only ever looked at the agenda.
+
+    [Fact]
+    public void WeekView_Empty_ShowsMessageWithAction_NotAGridOfDots()
+    {
+        var cut = RenderPage(); // no slots
+
+        SwitchTo(cut, 0); // Week
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--week .cls-empty")));
+        Assert.Single(cut.FindAll(".cls-view--week .cls-empty-action"));
+        Assert.Empty(cut.FindAll(".cls-week-grid"));    // the grid is replaced, not annotated
+        Assert.Empty(cut.FindAll(".cls-week-none"));
+        // Paging survives, and it is the way onward: the next class may be one press of «next» away.
+        Assert.Equal(2, cut.FindAll(".cls-view--week .cls-page-btn").Count);
+    }
+
+    [Fact]
+    public void MonthView_Empty_ShowsMessageWithAction_NotAGridOfDisabledCells()
+    {
+        var cut = RenderPage(); // no slots
+
+        SwitchTo(cut, 1); // Month
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-view--month .cls-empty")));
+        Assert.Single(cut.FindAll(".cls-view--month .cls-empty-action"));
+        Assert.Empty(cut.FindAll(".cls-month-grid"));
+        Assert.Empty(cut.FindAll(".cls-month-cell"));
+        Assert.Equal(2, cut.FindAll(".cls-view--month .cls-page-btn").Count);
+    }
+
+    // The positive half of the two above: with a class in the period the grid is what renders and the
+    // empty block is absent. Without this, both assertions above would pass against a view that renders
+    // the empty state unconditionally — the same shape as an absence assertion with no control.
+    [Fact]
+    public void WeekAndMonth_WithAClass_RenderTheGrid_AndNoEmptyBlock()
+    {
+        var cut = RenderPage(SlotToday(OpenId, 10, 3, PublicClassStatus.Open));
+
+        SwitchTo(cut, 0); // Week
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-week-grid")));
+        Assert.Empty(cut.FindAll(".cls-view--week .cls-empty"));
+
+        SwitchTo(cut, 1); // Month
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-month-grid")));
+        Assert.Empty(cut.FindAll(".cls-view--month .cls-empty"));
+    }
+
     // ── #3518: the embedded studio-location map ──
 
     [Fact]
