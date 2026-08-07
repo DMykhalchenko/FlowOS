@@ -179,7 +179,16 @@ public sealed class RequestNotificationHandler
         var classification = NotificationTaxonomy.Classify(command.TemplateKey);
         var nowUtc = DateTimeOffset.UtcNow;
 
-        if (DigestPolicy.IsEligible(classification))
+        // #3651 — DigestDispatchWorker only ever queries NotificationChannel.Email (its own doc comment
+        // says so: "Email only, deliberately"), so a digest hold on any other channel is a hold nobody
+        // ever lifts. IsEligible is classification-only and knows nothing about channel, so without this
+        // gate every Low+Operational notification on InApp/Telegram/Messenger — the six first-run nudges
+        // requested on InApp, concretely — got flagged IsDigest for a recipient with Daily cadence, which
+        // ALSO excludes it from per-item dispatch (NotificationRepository.GetDueForDeliveryAsync skips
+        // IsDigest rows on every channel). The result was total loss: not on the digest, not one-by-one,
+        // not ever. InApp's own delivery model ("delivered the moment the person can see it") never
+        // wanted a digest hold to begin with.
+        if (command.Channel == NotificationChannel.Email && DigestPolicy.IsEligible(classification))
         {
             var digest = await _digestPreferences.FindAsync(actorId, cancellationToken).ConfigureAwait(false);
             var digestAt = DigestPolicy.NextDeliveryUtc(digest?.Cadence ?? DigestCadence.Off, nowUtc);
