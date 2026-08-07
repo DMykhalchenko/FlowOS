@@ -1,3 +1,4 @@
+using System.Globalization;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.ContentHub;
@@ -86,6 +87,47 @@ public sealed class PublicContentPageTests : FlowOSTestContext
             Assert.Contains("Something went wrong", alert.TextContent);
             Assert.Equal("/", cut.Find(".pub-content-state-link").GetAttribute("href"));
         });
+    }
+
+    [Fact]
+    public void Renders_Publish_Date_In_Culture_Order_Not_Hardcoded_US_Order()
+    {
+        // #3746 — ToString("MMMM d, yyyy") was hardcoded US-order: under uk culture it produced
+        // "серпня 6, 2026" (Ukrainian month name, English day-month-year order). The fixed format
+        // must follow CurrentCulture, matching the pattern LegalDocumentPage.razor already uses.
+        _client.Page = MakePage("about", "About Us", "Body") with
+        {
+            PublishedAt = new DateTimeOffset(2026, 8, 6, 0, 0, 0, TimeSpan.Zero),
+        };
+
+        WithUkrainianCulture(() =>
+        {
+            var cut = Render<PublicContentPage>(p => p
+                .Add(c => c.TenantSlug, "studio1")
+                .Add(c => c.Slug, "about"));
+
+            cut.WaitForAssertion(() =>
+            {
+                var time = cut.Find(".pub-content-date");
+                Assert.Equal("6 серпня 2026", time.TextContent.Trim());
+            });
+        });
+    }
+
+    private static void WithUkrainianCulture(Action body)
+    {
+        var previous = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        var uk = new CultureInfo("uk");
+        CultureInfo.CurrentCulture = uk;
+        CultureInfo.CurrentUICulture = uk;
+        try
+        {
+            body();
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = previous;
+        }
     }
 
     [Fact]

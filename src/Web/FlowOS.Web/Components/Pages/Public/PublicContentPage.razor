@@ -1,6 +1,7 @@
 @page "/pages/{TenantSlug}/{Slug}"
 @layout LandingLayout
 @attribute [AllowAnonymous]
+@using System.Globalization
 @using FlowOS.Modules.ContentHub.Application.Queries
 @using FlowOS.Web.ContentHub
 @using FlowOS.Web.Localization
@@ -78,7 +79,7 @@ else if (Page is not null)
             @if (Page.PublishedAt is not null)
             {
                 <time class="pub-content-date" datetime="@Page.PublishedAt.Value.ToString("O")">
-                    @Page.PublishedAt.Value.ToString("MMMM d, yyyy")
+                    @Page.PublishedAt.Value.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)
                 </time>
             }
         </header>
