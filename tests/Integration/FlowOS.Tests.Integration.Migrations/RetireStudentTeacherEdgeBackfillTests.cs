@@ -3,7 +3,6 @@ using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Migrations;
@@ -12,25 +11,27 @@ namespace FlowOS.Tests.Integration.Migrations;
 // student→teacher follow into FollowEdge before dropping student_teacher_edges, and must not duplicate
 // a pair the generalized profile-page follow toggle already created (ON CONFLICT DO NOTHING).
 [Trait("Category", "RequiresContainer")]
-public sealed class RetireStudentTeacherEdgeBackfillTests : IAsyncLifetime
+[Collection(MigrationsPostgresCollection.Name)]
+public sealed class RetireStudentTeacherEdgeBackfillTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
     // The migration immediately preceding RetireStudentTeacherEdge — student_teacher_edges still exists
     // at this point, so we can seed it before applying the retire+backfill migration.
     private const string BeforeRetireMigration = "20260708095740_AddFollowBlock";
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_retire_ste_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"flowos_retire_ste_test_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<RelationshipsDbContext> Options() =>
         new DbContextOptionsBuilder<RelationshipsDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(_connectionString)
             .Options;
 
     [Fact]

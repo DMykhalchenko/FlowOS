@@ -1,4 +1,3 @@
-using DotNet.Testcontainers.Builders;
 using Xunit;
 using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
@@ -17,34 +16,24 @@ using FlowOS.Modules.Telegram.Infrastructure.Persistence;
 using FlowOS.Modules.LearningPaths.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Testcontainers.PostgreSql;
 
 namespace FlowOS.Tests.Integration.Migrations;
 
+// flowos-ops#1067: this class already avoided per-fact container boots by giving every [Fact] its own
+// logical DATABASE on one server (`Options<T>(dbName)`) rather than its own container — the pattern
+// SharedPostgresContainer generalises to the rest of this project. What changes here is only WHERE that
+// one server comes from: the collection fixture instead of a container field this class owned itself.
 [Trait("Category", "RequiresContainer")]
-public sealed class MigrationSmokeTests : IAsyncLifetime
+[Collection(MigrationsPostgresCollection.Name)]
+public sealed class MigrationSmokeTests(SharedPostgresContainer postgres)
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_migrations_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
-
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
-
     private DbContextOptions<T> Options<T>(string dbName) where T : DbContext
-    {
-        var cs = _postgres.GetConnectionString().Replace("flowos_migrations_test", dbName);
-        return new DbContextOptionsBuilder<T>().UseNpgsql(cs).Options;
-    }
+        => new DbContextOptionsBuilder<T>().UseNpgsql(postgres.GetConnectionString(dbName)).Options;
 
     private DbContextOptions<T> OptionsWithHistory<T>(string dbName, string historySchema) where T : DbContext
     {
-        var cs = _postgres.GetConnectionString().Replace("flowos_migrations_test", dbName);
         return new DbContextOptionsBuilder<T>()
-            .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", historySchema))
+            .UseNpgsql(postgres.GetConnectionString(dbName), npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", historySchema))
             .Options;
     }
 
@@ -114,7 +103,7 @@ public sealed class MigrationSmokeTests : IAsyncLifetime
         // the ID to public.__EFMigrationsHistory first; Attendance and Notifications then
         // skip their InitialSchema, leaving attendance.attendance_records and
         // notifications.notification_requests uncreated (Npgsql 42P01 at runtime).
-        var cs = _postgres.GetConnectionString();
+        var cs = postgres.GetConnectionString($"flowos_migrations_shared_test_{Guid.NewGuid():N}");
 
         var crmOptions = new DbContextOptionsBuilder<CrmDbContext>()
             .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "crm"))
@@ -150,7 +139,7 @@ public sealed class MigrationSmokeTests : IAsyncLifetime
         // existing tables (42P07 on startup). MigrationHistoryBackfill.RunAsync (called from
         // Program.cs before MigrateAsync) fixes this by copying each module's rows from
         // public into its per-schema table before MigrateAsync runs.
-        var cs = _postgres.GetConnectionString().Replace("flowos_migrations_test", "upgrade1101");
+        var cs = postgres.GetConnectionString($"upgrade1101_{Guid.NewGuid():N}");
 
         var crmOpts = new DbContextOptionsBuilder<CrmDbContext>()
             .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "crm"))

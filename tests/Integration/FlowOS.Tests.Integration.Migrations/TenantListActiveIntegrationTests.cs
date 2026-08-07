@@ -3,7 +3,6 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Migrations;
@@ -12,21 +11,23 @@ namespace FlowOS.Tests.Integration.Migrations;
 // downstream only matters if the candidate set is already Active-only: a Suspended or Deactivated
 // tenant reaching the directory would be listed regardless of published content or open classes.
 [Trait("Category", "RequiresContainer")]
-public sealed class TenantListActiveIntegrationTests : IAsyncLifetime
+[Collection(MigrationsPostgresCollection.Name)]
+public sealed class TenantListActiveIntegrationTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_tenant_list_active_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"flowos_tenant_list_active_test_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<PlatformDbContext> Options() =>
         new DbContextOptionsBuilder<PlatformDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(_connectionString)
             .Options;
 
     // Should-succeed control alongside the refusal: Active is asserted present BY NAME, not merely

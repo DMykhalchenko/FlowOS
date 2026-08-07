@@ -2,7 +2,6 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Migrations;
@@ -19,21 +18,23 @@ namespace FlowOS.Tests.Integration.Migrations;
 // forgotten. This test is against a REAL Postgres because the fix IS the SQL: an anti-join that an in-memory
 // fake would happily pretend to run.
 [Trait("Category", "RequiresContainer")]
-public sealed class FollowBlockSuppressesFollowedActorsTests : IAsyncLifetime
+[Collection(MigrationsPostgresCollection.Name)]
+public sealed class FollowBlockSuppressesFollowedActorsTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_follow_block_suppression_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"flowos_follow_block_suppression_test_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<RelationshipsDbContext> Options() =>
         new DbContextOptionsBuilder<RelationshipsDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(_connectionString)
             .Options;
 
     [Fact]

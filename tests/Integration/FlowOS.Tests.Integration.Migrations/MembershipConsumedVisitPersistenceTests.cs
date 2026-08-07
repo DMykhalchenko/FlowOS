@@ -4,7 +4,6 @@ using FlowOS.Modules.Memberships.Domain.ValueObjects;
 using FlowOS.Modules.Memberships.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Migrations;
@@ -21,21 +20,23 @@ namespace FlowOS.Tests.Integration.Migrations;
 // idempotency exists to defend against was precisely the one the old test could not reach. Every check
 // here therefore writes with one DbContext and reads back with ANOTHER.
 [Trait("Category", "RequiresContainer")]
-public sealed class MembershipConsumedVisitPersistenceTests : IAsyncLifetime
+[Collection(MigrationsPostgresCollection.Name)]
+public sealed class MembershipConsumedVisitPersistenceTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_membership_consume_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"flowos_membership_consume_test_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<MembershipsDbContext> Options() =>
         new DbContextOptionsBuilder<MembershipsDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(_connectionString)
             .Options;
 
     private static Membership AMembership(TenantId tenant, int visits = 3) =>
@@ -220,7 +221,7 @@ public sealed class MembershipConsumedVisitPersistenceTests : IAsyncLifetime
     /// <summary>Rows in the table itself — deliberately not through <c>MembershipsDbContext</c>.</summary>
     private async Task<long> RowCountAsync()
     {
-        await using var connection = new NpgsqlConnection(_postgres.GetConnectionString());
+        await using var connection = new NpgsqlConnection(_connectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(
             "SELECT COUNT(*) FROM memberships.membership_consumed_visits", connection);
@@ -229,7 +230,7 @@ public sealed class MembershipConsumedVisitPersistenceTests : IAsyncLifetime
 
     private async Task<long> RowCountForAttendanceAsync(Guid attendanceId)
     {
-        await using var connection = new NpgsqlConnection(_postgres.GetConnectionString());
+        await using var connection = new NpgsqlConnection(_connectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(
             "SELECT COUNT(*) FROM memberships.membership_consumed_visits WHERE attendance_id = @a", connection);

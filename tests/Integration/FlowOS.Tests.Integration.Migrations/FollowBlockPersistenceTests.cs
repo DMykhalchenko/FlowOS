@@ -2,7 +2,6 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Migrations;
@@ -10,21 +9,23 @@ namespace FlowOS.Tests.Integration.Migrations;
 // #2190 (TRC-FOLLOW-001 §4): FollowBlock round-trips and the "who blocks this actor" query — which
 // the feed projection uses to suppress a blocker's Intents — translates and is directed.
 [Trait("Category", "RequiresContainer")]
-public sealed class FollowBlockPersistenceTests : IAsyncLifetime
+[Collection(MigrationsPostgresCollection.Name)]
+public sealed class FollowBlockPersistenceTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_follow_block_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"flowos_follow_block_test_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<RelationshipsDbContext> Options() =>
         new DbContextOptionsBuilder<RelationshipsDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(_connectionString)
             .Options;
 
     [Fact]
