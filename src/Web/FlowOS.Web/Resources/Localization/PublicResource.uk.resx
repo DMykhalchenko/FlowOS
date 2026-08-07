@@ -588,6 +588,12 @@ Email: {1}
   <data name="StudioClasses.Empty" xml:space="preserve">
     <value>Найближчих занять не заплановано.</value>
   </data>
+  <data name="StudioClasses.WeekEmpty" xml:space="preserve">
+    <value>Цього тижня занять немає. Погляньте на наступний.</value>
+  </data>
+  <data name="StudioClasses.MonthEmpty" xml:space="preserve">
+    <value>Цього місяця занять немає. Погляньте на наступний.</value>
+  </data>
   <data name="StudioClasses.SpotLeftSingular" xml:space="preserve">
     <value>залишилось {0} місце</value>
   </data>

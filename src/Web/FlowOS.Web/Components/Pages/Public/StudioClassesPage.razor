@@ -161,6 +161,21 @@ else
                 <span class="cls-period-label">@WeekLabel</span>
                 <button type="button" class="cls-page-btn" @onclick="NextWeek" aria-label="@Localizer["StudioClasses.NextPeriod"]"><FlowIcon Name="chevron_right" Size="18" /></button>
             </div>
+            @* #3667 — an empty week says so. It used to render seven columns of aria-hidden middots and
+               nothing else, which reads as broken booking rather than as an empty week; the Required-states
+               table asked for this state without qualifying it by view, and only the agenda answered.
+               The message is period-scoped on purpose — StudioClasses.Empty («no upcoming classes») would
+               be a false statement about a studio whose next class is eight days out. The period nav above
+               stays, because paging is the way onward here. *@
+            @if (WeekDays.All(d => SlotsOn(d).Count == 0))
+            {
+                <div class="cls-empty">
+                    <p class="cls-empty-msg">@Localizer["StudioClasses.WeekEmpty"]</p>
+                    <a class="cls-empty-action" href="@($"/s/{Slug}")">@Localizer["StudioClasses.BackToStudio"]</a>
+                </div>
+            }
+            else
+            {
             <div class="cls-week-grid">
                 @foreach (var day in WeekDays)
                 {
@@ -186,6 +201,7 @@ else
                     </div>
                 }
             </div>
+            }
         </div>
 
         }
@@ -198,6 +214,18 @@ else
                 <span class="cls-period-label">@MonthLabel</span>
                 <button type="button" class="cls-page-btn" @onclick="NextMonth" aria-label="@Localizer["StudioClasses.NextPeriod"]"><FlowIcon Name="chevron_right" Size="18" /></button>
             </div>
+            @* #3667 — same as the week above: a month with nothing in it rendered a full grid of `disabled`
+               cells and said nothing at all. Nothing is lost by replacing the grid — every cell in an empty
+               month is already inert, and the period label names the month the grid would have named. *@
+            @if (MonthCells.All(d => SlotsOn(d).Count == 0))
+            {
+                <div class="cls-empty">
+                    <p class="cls-empty-msg">@Localizer["StudioClasses.MonthEmpty"]</p>
+                    <a class="cls-empty-action" href="@($"/s/{Slug}")">@Localizer["StudioClasses.BackToStudio"]</a>
+                </div>
+            }
+            else
+            {
             <div class="cls-month-dow">
                 @foreach (var dow in WeekdayHeadings)
                 {
@@ -223,6 +251,7 @@ else
                     </button>
                 }
             </div>
+            }
             @if (_selectedDay is { } sel)
             {
                 <div class="cls-month-panel">
