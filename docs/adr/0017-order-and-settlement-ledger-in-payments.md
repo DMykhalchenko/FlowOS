@@ -80,6 +80,16 @@ from the balance and is never stored.**
   nothing (or the stale row). "Attempts under this subject ref" is therefore a prefix match, not
   string equality — see `LiqPayAttemptReference.BelongsTo`, which also excludes rows this order
   carries under a *previous* subject ref after a reschedule.
+  **Accepted risk (flagged in review, PR #3781):** minting a fresh reference means more than one
+  hosted checkout can exist live at LiqPay under one subject ref for as long as both remain
+  reachable there — before #3655 an `Expired` attempt permanently blocked a retry, which had the
+  side effect of guaranteeing exactly one live checkout at a time. If LiqPay still honours a
+  hosted checkout past this repository's own 24h TTL and the payer completes BOTH the retried
+  attempt and the stale one it replaced, the order over-settles (a negative-balance credit,
+  already a state `Order.IsSettled`/`OutstandingKopecks` tolerate — see `Order.cs`). The residual
+  window is bounded by however long LiqPay itself keeps a hosted checkout alive, which this
+  repository does not control and cannot verify from source. Detection of an over-settled order
+  from this specific path is not yet built — tracked separately (see the payments epic #3411).
 - **"Is this paid?"** is computed from the order's balance. No field stores it, on either side.
 - **The `Booking` aggregate gains no payment-adjacent field.** The link stays an opaque subject
   reference held on the Payments side — the same string coupling that exists today, not a new
