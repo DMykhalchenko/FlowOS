@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Application.Security;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
@@ -66,11 +67,18 @@ public sealed class ResumeLiqPayCheckoutHandler
         if (order.IsSettled(settlements.Select(SettlementLine.From)))
             return null;
 
-        // Unique per tenant (uq_payments_tenant_order_id), so at most one row can carry this reference.
-        var attempt = settlements.SingleOrDefault(p => p.ProviderOrderRef == query.OrderId);
+        // #3655 — the MOST RECENT attempt UNDER THIS SUBJECT REF, not an exact provider-ref string match:
+        // since a retried checkout (GenerateLiqPayCheckoutHandler) now mints its own reference distinct from
+        // the subject ref, no row's ProviderOrderRef equals `query.OrderId` past the first attempt.
+        // `LiqPayAttemptReference.BelongsTo` recognises both the first attempt and any retry under it, while
+        // still excluding rows left on this order under a PREVIOUS subject ref (#3443 — a reschedule).
+        // `GetByOrderAsync` is already ordered by CreatedAt, so the last matching element is the newest.
+        var attempt = settlements.LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, query.OrderId));
 
         // Pending only. An Expired attempt is presumed abandoned by a 24h reaper and a Completed one has
-        // nothing to resume; widening this to Expired is a provider question, not a code one (#3637 follow-up).
+        // nothing to resume; recovering an Expired attempt goes through GenerateLiqPayCheckoutHandler now
+        // (#3655), which mints a fresh attempt rather than resuming the stale one — whether LiqPay would
+        // still honour a day-old hosted checkout remains a provider question this repository cannot answer.
         if (attempt is null || attempt.Status is not PaymentStatus.Pending)
             return null;
 
@@ -79,9 +87,11 @@ public sealed class ResumeLiqPayCheckoutHandler
             return null;
 
         // Amount and description off the ATTEMPT — this is a re-render of that charge, not a fresh one priced
-        // at whatever the class costs today.
+        // at whatever the class costs today. Same #3655 reasoning as Generate: LiqPay must be handed back
+        // the reference IT was given (the attempt's own ProviderOrderRef), not the subject ref, or the
+        // resumed checkout's callback would resolve to the wrong row (or none).
         var payload = LiqPayCheckoutPayload.Build(
-            credential.PublicKey, query.OrderId, attempt.AmountKopecks, attempt.Description,
+            credential.PublicKey, attempt.ProviderOrderRef, attempt.AmountKopecks, attempt.Description,
             query.CallbackUrl, query.ReturnUrl, saveCard: false);
 
         var data = _signature.EncodeData(payload);

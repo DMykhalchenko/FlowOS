@@ -42,10 +42,6 @@ public sealed class GenerateLiqPayCheckoutHandler
 
     public async Task<LiqPayCheckoutResult> HandleAsync(GenerateLiqPayCheckoutCommand command, CancellationToken cancellationToken)
     {
-        var existing = await _repository.FindByProviderOrderRefAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
-        if (existing is not null)
-            throw new InvalidOperationException("payment.order_id_exists");
-
         // #3392 — resolved before the payload so the real per-tenant public key can be embedded directly;
         // a missing one refuses instead of shipping a placeholder LiqPay would reject.
         //
@@ -67,9 +63,24 @@ public sealed class GenerateLiqPayCheckoutHandler
 
         // The order is provisioned only after the credential check above has passed, for the same reason
         // the payment row is (#3408): a refusal must leave nothing behind for the next attempt to trip on.
+        // Idempotent by subject ref (returns the existing order as-is if one is already there), so calling
+        // it before we know whether this is a first attempt or a retry is harmless.
         var order = await _orders
             .EnsureAsync(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description, cancellationToken)
             .ConfigureAwait(false);
+
+        // #3655 — refuse only a LIVE attempt UNDER THIS SUBJECT REF, not any attempt ever made under this
+        // booking. Before this, a Payment row's provider-facing reference WAS the booking's subject ref, so
+        // the very first checkout permanently claimed that ref: once PaymentExpiryWorker flipped it to
+        // Expired, every later attempt hit this refusal forever, on every surface, with the seat still held
+        // and the order still owed. Scoped to THIS ref (not merely "the order's newest row") so a
+        // rescheduled-but-unpaid order (#3443 — rows on this order under the PREVIOUS subject ref) is not
+        // mistaken for a live attempt on the new one. `GetByOrderAsync` is ordered by CreatedAt, so the last
+        // matching element is the most recent attempt under this ref.
+        var existingAttempts = await _repository.GetByOrderAsync(order.Id, command.TenantId, cancellationToken).ConfigureAwait(false);
+        var mostRecentAttempt = existingAttempts.LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, command.OrderId));
+        if (mostRecentAttempt is { Status: PaymentStatus.Pending })
+            throw new InvalidOperationException("payment.order_id_exists");
 
         // #3443 — the order may already be settled while THIS subject reference is untouched: that is
         // exactly what a rescheduled booking looks like, since the money sits on rows keyed to the booking
@@ -77,19 +88,33 @@ public sealed class GenerateLiqPayCheckoutHandler
         // standing between that and a second full charge was a Web-layer boolean deciding whether to show
         // the key (#3414 was that boolean being wrong). A studio's constitutional promise — never charge a
         // student twice for one class — cannot rest on a UI affordance, so the balance refuses here too.
-        var settlements = await _repository.GetByOrderAsync(order.Id, command.TenantId, cancellationToken).ConfigureAwait(false);
-        if (order.IsSettled(settlements.Select(SettlementLine.From)))
+        if (order.IsSettled(existingAttempts.Select(SettlementLine.From)))
             throw new InvalidOperationException(DomainErrorCodes.Payment.OrderAlreadySettled);
 
-        var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, command.OrderId,
+        // #3655 — the FIRST attempt under a booking keeps provider ref == subject ref, unchanged (every
+        // existing caller, test, and support query assumes this for the common case). Only a RETRY — the
+        // most recent attempt existing and not Pending, i.e. Expired or Failed — mints its own distinct
+        // reference (ADR-0017's "keeping its own unique provider-facing reference"), because reusing the
+        // old one would collide with `uq_payments_tenant_order_id` on the very row this refusal just walked
+        // past.
+        var providerOrderRef = mostRecentAttempt is null
+            ? command.OrderId
+            : LiqPayAttemptReference.NewRetryRef(command.OrderId);
+
+        var payment = Payment.Create(command.TenantId, order.Id, command.ClientId, providerOrderRef,
             command.AmountKopecks, command.Description, provider: PaymentProvider.LiqPay);
         await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         // #3637 — shared with the resume path so the two payloads cannot drift apart; a resumed checkout is
         // only the SAME charge for as long as it is byte-identical to the one first issued.
+        //
+        // #3655 — the order_id LiqPay is handed here MUST be the provider ref, not the subject ref: LiqPay
+        // echoes this value back verbatim on its callback, and ProcessLiqPayCallbackHandler resolves the
+        // Payment row by matching on it. Sending the subject ref on a retried attempt would make its
+        // callback resolve to nothing (or to the wrong row).
         var payload = LiqPayCheckoutPayload.Build(
-            credential.PublicKey, command.OrderId, command.AmountKopecks, command.Description,
+            credential.PublicKey, providerOrderRef, command.AmountKopecks, command.Description,
             command.CallbackUrl, command.ReturnUrl, command.SaveCard);
 
         var data = _signature.EncodeData(payload);

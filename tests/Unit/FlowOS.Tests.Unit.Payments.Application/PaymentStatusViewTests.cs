@@ -92,15 +92,18 @@ public sealed class PaymentStatusViewTests
     }
 
     [Fact]
-    public void ExpiredAttempt_CannotResume_AndIsTheKnownRemainingGAP()
+    public void ExpiredAttempt_CannotResumeTheOldOne_ButCanPayByOpeningAFreshAttempt()
     {
-        // Deliberate, not an oversight: PaymentExpiryWorker flips a 24h-old Pending row to Expired, and this
-        // asserts such a booking is still unpayable. Safe here on the money axis (same row, same order), but
-        // whether LiqPay honours a day-old hosted checkout is a provider fact this repo cannot establish —
-        // so it stays refused until that is answered, and this row is what will change when it is.
+        // #3655 — the bug this whole file exists to guard is right here. PaymentExpiryWorker flips a 24h-old
+        // Pending row to Expired, and RESUMING that exact row stays refused: whether LiqPay honours a day-old
+        // hosted checkout is a provider fact this repo cannot establish (unchanged from before #3655). But
+        // CanPay must still be true, because GenerateLiqPayCheckoutHandler now mints a FRESH attempt with its
+        // own provider reference once the most recent one is no longer Pending — so the booking is not
+        // stranded, it is just recovered by opening, not resuming.
         var view = View(25000, attemptUnderThisRef: PaymentStatus.Expired);
         Assert.False(view.CanResumeCheckout);
-        Assert.False(view.CanPay);
+        Assert.True(view.CanOpenCheckout);
+        Assert.True(view.CanPay);
     }
 
     [Fact]
