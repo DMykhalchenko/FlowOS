@@ -189,7 +189,7 @@ public sealed class SitemapEndpointTests : IAsyncLifetime
 
         await using (var platform = new PlatformDbContext(Options<PlatformDbContext>(connectionString, "public")))
         {
-            platform.Tenants.Add(Tenant.Create(sintez, "Сінтез Йога", "sintez"));
+            platform.Tenants.Add(Tenant.Create(sintez, "Синтез Йога", "sintez"));
             platform.Tenants.Add(Tenant.Create(quiet, "Quiet Studio", "quiet-studio"));
             await platform.SaveChangesAsync();
         }

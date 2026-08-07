@@ -162,7 +162,7 @@ Order is the reading order on mobile; the web variant moves the last two into a 
    > **The 15.08 ruling makes this region load-bearing, not decorative** (owner, 2026-08-06): the
    > storefront opens on 15.08 **without booking** — pages, a schedule to look at, and contact; open
    > booking not before 28.08. So for that fortnight a studio's published pages are the only content
-   > behind its front door, *and* the only thing making it listable at all (verified on staging: Сінтез
+   > behind its front door, *and* the only thing making it listable at all (verified on staging: Синтез
    > appears in `/practitioners` with zero booking-open classes, on the published-pages half of the
    > listability predicate). A front door that does not link them would, in that window, be a page with
    > nothing behind it.

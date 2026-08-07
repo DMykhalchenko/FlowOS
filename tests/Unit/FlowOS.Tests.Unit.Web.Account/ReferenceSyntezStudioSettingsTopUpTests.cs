@@ -21,7 +21,7 @@ public class ReferenceSyntezStudioSettingsTopUpTests
     private const string SeededLocality = "Київ";
     private const string SeededTimeZone = "Europe/Kyiv";
 
-    private static Tenant NewTenant() => Tenant.Create(TenantId.New(), "Сінтез", "sintez");
+    private static Tenant NewTenant() => Tenant.Create(TenantId.New(), "Синтез", "sintez");
 
     private static Tenant TenantWith(
         string? telephone, string? street = SeededStreet, string? locality = SeededLocality,

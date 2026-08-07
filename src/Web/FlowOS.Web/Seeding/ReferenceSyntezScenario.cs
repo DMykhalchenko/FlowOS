@@ -18,7 +18,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FlowOS.Web.Seeding;
 
 // #2819 — the REFERENCE («эталон») seed profile for staging at this stage: a single, deliberately
-// authored host studio «Сінтез», run by Маргарита Михальченко (flowos-syntez@flowos.org), teaching
+// authored host studio «Синтез», run by Маргарита Михальченко (flowos-syntez@flowos.org), teaching
 // Хатха-йога. #3356 — no schedule is seeded: the owner ruling is that the reference studio's schedule
 // is added by hand on staging, not pre-baked, so this scenario stops at tenant/host/hall/instructor.
 // Like DemoStudiosWithScheduleScenario it provisions ONLY through application command handlers /
@@ -180,7 +180,7 @@ internal sealed class ReferenceSyntezScenario : ISeedScenario
         IServiceProvider services, ITenantRepository tenantRepository, CancellationToken cancellationToken)
     {
         var tenantId = TenantId.New();
-        await tenantRepository.AddAsync(Tenant.Create(tenantId, "Сінтез", Slug), cancellationToken).ConfigureAwait(false);
+        await tenantRepository.AddAsync(Tenant.Create(tenantId, "Синтез", Slug), cancellationToken).ConfigureAwait(false);
         await tenantRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         // The studio settings (address, phone, time zone) are NOT set here — `TopUpStudioSettingsAsync`

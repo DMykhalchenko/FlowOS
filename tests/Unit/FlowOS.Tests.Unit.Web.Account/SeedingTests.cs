@@ -15,7 +15,7 @@ public class SeedingTests
     public void SeedProfile_KnownProfiles_SelectScenarios(string profile)
         => Assert.NotEmpty(SeedProfile.ScenariosFor(profile));
 
-    // #2819 — the reference («эталон») profile maps to exactly the single-studio «Сінтез» scenario.
+    // #2819 — the reference («эталон») profile maps to exactly the single-studio «Синтез» scenario.
     [Fact]
     public void SeedProfile_Reference_SelectsOnlySyntez()
     {
