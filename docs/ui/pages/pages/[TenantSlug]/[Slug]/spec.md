@@ -58,7 +58,7 @@ exactly why the sibling has carried it since it was built.
 | State | Handling |
 |---|---|
 | initial loading | **Skeleton** matching the final header + body layout (`.pub-content-skeleton`), `aria-busy="true"` + `sr-only` "Loading…" while the fetch is in flight (#2227). |
-| empty data / not found | Shared `/error/404`-style surface **inside the public shell** (`.pub-content-state`, `role="status"`): `404` code + localized "Page not found" + "Back to home" (`/`). Not a redirect to the admin `/error/404` (that carries `AccountLayout` + a dashboard CTA, wrong for an anonymous visitor). Same privacy-consistent collapsing as the sibling route (tenant-miss and page-miss both land here). |
+| empty data / not found | Shared `/error/404`-style surface **inside the public shell** (`.pub-content-state`, `role="status"`): `404` code + localized "Page not found" + "Back to home" (`/`). Not a redirect to the admin `/error/404` (that carries `AccountLayout` + a dashboard CTA, wrong for an anonymous visitor). Same privacy-consistent collapsing as the sibling route (tenant-miss and page-miss both land here). **#3719 — the visible "404" text and the actual HTTP status used to disagree**: the body showed 404 while the response answered `200 OK`. Now set via `[CascadingParameter] HttpContext` before the response starts, so both say the same thing. |
 | error | Localized branded error surface (`role="alert"`) — "Something went wrong" + "Back to home" — when the content lookup throws (#2227). |
 
 Other rows don't apply — anonymous, read-only, no mutations.

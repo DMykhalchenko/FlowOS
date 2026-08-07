@@ -7,6 +7,8 @@ using FlowOS.Web.Practitioner;
 using FlowOS.Web.Profile;
 using FlowOS.Web.Student;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -49,6 +51,21 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
             Assert.NotEmpty(cut.FindAll($".pub-aura--{element}")));
+    }
+
+    // #3719 — the pub-not-found body already rendered correctly for an unknown slug; the HTTP status
+    // answered 200 regardless. A crawler or link checker reads the status line, not the markup.
+    [Fact]
+    public void UnknownSlug_AnswersHttp404()
+    {
+        _client.Profile = null;
+        var httpContext = new DefaultHttpContext();
+
+        var cut = Render<CascadingValue<HttpContext>>(parameters => parameters
+            .Add(p => p.Value, httpContext)
+            .AddChildContent<PractitionerPublicProfilePage>(page => page.Add(c => c.Slug, "nope")));
+
+        cut.WaitForAssertion(() => Assert.Equal(StatusCodes.Status404NotFound, httpContext.Response.StatusCode));
     }
 
     [Fact]

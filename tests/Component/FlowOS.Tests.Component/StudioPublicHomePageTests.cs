@@ -3,6 +3,8 @@ using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -84,6 +86,29 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
             Assert.Single(cut.FindAll($"a[href='/s/{Slug}/book/{slotId}']"));
             Assert.Empty(cut.FindAll(".sh-booking-opens-at"));
         });
+    }
+
+    // #3719 — the not-found body already rendered correctly (sh-not-found); the HTTP status answered
+    // 200 regardless, indistinguishable from a real studio to anything reading the status line rather
+    // than the markup. This is the assertion that would have failed before the fix.
+    [Fact]
+    public void UnknownSlug_AnswersHttp404()
+    {
+        Services.AddSingleton<IStudioPublicHomeClient>(new NullStudioPublicHomeClient());
+        Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
+        var httpContext = new DefaultHttpContext();
+
+        var cut = Render<CascadingValue<HttpContext>>(parameters => parameters
+            .Add(p => p.Value, httpContext)
+            .AddChildContent<StudioPublicHomePage>(page => page.Add(c => c.Slug, "nope")));
+
+        cut.WaitForAssertion(() => Assert.Equal(StatusCodes.Status404NotFound, httpContext.Response.StatusCode));
+    }
+
+    private sealed class NullStudioPublicHomeClient : IStudioPublicHomeClient
+    {
+        public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
+            => Task.FromResult<StudioPublicHome?>(null);
     }
 
     private sealed class FakeStudioPublicHomeClient(

@@ -1,8 +1,10 @@
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.ContentHub;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -52,6 +54,23 @@ public sealed class PublicContentPageTests : FlowOSTestContext
             Assert.Contains("Page not found", state.TextContent);
             Assert.Equal("/", cut.Find(".pub-content-state-link").GetAttribute("href"));
         });
+    }
+
+    // #3719 — the visible "404" text and the actual HTTP status used to disagree: the body above shows
+    // 404 while the response answered 200 regardless. A crawler or link checker reads the status line.
+    [Fact]
+    public void Renders_Not_Found_When_Page_Is_Null_AnswersHttp404()
+    {
+        _client.Page = null;
+        var httpContext = new DefaultHttpContext();
+
+        var cut = Render<CascadingValue<HttpContext>>(parameters => parameters
+            .Add(p => p.Value, httpContext)
+            .AddChildContent<PublicContentPage>(page => page
+                .Add(c => c.TenantSlug, "studio1")
+                .Add(c => c.Slug, "nonexistent")));
+
+        cut.WaitForAssertion(() => Assert.Equal(StatusCodes.Status404NotFound, httpContext.Response.StatusCode));
     }
 
     [Fact]
