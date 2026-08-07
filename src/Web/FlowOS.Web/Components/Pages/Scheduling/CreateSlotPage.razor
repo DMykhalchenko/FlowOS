@@ -336,17 +336,29 @@
                 </div>
 
                 @* #3659 — a fully-filled slot still saves as a hidden Draft (page-canon §6c C idiom, same
-                   as the free-class note above): the form gave no signal that a second action (ScheduleList's
-                   «Відкрити для бронювання») is what actually makes it bookable. Zenbook's live-run finding:
-                   the host filled the whole form, pressed create, and believed the class was published.
-                   Create-only — an EDIT never re-raises this, because the slot already exists and its
-                   current status is visible on the list the host just came from. Speaks to the CONSEQUENCE
-                   for clients, not the internal Draft status, per the issue's own DoD. *@
+                   as the free-class note above): the form gave no signal that a second action is what
+                   actually makes it bookable. Zenbook's live-run finding: the host filled the whole form,
+                   pressed create, and believed the class was published. Create-only — an EDIT never
+                   re-raises this, because the slot already exists and its current status is visible on the
+                   list the host just came from. Speaks to the CONSEQUENCE for clients, not the internal
+                   Draft status, per the issue's own DoD.
+
+                   Caught in review (Yoda, PR #3784): the FIRST version of this note quoted the button label
+                   as a literal string, and that literal did not match the real button — `SlotDetail.razor`
+                   resolves it from PublicResource's `Slot.OpenForBooking`, not AdminResource's unused
+                   `ScheduleList.OpenForBooking` this page injects nowhere else. The two happened to read
+                   identically in English ("Open for booking" / "Open for booking"), so an English-only pass
+                   could never have caught the mismatch — only Ukrainian diverges («Відкрити для
+                   бронювання» vs the real «Відкрити запис»), and Ukrainian is this project's default
+                   culture. Same shape as #3717: a defect invisible to an English-reading gate, visible only
+                   to the client reading it. Fixed by SOURCING the label from the same resource key the
+                   button itself uses (`Public["Slot.OpenForBooking"]`) via a format placeholder, rather than
+                   re-quoting it — the two literals cannot drift apart if only one of them exists. *@
                 @if (!IsEdit)
                 {
                     <p class="cs-mismatch">
                         <FlowIcon Name="info" Size="14" />
-                        @Localizer["CreateSlot.DraftNotVisibleYet"]
+                        @Localizer["CreateSlot.DraftNotVisibleYet", Public["Slot.OpenForBooking"].Value]
                     </p>
                 }
             </EditForm>

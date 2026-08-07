@@ -116,6 +116,25 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains(cut.FindAll("p.cs-mismatch"), p => p.TextContent.Contains("won't see this class yet"));
     }
 
+    // Caught in review (Yoda, PR #3784): a FIRST version of this note quoted the button label as a
+    // literal string, which silently diverged from the real button — invisible in English (both
+    // resources happened to say "Open for booking"), only visible in Ukrainian, because that
+    // mismatch only exists in AdminResource.uk.resx vs PublicResource.uk.resx. Asserting against the
+    // literal "Open for booking" would pass for the SAME reason the original bug went unnoticed — an
+    // English-only check cannot see a Ukrainian-only divergence. This instead reads the actual
+    // PublicResource.Slot.OpenForBooking VALUE at test time and asserts the note ends with it, so the
+    // test fails the moment the two resources disagree, in whichever culture is running.
+    [Fact]
+    public void DraftVisibility_Note_QuotesTheSameLabelAsTheRealOpenForBookingButton()
+    {
+        var cut = RenderPage();
+        var publicLocalizer = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>();
+        var buttonLabel = publicLocalizer["Slot.OpenForBooking"].Value;
+
+        var note = cut.FindAll("p.cs-mismatch").Single(p => p.TextContent.Contains("won't see this class yet"));
+        Assert.Contains(buttonLabel, note.TextContent);
+    }
+
     [Fact]
     public void Should_Not_Show_DraftVisibility_Note_On_Edit()
     {
