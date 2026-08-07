@@ -138,6 +138,25 @@ public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    // #3719 review (Yoda) — a fifth anonymous surface, `/p/{ActorSlug}/pages/{PageSlug}`, was missing
+    // from the first version of the middleware and measured live on staging still answering 200 for
+    // BOTH an unknown page slug under a real practitioner AND an unknown actor entirely — the exact
+    // case the issue's own title names ("...for a studio OR PRACTITIONER that does not exist").
+    [Fact]
+    public async Task UnknownPractitionerContentPageSlug_AnswersHttp404_WhileTheRealOneAnswers200()
+    {
+        var real = await _client.GetAsync("/p/real-practitioner/pages/about-me");
+        var unknownPage = await _client.GetAsync("/p/real-practitioner/pages/no-such-page");
+        var unknownActor = await _client.GetAsync("/p/no-such-practitioner/pages/whatever");
+
+        Assert.Equal(HttpStatusCode.OK, real.StatusCode);
+        var realBody = await real.Content.ReadAsStringAsync();
+        Assert.Contains("About Real Practitioner", realBody);
+
+        Assert.Equal(HttpStatusCode.NotFound, unknownPage.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknownActor.StatusCode);
+    }
+
     [Fact]
     public async Task UnknownContentPageSlug_AnswersHttp404_WhileTheRealOneAnswers200()
     {
@@ -193,9 +212,11 @@ public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
             await platform.SaveChangesAsync();
         }
 
+        var realPractitionerActor = PlatformActorId.New();
+
         await using (var practitioner = new PractitionerDbContext(Options<PractitionerDbContext>(connectionString)))
         {
-            practitioner.PractitionerProfiles.Add(ActiveProfile(PlatformActorId.New(), "Real Practitioner", "real-practitioner"));
+            practitioner.PractitionerProfiles.Add(ActiveProfile(realPractitionerActor, "Real Practitioner", "real-practitioner"));
 
             var draft = PractitionerProfile.Create(PlatformActorId.New(), "Draft Practitioner");
             draft.SetSlug(PractitionerSlug.From("draft-practitioner"));
@@ -214,6 +235,17 @@ public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
                 ContentPage.Create(realTenant, Slug.Create("draft-page"), "Чернетка", [Block()], now));
 
             await contentHub.SaveChangesAsync();
+        }
+
+        await using (var platformPages = new ContentHubPlatformDbContext(
+            new DbContextOptionsBuilder<ContentHubPlatformDbContext>().UseNpgsql(connectionString).Options))
+        {
+            var page = PlatformContentPage.Create(realPractitionerActor, Slug.Create("about-me"), "About Real Practitioner", now);
+            page.UpdateContent("About Real Practitioner", [Block()], null, now);
+            page.Publish(now);
+            platformPages.PlatformContentPages.Add(page);
+
+            await platformPages.SaveChangesAsync();
         }
     }
 

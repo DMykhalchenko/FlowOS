@@ -25,10 +25,17 @@ namespace FlowOS.Web.Middleware;
 //      attempt.
 // So this is the third, and it is the one Yoda's review asked for directly: resolve "does this slug
 // exist" and, if not, write BOTH the status and the body from this one layer — never handing the
-// not-found response to Blazor's render pipeline at all. One shared body across all four routes (the
+// not-found response to Blazor's render pipeline at all. One shared body across all five routes (the
 // one-message rule already required this to be indistinguishable by REASON; it is now also
-// indistinguishable by SURFACE) instead of four page-specific `sh-not-found`/`NotFound` blocks, because
+// indistinguishable by SURFACE) instead of five page-specific `sh-not-found`/`NotFound` blocks, because
 // those blocks were exactly what the interactive render pipeline would not deliver.
+//
+// #3719 review (Yoda) — a fifth anonymous public surface, `/p/{ActorSlug}/pages/{PageSlug}`
+// (`PlatformContentPublicPage.razor`, page-canon §6's "back-to-author" edge), was missing from the first
+// four-route version and measured live on staging still answering 200 for both an unknown page slug AND
+// an unknown actor slug — the exact case the issue's own title names ("...for a studio OR PRACTITIONER
+// that does not exist"). Added below rather than deferred, for the same reason #3728 gave: this is the
+// same "edge written down, never built" shape #3720 already fixed five instances of.
 internal sealed class PublicSurfaceExistenceMiddleware
 {
     private static readonly Regex StudioClassesRoute =
@@ -36,6 +43,9 @@ internal sealed class PublicSurfaceExistenceMiddleware
 
     private static readonly Regex StudioHomeRoute =
         new(@"^/s/(?<slug>[^/]+)/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex PractitionerContentPageRoute =
+        new(@"^/p/(?<slug>[^/]+)/pages/(?<page>[^/]+)/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex PractitionerProfileRoute =
         new(@"^/p/(?<slug>[^/]+)/?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -52,10 +62,11 @@ internal sealed class PublicSurfaceExistenceMiddleware
         ITenantRepository tenants,
         IPractitionerProfileRepository practitioners,
         IPublicContentClient contentPages,
+        IPublicPlatformContentClient platformContentPages,
         IStringLocalizer<PublicResource> localizer)
     {
         var path = context.Request.Path.Value ?? string.Empty;
-        var exists = await ResolveAsync(path, tenants, practitioners, contentPages, context.RequestAborted)
+        var exists = await ResolveAsync(path, tenants, practitioners, contentPages, platformContentPages, context.RequestAborted)
             .ConfigureAwait(false);
 
         // null = not one of the routes this middleware governs; fall through to Blazor as normal.
@@ -118,6 +129,7 @@ internal sealed class PublicSurfaceExistenceMiddleware
         ITenantRepository tenants,
         IPractitionerProfileRepository practitioners,
         IPublicContentClient contentPages,
+        IPublicPlatformContentClient platformContentPages,
         CancellationToken cancellationToken)
     {
         var studioMatch = StudioClassesRoute.Match(path) is { Success: true } classes ? classes : StudioHomeRoute.Match(path);
@@ -126,6 +138,22 @@ internal sealed class PublicSurfaceExistenceMiddleware
             var tenant = await tenants.FindBySlugAsync(studioMatch.Groups["slug"].Value, cancellationToken)
                 .ConfigureAwait(false);
             return tenant is { Status: TenantStatus.Active };
+        }
+
+        // Checked BEFORE the bare practitioner-profile route below: an actor's own content page must
+        // both name a real, Active profile AND a page that profile actually published — an unknown page
+        // slug under a real practitioner is exactly the case measured live still answering 200.
+        var practitionerPageMatch = PractitionerContentPageRoute.Match(path);
+        if (practitionerPageMatch.Success)
+        {
+            var profile = await practitioners.FindBySlugAsync(practitionerPageMatch.Groups["slug"].Value, cancellationToken)
+                .ConfigureAwait(false);
+            if (profile is not { Status: PractitionerStatus.Active })
+                return false;
+
+            var page = await platformContentPages.GetPublishedPageAsync(
+                profile.ActorId, practitionerPageMatch.Groups["page"].Value, cancellationToken).ConfigureAwait(false);
+            return page is not null;
         }
 
         var practitionerMatch = PractitionerProfileRoute.Match(path);
