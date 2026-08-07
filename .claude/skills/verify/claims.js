@@ -287,17 +287,29 @@ const CLAIMS = [
       // the old tap produced, just one step earlier.
       if (!await ctx.waitFor(`document.querySelectorAll('${door}').length > 0`, 4000))
         return { verdict: 'INCONCLUSIVE', evidence: 'The feed rendered rows, but none of them is a pending-reflection row — no sealed act inside the 24h window for this account. Re-seed the demo profile (the S5 scenario) before reading this as a defect.' };
-      if (!await ctx.click(door, 0))
-        return { verdict: 'INCONCLUSIVE', evidence: 'The reflection row could not be brought into view to tap.' };
-      // #3293 — assert the route the door ACTUALLY opens. Since #3144 the feed row navigates straight to
-      // /me/close/{OccurrenceId} (FeedPage.razor: "point the live door straight at the canonical URL");
-      // /me/reflection/{id} survives only as a redirect for older links. This claim still demanded the old
-      // path, so it reported "the door does not open" about a door that opens correctly — the same shape
-      // as the tap-target above, one assertion further along. Both routes are accepted: the redirect is a
-      // legitimate way to arrive, and pinning only the canonical one would re-break this the next time a
-      // stale link is exercised.
-      if (!await ctx.waitFor(`location.pathname.startsWith('/me/close/') || location.pathname.startsWith('/me/reflection/')`, 8000))
-        return { verdict: 'FAIL', evidence: 'The reflection row was tapped and opened neither /me/close/{id} nor /me/reflection/{id} — the trust form has no working door.' };
+      // #3682 — one retry on the click, same as openBookableEvent (line ~92): this claim is `s5student`'s
+      // ONLY claim in the whole suite, so this is that account's very first click of the run, dispatched
+      // moments after login() lands it on this exact page. The row can be present in the DOM (a Blazor
+      // Server prerender) before its circuit has actually wired the click handler — the door element
+      // EXISTS, the tap is dispatched, and nothing happens, because nothing was listening yet. Every other
+      // claim in the suite avoids this because its account already has a warm, connected circuit from an
+      // earlier claim's login. A swallowed click here is a harness artifact, not a defect in the door — but
+      // a SECOND swallowed click, on a circuit that has now had a full navigation to settle, is not.
+      let moved = false;
+      for (let attempt = 0; attempt < 2 && !moved; attempt++) {
+        if (!await ctx.click(door, 0))
+          return { verdict: 'INCONCLUSIVE', evidence: 'The reflection row could not be brought into view to tap.' };
+        // #3293 — assert the route the door ACTUALLY opens. Since #3144 the feed row navigates straight to
+        // /me/close/{OccurrenceId} (FeedPage.razor: "point the live door straight at the canonical URL");
+        // /me/reflection/{id} survives only as a redirect for older links. This claim still demanded the
+        // old path, so it reported "the door does not open" about a door that opens correctly — the same
+        // shape as the tap-target above, one assertion further along. Both routes are accepted: the
+        // redirect is a legitimate way to arrive, and pinning only the canonical one would re-break this
+        // the next time a stale link is exercised.
+        moved = await ctx.waitFor(`location.pathname.startsWith('/me/close/') || location.pathname.startsWith('/me/reflection/')`, 8000);
+      }
+      if (!moved)
+        return { verdict: 'FAIL', evidence: 'The reflection row was tapped TWICE and opened neither /me/close/{id} nor /me/reflection/{id} — the trust form has no working door.' };
       const asks = await ctx.waitFor(`document.querySelectorAll('main button').length >= 2`, 5000);
       return asks
         ? { verdict: 'PASS', evidence: 'The reflection row opened the trust form, and it offers the two answers.' }
@@ -2217,12 +2229,28 @@ async function main() {
 
   const currentAccount = { name: null };
 
-  async function login(acctName) {
-    if (currentAccount.name === acctName) return; // already this account this run
+  // #3682 — a claim whose account is used NOWHERE else in the suite (e.g. `s5student`, used only by
+  // `reflection-door-exists`) forces login() through its real credentials flow every run, never the
+  // no-op path. Immediately afterward the caller's own nav() re-navigates to the SAME route — a
+  // second full page load / fresh Blazor Server circuit, fired back-to-back with the one login()
+  // itself just paid for, on a circuit that has never rendered anything before. Every other claim on
+  // `/me/feed` shares an account (`student`/`host`) an EARLIER claim already logged into, so its
+  // nav() is that account's first real page load, not a second one stacked on a brand-new circuit —
+  // this is the only claim in the suite structurally exposed to that double-hit, on every run, which
+  // is exactly the "claim order decides who is exposed" shape this task was filed to name.
+  // Two changes: (1) log in AT the claim's own target route — `RedirectToSignIn.razor` sends any
+  // unauthenticated request to `/account/sign-in?returnUrl=<original>` and `AccountEndpoints.HandleLogin`
+  // redirects to that sanitized `returnUrl` on success, so navigating straight to `route` lets the
+  // app's own redirect chain carry the login form there directly. (2) the return value tells the
+  // caller whether a REAL (not no-op) login just landed exactly on that route, so it can apply the
+  // theme in place (`window.flowosTheme.set`, wwwroot/js/theme.js — no reload required) instead of
+  // discarding the circuit login() just established with an immediate second navigate.
+  async function login(acctName, route) {
+    if (currentAccount.name === acctName) return { fresh: false, landedOn: null };
     await send('Network.clearBrowserCookies');
     currentAccount.name = acctName;
     const acct = ACCOUNTS[acctName];
-    if (!acct) return; // public
+    if (!acct) return { fresh: false, landedOn: null }; // public
 
     // A Blazor Server form is inert until its CIRCUIT connects. This used to navigate, wait a flat
     // 1200ms, click «Увійти» once, wait 3200ms and walk away — so a click dispatched into a page whose
@@ -2233,11 +2261,12 @@ async function main() {
     //
     // So: submit, and CHECK. Retry while the form is still there — a form that will not go away after
     // several honest attempts is a real problem, and it says so instead of pretending to be logged in.
+    const landedOn = route || '/me/feed';
     for (let attempt = 1; attempt <= 4; attempt++) {
-      await send('Page.navigate', { url: base + '/me/feed' });
+      await send('Page.navigate', { url: base + landedOn });
       await sleep(2000);
       const filled = await fillAndSubmitLogin(send, acct.email, acct.password);
-      if (filled === 'no-form') return; // already signed in
+      if (filled === 'no-form') return { fresh: false, landedOn }; // already signed in
 
       for (let waited = 0; waited < 8000; waited += 400) {
         await sleep(400);
@@ -2245,11 +2274,12 @@ async function main() {
           returnByValue: true,
           expression: `!document.querySelector('input[name="Email"]')`,
         });
-        if (gone?.result?.value === true) return;
+        if (gone?.result?.value === true) return { fresh: true, landedOn };
       }
       console.error(`  … login as ${acctName}: the sign-in form did not clear (attempt ${attempt}/4) — the circuit was probably not connected yet; retrying.`);
     }
     console.error(`  ! login as ${acctName} FAILED after 4 attempts — every claim for this account will report INCONCLUSIVE, and that is the harness, not the app.`);
+    return { fresh: false, landedOn };
   }
 
   let themeScriptId = null;
@@ -2270,6 +2300,24 @@ async function main() {
     // navigations in).
     const url = new URL(base);
     await send('Network.setCookie', { name: 'flowos-theme', value: theme, domain: url.hostname, path: '/' });
+    if (themeScriptId) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: themeScriptId });
+    const r = await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('flowos-theme', ${JSON.stringify(theme)});` });
+    themeScriptId = r?.identifier ?? null;
+  }
+
+  // #3682 — companion to setTheme() for the one case where a reload would be a wasted, racy second
+  // circuit connect: right after login() lands FRESH on the exact page a claim wants (see login()'s
+  // comment). Registering a script for the "next navigation" is useless when there won't be one, so
+  // apply the theme directly against the page login() already rendered — same effect as a real user
+  // hitting the toggle (`window.flowosTheme.set()`, wwwroot/js/theme.js), just invoked over CDP.
+  // Still arms the registered script afterward, for whatever navigation this account's NEXT claim
+  // (if any) performs.
+  async function applyThemeNow(theme) {
+    const url = new URL(base);
+    await send('Network.setCookie', { name: 'flowos-theme', value: theme, domain: url.hostname, path: '/' });
+    await send('Runtime.evaluate', {
+      expression: `window.flowosTheme && window.flowosTheme.set(${JSON.stringify(theme)});`,
+    });
     if (themeScriptId) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: themeScriptId });
     const r = await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('flowos-theme', ${JSON.stringify(theme)});` });
     themeScriptId = r?.identifier ?? null;
@@ -2409,10 +2457,17 @@ async function main() {
       for (const vp of viewports) {
         for (const theme of themes) {
           try {
-            await login(claim.account);
-            await setTheme(theme);
+            const { fresh, landedOn } = await login(claim.account, claim.route);
             await setViewport(vp);
-            await nav(claim.route);
+            if (fresh && landedOn === claim.route) {
+              // login() just rendered this exact route for the first time on this account — a second
+              // Page.navigate here would tear that circuit down and reconnect it seconds later for no
+              // reason (#3682). Apply the theme in place instead of reloading to apply it.
+              await applyThemeNow(theme);
+            } else {
+              await setTheme(theme);
+              await nav(claim.route);
+            }
             const { verdict, evidence } = await claim.run({ evaluate, exists, click, mouseMove, waitFor, reachable, withConsentBanner, consentSeedVersion: CONSENT_SEED_VERSION });
             await record(claim, vp, theme, verdict, evidence, claim.route);
           } catch (e) {
