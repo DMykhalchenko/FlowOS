@@ -27,11 +27,20 @@ internal static class SeedProfile
             // seeded tenant able to satisfy even one of its four preconditions. Last, like the one above,
             // because it needs nothing from the others.
             "demo-trial-class",
+            // #3667 — the stand that cannot age. In "demo" too, not only "reference": a local dev database
+            // goes stale exactly the same way, and a fixture that exists only on staging is a fixture
+            // nobody can reproduce a staging problem against.
+            "demo-bookable-stand",
         ],
         "multi-tenant" => ["content-hub-showcase"],
         // #2819 — the single-studio REFERENCE («эталон») profile: «Синтез» / Маргарита Михальченко,
         // Хатха-йога on a 6-month schedule. Kept separate from "demo" so staging can carry only it.
-        "reference" => ["reference-syntez"],
+        // #3667 — the reference studio is joined by a DEMO tenant carrying the upcoming paid classes, and
+        // the two must not be confused: «Сінтез» stays exactly as #3356 ruled (no seeded schedule — its
+        // owner authors it, or we never learn whether she can), while the stand supplies something
+        // bookable so a client path can be walked at all. Staging measured 2026-08-06 as five slots, all
+        // in the past, and an empty stand reads as broken booking rather than as an empty stand.
+        "reference" => ["reference-syntez", "demo-bookable-stand"],
         _ => [],
     };
 }
