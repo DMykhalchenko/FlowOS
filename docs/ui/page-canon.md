@@ -159,7 +159,7 @@ spec may say how an edge is drawn, never whether it exists.
 | `/practitioners` (studio row) | `/s/{slug}` | the row leads to the **front door**, not to the schedule |
 | `/s/{slug}` | `/s/{slug}/classes` | the primary CTA |
 | `/s/{slug}` | `/pages/{slug}/{page}` | the **Сторінки** region (published pages only) |
-| `/s/{slug}` | `/p/{slug}` | the **Викладачі** region, where a teacher has a public page — **SPECIFIED, NOT BUILT** (see below) |
+| `/s/{slug}` | `/p/{slug}` | the **Викладачі** region, where a teacher has a public page (#3728) |
 | `/s/{slug}/classes` | `/s/{slug}` | studio name in the header is a back-link |
 | `/pages/{tenant}/{page}` | `/s/{tenant}` | the tenant-name eyebrow is a back-link |
 | `/practitioners` (practitioner row) | `/p/{slug}` | the row |
@@ -193,18 +193,21 @@ page instead of discarding it — so advertising too much is not a gentler error
 little, it is a worse one. Each predicate above is therefore the same one the page itself applies.
 `StorefrontDiscoveryGraphCoverageTests` guards the edges; `SitemapCoverageTests` guards this table.
 
-**A sixth edge, found by the sweep that verified the other five — and still open.** `/s/{slug}` →
-`/p/{slug}` is written in `pages/s/[Slug]/spec.md` (*Page regions* §5, "each row leading to `/p/{slug}`
-where one exists") and it is **not built**: `StudioPublicHomePage.razor` renders every teacher as a
-plain `<span>`, never an `<a>`, although `StudioPublicTeacher` carries `LinkedActorId`. It is left
-here rather than fixed inside #3720 because closing it needs a read-model change — the client carries
-an actor id, and the link needs that actor's profile *slug*. Tracked as **#3728**.
+**A sixth edge, found by the sweep that verified the other five, and now closed (#3728).** `/s/{slug}`
+→ `/p/{slug}` is written in `pages/s/[Slug]/spec.md` (*Page regions* §5, "each row leading to
+`/p/{slug}` where one exists") but was not built: `StudioPublicHomePage.razor` rendered every teacher
+as a plain `<span>`, never an `<a>`, although `StudioPublicTeacher` carried `LinkedActorId` with no
+profile *slug* to build the link from. It was left open inside #3720 because closing it needed a
+read-model change, not a template one — `StudioPublicHomeClient.GetAsync` now resolves each linked
+teacher's `PractitionerProfile` (same repository `/p/{slug}` itself reads) and carries the slug through
+only when the profile is `Active` — a Draft or Suspended one stays a plain row, same rule the unlinked
+case already followed.
 
 Note **why the live sweep could not have found it**: `/s/demo-studio` renders no Викладачі region at
 all (that studio has zero instructors), so its empty link list is explained by the fixture, not by the
 code. Measured again on `/s/demo-flow-kyiv` — 4 teacher rows, one with a linked actor, **zero** links
-to `/p/` — which is what makes this a claim about the code. An absence read off the first studio would
-have been true by accident.
+to `/p/` — which is what made this a claim about the code, not the fixture. An absence read off the
+first studio would have been true by accident.
 
 **Why this table exists at all.** Five of those nine edges were missing simultaneously (#3720), on
 pages that each rendered correctly and each passed their own review. Four were missing **from the

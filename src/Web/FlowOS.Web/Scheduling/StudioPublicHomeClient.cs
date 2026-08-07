@@ -1,8 +1,11 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,7 +17,11 @@ namespace FlowOS.Web.Scheduling;
 // name, locality, phone) and Scheduling (its teachers and nearest open classes) in one view, and those
 // two must not meet at the database level — the same rule `/p/{slug}` obeys and the reason
 // PublicScheduleClient exists at all (#1904).
-public sealed record StudioPublicTeacher(Guid Id, string DisplayName, Guid? LinkedActorId, string? AvatarUrl);
+//
+// #3728 — ProfileSlug is Practitioner's, resolved here for the same reason: a teacher only links to
+// `/p/{slug}` when their profile is Active (discoverable), same gate `GetPublicProfileBySlugQuery`
+// enforces — a Draft/Suspended profile stays a plain name, exactly like an unlinked instructor.
+public sealed record StudioPublicTeacher(Guid Id, string DisplayName, Guid? LinkedActorId, string? AvatarUrl, string? ProfileSlug);
 
 // #3745 — IsBookingOpen/BookingOpensAtUtc, same pair PublicScheduleClient's StudioNapProfile carries: one
 // field behind the front door's honest string and its dropped booking links, so a moved gate date cannot
@@ -85,6 +92,22 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
         var teachers = await sp.GetRequiredService<GetStudioInstructorsHandler>()
             .HandleAsync(new GetStudioInstructorsQuery(tenant.Id), cancellationToken).ConfigureAwait(false);
 
+        var practitioners = sp.GetRequiredService<IPractitionerProfileRepository>();
+        var publicTeachers = new List<StudioPublicTeacher>(teachers.Count);
+        foreach (var t in teachers)
+        {
+            string? profileSlug = null;
+            if (t.LinkedActorId is { } linkedActorId)
+            {
+                var profile = await practitioners
+                    .FindByActorAsync(new PlatformActorId(linkedActorId), cancellationToken).ConfigureAwait(false);
+                if (profile is { Status: PractitionerStatus.Active })
+                    profileSlug = profile.Slug.Value;
+            }
+
+            publicTeachers.Add(new StudioPublicTeacher(t.Id, t.DisplayName, t.LinkedActorId, t.AvatarUrl, profileSlug));
+        }
+
         return new StudioPublicHome(
             tenant.Name,
             tenant.Slug,
@@ -93,7 +116,7 @@ public sealed class StudioPublicHomeClient : IStudioPublicHomeClient
             tenant.Telephone,
             tenant.GoogleBusinessProfileUrl,
             slots.OrderBy(s => s.StartUtc).Take(UpcomingSlotLimit).ToList(),
-            teachers.Select(t => new StudioPublicTeacher(t.Id, t.DisplayName, t.LinkedActorId, t.AvatarUrl)).ToList(),
+            publicTeachers,
             tenant.IsBookingOpen(now),
             tenant.BookingOpensAtUtc);
     }

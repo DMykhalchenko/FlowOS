@@ -133,10 +133,18 @@ else
                 <ul class="sh-teachers">
                     @foreach (var teacher in _home.Teachers)
                     {
-                        @* A studio may employ someone with no FlowOS profile. Inventing a dead link for
-                           them would be worse than no link, so an unlinked teacher is a plain row. *@
+                        @* A studio may employ someone with no FlowOS profile, or one that isn't published
+                           yet. Inventing a dead link for them would be worse than no link, so an unlinked
+                           or undiscoverable teacher stays a plain row (#3728). *@
                         <li class="sh-teacher">
-                            <span class="sh-teacher-name">@teacher.DisplayName</span>
+                            @if (teacher.ProfileSlug is { } slug)
+                            {
+                                <a class="sh-teacher-name" href="/p/@slug">@teacher.DisplayName</a>
+                            }
+                            else
+                            {
+                                <span class="sh-teacher-name">@teacher.DisplayName</span>
+                            }
                         </li>
                     }
                 </ul>

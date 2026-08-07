@@ -127,6 +127,19 @@
     border-radius: 0.625rem;
 }
 
+/* #3728 — a linked teacher's name is an `<a>` to `/p/{slug}`; strip the default link chrome so it
+   reads the same as the unlinked `<span>` fallback next to it. */
+a.sh-teacher-name {
+    display: inline-block;
+    color: var(--sumi, #2a2620);
+    text-decoration: none;
+}
+
+a.sh-teacher-name:hover,
+a.sh-teacher-name:focus-visible {
+    text-decoration: underline;
+}
+
 /* Сторінки (#3720) — same row rhythm as the teachers list above; the two regions are a list of
    things this studio has, and giving one of them a different row shape would read as a different
    kind of content. */

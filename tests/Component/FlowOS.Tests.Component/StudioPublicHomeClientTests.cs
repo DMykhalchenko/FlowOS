@@ -3,6 +3,9 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -181,6 +184,42 @@ public sealed class StudioPublicHomeClientTests
         Assert.Null(second.AvatarUrl);
     }
 
+    // #3728 — a teacher linked to an ACTIVE practitioner profile carries its slug, so the page can link
+    // to `/p/{slug}`. Three rows in one harness so "no slug" cannot be explained by a fixture that never
+    // built a linked teacher at all — the unlinked and Draft rows are the controls.
+    [Fact]
+    public async Task Teachers_CarryTheProfileSlug_OnlyWhenTheLinkedProfileIsActive()
+    {
+        var tenant = ActiveTenant();
+
+        var activeInstructor = StudioInstructor.Create(tenant.Id, "Маргарита");
+        var activeActor = new PlatformActorId(Guid.NewGuid());
+        activeInstructor.LinkActor(activeActor);
+        var activeProfile = PractitionerProfile.Create(activeActor, "Маргарита Михальченко");
+        activeProfile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Wood));
+        activeProfile.Activate();
+
+        var draftInstructor = StudioInstructor.Create(tenant.Id, "Ірина");
+        var draftActor = new PlatformActorId(Guid.NewGuid());
+        draftInstructor.LinkActor(draftActor);
+        var draftProfile = PractitionerProfile.Create(draftActor, "Ірина Коваль");
+
+        var unlinkedInstructor = StudioInstructor.Create(tenant.Id, "Олена");
+
+        using var harness = Build(
+            tenant,
+            roster: [activeInstructor, draftInstructor, unlinkedInstructor],
+            profiles: new Dictionary<Guid, PractitionerProfile> { [activeActor.Value] = activeProfile, [draftActor.Value] = draftProfile });
+
+        var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.Equal(3, page.Teachers.Count);
+        Assert.Equal(activeProfile.Slug.Value, page.Teachers[0].ProfileSlug);
+        Assert.Null(page.Teachers[1].ProfileSlug);
+        Assert.Null(page.Teachers[2].ProfileSlug);
+    }
+
     // A studio with no roster yet is an ordinary state on launch day, not an error: the page renders
     // without the «хто веде» region rather than failing on a null.
     [Fact]
@@ -244,7 +283,8 @@ public sealed class StudioPublicHomeClientTests
         Tenant tenant,
         IReadOnlyList<ScheduleSlot>? slots = null,
         IReadOnlyList<StudioInstructor>? roster = null,
-        IReadOnlyDictionary<Guid, int>? confirmed = null) => new(tenant, slots, roster, confirmed);
+        IReadOnlyDictionary<Guid, int>? confirmed = null,
+        IReadOnlyDictionary<Guid, PractitionerProfile>? profiles = null) => new(tenant, slots, roster, confirmed, profiles);
 
     // The client resolves everything it needs from a child scope (ADR-0014), so the doubles are wired
     // through a real ServiceProvider and it is handed the scope factory — the pattern StudentBookingClient
@@ -263,7 +303,8 @@ public sealed class StudioPublicHomeClientTests
             Tenant tenant,
             IReadOnlyList<ScheduleSlot>? slots,
             IReadOnlyList<StudioInstructor>? roster,
-            IReadOnlyDictionary<Guid, int>? confirmed)
+            IReadOnlyDictionary<Guid, int>? confirmed,
+            IReadOnlyDictionary<Guid, PractitionerProfile>? profiles)
         {
             Tenants = Substitute.For<ITenantRepository>();
             Tenants.FindBySlugAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -294,11 +335,21 @@ public sealed class StudioPublicHomeClientTests
                         confirmed is not null && confirmed.TryGetValue(slotId, out var count) ? count : 0);
                 });
 
+            var practitionerProfiles = Substitute.For<IPractitionerProfileRepository>();
+            practitionerProfiles.FindByActorAsync(Arg.Any<PlatformActorId>(), Arg.Any<CancellationToken>())
+                .Returns(call =>
+                {
+                    var actorId = ((PlatformActorId)call[0]).Value;
+                    return Task.FromResult(
+                        profiles is not null && profiles.TryGetValue(actorId, out var profile) ? profile : null);
+                });
+
             var services = new ServiceCollection();
             services.AddScoped(_ => Tenants);
             services.AddScoped(_ => slotRepository);
             services.AddScoped(_ => instructors);
             services.AddScoped(_ => bookings);
+            services.AddScoped(_ => practitionerProfiles);
             services.AddScoped<GetAvailableSlotsHandler>();
             services.AddScoped<GetStudioInstructorsHandler>();
 
