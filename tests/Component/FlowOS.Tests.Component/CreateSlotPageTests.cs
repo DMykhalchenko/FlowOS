@@ -137,6 +137,32 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("Choose a discipline", cut.Markup);
     }
 
+    // #3650 — CanSave used to disable the dock's Save key outright until Дисципліна/Простір/Викладач
+    // were all chosen, so pressing it did nothing and said nothing: the message this test checks for
+    // (DisciplineRequired, already wired into CreateAsync since #2507) could never be reached from the
+    // key that is the page's actual save affordance. The key must now always be pressable — the missing
+    // field is reported by attempting the save, exactly like Назва/Час/Місткість already behave on this
+    // same form — never by a silently inert button.
+    [Fact]
+    public async Task DockSaveKey_IsNeverDisabled_AndReportsWhatIsMissing_WhenRequiredSelectsAreEmpty()
+    {
+        var cut = RenderPage();
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        // Discipline/Space/Instructor left unset on purpose.
+
+        var save = dock.Current!.Keys!.First(k => k.Kind == DockKeyKind.Primary);
+        Assert.True(save.Enabled, "the Save key must stay pressable so a missing field can be reported, not hidden behind a disabled control");
+
+        await cut.InvokeAsync(() => save.OnClick());
+
+        Assert.False(_scheduleClient.CreateCalled);
+        Assert.Contains("Choose a discipline", cut.Markup);
+    }
+
     // #2825 — the discipline select scopes to the host's OWN profile disciplines, not the whole platform
     // taxonomy: a host teaches a handful of practices, and burying them under every platform discipline is
     // both misleading and unusable. A host with a profile sees theirs; the taxonomy-only entries are absent.

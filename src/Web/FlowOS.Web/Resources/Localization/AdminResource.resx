@@ -554,7 +554,7 @@
     <value>Create schedule slot</value>
   </data>
   <data name="CreateSlot.SlotTitle" xml:space="preserve">
-    <value>Title</value>
+    <value>Title *</value>
   </data>
   <data name="CreateSlot.Description" xml:space="preserve">
     <value>Description</value>
@@ -581,16 +581,16 @@
     <value>Morning Vinyasa</value>
   </data>
   <data name="CreateSlot.Start" xml:space="preserve">
-    <value>Start</value>
+    <value>Start *</value>
   </data>
   <data name="CreateSlot.End" xml:space="preserve">
-    <value>End</value>
+    <value>End *</value>
   </data>
   <data name="CreateSlot.StudioTime" xml:space="preserve">
     <value>Studio time (UTC)</value>
   </data>
   <data name="CreateSlot.Capacity" xml:space="preserve">
-    <value>Capacity</value>
+    <value>Capacity *</value>
   </data>
   <data name="CreateSlot.CapacityPlaceholder" xml:space="preserve">
     <value>12</value>
@@ -629,19 +629,19 @@
     <value>from calendar</value>
   </data>
   <data name="CreateSlot.Discipline" xml:space="preserve">
-    <value>Discipline</value>
+    <value>Discipline *</value>
   </data>
   <data name="CreateSlot.DisciplinePlaceholder" xml:space="preserve">
     <value>Choose a discipline</value>
   </data>
   <data name="CreateSlot.Hall" xml:space="preserve">
-    <value>Space</value>
+    <value>Space *</value>
   </data>
   <data name="CreateSlot.HallPlaceholder" xml:space="preserve">
     <value>Choose a space</value>
   </data>
   <data name="CreateSlot.Instructor" xml:space="preserve">
-    <value>Teacher</value>
+    <value>Teacher *</value>
   </data>
   <data name="CreateSlot.EventType" xml:space="preserve">
     <value>Event type</value>
