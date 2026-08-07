@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
@@ -11,6 +12,7 @@ using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 using FlowOS.Modules.Payments.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using Microsoft.Extensions.Logging;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Payments;
@@ -294,6 +296,33 @@ public sealed class EventDetailClient : IEventDetailClient
             // commit and this line, the student was booked and never told, and nothing anywhere
             // recorded that a message was owed. The event is committed WITH the booking, so the debt
             // now outlives the crash.
+            //
+            // #3675 — BookingConfirmed also drives OrderOnBookingConfirmedHandler (#3478), which provisions
+            // the Order whose OutstandingKopecks is what BookingPaymentState.OwesPayment reads. Left to the
+            // background OutboxDrainWorker (5s idle poll), the page that just booked reloads via LoadAsync
+            // BEFORE that drain runs — the order does not exist yet, HasOutstandingDebt reads false, and the
+            // «Оплатити» key does not render, even though real money is owed. A page reload minutes later
+            // works only because the worker has since caught up. Draining once, inline, closes that window:
+            // by the time this call returns, LoadAsync's read of the order is current. Best-effort — a
+            // drain failure must not turn a successful booking into a reported failure, and the background
+            // worker still owns eventual delivery for whatever this call does not reach (e.g. a genuine
+            // backlog ahead of this event in Sequence order).
+            var drainer = sp.GetService<OutboxDrainer>();
+            if (drainer is not null)
+            {
+                try
+                {
+                    await drainer.DrainAsync(100, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    // Not rethrown on purpose — see the note above. The background worker still owns
+                    // eventual delivery; this is only the inline courtesy that closes the reload race.
+                    sp.GetRequiredService<ILogger<EventDetailClient>>().LogWarning(
+                        ex, "Inline outbox drain after booking on slot {SlotId} failed; the background worker will retry.", slotId);
+                }
+            }
+
             return RegisterOutcome.Booked;
         }
         catch (InvalidOperationException)
