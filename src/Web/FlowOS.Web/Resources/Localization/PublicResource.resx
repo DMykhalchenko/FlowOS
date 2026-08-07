@@ -663,6 +663,12 @@ Submitted: {4:u}</value>
   <data name="Booking.NotAvailableBody" xml:space="preserve">
     <value>This class is no longer open for booking.</value>
   </data>
+  <data name="Booking.AlreadyStartedTitle" xml:space="preserve">
+    <value>This class has already started</value>
+  </data>
+  <data name="Booking.AlreadyStartedBody" xml:space="preserve">
+    <value>Booking closed once the class started. Take a look at what's coming up next.</value>
+  </data>
   <data name="Booking.BackToClasses" xml:space="preserve">
     <value>← Back to classes</value>
   </data>

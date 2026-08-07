@@ -3,6 +3,7 @@ using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,6 +23,13 @@ public sealed record PublicSlotDetail(
     long? PriceKopecks,
     // #3257 — the slot's discipline slug, for per-discipline free-trial eligibility; null = no discipline.
     string? Discipline = null);
+
+// #3794 — the only reason BookingPage needs to tell apart from every other "nothing to book" case
+// (missing slot, wrong tenant, booking-gate not yet open, cancelled — all deliberately collapsed by
+// #3745's ruling above): a real, still-open slot whose time has passed. Everything else keeps the one
+// message the storefront has shown since #3745; only "already started" earns its own sentence, because
+// #3747's reporter showed it is the one case a visitor can otherwise be sent to sign in for nothing.
+public sealed record PublicSlotLookup(PublicSlotDetail? Detail, bool AlreadyStarted);
 
 // #3745 — IsBookingOpen/BookingOpensAtUtc read the SAME field Tenant.IsBookingOpen decides on: the
 // storefront's honest "Запис відкриється <дата>" string and the server refusal cannot drift apart because
@@ -49,7 +57,7 @@ public interface IPublicScheduleClient
     Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
         string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
-    Task<PublicSlotDetail?> GetSlotDetailAsync(
+    Task<PublicSlotLookup> GetSlotDetailAsync(
         string tenantSlug, Guid slotId, CancellationToken cancellationToken);
 
     Task<StudioNapProfile?> GetStudioNapProfileAsync(
@@ -109,7 +117,7 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         return (tenant.Name, slots);
     }
 
-    public async Task<PublicSlotDetail?> GetSlotDetailAsync(
+    public async Task<PublicSlotLookup> GetSlotDetailAsync(
         string tenantSlug, Guid slotId, CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -117,22 +125,32 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
 
         var tenant = await sp.GetRequiredService<ITenantRepository>().FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
         if (tenant is null)
-            return null;
+            return new PublicSlotLookup(null, AlreadyStarted: false);
 
         // #3745 — the launch gate: a direct visit to /s/{slug}/book/{slotId} must refuse server-side, not
         // merely lose the button that would have led here. Folded into the same "nothing to book" null
         // BookingPage already treats as NotFound — a gated tenant reads exactly like an unbookable slot.
         if (!tenant.IsBookingOpen(DateTimeOffset.UtcNow))
-            return null;
+            return new PublicSlotLookup(null, AlreadyStarted: false);
 
         var slot = await sp.GetRequiredService<IScheduleSlotRepository>().FindAsync(new ScheduleSlotId(slotId), tenant.Id, cancellationToken).ConfigureAwait(false);
-        if (slot is null || !slot.IsBookableAt(DateTimeOffset.UtcNow))
-            return null;
+        if (slot is null)
+            return new PublicSlotLookup(null, AlreadyStarted: false);
+
+        // #3794 — the one reason worth naming: a still-open slot whose start time has passed. Anything
+        // else unbookable about it (cancelled, full is checked below, not yet released) stays folded into
+        // the same NotFound message #3745 already settled on.
+        if (slot.Status == ScheduleSlotStatus.BookingOpen && slot.TimeRange.StartUtc <= DateTimeOffset.UtcNow)
+            return new PublicSlotLookup(null, AlreadyStarted: true);
+
+        if (!slot.IsBookableAt(DateTimeOffset.UtcNow))
+            return new PublicSlotLookup(null, AlreadyStarted: false);
 
         var confirmed = await sp.GetRequiredService<IBookingRepository>().CountConfirmedForSlotAsync(tenant.Id, new SlotId(slotId), cancellationToken).ConfigureAwait(false);
         var available = Math.Max(0, slot.Capacity - confirmed);
 
-        return new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.PriceKopecks, slot.Discipline);
+        var detail = new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id, slot.PriceKopecks, slot.Discipline);
+        return new PublicSlotLookup(detail, AlreadyStarted: false);
     }
 
     public async Task<StudioNapProfile?> GetStudioNapProfileAsync(
