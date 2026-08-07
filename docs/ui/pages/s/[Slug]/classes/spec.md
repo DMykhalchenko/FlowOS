@@ -171,7 +171,7 @@ So S3 builds bespoke public `week`/`month` grids that reuse the **S2 agenda card
 |---|---|
 | initial loading | **A real skeleton** matching the active view's layout (copy `PublicContentPage`'s `pub-content-skeleton` pattern) — fixes the pre-#2846 plain-text "Loading…" gap. |
 | empty data | Studio resolves, zero slots in the window → a friendly empty message **plus the one relevant next action** (e.g. jump to the next window that has classes, or the studio's public profile) — fixes the pre-#2846 actionless-empty gap. |
-| not found | Slug doesn't resolve → dedicated not-found branch + link home. |
+| not found | Slug doesn't resolve → dedicated not-found branch + link home. **#3719 — also answers HTTP 404**, resolved by `PublicSurfaceExistenceMiddleware` before the request reaches this page (see `pages/s/[Slug]/spec.md` → *Required states* for the full mechanism and why two page-local attempts failed). |
 | all-cancelled window | Cancelled slots still render (inert, struck) — the window is not "empty", it shows what was planned and won't happen. |
 | booking gate closed (#3745) | Schedule renders in full; no card's book affordance renders; one honest «Запис відкриється <дата>» line appears near the schedule. Distinct from *all-cancelled* — the classes ARE open, only the tenant-level acceptance gate is not. |
 

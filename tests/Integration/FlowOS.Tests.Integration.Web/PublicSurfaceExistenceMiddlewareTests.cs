@@ -1,0 +1,333 @@
+using System.Net;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Testcontainers.PostgreSql;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Web;
+
+// #3719 — the whole public storefront/profile/content-page surface answered HTTP 200 for a slug that
+// does not exist. Two page-local fixes were tried and both failed against a REAL server (a component
+// test cannot see either failure: bUnit never runs the real status-code-pages pipeline, and it renders a
+// component directly rather than issuing an HTTP request). This is why the regression test for this bug
+// has to be a real `WebApplicationFactory` request, not a component render — see
+// `PublicSurfaceExistenceMiddleware`'s own comment for what the two failed attempts were.
+//
+// Every negative here carries its positive control in the SAME class, against the SAME running app: an
+// assertion that a fake slug answers 404 would pass for a middleware that answers 404 to everything, so
+// each route type also proves its real slug still answers 200 with a real body.
+[Trait("Category", "RequiresContainer")]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA1001",
+    Justification = "Disposable fields are released via xUnit's IAsyncLifetime.DisposeAsync.")]
+public sealed class PublicSurfaceExistenceMiddlewareTests : IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
+        .WithImage("postgres:16-alpine")
+        .WithDatabase("flowos_public404_test")
+        .WithUsername("test")
+        .WithPassword("test")
+        .Build();
+
+    private PublicSurfaceWebFactory _factory = default!;
+    private HttpClient _client = default!;
+
+    public async Task InitializeAsync()
+    {
+        await _postgres.StartAsync();
+        var connectionString = _postgres.GetConnectionString();
+
+        await MigrateAsync(new PlatformDbContext(Options<PlatformDbContext>(connectionString)));
+        await MigrateAsync(new PractitionerDbContext(Options<PractitionerDbContext>(connectionString)));
+        await MigrateAsync(new SchedulingDbContext(Options<SchedulingDbContext>(connectionString)));
+        await MigrateAsync(new ContentHubDbContext(Options<ContentHubDbContext>(connectionString)));
+        // The practitioner page also lists the author's PLATFORM (actor-scoped) content pages, a
+        // different context/table than the tenant-scoped one above — same split SitemapEndpointTests hits.
+        await MigrateAsync(new ContentHubPlatformDbContext(
+            new DbContextOptionsBuilder<ContentHubPlatformDbContext>()
+                .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(
+                    "__ef_migrations_history_platform", "content_hub"))
+                .Options));
+
+        await SeedAsync(connectionString);
+
+        _factory = new PublicSurfaceWebFactory(connectionString);
+        _client = _factory.CreateClient();
+    }
+
+    public async Task DisposeAsync()
+    {
+        _client?.Dispose();
+        _factory?.Dispose();
+        await _postgres.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task UnknownStudioSlug_AnswersHttp404_WhileTheRealOneAnswers200()
+    {
+        var real = await _client.GetAsync("/s/real-studio");
+        var fake = await _client.GetAsync("/s/no-such-studio");
+
+        Assert.Equal(HttpStatusCode.OK, real.StatusCode);
+        var realBody = await real.Content.ReadAsStringAsync();
+        Assert.Contains("Real Studio", realBody);
+
+        Assert.Equal(HttpStatusCode.NotFound, fake.StatusCode);
+        var fakeBody = await fake.Content.ReadAsStringAsync();
+        Assert.NotEmpty(fakeBody);
+        Assert.DoesNotContain("Real Studio", fakeBody);
+    }
+
+    [Fact]
+    public async Task UnknownStudioClassesSlug_AnswersHttp404_WhileTheRealOneAnswers200()
+    {
+        var real = await _client.GetAsync("/s/real-studio/classes");
+        var fake = await _client.GetAsync("/s/no-such-studio/classes");
+
+        Assert.Equal(HttpStatusCode.OK, real.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, fake.StatusCode);
+        Assert.NotEmpty(await fake.Content.ReadAsStringAsync());
+    }
+
+    // A suspended tenant must answer exactly like an unknown one — the one-message rule, now over HTTP
+    // status too, not just the body (spec → Required states).
+    [Fact]
+    public async Task SuspendedStudio_AnswersHttp404_SameAsAnUnknownSlug()
+    {
+        var response = await _client.GetAsync("/s/suspended-studio");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UnknownPractitionerSlug_AnswersHttp404_WhileTheRealOneAnswers200()
+    {
+        var real = await _client.GetAsync("/p/real-practitioner");
+        var fake = await _client.GetAsync("/p/no-such-practitioner");
+
+        Assert.Equal(HttpStatusCode.OK, real.StatusCode);
+        var realBody = await real.Content.ReadAsStringAsync();
+        Assert.Contains("Real Practitioner", realBody);
+
+        Assert.Equal(HttpStatusCode.NotFound, fake.StatusCode);
+    }
+
+    // A Draft profile has a slug but is not yet public — same 404 as a slug nobody ever claimed, or the
+    // route would leak which unclaimed-looking slugs are actually reserved (spec → Pre-Намір / not found).
+    [Fact]
+    public async Task DraftPractitionerProfile_AnswersHttp404_SameAsAnUnknownSlug()
+    {
+        var response = await _client.GetAsync("/p/draft-practitioner");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    // #3719 review (Yoda) — a fifth anonymous surface, `/p/{ActorSlug}/pages/{PageSlug}`, was missing
+    // from the first version of the middleware and measured live on staging still answering 200 for
+    // BOTH an unknown page slug under a real practitioner AND an unknown actor entirely — the exact
+    // case the issue's own title names ("...for a studio OR PRACTITIONER that does not exist").
+    [Fact]
+    public async Task UnknownPractitionerContentPageSlug_AnswersHttp404_WhileTheRealOneAnswers200()
+    {
+        var real = await _client.GetAsync("/p/real-practitioner/pages/about-me");
+        var unknownPage = await _client.GetAsync("/p/real-practitioner/pages/no-such-page");
+        var unknownActor = await _client.GetAsync("/p/no-such-practitioner/pages/whatever");
+
+        Assert.Equal(HttpStatusCode.OK, real.StatusCode);
+        var realBody = await real.Content.ReadAsStringAsync();
+        Assert.Contains("About Real Practitioner", realBody);
+
+        Assert.Equal(HttpStatusCode.NotFound, unknownPage.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknownActor.StatusCode);
+    }
+
+    [Fact]
+    public async Task UnknownContentPageSlug_AnswersHttp404_WhileTheRealOneAnswers200()
+    {
+        var real = await _client.GetAsync("/pages/real-studio/about");
+        var fake = await _client.GetAsync("/pages/real-studio/no-such-page");
+
+        Assert.Equal(HttpStatusCode.OK, real.StatusCode);
+        var realBody = await real.Content.ReadAsStringAsync();
+        // Non-ASCII page text renders as numeric character references in the static-SSR output, so this
+        // checks for the real-content wrapper class rather than the (correctly encoded) title text.
+        Assert.Contains("pub-content-title", realBody);
+
+        Assert.Equal(HttpStatusCode.NotFound, fake.StatusCode);
+    }
+
+    // A real tenant with a page slug it never published — same 404 as a tenant that does not exist at
+    // all, so a stranger cannot use the status line to fingerprint which slugs are reserved-but-draft.
+    [Fact]
+    public async Task UnpublishedContentPage_AnswersHttp404_SameAsAnUnknownTenant()
+    {
+        var real = await _client.GetAsync("/pages/real-studio/draft-page");
+        var fake = await _client.GetAsync("/pages/no-such-tenant/whatever");
+
+        Assert.Equal(HttpStatusCode.NotFound, real.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, fake.StatusCode);
+    }
+
+    // Routes this middleware does not govern must be entirely unaffected — a booking route is
+    // [Authorize] and answers its own redirect regardless of slug validity, never this middleware's 404.
+    [Fact]
+    public async Task RoutesOutsideTheFourGovernedShapes_AreNotTouched()
+    {
+        using var noRedirectClient = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var booking = await noRedirectClient.GetAsync($"/s/no-such-studio/book/{Guid.NewGuid()}");
+
+        Assert.NotEqual(HttpStatusCode.NotFound, booking.StatusCode);
+    }
+
+    private async Task SeedAsync(string connectionString)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var realTenant = TenantId.New();
+
+        await using (var platform = new PlatformDbContext(Options<PlatformDbContext>(connectionString)))
+        {
+            platform.Tenants.Add(Tenant.Create(realTenant, "Real Studio", "real-studio"));
+
+            var suspended = Tenant.Create(TenantId.New(), "Suspended Studio", "suspended-studio");
+            suspended.Suspend("test", "unpaid", now);
+            platform.Tenants.Add(suspended);
+
+            await platform.SaveChangesAsync();
+        }
+
+        var realPractitionerActor = PlatformActorId.New();
+
+        await using (var practitioner = new PractitionerDbContext(Options<PractitionerDbContext>(connectionString)))
+        {
+            practitioner.PractitionerProfiles.Add(ActiveProfile(realPractitionerActor, "Real Practitioner", "real-practitioner"));
+
+            var draft = PractitionerProfile.Create(PlatformActorId.New(), "Draft Practitioner");
+            draft.SetSlug(PractitionerSlug.From("draft-practitioner"));
+            practitioner.PractitionerProfiles.Add(draft);
+
+            await practitioner.SaveChangesAsync();
+        }
+
+        await using (var contentHub = new ContentHubDbContext(Options<ContentHubDbContext>(connectionString)))
+        {
+            var published = ContentPage.Create(realTenant, Slug.Create("about"), "Про нас", [Block()], now);
+            published.Publish(now);
+            contentHub.ContentPages.Add(published);
+
+            contentHub.ContentPages.Add(
+                ContentPage.Create(realTenant, Slug.Create("draft-page"), "Чернетка", [Block()], now));
+
+            await contentHub.SaveChangesAsync();
+        }
+
+        await using (var platformPages = new ContentHubPlatformDbContext(
+            new DbContextOptionsBuilder<ContentHubPlatformDbContext>().UseNpgsql(connectionString).Options))
+        {
+            var page = PlatformContentPage.Create(realPractitionerActor, Slug.Create("about-me"), "About Real Practitioner", now);
+            page.UpdateContent("About Real Practitioner", [Block()], null, now);
+            page.Publish(now);
+            platformPages.PlatformContentPages.Add(page);
+
+            await platformPages.SaveChangesAsync();
+        }
+    }
+
+    private static ContentBlock Block() => ContentBlock.CreateHeading(0, new HeadingPayload("Заголовок", 2));
+
+    private static PractitionerProfile ActiveProfile(PlatformActorId actorId, string name, string slug)
+    {
+        var profile = PractitionerProfile.Create(actorId, name);
+        profile.SetSlug(PractitionerSlug.From(slug));
+        profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Movement", DisciplineElement.Water));
+        profile.Activate();
+        return profile;
+    }
+
+    private static DbContextOptions<TContext> Options<TContext>(string connectionString) where TContext : DbContext
+        => new DbContextOptionsBuilder<TContext>().UseNpgsql(connectionString).Options;
+
+    private static async Task MigrateAsync(DbContext context)
+    {
+        await using (context)
+            await context.Database.MigrateAsync();
+    }
+}
+
+internal sealed class PublicSurfaceWebFactory : WebApplicationFactory<Program>
+{
+    private readonly string _connectionString;
+
+    private readonly string _keyRoot =
+        Path.Combine(Path.GetTempPath(), "flowos-public404-tests", Guid.NewGuid().ToString("N"));
+
+    internal PublicSurfaceWebFactory(string connectionString) => _connectionString = connectionString;
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Test");
+        builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(ConnectionStrings()));
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddDataProtection()
+                .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
+                .SetApplicationName("FlowOS");
+
+            // Config alone does not repoint the contexts — see SitemapEndpointTests's identical comment;
+            // every container-backed Web test in this project re-registers for the same reason.
+            Repoint<PlatformDbContext>(services);
+            Repoint<PractitionerDbContext>(services);
+            Repoint<SchedulingDbContext>(services);
+            Repoint<ContentHubDbContext>(services);
+            Repoint<ContentHubPlatformDbContext>(services);
+        });
+    }
+
+    private void Repoint<TContext>(IServiceCollection services) where TContext : DbContext
+    {
+        services.RemoveAll<DbContextOptions<TContext>>();
+        services.AddDbContext<TContext>(options => options.UseNpgsql(_connectionString));
+    }
+
+    private Dictionary<string, string?> ConnectionStrings() => new()
+    {
+        ["ConnectionStrings:Platform"] = _connectionString,
+        ["ConnectionStrings:Attendance"] = _connectionString,
+        ["ConnectionStrings:Booking"] = _connectionString,
+        ["ConnectionStrings:CRM"] = _connectionString,
+        ["ConnectionStrings:ContentHub"] = _connectionString,
+        ["ConnectionStrings:Gamification"] = _connectionString,
+        ["ConnectionStrings:Integrations"] = _connectionString,
+        ["ConnectionStrings:LearningPaths"] = _connectionString,
+        ["ConnectionStrings:Memberships"] = _connectionString,
+        ["ConnectionStrings:Notifications"] = _connectionString,
+        ["ConnectionStrings:Payments"] = _connectionString,
+        ["ConnectionStrings:Scheduling"] = _connectionString,
+        ["ConnectionStrings:Shop"] = _connectionString,
+        ["ConnectionStrings:Telegram"] = _connectionString,
+    };
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(_keyRoot))
+            Directory.Delete(_keyRoot, recursive: true);
+    }
+}

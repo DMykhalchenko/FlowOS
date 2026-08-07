@@ -528,6 +528,11 @@ if (applyMigrations)
 // scheme reflect the browser's https rather than the tunnel's plain http hop.
 app.UseForwardedHeaders();
 
+// #3719 — resolves whether a public storefront/profile/content-page slug exists BEFORE the request
+// reaches Blazor's router, so Response.StatusCode is set while the response has not started at all.
+// Must run before the status-code-pages branch below, which decides what a non-2xx status becomes.
+app.UseMiddleware<PublicSurfaceExistenceMiddleware>();
+
 // HTML error-page redirects are for page navigation; /media serves assets and must return raw
 // status codes (404/403/401) so an <img> fails cleanly rather than following a redirect.
 //
@@ -535,9 +540,17 @@ app.UseForwardedHeaders();
 // caller to notice. A JSON client that gets 401 was instead handed 302 → /error/401 → 200 text/html,
 // so `fetch(...).ok` came back TRUE for a rejected login and the failure only surfaced later, as a
 // JSON parse error. An API that reports "unauthorized" as "200 OK" is lying to every client it has.
+//
+// #3719 — /s, /p, /pages are excluded too: PublicSurfaceExistenceMiddleware above already set the
+// correct 404 for these before Blazor rendered its own (already correct) not-found body, and a redirect
+// to /error/404 here would both discard that body AND put an anonymous storefront visitor on the
+// admin-shell 404 (a «До стрічки» link to a feed they have no account to see).
 app.UseWhen(
     context => !context.Request.Path.StartsWithSegments("/media")
-            && !context.Request.Path.StartsWithSegments("/api"),
+            && !context.Request.Path.StartsWithSegments("/api")
+            && !context.Request.Path.StartsWithSegments("/s")
+            && !context.Request.Path.StartsWithSegments("/p")
+            && !context.Request.Path.StartsWithSegments("/pages"),
     branch => branch.UseStatusCodePagesWithRedirects("/error/{0}"));
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
