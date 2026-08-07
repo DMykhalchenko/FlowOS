@@ -180,6 +180,15 @@ Open this link to choose a new one:
 
 If it wasn't you, you can ignore this message — your password stays as it is.</value>
   </data>
+  <data name="Email.ConfirmEmail.Subject" xml:space="preserve">
+    <value>Confirm your FlowOS email address</value>
+  </data>
+  <data name="Email.ConfirmEmail.Body" xml:space="preserve">
+    <value>Welcome to FlowOS! Confirm this email address so it can be used to recover your account:
+{0}
+
+If you didn't create this account, you can ignore this message.</value>
+  </data>
   <data name="ForgotPassword.Hint" xml:space="preserve">
     <value>Enter your email and we'll send you a reset link.</value>
   </data>

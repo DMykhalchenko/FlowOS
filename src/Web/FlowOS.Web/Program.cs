@@ -354,6 +354,7 @@ builder.Services.AddScoped<FlowOS.Web.Student.StudentOnboardingState>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGateState>();
 builder.Services.AddScoped<FlowOS.Web.Admin.AdminDisciplineGateState>();
 builder.Services.AddScoped<IPasswordResetMailer, PasswordResetMailer>();
+builder.Services.AddScoped<IEmailConfirmationMailer, EmailConfirmationMailer>();
 builder.Services.AddFlowOsObservability(builder.Configuration);
 builder.Services.AddFlowOsSecurity(builder.Configuration);
 builder.Services.AddOutputCache(options =>
