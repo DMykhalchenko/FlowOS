@@ -667,8 +667,8 @@
   <data name="CreateSlot.FreeClassNoPrepay" xml:space="preserve">
     <value>Це заняття безкоштовне, тож онлайн-передоплата не пропонуватиметься. Задайте ціну, якщо хочете, щоб клієнти платили наперед.</value>
   </data>
-  <data name="CreateSlot.DraftNotVisibleYet" xml:space="preserve">
-    <value>Клієнти поки не побачать це заняття — натисніть «{0}» на його картці в списку розкладу, щоб зробити його доступним для запису.</value>
+  <data name="CreateSlot.SaveAsDraft" xml:space="preserve">
+    <value>Зберегти чернеткою (клієнти поки не побачать)</value>
   </data>
   <data name="CreateSlot.PricePlaceholder" xml:space="preserve">
     <value>₴</value>

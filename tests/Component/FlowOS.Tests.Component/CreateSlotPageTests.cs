@@ -106,37 +106,48 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("/admin/schedule", nav.Uri);
     }
 
-    // #3659 — a fully-filled slot still saves as a hidden Draft; the create form must say so up front,
-    // in terms of the consequence for clients, not the internal status.
+    // #3659 (owner ruling, variant 3, 2026-08-07) — pressing the dock's normal Save now opens the class
+    // for booking immediately, unconditionally. A hint saying otherwise (the rejected first version of
+    // this fix) would have needed a conditional default to stay true — the same "I filled it in and
+    // it's still a draft" defect in a new shape.
     [Fact]
-    public void Should_Show_DraftVisibility_Note_On_Create()
+    public async Task Should_OpenForBooking_ByDefault_OnNormalCreate()
     {
         var cut = RenderPage();
 
-        Assert.Contains(cut.FindAll("p.cs-mismatch"), p => p.TextContent.Contains("won't see this class yet"));
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("form").Submit();
+
+        await Task.Delay(1);
+        Assert.True(_scheduleClient.CreateCalled);
+        Assert.Equal(true, _scheduleClient.LastOpenForBooking);
     }
 
-    // Caught in review (Yoda, PR #3784): a FIRST version of this note quoted the button label as a
-    // literal string, which silently diverged from the real button — invisible in English (both
-    // resources happened to say "Open for booking"), only visible in Ukrainian, because that
-    // mismatch only exists in AdminResource.uk.resx vs PublicResource.uk.resx. Asserting against the
-    // literal "Open for booking" would pass for the SAME reason the original bug went unnoticed — an
-    // English-only check cannot see a Ukrainian-only divergence. This instead reads the actual
-    // PublicResource.Slot.OpenForBooking VALUE at test time and asserts the note ends with it, so the
-    // test fails the moment the two resources disagree, in whichever culture is running.
+    // The explicit escape hatch: a host who deliberately wants a draft has one unmistakable action,
+    // separate from the primary Save — never an accidental outcome of it.
     [Fact]
-    public void DraftVisibility_Note_QuotesTheSameLabelAsTheRealOpenForBookingButton()
+    public async Task Should_SaveAsDraft_WhenTheExplicitDraftActionIsUsed()
     {
         var cut = RenderPage();
-        var publicLocalizer = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<FlowOS.Web.Localization.PublicResource>>();
-        var buttonLabel = publicLocalizer["Slot.OpenForBooking"].Value;
 
-        var note = cut.FindAll("p.cs-mismatch").Single(p => p.TextContent.Contains("won't see this class yet"));
-        Assert.Contains(buttonLabel, note.TextContent);
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        SelectDiscipline(cut);
+        SelectSpace(cut);
+        SelectInstructor(cut);
+        cut.Find("button.cs-save-as-draft").Click();
+
+        await Task.Delay(1);
+        Assert.True(_scheduleClient.CreateCalled);
+        Assert.Equal(false, _scheduleClient.LastOpenForBooking);
     }
 
     [Fact]
-    public void Should_Not_Show_DraftVisibility_Note_On_Edit()
+    public void Should_Not_Show_SaveAsDraft_Action_On_Edit()
     {
         var id = Guid.NewGuid();
         var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
@@ -146,7 +157,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
             Assert.Equal("Morning Flow", cut.Find("input[name=slot-title]").GetAttribute("value")));
-        Assert.DoesNotContain(cut.FindAll("p.cs-mismatch"), p => p.TextContent.Contains("won't see this class yet"));
+        Assert.Empty(cut.FindAll("button.cs-save-as-draft"));
     }
 
     [Fact]
@@ -1475,10 +1486,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public DateTimeOffset? LastSeriesUntil { get; private set; }
         public DateTimeOffset LastSeriesStart { get; private set; }
 
+        public bool? LastOpenForBooking { get; private set; }
+
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
             int capacity, Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken,
-            ScheduleEventType eventType = ScheduleEventType.Class)
+            ScheduleEventType eventType = ScheduleEventType.Class, bool openForBooking = true)
         {
             if (ThrowOnCreate)
                 throw new InvalidOperationException("Unexpected error occurred.");
@@ -1491,15 +1504,16 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastCoverImageUrl = coverImageUrl;
             LastSlotId = Guid.NewGuid();
             LastCreateEventType = eventType;
+            LastOpenForBooking = openForBooking;
 
             return Task.FromResult(new ScheduleSlotDto(
-                LastSlotId.Value, title, startUtc, endUtc, capacity, "Draft", eventType.ToString()));
+                LastSlotId.Value, title, startUtc, endUtc, capacity, openForBooking ? "BookingOpen" : "Draft", eventType.ToString()));
         }
 
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity,
             RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount,
-            Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken)
+            Guid? hallId, string? discipline, Guid? instructorId, long? priceKopecks, string? description, string? coverImageUrl, CancellationToken cancellationToken, bool openForBooking = true)
         {
             SeriesCreated = true;
             LastInstructorId = instructorId;
@@ -1511,10 +1525,11 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastPriceKopecks = priceKopecks;
             LastDescription = description;
             LastCoverImageUrl = coverImageUrl;
+            LastOpenForBooking = openForBooking;
 
             var count = occurrenceCount ?? 4;
             var slots = Enumerable.Range(0, count)
-                .Select(i => new ScheduleSlotDto(Guid.NewGuid(), title, startUtc.AddDays(7 * i), endUtc.AddDays(7 * i), capacity, "Draft"))
+                .Select(i => new ScheduleSlotDto(Guid.NewGuid(), title, startUtc.AddDays(7 * i), endUtc.AddDays(7 * i), capacity, openForBooking ? "BookingOpen" : "Draft"))
                 .ToList();
             return Task.FromResult<IReadOnlyList<ScheduleSlotDto>>(slots);
         }
