@@ -106,6 +106,30 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("/admin/schedule", nav.Uri);
     }
 
+    // #3659 — a fully-filled slot still saves as a hidden Draft; the create form must say so up front,
+    // in terms of the consequence for clients, not the internal status.
+    [Fact]
+    public void Should_Show_DraftVisibility_Note_On_Create()
+    {
+        var cut = RenderPage();
+
+        Assert.Contains(cut.FindAll("p.cs-mismatch"), p => p.TextContent.Contains("won't see this class yet"));
+    }
+
+    [Fact]
+    public void Should_Not_Show_DraftVisibility_Note_On_Edit()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
+
+        var cut = RenderEditPage(id);
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("Morning Flow", cut.Find("input[name=slot-title]").GetAttribute("value")));
+        Assert.DoesNotContain(cut.FindAll("p.cs-mismatch"), p => p.TextContent.Contains("won't see this class yet"));
+    }
+
     [Fact]
     public void Should_Pass_Selected_Discipline_Slug_To_CreateSlot()
     {

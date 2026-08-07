@@ -334,6 +334,21 @@
                         <p class="flow-inline-message flow-inline-message-error" role="alert">@_coverImageNotice</p>
                     }
                 </div>
+
+                @* #3659 — a fully-filled slot still saves as a hidden Draft (page-canon §6c C idiom, same
+                   as the free-class note above): the form gave no signal that a second action (ScheduleList's
+                   «Відкрити для бронювання») is what actually makes it bookable. Zenbook's live-run finding:
+                   the host filled the whole form, pressed create, and believed the class was published.
+                   Create-only — an EDIT never re-raises this, because the slot already exists and its
+                   current status is visible on the list the host just came from. Speaks to the CONSEQUENCE
+                   for clients, not the internal Draft status, per the issue's own DoD. *@
+                @if (!IsEdit)
+                {
+                    <p class="cs-mismatch">
+                        <FlowIcon Name="info" Size="14" />
+                        @Localizer["CreateSlot.DraftNotVisibleYet"]
+                    </p>
+                }
             </EditForm>
 
             @* Учасники — the add-row toggles a FlowClientPicker over CRM search; each pick books the
