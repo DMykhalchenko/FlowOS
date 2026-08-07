@@ -28,7 +28,7 @@ namespace FlowOS.Web.Booking;
 //   - Required, ExpirySeatPolicy.ReleaseOnExpiry (the default): the only case this handler acts on.
 //   - Required, HoldUntilClassStart / NotifyHostOnly: deliberately NOT implemented here — the ruling
 //     describes them, but "hold until no-show" and "notify the host" are their own delivery mechanisms
-//     with no existing analogue to reuse, and no tenant runs Required today (Сінтез is Optional). Left
+//     with no existing analogue to reuse, and no tenant runs Required today (Синтез is Optional). Left
 //     as a no-op rather than guessed at; follow-up tracked separately from this P1 fix.
 //
 // Lives here, on the event, rather than inside ExpireStalePaymentsHandler, for the same reason

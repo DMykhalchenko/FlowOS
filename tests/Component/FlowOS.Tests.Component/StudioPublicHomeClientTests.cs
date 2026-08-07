@@ -36,7 +36,7 @@ public sealed class StudioPublicHomeClientTests
         var page = await harness.Client.GetAsync(Slug, CancellationToken.None);
 
         Assert.NotNull(page);
-        Assert.Equal("Сінтез", page.Name);
+        Assert.Equal("Синтез", page.Name);
         Assert.Equal(Slug, page.Slug);
         // Street and locality are two separate lines on the page and are trivially swappable in a mapping.
         Assert.Equal("вул. Прикладна, 1", page.StreetAddress);
@@ -267,7 +267,7 @@ public sealed class StudioPublicHomeClientTests
 
     private static Tenant ActiveTenant()
     {
-        var tenant = Tenant.Create(TenantId.New(), "Сінтез", Slug);
+        var tenant = Tenant.Create(TenantId.New(), "Синтез", Slug);
         tenant.UpdateStudioSettings(
             "test", "вул. Прикладна, 1", "Київ", "+380501234567", null,
             Tenant.DefaultTimeZoneId, null, DateTimeOffset.UtcNow);
