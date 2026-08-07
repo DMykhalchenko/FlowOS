@@ -68,16 +68,14 @@
         }
 
         @* #2823 — consolidated own-profile editing. A page that provides EditHref (the practitioner
-           profile) folds every per-field edit behind ONE «Edit» button (→ the §4a drum): the city shows
-           read-only here and is edited in the drum's «Основне» category. Pages WITHOUT EditHref (the
-           student profile, which has no edit drum) keep the inline location editor below unchanged — the
-           two paths are mutually exclusive, so no page shows both. *@
+           profile) folds every per-field edit behind ONE «Edit» button (→ the §4a drum): the city is
+           edited in the drum's «Основне» category, not inline here. #3654 — the city itself is already
+           shown, read-only, on the pf-meta line above (MetaPrimary) for every viewing angle; a second
+           `pf-loc-line` render here duplicated it verbatim right above the Edit button. Pages WITHOUT
+           EditHref (the student profile, which has no edit drum) keep the inline location editor below
+           unchanged — the two paths are mutually exclusive, so no page shows both. *@
         @if (OwnEditable && EditHref is not null)
         {
-            @if (!string.IsNullOrWhiteSpace(Location))
-            {
-                <p class="pf-loc-line">@Location</p>
-            }
             <a class="pf-edit" href="@EditHref">@EffectiveEditLabel</a>
         }
         else if (OwnEditable && OnLocationSaved.HasDelegate)

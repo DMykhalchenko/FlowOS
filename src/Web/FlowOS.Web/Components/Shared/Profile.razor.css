@@ -250,13 +250,9 @@
 /* The hide rule for the native input lives in FlowUpload now (`.fu ::deep .fu-input`, #2821) — the avatar
    no longer owns an input to hide. #2933. */
 
-/* #2823 — consolidated own-profile: read-only city line + one «Edit» text-link (→ the §4a drum). */
-.pf-loc-line {
-    margin: 6px 0 0;
-    font: var(--text-sm)/1.4 var(--sans);
-    color: var(--sumi-3);
-}
-
+/* #2823 — consolidated own-profile: one «Edit» text-link (→ the §4a drum). #3654 — the separate
+   read-only city line this once paired with was dropped: it duplicated the city already shown on the
+   pf-meta line above. */
 .pf-edit {
     display: inline-block;
     margin-top: 8px;

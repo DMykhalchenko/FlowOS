@@ -103,9 +103,9 @@ public sealed class ProfileComponentTests : FlowOSTestContext
     }
 
     // #2823 — a page that supplies EditHref (the practitioner profile) folds every per-field edit behind
-    // ONE «Edit» button → the §4a drum, and shows the city read-only; no scattered inline location editor.
+    // ONE «Edit» button → the §4a drum; no scattered inline location editor.
     [Fact]
-    public void OwnMode_WithEditHref_ShowsSingleEditButton_AndReadOnlyCity_NoInlineLocationEditor()
+    public void OwnMode_WithEditHref_ShowsSingleEditButton_NoInlineLocationEditor()
     {
         var cut = Render<Profile>(p => p
             .Add(c => c.DisplayName, "Daria Koval")
@@ -114,9 +114,25 @@ public sealed class ProfileComponentTests : FlowOSTestContext
             .Add(c => c.EditHref, "/practitioner/profile/edit"));
 
         Assert.Equal("/practitioner/profile/edit", cut.Find("a.pf-edit").GetAttribute("href"));
-        Assert.Equal("Kyiv", cut.Find(".pf-loc-line").TextContent.Trim());
         Assert.Empty(cut.FindAll(".pf-loc-add"));
         Assert.Empty(cut.FindAll(".pf-loc-edit"));
+    }
+
+    // #3654 — `Location` used to also render as a standalone `.pf-loc-line` right above the Edit button,
+    // duplicating the city verbatim under the pf-meta line the caller already builds it into
+    // (ProfileMetaFormatter). The component must never render the city a second time on its own account.
+    [Fact]
+    public void OwnMode_WithEditHref_NeverRendersASecondStandaloneLocationLine()
+    {
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Daria Koval")
+            .Add(c => c.OwnEditable, true)
+            .Add(c => c.Location, "Kyiv")
+            .Add(c => c.MetaPrimary, (IReadOnlyList<string>)["Kyiv", "3 роки практики"])
+            .Add(c => c.EditHref, "/practitioner/profile/edit"));
+
+        Assert.Empty(cut.FindAll(".pf-loc-line"));
+        Assert.Equal("Kyiv · 3 роки практики", cut.Find(".pf-meta").TextContent.Trim());
     }
 
     // The student profile (no EditHref, no edit drum) keeps its inline location editor — #2823 must not
