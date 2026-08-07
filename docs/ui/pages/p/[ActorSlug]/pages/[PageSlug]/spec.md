@@ -37,7 +37,7 @@ No canon feed/card vocabulary here — this is a straight content-block renderer
 | State | Handling |
 |---|---|
 | initial loading | `_loading` flag → "Loading…" text inside `.pub-shell` (no skeleton — plain text, not a layout-matching skeleton per the canon "zero layout shift" rule, see Discrepancies). |
-| empty data / not found | Author not found OR page not found/unpublished → identical "This page could not be found." + link home. Does **not** distinguish "no such author" from "author exists, no such page" from "page exists but unpublished" — all collapse to one generic not-found message (privacy-consistent with the `/p/{slug}` boundary, but see Discrepancies for the UX cost). |
+| empty data / not found | Author not found OR page not found/unpublished → identical "This page could not be found." + link home. Does **not** distinguish "no such author" from "author exists, no such page" from "page exists but unpublished" — all collapse to one generic not-found message (privacy-consistent with the `/p/{slug}` boundary, but see Discrepancies for the UX cost). **#3719** — this page's own not-found body used to render correctly under `200 OK`; `PublicSurfaceExistenceMiddleware` (`src/Web/FlowOS.Web/Middleware/`) now resolves the same author-then-page check BEFORE the request reaches this page and answers with the shared public-404 body + a real `404` status when either half is missing (a fifth route branch added on review, after the first four-route version shipped a live gap here — see that middleware's own comment). |
 | unauthorized / forbidden | N/A — fully anonymous, no policy gate. |
 
 Other rows (background refresh, partial failure, validation, mutation-*) don't apply — this is a read-only anonymous render.
