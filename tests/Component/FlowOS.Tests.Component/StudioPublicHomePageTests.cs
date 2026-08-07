@@ -19,10 +19,11 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     private const string Slug = "demo-studio";
 
     private IRenderedComponent<StudioPublicHomePage> RenderPage(
-        bool isBookingOpen = true, DateTimeOffset? bookingOpensAtUtc = null, params AvailableSlotDto[] slots)
+        bool isBookingOpen = true, DateTimeOffset? bookingOpensAtUtc = null,
+        StudioPublicTeacher[]? teachers = null, params AvailableSlotDto[] slots)
     {
         Services.AddSingleton<IStudioPublicHomeClient>(
-            new FakeStudioPublicHomeClient(slots, isBookingOpen, bookingOpensAtUtc));
+            new FakeStudioPublicHomeClient(slots, teachers ?? [], isBookingOpen, bookingOpensAtUtc));
         Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
         return Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, Slug));
     }
@@ -36,7 +37,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         var slotId = Guid.NewGuid();
         var opensAt = DateTimeOffset.UtcNow.AddDays(5);
 
-        var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: opensAt, Slot(slotId));
+        var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: opensAt, slots: [Slot(slotId)]);
 
         cut.WaitForAssertion(() =>
         {
@@ -63,7 +64,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     [Fact]
     public void Gated_ShowsTheHonestOpensAtLine()
     {
-        var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: DateTimeOffset.UtcNow.AddDays(5), Slot(Guid.NewGuid()));
+        var cut = RenderPage(isBookingOpen: false, bookingOpensAtUtc: DateTimeOffset.UtcNow.AddDays(5), slots: [Slot(Guid.NewGuid())]);
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".sh-booking-opens-at")));
     }
@@ -75,7 +76,7 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
     {
         var slotId = Guid.NewGuid();
 
-        var cut = RenderPage(isBookingOpen: true, bookingOpensAtUtc: null, Slot(slotId));
+        var cut = RenderPage(isBookingOpen: true, bookingOpensAtUtc: null, slots: [Slot(slotId)]);
 
         cut.WaitForAssertion(() =>
         {
@@ -86,13 +87,33 @@ public sealed class StudioPublicHomePageTests : FlowOSTestContext
         });
     }
 
+    // #3728 — a teacher with a Slug is offered as a link to `/p/{slug}`; one without stays plain text.
+    // Both rows in the same render so "no link" cannot be explained by a fixture with no teacher at all.
+    [Fact]
+    public void Teachers_WithASlug_LinkToTheirPublicProfile_WithoutOneStayPlainText()
+    {
+        var linked = new StudioPublicTeacher(Guid.NewGuid(), "Маргарита Михальченко", Guid.NewGuid(), null, "marharyta-mykhalchenko");
+        var unlinked = new StudioPublicTeacher(Guid.NewGuid(), "Олена", null, null, null);
+
+        var cut = RenderPage(teachers: [linked, unlinked]);
+
+        cut.WaitForAssertion(() =>
+        {
+            var link = cut.Find("a[href='/p/marharyta-mykhalchenko']");
+            Assert.Equal("Маргарита Михальченко", link.TextContent);
+
+            Assert.Contains("Олена", cut.Markup);
+            Assert.DoesNotContain(cut.FindAll("a.sh-teacher-name"), a => a.TextContent == "Олена");
+        });
+    }
+
     private sealed class FakeStudioPublicHomeClient(
-        AvailableSlotDto[] slots, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc) : IStudioPublicHomeClient
+        AvailableSlotDto[] slots, StudioPublicTeacher[] teachers, bool isBookingOpen, DateTimeOffset? bookingOpensAtUtc) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
                 "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", null, null,
-                slots, [], isBookingOpen, bookingOpensAtUtc));
+                slots, teachers, isBookingOpen, bookingOpensAtUtc));
     }
 
     private sealed class FakePublicContentClient : IPublicContentClient

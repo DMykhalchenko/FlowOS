@@ -218,3 +218,7 @@ merely renders whatever those acts already made public.
 - `/p/{slug}` still shows «Студії» as a disabled placeholder (see that page's spec → *Mockup vs
   this spec*). The teacher half of the same discovery graph is therefore still open; this page
   should not wait for it.
+- #3728 (fixed) — §5's «each row leading to `/p/{slug}` where one exists» was written but not built:
+  `StudioPublicTeacher` carried `LinkedActorId` with no profile slug to link to, so every row rendered
+  as a plain `<span>`. `StudioPublicHomeClient` now resolves the linked `PractitionerProfile` and
+  carries its slug when (and only when) the profile is `Active`.

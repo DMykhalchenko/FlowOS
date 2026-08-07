@@ -96,6 +96,26 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
         });
     }
 
+    // ── studio front door → its teachers' public profiles ──────────────────────────────────────
+
+    // #3728/page-canon §6 edge table — the one edge this file did not actually exercise before: the
+    // fixture above (`FakeStudioPublicHomeClient`) has always seeded an EMPTY teacher list, so a graph
+    // sweep run against it could never have told a built edge from a missing one. Give it one linked
+    // teacher with a slug so the edge is actually load-bearing here, not merely documented in the table.
+    [Fact]
+    public void StudioFrontDoor_LinksToALinkedTeachersPublicProfile()
+    {
+        Services.AddSingleton<IStudioPublicHomeClient>(new FakeStudioPublicHomeClient(
+            teachers: [new StudioPublicTeacher(Guid.NewGuid(), "Маргарита", Guid.NewGuid(), null, "marharyta-mykhalchenko")]));
+        Services.AddSingleton<IPublicContentClient>(new FakePublicContentClient());
+
+        var cut = Render<StudioPublicHomePage>(p => p.Add(c => c.Slug, StudioSlug));
+
+        cut.WaitForAssertion(() =>
+            AssertLinks(LinkList(cut), "/p/marharyta-mykhalchenko",
+                "a studio's page lists its teachers — and the discovery graph owes each a link to their public profile"));
+    }
+
     // ── class list → studio front door ────────────────────────────────────────────────────────
 
     [Fact]
@@ -275,11 +295,11 @@ public sealed class StorefrontDiscoveryGraphTests : FlowOSTestContext
             PlatformActorId actorId, CancellationToken ct) => Task.FromResult(Links);
     }
 
-    private sealed class FakeStudioPublicHomeClient : IStudioPublicHomeClient
+    private sealed class FakeStudioPublicHomeClient(IReadOnlyList<StudioPublicTeacher>? teachers = null) : IStudioPublicHomeClient
     {
         public Task<StudioPublicHome?> GetAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioPublicHome?>(new StudioPublicHome(
-                "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", null, null, [], []));
+                "Demo Studio", tenantSlug, "вул. Прикладна, 1", "Київ", null, null, [], teachers ?? []));
     }
 
     private sealed class NullFollowClientForGraph : IFollowClient
