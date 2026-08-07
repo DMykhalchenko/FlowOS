@@ -856,9 +856,6 @@
   <data name="ScheduleList.Check" xml:space="preserve">
     <value>Перевірити</value>
   </data>
-  <data name="ScheduleList.OpenForBooking" xml:space="preserve">
-    <value>Відкрити для бронювання</value>
-  </data>
   <data name="ScheduleList.ReasonCodePlaceholder" xml:space="preserve">
     <value>напр. studio.closure</value>
   </data>

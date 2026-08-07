@@ -856,9 +856,6 @@
   <data name="ScheduleList.Check" xml:space="preserve">
     <value>Check</value>
   </data>
-  <data name="ScheduleList.OpenForBooking" xml:space="preserve">
-    <value>Open for booking</value>
-  </data>
   <data name="ScheduleList.ReasonCodePlaceholder" xml:space="preserve">
     <value>e.g. studio.closure</value>
   </data>
