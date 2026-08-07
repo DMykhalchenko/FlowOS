@@ -302,6 +302,11 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.TrialClassPo
 // DEC-069 (#3415) — cancelling a paid booking now records a refund-owed obligation instead of leaving
 // the money silently kept. Second subscriber to BookingCancelled, alongside the waitlist promotion.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnBookingCancellationHandler>();
+// #3699 — the race-independent twin of the handler above: fires after Order.Void's own commit and
+// re-reads settlements fresh, so it catches a payment that settled between the void's read and its
+// commit (and every other future path that voids an order), not only the cancellation-vs-callback race
+// this was found from.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.PaymentRefundOwedOnOrderVoidedHandler>();
 
 // #3478 — the order exists from the moment the obligation does (a confirmed booking on a priced,
 // non-membership class), not from the first attempt to pay it.
