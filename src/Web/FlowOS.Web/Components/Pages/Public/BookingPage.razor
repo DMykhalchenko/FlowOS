@@ -133,10 +133,13 @@ else
             <div class="bk-slot-title">@Slot.Title</div>
             <div class="bk-slot-studio">@Slot.StudioName</div>
             @DirectionsAction
-            @* #3269 — free-trial offer for an eligible newcomer; outlined badge, mirrors EventDetail (#3259). *@
-            @if (_trialEligible)
+            @* #3269 — free-trial offer for an eligible newcomer; outlined badge, mirrors EventDetail (#3259).
+               #3767 — a Discounted-mode trial gets its own wording: "free trial" is false the moment the
+               policy is Discounted, and pairing that label with the correct (discounted) price below would
+               still read as a contradiction. *@
+            @if (_trial.TrialApplies)
             {
-                <span class="bk-trial-badge">@Localizer["Detail.TrialBadge"]</span>
+                <span class="bk-trial-badge">@(_trial.IsDiscounted ? Localizer["Detail.DiscountedTrialBadge"] : Localizer["Detail.TrialBadge"])</span>
             }
             @if (Slot.Available <= 2)
             {
@@ -232,11 +235,19 @@ else
     // answer, distinct from Pending, and the student is told the honest version of each.
     private PaymentStatusView? _payment;
 
-    // #3269 — this viewer is an eligible newcomer for a free trial on this (priced) slot; drives the badge.
-    private bool _trialEligible;
+    // #3269 — this viewer's trial eligibility for this (priced) slot; drives the badge. #3767 — also carries
+    // the Discounted-mode price, so the pre-confirm price line can show what will actually be charged instead
+    // of the slot's full price (GetTrialEligibilityAsync/TrialEligibilityLookup already resolves this; the
+    // gap was the page never reading it).
+    private FlowOS.Web.Booking.TrialEligibility _trial;
 
     private bool IsPriced => Slot?.PriceKopecks is > 0;
-    private string PriceDisplay => Slot?.PriceKopecks is { } k
+
+    // #3767 — a Discounted-mode trial claim is priced off the SAME TrialEligibility read used to charge it
+    // (ConfirmAsync), never off Slot.PriceKopecks: showing the slot's full price here while the order is
+    // billed at the discounted one is exactly the defect this fixes.
+    private long? EffectivePriceKopecks => _trial.IsDiscounted ? _trial.DiscountedPriceKopecks : Slot?.PriceKopecks;
+    private string PriceDisplay => EffectivePriceKopecks is { } k
         ? PublicPriceDisplay.Format(k)
         : string.Empty;
 
@@ -337,7 +348,7 @@ else
         if (await TryResumeOwedPaymentAsync())
             return;
 
-        _trialEligible = await ResolveTrialEligibilityAsync();
+        _trial = await ResolveTrialEligibilityAsync();
 
         _state = BookState.Ready;
     }
@@ -397,24 +408,23 @@ else
     }
 
     // #3269 — the free-trial badge for an eligible newcomer on the public booking page, mirroring EventDetail
-    // (#3259). Read-only: never mints a CRM client just to show a badge (a mere viewer must not). Returns false
-    // for an anonymous viewer, a free/no-discipline class, policy off, or a prior confirmed booking in the
-    // discipline — a returning student sees no badge and pays normally.
-    private async Task<bool> ResolveTrialEligibilityAsync()
+    // (#3259). Read-only: never mints a CRM client just to show a badge (a mere viewer must not). Returns
+    // TrialEligibility.None for an anonymous viewer, a free/no-discipline class, policy off, or a prior
+    // confirmed booking in the discipline — a returning student sees no badge and pays normally.
+    private async Task<FlowOS.Web.Booking.TrialEligibility> ResolveTrialEligibilityAsync()
     {
         if (Slot is null || Slot.PriceKopecks is not > 0 || string.IsNullOrEmpty(Slot.Discipline) || AuthenticationStateTask is null)
-            return false;
+            return FlowOS.Web.Booking.TrialEligibility.None;
 
         var auth = await AuthenticationStateTask;
         var actorRaw = auth.User.FindFirst("platform_actor_id")?.Value
             ?? auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (actorRaw is null || !Guid.TryParse(actorRaw, out var actorGuid))
-            return false;
+            return FlowOS.Web.Booking.TrialEligibility.None;
 
         var client = await Clients.FindByLinkedActorAsync(Slot.TenantId, new PlatformActorId(actorGuid), CancellationToken.None);
-        var trial = await TrialEligibility.ResolveAsync(
+        return await TrialEligibility.ResolveAsync(
             Slot.TenantId, client?.Id.Value ?? Guid.Empty, Slot.Discipline, slotPriced: true, CancellationToken.None);
-        return trial.TrialApplies;
     }
 
     private async Task ConfirmAsync()

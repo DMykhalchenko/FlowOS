@@ -1873,6 +1873,9 @@ If it wasn't you, you can ignore this message — your password stays as it is.<
   <data name="Detail.TrialBadge" xml:space="preserve">
     <value>Free trial</value>
   </data>
+  <data name="Detail.DiscountedTrialBadge" xml:space="preserve">
+    <value>Discounted first class</value>
+  </data>
   <data name="Detail.NoSpotsLeft" xml:space="preserve">
     <value>No spots left</value>
   </data>
