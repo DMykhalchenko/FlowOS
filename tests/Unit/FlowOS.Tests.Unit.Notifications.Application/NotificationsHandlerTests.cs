@@ -4,6 +4,7 @@ using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.Taxonomy;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using Xunit;
 
@@ -281,6 +282,49 @@ public sealed class NotificationsHandlerTests
             CancellationToken.None));
 
         Assert.Equal("notification.invalid_recipient_ref", ex.Message);
+    }
+
+    // #3651 — DigestDispatchWorker only ever queries NotificationChannel.Email. A digest-eligible
+    // notification (Low+Operational, e.g. a first-run nudge) requested on any OTHER channel for a
+    // recipient with Daily cadence used to be flagged IsDigest anyway (classification-only gate) — which
+    // ALSO excludes it from per-item dispatch on every channel (GetDueForDeliveryAsync skips IsDigest
+    // rows). Structural total loss: not digested, not sent individually, not ever. This is the control —
+    // Email itself must still be held and flagged, or the fix would have disabled digest entirely.
+    [Fact]
+    public async Task RequestNotification_DigestEligible_OnEmail_WithDailyCadence_IsHeldAndFlaggedForDigest()
+    {
+        var repo = new FakeNotificationRepository();
+        var actorRef = $"actor:{Guid.NewGuid()}";
+        var digestPreferences = new FakeDigestPreferenceRepository(
+            PlatformDigestPreference.Create(new PlatformActorId(Guid.Parse(actorRef.Split(':')[1])), DigestCadence.Daily));
+
+        await Handler(repo, digestPreferences: digestPreferences).HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.Email, NudgeTemplateKeys.StudentFindClass, actorRef, "nudge:1"),
+            CancellationToken.None);
+
+        var notification = (await repo.GetByRecipientRefsAsync([actorRef], CancellationToken.None)).Single();
+        Assert.True(notification.IsDigest);
+        Assert.NotNull(notification.DeferUntilUtc);
+    }
+
+    // The live regression: the same eligible type + same Daily cadence, but on InApp — the channel the
+    // six first-run nudges actually request on (FirstRunNudgeService) and the one DigestDispatchWorker
+    // does not read. Must deliver immediately (not held, not digest-flagged) rather than vanish.
+    [Fact]
+    public async Task RequestNotification_DigestEligible_OnInApp_WithDailyCadence_IsNeverHeld()
+    {
+        var repo = new FakeNotificationRepository();
+        var actorRef = $"actor:{Guid.NewGuid()}";
+        var digestPreferences = new FakeDigestPreferenceRepository(
+            PlatformDigestPreference.Create(new PlatformActorId(Guid.Parse(actorRef.Split(':')[1])), DigestCadence.Daily));
+
+        await Handler(repo, digestPreferences: digestPreferences).HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.InApp, NudgeTemplateKeys.StudentFindClass, actorRef, "nudge:1"),
+            CancellationToken.None);
+
+        var notification = (await repo.GetByRecipientRefsAsync([actorRef], CancellationToken.None)).Single();
+        Assert.False(notification.IsDigest);
+        Assert.Null(notification.DeferUntilUtc);
     }
 
     [Fact]
