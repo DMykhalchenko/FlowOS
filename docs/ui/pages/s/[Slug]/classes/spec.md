@@ -46,6 +46,9 @@ One derivation, shown identically in every view (agenda row, week row, month day
 | **Filling up** | `Open`, `0 < Available ≤ threshold` | «Лишилось N» (`StudioClasses.SpotsLeftPlural/Singular`) | warm `--ouchre` | yes |
 | **Full · join waitlist** | `Open`, `Available == 0` | «Немає місць · черга» (`StudioClasses.FullJoinWaitlist`) | `--sumi-2` (#3438) + waitlist affordance | waitlist → book route (waitlist branch owned by the booking doc) |
 | **Cancelled** | `Cancelled` | «Скасовано» (`StudioClasses.Cancelled`) | muted `--sumi-4`, struck | no (inert card, no book link) |
+| **Started** | `Open`, `StartUtc <= now` | «Запис закрито» (`SlotStatus.BookingClosed` — the same key + copy as the host feed's `SlotsFeedSource`, so the two surfaces don't disagree about a slot that has already begun) | neutral `--sumi-2` (same as the default `.cls-spots` text) | no book link |
+
+**Started (#3747).** `GetPublicCalendarAsync`'s week/month windows are period-bounded (`[WeekStart, WeekStart+7)` / the month grid), unlike the agenda's `from: DateTimeOffset.UtcNow` — so a `BookingOpen` slot whose `StartUtc` is already in the past still comes back from the read, and until #3747 the page never asked whether it had started (`IsBookableAt` on `ScheduleSlot` was never consulted here). A card whose class has begun shows the same «Запис закрито» copy the host feed already uses (`SlotsFeedSource.StatusKey`) rather than a live book button — this is a display-time check (`StartUtc <= now`), the aggregate's own status is untouched. Checked ahead of Full/Filling-up/Spots-left, since a started slot's remaining-capacity number is no longer actionable either way. The agenda view is unaffected by construction — its query window already excludes anything before `now`.
 
 The `threshold` (currently the hardcoded `Available <= 2` magic number, flagged in the pre-#2846 Discrepancies and duplicated on the booking page) becomes a single named constant used by both views.
 

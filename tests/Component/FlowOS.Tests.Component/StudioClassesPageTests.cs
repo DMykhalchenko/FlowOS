@@ -81,6 +81,50 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("a.cls-book-btn"));                            // inert — no book affordance
     }
 
+    // ── #3747: a slot that already started shows «Запис закрито», not a live book button ──
+    //
+    // The week/month windows are period-bounded ([WeekStart, WeekStart+7) / the month grid), unlike the
+    // agenda's `from: UtcNow` query — so a BookingOpen slot whose class already began still comes back from
+    // the read. Reproduced on staging: a Wednesday earlier in the current week showed a live «Записатися»
+    // for a class that started the day before (#3747).
+
+    private static PublicClassSlot SlotStartedToday(
+        Guid id, int capacity, int booked, long? priceKopecks = 50_000) =>
+        new(id, $"Class {id.ToString()[..4]}", DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-1),
+            capacity, booked, PublicClassStatus.Open, priceKopecks);
+
+    [Fact]
+    public void Started_ShowsBookingClosed_NoBookLink()
+    {
+        var cut = RenderPage(SlotStartedToday(OpenId, capacity: 10, booked: 3));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        Assert.Contains("Booking closed", cut.Markup);
+        Assert.Empty(cut.FindAll("a.cls-book-btn"));
+    }
+
+    // Control: the same slot, moved to the future, keeps booking exactly as before — proves the assertion
+    // above is about the started check and not some other reason the link is missing.
+    [Fact]
+    public void NotYetStarted_KeepsTheBookLink()
+    {
+        var cut = RenderPage(Slot(OpenId, capacity: 10, booked: 3, PublicClassStatus.Open));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("a.cls-book-btn")));
+        Assert.DoesNotContain("Booking closed", cut.Markup);
+    }
+
+    [Fact]
+    public void Started_TakesPriorityOverFull_StillReadsBookingClosed()
+    {
+        var cut = RenderPage(SlotStartedToday(OpenId, capacity: 10, booked: 10)); // 0 left AND started
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-card")));
+        Assert.Contains("Booking closed", cut.Markup);
+        Assert.Empty(cut.FindAll(".cls-spots--full"));
+        Assert.Empty(cut.FindAll("a.cls-book-btn"));
+    }
+
     // ── #3745: the tenant-level booking-acceptance gate, independent of any slot's own status ──
 
     [Fact]
@@ -209,8 +253,14 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
     {
         // #3546: the week view windows in STUDIO time, so a slot seeded on the UTC date lands on the
         // previous studio day for the three hours after midnight in Kyiv — and on a Monday that is the
-        // previous WEEK, so the row renders nowhere and the assertion reads as a broken week view.
-        var start = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 9, 0, 0, TimeSpan.Zero);
+        // previous WEEK, so the row renders nowhere and the assertion reads as a broken week view. 09:00 UTC
+        // was a fixed anchor safely clear of that window — until #3747 made "already started" a real check,
+        // at which point a fixed 09:00 anchor itself goes stale for every run after 09:00 UTC. Anchor at
+        // 09:00 when that is still ahead of "now" (i.e. the vast majority of runs, unaffected), otherwise an
+        // hour past "now" — later than any run time, so the slot stays bookable either way.
+        var nineUtc = new DateTimeOffset(StudioToday.Year, StudioToday.Month, StudioToday.Day, 9, 0, 0, TimeSpan.Zero);
+        var now = DateTimeOffset.UtcNow;
+        var start = nineUtc > now ? nineUtc : now.AddHours(1);
         return new(id, $"Class {id.ToString()[..4]}", start, start.AddHours(1), capacity, booked, status, priceKopecks);
     }
 
