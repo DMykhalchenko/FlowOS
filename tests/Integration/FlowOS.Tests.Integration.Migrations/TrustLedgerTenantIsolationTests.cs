@@ -2,7 +2,6 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Migrations;
@@ -10,21 +9,23 @@ namespace FlowOS.Tests.Integration.Migrations;
 // Blueprint §7 / invariant 7 — the trust ledger is platform-scoped and read self-only: one actor's
 // entries are never visible through another actor's ledger, and no balance is ever stored.
 [Trait("Category", "RequiresContainer")]
-public sealed class TrustLedgerTenantIsolationTests : IAsyncLifetime
+[Collection(MigrationsPostgresCollection.Name)]
+public sealed class TrustLedgerTenantIsolationTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_trust_isolation_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"flowos_trust_isolation_test_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<PractitionerDbContext> Options() =>
         new DbContextOptionsBuilder<PractitionerDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(_connectionString)
             .Options;
 
     [Fact]

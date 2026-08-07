@@ -4,7 +4,6 @@ using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Migrations;
@@ -13,21 +12,23 @@ namespace FlowOS.Tests.Integration.Migrations;
 // nullable-string value conversion), into both the own and public read DTOs; and clearing it must
 // persist as NULL, never an empty string.
 [Trait("Category", "RequiresContainer")]
-public sealed class PractitionerBioPersistenceTests : IAsyncLifetime
+[Collection(MigrationsPostgresCollection.Name)]
+public sealed class PractitionerBioPersistenceTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_practitioner_bio_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"flowos_practitioner_bio_test_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<PractitionerDbContext> Options() =>
         new DbContextOptionsBuilder<PractitionerDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(_connectionString)
             .Options;
 
     [Fact]

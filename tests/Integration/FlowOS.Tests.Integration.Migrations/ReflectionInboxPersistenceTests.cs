@@ -5,7 +5,6 @@ using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Migrations;
@@ -14,21 +13,23 @@ namespace FlowOS.Tests.Integration.Migrations;
 // cover — the SQL self-participation filter (p.Subject == self translation) and the owned
 // _issuedSignals collection auto-loading, on which the per-edge dedup depends.
 [Trait("Category", "RequiresContainer")]
-public sealed class ReflectionInboxPersistenceTests : IAsyncLifetime
+[Collection(MigrationsPostgresCollection.Name)]
+public sealed class ReflectionInboxPersistenceTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_reflection_inbox_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"flowos_reflection_inbox_test_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<AttendanceDbContext> Options() =>
         new DbContextOptionsBuilder<AttendanceDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(_connectionString)
             .Options;
 
     private static TrustSubjectRef ASubject() => TrustSubjectRef.From(PlatformActorId.New());

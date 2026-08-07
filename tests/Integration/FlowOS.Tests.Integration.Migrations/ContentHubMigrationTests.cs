@@ -1,29 +1,29 @@
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Migrations;
 
 [Trait("Category", "RequiresContainer")]
-public sealed class ContentHubMigrationTests : IAsyncLifetime
+[Collection(MigrationsPostgresCollection.Name)]
+public sealed class ContentHubMigrationTests(SharedPostgresContainer postgres) : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .WithDatabase("flowos_contenthub_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+    private string _connectionString = "";
 
-    public Task InitializeAsync() => _postgres.StartAsync();
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task InitializeAsync()
+    {
+        var databaseName = $"flowos_contenthub_test_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(databaseName);
+        _connectionString = postgres.GetConnectionString(databaseName);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private DbContextOptions<ContentHubDbContext> Options()
     {
-        var cs = _postgres.GetConnectionString();
         return new DbContextOptionsBuilder<ContentHubDbContext>()
-            .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "content_hub"))
+            .UseNpgsql(_connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "content_hub"))
             .Options;
     }
 
@@ -37,11 +37,9 @@ public sealed class ContentHubMigrationTests : IAsyncLifetime
     [Fact]
     public async Task LegacyBlobRow_IsConvertedToRichTextBlock_OnMigration()
     {
-        var cs = _postgres.GetConnectionString();
-
         // Step 1: apply only InitialSchema (the v1 migration that has body/body_format).
         var optionsV1 = new DbContextOptionsBuilder<ContentHubDbContext>()
-            .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "content_hub"))
+            .UseNpgsql(_connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "content_hub"))
             .Options;
 
         await using (var ctx = new ContentHubDbContext(optionsV1))
@@ -90,7 +88,12 @@ public sealed class ContentHubMigrationTests : IAsyncLifetime
     [Fact]
     public async Task EmptyBlobRow_ReceivesNoBlock_OnMigration()
     {
-        var cs = _postgres.GetConnectionString().Replace("flowos_contenthub_test", "flowos_contenthub_empty_test");
+        // Its own fresh database, independent of the one InitializeAsync already prepared for this
+        // instance — mirrors what the pre-shared-container `.Replace(...)` trick was doing, without
+        // depending on the exact primary database's name string.
+        var emptyDbName = $"flowos_contenthub_empty_test_{Guid.NewGuid():N}";
+        await postgres.EnsureDatabaseAsync(emptyDbName);
+        var cs = postgres.GetConnectionString(emptyDbName);
         var options = new DbContextOptionsBuilder<ContentHubDbContext>()
             .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "content_hub"))
             .Options;
