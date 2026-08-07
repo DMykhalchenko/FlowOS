@@ -180,6 +180,15 @@
 
 Якщо це були не ви, просто проігноруйте цей лист — пароль залишиться попереднім.</value>
   </data>
+  <data name="Email.ConfirmEmail.Subject" xml:space="preserve">
+    <value>Підтвердіть вашу email-адресу FlowOS</value>
+  </data>
+  <data name="Email.ConfirmEmail.Body" xml:space="preserve">
+    <value>Ласкаво просимо до FlowOS! Підтвердьте цю email-адресу, щоб нею можна було скористатися для відновлення доступу до акаунта:
+{0}
+
+Якщо ви не створювали цей акаунт, просто проігноруйте цей лист.</value>
+  </data>
   <data name="ForgotPassword.Hint" xml:space="preserve">
     <value>Введіть ваш email, і ми надішлемо посилання для скидання пароля.</value>
   </data>

@@ -2,6 +2,7 @@ using System.Net;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using FlowOS.Web.Account;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.Web;
@@ -58,6 +60,54 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
 
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         Assert.Equal(0, await db.Tenants.CountAsync());
+    }
+
+    // #3665 — the account used to be created with EmailConfirmed = false and nothing ever tried to change
+    // that: no token was ever generated, so the receiver (/account/confirm-email) was permanently
+    // unreachable from registration. This proves the whole loop end to end — a token IS generated on
+    // register, IS handed to the mailer, and following the link the mailer would have sent (via the real
+    // ConfirmEmailAsync/HandleVerifyEmail path) actually flips EmailConfirmed.
+    [Fact]
+    public async Task Register_GeneratesAConfirmationToken_AndTheLinkItWouldMailActuallyConfirms()
+    {
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        await client.PostAsync("/account/register", new FormUrlEncodedContent(
+        [
+            new("FullName", "New Comer"),
+            new("Email", Email),
+            new("Password", "Str0ng!Passw0rd"),
+            new("ConfirmPassword", "Str0ng!Passw0rd"),
+        ]));
+
+        var mailer = (RecordingEmailConfirmationMailer)_factory.Services.GetRequiredService<IEmailConfirmationMailer>();
+        var call = Assert.Single(mailer.Calls);
+        Assert.Equal(Email, call.Email);
+
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var user = await userManager.FindByEmailAsync(Email);
+        Assert.NotNull(user);
+        Assert.False(user!.EmailConfirmed);
+        Assert.Equal(user.Id.ToString(), call.UserId);
+
+        var confirmed = await userManager.ConfirmEmailAsync(user, call.Token);
+        Assert.True(confirmed.Succeeded);
+        Assert.True((await userManager.FindByEmailAsync(Email))!.EmailConfirmed);
+    }
+}
+
+// Records every call instead of hitting a real (unconfigured, in this test host) SMTP transport — the
+// same role FakePaymentProviderCredentialResolver etc. play elsewhere: a seam this test can assert on.
+internal sealed class RecordingEmailConfirmationMailer : IEmailConfirmationMailer
+{
+    public List<(string Email, string UserId, string Token)> Calls { get; } = [];
+
+    public Task<bool> SendAsync(string email, string userId, string token, string baseUrl, CancellationToken cancellationToken)
+    {
+        Calls.Add((email, userId, token));
+        return Task.FromResult(true);
     }
 }
 
@@ -112,6 +162,11 @@ internal sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
                 .BuildServiceProvider();
             SwapToInMemory<PlatformDbContext>(services, inMemoryProvider, _platformDbName);
             SwapToInMemory<RelationshipsDbContext>(services, inMemoryProvider, _relationshipsDbName);
+
+            // #3665 — a singleton recording fake in place of the real (unconfigured, in this test host)
+            // SMTP-backed mailer, so the confirmation-email assertion doesn't depend on Email:Host.
+            services.RemoveAll<IEmailConfirmationMailer>();
+            services.AddSingleton<IEmailConfirmationMailer, RecordingEmailConfirmationMailer>();
         });
     }
 

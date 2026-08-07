@@ -165,6 +165,8 @@ public static class AccountEndpoints
         SignInManager<FlowOSUser> signInManager,
         ActivateStudentFacetHandler activateStudent,
         AcceptClientInvitationHandler acceptInvitation,
+        IEmailConfirmationMailer confirmationMailer,
+        IConfiguration configuration,
         HttpContext ctx,
         [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request,
         CancellationToken ct)
@@ -194,6 +196,15 @@ public static class AccountEndpoints
             errors.AddRange(result.Errors.Select(e => e.Description));
             return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email));
         }
+
+        // #3665 — the account used to be created with EmailConfirmed = false and nothing ever set it: the
+        // receiver (/account/confirm-email) existed and worked, but no sender ever generated a token or
+        // called it, so the address stayed unverified forever. A failed/unconfigured send must not fail
+        // registration — the account is real and about to be signed in regardless (registration is
+        // deliberately NOT gated on confirmation; see the boundary note on #3665).
+        var confirmationToken = await userManager.GenerateEmailConfirmationTokenAsync(user);
+        await confirmationMailer.SendAsync(
+            user.Email!, user.Id.ToString(), confirmationToken, ResolveAccountBaseUrl(ctx.Request, configuration), ct);
 
         // Every account starts as a Student; Host/Teacher facets are deliberate later
         // activations from profile settings, never a registration default (facet identity model,
