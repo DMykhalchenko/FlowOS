@@ -667,6 +667,9 @@
   <data name="CreateSlot.FreeClassNoPrepay" xml:space="preserve">
     <value>This class is free, so online prepayment will not be offered. Set a price if you want clients to pay in advance.</value>
   </data>
+  <data name="CreateSlot.SaveAsDraft" xml:space="preserve">
+    <value>Save as draft (clients won't see it yet)</value>
+  </data>
   <data name="CreateSlot.PricePlaceholder" xml:space="preserve">
     <value>UAH</value>
   </data>
@@ -852,9 +855,6 @@
   </data>
   <data name="ScheduleList.Check" xml:space="preserve">
     <value>Check</value>
-  </data>
-  <data name="ScheduleList.OpenForBooking" xml:space="preserve">
-    <value>Open for booking</value>
   </data>
   <data name="ScheduleList.ReasonCodePlaceholder" xml:space="preserve">
     <value>e.g. studio.closure</value>

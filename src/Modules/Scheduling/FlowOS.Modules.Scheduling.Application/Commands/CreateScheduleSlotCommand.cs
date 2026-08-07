@@ -27,7 +27,17 @@ public sealed record CreateScheduleSlotCommand(
     string? CoverImageUrl = null,
     // #3330 — Class or Masterclass only; Series always goes through CreateSlotSeriesCommand, which is
     // the only path allowed to pair EventType.Series with a RecurrenceGroupId.
-    ScheduleEventType EventType = ScheduleEventType.Class);
+    ScheduleEventType EventType = ScheduleEventType.Class,
+    // #3659 (owner ruling, variant 3, 2026-08-07) — a slot created through the normal host flow opens
+    // for booking immediately; staying a Draft is now the DELIBERATE exception, not the silent default.
+    // Before this, every slot was created Draft and needed a SECOND action ("Відкрити для бронювання")
+    // to become visible to clients — a host who filled the whole form and pressed create believed the
+    // class was published while the storefront stayed empty (Zenbook's live-run finding). A hint on the
+    // form (the earlier version of this fix, PR #3784) was rejected: it would have needed a CONDITIONAL
+    // default to stay true, which is the same defect in a new shape ("I filled it in and it's still a
+    // draft, for a reason I have to remember"). `true` is a plain, unconditional default; a host who
+    // wants a draft passes `false` via the form's explicit "Зберегти чернеткою" action.
+    bool OpenForBooking = true);
 
 public sealed class CreateScheduleSlotHandler
 {
@@ -76,6 +86,9 @@ public sealed class CreateScheduleSlotHandler
             description: command.Description,
             coverImageUrl: command.CoverImageUrl,
             eventType: command.EventType);
+
+        if (command.OpenForBooking)
+            slot.OpenBooking();
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

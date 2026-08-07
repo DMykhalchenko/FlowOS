@@ -75,8 +75,10 @@ public sealed class GetPractitionerCalendarHandlerTests
         var repo = new FakeScheduleSlotRepository();
         var create = new CreateScheduleSlotHandler(repo, await SeededSpacesAsync(), new FakeDisciplineTaxonomyReader());
 
+        // #3659 (owner ruling, variant 3) — create now opens for booking by default, so this test's
+        // whole premise (a Draft slot) requires the explicit opt-out.
         await create.HandleAsync(
-            new CreateScheduleSlotCommand(TenantA, "Draft Session", Now.AddHours(1), Now.AddHours(2), 5, "Hatha"),
+            new CreateScheduleSlotCommand(TenantA, "Draft Session", Now.AddHours(1), Now.AddHours(2), 5, "Hatha", OpenForBooking: false),
             CancellationToken.None);
 
         var handler = new GetPractitionerCalendarHandler(repo);

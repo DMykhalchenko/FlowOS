@@ -334,6 +334,22 @@
                         <p class="flow-inline-message flow-inline-message-error" role="alert">@_coverImageNotice</p>
                     }
                 </div>
+
+                @* #3659 (owner ruling, variant 3, 2026-08-07) — the FIRST version of this fix was a hint
+                   saying the slot would still be a hidden Draft (page-canon §6c C idiom). Superseded: a
+                   hint would have needed a CONDITIONAL default to stay true, which is the same "I filled
+                   it in and it's still a draft, for a reason I have to remember" defect in a new shape.
+                   The actual fix changes the DOMAIN default instead — CreateAsync's `openForBooking`
+                   defaults to `true`, so the normal dock Save opens the class for booking immediately.
+                   This is the one place staying a Draft is still possible: an explicit, secondary,
+                   unmistakably-labelled action, never the accidental outcome of the primary one.
+                   Create-only — an edit already has a status of its own. *@
+                @if (!IsEdit)
+                {
+                    <button type="button" class="flow-btn-link cs-save-as-draft" disabled="@_isLoading" @onclick="SaveAsDraftAsync">
+                        @Localizer["CreateSlot.SaveAsDraft"]
+                    </button>
+                }
             </EditForm>
 
             @* Учасники — the add-row toggles a FlowClientPicker over CRM search; each pick books the
@@ -693,6 +709,16 @@
     {
         if (_editContext.Validate())
             await CreateAsync();
+    }
+
+    // #3659 (owner ruling, variant 3) — the explicit escape hatch from the new unconditional default:
+    // create ALWAYS opens for booking unless the host deliberately asks for a draft here. Create-only
+    // (guarded by !IsEdit at the call site) — an edit already has a status, and this page's edit path
+    // never touches it.
+    private async Task SaveAsDraftAsync()
+    {
+        if (_editContext.Validate())
+            await CreateSlotAsync(openForBooking: false);
     }
 
     // #2981 — the payment context behind the free-class note. Loaded AFTER the first render, never in
@@ -1085,7 +1111,11 @@
         }
     }
 
-    private async Task CreateAsync()
+    // Kept parameterless: EditForm's OnValidSubmit/EventCallback binding does not accept a method
+    // group with optional parameters (CS1503), unlike a plain delegate conversion.
+    private Task CreateAsync() => CreateSlotAsync(openForBooking: true);
+
+    private async Task CreateSlotAsync(bool openForBooking)
     {
         if (!TryParseUtc(_model.Start, out var start))
         {
@@ -1212,14 +1242,15 @@
                 }
 
                 await ScheduleClient.CreateSlotSeriesAsync(
-                    _tenantId.Value, _model.Title!.Trim(), start, end, capacity, frequency, untilUtc, occurrenceCount, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None);
+                    _tenantId.Value, _model.Title!.Trim(), start, end, capacity, frequency, untilUtc, occurrenceCount, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
+                    openForBooking: openForBooking);
                 Navigation.NavigateTo("/admin/schedule");
                 return;
             }
 
             var slot = await ScheduleClient.CreateSlotAsync(
                 _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, instructorId, priceKopecks, description, coverImageUrl, CancellationToken.None,
-                eventType: ToEventType(EffectiveType));
+                eventType: ToEventType(EffectiveType), openForBooking: openForBooking);
 
             // Web-host orchestration: book each picked participant into the new slot. Bookings are
             // independent — a failure (duplicate / class full) never rolls back the created slot; we

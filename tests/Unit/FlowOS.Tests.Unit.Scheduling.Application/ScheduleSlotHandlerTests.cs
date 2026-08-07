@@ -32,6 +32,9 @@ public sealed class ScheduleSlotHandlerTests
 
     // ── CreateScheduleSlotHandler ─────────────────────────────────────────
 
+    // #3659 (owner ruling, variant 3, 2026-08-07) — creation opens for booking immediately by default;
+    // staying a Draft is now the deliberate exception (OpenForBooking: false), not the silent outcome
+    // of every create.
     [Fact]
     public async Task CreateSlot_ValidInput_PersistsAndReturnsDto()
     {
@@ -42,9 +45,21 @@ public sealed class ScheduleSlotHandlerTests
             new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, "Hatha"), CancellationToken.None);
 
         Assert.NotEqual(Guid.Empty, dto.Id);
-        Assert.Equal("Draft", dto.Status);
+        Assert.Equal("BookingOpen", dto.Status);
         Assert.Equal(10, dto.Capacity);
         Assert.Equal(DefaultTitle, dto.Title);
+    }
+
+    [Fact]
+    public async Task CreateSlot_OpenForBookingFalse_StaysDraft()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, "Hatha", OpenForBooking: false), CancellationToken.None);
+
+        Assert.Equal("Draft", dto.Status);
     }
 
     [Fact]
@@ -377,6 +392,35 @@ public sealed class ScheduleSlotHandlerTests
                 CancellationToken.None));
 
         Assert.Equal("schedule.discipline_unknown", ex.Message);
+    }
+
+    // #3659 (owner ruling, variant 3) — same unconditional default as CreateScheduleSlotHandler: every
+    // generated occurrence opens for booking immediately unless the host explicitly saved the series
+    // as a draft.
+    [Fact]
+    public async Task CreateSeries_ValidInput_EveryOccurrenceOpensForBookingByDefault()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+
+        var result = await handler.HandleAsync(
+            new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now.AddDays(30), Now.AddDays(30).AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 3),
+            CancellationToken.None);
+
+        Assert.All(result, dto => Assert.Equal("BookingOpen", dto.Status));
+    }
+
+    [Fact]
+    public async Task CreateSeries_OpenForBookingFalse_EveryOccurrenceStaysDraft()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, await SeededHallsAsync(), new FakeDisciplineTaxonomyReader());
+
+        var result = await handler.HandleAsync(
+            new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now.AddDays(30), Now.AddDays(30).AddHours(1), 10, RecurrenceFrequency.Weekly, Discipline: "Hatha", OccurrenceCount: 3, OpenForBooking: false),
+            CancellationToken.None);
+
+        Assert.All(result, dto => Assert.Equal("Draft", dto.Status));
     }
 
     [Fact]

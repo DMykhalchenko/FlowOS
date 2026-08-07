@@ -27,7 +27,11 @@ public sealed record CreateSlotSeriesCommand(
     long? PriceKopecks = null,
     string? Description = null,
     // #2095 — the class cover image URL; every generated occurrence shares the one image.
-    string? CoverImageUrl = null);
+    string? CoverImageUrl = null,
+    // #3659 (owner ruling, variant 3) — same unconditional default as CreateScheduleSlotCommand: every
+    // generated occurrence opens for booking immediately unless the host explicitly saved the series
+    // as a draft.
+    bool OpenForBooking = true);
 
 public sealed class CreateSlotSeriesHandler
 {
@@ -129,6 +133,10 @@ public sealed class CreateSlotSeriesHandler
                 // #3330 — every occurrence this handler mints shares a RecurrenceGroupId, so it is always
                 // Series; the aggregate's own guard would refuse any other value paired with one.
                 eventType: ScheduleEventType.Series);
+
+            if (command.OpenForBooking)
+                slot.OpenBooking();
+
             slots.Add(slot);
         }
 
