@@ -189,6 +189,18 @@ If it wasn't you, you can ignore this message — your password stays as it is.<
 
 If you didn't create this account, you can ignore this message.</value>
   </data>
+  <data name="Email.ConversionLead.Subject" xml:space="preserve">
+    <value>New "Bring FlowOS to your city" lead — {0}</value>
+  </data>
+  <data name="Email.ConversionLead.Body" xml:space="preserve">
+    <value>A visitor left their contact on /bring-flowos:
+
+Name: {0}
+Email: {1}
+City: {2}
+Discipline: {3}
+Submitted: {4:u}</value>
+  </data>
   <data name="ForgotPassword.Hint" xml:space="preserve">
     <value>Enter your email and we'll send you a reset link.</value>
   </data>

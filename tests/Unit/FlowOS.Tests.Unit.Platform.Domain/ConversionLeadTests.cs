@@ -25,7 +25,10 @@ public class ConversionLeadTests
 
         var evt = Assert.IsType<ConversionLeadCaptured>(Assert.Single(lead.DomainEvents));
         Assert.Equal(lead.Id, evt.LeadId);
+        Assert.Equal("Margaret", evt.Name);
+        Assert.Equal("practitioner@example.com", evt.Email.Value);
         Assert.Equal("Lviv", evt.City);
+        Assert.Equal("Yoga", evt.Discipline);
         Assert.Equal(Now, evt.SubmittedAtUtc);
     }
 

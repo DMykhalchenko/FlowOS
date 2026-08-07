@@ -314,6 +314,9 @@ builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Payments.OrderOnBooki
 // #3639 — the first Payments-to-Booking reaction: an expired online payment (tenant policy Required +
 // ReleaseOnExpiry) releases the seat it was holding instead of leaving it occupied forever.
 builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Booking.ReleaseSeatOnPaymentExpiryHandler>();
+// #3727 — the /bring-flowos conversion form's ConversionLeadCaptured had zero subscribers: a visitor's
+// contact was collected and read by nobody. Emails the platform admins (Platform:Admins) on every new lead.
+builder.Services.AddScoped<IOutboxEventHandler, FlowOS.Web.Platform.ConversionLeadNotificationHandler>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ShellDockState>();
 builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
