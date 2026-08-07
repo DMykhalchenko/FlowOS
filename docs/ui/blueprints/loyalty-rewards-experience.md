@@ -55,10 +55,10 @@ Define the loyalty experience: tiers/ranks, the reward catalog, earning and unlo
 
 ## References
 
-- `docs/ui/packaging-pricing-entitlement-ux.md`
-- `docs/ui/feedback-reviews-experience.md`
-- `docs/ui/booking-flow-waitlist-availability.md`
-- `docs/ui/notifications-ux.md`
-- `docs/ui/settings-ux.md`
+- `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`
+- `docs/ui/blueprints/feedback-reviews-experience.md`
+- `docs/ui/blueprints/booking-flow-waitlist-availability.md`
+- `docs/ui/blueprints/notifications-ux.md`
+- `docs/ui/blueprints/settings-ux.md`
 - `docs/architecture/governance-operating-model.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`

@@ -13,10 +13,10 @@ Define the mobile and Progressive Web App experience: how FlowOS behaves on smal
 |---|---|
 | Mobile workspace navigation (icon rail + drawer) | `docs/ui/contracts/mobile-navigation.md` |
 | Responsive breakpoints, mobile behavior, visual stability | `docs/ui/contracts/accessibility-responsive.md` |
-| Telegram ↔ Web handoff | `docs/ui/cross-channel-experience.md`, `docs/ui/telegram-experience.md` |
-| Notifications (incl. push surface) | `docs/ui/notifications-ux.md` |
+| Telegram ↔ Web handoff | `docs/ui/blueprints/cross-channel-experience.md`, `docs/ui/blueprints/telegram-experience.md` |
+| Notifications (incl. push surface) | `docs/ui/blueprints/notifications-ux.md` |
 | Auth flow | `docs/ui/contracts/authentication-authorization.md` |
-| Booking/schedule flows | `docs/ui/booking-flow-waitlist-availability.md`, `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md` |
+| Booking/schedule flows | `docs/ui/blueprints/booking-flow-waitlist-availability.md`, `docs/ui/blueprints/scheduling-wizard-and-event-calendar-blueprint.md` |
 | **PWA install, manifest, icons, offline, push readiness, mobile-specific behavior** | **this doc** |
 
 ## Mobile Layout & Navigation
@@ -72,8 +72,8 @@ Define the mobile and Progressive Web App experience: how FlowOS behaves on smal
 
 - `docs/ui/contracts/mobile-navigation.md`
 - `docs/ui/contracts/accessibility-responsive.md`
-- `docs/ui/notifications-ux.md`
-- `docs/ui/cross-channel-experience.md`
+- `docs/ui/blueprints/notifications-ux.md`
+- `docs/ui/blueprints/cross-channel-experience.md`
 - `docs/ui/contracts/data-access-patterns.md`
 - `docs/ui/design-policy.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`

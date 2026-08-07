@@ -60,10 +60,10 @@ Define the post-session feedback and review experience: the request lifecycle tr
 
 ## References
 
-- `docs/ui/notifications-ux.md`
-- `docs/ui/cross-channel-experience.md`
-- `docs/ui/telegram-experience.md`
-- `docs/ui/reporting-bi-experience.md`
-- `docs/ui/public-storefront-discovery-ux.md`
-- `docs/ui/privacy-consent-legal-ux.md`
+- `docs/ui/blueprints/notifications-ux.md`
+- `docs/ui/blueprints/cross-channel-experience.md`
+- `docs/ui/blueprints/telegram-experience.md`
+- `docs/ui/blueprints/reporting-bi-experience.md`
+- `docs/ui/blueprints/public-storefront-discovery-ux.md`
+- `docs/ui/blueprints/privacy-consent-legal-ux.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`

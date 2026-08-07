@@ -26,9 +26,9 @@ FlowOS settings split into two clearly separated areas so a user never confuses 
 
 - **Profile** — name, contact, locale/timezone, avatar.
 - **Security** — password change, active sessions/sign-out, (future) MFA.
-- **Connected accounts** — Telegram/Google/Meta links with revoke (consent + revoke UX owned by `docs/ui/privacy-consent-legal-ux.md`).
+- **Connected accounts** — Telegram/Google/Meta links with revoke (consent + revoke UX owned by `docs/ui/blueprints/privacy-consent-legal-ux.md`).
 - **Notifications** — personal channel preferences (preference center; see feature #334 and `docs/ui/contracts/data-access-patterns.md`).
-- **Privacy & data** — export/deletion requests and consent history (owned by `docs/ui/privacy-consent-legal-ux.md`).
+- **Privacy & data** — export/deletion requests and consent history (owned by `docs/ui/blueprints/privacy-consent-legal-ux.md`).
 
 ## Studio Settings (per tenant)
 
@@ -53,7 +53,7 @@ Settings sections are gated by identity facet and platform authorization role; t
 | Platform authz roles (PlatformAdmin etc.) | per platform role | none | platform billing only | Cross-tenant platform operations; never studio settings |
 
 - A user only ever sees the settings sections their active facets and platform roles can act on; absent sections are not rendered.
-- Destructive settings actions (delete studio, revoke integration, change billing) use the confirmation pattern in `docs/ui/component-catalog.md`.
+- Destructive settings actions (delete studio, revoke integration, change billing) use the confirmation pattern in `docs/ui/component-canon.md`.
 
 ## Navigation & Discoverability
 
@@ -80,8 +80,8 @@ Settings sections are gated by identity facet and platform authorization role; t
 - `docs/architecture/authorization-model.md`
 - `docs/architecture/tenant-strategy.md`
 - `docs/architecture/data-retention.md`
-- `docs/ui/privacy-consent-legal-ux.md`
+- `docs/ui/blueprints/privacy-consent-legal-ux.md`
 - `docs/ui/design-policy.md`
-- `docs/ui/component-catalog.md`
+- `docs/ui/component-canon.md`
 - `docs/ui/contracts/data-access-patterns.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`

@@ -11,7 +11,7 @@ Define the unified notification center and communication-preference experience a
 
 - The UI reflects notification and preference state from application/API contracts; it never decides delivery itself (the pipeline does — see notification-architecture.md).
 - A notification is one logical event that may surface on multiple channels; the UI presents it consistently, not as duplicates per channel.
-- Transactional/critical notifications are never fully opt-out-able; marketing is opt-in only (consent owned by `docs/ui/privacy-consent-legal-ux.md`).
+- Transactional/critical notifications are never fully opt-out-able; marketing is opt-in only (consent owned by `docs/ui/blueprints/privacy-consent-legal-ux.md`).
 
 ## Taxonomy & Priority (presentation)
 
@@ -37,12 +37,12 @@ Define the unified notification center and communication-preference experience a
 ## Channels & Cross-Channel
 
 - Channels: in-app (Web), Email, Telegram, and future channels — set owned by notification-architecture.md.
-- A user's channel availability depends on what they've connected (e.g. Telegram link, per `docs/ui/cross-channel-experience.md` and `docs/ui/telegram-experience.md`).
+- A user's channel availability depends on what they've connected (e.g. Telegram link, per `docs/ui/blueprints/cross-channel-experience.md` and `docs/ui/blueprints/telegram-experience.md`).
 - The same notification reads consistently across Web and Telegram; deep links resolve to the right surface per channel.
 
 ## Communication Preferences
 
-- A preference center (in account settings, per `docs/ui/settings-ux.md`) presents a **category × channel** matrix: for each operational/marketing category the user enables/disables each channel.
+- A preference center (in account settings, per `docs/ui/blueprints/settings-ux.md`) presents a **category × channel** matrix: for each operational/marketing category the user enables/disables each channel.
 - Transactional categories are shown as always-on (not editable off) for transparency.
 - Every change records a timestamp; marketing toggles are consent events (`privacy-consent-legal-ux.md`).
 - Each outbound message carries a one-tap path back to the relevant preference.
@@ -81,9 +81,9 @@ Define the unified notification center and communication-preference experience a
 
 - `docs/architecture/notification-architecture.md`
 - `docs/architecture/domain/notification-pipeline-blueprint.md`
-- `docs/ui/cross-channel-experience.md`
-- `docs/ui/telegram-experience.md`
-- `docs/ui/settings-ux.md`
-- `docs/ui/privacy-consent-legal-ux.md`
+- `docs/ui/blueprints/cross-channel-experience.md`
+- `docs/ui/blueprints/telegram-experience.md`
+- `docs/ui/blueprints/settings-ux.md`
+- `docs/ui/blueprints/privacy-consent-legal-ux.md`
 - `docs/ui/contracts/data-access-patterns.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`

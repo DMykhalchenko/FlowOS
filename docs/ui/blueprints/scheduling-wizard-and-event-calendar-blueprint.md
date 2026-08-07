@@ -226,9 +226,9 @@ Telegram is a client channel adapter (`docs/architecture/telegram-bot-runtime.md
 |---|---|---|
 | `/s/{slug}/classes` | Extend | Flat list → calendar-capable public discovery (agenda/week/month) |
 | `/s/{slug}/book/{slotId}` | Reframe | Becomes the wizard's confirmation surface (step 8), pre-seeded by `slotId` |
-| Wizard container | New (within public/client area) | Holds steps 1–8; exact path to reconcile with `ui-page-map-and-plan.md` and `information-architecture.md` |
+| Wizard container | New (within public/client area) | Holds steps 1–8; exact path to reconcile with `sitemap.md` and `information-architecture.md` |
 
-Reconcile these with `docs/ui/ui-page-map-and-plan.md` and `docs/product/information-architecture.md`. Note the route divergence between `booking-flow-waitlist-availability.md` (`/book`, `/app/bookings/*`) and the implemented public routes (`/s/{slug}/…`); a single canonical route set should be settled when implementation starts (Open question O-1).
+Reconcile these with `docs/ui/sitemap.md` and `docs/product/information-architecture.md`. Note the route divergence between `booking-flow-waitlist-availability.md` (`/book`, `/app/bookings/*`) and the implemented public routes (`/s/{slug}/…`); a single canonical route set should be settled when implementation starts (Open question O-1).
 
 ---
 
@@ -266,4 +266,4 @@ Reconcile these with `docs/ui/ui-page-map-and-plan.md` and `docs/product/informa
 - `docs/ui/blueprints/telegram-experience.md` — Telegram conversational UX and handoff stance
 - `docs/ui/contracts/accessibility-responsive.md` — accessibility & responsive baseline
 - `docs/domain/invariants.md` — INV-SCH/BKG rules
-- `docs/product/information-architecture.md`, `docs/ui/ui-page-map-and-plan.md` — route reconciliation targets
+- `docs/product/information-architecture.md`, `docs/ui/sitemap.md` — route reconciliation targets

@@ -5,7 +5,7 @@ Related: #341
 
 ## Purpose
 
-Define the **platform** operations console used by platform staff (not studios) to administer tenants, subscriptions, integrations, audit, support, and health. This is distinct from a studio's own Studio settings (`docs/ui/settings-ux.md`): it operates across tenants and is gated to platform roles. Governance and audit models are authoritative in `docs/architecture/governance-operating-model.md` and `docs/architecture/architecture-governance-domain-model.md`; subscription and entitlement behavior in the billing/packaging specs.
+Define the **platform** operations console used by platform staff (not studios) to administer tenants, subscriptions, integrations, audit, support, and health. This is distinct from a studio's own Studio settings (`docs/ui/blueprints/settings-ux.md`): it operates across tenants and is gated to platform roles. Governance and audit models are authoritative in `docs/architecture/governance-operating-model.md` and `docs/architecture/architecture-governance-domain-model.md`; subscription and entitlement behavior in the billing/packaging specs.
 
 ## Access & Boundary
 
@@ -20,7 +20,7 @@ Define the **platform** operations console used by platform staff (not studios) 
 
 ## Subscription Administration
 
-- View a tenant's subscription state and history; apply support overrides (comp plan, extend trial, raise a limit, manual past-due resolution) — overrides are auditable and never silently change what the tenant is charged (per `docs/ui/packaging-pricing-entitlement-ux.md` admin-override rules and `docs/ui/billing-subscription-ux.md`).
+- View a tenant's subscription state and history; apply support overrides (comp plan, extend trial, raise a limit, manual past-due resolution) — overrides are auditable and never silently change what the tenant is charged (per `docs/ui/blueprints/packaging-pricing-entitlement-ux.md` admin-override rules and `docs/ui/blueprints/billing-subscription-ux.md`).
 - BillingAdmin scope is limited to billing/subscription actions.
 
 ## Integration Status Monitoring
@@ -44,16 +44,16 @@ Define the **platform** operations console used by platform staff (not studios) 
 
 ## Tenant Suspension & Recovery
 
-- Suspend a tenant (billing or policy) → read-only/core-only access for that tenant, data preserved, never deleted, export never blocked (GDPR; per `docs/ui/billing-subscription-ux.md` and `privacy-consent-legal-ux.md`).
+- Suspend a tenant (billing or policy) → read-only/core-only access for that tenant, data preserved, never deleted, export never blocked (GDPR; per `docs/ui/blueprints/billing-subscription-ux.md` and `privacy-consent-legal-ux.md`).
 - Recovery restores entitlement and reactivates the tenant; both transitions are confirmed and audited.
 
 ## Platform Notifications
 
-- Platform staff receive operational alerts (integration failures, dunning escalations, health incidents) through the notification model (`docs/ui/notifications-ux.md`), with critical-bypass for incidents.
+- Platform staff receive operational alerts (integration failures, dunning escalations, health incidents) through the notification model (`docs/ui/blueprints/notifications-ux.md`), with critical-bypass for incidents.
 
 ## States & Accessibility
 
-- Read/empty/loading/error and confirmation patterns follow `docs/ui/component-catalog.md` and `frontend-architecture-and-client-experience.md`; destructive cross-tenant actions always confirm and name the affected tenant.
+- Read/empty/loading/error and confirmation patterns follow `docs/ui/component-canon.md` and `frontend-architecture-and-client-experience.md`; destructive cross-tenant actions always confirm and name the affected tenant.
 
 ## Follow-Up Implementation Tasks
 
@@ -67,8 +67,8 @@ Define the **platform** operations console used by platform staff (not studios) 
 - `docs/architecture/authorization-model.md`
 - `docs/architecture/governance-operating-model.md`
 - `docs/architecture/architecture-governance-domain-model.md`
-- `docs/ui/billing-subscription-ux.md`
-- `docs/ui/packaging-pricing-entitlement-ux.md`
-- `docs/ui/notifications-ux.md`
-- `docs/ui/privacy-consent-legal-ux.md`
-- `docs/ui/settings-ux.md`
+- `docs/ui/blueprints/billing-subscription-ux.md`
+- `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`
+- `docs/ui/blueprints/notifications-ux.md`
+- `docs/ui/blueprints/privacy-consent-legal-ux.md`
+- `docs/ui/blueprints/settings-ux.md`

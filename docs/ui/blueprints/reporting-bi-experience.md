@@ -12,7 +12,7 @@ Define the studio-facing reporting/BI experience: dashboards, business KPIs, tre
 | Scope | Audience | Owner |
 |---|---|---|
 | **Studio business** reporting (bookings, attendance, revenue, clients) | StudioOwner/Admin | this doc + `reporting-and-analytics.md` |
-| **Platform revenue/subscription** metrics (MRR, churn) | Platform staff | `docs/ui/billing-subscription-ux.md`, `platform-admin-console-ux.md` |
+| **Platform revenue/subscription** metrics (MRR, churn) | Platform staff | `docs/ui/blueprints/billing-subscription-ux.md`, `platform-admin-console-ux.md` |
 | **Growth/marketing** analytics (traffic, funnels, attribution) | growth | `docs/architecture/seo-analytics-attribution.md` |
 
 This document covers the first; the others are referenced for boundary clarity.
@@ -63,7 +63,7 @@ This document covers the first; the others are referenced for boundary clarity.
 - `docs/architecture/reporting-and-analytics.md`
 - `docs/architecture/authorization-model.md`
 - `docs/architecture/privacy-and-compliance.md`
-- `docs/ui/billing-subscription-ux.md`
-- `docs/ui/notifications-ux.md`
+- `docs/ui/blueprints/billing-subscription-ux.md`
+- `docs/ui/blueprints/notifications-ux.md`
 - `docs/ui/contracts/data-access-patterns.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`
