@@ -64,11 +64,22 @@ public sealed class TrialEligibilityLookup
         }
 
         // A newcomer in this discipline is offered the trial; a returning student books normally.
+        //
+        // #3771 — IsDiscounted/DiscountedPriceKopecks are gated on TrialApplies (!hasPrior), not on the
+        // policy's mode alone. policy.Mode == Discounted is a fact about the TENANT; whether THIS viewer
+        // may claim a trial at all is TrialApplies. Reporting IsDiscounted from the tenant's mode regardless
+        // of eligibility let a RETURNING student's TrialEligibility read IsDiscounted=true with
+        // TrialApplies=false — every consumer of this struct (BookingPage's price display, its checkout
+        // amount, and the TrialIsDiscounted flag on CreateBookingCommand) then either showed them a price
+        // they had no right to or, worse, sent TrialIsDiscounted=true alongside TrialRequested=false, which
+        // Booking.Create refuses outright (trial.discounted_flag_without_trial) — the booking failed with no
+        // explanation. A returning student is not a trial claim of any mode, discounted or otherwise.
+        var trialApplies = !hasPrior;
         return new TrialEligibility(
-            TrialApplies: !hasPrior,
+            TrialApplies: trialApplies,
             HasPriorInDiscipline: hasPrior,
-            IsDiscounted: policy.Mode == TrialPricingMode.Discounted,
-            DiscountedPriceKopecks: policy.Mode == TrialPricingMode.Discounted ? policy.DiscountedPriceKopecks : null);
+            IsDiscounted: trialApplies && policy.Mode == TrialPricingMode.Discounted,
+            DiscountedPriceKopecks: trialApplies && policy.Mode == TrialPricingMode.Discounted ? policy.DiscountedPriceKopecks : null);
     }
 }
 

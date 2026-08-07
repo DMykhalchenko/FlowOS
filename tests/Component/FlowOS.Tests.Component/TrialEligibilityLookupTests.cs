@@ -154,5 +154,14 @@ public sealed class TrialEligibilityLookupTests
 
         Assert.False(result.TrialApplies);
         Assert.True(result.HasPriorInDiscipline);
+
+        // #3771 — IsDiscounted is a TENANT fact (policy.Mode) gated by the VIEWER's own eligibility
+        // (TrialApplies), not the policy alone. Reporting IsDiscounted=true here — as it did before this
+        // fix — is what let a returning student see a discounted price they had no right to, and then made
+        // CreateBookingCommand carry TrialIsDiscounted=true alongside TrialRequested=false, a combination
+        // Booking.Create refuses outright (trial.discounted_flag_without_trial): the booking failed with no
+        // explanation, purely because the tenant happened to run a Discounted-mode policy.
+        Assert.False(result.IsDiscounted);
+        Assert.Null(result.DiscountedPriceKopecks);
     }
 }
