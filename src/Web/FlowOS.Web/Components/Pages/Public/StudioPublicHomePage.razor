@@ -180,13 +180,6 @@ else
 @code {
     [Parameter] public string Slug { get; set; } = string.Empty;
 
-    // #3719 — the whole public surface answered 200 for a slug that does not exist: the correct
-    // sh-not-found body rendered, but the status line said the resource existed, so an external
-    // client (a link checker, a search crawler, the sitemap-coverage test #3719 itself asked for)
-    // could not tell it apart from a real page. Not set in the markup above — the response must not
-    // have already started by the time this runs, so it belongs beside where `_home` is resolved.
-    [CascadingParameter] private HttpContext? HttpContext { get; set; }
-
     private StudioPublicHome? _home;
     private IReadOnlyList<PublicContentPageLink> _pages = [];
     private bool _loading = true;
@@ -201,11 +194,6 @@ else
     {
         _loading = true;
         _home = await StudioHome.GetAsync(Slug, CancellationToken.None);
-
-        // #3719 — no markup difference (still the same one sh-not-found body, per the spec's
-        // one-message rule), but the status LINE must agree with it.
-        if (_home is null && HttpContext is { Response.HasStarted: false } ctx)
-            ctx.Response.StatusCode = StatusCodes.Status404NotFound;
 
         // Sequential, and only once the studio resolved. Both clients open their own DI child scope
         // (ADR-0014), so running them together would be safe — but a suspended or unknown tenant

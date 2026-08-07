@@ -1659,6 +1659,15 @@ If you didn't create this account, you can ignore this message.</value>
   <data name="NotFound.GoToFeed" xml:space="preserve">
     <value>Go to feed</value>
   </data>
+  <data name="PublicNotFound.PageTitle" xml:space="preserve">
+    <value>Page not found — FlowOS</value>
+  </data>
+  <data name="PublicNotFound.Body" xml:space="preserve">
+    <value>This page doesn't exist or isn't available right now.</value>
+  </data>
+  <data name="PublicNotFound.BackHome" xml:space="preserve">
+    <value>Back to home</value>
+  </data>
   <data name="Forbidden.PageTitle" xml:space="preserve">
     <value>Access denied — FlowOS</value>
   </data>

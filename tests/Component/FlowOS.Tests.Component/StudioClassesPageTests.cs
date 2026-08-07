@@ -1,8 +1,6 @@
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Scheduling;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -201,22 +199,6 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
         var cut = Render<StudioClassesPage>(p => p.Add(c => c.Slug, "nope"));
 
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cls-not-found")));
-    }
-
-    // #3719 — the not-found BODY was already correct; the HTTP status answered 200 regardless. A
-    // crawler or link checker reads the status line, not the markup — this is the assertion that would
-    // have failed before the fix.
-    [Fact]
-    public void NotFound_WhenStudioSlugDoesNotResolve_AnswersHttp404()
-    {
-        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient([], resolves: false));
-        var httpContext = new DefaultHttpContext();
-
-        var cut = Render<CascadingValue<HttpContext>>(parameters => parameters
-            .Add(p => p.Value, httpContext)
-            .AddChildContent<StudioClassesPage>(page => page.Add(c => c.Slug, "nope")));
-
-        cut.WaitForAssertion(() => Assert.Equal(StatusCodes.Status404NotFound, httpContext.Response.StatusCode));
     }
 
     // ── S3: week + month views + switcher. A slot at noon today is deterministically inside both the

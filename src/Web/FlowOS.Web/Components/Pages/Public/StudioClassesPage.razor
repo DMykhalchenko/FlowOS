@@ -243,11 +243,6 @@ else
 @code {
     [Parameter] public string Slug { get; set; } = "";
 
-    // #3719 — see StudioPublicHomePage's identical field for the full rationale: the not-found body
-    // rendered correctly while the response answered 200, which is indistinguishable from a real page
-    // to anything reading the status line rather than the markup.
-    [CascadingParameter] private HttpContext? HttpContext { get; set; }
-
     private string? StudioName { get; set; }
     private StudioNapProfile? _nap;
     private bool _notFound;
@@ -347,9 +342,6 @@ else
         if (name is null)
         {
             _notFound = true;
-            // #3719 — status must agree with the body, not just render the right one.
-            if (HttpContext is { Response.HasStarted: false } ctx)
-                ctx.Response.StatusCode = StatusCodes.Status404NotFound;
         }
         else
         {

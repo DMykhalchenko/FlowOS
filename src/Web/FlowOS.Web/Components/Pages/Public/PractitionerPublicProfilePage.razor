@@ -203,21 +203,11 @@ else
     private IJSObjectReference? _shareModule;
     private bool _justCopied;
 
-    // #3719 — see StudioPublicHomePage's identical field for the full rationale: the not-found body
-    // rendered correctly while the response answered 200, which is indistinguishable from a real page
-    // to anything reading the status line rather than the markup.
-    [CascadingParameter] private HttpContext? HttpContext { get; set; }
-
     private string CanonicalUrl => Nav.BaseUri.TrimEnd('/') + "/p/" + Slug;
 
     protected override async Task OnParametersSetAsync()
     {
         Profile = await Practitioner.GetPublicProfileBySlugAsync(Slug, CancellationToken.None);
-
-        // #3719 — status must agree with the pub-not-found body, not just render the right one.
-        if (Profile is null && HttpContext is { Response.HasStarted: false } ctx)
-            ctx.Response.StatusCode = StatusCodes.Status404NotFound;
-
         _avatarRef = Profile is null
             ? null
             : await PersonAvatar.GetAsync(new PlatformActorId(Profile.ActorId), CancellationToken.None);
