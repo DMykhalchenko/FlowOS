@@ -305,8 +305,20 @@ public sealed class EventDetailClient : IEventDetailClient
             // works only because the worker has since caught up. Draining once, inline, closes that window:
             // by the time this call returns, LoadAsync's read of the order is current. Best-effort — a
             // drain failure must not turn a successful booking into a reported failure, and the background
-            // worker still owns eventual delivery for whatever this call does not reach (e.g. a genuine
-            // backlog ahead of this event in Sequence order).
+            // worker still owns eventual delivery for whatever this call does not reach.
+            //
+            // DrainAsync's batch is GLOBAL (every unhandled row across every tenant, oldest first), not
+            // scoped to this booking or this tenant — a single «Записатися» click can end up paying for up
+            // to 100 other tenants' events. Cheap today because every registered IOutboxEventHandler here
+            // only writes to the DB (BookingConfirmedNotificationHandler etc. request a notification row;
+            // EmailNotificationDispatchWorker is the separate background worker that actually calls SMTP) —
+            // but that stops being true the moment any handler makes a network call, and this call site
+            // would then be paying for it inside a user's click on every tenant's behalf. No handler
+            // registered today does that; if one ever does, this inline drain needs to become scoped or go.
+            // 100 is not "enough headroom for one booking" — it's the SAME BatchSize OutboxDrainWorker
+            // itself uses (kept identical rather than picking a second number to justify), so this call
+            // closes the window for whatever backlog was already in queue, up to a full worker tick's worth;
+            // a backlog longer than that is not fully closed by this call and waits for the worker regardless.
             var drainer = sp.GetService<OutboxDrainer>();
             if (drainer is not null)
             {
