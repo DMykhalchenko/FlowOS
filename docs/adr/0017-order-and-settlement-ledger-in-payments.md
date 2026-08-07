@@ -71,6 +71,15 @@ from the balance and is never stored.**
 - **`Payment`** becomes one settlement row against an `Order`, keeping its own unique
   provider-facing reference so callback matching is unchanged. Settlement kinds: online charge,
   cash/desk receipt, comp, refund, write-off.
+- **#3655 — a retried LiqPay checkout's provider-facing reference is distinct from the subject
+  ref, not identical to it.** The first attempt under a booking keeps `ProviderOrderRef ==
+  subjectRef` (unchanged); a retry, minted once the previous attempt is no longer `Pending`
+  (`Expired`/`Failed`), gets `"{subjectRef}:retry:{guid}"` (`LiqPayAttemptReference`). This exists
+  because the reference is what the callback matches on: the checkout **payload**'s `order_id`
+  must carry the same value as `ProviderOrderRef`, or a retried attempt's callback resolves to
+  nothing (or the stale row). "Attempts under this subject ref" is therefore a prefix match, not
+  string equality — see `LiqPayAttemptReference.BelongsTo`, which also excludes rows this order
+  carries under a *previous* subject ref after a reschedule.
 - **"Is this paid?"** is computed from the order's balance. No field stores it, on either side.
 - **The `Booking` aggregate gains no payment-adjacent field.** The link stays an opaque subject
   reference held on the Payments side — the same string coupling that exists today, not a new

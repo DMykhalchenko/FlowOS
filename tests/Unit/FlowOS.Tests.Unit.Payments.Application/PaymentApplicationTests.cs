@@ -390,6 +390,80 @@ public sealed class PaymentApplicationTests
         Assert.Null(await payments.FindByProviderOrderRefAsync(Tenant, "order-new", CancellationToken.None));
     }
 
+    // #3655 — a checkout abandoned past PaymentExpiryWorker's 24h TTL used to be unpayable forever: the
+    // Expired row's ProviderOrderRef WAS the booking's subject ref, so every later attempt hit
+    // `payment.order_id_exists` regardless of that row's status. Only a still-Pending most-recent attempt
+    // refuses now — an Expired one falls through to a fresh attempt.
+    [Fact]
+    public async Task GenerateCheckout_MostRecentAttemptExpired_MintsAFreshAttemptInstead()
+    {
+        var payments = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var handler = new GenerateLiqPayCheckoutHandler(
+            payments, new OrderProvisioner(orders), new FakeSignatureService(), new FakePaymentProviderCredentialResolver(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+
+        var first = await handler.HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-retry", 10000, "Membership", "https://cb", "https://ret"),
+            CancellationToken.None);
+        var firstAttempt = await payments.FindByProviderOrderRefAsync(Tenant, "order-retry", CancellationToken.None);
+        firstAttempt!.Expire(DateTimeOffset.UtcNow);
+
+        var second = await handler.HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-retry", 10000, "Membership", "https://cb", "https://ret"),
+            CancellationToken.None);
+
+        Assert.NotEqual(first.PaymentId, second.PaymentId);
+    }
+
+    // Regression guard: the refusal this fix narrowed must still fire for the case it was always meant for
+    // — a LIVE checkout the student simply hasn't finished yet.
+    [Fact]
+    public async Task GenerateCheckout_MostRecentAttemptPending_StillRefusesWithOrderIdExists()
+    {
+        var payments = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var handler = new GenerateLiqPayCheckoutHandler(
+            payments, new OrderProvisioner(orders), new FakeSignatureService(), new FakePaymentProviderCredentialResolver(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+
+        await handler.HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-pending", 10000, "Membership", "https://cb", "https://ret"),
+            CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-pending", 10000, "Membership", "https://cb", "https://ret"),
+            CancellationToken.None));
+        Assert.Equal("payment.order_id_exists", ex.Message);
+    }
+
+    // The single sharpest risk in this design: it is easy to create the right ROW and still hand LiqPay the
+    // wrong order_id. LiqPay echoes this value back verbatim on its callback, and the callback handler
+    // resolves the Payment row by matching on it — so a retried checkout whose payload still carried the
+    // subject ref would have its callback resolve to nothing (or to the stale first attempt).
+    [Fact]
+    public async Task GenerateCheckout_RetriedAttempt_PayloadCarriesTheNewProviderRef_NotTheSubjectRef()
+    {
+        var payments = new FakePaymentRepository();
+        var orders = new FakeOrderRepository();
+        var handler = new GenerateLiqPayCheckoutHandler(
+            payments, new OrderProvisioner(orders), new FakeSignatureService(), new FakePaymentProviderCredentialResolver(), NullLogger<GenerateLiqPayCheckoutHandler>.Instance);
+
+        await handler.HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-payload-ref", 10000, "Membership", "https://cb", "https://ret"),
+            CancellationToken.None);
+        var firstAttempt = await payments.FindByProviderOrderRefAsync(Tenant, "order-payload-ref", CancellationToken.None);
+        firstAttempt!.Expire(DateTimeOffset.UtcNow);
+
+        var second = await handler.HandleAsync(
+            new GenerateLiqPayCheckoutCommand(Tenant, Client, "order-payload-ref", 10000, "Membership", "https://cb", "https://ret"),
+            CancellationToken.None);
+
+        var secondAttempt = await payments.FindAsync(new PaymentId(second.PaymentId), Tenant, CancellationToken.None);
+        var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(second.Data));
+        Assert.Contains($"\"order_id\":\"{secondAttempt!.ProviderOrderRef}\"", json);
+        Assert.DoesNotContain("\"order_id\":\"order-payload-ref\"", json);
+        Assert.NotEqual("order-payload-ref", secondAttempt.ProviderOrderRef);
+    }
+
     // #3656 — the domain-level half of the fix. OrderOnBookingConfirmedHandler now provisions a zero-debt
     // "tombstone" order for a membership-drawn booking instead of leaving no row at all (see
     // OrderOnBookingConfirmedHandlerTests.MembershipCoveredBooking_GetsAZeroDebtOrder_NotNoOrderAtAll). This

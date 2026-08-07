@@ -128,11 +128,15 @@ public sealed class ResumeLiqPayCheckoutHandlerTests
     }
 
     [Fact]
-    public async Task ExpiredAttempt_ReturnsNull_TheKnownRemainingGap()
+    public async Task ExpiredAttempt_ReturnsNull_RecoveryGoesThroughGenerateInstead()
     {
         // Deliberate and asserted so it cannot be relaxed by accident: PaymentExpiryWorker flips a 24h-old
-        // Pending row to Expired, and such a booking stays unpayable until someone establishes whether
-        // LiqPay still honours a day-old hosted checkout. See the spec's Discrepancies note.
+        // Pending row to Expired, and RESUMING that exact attempt stays refused, because whether LiqPay still
+        // honours a day-old hosted checkout is not knowable from this repository (see the spec's
+        // Discrepancies note). #3655 closes the actual gap this used to leave open elsewhere:
+        // GenerateLiqPayCheckoutHandler now mints a FRESH attempt with its own provider reference once the
+        // most recent one is no longer Pending — see GenerateLiqPayCheckoutHandlerTests — so the booking does
+        // not stay unpayable, it is just recovered a different way than resuming this exact row.
         var h = NewHarness();
         await AFirstCheckoutAsync(h);
         var order = await h.Orders.FindBySubjectRefAsync(Tenant, OrderRef, CancellationToken.None);

@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Orders;
 using FlowOS.Modules.Payments.Domain.Aggregates;
 
 namespace FlowOS.Modules.Payments.Application.Queries;
@@ -46,11 +47,19 @@ public sealed record PaymentStatusView(
     // agree about the same row are two chances for them to disagree.
     public bool HasAttemptUnderThisRef => AttemptUnderThisRefStatus is not null;
 
+    // #3655 — a checkout can be OPENED whenever there is no LIVE attempt in the way, not merely no attempt
+    // at all. Before this fix, any attempt ever made — including one the 24h reaper had already flipped to
+    // Expired — permanently set `HasAttemptUnderThisRef` true and this stayed false forever: the actual bug,
+    // since GenerateLiqPayCheckoutHandler's refusal (`payment.order_id_exists`) reads the same way. Now that
+    // handler refuses only a Pending attempt, so this must ask the identical question or the key becomes an
+    // affordance that still refuses after the fix that was supposed to unblock it.
+    //
     // Money is owed AND a checkout could actually be created for it. One member because it is a money rule
     // and both Web call sites — the one that offers the key and the one that acts on it — must ask it
     // identically or the key becomes an affordance that refuses. `null or > 0` reads the unknown balance as
     // owed; it cannot collapse to `!= 0`, since an over-settled order is deliberately negative (Order.cs:88).
-    public bool CanOpenCheckout => !HasAttemptUnderThisRef && OutstandingKopecks is null or > 0;
+    public bool CanOpenCheckout =>
+        (AttemptUnderThisRefStatus is null or not PaymentStatus.Pending) && OutstandingKopecks is null or > 0;
 
     // #3637 — money is owed and an unconsumed attempt already exists under this reference, so the payer can
     // be handed BACK that same checkout. Deliberately Pending-only: `Expired` is a presumption of abandonment
@@ -100,9 +109,14 @@ public sealed class GetPaymentStatusByOrderIdQueryHandler
 
         var settlements = await _payments.GetByOrderAsync(order.Id, query.TenantId, cancellationToken).ConfigureAwait(false);
         var outstanding = order.OutstandingKopecks(settlements.Select(SettlementLine.From));
-        // At most one row can carry a given reference — it is unique per tenant (uq_payments_tenant_order_id,
-        // ADR-0017), which is what makes a provider callback resolve exactly one row.
-        var attemptUnderThisRef = settlements.SingleOrDefault(p => p.ProviderOrderRef == query.OrderId)?.Status;
+        // #3655 — the most recent attempt UNDER THIS SUBJECT REF, not an exact provider-ref string match: a
+        // retried checkout mints its own reference distinct from the subject ref (`query.OrderId`), so past
+        // the first attempt no row's ProviderOrderRef equals it verbatim. `LiqPayAttemptReference.BelongsTo`
+        // recognises both the first attempt and any retry under it, while excluding rows this order carries
+        // under a PREVIOUS subject ref (#3443 — a reschedule) — those must not read as "an attempt exists"
+        // for the NEW ref. `GetByOrderAsync` is ordered by CreatedAt, so the last matching element is newest.
+        var attemptUnderThisRef = settlements
+            .LastOrDefault(p => LiqPayAttemptReference.BelongsTo(p.ProviderOrderRef, query.OrderId))?.Status;
 
         // A settled row outranks a later unsettled one: an order that was paid and then had a second
         // attempt opened against it is paid, and a caller asking "did this go through?" must not be told
