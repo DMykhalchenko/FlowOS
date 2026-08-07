@@ -190,7 +190,7 @@ curl -s http://127.0.0.1:9222/json/version   # → "Browser":"Chrome/151…"
 > on staging reads as a broken auth flow rather than as a user who was never seeded.
 >
 > **What DOES exist on staging** is the #3667 stand — its own demo tenant (`/s/demo-stand`), deliberately
-> not «Сінтез», carrying upcoming **paid**, booking-open classes that are topped up from *today* on every
+> not «Синтез», carrying upcoming **paid**, booking-open classes that are topped up from *today* on every
 > boot rather than seeded once, so the stand cannot age out from under a walk-through:
 >
 > | Setting | Value |
@@ -199,7 +199,7 @@ curl -s http://127.0.0.1:9222/json/version   # → "Browser":"Chrome/151…"
 > | Student (throwaway) | `stand.student@demo.flowos.ua` |
 > | Password (both) | `Demo!Stand#2026` |
 >
-> «Сінтез» itself still carries **no seeded schedule** — that is #3356's ruling, not an omission: its owner
+> «Синтез» itself still carries **no seeded schedule** — that is #3356's ruling, not an omission: its owner
 > authors it, or we never learn whether she can.
 
 Default dev seed (from `DevAdminSeeder.cs`, overridable via `appsettings`) — **local only**, as above:

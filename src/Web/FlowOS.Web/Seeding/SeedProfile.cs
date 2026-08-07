@@ -36,7 +36,7 @@ internal static class SeedProfile
         // #2819 — the single-studio REFERENCE («эталон») profile: «Синтез» / Маргарита Михальченко,
         // Хатха-йога on a 6-month schedule. Kept separate from "demo" so staging can carry only it.
         // #3667 — the reference studio is joined by a DEMO tenant carrying the upcoming paid classes, and
-        // the two must not be confused: «Сінтез» stays exactly as #3356 ruled (no seeded schedule — its
+        // the two must not be confused: «Синтез» stays exactly as #3356 ruled (no seeded schedule — its
         // owner authors it, or we never learn whether she can), while the stand supplies something
         // bookable so a client path can be walked at all. Staging measured 2026-08-06 as five slots, all
         // in the past, and an empty stand reads as broken booking rather than as an empty stand.

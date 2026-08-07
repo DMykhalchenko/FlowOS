@@ -27,17 +27,17 @@ namespace FlowOS.Web.Seeding;
 // PAID class, was unreachable in principle.
 //
 // The cause is structural, not an oversight. The reference seed deliberately creates no schedule
-// (#3356's ruling, and it is the right ruling: «Сінтез»'s schedule is authored by its owner, or we never
+// (#3356's ruling, and it is the right ruling: «Синтез»'s schedule is authored by its owner, or we never
 // learn whether she can). Those five slots were added by hand and simply aged out. So the stand goes
 // empty EVERY FEW DAYS, silently — and an empty stand is indistinguishable from broken booking, which is
 // what makes it expensive: whoever comes to check goes hunting for a defect that does not exist.
 //
 // Two boundaries this scenario is built around:
 //
-// 1. NOTHING IS SEEDED INTO «Сінтез». It is the reference of TRUTH — a real studio opening to real people
+// 1. NOTHING IS SEEDED INTO «Синтез». It is the reference of TRUTH — a real studio opening to real people
 //    on 15.08 — and a throwaway class in its schedule breaks that twice over: the schedule shows a class
 //    that will not happen, and we lose the one tenant of which everything can be said to be true. Demo
-//    tenants exist for exactly this, so the stand is its own tenant and «Сінтез» is untouched.
+//    tenants exist for exactly this, so the stand is its own tenant and «Синтез» is untouched.
 //
 // 2. THE SLOTS ARE TOPPED UP ON EVERY RUN, NOT SEEDED ONCE. Every sibling demo scenario early-returns on
 //    an existing tenant, which is what let the hand-made slots age with nothing noticing. Identity
