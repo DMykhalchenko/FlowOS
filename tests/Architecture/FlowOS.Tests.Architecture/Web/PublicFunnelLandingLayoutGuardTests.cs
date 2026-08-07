@@ -18,9 +18,11 @@ namespace FlowOS.Tests.Architecture.Web;
 /// </para>
 /// <para>
 /// <c>[AllowAnonymous]</c> is the predicate because it is the thing that actually makes a page part
-/// of the funnel. <c>BookingPage</c> lives in the same directory and is <c>[Authorize]</c> (the
-/// conversion point, page-canon §137) — it is correctly out of scope, and it is out of scope for a
-/// reason the code states rather than by being absent from a list.
+/// of the funnel. <c>BookingPage</c> (the conversion point, page-canon §137) was <c>[Authorize]</c>
+/// until #3794, when it moved to <c>[AllowAnonymous]</c> so an anonymous visitor could be told WHY a
+/// slot refuses (already started, doesn't exist) before the sign-in wall — the wall itself now lives
+/// inside the page's own code, not the routing attribute. It is correctly in scope of this sweep as
+/// of that change, and it already carried `@layout LandingLayout`, so nothing here needed to move.
 /// </para>
 /// </remarks>
 public sealed class PublicFunnelLandingLayoutGuardTests
@@ -68,9 +70,9 @@ public sealed class PublicFunnelLandingLayoutGuardTests
         Assert.Contains("StudioClassesPage.razor", pages);
         Assert.Contains("LegalDocumentPage.razor", pages);
 
-        // BookingPage is [Authorize] and must NOT be swept up by the anonymity predicate — the
-        // negative case that proves the predicate discriminates instead of matching everything.
-        Assert.DoesNotContain("BookingPage.razor", pages);
+        // #3794 — BookingPage moved to [AllowAnonymous]; it must now be swept up like any other public
+        // page (and the guard above holds it to `@layout LandingLayout`, which it already declared).
+        Assert.Contains("BookingPage.razor", pages);
     }
 
     private static IEnumerable<(string Name, string Markup)> AnonymousPublicPages() =>

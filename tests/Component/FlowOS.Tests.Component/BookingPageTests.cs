@@ -153,6 +153,20 @@ public sealed class BookingPageTests : FlowOSTestContext
         Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), nav.Uri);
     }
 
+    // Discovery-graph edge (page-canon §6, StorefrontDiscoveryGraphCoverageTests → EdgesOwed["BookingPage.razor"],
+    // #3794): a visitor who lands here — from any state, not just a successful booking — must have a way
+    // back to the studio's schedule. Checked in the AlreadyStarted refusal specifically, since that is the
+    // new state this issue adds: a visitor told "this class already happened" is exactly who needs it most.
+    [Fact]
+    public void AlreadyStartedRefusal_LinksBackToTheStudiosClassList()
+    {
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(null, AlreadyStarted: true), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Contains("bk-error-box", cut.Markup));
+        var backLink = cut.Find(".bk-back-link");
+        Assert.Equal("/s/demo-studio/classes", backLink.GetAttribute("href"));
+    }
+
     private IRenderedComponent<BookingPage> RenderReady(TenantTrialPolicy? trialPolicy)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
