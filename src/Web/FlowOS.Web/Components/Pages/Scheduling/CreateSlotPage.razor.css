@@ -93,3 +93,13 @@
     white-space: nowrap;
     opacity: 0;
 }
+
+/* #3659 — the draft escape hatch is a SAVE action, so it has to be TAPPABLE, not merely visible.
+   The shared `.flow-btn-link` idiom is `display:inline; padding:0`, which measures 12px tall live —
+   right for an inline «додати викладача» link inside a sentence, too thin for a mis-tap-sensitive
+   save on a phone. `display:inline-block` is what makes the padding count at all: under
+   `display:inline` the layout box stays at the line box and the hit target does not grow. */
+.cs-save-as-draft {
+    display: inline-block;
+    padding: 12px 0;
+}
