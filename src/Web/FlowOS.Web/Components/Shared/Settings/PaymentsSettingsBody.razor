@@ -7,6 +7,8 @@
    body reads from has no field for either. Shared verbatim between /admin/settings and
    /practitioner/settings. *@
 
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.Payments.Application.Registry
 @using FlowOS.Modules.Payments.Domain.ValueObjects
@@ -137,8 +139,8 @@ else
                     @bind-Value:after="OnTimingChangedAsync" />
     </section>
 
-    @* #3262 — provider free-trial toggle for newcomers, placed after the payment-timing control as one
-       more settings group. Ships Free mode only; Discounted is applied in Feature B. *@
+    @* #3262/#3643 — provider trial toggle for newcomers, placed after the payment-timing control as one
+       more settings group. Off/Free/Discounted; Discounted reveals a price field (Feature B). *@
     <section class="ps-grp" aria-label="@Shared["PaymentsSettings.TrialHeading"]">
         <div class="ps-grp-head"><span class="lbl">@Shared["PaymentsSettings.TrialHeading"]</span><span class="rule" aria-hidden="true"></span></div>
         <p class="ps-intro">@Shared["PaymentsSettings.TrialIntro"]</p>
@@ -146,11 +148,28 @@ else
         {
             <p class="flow-inline-message flow-inline-message-success" role="status">@_trialMessage</p>
         }
+        @if (!string.IsNullOrWhiteSpace(_trialError))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="status">@_trialError</p>
+        }
         <FlowSelect Label="@Shared["PaymentsSettings.TrialLabel"].Value"
                     Name="trial-class"
                     Options="TrialOptions"
-                    @bind-Value="_trialValue"
-                    @bind-Value:after="OnTrialChangedAsync" />
+                    @bind-Value="_trialValue" />
+        @if (_trialValue == TrialDiscounted)
+        {
+            <FlowLineField Label="@Shared["PaymentsSettings.TrialPriceUah"].Value"
+                           Name="trial-price"
+                           Type="text"
+                           inputmode="decimal"
+                           Value="@_trialPriceText"
+                           OnValueChange="@(e => _trialPriceText = e.Value?.ToString() ?? string.Empty)" />
+        }
+        <div class="ps-actions">
+            <FlowButton Text="@(_trialBusy ? Shared["PaymentsSettings.TrialSaving"] : Shared["PaymentsSettings.TrialSave"])"
+                        Disabled="@(_trialBusy || (_trialValue == TrialDiscounted && !TrialPriceValid))"
+                        Click="OnTrialChangedAsync" />
+        </div>
     </section>
 }
 
@@ -180,21 +199,28 @@ else
         new(((int)PaymentTimingPolicy.Required).ToString(), Shared["PaymentsSettings.TimingRequired"]),
     ];
 
-    // #3262 — provider free-trial toggle (Free mode; Discounted applied in Feature B). The option VALUES are
-    // consts, not string literals, so the FlowSelectOption construction does not trip the dock-key
-    // hardcoded-label guard, which flags a string-literal first argument to a constructor in a .razor
-    // (DockKeyLocalizationGuardTests). The LABELS here come from the localizer.
+    // #3262/#3643 — provider trial mode (Off/Free/Discounted). The option VALUES are consts, not string
+    // literals, so the FlowSelectOption construction does not trip the dock-key hardcoded-label guard,
+    // which flags a string-literal first argument to a constructor in a .razor (DockKeyLocalizationGuardTests).
+    // The LABELS here come from the localizer.
     private const string TrialOff = "0";
-    private const string TrialOn = "1";
+    private const string TrialFree = "1";
+    private const string TrialDiscounted = "2";
     private string _trialValue = TrialOff;
+    private string _trialPriceText = string.Empty;
     private bool _trialBusy;
     private string? _trialMessage;
+    private string? _trialError;
 
     private IReadOnlyList<FlowSelectOption> TrialOptions =>
     [
         new(TrialOff, Shared["PaymentsSettings.TrialDisabled"]),
-        new(TrialOn, Shared["PaymentsSettings.TrialEnabled"]),
+        new(TrialFree, Shared["PaymentsSettings.TrialEnabled"]),
+        new(TrialDiscounted, Shared["PaymentsSettings.TrialDiscounted"]),
     ];
+
+    private bool TrialPriceValid =>
+        decimal.TryParse(_trialPriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var uah) && uah > 0;
 
     protected override async Task OnInitializedAsync()
     {
@@ -226,7 +252,9 @@ else
         _timingValue = ((int)policy).ToString();
 
         var trial = await PaymentsClient.GetTrialClassPolicyAsync(_tenantId, CancellationToken.None);
-        _trialValue = trial.Enabled ? TrialOn : TrialOff;
+        _trialValue = !trial.Enabled ? TrialOff : trial.Mode == TrialPricingMode.Discounted ? TrialDiscounted : TrialFree;
+        if (trial.Mode == TrialPricingMode.Discounted && trial.DiscountedPriceKopecks is { } priceKopecks)
+            _trialPriceText = Money.FromKopecks(priceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
 
         _loading = false;
     }
@@ -251,15 +279,29 @@ else
     private async Task OnTrialChangedAsync()
     {
         if (_trialBusy) return;
+        if (_trialValue == TrialDiscounted && !TrialPriceValid) return;
+
         _trialBusy = true;
         _trialMessage = null;
+        _trialError = null;
         StateHasChanged();
         try
         {
-            // Free mode this slice: enabling stores a Free policy (no price); disabling turns the offer off.
+            var enabled = _trialValue != TrialOff;
+            var mode = _trialValue == TrialDiscounted ? TrialPricingMode.Discounted : TrialPricingMode.Free;
+            // #3643 (Feature B) — a Discounted policy carries the price the studio just entered (UAH → kopecks,
+            // same conversion CreateProductPage uses); a Free or disabled policy carries none, matching
+            // TenantTrialPolicy.Validate's invariant that Free must not carry a stored price.
+            long? discountedPriceKopecks = mode == TrialPricingMode.Discounted
+                ? Money.FromUah(decimal.Parse(_trialPriceText, NumberStyles.Number, CultureInfo.InvariantCulture)).Kopecks
+                : null;
+
             var result = await PaymentsClient.SetTrialClassPolicyAsync(
-                _tenantId, enabled: _trialValue == TrialOn, TrialPricingMode.Free, discountedPriceKopecks: null, CancellationToken.None);
-            _trialMessage = result.Success ? Shared["PaymentsSettings.TrialSaved"].Value : null;
+                _tenantId, enabled, mode, discountedPriceKopecks, CancellationToken.None);
+            if (result.Success)
+                _trialMessage = Shared["PaymentsSettings.TrialSaved"].Value;
+            else
+                _trialError = MapError(result.ErrorCode);
         }
         finally
         {

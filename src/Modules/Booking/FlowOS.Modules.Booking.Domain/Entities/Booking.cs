@@ -43,12 +43,19 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     // a column it would be unfixable after the fact.
     public Guid? MembershipId { get; private set; }
 
-    // #3249 — this booking was claimed as a free trial (Feature A, #3238). A RECORDED FACT, mirroring
-    // MembershipId: the eligibility decision is made once, here, and the booking remembers the outcome so
-    // "was this a trial?" survives without re-deriving it from booking history that has since moved on.
-    // Default false; a booking is only a trial when a caller explicitly requests one and it passes the
-    // eligibility guard below.
+    // #3249 — this booking was claimed as a trial (Feature A #3238 free, Feature B #3643 discounted). A
+    // RECORDED FACT, mirroring MembershipId: the eligibility decision is made once, here, and the booking
+    // remembers the outcome so "was this a trial?" survives without re-deriving it from booking history
+    // that has since moved on. Default false; a booking is only a trial when a caller explicitly requests
+    // one and it passes the eligibility guard below.
     public bool IsTrial { get; private set; }
+
+    // #3643 — which BILLING mode this trial claim was made under. Meaningful only when IsTrial is true;
+    // false for both "not a trial" and "a Free-mode trial" — the two are already told apart by IsTrial
+    // itself, so this field only needs to add the one further distinction billing cares about. Deliberately
+    // NOT the raw price: Booking must not reach Payments, and the price is Payments' state to change without
+    // this aggregate's involvement (a studio may reprice its trial after this booking was claimed).
+    public bool IsDiscountedTrial { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -101,7 +108,9 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
     // only the public entry points (the storefront's own HTTP API, the Telegram bot) resolve the tenant's
     // booking-acceptance gate and pass the real fact; an admin/host/seed caller that never computes it
     // books exactly as before.
-    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false)
+    // #3643 — `trialIsDiscounted` is trailing/defaulted for the same reason: a caller that omits it books a
+    // Free-mode trial (today's only behaviour), so no existing caller's meaning silently changes.
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended, bool bookerIsSlotInstructor, DateTimeOffset slotStartUtc, DateTimeOffset nowUtc, AttributionInfo? attribution = null, Guid? membershipId = null, bool trialRequested = false, bool hasPriorConfirmedBookingInDiscipline = false, bool tenantBookingClosed = false, bool trialIsDiscounted = false)
     {
         if (tenantSuspended)
         {
@@ -131,13 +140,22 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
             throw new InvalidOperationException("trial.not_eligible_for_discipline");
         }
 
+        // A caller cannot mark a non-trial booking discounted — defensive, mirrors the shape of the guard
+        // above: this aggregate is the one place that can refuse it, since the two facts arrive as two
+        // independent booleans from a caller that composed them (Web).
+        if (trialIsDiscounted && !trialRequested)
+        {
+            throw new InvalidOperationException("trial.discounted_flag_without_trial");
+        }
+
         var booking = new Booking(BookingId.New(), tenantId, clientId, slotId, nowUtc, attribution, membershipId);
         booking.AddEvent(new BookingCreated(tenantId, booking.Id, clientId, slotId, nowUtc));
 
         if (trialRequested)
         {
             booking.IsTrial = true;
-            booking.AddEvent(new TrialClassClaimed(tenantId, booking.Id, clientId, slotId, nowUtc));
+            booking.IsDiscountedTrial = trialIsDiscounted;
+            booking.AddEvent(new TrialClassClaimed(tenantId, booking.Id, clientId, slotId, nowUtc, trialIsDiscounted));
         }
 
         return booking;
@@ -162,7 +180,7 @@ public sealed class Booking : ITenantOwned, IHasDomainEvents
 
         Status = BookingStatus.Confirmed;
         ConfirmedAtUtc = DateTimeOffset.UtcNow;
-        AddEvent(new BookingConfirmed(TenantId, Id, ClientId, SlotId, MembershipId, IsTrial, DateTimeOffset.UtcNow));
+        AddEvent(new BookingConfirmed(TenantId, Id, ClientId, SlotId, MembershipId, IsTrial, DateTimeOffset.UtcNow, IsDiscountedTrial));
     }
 
     public void Cancel(DateTimeOffset nowUtc, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode)

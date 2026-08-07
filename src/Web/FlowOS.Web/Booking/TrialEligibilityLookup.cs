@@ -44,8 +44,10 @@ public sealed class TrialEligibilityLookup
         var policy = await _policy
             .HandleAsync(new GetTrialClassPolicyQuery(tenantId), cancellationToken)
             .ConfigureAwait(false);
-        // This slice honours Free only; Discounted is stored but not applied until Feature B.
-        if (!policy.Enabled || policy.Mode != TrialPricingMode.Free)
+        // #3643 (Feature B) — both modes are honoured now. TenantTrialPolicy's own Validate invariant
+        // already guarantees Discounted always carries a positive DiscountedPriceKopecks, so no further
+        // null-check is needed here.
+        if (!policy.Enabled)
             return TrialEligibility.None;
 
         var confirmedSlotIds = await _bookings
@@ -62,13 +64,23 @@ public sealed class TrialEligibilityLookup
         }
 
         // A newcomer in this discipline is offered the trial; a returning student books normally.
-        return new TrialEligibility(TrialApplies: !hasPrior, HasPriorInDiscipline: hasPrior);
+        return new TrialEligibility(
+            TrialApplies: !hasPrior,
+            HasPriorInDiscipline: hasPrior,
+            IsDiscounted: policy.Mode == TrialPricingMode.Discounted,
+            DiscountedPriceKopecks: policy.Mode == TrialPricingMode.Discounted ? policy.DiscountedPriceKopecks : null);
     }
 }
 
-/// The two facts the booking flow needs: whether this booking should be a free trial, and the raw
-/// per-discipline history flag <c>Booking.Create</c> re-guards.
-public readonly record struct TrialEligibility(bool TrialApplies, bool HasPriorInDiscipline)
+/// The facts the booking flow needs: whether this booking should be a trial, which billing mode it would
+/// be claimed under, and the raw per-discipline history flag <c>Booking.Create</c> re-guards.
+///
+/// #3643 — <c>DiscountedPriceKopecks</c> is carried here, not re-read from the policy a second time, so a
+/// caller that must charge online at booking time (BookingPage's immediate LiqPay checkout) prices the
+/// charge off the SAME read that decided the booking is a discounted trial — never off <c>Slot.PriceKopecks</c>,
+/// which is the class's full price and would silently overcharge a discounted-trial newcomer the moment the
+/// two diverge (the case #3643 exists to introduce).
+public readonly record struct TrialEligibility(bool TrialApplies, bool HasPriorInDiscipline, bool IsDiscounted, long? DiscountedPriceKopecks = null)
 {
-    public static TrialEligibility None { get; } = new(false, false);
+    public static TrialEligibility None { get; } = new(false, false, false, null);
 }

@@ -452,10 +452,10 @@
     <value>Payment timing saved.</value>
   </data>
   <data name="PaymentsSettings.TrialHeading" xml:space="preserve">
-    <value>Free trial class</value>
+    <value>Trial class for newcomers</value>
   </data>
   <data name="PaymentsSettings.TrialIntro" xml:space="preserve">
-    <value>Let a newcomer take one free trial class in a discipline they haven't attended before.</value>
+    <value>Let a newcomer take one trial class, free or at a discount, in a discipline they haven't attended before.</value>
   </data>
   <data name="PaymentsSettings.TrialLabel" xml:space="preserve">
     <value>Trial for newcomers</value>
@@ -465,6 +465,18 @@
   </data>
   <data name="PaymentsSettings.TrialEnabled" xml:space="preserve">
     <value>On (free)</value>
+  </data>
+  <data name="PaymentsSettings.TrialDiscounted" xml:space="preserve">
+    <value>On (discounted price)</value>
+  </data>
+  <data name="PaymentsSettings.TrialPriceUah" xml:space="preserve">
+    <value>Trial price, UAH</value>
+  </data>
+  <data name="PaymentsSettings.TrialSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="PaymentsSettings.TrialSaving" xml:space="preserve">
+    <value>Saving…</value>
   </data>
   <data name="PaymentsSettings.TrialSaved" xml:space="preserve">
     <value>Trial-class setting saved.</value>

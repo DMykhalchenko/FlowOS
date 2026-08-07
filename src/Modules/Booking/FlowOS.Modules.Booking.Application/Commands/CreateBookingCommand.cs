@@ -32,7 +32,10 @@ public sealed record CreateBookingCommand(
     // cannot reference Platform. Trailing and defaulted like the trial facts above, for the same reason —
     // only a caller that actually resolves the gate (the public storefront's HTTP API, the Telegram bot)
     // passes true; every other caller books exactly as it did before this field existed.
-    bool TenantBookingClosed = false);
+    bool TenantBookingClosed = false,
+    // #3643 (Feature B) — which billing mode the caller resolved this trial claim under. Trailing/defaulted
+    // like its siblings above so a caller that omits it books a Free-mode trial (today's only behaviour).
+    bool TrialIsDiscounted = false);
 
 public sealed class CreateBookingHandler
 {
@@ -69,7 +72,7 @@ public sealed class CreateBookingHandler
         // #3106 — the membership travels the last step. It was validated above and then dropped; the
         // booking now REMEMBERS which one admitted this person, so consumption (#3104) spends from the
         // same one rather than resolving a second time against a later state of the data.
-        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed);
+        var booking = BookingAggregate.Create(command.TenantId, command.ClientId, command.SlotId, command.TenantSuspended, command.BookerIsSlotInstructor, command.SlotStartUtc, _clock.GetUtcNow(), command.Attribution, command.MembershipId, command.TrialRequested, command.HasPriorConfirmedBookingInDiscipline, command.TenantBookingClosed, command.TrialIsDiscounted);
         booking.Confirm(command.SlotCapacity - confirmedCount, duplicateActive);
 
         await _repository.AddAsync(booking, cancellationToken).ConfigureAwait(false);

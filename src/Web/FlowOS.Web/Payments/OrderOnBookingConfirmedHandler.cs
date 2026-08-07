@@ -30,6 +30,7 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
     private readonly OrderProvisioner _provisioner;
     private readonly IScheduleSlotRepository _slots;
     private readonly IClientRepository _clients;
+    private readonly ITenantTrialPolicyRepository _trialPolicies;
     private readonly ILogger<OrderOnBookingConfirmedHandler> _logger;
 
     public OrderOnBookingConfirmedHandler(
@@ -37,12 +38,14 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         OrderProvisioner provisioner,
         IScheduleSlotRepository slots,
         IClientRepository clients,
+        ITenantTrialPolicyRepository trialPolicies,
         ILogger<OrderOnBookingConfirmedHandler> logger)
     {
         _orders = orders;
         _provisioner = provisioner;
         _slots = slots;
         _clients = clients;
+        _trialPolicies = trialPolicies;
         _logger = logger;
     }
 
@@ -65,13 +68,9 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         // the domain level: any later provision attempt finds the existing order and every settled-check
         // refuses it, with Payments never needing to see MembershipId or IsTrial itself.
         //
-        // The membership and trial guards are unconditional on IsTrial, not on TrialPricingMode.Free —
-        // Booking has no notion of pricing modes, only "was this claimed as a trial". Correct today only
-        // because TrialEligibilityLookup:48 is the sole place IsTrial=true gets requested, and it honours
-        // Free only (Discounted is stored but not applied until Feature B, #3643). If Feature B ever marks a
-        // Discounted-mode booking as trial too, this would silently zero out its nonzero discounted price —
-        // the same class of bug #3674 fixed, mirrored. A Discounted trial must carry its own signal on the
-        // event (the discounted amount, not a reused IsTrial), not reuse this one.
+        // #3643 (Feature B) — IsTrial alone is no longer "owes nothing": a Discounted-mode trial claim also
+        // sets IsTrial (needed so the once-per-newcomer/discipline guards keep applying to it), so billing
+        // must ask the DISTINCT IsDiscountedTrial signal, never IsTrial itself, for what a trial claim owes.
         var amountDueKopecks = 0L;
         var description = "Booking";
 
@@ -89,6 +88,20 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
             {
                 amountDueKopecks = priceKopecks;
                 description = slot.Title;
+            }
+        }
+        else if (payload.IsTrial && payload.IsDiscountedTrial)
+        {
+            // The discounted price is read HERE, fresh, at confirmation — never carried on the event —
+            // exactly as the non-trial branch above reads the slot's price at confirmation rather than
+            // trusting a number baked in earlier. If the studio disabled or repriced the policy between the
+            // claim and this drain, this falls through to the zero-debt default rather than inventing an
+            // amount: an outbox handler must never throw over a policy edit race, only over unreadable data.
+            var policy = await _trialPolicies.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+            if (policy is { Enabled: true, Mode: TrialPricingMode.Discounted, DiscountedPriceKopecks: { } discountedPriceKopecks } && discountedPriceKopecks > 0)
+            {
+                amountDueKopecks = discountedPriceKopecks;
+                description = "Trial class (discounted)";
             }
         }
 
@@ -128,7 +141,8 @@ public sealed class OrderOnBookingConfirmedHandler : IOutboxEventHandler
         GuidValue SlotId,
         Guid? MembershipId,
         bool IsTrial,
-        DateTimeOffset OccurredAtUtc);
+        DateTimeOffset OccurredAtUtc,
+        bool IsDiscountedTrial = false);
 
     private sealed record GuidValue(Guid Value);
 }

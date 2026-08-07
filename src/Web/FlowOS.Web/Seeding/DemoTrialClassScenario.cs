@@ -149,8 +149,8 @@ internal sealed class DemoTrialClassScenario : ISeedScenario
     {
         await services.GetRequiredService<SetTrialClassPolicyHandler>()
             .HandleAsync(
-                // Free, not Discounted: Feature A honours Free only — Discounted is stored and not applied
-                // until Feature B, so a Discounted policy here would seed a badge that never renders.
+                // Free, not Discounted: this is a walk-through of the free-trial path specifically; both
+                // modes are honoured now (#3643), Discounted is just not what this demo scenario seeds.
                 new SetTrialClassPolicyCommand(tenantId, Enabled: true, TrialPricingMode.Free, DiscountedPriceKopecks: null),
                 cancellationToken)
             .ConfigureAwait(false);

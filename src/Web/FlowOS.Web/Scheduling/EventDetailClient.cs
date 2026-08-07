@@ -279,7 +279,8 @@ public sealed class EventDetailClient : IEventDetailClient
                     SlotStartUtc: detail.StartUtc,
                     MembershipId: membershipId,
                     TrialRequested: trial.TrialApplies,
-                    HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline),
+                    HasPriorConfirmedBookingInDiscipline: trial.HasPriorInDiscipline,
+                    TrialIsDiscounted: trial.IsDiscounted),
                 cancellationToken).ConfigureAwait(false);
 
             // The booking.confirmed notification USED to be requested here, by hand, in a try/catch

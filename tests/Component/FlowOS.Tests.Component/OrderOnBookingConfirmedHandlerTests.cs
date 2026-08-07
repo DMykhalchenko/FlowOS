@@ -100,6 +100,57 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // #3643 (Feature B) — the exact trap the issue's review comments warned about: IsTrial alone must not
+    // mean "owes nothing" once Discounted exists, or this handler would silently stop billing the
+    // discounted price. The Free-mode trial in the SAME run is the control: it must still get the zero-debt
+    // tombstone, so this test would fail for the wrong reason if the fix over-corrected and started billing
+    // every trial.
+    [Fact]
+    public async Task DiscountedTrialBooking_OnAPricedSlot_ProvisionsAnOrderForTheDiscountedPrice()
+    {
+        var orders = OrderRepository();
+        var trialPolicies = TrialPolicyRepository(enabled: true, TrialPricingMode.Discounted, discountedPriceKopecks: 15000);
+
+        await Handler(orders, PricedSlot(35000), trialPolicies: trialPolicies)
+            .HandleAsync(Message(isTrial: true, isDiscountedTrial: true), CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Equal(15000, order.AmountDueKopecks);
+        await orders.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task FreeTrialBooking_InTheSameRun_StillGetsAZeroDebtOrder()
+    {
+        var orders = OrderRepository();
+        var trialPolicies = TrialPolicyRepository(enabled: true, TrialPricingMode.Discounted, discountedPriceKopecks: 15000);
+
+        await Handler(orders, PricedSlot(35000), trialPolicies: trialPolicies)
+            .HandleAsync(Message(isTrial: true, isDiscountedTrial: false), CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Equal(0, order.AmountDueKopecks);
+        Assert.True(order.IsSettled([]));
+    }
+
+    // A policy edited (repriced, disabled, or switched back to Free) between the claim and this drain must
+    // not invent an amount — the handler falls through to the zero-debt default rather than throwing or
+    // guessing, since an outbox handler exception over a policy-edit race would jam retries, not surface a
+    // code defect.
+    [Fact]
+    public async Task DiscountedTrialBooking_WhenThePolicyNoLongerAppliesAtDrainTime_FallsThroughToAZeroDebtOrder()
+    {
+        var orders = OrderRepository();
+        var trialPolicies = TrialPolicyRepository(enabled: false, TrialPricingMode.Discounted, discountedPriceKopecks: 15000);
+
+        await Handler(orders, PricedSlot(35000), trialPolicies: trialPolicies)
+            .HandleAsync(Message(isTrial: true, isDiscountedTrial: true), CancellationToken.None);
+
+        var order = Captured(orders);
+        Assert.Equal(0, order.AmountDueKopecks);
+        Assert.True(order.IsSettled([]));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(0L)]
@@ -158,7 +209,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         Assert.Equal(_clientId, Captured(orders).ClientId.Value);
     }
 
-    private OutboxMessage Message(Guid? membershipId = null, bool isTrial = false) =>
+    private OutboxMessage Message(Guid? membershipId = null, bool isTrial = false, bool isDiscountedTrial = false) =>
         OutboxMessage.For(
             _tenant,
             "FlowOS.Modules.Booking.Domain.Events.BookingConfirmed",
@@ -169,11 +220,12 @@ public sealed class OrderOnBookingConfirmedHandlerTests
                 new BookingSlotId(_slotId),
                 membershipId,
                 isTrial,
-                DateTimeOffset.UtcNow)),
+                DateTimeOffset.UtcNow,
+                isDiscountedTrial)),
             DateTimeOffset.UtcNow);
 
     private OrderOnBookingConfirmedHandler Handler(
-        IOrderRepository orders, ScheduleSlot? slot, Client? client = null)
+        IOrderRepository orders, ScheduleSlot? slot, Client? client = null, ITenantTrialPolicyRepository? trialPolicies = null)
     {
         var slots = Substitute.For<IScheduleSlotRepository>();
         slots.FindAsync(Arg.Any<ScheduleSlotId>(), Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(slot);
@@ -183,6 +235,7 @@ public sealed class OrderOnBookingConfirmedHandlerTests
 
         return new OrderOnBookingConfirmedHandler(
             orders, new OrderProvisioner(orders), slots, clients,
+            trialPolicies ?? Substitute.For<ITenantTrialPolicyRepository>(),
             NullLogger<OrderOnBookingConfirmedHandler>.Instance);
     }
 
@@ -192,6 +245,14 @@ public sealed class OrderOnBookingConfirmedHandlerTests
         orders.FindBySubjectRefAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((Order?)null);
         return orders;
+    }
+
+    private ITenantTrialPolicyRepository TrialPolicyRepository(bool enabled, TrialPricingMode mode, long? discountedPriceKopecks)
+    {
+        var policy = TenantTrialPolicy.Create(_tenant, enabled, mode, discountedPriceKopecks, DateTimeOffset.UtcNow);
+        var repository = Substitute.For<ITenantTrialPolicyRepository>();
+        repository.FindByTenantAsync(_tenant, Arg.Any<CancellationToken>()).Returns(policy);
+        return repository;
     }
 
     private static Order Captured(IOrderRepository orders) =>

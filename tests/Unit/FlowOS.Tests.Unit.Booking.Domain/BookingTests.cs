@@ -315,8 +315,44 @@ public sealed class BookingTests
             trialRequested: true, hasPriorConfirmedBookingInDiscipline: false);
 
         Assert.True(booking.IsTrial);
+        Assert.False(booking.IsDiscountedTrial);
         Assert.Single(booking.DomainEvents.OfType<TrialClassClaimed>());
         Assert.Single(booking.DomainEvents.OfType<BookingCreated>());
+    }
+
+    // #3643 (Feature B) — a Discounted-mode claim is still a trial (the once-per-newcomer/discipline
+    // guards must keep applying), but it records the distinct fact so billing does not read it as free.
+    [Fact]
+    public void Create_WhenTrialRequestedAsDiscounted_RecordsIsDiscountedTrial()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
+            tenantSuspended: false, bookerIsSlotInstructor: false,
+            slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
+            trialRequested: true, hasPriorConfirmedBookingInDiscipline: false, trialIsDiscounted: true);
+
+        Assert.True(booking.IsTrial);
+        Assert.True(booking.IsDiscountedTrial);
+        var claimed = Assert.Single(booking.DomainEvents.OfType<TrialClassClaimed>());
+        Assert.True(claimed.IsDiscountedTrial);
+        var confirmed = booking;
+        confirmed.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
+        var raised = Assert.Single(confirmed.DomainEvents.OfType<BookingConfirmed>());
+        Assert.True(raised.IsTrial);
+        Assert.True(raised.IsDiscountedTrial);
+    }
+
+    // Defensive: a caller cannot mark a non-trial booking discounted. The two facts arrive as independent
+    // booleans from the Web composition, so this aggregate is the one place that can refuse the mismatch.
+    [Fact]
+    public void Create_WhenDiscountedButNotTrialRequested_ThrowsDiscountedFlagWithoutTrial()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(),
+                tenantSuspended: false, bookerIsSlotInstructor: false,
+                slotStartUtc: DateTimeOffset.UtcNow.AddHours(1), nowUtc: DateTimeOffset.UtcNow,
+                trialRequested: false, trialIsDiscounted: true));
+
+        Assert.Equal("trial.discounted_flag_without_trial", ex.Message);
     }
 
     // The eligibility invariant, enforced in the aggregate so no caller can bypass it: a prior CONFIRMED
