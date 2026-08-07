@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Infrastructure.Outbox;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.Entities;
@@ -18,6 +19,7 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -146,6 +148,57 @@ public sealed class EventDetailClientTests
         Assert.Single(bookings.Added);
     }
 
+    // #3675 — a booked page reloading itself (LoadAsync, right after RegisterAsync returns) used to race
+    // the BACKGROUND OutboxDrainWorker (5s idle poll): BookingConfirmed hadn't drained yet, so the Order
+    // OwesPayment reads didn't exist, and the «Оплатити» key never rendered — only a page reload MINUTES
+    // later (by which point the worker had caught up) showed it. This proves the fix directly: when an
+    // OutboxDrainer is available, RegisterAsync drains it inline before returning, so a message pending at
+    // the moment of the call is handled by the time the caller's own next read runs — no background tick
+    // required. Uses a marker event/handler rather than a real BookingConfirmed payload: what this test
+    // owns is "RegisterAsync reaches the drainer", not the interceptor wiring that writes real rows (that
+    // is exercised elsewhere, e.g. PaymentHandoffScenario).
+    [Fact]
+    public async Task RegisterAsync_DrainsAnyPendingOutboxMessage_BeforeReturning()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var slotId = ScheduleSlotId.New();
+        var slots = new FakeScheduleSlotRepository(SeedSlot(tenantId, slotId));
+        var clients = new FakeClientRepository();
+        var bookings = new FakeBookingRepository();
+        var notifications = new FakeNotificationRepository();
+
+        await using var outboxDb = new OutboxDbContext(
+            new DbContextOptionsBuilder<OutboxDbContext>()
+                .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+                .Options);
+        outboxDb.Messages.Add(OutboxMessage.For(tenantId, "test.marker", "{}", DateTimeOffset.UtcNow));
+        await outboxDb.SaveChangesAsync();
+
+        var handler = new SpyOutboxEventHandler("test.marker");
+        var drainer = new OutboxDrainer(outboxDb, [handler], TimeProvider.System, NullLogger<OutboxDrainer>.Instance);
+
+        var client = BuildClient(slots, clients, bookings, notifications, extraServices: services =>
+            services.AddScoped(_ => drainer));
+
+        var outcome = await client.RegisterAsync(slotId.Value, actorId, "student@example.com", BookingPayTiming.PayAfter, CancellationToken.None);
+
+        Assert.Equal(RegisterOutcome.Booked, outcome);
+        Assert.True(handler.Invoked);
+    }
+
+    private sealed class SpyOutboxEventHandler(string eventType) : IOutboxEventHandler
+    {
+        public bool Invoked { get; private set; }
+        public string EventType { get; } = eventType;
+
+        public Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+        {
+            Invoked = true;
+            return Task.CompletedTask;
+        }
+    }
+
     [Fact]
     public async Task JoinWaitlistAsync_TenantBookingClosed_ReturnsFailed_MintsNoClient()
     {
@@ -191,7 +244,8 @@ public sealed class EventDetailClientTests
         IClientRepository clients,
         IBookingRepository bookings,
         INotificationRepository notifications,
-        bool bookingOpen = true)
+        bool bookingOpen = true,
+        Action<ServiceCollection>? extraServices = null)
     {
         var services = new ServiceCollection();
         services.AddScoped<GetEventDetailHandler>(_ =>
@@ -206,6 +260,10 @@ public sealed class EventDetailClientTests
         services.AddScoped<CancelBookingHandler>(_ => new CancelBookingHandler(bookings));
         services.AddScoped(_ => BuildMembershipLookup());
         services.AddScoped(_ => BuildTrialEligibilityLookup(bookings, slots));
+        // #3675 — deliberately NOT registered by default: OutboxDrainer is unavailable in most of these
+        // fake-DI tests (no EF-backed outbox), and RegisterAsync must tolerate that (GetService, not
+        // GetRequiredService). Only the test above opts in, with a real EF-InMemory-backed one.
+        extraServices?.Invoke(services);
 
         var provider = services.BuildServiceProvider();
         return new EventDetailClient(provider.GetRequiredService<IServiceScopeFactory>());

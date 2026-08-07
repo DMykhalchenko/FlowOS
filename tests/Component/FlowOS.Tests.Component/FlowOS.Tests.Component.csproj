@@ -14,6 +14,9 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="bunit" />
+    <!-- #3675 — EventDetailClientTests exercises a real OutboxDrainer against a real (InMemory-provider)
+         OutboxDbContext, not a fake, since OutboxDrainer is sealed and cannot be substituted. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <!-- Repository PORTS only (#2559) — never a domain aggregate. Aggregates are tested for real. -->
     <PackageReference Include="NSubstitute" />
