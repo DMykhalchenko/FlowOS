@@ -189,6 +189,18 @@
 
 Якщо ви не створювали цей акаунт, просто проігноруйте цей лист.</value>
   </data>
+  <data name="Email.ConversionLead.Subject" xml:space="preserve">
+    <value>Новий лід «Приведіть FlowOS у своє місто» — {0}</value>
+  </data>
+  <data name="Email.ConversionLead.Body" xml:space="preserve">
+    <value>Відвідувач залишив контакт на /bring-flowos:
+
+Ім'я: {0}
+Email: {1}
+Місто: {2}
+Напрям: {3}
+Надіслано: {4:u}</value>
+  </data>
   <data name="ForgotPassword.Hint" xml:space="preserve">
     <value>Введіть ваш email, і ми надішлемо посилання для скидання пароля.</value>
   </data>

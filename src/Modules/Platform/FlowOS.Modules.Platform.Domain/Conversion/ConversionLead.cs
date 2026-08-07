@@ -91,7 +91,8 @@ public sealed class ConversionLead : IHasDomainEvents
         var lead = new ConversionLead(
             ConversionLeadId.New(), trimmedName, parsedEmail, trimmedCity, normalizedDiscipline, attribution, now);
 
-        lead._domainEvents.Add(new ConversionLeadCaptured(lead.Id, parsedEmail, trimmedCity, now));
+        lead._domainEvents.Add(new ConversionLeadCaptured(
+            lead.Id, trimmedName, parsedEmail, trimmedCity, normalizedDiscipline, now));
         return lead;
     }
 
