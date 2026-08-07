@@ -1,0 +1,211 @@
+using System.Security.Claims;
+using Bunit;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Payments.Application.Commands;
+using FlowOS.Modules.Payments.Application.Orders;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Application.Security;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Booking;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Pages.Public;
+using FlowOS.Web.Payments;
+using FlowOS.Web.Scheduling;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #3767 — the public booking page's pre-confirm price must read the amount the order will actually be
+// billed at. A Discounted-mode trial newcomer's order is provisioned at TrialEligibility.DiscountedPriceKopecks
+// (see ConfirmAsync / TrialEligibilityLookupTests), but before this fix the page's own price line was sourced
+// from Slot.PriceKopecks — the class's full price — so a newcomer decided whether to book off a number the
+// order never charged.
+public sealed class BookingPageTests : FlowOSTestContext
+{
+    private static readonly Guid SlotId = Guid.NewGuid();
+    private static readonly TenantId Tenant = new(Guid.NewGuid());
+    private static readonly Guid ActorId = Guid.NewGuid();
+    private const string Discipline = "hatha-yoga";
+    private const long FullPriceKopecks = 35_000;   // 350 ₴
+    private const long DiscountedPriceKopecks = 10_000; // 100 ₴
+
+    private static ClaimsPrincipal StudentUser() => new(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, ActorId.ToString()),
+            new Claim(ClaimTypes.NameIdentifier, ActorId.ToString()),
+            new Claim(ClaimTypes.Email, "student@example.com"),
+        ], "test"));
+
+    private IRenderedComponent<BookingPage> RenderReady(TenantTrialPolicy? trialPolicy)
+    {
+        Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
+        Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
+
+        // Optional pay-timing + a connected LiqPay provider so BookingPayFlow.Choice is resolved and the
+        // pre-confirm price row (bk-pay-price) actually renders — under the default (Off) test fixture the
+        // row is gated off entirely, which would make this fix untestable.
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOptionalPayments());
+        Services.AddScoped<ITenantStatusQuery>(_ => Substitute.For<ITenantStatusQuery>());
+
+        var policies = Substitute.For<ITenantTrialPolicyRepository>();
+        policies.FindByTenantAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(trialPolicy);
+        var bookings = Substitute.For<IBookingRepository>();
+        bookings.GetConfirmedSlotIdsByClientAsync(
+                Arg.Any<TenantId>(), Arg.Any<FlowOS.Modules.Booking.Domain.ValueObjects.ClientId>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        Services.AddScoped(_ => new TrialEligibilityLookup(new GetTrialClassPolicyQueryHandler(policies), bookings, slots));
+
+        var clients = Substitute.For<IClientRepository>();
+        Services.AddScoped(_ => clients);
+        Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
+
+        // Never invoked in the Ready state (nothing here clicks Confirm) — registered only so the page's
+        // @inject properties resolve.
+        Services.AddScoped(_ => new CreateBookingHandler(Substitute.For<IBookingRepository>()));
+        Services.AddScoped(_ => new GenerateLiqPayCheckoutHandler(
+            Substitute.For<IPaymentRepository>(),
+            new OrderProvisioner(Substitute.For<IOrderRepository>()),
+            Substitute.For<ILiqPaySignatureService>(),
+            Substitute.For<IPaymentProviderCredentialResolver>(),
+            NullLogger<GenerateLiqPayCheckoutHandler>.Instance));
+        Services.AddScoped(_ => new IsActorSlotInstructorHandler(
+            Substitute.For<IScheduleSlotRepository>(), Substitute.For<IStudioInstructorRepository>()));
+        Services.AddScoped(_ => new GetPaymentStatusByOrderIdQueryHandler(
+            Substitute.For<IPaymentRepository>(), Substitute.For<IOrderRepository>()));
+        Services.AddScoped(_ => new GetBookingByIdQueryHandler(Substitute.For<IBookingRepository>()));
+        Services.AddScoped(_ => new UsableMembershipLookup(
+            new GetUsableMembershipQueryHandler(Substitute.For<IMembershipRepository>()),
+            Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>()));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(StudentUser())))
+            .AddChildContent<BookingPage>(cps => cps
+                .Add(p => p.Slug, "demo-studio")
+                .Add(p => p.SlotId, SlotId)));
+
+        cut.WaitForAssertion(() => Assert.Contains("bk-confirm-btn", cut.Markup));
+        return cut.FindComponent<BookingPage>();
+    }
+
+    [Fact]
+    public void DiscountedTrial_PreConfirmPrice_IsTheDiscountedAmount_NotTheFullSlotPrice()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks, DateTimeOffset.UtcNow);
+
+        var cut = RenderReady(policy);
+
+        Assert.Contains("100 ₴", cut.Markup);
+        Assert.DoesNotContain("350 ₴", cut.Markup);
+    }
+
+    [Fact]
+    public void DiscountedTrial_ShowsTheDiscountedBadge_NotTheFreeTrialBadge()
+    {
+        var policy = TenantTrialPolicy.Create(Tenant, enabled: true, TrialPricingMode.Discounted, DiscountedPriceKopecks, DateTimeOffset.UtcNow);
+
+        var cut = RenderReady(policy);
+
+        Assert.Contains(cut.FindAll(".bk-trial-badge"), b => b.TextContent.Trim() == "Discounted first class");
+        Assert.DoesNotContain(cut.FindAll(".bk-trial-badge"), b => b.TextContent.Trim() == "Free trial");
+    }
+
+    // Control: no trial policy at all — the page must still show the class's own full price, unchanged
+    // by this fix, so a non-eligible booking is not accidentally discounted by it.
+    [Fact]
+    public void NoTrialPolicy_PreConfirmPrice_IsTheFullSlotPrice()
+    {
+        var cut = RenderReady(trialPolicy: null);
+
+        Assert.Contains("350 ₴", cut.Markup);
+        Assert.Empty(cut.FindAll(".bk-trial-badge"));
+    }
+
+    private sealed class FakePublicScheduleClient : IPublicScheduleClient
+    {
+        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
+            string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>)>(("Demo Studio", []));
+
+        public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
+            string tenantSlug, CancellationToken cancellationToken)
+            => Task.FromResult<(string?, IReadOnlyList<AvailableSlotDto>)>(("Demo Studio", []));
+
+        public Task<PublicSlotDetail?> GetSlotDetailAsync(string tenantSlug, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<PublicSlotDetail?>(new PublicSlotDetail(
+                SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+                10, 5, "Demo Studio", Tenant, FullPriceKopecks, Discipline));
+
+        public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
+            => Task.FromResult<StudioNapProfile?>(null);
+    }
+
+    // The page always checks for a resumable owed payment / a returned booking before rendering Ready; a
+    // newcomer with no prior booking answers null to both, same as a real first-time visitor.
+    private sealed class NoResumeEventDetailClient : IEventDetailClient
+    {
+        public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<bool> HasUsableMembershipAsync(Guid tenantId, PlatformActorId actor, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+            => Task.FromResult<Guid?>(null);
+        public Task<bool> IsMyBookingTrialAsync(Guid slotId, Guid bookingId, PlatformActorId actor, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<bool> GetTrialEligibilityAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<BookingPaymentState?> GetBookingPaymentStateAsync(Guid slotId, Guid bookingId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<LiqPayCheckoutResult?> InitiateBookingPaymentAsync(
+            Guid slotId, Guid bookingId, PlatformActorId actor, string callbackUrl, string returnUrl, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class ConnectedOptionalPayments : IPaymentProviderConnectionsClient
+    {
+        public Task<IReadOnlyList<PaymentProviderConnectionDto>> GetConnectionsAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PaymentProviderConnectionDto>>([
+                new PaymentProviderConnectionDto(
+                    Guid.NewGuid(), PaymentProvider.LiqPay.ToString(), "Connected", 1,
+                    null, null, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null)
+            ]);
+
+        public Task<PaymentTimingPolicy> GetPaymentTimingPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult(PaymentTimingPolicy.Optional);
+
+        public Task<PaymentsAdminResult> ConnectAsync(Guid tenantId, PaymentProvider provider, string credential, Guid connectedByUserId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> RotateAsync(Guid tenantId, PaymentProvider provider, string newCredential, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> UpdatePayoutAsync(Guid tenantId, PaymentProvider provider, string maskedAccountDisplay, string? recipientDisplayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> DisconnectAsync(Guid tenantId, PaymentProvider provider, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> SetPaymentTimingPolicyAsync(Guid tenantId, PaymentTimingPolicy policy, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<FlowOS.Modules.Payments.Application.Queries.TrialClassPolicyResult> GetTrialClassPolicyAsync(Guid tenantId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<PaymentsAdminResult> SetTrialClassPolicyAsync(Guid tenantId, bool enabled, FlowOS.Modules.Payments.Domain.ValueObjects.TrialPricingMode mode, long? discountedPriceKopecks, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+}

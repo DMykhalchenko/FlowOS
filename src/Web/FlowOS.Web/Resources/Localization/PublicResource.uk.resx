@@ -1873,6 +1873,9 @@
   <data name="Detail.TrialBadge" xml:space="preserve">
     <value>Безкоштовне пробне</value>
   </data>
+  <data name="Detail.DiscountedTrialBadge" xml:space="preserve">
+    <value>Знижка на перше заняття</value>
+  </data>
   <data name="Detail.NoSpotsLeft" xml:space="preserve">
     <value>Немає вільних місць</value>
   </data>
