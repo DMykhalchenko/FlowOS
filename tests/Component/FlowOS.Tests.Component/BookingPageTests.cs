@@ -50,6 +50,123 @@ public sealed class BookingPageTests : FlowOSTestContext
             new Claim(ClaimTypes.Email, "student@example.com"),
         ], "test"));
 
+    private static ClaimsPrincipal AnonymousUser() => new(new ClaimsIdentity());
+
+    // #3794 — the only services a component's @inject properties strictly need registered are the ones
+    // resolved by DI at construction; a NotFound/AlreadyStarted/redirect render never calls any of the
+    // Ready-state handlers, so NotSupportedException-throwing fakes are enough to prove they're never hit.
+    private (IRenderedComponent<BookingPage> Cut, NavigationManager Nav) RenderWithLookup(
+        PublicSlotLookup lookup, ClaimsPrincipal user)
+    {
+        Services.AddSingleton<IPublicScheduleClient>(new FixedLookupScheduleClient(lookup));
+        Services.AddScoped<IEventDetailClient>(_ => new NoResumeEventDetailClient());
+        Services.AddSingleton<IPaymentProviderConnectionsClient>(new ConnectedOptionalPayments());
+        Services.AddScoped<ITenantStatusQuery>(_ => Substitute.For<ITenantStatusQuery>());
+
+        var policies = Substitute.For<ITenantTrialPolicyRepository>();
+        var bookings = Substitute.For<IBookingRepository>();
+        var slots = Substitute.For<IScheduleSlotRepository>();
+        Services.AddScoped(_ => new TrialEligibilityLookup(new GetTrialClassPolicyQueryHandler(policies), bookings, slots));
+
+        var clients = Substitute.For<IClientRepository>();
+        Services.AddScoped(_ => clients);
+        Services.AddScoped(sp => new ResolveOrCreateLinkedClientHandler(sp.GetRequiredService<IClientRepository>()));
+
+        Services.AddScoped(_ => new CreateBookingHandler(Substitute.For<IBookingRepository>()));
+        Services.AddScoped(_ => new GenerateLiqPayCheckoutHandler(
+            Substitute.For<IPaymentRepository>(),
+            new OrderProvisioner(Substitute.For<IOrderRepository>()),
+            Substitute.For<ILiqPaySignatureService>(),
+            Substitute.For<IPaymentProviderCredentialResolver>(),
+            NullLogger<GenerateLiqPayCheckoutHandler>.Instance));
+        Services.AddScoped(_ => new IsActorSlotInstructorHandler(
+            Substitute.For<IScheduleSlotRepository>(), Substitute.For<IStudioInstructorRepository>()));
+        Services.AddScoped(_ => new GetPaymentStatusByOrderIdQueryHandler(
+            Substitute.For<IPaymentRepository>(), Substitute.For<IOrderRepository>()));
+        Services.AddScoped(_ => new GetBookingByIdQueryHandler(Substitute.For<IBookingRepository>()));
+        Services.AddScoped(_ => new UsableMembershipLookup(
+            new GetUsableMembershipQueryHandler(Substitute.For<IMembershipRepository>()),
+            Services.GetRequiredService<FlowOS.Web.Scheduling.StudioTime>()));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(ps => ps
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<BookingPage>(cps => cps
+                .Add(p => p.Slug, "demo-studio")
+                .Add(p => p.SlotId, SlotId)));
+
+        return (cut.FindComponent<BookingPage>(), Services.GetRequiredService<NavigationManager>());
+    }
+
+    private sealed class FixedLookupScheduleClient(PublicSlotLookup lookup) : IPublicScheduleClient
+    {
+        public Task<(string? StudioName, IReadOnlyList<PublicClassSlot> Slots)> GetPublicCalendarAsync(
+            string tenantSlug, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<(string?, IReadOnlyList<PublicClassSlot>)>(("Demo Studio", []));
+
+        public Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
+            string tenantSlug, CancellationToken cancellationToken)
+            => Task.FromResult<(string?, IReadOnlyList<AvailableSlotDto>)>(("Demo Studio", []));
+
+        public Task<PublicSlotLookup> GetSlotDetailAsync(string tenantSlug, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult(lookup);
+
+        public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
+            => Task.FromResult<StudioNapProfile?>(null);
+    }
+
+    // #3794 — the reporter's core finding on #3747: hitting a real-but-passed slot must NOT read like
+    // hitting a nonexistent one, and neither must send an anonymous visitor to sign in before saying why.
+    [Fact]
+    public void AnonymousVisitor_AlreadyStartedSlot_SeesReasonInsteadOfSignInRedirect()
+    {
+        var (cut, nav) = RenderWithLookup(new PublicSlotLookup(null, AlreadyStarted: true), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Contains("bk-error-box", cut.Markup));
+        Assert.Contains("This class has already started", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("/account/sign-in", nav.Uri);
+    }
+
+    // Control distinguishing the two #3747 examples: a slot that genuinely does not exist keeps the
+    // pre-existing generic NotFound copy, never the AlreadyStarted one.
+    [Fact]
+    public void AnonymousVisitor_NonexistentSlot_SeesGenericNotFoundInsteadOfSignInRedirect()
+    {
+        var (cut, nav) = RenderWithLookup(new PublicSlotLookup(null, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Contains("bk-error-box", cut.Markup));
+        Assert.Contains("Class not available", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("This class has already started", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("/account/sign-in", nav.Uri);
+    }
+
+    // A genuinely bookable slot still requires sign-in — #3794 only moves WHERE that wall sits, not
+    // whether it exists. The returnUrl must round-trip back to this exact slot, same as [Authorize] did.
+    [Fact]
+    public void AnonymousVisitor_BookableSlot_RedirectsToSignInWithReturnUrl()
+    {
+        var detail = new PublicSlotDetail(
+            SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+            10, 5, "Demo Studio", Tenant, FullPriceKopecks, Discipline);
+        var (cut, nav) = RenderWithLookup(new PublicSlotLookup(detail, AlreadyStarted: false), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Contains("/account/sign-in", nav.Uri));
+        Assert.Contains(Uri.EscapeDataString($"/s/demo-studio/book/{SlotId}"), nav.Uri);
+    }
+
+    // Discovery-graph edge (page-canon §6, StorefrontDiscoveryGraphCoverageTests → EdgesOwed["BookingPage.razor"],
+    // #3794): a visitor who lands here — from any state, not just a successful booking — must have a way
+    // back to the studio's schedule. Checked in the AlreadyStarted refusal specifically, since that is the
+    // new state this issue adds: a visitor told "this class already happened" is exactly who needs it most.
+    [Fact]
+    public void AlreadyStartedRefusal_LinksBackToTheStudiosClassList()
+    {
+        var (cut, _) = RenderWithLookup(new PublicSlotLookup(null, AlreadyStarted: true), AnonymousUser());
+
+        cut.WaitForAssertion(() => Assert.Contains("bk-error-box", cut.Markup));
+        var backLink = cut.Find(".bk-back-link");
+        Assert.Equal("/s/demo-studio/classes", backLink.GetAttribute("href"));
+    }
+
     private IRenderedComponent<BookingPage> RenderReady(TenantTrialPolicy? trialPolicy)
     {
         Services.AddSingleton<IPublicScheduleClient>(new FakePublicScheduleClient());
@@ -145,10 +262,10 @@ public sealed class BookingPageTests : FlowOSTestContext
             string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<(string?, IReadOnlyList<AvailableSlotDto>)>(("Demo Studio", []));
 
-        public Task<PublicSlotDetail?> GetSlotDetailAsync(string tenantSlug, Guid slotId, CancellationToken cancellationToken)
-            => Task.FromResult<PublicSlotDetail?>(new PublicSlotDetail(
+        public Task<PublicSlotLookup> GetSlotDetailAsync(string tenantSlug, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult(new PublicSlotLookup(new PublicSlotDetail(
                 SlotId, "Hatha Yoga", DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
-                10, 5, "Demo Studio", Tenant, FullPriceKopecks, Discipline));
+                10, 5, "Demo Studio", Tenant, FullPriceKopecks, Discipline), AlreadyStarted: false));
 
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<StudioNapProfile?>(null);

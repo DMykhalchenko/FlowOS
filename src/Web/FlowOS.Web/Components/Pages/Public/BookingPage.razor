@@ -1,6 +1,6 @@
 @page "/s/{Slug}/book/{SlotId:guid}"
 @layout LandingLayout
-@attribute [Authorize]
+@attribute [AllowAnonymous]
 @using FlowOS.BuildingBlocks.Domain.Attribution
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
@@ -54,6 +54,16 @@
         <div class="bk-error-box">
             <p class="bk-error-title">@Localizer["Booking.NotAvailableTitle"]</p>
             <p class="bk-error-body">@Localizer["Booking.NotAvailableBody"]</p>
+            <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
+        </div>
+    </div>
+}
+else if (_state == BookState.AlreadyStarted)
+{
+    <div class="bk-shell">
+        <div class="bk-error-box">
+            <p class="bk-error-title">@Localizer["Booking.AlreadyStartedTitle"]</p>
+            <p class="bk-error-body">@Localizer["Booking.AlreadyStartedBody"]</p>
             <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
         </div>
     </div>
@@ -220,6 +230,15 @@ else
         }
     </text>;
 
+    // #3794 — set right before the sign-in redirect below. This component carries its own
+    // [SupplyParameterFromQuery] (ReturnedBookingId), so NavigationManager.NavigateTo re-notifies THIS
+    // still-mounted instance's query-parameter subscription before the router has swapped it out for the
+    // sign-in page, re-entering OnParametersSetAsync with the same route parameters — an infinite
+    // navigate loop, caught by the component test for this exact redirect. Once set, every re-entry is a
+    // no-op: the component is on its way out and must not repeat any of its work, including the redirect
+    // itself (NavigateTo is not idempotent against a component that keeps asking).
+    private bool _redirectingToSignIn;
+
     private BookState _state = BookState.Loading;
     private bool _isSubmitting;
     private string? _errorKey;
@@ -308,17 +327,43 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        if (_redirectingToSignIn)
+            return;
+
         _state = BookState.Loading;
         _errorKey = null;
         _payChoice = PayChoice.None;
         _checkout = null;
 
-        Slot = await Schedule.GetSlotDetailAsync(Slug, SlotId, CancellationToken.None);
-        if (Slot is null)
+        var lookup = await Schedule.GetSlotDetailAsync(Slug, SlotId, CancellationToken.None);
+        if (lookup.AlreadyStarted)
+        {
+            _state = BookState.AlreadyStarted;
+            return;
+        }
+
+        if (lookup.Detail is null)
         {
             _state = BookState.NotFound;
             return;
         }
+
+        // #3794 — the auth wall moves HERE, after the slot is known to be genuinely bookable, replacing
+        // the page-wide [Authorize] attribute that used to redirect an anonymous visitor before either of
+        // the checks above ran. Same redirect RedirectToSignIn.razor performs on any other authorized
+        // route; done here explicitly because this route is no longer blanket-[Authorize]d. Slot is left
+        // unassigned until after this check, so HeadContent never renders a bookable slot's JSON-LD for a
+        // request that is about to be redirected away from it.
+        var auth = AuthenticationStateTask is not null ? await AuthenticationStateTask : null;
+        if (auth?.User.Identity?.IsAuthenticated != true)
+        {
+            _redirectingToSignIn = true;
+            var returnUrl = $"/s/{Slug}/book/{SlotId}";
+            Nav.NavigateTo($"/account/sign-in?returnUrl={Uri.EscapeDataString(returnUrl)}");
+            return;
+        }
+
+        Slot = lookup.Detail;
 
         // #3522 — independent of the slot: if this returns nothing the card renders exactly as before,
         // because the presence rule already omits the link without a usable address.
@@ -594,6 +639,6 @@ else
         string? UtmSource, string? UtmMedium, string? UtmCampaign,
         string? UtmTerm, string? UtmContent, string? ReferrerHost);
 
-    private enum BookState { Loading, Ready, NotFound, Success, PayRedirect, Returned }
+    private enum BookState { Loading, Ready, NotFound, AlreadyStarted, Success, PayRedirect, Returned }
     private enum PayChoice { None, Online, Studio }
 }

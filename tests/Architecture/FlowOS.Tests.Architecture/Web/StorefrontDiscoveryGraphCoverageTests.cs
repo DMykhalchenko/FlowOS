@@ -37,6 +37,13 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         ["PublicContentPage.razor"] = "→ /s/{tenant} (back, via the tenant-name eyebrow)",
         ["PractitionerPublicProfilePage.razor"] = "→ /p/{slug}/pages/{page}",
         ["PlatformContentPublicPage.razor"] = "→ /p/{slug} (back-to-author)",
+
+        // #3794 — [Authorize] → [AllowAnonymous], so an anonymous visitor can be told WHY a slot refuses
+        // before the sign-in wall instead of the wall eating every reason. Every render state (Ready,
+        // NotFound, AlreadyStarted, Success, Returned) carries a "back to classes" link — asserted in
+        // BookingPageTests (BookingPageTests.cs), which already carries this page's full harness, the
+        // same precedent as PractitionerDirectoryPage's front-door edge below.
+        ["BookingPage.razor"] = "→ /s/{slug}/classes (back to classes, rendered in every state)",
     };
 
     /// Anonymous pages that are correctly terminal — each with the reason it owes no onward edge.
@@ -52,10 +59,6 @@ public sealed class StorefrontDiscoveryGraphCoverageTests
         // building a read path, the classification stands and this note can lose the caveat.
         ["ConversionFormPage.razor"] = "/bring-flowos — addressed to a prospective HOST, not a storefront visitor: it belongs to no studio or practitioner, so there is no onward edge it owes. See #3727 for the separate question of whether it should be publicly reachable at all",
     };
-
-    // Note on what is NOT here: the booking route (`/s/{Slug}/book/{SlotId}`, BookingPage.razor) is
-    // [Authorize], so the sweep does not see it and it needs no entry. That is the conversion point
-    // (page-canon §137), deliberately outside the anonymous discovery graph.
 
     [Fact]
     public void EveryAnonymousStorefrontPage_HasADiscoveryGraphDecisionRecorded()

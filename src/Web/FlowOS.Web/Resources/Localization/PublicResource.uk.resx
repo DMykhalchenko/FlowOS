@@ -663,6 +663,12 @@ Email: {1}
   <data name="Booking.NotAvailableBody" xml:space="preserve">
     <value>Це заняття більше не відкрите для запису.</value>
   </data>
+  <data name="Booking.AlreadyStartedTitle" xml:space="preserve">
+    <value>Це заняття вже відбулося</value>
+  </data>
+  <data name="Booking.AlreadyStartedBody" xml:space="preserve">
+    <value>Запис закрився, коли заняття почалося. Погляньте, що буде далі.</value>
+  </data>
   <data name="Booking.BackToClasses" xml:space="preserve">
     <value>← Назад до занять</value>
   </data>

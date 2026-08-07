@@ -537,8 +537,8 @@ public sealed class StudioClassesPageTests : FlowOSTestContext
             string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult<(string?, IReadOnlyList<AvailableSlotDto>)>(("Demo Studio", []));
 
-        public Task<PublicSlotDetail?> GetSlotDetailAsync(string tenantSlug, Guid slotId, CancellationToken cancellationToken)
-            => Task.FromResult<PublicSlotDetail?>(null);
+        public Task<PublicSlotLookup> GetSlotDetailAsync(string tenantSlug, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult(new PublicSlotLookup(null, AlreadyStarted: false));
 
         public Task<StudioNapProfile?> GetStudioNapProfileAsync(string tenantSlug, CancellationToken cancellationToken)
             => Task.FromResult(nap);

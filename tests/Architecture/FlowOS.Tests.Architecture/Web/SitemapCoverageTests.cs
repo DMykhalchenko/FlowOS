@@ -75,10 +75,15 @@ public sealed class SitemapCoverageTests
         ["/error/403"] = "error page — never a destination",
         ["/error/404"] = "error page — never a destination",
         ["/error/500"] = "error page — never a destination",
-    };
 
-    // Not here, and needing no entry: the booking route (`/s/{Slug}/book/{SlotId}`, BookingPage.razor) is
-    // [Authorize], so the sweep does not see it. robots.txt independently disallows `/s/*/book/`.
+        // #3794 — BookingPage.razor moved from [Authorize] to [AllowAnonymous] so an anonymous visitor
+        // could be told WHY a slot refuses (already started, doesn't exist) before the sign-in wall,
+        // instead of the auth challenge eating every reason. That makes it visible to this sweep for the
+        // first time, but it was never meant to be indexed: it is the conversion point (page-canon §137),
+        // not a landing page a search result should send someone to, and `robots.txt` already disallows
+        // `/s/*/book/` independently of this table.
+        ["/s/{Slug}/book/{SlotId:guid}"] = "conversion point, not a landing page — robots.txt already disallows /s/*/book/",
+    };
 
     [Fact]
     public void EveryAnonymousRoute_HasASitemapDecisionRecorded()
