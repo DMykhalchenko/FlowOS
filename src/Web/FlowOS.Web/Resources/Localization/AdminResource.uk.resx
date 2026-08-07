@@ -554,7 +554,7 @@
     <value>Створення слота розкладу</value>
   </data>
   <data name="CreateSlot.SlotTitle" xml:space="preserve">
-    <value>Назва</value>
+    <value>Назва *</value>
   </data>
   <data name="CreateSlot.Description" xml:space="preserve">
     <value>Опис</value>
@@ -581,16 +581,16 @@
     <value>Ранкова Віньяса</value>
   </data>
   <data name="CreateSlot.Start" xml:space="preserve">
-    <value>Початок</value>
+    <value>Початок *</value>
   </data>
   <data name="CreateSlot.End" xml:space="preserve">
-    <value>Кінець</value>
+    <value>Кінець *</value>
   </data>
   <data name="CreateSlot.StudioTime" xml:space="preserve">
     <value>Час студії (UTC)</value>
   </data>
   <data name="CreateSlot.Capacity" xml:space="preserve">
-    <value>Місткість</value>
+    <value>Місткість *</value>
   </data>
   <data name="CreateSlot.CapacityPlaceholder" xml:space="preserve">
     <value>12</value>
@@ -629,19 +629,19 @@
     <value>з календаря</value>
   </data>
   <data name="CreateSlot.Discipline" xml:space="preserve">
-    <value>Дисципліна</value>
+    <value>Дисципліна *</value>
   </data>
   <data name="CreateSlot.DisciplinePlaceholder" xml:space="preserve">
     <value>Оберіть дисципліну</value>
   </data>
   <data name="CreateSlot.Hall" xml:space="preserve">
-    <value>Простір</value>
+    <value>Простір *</value>
   </data>
   <data name="CreateSlot.HallPlaceholder" xml:space="preserve">
     <value>Оберіть простір</value>
   </data>
   <data name="CreateSlot.Instructor" xml:space="preserve">
-    <value>Викладач</value>
+    <value>Викладач *</value>
   </data>
   <data name="CreateSlot.EventType" xml:space="preserve">
     <value>Тип події</value>
