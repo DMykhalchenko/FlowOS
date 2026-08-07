@@ -53,6 +53,7 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
     public const string DemoPassword = "Demo!Stand#2026";
 
     private const string Discipline = "Hatha";
+    private const string InstructorName = "Демо Викладач";
 
     // Priced, because an unpaid class cannot exercise the half of the product this stand exists for: the
     // prepay choice, the LiqPay checkout, and #3637's resume of an unpaid reservation all switch on a
@@ -117,11 +118,11 @@ internal sealed class DemoBookableStandScenario : ISeedScenario
 
         var hostActorId = new PlatformActorId(host.Id);
         await services.GetRequiredService<CreatePractitionerProfileHandler>()
-            .HandleAsync(new CreatePractitionerProfileCommand(hostActorId, "Демо-стенд"), cancellationToken)
+            .HandleAsync(new CreatePractitionerProfileCommand(hostActorId, InstructorName), cancellationToken)
             .ConfigureAwait(false);
 
         var instructor = await services.GetRequiredService<CreateStudioInstructorHandler>()
-            .HandleAsync(new CreateStudioInstructorCommand(tenantId, "Демо Викладач"), cancellationToken)
+            .HandleAsync(new CreateStudioInstructorCommand(tenantId, InstructorName), cancellationToken)
             .ConfigureAwait(false);
         await services.GetRequiredService<LinkInstructorActorHandler>()
             .HandleAsync(new LinkInstructorActorCommand(tenantId, new StudioInstructorId(instructor.Id), hostActorId), cancellationToken)
