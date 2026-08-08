@@ -11,10 +11,12 @@ using FlowOS.Modules.Platform.Domain.Subscriptions;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Billing;
 using FlowOS.Modules.Platform.Infrastructure.Tenants;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using FlowOS.BuildingBlocks.Infrastructure.Outbox;
+using OpenIddict.EntityFrameworkCore.Models;
 
 namespace FlowOS.Modules.Platform.Infrastructure.Persistence;
 
@@ -38,6 +40,25 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
         builder.AddOutbox(ownsMigration: true);
 
         builder.UseOpenIddict();
+
+        // Identity/OpenIddict tables carry no explicit schema by default, unlike every other
+        // entity in this context (all pinned to "platform"/"public" via ToTable). An unqualified
+        // table name is resolved by Postgres search_path at execution time, not by the model — and
+        // this database's default search_path ("$user", public) checks a schema named "flowos"
+        // before "public" for a role also named "flowos". A stray "flowos" schema (created for the
+        // outbox table) silently shadowed these tables for every unqualified query (#3797). Pinning
+        // them explicitly makes EF always generate schema-qualified SQL, independent of search_path.
+        builder.Entity<FlowOSUser>().ToTable("AspNetUsers", "public");
+        builder.Entity<FlowOSRole>().ToTable("AspNetRoles", "public");
+        builder.Entity<IdentityUserRole<Guid>>().ToTable("AspNetUserRoles", "public");
+        builder.Entity<IdentityUserClaim<Guid>>().ToTable("AspNetUserClaims", "public");
+        builder.Entity<IdentityUserLogin<Guid>>().ToTable("AspNetUserLogins", "public");
+        builder.Entity<IdentityRoleClaim<Guid>>().ToTable("AspNetRoleClaims", "public");
+        builder.Entity<IdentityUserToken<Guid>>().ToTable("AspNetUserTokens", "public");
+        builder.Entity<OpenIddictEntityFrameworkCoreApplication>().ToTable("OpenIddictApplications", "public");
+        builder.Entity<OpenIddictEntityFrameworkCoreAuthorization>().ToTable("OpenIddictAuthorizations", "public");
+        builder.Entity<OpenIddictEntityFrameworkCoreScope>().ToTable("OpenIddictScopes", "public");
+        builder.Entity<OpenIddictEntityFrameworkCoreToken>().ToTable("OpenIddictTokens", "public");
 
         builder.Entity<FlowOSUser>(b =>
         {
