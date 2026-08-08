@@ -15,56 +15,67 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
 
             migrationBuilder.RenameTable(
                 name: "OpenIddictTokens",
+                schema: "public",
                 newName: "OpenIddictTokens",
                 newSchema: "public");
 
             migrationBuilder.RenameTable(
                 name: "OpenIddictScopes",
+                schema: "public",
                 newName: "OpenIddictScopes",
                 newSchema: "public");
 
             migrationBuilder.RenameTable(
                 name: "OpenIddictAuthorizations",
+                schema: "public",
                 newName: "OpenIddictAuthorizations",
                 newSchema: "public");
 
             migrationBuilder.RenameTable(
                 name: "OpenIddictApplications",
+                schema: "public",
                 newName: "OpenIddictApplications",
                 newSchema: "public");
 
             migrationBuilder.RenameTable(
                 name: "AspNetUserTokens",
+                schema: "public",
                 newName: "AspNetUserTokens",
                 newSchema: "public");
 
             migrationBuilder.RenameTable(
                 name: "AspNetUsers",
+                schema: "public",
                 newName: "AspNetUsers",
                 newSchema: "public");
 
             migrationBuilder.RenameTable(
                 name: "AspNetUserRoles",
+                schema: "public",
                 newName: "AspNetUserRoles",
                 newSchema: "public");
 
             migrationBuilder.RenameTable(
                 name: "AspNetUserLogins",
+                schema: "public",
                 newName: "AspNetUserLogins",
                 newSchema: "public");
 
             migrationBuilder.RenameTable(
                 name: "AspNetUserClaims",
+                schema: "public",
                 newName: "AspNetUserClaims",
                 newSchema: "public");
 
             migrationBuilder.RenameTable(
                 name: "AspNetRoles",
+                schema: "public",
                 newName: "AspNetRoles",
                 newSchema: "public");
 
             migrationBuilder.RenameTable(
                 name: "AspNetRoleClaims",
+                schema: "public",
                 newName: "AspNetRoleClaims",
                 newSchema: "public");
         }
